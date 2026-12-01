@@ -6,6 +6,17 @@
             <div class="row no-gutters mb-4">
             <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
                 <div class="border rounded p-2 h-100">
+                  <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::projet.ordre')) }}</small>
+                  <span>
+                    @if(! is_null($itemProjet->ordre))
+                      {{ $itemProjet->ordre }}
+                    @else
+                      —
+                    @endif
+                  </span>                </div>
+            </div>
+            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
+                <div class="border rounded p-2 h-100">
                   <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::groupe.singular')) }}</small>
 
                 {{-- Affichage texte classique --}}

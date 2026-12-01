@@ -100,6 +100,7 @@ class BaseProjetSeeder extends Seeder
 
                 $projetData =[
                         "filiere_id" => $filiere_id,
+                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
                         "groupe_id" => $groupe_id,
                         "session_formation_id" => $session_formation_id,
                         "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,

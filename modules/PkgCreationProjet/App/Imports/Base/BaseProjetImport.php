@@ -58,17 +58,18 @@ class BaseProjetImport implements ToModel, WithHeadingRow
         // Création d'un nouvel enregistrement
         return new Projet([
              'filiere_id' => $values[0] ?? null,
-             'groupe_id' => $values[1] ?? null,
-             'session_formation_id' => $values[2] ?? null,
-             'titre' => $values[3] ?? null,
-             'travail_a_faire' => $values[4] ?? null,
-             'critere_de_travail' => $values[5] ?? null,
-             'formateur_id' => $values[6] ?? null,
-             'description' => $values[7] ?? null,
+             'ordre' => $values[1] ?? null,
+             'groupe_id' => $values[2] ?? null,
+             'session_formation_id' => $values[3] ?? null,
+             'titre' => $values[4] ?? null,
+             'travail_a_faire' => $values[5] ?? null,
+             'critere_de_travail' => $values[6] ?? null,
+             'formateur_id' => $values[7] ?? null,
+             'description' => $values[8] ?? null,
              'reference' => $reference,
-             'is_auto_insert_chapitres' => $values[9] ?? null,
-             'is_auto_calcule_note_realisation' => $values[10] ?? null,
-             'is_session_formation' => $values[11] ?? null,
+             'is_auto_insert_chapitres' => $values[10] ?? null,
+             'is_auto_calcule_note_realisation' => $values[11] ?? null,
+             'is_session_formation' => $values[12] ?? null,
         ]);
 
 

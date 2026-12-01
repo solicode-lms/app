@@ -30,6 +30,7 @@ class BaseProjetRequest extends FormRequest
     {
         return [
             'filiere_id' => 'required',
+            'ordre' => 'nullable|integer',
             'groupe_id' => 'required',
             'session_formation_id' => 'nullable',
             'titre' => 'required|string|max:255',
@@ -52,6 +53,7 @@ class BaseProjetRequest extends FormRequest
     {
         return [
             'filiere_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.filiere_id')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.ordre')]),
             'groupe_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.groupe_id')]),
             'session_formation_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.session_formation_id')]),
             'titre.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.titre')]),

@@ -33,6 +33,7 @@ class BaseProjetExport implements FromCollection, WithHeadings, ShouldAutoSize, 
         if ($this->format === 'csv') {
             return [
                 'filiere_reference' => 'filiere_reference',
+                'ordre' => 'ordre',
                 'groupe_reference' => 'groupe_reference',
                 'session_formation_reference' => 'session_formation_reference',
                 'titre' => 'titre',
@@ -48,6 +49,7 @@ class BaseProjetExport implements FromCollection, WithHeadings, ShouldAutoSize, 
         } else {
             return [
                 'filiere_reference' => __('PkgFormation::filiere.singular'),
+                'ordre' => __('PkgCreationProjet::projet.ordre'),
                 'groupe_reference' => __('PkgApprenants::groupe.singular'),
                 'session_formation_reference' => __('PkgSessions::sessionFormation.singular'),
                 'titre' => __('PkgCreationProjet::projet.titre'),
@@ -71,6 +73,7 @@ class BaseProjetExport implements FromCollection, WithHeadings, ShouldAutoSize, 
         return $this->data->map(function ($projet) {
             return [
                 'filiere_reference' => $projet->filiere?->reference,
+                'ordre' => (string) $projet->ordre,
                 'groupe_reference' => $projet->groupe?->reference,
                 'session_formation_reference' => $projet->sessionFormation?->reference,
                 'titre' => $projet->titre,

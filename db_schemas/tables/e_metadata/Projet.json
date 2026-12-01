@@ -511,7 +511,7 @@
     },
     {
         "reference": "projets_hasMany_taches_projet_id_displayInTable",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "value_float": 0,
         "e_data_field_reference": "projets_hasMany_taches_projet_id",
         "e_metadata_definition_reference": "displayInTable"
@@ -1150,6 +1150,62 @@
         "value_boolean": 0,
         "value_float": 0,
         "e_data_field_reference": "Projet_is_session_formation",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Projet_ordre_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Projet_ordre_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Projet_ordre_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Projet_ordre_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Projet_ordre_nature",
+        "value_json": {
+            "nature": "ordre"
+        },
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "nature"
+    },
+    {
+        "reference": "Projet_ordre_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Projet_ordre_columnWidth",
+        "value_integer": 4,
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "columnWidth"
+    },
+    {
+        "reference": "Projet_ordre_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Projet_ordre_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Projet_ordre",
         "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

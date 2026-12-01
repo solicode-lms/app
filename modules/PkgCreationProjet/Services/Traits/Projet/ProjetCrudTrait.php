@@ -50,6 +50,12 @@ trait ProjetCrudTrait
      */
     public function beforeCreateRules(array &$data)
     {
+        // Insertion en tête : le nouveau projet prend l'ordre 1 (si la colonne existe)
+        // Le framework (CrudCreateTrait + OrdreTraite) décalera automatiquement les autres projets
+        if ($this->hasOrdreColumn()) {
+            $data['ordre'] = 1;
+        }
+
         // Si formateur_id n'est pas spécifié, on le lit depuis sessionState (hérité de BaseService)
         if (empty($data['formateur_id'])) {
             $formateurId = $this->sessionState->get('formateur_id');

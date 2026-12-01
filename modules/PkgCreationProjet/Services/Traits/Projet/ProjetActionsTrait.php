@@ -56,11 +56,15 @@ trait ProjetActionsTrait
 
         // On encapsule tout dans une transaction
         return DB::transaction(function () use ($projet, $formateurId) {
-            // Clone du projet (hors clé primaire et références uniques)
-            $nouveauProjet = $projet->replicate(['id', 'reference']);
+            // Clone du projet (hors clé primaire, référence unique et ordre)
+            $nouveauProjet = $projet->replicate(['id', 'reference', 'ordre']);
             $nouveauProjet->reference = (string) Str::uuid(); // Nouvelle référence unique
             $nouveauProjet->titre .= ' (Cloné)';
             $nouveauProjet->formateur_id = $formateurId;
+            if ($this->hasOrdreColumn()) {
+                $this->reorderOrdreColumn(null, 1, null, null);
+                $nouveauProjet->ordre = 1;
+            }
             $nouveauProjet->push(); // Insert le nouveau projet
 
             // -- Clonage des ressources --

@@ -4,6 +4,7 @@
 return [
     'singular' => 'Projet',
     'plural' => 'Projets',
+    'ordre' => 'Ordre',
     'titre' => 'Titre',
     'travail_a_faire' => 'Travail à faire',
     'critere_de_travail' => 'Critère de travail',

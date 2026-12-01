@@ -26,6 +26,7 @@ class BaseProjetService extends BaseService
      */
     protected $fieldsSearchable = [
         'filiere_id',
+        'ordre',
         'groupe_id',
         'session_formation_id',
         'titre',
@@ -383,8 +384,8 @@ class BaseProjetService extends BaseService
     {
         // Champs considérés comme inline
         $inlineFields = [
+            'ordre',
             'titre',
-            'Tache',
             'Livrable'
         ];
 
@@ -424,9 +425,10 @@ class BaseProjetService extends BaseService
         ];
 
        switch ($field) {
+            case 'ordre':
+                return $this->computeFieldMeta($e, $field, $meta, 'number');
+
             case 'titre':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'Tache':
                 return $this->computeFieldMeta($e, $field, $meta, 'string');
             case 'Livrable':
                 return $this->computeFieldMeta($e, $field, $meta, 'string');
@@ -469,18 +471,17 @@ class BaseProjetService extends BaseService
 
         foreach ($fields as $field) {
             switch ($field) {
+                case 'ordre':
+                    $html = view('Core::fields_by_type.integer', [
+                        'entity' => $e,
+                        'column' => $field,
+                        'nature' => 'ordre'
+                    ])->render();
+                    $out[$field] = ['html' => $html];
+                    break;
                 case 'titre':
                     // Vue custom définie pour ce champ
                     $html = view('PkgCreationProjet::projet.custom.fields.titre', [
-                        'entity' => $e
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                case 'Tache':
-                    // Vue custom définie pour ce champ
-                    $html = view('PkgCreationProjet::projet.custom.fields.taches', [
                         'entity' => $e
                     ])->render();
 
