@@ -217,6 +217,12 @@
         "remediations",
         "bordereaux_officiels"
     ]
+},
+
+ "PkgAbsences": {
+    "name": "PkgAbsences",
+    "tables": [
+    ]
 }
 
 

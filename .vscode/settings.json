@@ -24,7 +24,6 @@
         ".env.example": true,
         "scratch": true,
         "logs": true,
-        "db_schemas": true,
         "node_modules": true,
         "silimium_tests": true,
         "stubs": true,
