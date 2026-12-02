@@ -9,6 +9,7 @@ use Modules\PkgFormation\Services\SpecialiteService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
+use Modules\PkgAbsences\Services\EmploiTempService;
 use Modules\PkgTableauBord\Services\LogActiviteFormateurService;
 use Modules\PkgQcm\Services\QcmService;
 use Modules\PkgTableauBord\Services\RemediationService;
@@ -201,6 +202,13 @@ class BaseFormateurController extends AdminController
         $etatRealisationTaches_view_data = $etatRealisationTacheService->prepareDataForIndexView();
         extract($etatRealisationTaches_view_data);
 
+        $this->viewState->set('scope.emploiTemp.formateur_id', $id);
+
+
+        $emploiTempService =  new EmploiTempService();
+        $emploiTemps_view_data = $emploiTempService->prepareDataForIndexView();
+        extract($emploiTemps_view_data);
+
         $this->viewState->set('scope.projet.formateur_id', $id);
 
 
@@ -229,7 +237,7 @@ class BaseFormateurController extends AdminController
         $remediations_view_data = $remediationService->prepareDataForIndexView();
         extract($remediations_view_data);
 
-        return array_merge(compact('itemFormateur'),$chapitre_compact_value, $commentaireRealisationTache_compact_value, $etatRealisationTache_compact_value, $projet_compact_value, $logActiviteFormateur_compact_value, $qcm_compact_value, $remediation_compact_value);
+        return array_merge(compact('itemFormateur'),$chapitre_compact_value, $commentaireRealisationTache_compact_value, $etatRealisationTache_compact_value, $emploiTemp_compact_value, $projet_compact_value, $logActiviteFormateur_compact_value, $qcm_compact_value, $remediation_compact_value);
 
     }
     /**
@@ -273,6 +281,13 @@ class BaseFormateurController extends AdminController
         $etatRealisationTaches_view_data = $etatRealisationTacheService->prepareDataForIndexView();
         extract($etatRealisationTaches_view_data);
 
+        $this->viewState->set('scope.emploiTemp.formateur_id', $id);
+        
+
+        $emploiTempService =  new EmploiTempService();
+        $emploiTemps_view_data = $emploiTempService->prepareDataForIndexView();
+        extract($emploiTemps_view_data);
+
         $this->viewState->set('scope.logActiviteFormateur.formateur_id', $id);
         
 
@@ -296,7 +311,7 @@ class BaseFormateurController extends AdminController
 
         $bulkEdit = false;
 
-        $viewData = array_merge(compact('bulkEdit' , 'itemFormateur','users', 'specialites', 'groupes'),$chapitre_compact_value, $etatRealisationTache_compact_value, $logActiviteFormateur_compact_value, $qcm_compact_value, $remediation_compact_value);
+        $viewData = array_merge(compact('bulkEdit' , 'itemFormateur','users', 'specialites', 'groupes'),$chapitre_compact_value, $etatRealisationTache_compact_value, $emploiTemp_compact_value, $logActiviteFormateur_compact_value, $qcm_compact_value, $remediation_compact_value);
 
         return $viewData;
 

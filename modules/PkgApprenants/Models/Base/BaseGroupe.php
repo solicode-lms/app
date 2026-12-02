@@ -19,6 +19,7 @@ use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgTableauBord\Models\BordereauxOfficiel;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgApprenants\Models\SousGroupe;
+use Modules\PkgAbsences\Models\SeancePlanning;
 
 /**
  * Classe BaseGroupe
@@ -144,6 +145,15 @@ class BaseGroupe extends BaseModel
     public function sousGroupes(): HasMany
     {
         return $this->hasMany(SousGroupe::class, 'groupe_id', 'id');
+    }
+    /**
+     * Relation HasMany pour Groupes.
+     *
+     * @return HasMany
+     */
+    public function seancePlannings(): HasMany
+    {
+        return $this->hasMany(SeancePlanning::class, 'groupe_id', 'id');
     }
 
 

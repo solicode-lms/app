@@ -1,0 +1,1 @@
+@extends('PkgAbsences::emploiTemp._show')

@@ -14,6 +14,7 @@ use Modules\Core\Models\BaseModel;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgTableauBord\Models\BordereauxOfficiel;
 use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgSessions\Models\SessionFormation;
 
 /**
@@ -69,6 +70,15 @@ class BaseAnneeFormation extends BaseModel
     public function groupes(): HasMany
     {
         return $this->hasMany(Groupe::class, 'annee_formation_id', 'id');
+    }
+    /**
+     * Relation HasMany pour AnneeFormations.
+     *
+     * @return HasMany
+     */
+    public function emploiTemps(): HasMany
+    {
+        return $this->hasMany(EmploiTemp::class, 'annee_formation_id', 'id');
     }
     /**
      * Relation HasMany pour AnneeFormations.

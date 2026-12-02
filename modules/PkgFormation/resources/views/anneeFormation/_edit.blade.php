@@ -60,6 +60,14 @@
                             </a>
                         </li>
                         @endif
+                         @if($itemAnneeFormation->emploiTemps?->count() > 0 || auth()->user()?->can('create-emploiTemp'))
+                        <li class="nav-item">
+                            <a class="nav-link" id="anneeFormation-hasmany-tabs-emploiTemp-tab" data-toggle="pill" href="#anneeFormation-hasmany-tabs-emploiTemp" role="tab" aria-controls="anneeFormation-hasmany-tabs-emploiTemp" aria-selected="false">
+                                <i class="nav-icon fas fa-table"></i>
+                                {{ucfirst(__('PkgAbsences::emploiTemp.plural'))}}
+                            </a>
+                        </li>
+                        @endif
                          @if($itemAnneeFormation->sessionFormations?->count() > 0 || auth()->user()?->can('create-sessionFormation'))
                         <li class="nav-item">
                             <a class="nav-link" id="anneeFormation-hasmany-tabs-sessionFormation-tab" data-toggle="pill" href="#anneeFormation-hasmany-tabs-sessionFormation" role="tab" aria-controls="anneeFormation-hasmany-tabs-sessionFormation" aria-selected="false">
@@ -91,6 +99,11 @@
                             @if($itemAnneeFormation->groupes?->count() > 0 || auth()->user()?->can('create-groupe'))
                             <div class="tab-pane fade" id="anneeFormation-hasmany-tabs-groupe" role="tabpanel" aria-labelledby="anneeFormation-hasmany-tabs-groupe-tab">
                                 @include('PkgApprenants::groupe._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'anneeFormation.edit_' . $itemAnneeFormation->id])
+                            </div>
+                            @endif
+                            @if($itemAnneeFormation->emploiTemps?->count() > 0 || auth()->user()?->can('create-emploiTemp'))
+                            <div class="tab-pane fade" id="anneeFormation-hasmany-tabs-emploiTemp" role="tabpanel" aria-labelledby="anneeFormation-hasmany-tabs-emploiTemp-tab">
+                                @include('PkgAbsences::emploiTemp._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'anneeFormation.edit_' . $itemAnneeFormation->id])
                             </div>
                             @endif
                             @if($itemAnneeFormation->sessionFormations?->count() > 0 || auth()->user()?->can('create-sessionFormation'))

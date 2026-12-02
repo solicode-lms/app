@@ -1,0 +1,1 @@
+@extends('PkgAbsences::seancePlanning.create')

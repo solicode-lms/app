@@ -152,6 +152,21 @@
             </div>
             @endif
 
+            @if(
+                  (auth()->user()?->can('show-seancePlanning') && $itemGroupe->seancePlannings->isNotEmpty())  
+                  || auth()->user()?->can('create-seancePlanning')
+                  || (auth()->user()?->can('edit-seancePlanning')  && $itemGroupe->seancePlannings->isNotEmpty() )
+                  )
+            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
+                  <div class="border rounded p-2 h-100 " >
+                  <small class="text-muted d-block">  {{ ucfirst(__('PkgAbsences::seancePlanning.plural')) }}</small>
+                  <div class="pt-2">
+                        @include('PkgAbsences::seancePlanning._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'groupe.show_' . $itemGroupe->id])
+                  </div>
+                  </div>
+            </div>
+            @endif
+
             </div>
         </div>
         <div class="card-footer">

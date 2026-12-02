@@ -7,6 +7,7 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgTableauBord\Services\BordereauxOfficielService;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgAbsences\Services\EmploiTempService;
 use Modules\PkgSessions\Services\SessionFormationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -183,6 +184,13 @@ class BaseAnneeFormationController extends AdminController
         $groupes_view_data = $groupeService->prepareDataForIndexView();
         extract($groupes_view_data);
 
+        $this->viewState->set('scope.emploiTemp.annee_formation_id', $id);
+
+
+        $emploiTempService =  new EmploiTempService();
+        $emploiTemps_view_data = $emploiTempService->prepareDataForIndexView();
+        extract($emploiTemps_view_data);
+
         $this->viewState->set('scope.sessionFormation.annee_formation_id', $id);
 
 
@@ -190,7 +198,7 @@ class BaseAnneeFormationController extends AdminController
         $sessionFormations_view_data = $sessionFormationService->prepareDataForIndexView();
         extract($sessionFormations_view_data);
 
-        return array_merge(compact('itemAnneeFormation'),$affectationProjet_compact_value, $bordereauxOfficiel_compact_value, $groupe_compact_value, $sessionFormation_compact_value);
+        return array_merge(compact('itemAnneeFormation'),$affectationProjet_compact_value, $bordereauxOfficiel_compact_value, $groupe_compact_value, $emploiTemp_compact_value, $sessionFormation_compact_value);
 
     }
     /**
@@ -238,6 +246,13 @@ class BaseAnneeFormationController extends AdminController
         $groupes_view_data = $groupeService->prepareDataForIndexView();
         extract($groupes_view_data);
 
+        $this->viewState->set('scope.emploiTemp.annee_formation_id', $id);
+        
+
+        $emploiTempService =  new EmploiTempService();
+        $emploiTemps_view_data = $emploiTempService->prepareDataForIndexView();
+        extract($emploiTemps_view_data);
+
         $this->viewState->set('scope.sessionFormation.annee_formation_id', $id);
         
 
@@ -247,7 +262,7 @@ class BaseAnneeFormationController extends AdminController
 
         $bulkEdit = false;
 
-        $viewData = array_merge(compact('bulkEdit' , 'itemAnneeFormation',),$affectationProjet_compact_value, $bordereauxOfficiel_compact_value, $groupe_compact_value, $sessionFormation_compact_value);
+        $viewData = array_merge(compact('bulkEdit' , 'itemAnneeFormation',),$affectationProjet_compact_value, $bordereauxOfficiel_compact_value, $groupe_compact_value, $emploiTemp_compact_value, $sessionFormation_compact_value);
 
         return $viewData;
 

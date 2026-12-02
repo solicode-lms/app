@@ -226,6 +226,21 @@
             @endif
 
             @if(
+                  (auth()->user()?->can('show-emploiTemp') && $itemFormateur->emploiTemps->isNotEmpty())  
+                  || auth()->user()?->can('create-emploiTemp')
+                  || (auth()->user()?->can('edit-emploiTemp')  && $itemFormateur->emploiTemps->isNotEmpty() )
+                  )
+            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
+                  <div class="border rounded p-2 h-100 " >
+                  <small class="text-muted d-block">  {{ ucfirst(__('PkgAbsences::emploiTemp.plural')) }}</small>
+                  <div class="pt-2">
+                        @include('PkgAbsences::emploiTemp._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
+                  </div>
+                  </div>
+            </div>
+            @endif
+
+            @if(
                   (auth()->user()?->can('show-projet') && $itemFormateur->projets->isNotEmpty())  
                   || auth()->user()?->can('create-projet')
                   || (auth()->user()?->can('edit-projet')  && $itemFormateur->projets->isNotEmpty() )

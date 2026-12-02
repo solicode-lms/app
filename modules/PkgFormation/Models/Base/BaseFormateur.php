@@ -17,6 +17,7 @@ use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgCompetences\Models\Chapitre;
 use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgTableauBord\Models\LogActiviteFormateur;
 use Modules\PkgQcm\Models\Qcm;
@@ -122,6 +123,15 @@ class BaseFormateur extends BaseModel
     public function etatRealisationTaches(): HasMany
     {
         return $this->hasMany(EtatRealisationTache::class, 'formateur_id', 'id');
+    }
+    /**
+     * Relation HasMany pour Formateurs.
+     *
+     * @return HasMany
+     */
+    public function emploiTemps(): HasMany
+    {
+        return $this->hasMany(EmploiTemp::class, 'formateur_id', 'id');
     }
     /**
      * Relation HasMany pour Formateurs.

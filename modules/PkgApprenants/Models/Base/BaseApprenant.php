@@ -21,6 +21,7 @@ use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgApprentissage\Models\RealisationMicroCompetence;
+use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgApprentissage\Models\RealisationModule;
 use Modules\PkgQcm\Models\RealisationQcm;
 
@@ -206,6 +207,15 @@ class BaseApprenant extends BaseModel
     public function realisationMicroCompetences(): HasMany
     {
         return $this->hasMany(RealisationMicroCompetence::class, 'apprenant_id', 'id');
+    }
+    /**
+     * Relation HasMany pour Apprenants.
+     *
+     * @return HasMany
+     */
+    public function presences(): HasMany
+    {
+        return $this->hasMany(Presence::class, 'apprenant_id', 'id');
     }
     /**
      * Relation HasMany pour Apprenants.

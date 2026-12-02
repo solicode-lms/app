@@ -68,6 +68,14 @@
                             </a>
                         </li>
                         @endif
+                         @if($itemGroupe->seancePlannings?->count() > 0 || auth()->user()?->can('create-seancePlanning'))
+                        <li class="nav-item">
+                            <a class="nav-link" id="groupe-hasmany-tabs-seancePlanning-tab" data-toggle="pill" href="#groupe-hasmany-tabs-seancePlanning" role="tab" aria-controls="groupe-hasmany-tabs-seancePlanning" aria-selected="false">
+                                <i class="nav-icon fas fa-table"></i>
+                                {{ucfirst(__('PkgAbsences::seancePlanning.plural'))}}
+                            </a>
+                        </li>
+                        @endif
 
                        
                         </ul>
@@ -96,6 +104,11 @@
                             @if($itemGroupe->sousGroupes?->count() > 0 || auth()->user()?->can('create-sousGroupe'))
                             <div class="tab-pane fade" id="groupe-hasmany-tabs-sousGroupe" role="tabpanel" aria-labelledby="groupe-hasmany-tabs-sousGroupe-tab">
                                 @include('PkgApprenants::sousGroupe._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'groupe.edit_' . $itemGroupe->id])
+                            </div>
+                            @endif
+                            @if($itemGroupe->seancePlannings?->count() > 0 || auth()->user()?->can('create-seancePlanning'))
+                            <div class="tab-pane fade" id="groupe-hasmany-tabs-seancePlanning" role="tabpanel" aria-labelledby="groupe-hasmany-tabs-seancePlanning-tab">
+                                @include('PkgAbsences::seancePlanning._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'groupe.edit_' . $itemGroupe->id])
                             </div>
                             @endif
 

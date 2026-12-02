@@ -52,6 +52,14 @@
                             </a>
                         </li>
                         @endif
+                         @if($itemFormateur->emploiTemps?->count() > 0 || auth()->user()?->can('create-emploiTemp'))
+                        <li class="nav-item">
+                            <a class="nav-link" id="formateur-hasmany-tabs-emploiTemp-tab" data-toggle="pill" href="#formateur-hasmany-tabs-emploiTemp" role="tab" aria-controls="formateur-hasmany-tabs-emploiTemp" aria-selected="false">
+                                <i class="nav-icon fas fa-table"></i>
+                                {{ucfirst(__('PkgAbsences::emploiTemp.plural'))}}
+                            </a>
+                        </li>
+                        @endif
                          @if($itemFormateur->logActiviteFormateurs?->count() > 0 || auth()->user()?->can('create-logActiviteFormateur'))
                         <li class="nav-item">
                             <a class="nav-link" id="formateur-hasmany-tabs-logActiviteFormateur-tab" data-toggle="pill" href="#formateur-hasmany-tabs-logActiviteFormateur" role="tab" aria-controls="formateur-hasmany-tabs-logActiviteFormateur" aria-selected="false">
@@ -94,6 +102,11 @@
                             @if($itemFormateur->etatRealisationTaches?->count() > 0 || auth()->user()?->can('create-etatRealisationTache'))
                             <div class="tab-pane fade" id="formateur-hasmany-tabs-etatRealisationTache" role="tabpanel" aria-labelledby="formateur-hasmany-tabs-etatRealisationTache-tab">
                                 @include('PkgRealisationTache::etatRealisationTache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.edit_' . $itemFormateur->id])
+                            </div>
+                            @endif
+                            @if($itemFormateur->emploiTemps?->count() > 0 || auth()->user()?->can('create-emploiTemp'))
+                            <div class="tab-pane fade" id="formateur-hasmany-tabs-emploiTemp" role="tabpanel" aria-labelledby="formateur-hasmany-tabs-emploiTemp-tab">
+                                @include('PkgAbsences::emploiTemp._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.edit_' . $itemFormateur->id])
                             </div>
                             @endif
                             @if($itemFormateur->logActiviteFormateurs?->count() > 0 || auth()->user()?->can('create-logActiviteFormateur'))

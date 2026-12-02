@@ -83,6 +83,21 @@
             @endif
 
             @if(
+                  (auth()->user()?->can('show-emploiTemp') && $itemAnneeFormation->emploiTemps->isNotEmpty())  
+                  || auth()->user()?->can('create-emploiTemp')
+                  || (auth()->user()?->can('edit-emploiTemp')  && $itemAnneeFormation->emploiTemps->isNotEmpty() )
+                  )
+            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
+                  <div class="border rounded p-2 h-100 " >
+                  <small class="text-muted d-block">  {{ ucfirst(__('PkgAbsences::emploiTemp.plural')) }}</small>
+                  <div class="pt-2">
+                        @include('PkgAbsences::emploiTemp._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'anneeFormation.show_' . $itemAnneeFormation->id])
+                  </div>
+                  </div>
+            </div>
+            @endif
+
+            @if(
                   (auth()->user()?->can('show-sessionFormation') && $itemAnneeFormation->sessionFormations->isNotEmpty())  
                   || auth()->user()?->can('create-sessionFormation')
                   || (auth()->user()?->can('edit-sessionFormation')  && $itemAnneeFormation->sessionFormations->isNotEmpty() )

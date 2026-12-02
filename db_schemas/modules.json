@@ -222,6 +222,10 @@
  "PkgAbsences": {
     "name": "PkgAbsences",
     "tables": [
+        "emploi_temps",
+        "seance_plannings",
+        "seance_formations",
+        "presences"
     ]
 }
 

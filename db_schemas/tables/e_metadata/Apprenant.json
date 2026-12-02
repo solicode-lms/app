@@ -1589,5 +1589,29 @@
         "value_boolean": 1,
         "e_data_field_reference": "apprenants_equipe_projets_apprenant_equipe_projet_m2m_m2m",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "apprenants_hasMany_presences_apprenant_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "apprenants_hasMany_presences_apprenant_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "apprenants_hasMany_presences_apprenant_id_displayOrder",
+        "value_integer": 27,
+        "e_data_field_reference": "apprenants_hasMany_presences_apprenant_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "apprenants_hasMany_presences_apprenant_id_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "apprenants_hasMany_presences_apprenant_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "apprenants_hasMany_presences_apprenant_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "apprenants_hasMany_presences_apprenant_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

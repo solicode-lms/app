@@ -150,5 +150,13 @@
         "description": "Automatically generated package for PkgTableauBord",
         "created_at": null,
         "updated_at": null
+    },
+    {
+        "id": 20,
+        "reference": "PkgAbsences",
+        "name": "PkgAbsences",
+        "description": "Automatically generated package for PkgAbsences",
+        "created_at": null,
+        "updated_at": null
     }
 ]

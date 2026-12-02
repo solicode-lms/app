@@ -12,6 +12,7 @@ use Modules\PkgApprenants\Services\NiveauxScolaireService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgApprentissage\Services\RealisationCompetenceService;
 use Modules\PkgApprentissage\Services\RealisationMicroCompetenceService;
+use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprentissage\Services\RealisationModuleService;
 use Modules\PkgQcm\Services\RealisationQcmService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
@@ -218,6 +219,13 @@ class BaseApprenantController extends AdminController
         $realisationMicroCompetences_view_data = $realisationMicroCompetenceService->prepareDataForIndexView();
         extract($realisationMicroCompetences_view_data);
 
+        $this->viewState->set('scope.presence.apprenant_id', $id);
+
+
+        $presenceService =  new PresenceService();
+        $presences_view_data = $presenceService->prepareDataForIndexView();
+        extract($presences_view_data);
+
         $this->viewState->set('scope.realisationModule.apprenant_id', $id);
 
 
@@ -232,7 +240,7 @@ class BaseApprenantController extends AdminController
         $realisationQcms_view_data = $realisationQcmService->prepareDataForIndexView();
         extract($realisationQcms_view_data);
 
-        return array_merge(compact('itemApprenant'),$realisationProjet_compact_value, $realisationCompetence_compact_value, $realisationMicroCompetence_compact_value, $realisationModule_compact_value, $realisationQcm_compact_value);
+        return array_merge(compact('itemApprenant'),$realisationProjet_compact_value, $realisationCompetence_compact_value, $realisationMicroCompetence_compact_value, $presence_compact_value, $realisationModule_compact_value, $realisationQcm_compact_value);
 
     }
     /**
@@ -279,6 +287,13 @@ class BaseApprenantController extends AdminController
         $realisationMicroCompetences_view_data = $realisationMicroCompetenceService->prepareDataForIndexView();
         extract($realisationMicroCompetences_view_data);
 
+        $this->viewState->set('scope.presence.apprenant_id', $id);
+        
+
+        $presenceService =  new PresenceService();
+        $presences_view_data = $presenceService->prepareDataForIndexView();
+        extract($presences_view_data);
+
         $this->viewState->set('scope.realisationModule.apprenant_id', $id);
         
 
@@ -295,7 +310,7 @@ class BaseApprenantController extends AdminController
 
         $bulkEdit = false;
 
-        $viewData = array_merge(compact('bulkEdit' , 'itemApprenant','nationalites', 'niveauxScolaires', 'users', 'equipeProjets', 'sousGroupes', 'groupes'),$realisationCompetence_compact_value, $realisationMicroCompetence_compact_value, $realisationModule_compact_value, $realisationQcm_compact_value);
+        $viewData = array_merge(compact('bulkEdit' , 'itemApprenant','nationalites', 'niveauxScolaires', 'users', 'equipeProjets', 'sousGroupes', 'groupes'),$realisationCompetence_compact_value, $realisationMicroCompetence_compact_value, $presence_compact_value, $realisationModule_compact_value, $realisationQcm_compact_value);
 
         return $viewData;
 

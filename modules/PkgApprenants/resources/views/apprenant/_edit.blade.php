@@ -52,6 +52,14 @@
                             </a>
                         </li>
                         @endif
+                         @if($itemApprenant->presences?->count() > 0 || auth()->user()?->can('create-presence'))
+                        <li class="nav-item">
+                            <a class="nav-link" id="apprenant-hasmany-tabs-presence-tab" data-toggle="pill" href="#apprenant-hasmany-tabs-presence" role="tab" aria-controls="apprenant-hasmany-tabs-presence" aria-selected="false">
+                                <i class="nav-icon fas fa-table"></i>
+                                {{ucfirst(__('PkgAbsences::presence.plural'))}}
+                            </a>
+                        </li>
+                        @endif
                          @if($itemApprenant->realisationModules?->count() > 0 || auth()->user()?->can('create-realisationModule'))
                         <li class="nav-item">
                             <a class="nav-link" id="apprenant-hasmany-tabs-realisationModule-tab" data-toggle="pill" href="#apprenant-hasmany-tabs-realisationModule" role="tab" aria-controls="apprenant-hasmany-tabs-realisationModule" aria-selected="false">
@@ -86,6 +94,11 @@
                             @if($itemApprenant->realisationMicroCompetences?->count() > 0 || auth()->user()?->can('create-realisationMicroCompetence'))
                             <div class="tab-pane fade" id="apprenant-hasmany-tabs-realisationMicroCompetence" role="tabpanel" aria-labelledby="apprenant-hasmany-tabs-realisationMicroCompetence-tab">
                                 @include('PkgApprentissage::realisationMicroCompetence._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'apprenant.edit_' . $itemApprenant->id])
+                            </div>
+                            @endif
+                            @if($itemApprenant->presences?->count() > 0 || auth()->user()?->can('create-presence'))
+                            <div class="tab-pane fade" id="apprenant-hasmany-tabs-presence" role="tabpanel" aria-labelledby="apprenant-hasmany-tabs-presence-tab">
+                                @include('PkgAbsences::presence._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'apprenant.edit_' . $itemApprenant->id])
                             </div>
                             @endif
                             @if($itemApprenant->realisationModules?->count() > 0 || auth()->user()?->can('create-realisationModule'))

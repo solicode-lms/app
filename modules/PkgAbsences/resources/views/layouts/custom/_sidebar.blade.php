@@ -1,0 +1,1 @@
+@extends('PkgAbsences::layouts._sidebar')

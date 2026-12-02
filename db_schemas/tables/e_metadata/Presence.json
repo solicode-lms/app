@@ -1,0 +1,392 @@
+[
+    {
+        "reference": "presences_creationOrder",
+        "value_integer": 125,
+        "e_model_reference": "presences",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "presences_displayInSideBar",
+        "value_boolean": 1,
+        "e_model_reference": "presences",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "presences_iconModel",
+        "value_string": "fas fa-table",
+        "e_model_reference": "presences",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "Presence_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Presence_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "Presence_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Presence_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Presence_reference_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_reference",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Presence_reference_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "Presence_reference",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_reference_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_reference",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_reference_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_reference",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_reference_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_reference",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Presence_reference_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_reference",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_reference_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_reference",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Presence_seance_formation_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Presence_seance_formation_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Presence_seance_formation_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "Presence_seance_formation_id_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_seance_formation_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_seance_formation_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_seance_formation_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Presence_seance_formation_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_seance_formation_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_seance_formation_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Presence_apprenant_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Presence_apprenant_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Presence_apprenant_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "Presence_apprenant_id_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_apprenant_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_apprenant_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_apprenant_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Presence_apprenant_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_apprenant_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_apprenant_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Presence_confirme_apprenant_at_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "Presence_confirme_apprenant_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_confirme_apprenant_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_confirme_apprenant_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_confirme_apprenant_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_confirme_apprenant_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_confirme_apprenant_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_confirme_apprenant_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Presence_confirme_apprenant_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_confirme_apprenant_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_confirme_apprenant_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_confirme_apprenant_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Presence_est_present_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_est_present",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_est_present_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_est_present",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_est_present_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_est_present",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_est_present_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_est_present",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Presence_est_present_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_est_present",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_est_present_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_est_present",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Presence_remarque_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "Presence_remarque",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_remarque_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_remarque",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_remarque_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "Presence_remarque",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_remarque_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_remarque",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "Presence_remarque_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_remarque",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_remarque_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_remarque",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Presence_created_at_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "Presence_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Presence_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Presence_updated_at_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "Presence_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Presence_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Presence_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Presence_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Presence_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Presence_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Presence_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Presence_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

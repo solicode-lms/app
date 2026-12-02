@@ -1,0 +1,374 @@
+[
+    {
+        "reference": "seance_formations_creationOrder",
+        "value_integer": 124,
+        "e_model_reference": "seance_formations",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "seance_formations_displayInSideBar",
+        "value_boolean": 1,
+        "e_model_reference": "seance_formations",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "seance_formations_iconModel",
+        "value_string": "fas fa-table",
+        "e_model_reference": "seance_formations",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "SeanceFormation_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "SeanceFormation_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "SeanceFormation_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "SeanceFormation_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_reference_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_reference",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "SeanceFormation_reference_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "SeanceFormation_reference",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_reference_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_reference",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_reference_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_reference",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_reference_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_reference",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "SeanceFormation_reference_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_reference",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_reference_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_reference",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_seance_planning_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_seance_planning_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_date_seance_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_date_seance",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "SeanceFormation_date_seance_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "SeanceFormation_date_seance",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_date_seance_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_date_seance",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_date_seance_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_date_seance",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_date_seance_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_date_seance",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "SeanceFormation_date_seance_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_date_seance",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_date_seance_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_date_seance",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_remarque_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "SeanceFormation_remarque",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_remarque_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_remarque",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_remarque_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "SeanceFormation_remarque",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_remarque_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_remarque",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "SeanceFormation_remarque_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_remarque",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_remarque_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_remarque",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_est_cloturee_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_cloturee",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "SeanceFormation_est_cloturee_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_est_cloturee",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_est_cloturee_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_cloturee",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_est_cloturee_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_est_cloturee",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_est_cloturee_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_cloturee",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "SeanceFormation_est_cloturee_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_cloturee",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_est_cloturee_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_cloturee",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_created_at_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "SeanceFormation_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "SeanceFormation_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_updated_at_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "SeanceFormation_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "SeanceFormation_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "seance_formations_hasMany_presences_seance_formation_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "seance_formations_hasMany_presences_seance_formation_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "seance_formations_hasMany_presences_seance_formation_id_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "seance_formations_hasMany_presences_seance_formation_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "seance_formations_hasMany_presences_seance_formation_id_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "seance_formations_hasMany_presences_seance_formation_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "seance_formations_hasMany_presences_seance_formation_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "seance_formations_hasMany_presences_seance_formation_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

@@ -1,0 +1,11 @@
+<?php
+namespace Modules\PkgAbsences\Controllers;
+
+
+use Modules\PkgAbsences\Controllers\Base\BaseEmploiTempController;
+
+class EmploiTempController extends BaseEmploiTempController
+{
+    
+
+}
