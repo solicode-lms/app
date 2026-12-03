@@ -35,7 +35,7 @@ class BaseEmploiTempRequest extends FormRequest
             'formateur_id' => 'required',
             'annee_formation_id' => 'nullable',
             'remarque' => 'nullable|string',
-            'est_actif' => 'required|boolean'
+            'est_actif' => 'nullable|boolean'
         ];
     }
 

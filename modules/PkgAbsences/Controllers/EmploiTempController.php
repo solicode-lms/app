@@ -12,6 +12,61 @@ use Modules\PkgAutorisation\Models\Role;
 class EmploiTempController extends BaseEmploiTempController
 {
     /**
+     * Restreint la liste des formateurs au seul formateur connecté et pré-remplit les valeurs par défaut.
+     */
+    protected function dataForCreateView(): array
+    {
+        $viewData = parent::dataForCreateView();
+        $formateurConnecte = $this->getFormateurConnecteNonAdmin();
+
+        if ($formateurConnecte) {
+            $viewData['formateurs'] = collect([$formateurConnecte]);
+            $viewData['isFormateurRestreint'] = true;
+        } else {
+            $viewData['isFormateurRestreint'] = false;
+        }
+
+        $viewData['itemEmploiTemp'] = $this->emploiTempService->dataCalcul(
+            $viewData['itemEmploiTemp']->getAttributes()
+        );
+
+        return $viewData;
+    }
+
+    /**
+     * Restreint le sélecteur formateur au formateur connecté lors de l'édition.
+     */
+    protected function dataForEditView(string $id): array
+    {
+        $viewData = parent::dataForEditView($id);
+        $formateurConnecte = $this->getFormateurConnecteNonAdmin();
+
+        if ($formateurConnecte) {
+            $viewData['formateurs'] = collect([$formateurConnecte]);
+            $viewData['itemEmploiTemp']->formateur_id = $formateurConnecte->id;
+            $viewData['isFormateurRestreint'] = true;
+        } else {
+            $viewData['isFormateurRestreint'] = false;
+        }
+
+        return $viewData;
+    }
+
+    private function getFormateurConnecteNonAdmin()
+    {
+        $user = Auth::user();
+        if (
+            $user
+            && !$user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
+        ) {
+            return $user->formateur;
+        }
+
+        return null;
+    }
+
+    /**
      * Clone un emploi du temps existant en un nouvel emploi inactif (est_actif = false).
      *
      * @DynamicPermissionIgnore

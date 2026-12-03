@@ -414,5 +414,12 @@
         "value_boolean": 1,
         "e_data_field_reference": "SeanceFormation_forcer_confirmation_apprenant",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "seance_formations_editOnFullScreen",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_model_reference": "seance_formations",
+        "e_metadata_definition_reference": "editOnFullScreen"
     }
 ]

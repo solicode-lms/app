@@ -399,7 +399,8 @@
     },
     {
         "reference": "EmploiTemp_est_actif_required",
-        "value_boolean": 1,
+        "value_boolean": 0,
+        "value_float": 0,
         "e_data_field_reference": "EmploiTemp_est_actif",
         "e_metadata_definition_reference": "required"
     },
@@ -549,5 +550,12 @@
         ],
         "e_model_reference": "emploi_temps",
         "e_metadata_definition_reference": "ownedByUser"
+    },
+    {
+        "reference": "emploi_temps_editOnFullScreen",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_model_reference": "emploi_temps",
+        "e_metadata_definition_reference": "editOnFullScreen"
     }
 ]

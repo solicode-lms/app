@@ -267,14 +267,14 @@
           @endif
           <label for="est_actif">
             {{ ucfirst(__('PkgAbsences::emploiTemp.est_actif')) }}
-            <span class="text-danger">*</span>
+            
           </label>
                       <input type="hidden" name="est_actif" value="0">
             <input
                 name="est_actif"
                 type="checkbox"
                 class="form-control d-block"
-                required
+                
                 
                 
                 id="est_actif"

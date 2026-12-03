@@ -257,6 +257,34 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertStatus(403);
     }
 
+    public function test_creation_emploi_temp_propose_uniquement_formateur_connecte_et_verrouille_cote_serveur(): void
+    {
+        $ctx = $this->creerContexteComplet();
+
+        $resCreate = $this->actingAs($ctx['userFormateur'])
+            ->get(route('emploiTemps.create'))
+            ->assertOk();
+
+        $resCreate->assertSee((string) $ctx['formateur'])
+            ->assertDontSee((string) $ctx['autreFormateur'])
+            ->assertSee('<input type="hidden" name="formateur_id" value="' . $ctx['formateur']->id . '">', false)
+            ->assertSee('disabled', false);
+
+        // Tentative de soumission avec l'ID d'un autre formateur -> forcé au formateur connecté
+        $resStore = $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('emploiTemps.store'), [
+                'titre' => 'Emploi Test Formateur',
+                'date_debut' => '2026-12-03',
+                'date_fin' => '2027-07-31',
+                'formateur_id' => $ctx['autreFormateur']->id,
+                'est_actif' => 1,
+            ], ['X-Requested-With' => 'XMLHttpRequest']);
+
+        $resStore->assertOk()->assertJsonPath('success', true);
+        $createdId = $resStore->json('data.entity_id');
+        $this->assertSame($ctx['formateur']->id, EmploiTemp::findOrFail($createdId)->formateur_id);
+    }
+
     public function test_modale_confirm_se_reaffiche_sur_seance_plannings_et_presences_sans_creer_en_bdd(): void
     {
         $ctx = $this->creerContexteComplet();
@@ -276,6 +304,12 @@ class PresenceUiAndPermissionsTest extends TestCase
 
             $this->actingAs($ctx['userFormateur'])
                 ->get(route('seancePlannings.index'))
+                ->assertOk()
+                ->assertSee('seancePlanningConfirmModal')
+                ->assertSee('const isForceShowPage = true', false);
+
+            $this->actingAs($ctx['userFormateur'])
+                ->get(route('seanceFormations.index'))
                 ->assertOk()
                 ->assertSee('seancePlanningConfirmModal')
                 ->assertSee('const isForceShowPage = true', false);
@@ -303,6 +337,8 @@ class PresenceUiAndPermissionsTest extends TestCase
             base_path('modules/PkgAbsences/Services/EmploiTempService.php'),
             base_path('modules/PkgAbsences/Services/SeancePlanningService.php'),
             base_path('modules/PkgAbsences/Services/SeanceFormationService.php'),
+            base_path('modules/PkgAbsences/Services/Traits/EmploiTemp/EmploiTempActionsTrait.php'),
+            base_path('modules/PkgAbsences/Services/Traits/SeancePlanning/SeancePlanningConfirmTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceStateTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceActionsTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceFilterTrait.php'),

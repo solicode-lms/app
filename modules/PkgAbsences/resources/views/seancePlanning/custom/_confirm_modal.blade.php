@@ -104,8 +104,8 @@
         const checkUrl = @json(route('seancePlannings.aConfirmer'));
         const createConfirmUrl = @json(route('seancePlannings.creerEtConfirmer'));
         const confirmerUrlTemplate = @json(route('seancePlannings.confirmer', ['id' => '__ID__']));
-        const isForceShowPage = @json(request()->routeIs('seancePlannings.*', 'presences.*'))
-            || /\/admin\/PkgAbsences\/(seancePlannings|presences)(\/|$)/.test(window.location.pathname);
+        const isForceShowPage = @json(request()->routeIs('seancePlannings.*', 'presences.*', 'seanceFormations.*'))
+            || /\/admin\/PkgAbsences\/(seancePlannings|presences|seanceFormations)(\/|$)/.test(window.location.pathname);
         let currentSessionKey = null;
         const dismissedInPage = {};
 

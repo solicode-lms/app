@@ -45,7 +45,10 @@ class EmploiTempService extends BaseEmploiTempService
 
         if (empty($emploiTemp->id)) {
             $now = Carbon::now();
-            if (empty($emploiTemp->formateur_id)) {
+            $formateurRestreintId = $this->getFormateurConnecteNonAdminId();
+            if ($formateurRestreintId !== null) {
+                $emploiTemp->formateur_id = $formateurRestreintId;
+            } elseif (empty($emploiTemp->formateur_id)) {
                 $emploiTemp->formateur_id = session('formateur_id') ?? Auth::user()?->formateur?->id;
             }
             if (empty($emploiTemp->annee_formation_id)) {
@@ -75,7 +78,10 @@ class EmploiTempService extends BaseEmploiTempService
      */
     public function beforeCreateRules(array &$data): void
     {
-        if (empty($data['formateur_id'])) {
+        $formateurRestreintId = $this->getFormateurConnecteNonAdminId();
+        if ($formateurRestreintId !== null) {
+            $data['formateur_id'] = $formateurRestreintId;
+        } elseif (empty($data['formateur_id'])) {
             $data['formateur_id'] = session('formateur_id') ?? Auth::user()?->formateur?->id;
         }
 
@@ -129,6 +135,11 @@ class EmploiTempService extends BaseEmploiTempService
      */
     public function beforeUpdateRules(array &$data, $id): void
     {
+        $formateurRestreintId = $this->getFormateurConnecteNonAdminId();
+        if ($formateurRestreintId !== null && array_key_exists('formateur_id', $data)) {
+            $data['formateur_id'] = $formateurRestreintId;
+        }
+
         $existant = $this->find((int) $id);
         if (!$existant) {
             return;
@@ -190,5 +201,24 @@ class EmploiTempService extends BaseEmploiTempService
         }
 
         return $builder;
+    }
+
+    /**
+     * Retourne l'ID du formateur connecté s'il s'agit d'un profil formateur non-admin/root.
+     */
+    public function getFormateurConnecteNonAdminId(): ?int
+    {
+        $user = Auth::user();
+        if (
+            $user
+            && !$user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
+        ) {
+            $id = (int) ($user->formateur?->id ?? session('formateur_id') ?? 0);
+
+            return $id > 0 ? $id : null;
+        }
+
+        return null;
     }
 }
