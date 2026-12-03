@@ -1,7 +1,7 @@
 ---
 name: feature-dev
 description: Développe, modifie, étend ou dépanne toute fonctionnalité dans Solicode LMS (Service, Trait, Controller, Blade custom, TableUI, FilterUI) et diagnostique les erreurs de logs laravel.log, exceptions BlException et régressions.
-version: 2.1.0
+version: 2.1.1
 inspiration:
   source: "anthropic/claude-plugins-official"
   plugin: "feature-dev"
@@ -70,6 +70,7 @@ Avant d'écrire ou modifier la moindre ligne de code, charger :
 4. **Phase 4 : Implémentation Chirurgicale :**
    - Injecter le code métier minimaliste et propre dans les classes enfants ou le sous-dossier `custom/`.
    - Si une classe enfant PHP contient `// Ce fichier est maintenu par ESSARRAJ Fouad`, supprimer cette ligne pour y intégrer le code.
+   - Si l'évolution génère un fichier de migration : s'arrêter immédiatement après sa création (cf. `critical-rules.md`) et attendre la confirmation d'exécution de `php artisan migrate` par le concepteur avant de lancer les tests et de finaliser.
 5. **Phase 5 : Contrôle, Preuve & Traçabilité :**
    - Valider la solution (script scratch de test ou contrôle visuel TableUI).
    - En cas d'incident structurel résolu, consigner optionnellement un retour d'expérience dans `.agents/tests/feedbacks/INC-[NUM].yaml`.
@@ -88,6 +89,7 @@ L'agent fournit :
 
 # 8. Contrôle Qualité (Checklist Binaire)
 - [ ] Le fichier `[NomPkg]_IA_CONTEXT.md` a-t-il été chargé au préalable ?
+- [ ] Si une migration a été générée, le concepteur a-t-il confirmé `php artisan migrate` avant les vérifications finales ?
 - [ ] Aucun fichier dans `Base/` n'a été altéré ?
 - [ ] Les templates Blade modifiés utilisent-ils le sous-dossier `custom/` ?
 - [ ] La logique métier réside-t-elle dans le Service ou un Trait (et non dans le Contrôleur) ?

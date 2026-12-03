@@ -534,5 +534,20 @@
         "value_boolean": 1,
         "e_data_field_reference": "emploi_temps_hasMany_seance_plannings_emploi_temps_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "emploi_temps_ownedByUser",
+        "value_boolean": 0,
+        "value_float": 0,
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "scope",
+                "userModelName": "User",
+                "ownerRelationPath": "formateur.user"
+            }
+        ],
+        "e_model_reference": "emploi_temps",
+        "e_metadata_definition_reference": "ownedByUser"
     }
 ]

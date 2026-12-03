@@ -1,16 +1,15 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
 
 
 return [
-    'singular' => 'EmploiTemp',
-    'plural' => 'EmploiTemps',
-    'reference' => 'reference',
-    'titre' => 'titre',
-    'date_debut' => 'date_debut',
-    'date_fin' => 'date_fin',
-    'formateur_id' => 'formateur_id',
-    'annee_formation_id' => 'annee_formation_id',
-    'remarque' => 'remarque',
-    'est_actif' => 'est_actif',
+    'singular' => 'Emploi du temps',
+    'plural' => 'Emplois du temps',
+    'reference' => 'Référence',
+    'titre' => 'Titre',
+    'date_debut' => 'Date de début',
+    'date_fin' => 'Date de fin',
+    'formateur_id' => 'Formateur',
+    'annee_formation_id' => 'Année de formation',
+    'remarque' => 'Remarque',
+    'est_actif' => 'Actif',
 ];

@@ -46,6 +46,10 @@ class BaseEmploiTempController extends AdminController
         $this->service->userHasSentFilter = (count($userHasSentFilter) != 0);
 
 
+        // ownedByUser
+        if(Auth::user()->hasRole('formateur') && $this->viewState->get('scope.emploiTemp.formateur.user_id') == null){
+           $this->viewState->init('scope.emploiTemp.formateur.user_id'  , $this->sessionState->get('user_id'));
+        }
 
 
 
@@ -77,6 +81,10 @@ class BaseEmploiTempController extends AdminController
     /**
      */
     protected function dataForCreateView() {
+        // ownedByUser
+        if(Auth::user()->hasRole('formateur')){
+           $this->viewState->set('scope_form.emploiTemp.formateur.user_id'  , $this->sessionState->get('user_id'));
+        }
 
         // scopeDataByRole
         $itemEmploiTemp = $this->emploiTempService->createInstance();
@@ -114,6 +122,10 @@ class BaseEmploiTempController extends AdminController
 
         // Même traitement de create 
 
+        // ownedByUser
+        if(Auth::user()->hasRole('formateur')){
+           $this->viewState->set('scope_form.emploiTemp.formateur.user_id'  , $this->sessionState->get('user_id'));
+        }
  
          $itemEmploiTemp = $this->emploiTempService->find($emploiTemp_ids[0]);
          
@@ -167,6 +179,7 @@ class BaseEmploiTempController extends AdminController
         $this->viewState->setContextKey('emploiTemp.show_' . $id);
 
         $itemEmploiTemp = $this->emploiTempService->edit($id);
+        $this->authorize('view', $itemEmploiTemp);
 
 
         $this->viewState->set('scope.seancePlanning.emploi_temps_id', $id);
@@ -199,6 +212,7 @@ class BaseEmploiTempController extends AdminController
 
 
         $itemEmploiTemp = $this->emploiTempService->edit($id);
+        $this->authorize('edit', $itemEmploiTemp);
 
 
         $formateurs = $this->formateurService->getAllForSelect($itemEmploiTemp->formateur);
@@ -234,6 +248,9 @@ class BaseEmploiTempController extends AdminController
     /**
      */
     public function update(EmploiTempRequest $request, string $id) {
+        // Vérifie si l'utilisateur peut mettre à jour l'objet 
+        $emploiTemp = $this->emploiTempService->find($id);
+        $this->authorize('update', $emploiTemp);
 
         $validatedData = $request->validated();
         $emploiTemp = $this->emploiTempService->update($id, $validatedData);
@@ -370,6 +387,9 @@ class BaseEmploiTempController extends AdminController
     /**
      */
     public function destroy(Request $request, string $id) {
+        // Vérifie si l'utilisateur peut mettre à jour l'objet 
+        $emploiTemp = $this->emploiTempService->find($id);
+        $this->authorize('delete', $emploiTemp);
 
         $emploiTemp = $this->emploiTempService->destroy($id);
 
@@ -406,6 +426,9 @@ class BaseEmploiTempController extends AdminController
         }
         foreach ($emploiTemp_ids as $id) {
             $entity = $this->emploiTempService->find($id);
+            // Vérifie si l'utilisateur peut mettre à jour l'objet 
+            $emploiTemp = $this->emploiTempService->find($id);
+            $this->authorize('delete', $emploiTemp);
             $this->emploiTempService->destroy($id);
         }
         return JsonResponseHelper::success(__('Core::msg.deleteSuccess', [

@@ -12,7 +12,7 @@ Ces règles sont **INVIOLABLES**. Elles garantissent la stabilité, la sécurit�
 - **Respect du Code Existant :** Ne jamais renommer de classes/méthodes publiques ou supprimer du code fonctionnel sans justification validée.
 - **Migrations (LIGNE ROUGE ABSOLUE) :**
   - Toute nouvelle table principale DOIT comporter une colonne `$table->string('reference')->unique();`.
-  - **L'AGENT A L'INTERDICTION FORMELLE D'EXÉCUTER `php artisan migrate` OU `migrate:rollback`.** L'agent doit uniquement générer le code du fichier de migration, puis demander au développeur humain de lancer la commande lui-même.
+  - **L'AGENT A L'INTERDICTION FORMELLE D'EXÉCUTER `php artisan migrate` OU `migrate:rollback`.** L'agent doit uniquement générer le code du fichier de migration, demander au concepteur humain de lancer la commande lui-même, **puis s'arrêter et attendre sa confirmation explicite avant de continuer** (tests dépendants du nouveau schéma, exécution de seeders ou clôture de la tâche).
 - **Gestion Git (LIGNE ROUGE ABSOLUE) :**
   - **L'AGENT A L'INTERDICTION FORMELLE D'EXÉCUTER `git commit`, `git push` OU DE VALIDER DES VERSIONS.**
   - L'agent prépare et valide le code, mais la validation Git (`git commit`) appartient exclusivement au développeur et concepteur humain.
