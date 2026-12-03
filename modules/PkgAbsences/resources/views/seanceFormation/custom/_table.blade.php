@@ -6,17 +6,17 @@
     $seanceCatalog = collect(app(\Modules\PkgRealisationTache\Services\SeanceService::class)->getSeances())->keyBy('id');
 @endphp
 <div class="card-body p-0 crud-card-body" id="seanceFormations-crud-card-body">
-    <table class="table table-striped table-hover text-nowrap" style="table-layout: fixed; width: 100%;">
+    <table class="table table-hover text-nowrap" style="table-layout: fixed; width: 100%;">
         <thead>
             <tr>
                 @php
                     $bulkEdit = $seanceFormations_permissions['edit-seanceFormation'] || $seanceFormations_permissions['destroy-seanceFormation'];
                 @endphp
                 <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="32" field="date_seance" modelname="seanceFormation" label="Séance" />
+                <x-sortable-column :sortable="true" width="30" field="date_seance" modelname="seanceFormation" label="Séance" />
                 <th style="width: 40%;">Répartition présences</th>
                 <th style="width: 14%;">État</th>
-                <th class="text-center" style="width: 14%;">{{ __('Core::msg.action') }}</th>
+                <th class="text-center" style="width: 16%;">{{ __('Core::msg.action') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -47,19 +47,24 @@
                     <x-checkbox-row :item="$seanceFormation" :bulkEdit="$bulkEdit" />
 
                     <td class="text-wrap" style="white-space: normal;">
-                        <div class="d-flex align-items-center flex-wrap mb-1">
-                            <span class="badge badge-dark mr-2">
-                                <i class="far fa-clock mr-1"></i>{{ $codeSeance }}
+                        <div class="d-flex align-items-center flex-wrap mb-1" style="gap: 6px;">
+                            <span class="badge badge-light border text-dark font-weight-bold">
+                                <i class="far fa-clock text-muted mr-1"></i>{{ $codeSeance }}
                             </span>
-                            <strong class="mr-2">{{ $dateLabel }}</strong>
-                            @if(!empty($seanceMeta['heure_debut']) && !empty($seanceMeta['heure_fin']))
-                                <small class="text-muted">{{ $seanceMeta['heure_debut'] }}–{{ $seanceMeta['heure_fin'] }}</small>
+                            <strong class="text-dark">{{ $dateLabel }}</strong>
+                            @if(!empty($seanceMeta['debut']) && !empty($seanceMeta['fin']))
+                                <small class="text-muted">{{ $seanceMeta['debut'] }}–{{ $seanceMeta['fin'] }}</small>
+                            @endif
+                            @if($seanceFormation->est_creee_automatiquement)
+                                <span class="badge bg-white border text-muted font-weight-normal" title="Séance créée automatiquement">
+                                    Auto
+                                </span>
                             @endif
                         </div>
-                        <div class="small text-muted">
+                        <div class="small text-muted d-flex flex-wrap align-items-center" style="gap: 8px;">
                             @if($groupe)
-                                <span class="badge badge-light border mr-1">
-                                    <i class="fas fa-users mr-1 text-primary"></i>{{ $groupe->code ?? $groupe->nom }}
+                                <span class="badge bg-white border text-secondary font-weight-normal">
+                                    <i class="fas fa-users text-muted mr-1"></i>{{ $groupe->code ?? $groupe->nom }}
                                 </span>
                             @endif
                             @if($formateur)
@@ -72,25 +77,25 @@
 
                     <td class="text-wrap" style="white-space: normal;">
                         @if($total > 0)
-                            <div class="progress mb-2" style="height: 8px;" title="Total : {{ $total }} apprenant(s)">
-                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ $pctPresent }}%"></div>
-                                <div class="progress-bar bg-info" role="progressbar" style="width: {{ $pctAVerifier }}%"></div>
-                                <div class="progress-bar bg-warning" role="progressbar" style="width: {{ $pctEnAttente }}%"></div>
-                                <div class="progress-bar bg-danger" role="progressbar" style="width: {{ $pctAbsent }}%"></div>
+                            <div class="progress mb-2 bg-light" style="height: 4px;" title="Total : {{ $total }} apprenant(s)">
+                                <div class="progress-bar" role="progressbar" style="width: {{ $pctPresent }}%; background-color: #28a745;"></div>
+                                <div class="progress-bar" role="progressbar" style="width: {{ $pctAVerifier }}%; background-color: #17a2b8;"></div>
+                                <div class="progress-bar" role="progressbar" style="width: {{ $pctEnAttente }}%; background-color: #adb5bd;"></div>
+                                <div class="progress-bar" role="progressbar" style="width: {{ $pctAbsent }}%; background-color: #dc3545;"></div>
                             </div>
                         @endif
                         <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                            <span class="badge badge-success">
-                                <i class="fas fa-check-circle mr-1"></i>Présents : {{ $presents }}
+                            <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                                <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #28a745;"></span>Présents : <strong>{{ $presents }}</strong>
                             </span>
-                            <span class="badge badge-info">
-                                <i class="fas fa-clock mr-1"></i>À vérifier : {{ $aVerifier }}
+                            <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                                <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #17a2b8;"></span>À vérifier : <strong>{{ $aVerifier }}</strong>
                             </span>
-                            <span class="badge badge-warning">
-                                <i class="fas fa-hourglass-half mr-1"></i>En attente : {{ $enAttente }}
+                            <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                                <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #adb5bd;"></span>En attente : <strong>{{ $enAttente }}</strong>
                             </span>
-                            <span class="badge badge-danger">
-                                <i class="fas fa-times-circle mr-1"></i>Absents : {{ $absents }}
+                            <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                                <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #dc3545;"></span>Absents : <strong>{{ $absents }}</strong>
                             </span>
                             <small class="text-muted ml-1">({{ $total }})</small>
                         </div>
@@ -98,16 +103,18 @@
 
                     <td class="text-wrap" style="white-space: normal;">
                         @if($seanceFormation->est_cloturee)
-                            <span class="badge badge-secondary">
-                                <i class="fas fa-lock mr-1"></i>Clôturée
+                            <span class="badge bg-white border text-muted font-weight-normal py-1 px-2">
+                                <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #6c757d;"></span>
+                                Clôturée
                             </span>
                         @else
-                            <span class="badge badge-success">
-                                <i class="fas fa-unlock mr-1"></i>Ouverte
+                            <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                                <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #28a745;"></span>
+                                Ouverte
                             </span>
                             @if($seanceFormation->forcer_confirmation_apprenant)
                                 <div class="mt-1">
-                                    <span class="badge badge-info">
+                                    <span class="badge bg-white border text-muted font-weight-normal">
                                         <i class="fas fa-bullhorn mr-1"></i>Confirm. forcée
                                     </span>
                                 </div>
@@ -124,7 +131,7 @@
                                        data-toggle="tooltip"
                                        title="Faire l'appel d'absence"
                                        class="btn btn-default border btn-sm context-state showEntity btn-action-main">
-                                        <i class="fas fa-clipboard-check text-primary mr-1"></i>Appel
+                                        <i class="fas fa-clipboard-check text-muted mr-1"></i>Appel
                                     </a>
                                 @endif
 
@@ -134,7 +141,7 @@
                                         data-toggle="tooltip"
                                         title="Valider les confirmations apprenants"
                                         data-url="{{ route('seanceFormations.validerConfirmes', ['id' => $seanceFormation->id]) }}">
-                                        <i class="fas fa-check-double text-info"></i>
+                                        <i class="fas fa-check-double text-muted"></i>
                                     </button>
                                 @endif
 
@@ -154,8 +161,8 @@
                                        data-id="{{$seanceFormation->id}}"
                                        data-toggle="tooltip"
                                        title="Modifier"
-                                       class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                        <i class="fas fa-pen-square"></i>
+                                       class="btn btn-sm btn-default border context-state editEntity btn-action-main">
+                                        <i class="fas fa-pen-square text-muted"></i>
                                     </a>
                                 @endif
 
@@ -163,7 +170,7 @@
                                     <form class="context-state" action="{{ route('seanceFormations.destroy', ['seanceFormation' => $seanceFormation->id]) }}" method="POST" style="display: inline;">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$seanceFormation->id}}" title="Supprimer">
+                                        <button type="submit" class="btn btn-sm btn-default border d-none d-lg-inline deleteEntity btn-action-delete text-muted" data-id="{{$seanceFormation->id}}" title="Supprimer">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </form>

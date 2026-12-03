@@ -64,11 +64,12 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 ### `EmploiTempService` (`Modules\PkgAbsences\Services\EmploiTempService`)
 - **Relations Eager-Loadées :** `['formateur', 'anneeFormation']`.
 - **Cloisonnement :** `allQuery()` restreint les enregistrements au `formateur_id` connecté (hors `admin` / `root`).
+- **Paramètre Service `gestion_automatique_absence` :** `$defaultGestionAutomatiqueAbsence = true` (`getDefaultGestionAutomatiqueAbsence()` / `setDefaultGestionAutomatiqueAbsence()` / `estGestionAutomatiqueActive()`, colonne `nullable()` en BDD).
 - **Hooks & Méthodes Clés :**
   - `getDateFinAnneeFormation($dateReference)` : calcule le `31/07` de l'année de formation en cours.
-  - `dataCalcul($data)` : pré-remplit `formateur_id`, `annee_formation_id`, `date_debut` (jour courant), `date_fin` (`31/07`) et `titre`.
+  - `dataCalcul($data)` : pré-remplit `formateur_id`, `annee_formation_id`, `date_debut` (jour courant), `date_fin` (`31/07`), `titre` et `gestion_automatique_absence` (défaut du Service).
   - `beforeCreateRules(&$data)` / `beforeUpdateRules(&$data, $id)` : valident `date_debut <= date_fin` (`BlException`).
-  - `afterCreateRules($emploiTemp)` / `afterUpdateRules($emploiTemp, $id)` : si `$emploiTemp->est_actif` est `true`, clôturent les anciens emplois actifs du formateur via `cloturerAutresEmploisActifs()` (`date_fin = veille` bornée à `date_debut`, `est_actif = false`) sans générer toutes les `SeancePlanning` possibles.
+  - `afterCreateRules($emploiTemp)` / `afterUpdateRules($emploiTemp, $id)` : si `$emploiTemp->est_actif` est `true`, clôturent les anciens emplois actifs via `cloturerAutresEmploisActifs()` puis déclenchent `synchroniserSeancesAutomatiques()` si `estGestionAutomatiqueActive()` est `true`.
   - `ensureEmploiTempPourFormateurEtDate($formateurId, $date)` : retourne ou crée automatiquement un emploi du temps actif jusqu'au `31/07`.
   - `clonerEmploiTemp($emploiTempId, $dateDebut)` : duplique l'emploi du temps en état inactif (`est_actif = false`, `date_fin = 31/07`) avec copie de ses `SeancePlanning` (`est_confirmee = true`).
 
@@ -85,14 +86,17 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 ### `SeanceFormationService` (`Modules\PkgAbsences\Services\SeanceFormationService`)
 - **Architecture par Traits Spécialisés :**
   - `SeanceFormationActionsTrait` : `estSeanceEnCours()`, `estSeancePassee()`, `forcerConfirmationApprenant()`, `cloturerSeance()`, `reouvrirSeance()`.
-  - `SeanceFormationFilterTrait` : filtres `Date de séance`, `État` (`ouverte` / `cloturee`), `Groupe` (affiché pour un formateur s'il possède `> 1` groupe).
+  - `SeanceFormationAutoTrait` : `estEligibleClotureAutomatique()`, `cloturerSeancesAutomatiquesDepassees()`, `cloturerSeancesAutomatiquesPrecedentes()`, `creerSeancesAutomatiquesPourCreneauCourant()`, `synchroniserSeancesAutomatiques()` (clôture auto des séances créées auto ou manuellement pendant leur créneau, protection stricte des anciennes séances créées rétroactivement).
+  - `SeanceFormationFilterTrait` : filtres `Date début`, `Date fin`, `Créneau (S1/S2/S3)`, `Groupes` (`> 1` pour formateur), `Formateurs` (admin/root), `État` (`ouverte` / `cloturee` / `a_verifier`) et `Origine` (`auto` / `manuelle`).
 - **Relations Eager-Loadées :** `['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur']`.
-- **Polling TableUI :** `$tableRefreshInterval = 1000` (1s via `NotificationUI.js`).
+- **Tri & Polling TableUI :** `defaultSort()` (`date_seance DESC, id DESC`) ; `$tableRefreshInterval = 3000`.
 - **Cloisonnement :** `allQuery()` restreint aux séances du formateur connecté et applique les filtres virtuels.
-- **Validation Requête :** [SeanceFormationRequest.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/App/Requests/SeanceFormationRequest.php) exige `seance_planning_id` (portant obligatoirement `groupe_id` et `code_seance`), tandis que le formulaire remplit automatiquement en lecture seule le groupe et le créneau horaire après choix de la séance planifiée.
-- **Hooks & Méthodes Clés :**
-  - `beforeCreateRules(&$data)` : si `seance_planning_id` est absent, crée automatiquement l'`EmploiTemp` (si besoin) et la `SeancePlanning` correspondante ; bloque les doublons par `BlException`.
-  - `afterCreateRules($seanceFormation)` : confirme la `SeancePlanning`, initialise les présences, et émet un avertissement `warning` si la séance est déjà passée (non en cours) et non forcée.
+- **Validation Requête & `DataCalcul` :** [SeanceFormationRequest.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/App/Requests/SeanceFormationRequest.php) exige `seance_planning_id` (portant obligatoirement `groupe_id` et `code_seance`). Lors du choix de la séance planifiée (`data-calcul="true"` ➔ `POST seanceFormations.dataCalcul`), `SeanceFormationService::dataCalcul()` retourne `groupe_label`, `creneau_label` et `code_seance_calcule`.
+- **Hooks, Commande Artisan & Méthodes Clés :**
+  - `dataCalcul($data)` : pré-remplit `date_seance`, `est_cloturee`, `groupe_label`, `creneau_label` et `code_seance_calcule`.
+  - `beforeCreateRules(&$data)` : si `seance_planning_id` est absent, crée automatiquement l'`EmploiTemp` et la `SeancePlanning` correspondante ; bloque les doublons par `BlException` ; capture `est_creee_automatiquement`.
+  - `afterCreateRules($seanceFormation)` : confirme la `SeancePlanning`, initialise les présences, déclenche `cloturerSeancesAutomatiquesPrecedentes()` et émet un avertissement `warning` pour les séances manuelles déjà passées.
+  - Commande `pkg-absences:sync-seances` ([SyncSeancesAutomatiquesCommand.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/App/Console/Commands/SyncSeancesAutomatiquesCommand.php)) planifiée toutes les 5 minutes (`everyFiveMinutes()`) dans `PkgAbsencesServiceProvider` + synchronisation temps réel sur `presences.checkActive` / `_startup_modal` / `seanceFormations.index`.
   - `cloturerSeance($seanceFormationId)` : valide d'abord les présences `À vérifier` comme `PRESENT`, passe `est_cloturee = true` et marque les `EN_ATTENTE` comme `ABSENT`.
 
 ### `PresenceService` (`Modules\PkgAbsences\Services\PresenceService`)
@@ -112,14 +116,14 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 - [pkgAbsences.custom.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/Routes/pkgAbsences.custom.php) (chargé en priorité `0` avant les routes resource Gapp) :
   - **Apprenant :** `GET presences/check-active` (`presences.checkActive`), `POST presences/confirmer-ma-presence` (`presences.confirmerMaPresence`).
   - **Formateur :** `GET emploiTemps/{id}/cloner` (`emploiTemps.cloner`), `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/creer-et-confirmer` (`seancePlannings.creerEtConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/marquer-tous-presents` (`seanceFormations.marquerTousPresents`), `POST seanceFormations/{id}/marquer-tous-absents` (`seanceFormations.marquerTousAbsents`), `POST seanceFormations/{id}/forcer-confirmation` (`seanceFormations.forcerConfirmation`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`), `POST seanceFormations/{id}/reouvrir` (`seanceFormations.reouvrir`).
-- `EmploiTempController` ajoute `cloner()` ; `SeanceFormationController` surcharge `dataForCreateView()`, `dataForShowView()` et `store()` (redirection vers `show`), et `seanceFormation/custom/_index.blade.php` configure `afterCreateAction = 'show'` pour ouvrir directement l'appel après création.
+- `EmploiTempController` ajoute `cloner()` ; `SeanceFormationController` surcharge `dataForShowView()` et `store()` (redirection vers `show`), et `seanceFormation/custom/_index.blade.php` configure `afterCreateAction = 'show'` pour ouvrir directement l'appel après création.
 
 ### Vues `custom/` & Modales au Démarrage
 - **Modale Apprenant :** `resources/views/presence/custom/_startup_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `apprenant`) — s'affiche au démarrage et surveille périodiquement (`120s`) le passage entre séances (`S1`, `S2`, `S3`).
 - **Invite Formateur :** `resources/views/seancePlanning/custom/_confirm_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `formateur`).
 - **Tableaux & Formulaires `TableUI / FilterUI` :**
   - `presence/custom/_table.blade.php` : tableau condensé à 3 colonnes (`Apprenant`, `Séance`, `État`) + boutons rapides `Présent` (`fa-user-check`) / `Absent` (`fa-user-times`) et synchronisation temps réel (`1s`).
-  - `seanceFormation/custom/_table.blade.php`, `_show.blade.php`, `_fields.blade.php` : tableau condensé à 3 colonnes (`Séance`, `Répartition présences` avec barre empilée et labels complets, `État`), bouton d'appel `Appel` (`fa-clipboard-check`), feuille de présence embarquée (`TableUI` + polling paramétré), barre d'actions neutre (`Valider confirmés`, menu `Appel groupé`, `Forcer confirmation apprenant`, `Clôturer` / `Réouvrir`) et création auto-planifiée.
+  - `seanceFormation/custom/_table.blade.php`, `_show.blade.php`, `_fields.blade.php` : tableau sobre à 3 colonnes (puces blanches bordées + point indicateur `8px` et barre `4px`, tag `Auto`, horaires `debut`–`fin`), bouton d'appel `Appel` (`fa-clipboard-check`), feuille de présence embarquée (`TableUI` + polling paramétré), barre d'actions neutre (`Valider confirmés`, menu `Appel groupé`, `Forcer confirmation apprenant`, `Clôturer` / `Réouvrir`) et formulaire `DataCalcul` (`data-calcul="true"`) sur `groupe_label` / `creneau_label`.
   - `seancePlanning/custom/_table.blade.php`, `emploiTemp/custom/_table.blade.php` (bouton Cloner) et `layouts/custom/_sidebar.blade.php`.
 
 ### Permissions Spatie (`Database/Seeders/`)

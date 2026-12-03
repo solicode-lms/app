@@ -7,9 +7,16 @@
         'debut' => $s['debut'] ?? '00:00',
         'fin' => $s['fin'] ?? '23:59',
     ]);
-    $planningSeancesMap = isset($seancePlannings)
-        ? collect($seancePlannings)->mapWithKeys(fn ($sp) => [$sp->id => $sp->code_seance])
-        : collect();
+    $defaultPlanningId = (!$bulkEdit && !$itemSeanceFormation->id && isset($seancePlannings) && count($seancePlannings) === 1)
+        ? $seancePlannings->first()->id
+        : null;
+    $selectedPlanningId = old('seance_planning_id', $itemSeanceFormation->seance_planning_id ?: $defaultPlanningId);
+    $calculatedSeance = !$bulkEdit
+        ? app(\Modules\PkgAbsences\Services\SeanceFormationService::class)->dataCalcul([
+            'id' => $itemSeanceFormation->id,
+            'seance_planning_id' => $selectedPlanningId,
+        ])
+        : null;
 @endphp
 <form
     class="crud-form custom-form context-state container"
@@ -35,20 +42,41 @@
             @if (!$bulkEdit && !$itemSeanceFormation->id)
                 <div class="col-12 mb-2">
                     <div class="alert alert-info py-2 px-3 small mb-2">
-                        <i class="fas fa-magic mr-1"></i>
-                        Sélectionnez une <strong>Séance Planning</strong> existante, ou laissez ce champ vide et choisissez un <strong>Groupe</strong> + un <strong>Créneau (S1–S3)</strong> pour générer la séance planning automatiquement.
+                        <i class="fas fa-calendar-check mr-1"></i>
+                        Sélectionnez la <strong>Séance planifiée</strong> : le <strong>Groupe</strong> et le <strong>Créneau horaire</strong> sont automatiquement déduits de celle-ci.
                     </div>
                 </div>
             @endif
 
             <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="seance_planning_id" :bulkEdit="$bulkEdit">
                 <div class="form-group col-12 col-md-6">
-                    <label for="seance_planning_id">Séance planifiée (optionnel si Groupe + Séance renseignés)</label>
-                    <select id="seance_planning_id" name="seance_planning_id" class="form-control select2">
-                        <option value="">-- Génération automatique depuis Groupe & Séance --</option>
+                    @if ($bulkEdit)
+                        <div class="bulk-check">
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                name="fields_modifiables[]"
+                                value="seance_planning_id"
+                                id="bulk_field_seance_planning_id"
+                                title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+                        </div>
+                    @endif
+                    <label for="seance_planning_id">
+                        Séance planifiée
+                        @unless ($bulkEdit)
+                            <span class="text-danger">*</span>
+                        @endunless
+                    </label>
+                    <select
+                        id="seance_planning_id"
+                        name="seance_planning_id"
+                        class="form-control select2"
+                        data-calcul="true"
+                        {{ $bulkEdit ? '' : 'required' }}>
+                        <option value="">Sélectionnez une séance planifiée</option>
                         @foreach ($seancePlannings as $seancePlanning)
                             <option value="{{ $seancePlanning->id }}"
-                                {{ (isset($itemSeanceFormation) && $itemSeanceFormation->seance_planning_id == $seancePlanning->id) || (old('seance_planning_id') == $seancePlanning->id) ? 'selected' : '' }}>
+                                {{ (string) $selectedPlanningId === (string) $seancePlanning->id ? 'selected' : '' }}>
                                 {{ $seancePlanning }}
                             </option>
                         @endforeach
@@ -61,6 +89,17 @@
 
             <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="date_seance" :bulkEdit="$bulkEdit">
                 <div class="form-group col-12 col-md-6">
+                    @if ($bulkEdit)
+                        <div class="bulk-check">
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                name="fields_modifiables[]"
+                                value="date_seance"
+                                id="bulk_field_date_seance"
+                                title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+                        </div>
+                    @endif
                     <label for="date_seance">Date de séance <span class="text-danger">*</span></label>
                     <input
                         name="date_seance"
@@ -75,40 +114,50 @@
                 </div>
             </x-form-field>
 
-            @if (!$bulkEdit && !$itemSeanceFormation->id && isset($groupes, $seancesOptions))
+            @if (!$bulkEdit)
                 <div class="form-group col-12 col-md-6">
-                    <label for="groupe_id">Groupe (si création automatique du planning)</label>
-                    <select id="groupe_id" name="groupe_id" class="form-control select2">
-                        <option value="">Sélectionnez un groupe</option>
-                        @foreach ($groupes as $groupe)
-                            <option value="{{ $groupe->id }}" {{ old('groupe_id') == $groupe->id ? 'selected' : '' }}>
-                                {{ $groupe->code ?? $groupe->nom }} — {{ $groupe->nom }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('groupe_id')
-                        <div class="text-danger">{{ $message }}</div>
-                    @enderror
+                    <label for="seance_formation_groupe_display">Groupe</label>
+                    <input
+                        type="text"
+                        id="seance_formation_groupe_display"
+                        name="groupe_label"
+                        class="form-control bg-light"
+                        readonly
+                        value="{{ $calculatedSeance?->groupe_label ?? '' }}"
+                        placeholder="Rempli automatiquement selon la séance planifiée">
                 </div>
 
                 <div class="form-group col-12 col-md-6">
-                    <label for="code_seance">Créneau horaire (S1, S2, S3)</label>
-                    <select id="code_seance" name="code_seance" class="form-control select2">
-                        <option value="">Sélectionnez un créneau</option>
-                        @foreach ($seancesOptions as $seanceOpt)
-                            <option value="{{ $seanceOpt['id'] }}" {{ old('code_seance') == $seanceOpt['id'] ? 'selected' : '' }}>
-                                {{ $seanceOpt['nom'] }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('code_seance')
-                        <div class="text-danger">{{ $message }}</div>
-                    @enderror
+                    <label for="seance_formation_creneau_display">Créneau horaire</label>
+                    <input
+                        type="text"
+                        id="seance_formation_creneau_display"
+                        name="creneau_label"
+                        class="form-control bg-light"
+                        readonly
+                        value="{{ $calculatedSeance?->creneau_label ?? '' }}"
+                        placeholder="Rempli automatiquement selon la séance planifiée">
+                    <input
+                        type="hidden"
+                        id="code_seance_calcule"
+                        name="code_seance_calcule"
+                        value="{{ $calculatedSeance?->code_seance_calcule ?? '' }}">
                 </div>
             @endif
 
             <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="remarque" :bulkEdit="$bulkEdit">
                 <div class="form-group col-12 col-md-12">
+                    @if ($bulkEdit)
+                        <div class="bulk-check">
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                name="fields_modifiables[]"
+                                value="remarque"
+                                id="bulk_field_remarque"
+                                title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+                        </div>
+                    @endif
                     <label for="remarque">Remarque</label>
                     <textarea name="remarque" class="form-control richText" id="remarque">{!! \App\Helpers\TextHelper::sanitizeTextarea(old('remarque', $itemSeanceFormation->remarque ?? '')) !!}</textarea>
                     @error('remarque')
@@ -119,6 +168,17 @@
 
             <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="est_cloturee" :bulkEdit="$bulkEdit">
                 <div class="form-group col-12 col-md-6">
+                    @if ($bulkEdit)
+                        <div class="bulk-check">
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                name="fields_modifiables[]"
+                                value="est_cloturee"
+                                id="bulk_field_est_cloturee"
+                                title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+                        </div>
+                    @endif
                     <label for="est_cloturee">Séance clôturée</label>
                     <input type="hidden" name="est_cloturee" value="0">
                     <input
@@ -169,28 +229,15 @@
 <script>
     $(function () {
         const timings = @json($seancesTimingMap);
-        const planningCodes = @json($planningSeancesMap);
         const $dateInput = $('#date_seance');
-        const $planningSelect = $('#seance_planning_id');
-        const $codeSelect = $('#code_seance');
+        const $codeCalcule = $('#code_seance_calcule');
         const $forcerCheck = $('#forcer_confirmation_apprenant');
         const $clotureCheck = $('#est_cloturee');
         const $warning = $('#seance-passee-form-warning');
 
-        function resolveSelectedCode() {
-            const planningId = $planningSelect.val();
-            if (planningId && planningCodes[planningId]) {
-                return planningCodes[planningId];
-            }
-            if ($codeSelect.length && $codeSelect.val()) {
-                return $codeSelect.val();
-            }
-            return @json($itemSeanceFormation->seancePlanning?->code_seance ?? null);
-        }
-
         function refreshPastWarning() {
             const dateStr = $dateInput.val();
-            const code = resolveSelectedCode();
+            const code = $codeCalcule.val();
             if (!dateStr || !code || !timings[code] || $forcerCheck.is(':checked') || $clotureCheck.is(':checked')) {
                 $warning.addClass('d-none');
                 return;
@@ -201,8 +248,7 @@
         }
 
         $dateInput.on('change input', refreshPastWarning);
-        $planningSelect.on('change', refreshPastWarning);
-        $codeSelect.on('change', refreshPastWarning);
+        $codeCalcule.on('change', refreshPastWarning);
         $forcerCheck.on('change', refreshPastWarning);
         $clotureCheck.on('change', refreshPastWarning);
         refreshPastWarning();

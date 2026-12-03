@@ -34,7 +34,7 @@ class BaseSeanceFormationRequest extends FormRequest
             'remarque' => 'nullable|string',
             'est_cloturee' => 'required|boolean',
             'forcer_confirmation_apprenant' => 'required|boolean',
-            'est_creee_automatiquement' => 'required|boolean'
+            'est_creee_automatiquement' => 'nullable|boolean'
         ];
     }
 

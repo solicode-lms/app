@@ -1,7 +1,7 @@
 {{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
 
 
-@accessiblePermissions(['index-emploiTemp', 'index-seanceFormation', 'index-presence', 'index-presenceTacheAbsence'])
+@accessiblePermissions(['index-emploiTemp', 'index-presenceTacheAbsence', 'index-presence', 'index-seanceFormation'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
@@ -14,12 +14,12 @@
                 </a>
             </li>
             @endcan
-            @can('index-seanceFormation')
-            <li class="nav-item" id="menu-seanceFormations">
-                <a href="{{ route('seanceFormations.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgAbsences/seanceFormations') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-chalkboard-teacher"></i>
-                    <p>{{__('PkgAbsences::seanceFormation.plural')}}</p>
+            @can('index-presenceTacheAbsence')
+            <li class="nav-item" id="menu-presenceTacheAbsences">
+                <a href="{{ route('presenceTacheAbsences.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgAbsences/presenceTacheAbsences') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('PkgAbsences::presenceTacheAbsence.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -32,12 +32,12 @@
                 </a>
             </li>
             @endcan
-            @can('index-presenceTacheAbsence')
-            <li class="nav-item" id="menu-presenceTacheAbsences">
-                <a href="{{ route('presenceTacheAbsences.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgAbsences/presenceTacheAbsences') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgAbsences::presenceTacheAbsence.plural')}}</p>
+            @can('index-seanceFormation')
+            <li class="nav-item" id="menu-seanceFormations">
+                <a href="{{ route('seanceFormations.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgAbsences/seanceFormations') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-chalkboard-teacher"></i>
+                    <p>{{__('PkgAbsences::seanceFormation.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -60,11 +60,11 @@
                 </a>
             </li>
             @endcan
-            @can('index-seanceFormation') 
-            <li class="nav-item" id="menu-seanceFormations">
-                <a href="{{ route('seanceFormations.index') }}" class="nav-link {{ Request::is('admin/PkgAbsences/seanceFormations') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-chalkboard-teacher"></i>
-                    <p>{{__('PkgAbsences::seanceFormation.plural')}}</p>
+            @can('index-presenceTacheAbsence') 
+            <li class="nav-item" id="menu-presenceTacheAbsences">
+                <a href="{{ route('presenceTacheAbsences.index') }}" class="nav-link {{ Request::is('admin/PkgAbsences/presenceTacheAbsences') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('PkgAbsences::presenceTacheAbsence.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -76,11 +76,11 @@
                 </a>
             </li>
             @endcan
-            @can('index-presenceTacheAbsence') 
-            <li class="nav-item" id="menu-presenceTacheAbsences">
-                <a href="{{ route('presenceTacheAbsences.index') }}" class="nav-link {{ Request::is('admin/PkgAbsences/presenceTacheAbsences') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgAbsences::presenceTacheAbsence.plural')}}</p>
+            @can('index-seanceFormation') 
+            <li class="nav-item" id="menu-seanceFormations">
+                <a href="{{ route('seanceFormations.index') }}" class="nav-link {{ Request::is('admin/PkgAbsences/seanceFormations') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-chalkboard-teacher"></i>
+                    <p>{{__('PkgAbsences::seanceFormation.plural')}}</p>
                 </a>
             </li>
             @endcan

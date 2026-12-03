@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Controllers\Base\BaseSeancePlanningController;
+use Modules\PkgAbsences\Services\SeanceFormationService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgRealisationTache\Services\SeanceService;
 
@@ -88,6 +89,7 @@ class SeancePlanningController extends BaseSeancePlanningController
         }
 
         $now = Carbon::now();
+        app(SeanceFormationService::class)->cloturerSeancesAutomatiquesDepassees($now, (int) $user->formateur->id);
         $etat = $this->seancePlanningService->getEtatConfirmationCourante((int) $user->formateur->id, $now);
 
         $seances = collect(app(SeanceService::class)->getSeances())->keyBy('id');

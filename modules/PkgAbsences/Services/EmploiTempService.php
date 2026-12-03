@@ -24,7 +24,37 @@ class EmploiTempService extends BaseEmploiTempService
 
     protected ?int $tableRefreshInterval = 3000;
 
+    /**
+     * Valeur par défaut de la gestion automatique d'absence (paramétrable côté Service, non figée en BDD).
+     */
+    protected bool $defaultGestionAutomatiqueAbsence = true;
+
     protected array $index_with_relations = ['formateur', 'anneeFormation'];
+
+    public function getDefaultGestionAutomatiqueAbsence(): bool
+    {
+        return $this->defaultGestionAutomatiqueAbsence;
+    }
+
+    public function setDefaultGestionAutomatiqueAbsence(bool $enabled): self
+    {
+        $this->defaultGestionAutomatiqueAbsence = $enabled;
+
+        return $this;
+    }
+
+    /**
+     * Résout si la gestion automatique d'absence est active pour un emploi du temps,
+     * en utilisant la valeur par défaut du Service lorsque le champ est null en base.
+     */
+    public function estGestionAutomatiqueActive(EmploiTemp $emploiTemp): bool
+    {
+        if ($emploiTemp->gestion_automatique_absence === null) {
+            return $this->getDefaultGestionAutomatiqueAbsence();
+        }
+
+        return (bool) $emploiTemp->gestion_automatique_absence;
+    }
 
     /**
      * Calcule le 31/07 de la fin d'année de formation correspondant à une date de référence.
@@ -66,6 +96,9 @@ class EmploiTempService extends BaseEmploiTempService
             }
             if ($emploiTemp->est_actif === null) {
                 $emploiTemp->est_actif = true;
+            }
+            if ($emploiTemp->gestion_automatique_absence === null) {
+                $emploiTemp->gestion_automatique_absence = $this->getDefaultGestionAutomatiqueAbsence();
             }
         }
 
@@ -117,6 +150,12 @@ class EmploiTempService extends BaseEmploiTempService
         if (!array_key_exists('est_actif', $data)) {
             $data['est_actif'] = true;
         }
+
+        if (!array_key_exists('gestion_automatique_absence', $data) || $data['gestion_automatique_absence'] === null) {
+            $data['gestion_automatique_absence'] = $this->getDefaultGestionAutomatiqueAbsence();
+        } else {
+            $data['gestion_automatique_absence'] = (bool) $data['gestion_automatique_absence'];
+        }
     }
 
     /**
@@ -126,6 +165,10 @@ class EmploiTempService extends BaseEmploiTempService
     {
         if ($emploiTemp->est_actif) {
             $this->cloturerAutresEmploisActifs($emploiTemp);
+
+            if ($this->estGestionAutomatiqueActive($emploiTemp)) {
+                app(SeanceFormationService::class)->synchroniserSeancesAutomatiques(null, null, (int) $emploiTemp->formateur_id);
+            }
         }
     }
 
@@ -163,6 +206,10 @@ class EmploiTempService extends BaseEmploiTempService
     {
         if ($emploiTemp->est_actif) {
             $this->cloturerAutresEmploisActifs($emploiTemp);
+
+            if ($this->estGestionAutomatiqueActive($emploiTemp)) {
+                app(SeanceFormationService::class)->synchroniserSeancesAutomatiques(null, null, (int) $emploiTemp->formateur_id);
+            }
         }
     }
 

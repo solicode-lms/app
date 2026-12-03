@@ -270,6 +270,15 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertDontSee('window.location.reload')
             ->assertSee($expectedSeanceInterval);
 
+        // Table partielle SeanceFormations (sans navbar) : palette sobre sans badges colorés saturés
+        $this->actingAs($ctx['userFormateur'])
+            ->get(route('seanceFormations.index'), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertDontSee('badge-success', false)
+            ->assertDontSee('badge-info', false)
+            ->assertDontSee('badge-warning', false)
+            ->assertDontSee('badge-danger', false);
+
         // Formulaire de création SeanceFormation : DataCalcul sur seance_planning_id sans saisie manuelle groupe_id / code_seance
         $this->actingAs($ctx['userFormateur'])
             ->get(route('seanceFormations.create'))
@@ -371,11 +380,14 @@ class PresenceUiAndPermissionsTest extends TestCase
         $this->assertGreaterThan(0, $emploiTempService->getTableRefreshInterval());
         $this->assertNull(app(\Modules\PkgApprenants\Services\GroupeService::class)->getTableRefreshInterval());
 
-        // 2. Filtres SeanceFormation : date_seance, etat_seance, et Groupe caché si formateur n'a qu'un groupe
+        // 2. Filtres SeanceFormation : plage dates, créneau, état, origine, et Groupe caché si formateur n'a qu'un groupe
         $this->actingAs($ctx['userFormateur']);
         $sfFieldsSingle = collect($seanceFormationService->getFieldsFilterable())->pluck('field')->all();
-        $this->assertContains('date_seance', $sfFieldsSingle);
+        $this->assertContains('date_debut', $sfFieldsSingle);
+        $this->assertContains('date_fin', $sfFieldsSingle);
+        $this->assertContains('seancePlanning.code_seance', $sfFieldsSingle);
         $this->assertContains('etat_seance', $sfFieldsSingle);
+        $this->assertContains('mode_creation', $sfFieldsSingle);
         $this->assertNotContains('seancePlanning.groupe_id', $sfFieldsSingle);
 
         $groupe2 = Groupe::create([
@@ -410,6 +422,13 @@ class PresenceUiAndPermissionsTest extends TestCase
         $viewState->set('filter.seanceFormation.etat_seance', 'cloturee');
         $this->assertSame([$sfCloturee->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
         $viewState->set('filter.seanceFormation.etat_seance', null);
+
+        $viewState->set('filter.seanceFormation.date_debut', '2026-12-02');
+        $this->assertSame([$sfCloturee->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
+        $viewState->set('filter.seanceFormation.date_debut', null);
+        $viewState->set('filter.seanceFormation.date_fin', '2026-12-02');
+        $this->assertSame([$sfOuverte->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
+        $viewState->set('filter.seanceFormation.date_fin', null);
 
         // 3. Filtres Presence Apprenant : pas de Groupe, Formateur caché si 1 formateur, visible si >= 2 formateurs
         $this->actingAs($ctx['userApprenant1']);
@@ -706,6 +725,7 @@ class PresenceUiAndPermissionsTest extends TestCase
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceFilterTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceTacheSyncTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/SeanceFormation/SeanceFormationActionsTrait.php'),
+            base_path('modules/PkgAbsences/Services/Traits/SeanceFormation/SeanceFormationAutoTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/SeanceFormation/SeanceFormationFilterTrait.php'),
             base_path('modules/PkgRealisationTache/Services/Traits/RealisationTache/RealisationTacheAbsenceTrait.php'),
         ];

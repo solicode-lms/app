@@ -112,6 +112,7 @@ trait EmploiTempActionsTrait
                 'annee_formation_id' => $anneeFormation->id,
                 'remarque' => $source->remarque,
                 'est_actif' => false,
+                'gestion_automatique_absence' => $source->gestion_automatique_absence ?? $this->getDefaultGestionAutomatiqueAbsence(),
             ]);
 
             $planningService = app(SeancePlanningService::class);

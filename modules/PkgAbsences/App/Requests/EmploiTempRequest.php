@@ -13,6 +13,7 @@ class EmploiTempRequest extends BaseEmploiTempRequest
     {
         $rules = parent::rules();
         $rules['est_actif'] = 'sometimes|boolean';
+        $rules['gestion_automatique_absence'] = 'sometimes|nullable|boolean';
 
         return $rules;
     }

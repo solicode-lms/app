@@ -15,6 +15,7 @@ class EmploiTemp extends BaseEmploiTemp
         'date_debut' => 'date',
         'date_fin' => 'date',
         'est_actif' => 'boolean',
+        'gestion_automatique_absence' => 'boolean',
     ];
 
     /**

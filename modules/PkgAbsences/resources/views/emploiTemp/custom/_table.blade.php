@@ -13,14 +13,21 @@
                 <x-sortable-column :sortable="true" width="12" field="date_debut" modelname="emploiTemp" label="Début" />
                 <x-sortable-column :sortable="true" width="12" field="date_fin" modelname="emploiTemp" label="Fin" />
                 <x-sortable-column :sortable="true" width="18" field="formateur_id" modelname="emploiTemp" label="Formateur" />
-                <th style="width: 12%;">Séances générées</th>
-                <x-sortable-column :sortable="true" width="10" field="est_actif" modelname="emploiTemp" label="Actif" />
+                <th style="width: 11%;">Séances générées</th>
+                <th style="width: 11%;">Gestion auto</th>
+                <x-sortable-column :sortable="true" width="8" field="est_actif" modelname="emploiTemp" label="Actif" />
                 <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
             </tr>
         </thead>
         <tbody>
             @section('emploiTemp-table-tbody')
+            @php
+                $emploiTempServiceTable = app(\Modules\PkgAbsences\Services\EmploiTempService::class);
+            @endphp
             @foreach ($emploiTemps_data as $emploiTemp)
+                @php
+                    $autoActive = $emploiTempServiceTable->estGestionAutomatiqueActive($emploiTemp);
+                @endphp
                 <tr id="emploiTemp-row-{{$emploiTemp->id}}" data-id="{{$emploiTemp->id}}">
                     <x-checkbox-row :item="$emploiTemp" :bulkEdit="$bulkEdit" />
                     <td style="white-space: normal;"><strong>{{ $emploiTemp->titre }}</strong></td>
@@ -28,7 +35,13 @@
                     <td style="white-space: normal;">{{ $emploiTemp->date_fin?->format('d/m/Y') ?? '—' }}</td>
                     <td style="white-space: normal;">{{ $emploiTemp->formateur ?? '—' }}</td>
                     <td style="white-space: normal;">
-                        <span class="badge badge-info">{{ $emploiTemp->seancePlannings()->count() }}</span>
+                        <span class="badge bg-white border text-dark">{{ $emploiTemp->seancePlannings()->count() }}</span>
+                    </td>
+                    <td style="white-space: normal;">
+                        <span class="badge bg-white border {{ $autoActive ? 'text-dark' : 'text-muted' }} font-weight-normal">
+                            <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: {{ $autoActive ? '#28a745' : '#adb5bd' }};"></span>
+                            {{ $autoActive ? 'Active' : 'Manuelle' }}
+                        </span>
                     </td>
                     <td style="white-space: normal;">
                         <span class="badge badge-{{ $emploiTemp->est_actif ? 'success' : 'secondary' }}">

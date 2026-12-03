@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\SeanceFormation;
+use Modules\PkgAbsences\Models\SeancePlanning;
 use Modules\PkgAbsences\Services\Base\BaseSeanceFormationService;
 use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationActionsTrait;
+use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationAutoTrait;
 use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationFilterTrait;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgRealisationTache\Services\SeanceService;
@@ -20,15 +22,29 @@ use Modules\PkgRealisationTache\Services\SeanceService;
 class SeanceFormationService extends BaseSeanceFormationService
 {
     use SeanceFormationActionsTrait;
+    use SeanceFormationAutoTrait;
     use SeanceFormationFilterTrait;
 
     protected ?int $tableRefreshInterval = 3000;
     protected array $index_with_relations = ['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur'];
     protected ?bool $pendingForcerConfirmationCreate = null;
+    protected ?bool $pendingEstCreeeAutoCreate = null;
     protected array $pendingForcerConfirmationUpdate = [];
+
+    public function defaultSort($query)
+    {
+        return $query
+            ->orderByDesc('seance_formations.date_seance')
+            ->orderByDesc('seance_formations.id');
+    }
 
     public function prepareDataForIndexView(array $params = []): array
     {
+        $user = Auth::user();
+        if ($user && !$user->hasAnyRole(['root', Role::ADMIN_ROLE]) && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]) && $user->formateur) {
+            $this->synchroniserSeancesAutomatiques(null, null, (int) $user->formateur->id);
+        }
+
         $data = parent::prepareDataForIndexView($params);
         $interval = $this->getTableRefreshInterval();
         $data['tableRefreshInterval'] = $interval;
@@ -58,7 +74,8 @@ class SeanceFormationService extends BaseSeanceFormationService
     }
 
     /**
-     * Pré-remplit la date du jour et l'état non clôturé dans les formulaires dynamiques.
+     * Pré-remplit la date du jour, l'état non clôturé et les métadonnées calculées
+     * (groupe, créneau horaire et code S1-S3) à partir de la séance planifiée choisie.
      */
     public function dataCalcul($data)
     {
@@ -72,6 +89,31 @@ class SeanceFormationService extends BaseSeanceFormationService
                 $seanceFormation->est_cloturee = false;
             }
         }
+
+        $groupeLabel = '';
+        $creneauLabel = '';
+        $codeSeanceCalcule = '';
+
+        if (!empty($seanceFormation->seance_planning_id)) {
+            $planning = SeancePlanning::with('groupe')->find((int) $seanceFormation->seance_planning_id);
+            if ($planning) {
+                if ($planning->groupe) {
+                    $codeGrp = (string) ($planning->groupe->code ?? '');
+                    $nomGrp = (string) ($planning->groupe->nom ?? '');
+                    $groupeLabel = ($codeGrp !== '' && $nomGrp !== '' && $codeGrp !== $nomGrp)
+                        ? "{$codeGrp} — {$nomGrp}"
+                        : ($codeGrp !== '' ? $codeGrp : $nomGrp);
+                }
+
+                $codeSeanceCalcule = (string) ($planning->code_seance ?? '');
+                $seanceMeta = collect(app(SeanceService::class)->getSeances())->firstWhere('id', $codeSeanceCalcule);
+                $creneauLabel = $seanceMeta['nom'] ?? $codeSeanceCalcule;
+            }
+        }
+
+        $seanceFormation->setAttribute('groupe_label', $groupeLabel);
+        $seanceFormation->setAttribute('creneau_label', $creneauLabel);
+        $seanceFormation->setAttribute('code_seance_calcule', $codeSeanceCalcule);
 
         return $seanceFormation;
     }
@@ -87,6 +129,10 @@ class SeanceFormationService extends BaseSeanceFormationService
         $this->pendingForcerConfirmationCreate = array_key_exists('forcer_confirmation_apprenant', $data)
             ? (bool) $data['forcer_confirmation_apprenant']
             : null;
+        $this->pendingEstCreeeAutoCreate = array_key_exists('est_creee_automatiquement', $data)
+            ? (bool) $data['est_creee_automatiquement']
+            : false;
+        $data['est_creee_automatiquement'] = $this->pendingEstCreeeAutoCreate;
 
         $dateSeance = !empty($data['date_seance'])
             ? Carbon::parse($data['date_seance'])->startOfDay()
@@ -152,6 +198,18 @@ class SeanceFormationService extends BaseSeanceFormationService
         }
         $this->pendingForcerConfirmationCreate = null;
 
+        if (
+            $this->pendingEstCreeeAutoCreate !== null
+            && Schema::hasColumn('seance_formations', 'est_creee_automatiquement')
+            && (bool) $seanceFormation->est_creee_automatiquement !== $this->pendingEstCreeeAutoCreate
+        ) {
+            $seanceFormation->forceFill([
+                'est_creee_automatiquement' => $this->pendingEstCreeeAutoCreate,
+            ])->save();
+            $seanceFormation->refresh();
+        }
+        $this->pendingEstCreeeAutoCreate = null;
+
         $planningService = app(SeancePlanningService::class);
         $planning = $planningService->find((int) $seanceFormation->seance_planning_id);
 
@@ -161,8 +219,11 @@ class SeanceFormationService extends BaseSeanceFormationService
 
         app(PresenceService::class)->initialiserPresencesPourSeance($seanceFormation);
 
+        $this->cloturerSeancesAutomatiquesPrecedentes($seanceFormation);
+
         if (
-            !$seanceFormation->est_cloturee
+            !$seanceFormation->est_creee_automatiquement
+            && !$seanceFormation->est_cloturee
             && !$this->estSeanceEnCours($seanceFormation)
             && !($seanceFormation->forcer_confirmation_apprenant ?? false)
         ) {

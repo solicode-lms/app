@@ -4,9 +4,13 @@ namespace Modules\PkgAbsences\Services\Traits\SeanceFormation;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgFormation\Services\FormateurService;
+use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
  * Trait dédié au filtrage TableUI/FilterUI des séances de formation.
@@ -18,19 +22,27 @@ trait SeanceFormationFilterTrait
         $this->fieldsFilterable = [];
 
         $this->fieldsFilterable[] = [
-            'label' => 'Date de séance',
-            'field' => 'date_seance',
+            'label' => 'Date début',
+            'field' => 'date_debut',
             'type' => 'Date',
         ];
 
         $this->fieldsFilterable[] = [
-            'label' => 'État',
-            'field' => 'etat_seance',
+            'label' => 'Date fin',
+            'field' => 'date_fin',
+            'type' => 'Date',
+        ];
+
+        $seanceOptions = collect(app(SeanceService::class)->getSeances())
+            ->map(fn ($s) => ['id' => $s['id'], 'label' => $s['nom']])
+            ->values()
+            ->all();
+
+        $this->fieldsFilterable[] = [
+            'label' => 'Créneau (S1/S2/S3)',
+            'field' => 'seancePlanning.code_seance',
             'type' => 'ManyToOne',
-            'options' => [
-                ['id' => 'ouverte', 'label' => 'Ouverte'],
-                ['id' => 'cloturee', 'label' => 'Clôturée'],
-            ],
+            'options' => $seanceOptions,
         ];
 
         $user = Auth::user();
@@ -52,26 +64,67 @@ trait SeanceFormationFilterTrait
                     $groupes
                 );
             }
+        } else {
+            $groupes = app(GroupeService::class)->all();
+            if ($groupes->count() > 0) {
+                $this->fieldsFilterable[] = $this->generateRelationFilter(
+                    'Groupes',
+                    'seancePlanning.groupe_id',
+                    Groupe::class,
+                    'code',
+                    'id',
+                    $groupes
+                );
+            }
 
-            return;
+            $formateurs = app(FormateurService::class)->all();
+            if ($formateurs->count() > 0) {
+                $this->fieldsFilterable[] = $this->generateRelationFilter(
+                    'Formateurs',
+                    'seancePlanning.emploiTemps.formateur_id',
+                    Formateur::class,
+                    'nom',
+                    'id',
+                    $formateurs
+                );
+            }
         }
 
-        $groupes = app(GroupeService::class)->all();
-        if ($groupes->count() > 0) {
-            $this->fieldsFilterable[] = $this->generateRelationFilter(
-                'Groupes',
-                'seancePlanning.groupe_id',
-                Groupe::class,
-                'code',
-                'id',
-                $groupes
-            );
-        }
+        $this->fieldsFilterable[] = [
+            'label' => 'État',
+            'field' => 'etat_seance',
+            'type' => 'ManyToOne',
+            'options' => [
+                ['id' => 'ouverte', 'label' => 'Ouverte'],
+                ['id' => 'cloturee', 'label' => 'Clôturée'],
+                ['id' => 'a_verifier', 'label' => 'Avec présences à vérifier'],
+            ],
+        ];
+
+        $this->fieldsFilterable[] = [
+            'label' => 'Origine',
+            'field' => 'mode_creation',
+            'type' => 'ManyToOne',
+            'options' => [
+                ['id' => 'auto', 'label' => 'Automatique'],
+                ['id' => 'manuelle', 'label' => 'Manuelle'],
+            ],
+        ];
     }
 
     protected function appliquerFiltresPersonnalises(Builder $builder): void
     {
         $filterVariables = $this->viewState->getFilterVariables($this->modelName);
+
+        $dateDebut = $filterVariables['date_debut'] ?? null;
+        if (!empty($dateDebut)) {
+            $builder->whereDate('seance_formations.date_seance', '>=', $dateDebut);
+        }
+
+        $dateFin = $filterVariables['date_fin'] ?? null;
+        if (!empty($dateFin)) {
+            $builder->whereDate('seance_formations.date_seance', '<=', $dateFin);
+        }
 
         $dateSeance = $filterVariables['date_seance'] ?? null;
         if (!empty($dateSeance)) {
@@ -83,6 +136,18 @@ trait SeanceFormationFilterTrait
             $builder->where('seance_formations.est_cloturee', false);
         } elseif ($etat === 'cloturee') {
             $builder->where('seance_formations.est_cloturee', true);
+        } elseif ($etat === 'a_verifier') {
+            $builder->where('seance_formations.est_cloturee', false)
+                ->whereHas('presences', fn (Builder $q) => $q->whereNotNull('confirme_apprenant_at')->whereNull('est_present'));
+        }
+
+        $modeCreation = $filterVariables['mode_creation'] ?? null;
+        if (Schema::hasColumn('seance_formations', 'est_creee_automatiquement')) {
+            if ($modeCreation === 'auto') {
+                $builder->where('seance_formations.est_creee_automatiquement', true);
+            } elseif ($modeCreation === 'manuelle') {
+                $builder->where('seance_formations.est_creee_automatiquement', false);
+            }
         }
     }
 }

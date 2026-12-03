@@ -1,6 +1,10 @@
 @php
     $apprenantStartup = Auth::user()?->apprenant;
     $presenceServiceStartup = app(\Modules\PkgAbsences\Services\PresenceService::class);
+    if ($apprenantStartup) {
+        app(\Modules\PkgAbsences\Services\SeanceFormationService::class)
+            ->synchroniserSeancesAutomatiques(null, (int) $apprenantStartup->id);
+    }
     $pendingPresenceStartup = $apprenantStartup
         ? $presenceServiceStartup->getPresenceAConfirmerPourApprenant((int) $apprenantStartup->id)
         : null;

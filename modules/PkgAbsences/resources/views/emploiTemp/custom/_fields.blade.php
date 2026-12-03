@@ -219,6 +219,41 @@
                     @enderror
                 </div>
             </x-form-field>
+
+            @php
+                $emploiServiceFields = app(\Modules\PkgAbsences\Services\EmploiTempService::class);
+                $defaultAutoAbsence = $itemEmploiTemp && $itemEmploiTemp->gestion_automatique_absence !== null
+                    ? (bool) $itemEmploiTemp->gestion_automatique_absence
+                    : $emploiServiceFields->getDefaultGestionAutomatiqueAbsence();
+            @endphp
+            <x-form-field :defined_vars="get_defined_vars()" :entity="$itemEmploiTemp" field="gestion_automatique_absence" :bulkEdit="$bulkEdit">
+                <div class="form-group col-12 col-md-6">
+                    @if ($bulkEdit)
+                        <div class="bulk-check">
+                            <input type="checkbox" class="check-input" name="fields_modifiables[]" value="gestion_automatique_absence" id="bulk_field_gestion_automatique_absence">
+                        </div>
+                    @endif
+                    <label for="gestion_automatique_absence">
+                        Gestion automatique des absences
+                    </label>
+                    <div class="custom-control custom-checkbox mt-1">
+                        <input type="hidden" name="gestion_automatique_absence" value="0">
+                        <input
+                            name="gestion_automatique_absence"
+                            type="checkbox"
+                            class="custom-control-input"
+                            id="gestion_automatique_absence"
+                            value="1"
+                            {{ old('gestion_automatique_absence', $defaultAutoAbsence) ? 'checked' : '' }}>
+                        <label class="custom-control-label font-weight-normal" for="gestion_automatique_absence">
+                            Créer automatiquement les séances du créneau courant et clôturer à l'expiration (hors anciennes séances manuelles)
+                        </label>
+                    </div>
+                    @error('gestion_automatique_absence')
+                        <div class="text-danger">{{ $message }}</div>
+                    @enderror
+                </div>
+            </x-form-field>
         </div>
     </div>
 

@@ -10,30 +10,10 @@ use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\App\Requests\SeanceFormationRequest;
 use Modules\PkgAbsences\Controllers\Base\BaseSeanceFormationController;
 use Modules\PkgAbsences\Services\PresenceService;
-use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Models\Role;
-use Modules\PkgRealisationTache\Services\SeanceService;
 
 class SeanceFormationController extends BaseSeanceFormationController
 {
-    /**
-     * Enrichit les données du formulaire de création avec les groupes et les créneaux S1-S3
-     * pour permettre la création automatique de la SeancePlanning.
-     */
-    protected function dataForCreateView(): array
-    {
-        $viewData = parent::dataForCreateView();
-
-        $user = Auth::user();
-        $groupes = ($user && $user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasAnyRole([Role::ADMIN_ROLE, 'root']) && $user->formateur)
-            ? $user->formateur->groupes()->orderBy('nom')->get()
-            : app(GroupeService::class)->all();
-
-        $seancesOptions = app(SeanceService::class)->getSeances();
-
-        return array_merge($viewData, compact('groupes', 'seancesOptions'));
-    }
-
     /**
      * Après création (hors AJAX), redirige directement vers la feuille d'appel (show).
      */

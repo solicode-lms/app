@@ -228,14 +228,14 @@
           @endif
           <label for="est_creee_automatiquement">
             {{ ucfirst(__('PkgAbsences::seanceFormation.est_creee_automatiquement')) }}
-            <span class="text-danger">*</span>
+            
           </label>
                       <input type="hidden" name="est_creee_automatiquement" value="0">
             <input
                 name="est_creee_automatiquement"
                 type="checkbox"
                 class="form-control d-block"
-                required
+                
                 
                 
                 id="est_creee_automatiquement"

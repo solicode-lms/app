@@ -8,9 +8,10 @@ use Modules\PkgAbsences\Models\Base\BaseSeanceFormation;
 class SeanceFormation extends BaseSeanceFormation
 {
     protected $casts = [
-        'date_seance' => 'date',
+        'date_seance' => 'date:Y-m-d',
         'est_cloturee' => 'boolean',
         'forcer_confirmation_apprenant' => 'boolean',
+        'est_creee_automatiquement' => 'boolean',
     ];
 
     /**

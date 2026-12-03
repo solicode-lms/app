@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Controllers\Base\BasePresenceController;
+use Modules\PkgAbsences\Services\SeanceFormationService;
 use Modules\PkgAutorisation\Models\Role;
 
 class PresenceController extends BasePresenceController
@@ -22,6 +23,8 @@ class PresenceController extends BasePresenceController
         if (!$user || !$user->hasRole(Role::APPRENANT_ROLE) || !$user->apprenant) {
             return response()->json(['has_pending' => false, 'presence' => null]);
         }
+
+        app(SeanceFormationService::class)->synchroniserSeancesAutomatiques(null, (int) $user->apprenant->id);
 
         $presence = $this->presenceService->getPresenceAConfirmerPourApprenant((int) $user->apprenant->id);
 

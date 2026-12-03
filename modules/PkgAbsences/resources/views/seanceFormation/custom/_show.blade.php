@@ -20,11 +20,11 @@
         <div class="card-body py-2 px-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap: 8px;">
                 <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
-                    <span class="badge badge-dark">{{ $planning?->code_seance ?? '—' }}</span>
+                    <span class="badge badge-light border text-dark font-weight-bold">{{ $planning?->code_seance ?? '—' }}</span>
                     <strong>{{ $dateSeanceLabel }}</strong>
                     @if($groupe)
-                        <span class="badge badge-light border">
-                            <i class="fas fa-users mr-1 text-primary"></i>{{ $groupe->code ?? $groupe->nom }}
+                        <span class="badge bg-white border text-secondary font-weight-normal">
+                            <i class="fas fa-users text-muted mr-1"></i>{{ $groupe->code ?? $groupe->nom }}
                         </span>
                     @endif
                     @if($formateur)
@@ -33,24 +33,28 @@
                         </span>
                     @endif
                     @if($itemSeanceFormation->est_cloturee)
-                        <span class="badge badge-secondary"><i class="fas fa-lock mr-1"></i>Séance clôturée</span>
+                        <span class="badge bg-white border text-muted font-weight-normal py-1 px-2">
+                            <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #6c757d;"></span>Séance clôturée
+                        </span>
                     @else
-                        <span class="badge badge-success"><i class="fas fa-unlock mr-1"></i>Séance ouverte</span>
+                        <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                            <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #28a745;"></span>Séance ouverte
+                        </span>
                     @endif
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center" style="gap: 6px;">
-                    <span class="badge badge-success">
-                        <i class="fas fa-check-circle mr-1"></i>Présents : <span data-sf-stat="PRESENT">{{ $presents }}</span>
+                    <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                        <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #28a745;"></span>Présents : <strong data-sf-stat="PRESENT">{{ $presents }}</strong>
                     </span>
-                    <span class="badge badge-info">
-                        <i class="fas fa-clock mr-1"></i>À vérifier : <span data-sf-stat="A_VERIFIER">{{ $aVerifier }}</span>
+                    <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                        <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #17a2b8;"></span>À vérifier : <strong data-sf-stat="A_VERIFIER">{{ $aVerifier }}</strong>
                     </span>
-                    <span class="badge badge-warning">
-                        <i class="fas fa-hourglass-half mr-1"></i>En attente : <span data-sf-stat="EN_ATTENTE">{{ $enAttente }}</span>
+                    <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                        <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #adb5bd;"></span>En attente : <strong data-sf-stat="EN_ATTENTE">{{ $enAttente }}</strong>
                     </span>
-                    <span class="badge badge-danger">
-                        <i class="fas fa-times-circle mr-1"></i>Absents : <span data-sf-stat="ABSENT">{{ $absents }}</span>
+                    <span class="badge bg-white border text-dark font-weight-normal py-1 px-2">
+                        <span class="d-inline-block rounded-circle mr-1" style="width: 7px; height: 7px; background-color: #dc3545;"></span>Absents : <strong data-sf-stat="ABSENT">{{ $absents }}</strong>
                     </span>
                 </div>
             </div>

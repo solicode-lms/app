@@ -431,7 +431,8 @@
     },
     {
         "reference": "SeanceFormation_est_creee_automatiquement_required",
-        "value_boolean": 1,
+        "value_boolean": 0,
+        "value_float": 0,
         "e_data_field_reference": "SeanceFormation_est_creee_automatiquement",
         "e_metadata_definition_reference": "required"
     },
