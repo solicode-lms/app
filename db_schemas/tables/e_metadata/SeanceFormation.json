@@ -428,5 +428,47 @@
         "value_float": 0,
         "e_data_field_reference": "seance_formations_hasMany_presences_seance_formation_id",
         "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_est_creee_automatiquement_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_creee_automatiquement",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "SeanceFormation_est_creee_automatiquement_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "SeanceFormation_est_creee_automatiquement",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "SeanceFormation_est_creee_automatiquement_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_creee_automatiquement",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "SeanceFormation_est_creee_automatiquement_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "SeanceFormation_est_creee_automatiquement",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "SeanceFormation_est_creee_automatiquement_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_creee_automatiquement",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "SeanceFormation_est_creee_automatiquement_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_creee_automatiquement",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "SeanceFormation_est_creee_automatiquement_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "SeanceFormation_est_creee_automatiquement",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

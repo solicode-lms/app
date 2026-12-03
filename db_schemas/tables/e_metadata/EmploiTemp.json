@@ -557,5 +557,41 @@
         "value_float": 0,
         "e_model_reference": "emploi_temps",
         "e_metadata_definition_reference": "editOnFullScreen"
+    },
+    {
+        "reference": "EmploiTemp_gestion_automatique_absence_displayOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "EmploiTemp_gestion_automatique_absence",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EmploiTemp_gestion_automatique_absence_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EmploiTemp_gestion_automatique_absence",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EmploiTemp_gestion_automatique_absence_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EmploiTemp_gestion_automatique_absence",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EmploiTemp_gestion_automatique_absence_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EmploiTemp_gestion_automatique_absence",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EmploiTemp_gestion_automatique_absence_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EmploiTemp_gestion_automatique_absence",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EmploiTemp_gestion_automatique_absence_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EmploiTemp_gestion_automatique_absence",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]
