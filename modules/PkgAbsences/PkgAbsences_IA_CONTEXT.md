@@ -36,7 +36,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 
 ### `SeanceFormation` (Table : `seance_formations`)
 - **Hérite de :** `BaseSeanceFormation`
-- **Champs clés :** `seance_planning_id`, `date_seance`, `remarque`, `est_cloturee`, `reference`. *(3NF stricte : ne répète ni `formateur_id`, ni `groupe_id`, ni `code_seance`.)*
+- **Champs clés :** `seance_planning_id`, `date_seance`, `remarque`, `est_cloturee`, `forcer_confirmation_apprenant`, `reference`. *(3NF stricte : ne répète ni `formateur_id`, ni `groupe_id`, ni `code_seance`.)*
 - **Contrainte d'unicité :** `['seance_planning_id', 'date_seance']`.
 - **Relations :**
   - `seancePlanning` : `belongsTo(SeancePlanning::class, 'seance_planning_id')`.
@@ -87,7 +87,8 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 - **Validation Requête :** [SeanceFormationRequest.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/App/Requests/SeanceFormationRequest.php) autorise soit `seance_planning_id`, soit la saisie manuelle (`groupe_id`, `code_seance`, `date_seance`).
 - **Hooks & Méthodes Clés :**
   - `beforeCreateRules(&$data)` : si `seance_planning_id` est absent, crée automatiquement l'`EmploiTemp` (si besoin) et la `SeancePlanning` correspondante ; bloque les doublons par `BlException`.
-  - `afterCreateRules($seanceFormation)` : confirme la `SeancePlanning` et appelle `PresenceService::initialiserPresencesPourSeance()`.
+  - `afterCreateRules($seanceFormation)` : confirme la `SeancePlanning`, initialise les présences, et émet un avertissement `warning` si la séance est déjà passée (non en cours) et non forcée.
+  - `estSeanceEnCours()` / `estSeancePassee()` / `forcerConfirmationApprenant()` : contrôlent si le créneau est actif et permettent de forcer la demande de confirmation apprenant sur une séance passée.
   - `cloturerSeance($seanceFormationId)` : passe `est_cloturee = true` et appelle `PresenceService::marquerNonConfirmesAbsents()`.
 
 ### `PresenceService` (`Modules\PkgAbsences\Services\PresenceService`)
@@ -104,7 +105,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 ### Routes `.custom.` & Contrôleurs
 - [pkgAbsences.custom.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/Routes/pkgAbsences.custom.php) (chargé en priorité `0` avant les routes resource Gapp) :
   - **Apprenant :** `GET presences/check-active` (`presences.checkActive`), `POST presences/confirmer-ma-presence` (`presences.confirmerMaPresence`).
-  - **Formateur :** `GET emploiTemps/{id}/cloner` (`emploiTemps.cloner`), `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/creer-et-confirmer` (`seancePlannings.creerEtConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`).
+  - **Formateur :** `GET emploiTemps/{id}/cloner` (`emploiTemps.cloner`), `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/creer-et-confirmer` (`seancePlannings.creerEtConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/forcer-confirmation` (`seanceFormations.forcerConfirmation`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`).
 - `EmploiTempController` ajoute `cloner()` ; `SeanceFormationController` surcharge `dataForCreateView()` et `dataForShowView()` (Template Method).
 
 ### Vues `custom/` & Modales au Démarrage

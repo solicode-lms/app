@@ -32,6 +32,36 @@
             </div>
         </div>
 
+        @if(!$itemSeanceFormation->est_cloturee && !($estSeanceEnCours ?? false))
+            @if(!($itemSeanceFormation->forcer_confirmation_apprenant ?? false))
+                <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div class="mr-2">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>
+                        <strong>{{ !empty($estSeancePassee) ? 'Séance déjà passée' : 'Séance hors créneau en cours' }} :</strong>
+                        les apprenants ne recevront pas de demande de confirmation de présence, sauf si vous forcez la demande.
+                    </div>
+                    <button type="button"
+                        class="btn btn-sm btn-outline-dark mt-2 mt-md-0 btn-seance-show-action"
+                        data-url="{{ route('seanceFormations.forcerConfirmation', ['id' => $itemSeanceFormation->id, 'forcer' => 1]) }}">
+                        <i class="fas fa-paper-plane mr-1"></i> Forcer la demande aux apprenants
+                    </button>
+                </div>
+            @else
+                <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div class="mr-2">
+                        <i class="fas fa-paper-plane mr-1"></i>
+                        <strong>Demande de confirmation forcée :</strong>
+                        les apprenants peuvent confirmer leur présence pour cette séance tant qu'elle reste ouverte.
+                    </div>
+                    <button type="button"
+                        class="btn btn-sm btn-outline-light mt-2 mt-md-0 btn-seance-show-action"
+                        data-url="{{ route('seanceFormations.forcerConfirmation', ['id' => $itemSeanceFormation->id, 'forcer' => 0]) }}">
+                        <i class="fas fa-ban mr-1"></i> Désactiver le forçage
+                    </button>
+                </div>
+            @endif
+        @endif
+
         <div class="row no-gutters mb-4">
             <div class="show_group col-12 col-md-4 mb-3 px-2">
                 <div class="border rounded p-2 h-100">

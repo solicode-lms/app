@@ -33,6 +33,9 @@ Route::middleware('auth')->prefix('/admin/PkgAbsences')->group(function () {
     Route::post('seanceFormations/{id}/valider-confirmes', [SeanceFormationController::class, 'validerConfirmes'])
         ->whereNumber('id')
         ->name('seanceFormations.validerConfirmes');
+    Route::post('seanceFormations/{id}/forcer-confirmation', [SeanceFormationController::class, 'forcerConfirmation'])
+        ->whereNumber('id')
+        ->name('seanceFormations.forcerConfirmation');
     Route::post('seanceFormations/{id}/cloturer', [SeanceFormationController::class, 'cloturer'])
         ->whereNumber('id')
         ->name('seanceFormations.cloturer');

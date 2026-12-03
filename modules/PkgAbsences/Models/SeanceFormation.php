@@ -10,6 +10,7 @@ class SeanceFormation extends BaseSeanceFormation
     protected $casts = [
         'date_seance' => 'date',
         'est_cloturee' => 'boolean',
+        'forcer_confirmation_apprenant' => 'boolean',
     ];
 
     /**

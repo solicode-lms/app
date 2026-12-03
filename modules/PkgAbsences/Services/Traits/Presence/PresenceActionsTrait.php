@@ -3,6 +3,7 @@
 namespace Modules\PkgAbsences\Services\Traits\Presence;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Models\SeanceFormation;
@@ -60,13 +61,16 @@ trait PresenceActionsTrait
     }
 
     /**
-     * Recherche la présence ouverte que l'apprenant doit confirmer pour la séance courante (S1, S2 ou S3).
+     * Recherche la présence ouverte que l'apprenant doit confirmer :
+     * - séance actuellement en cours (date_seance = aujourd'hui et code_seance = créneau actif),
+     * - ou séance passée/hors créneau explicitement forcée par le formateur.
      */
     public function getPresenceAConfirmerPourApprenant(int $apprenantId, ?Carbon $now = null): ?Presence
     {
         $now = $now ? $now->copy() : Carbon::now();
         $today = $now->toDateString();
         $seanceCourante = app(SeanceService::class)->getCurrentSeance($now);
+        $hasForcerColumn = Schema::hasColumn('seance_formations', 'forcer_confirmation_apprenant');
 
         $presences = $this->model->newQuery()
             ->with([
@@ -77,9 +81,16 @@ trait PresenceActionsTrait
             ->where('apprenant_id', $apprenantId)
             ->whereNull('confirme_apprenant_at')
             ->whereNull('est_present')
-            ->whereHas('seanceFormation', function ($query) use ($today) {
-                $query->where('est_cloturee', false)
-                    ->whereDate('date_seance', $today);
+            ->whereHas('seanceFormation', function ($query) use ($today, $hasForcerColumn) {
+                $query->where('est_cloturee', false);
+                if ($hasForcerColumn) {
+                    $query->where(function ($sub) use ($today) {
+                        $sub->whereDate('date_seance', $today)
+                            ->orWhere('forcer_confirmation_apprenant', true);
+                    });
+                } else {
+                    $query->whereDate('date_seance', $today);
+                }
             })
             ->orderByDesc('id')
             ->get();
@@ -89,15 +100,25 @@ trait PresenceActionsTrait
         }
 
         if ($seanceCourante !== null) {
-            $prioritaire = $presences->first(
-                fn (Presence $p) => $p->seanceFormation?->seancePlanning?->code_seance === $seanceCourante['id']
-            );
+            $prioritaire = $presences->first(function (Presence $p) use ($today, $seanceCourante) {
+                return $p->seanceFormation?->date_seance?->toDateString() === $today
+                    && $p->seanceFormation?->seancePlanning?->code_seance === $seanceCourante['id'];
+            });
             if ($prioritaire) {
                 return $prioritaire;
             }
         }
 
-        return $presences->first();
+        if ($hasForcerColumn) {
+            $forcee = $presences->first(
+                fn (Presence $p) => (bool) ($p->seanceFormation?->forcer_confirmation_apprenant ?? false)
+            );
+            if ($forcee) {
+                return $forcee;
+            }
+        }
+
+        return null;
     }
 
     /**

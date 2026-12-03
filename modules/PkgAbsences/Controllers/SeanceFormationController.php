@@ -3,6 +3,7 @@
 namespace Modules\PkgAbsences\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Controllers\Base\BaseSeanceFormationController;
@@ -32,14 +33,23 @@ class SeanceFormationController extends BaseSeanceFormationController
     }
 
     /**
-     * Enrichit la vue de détail d'une séance avec les compteurs des 4 états calculés.
+     * Enrichit la vue de détail d'une séance avec les compteurs des 4 états calculés
+     * et l'état temporel du créneau (en cours vs déjà passé).
      */
     protected function dataForShowView(string $id): array
     {
         $viewData = parent::dataForShowView($id);
         $statutCounts = app(PresenceService::class)->getStatutCountsForSeance((int) $id);
+        $seanceFormation = $viewData['itemSeanceFormation'] ?? null;
 
-        return array_merge($viewData, compact('statutCounts'));
+        $estSeanceEnCours = $seanceFormation
+            ? $this->seanceFormationService->estSeanceEnCours($seanceFormation)
+            : false;
+        $estSeancePassee = $seanceFormation
+            ? $this->seanceFormationService->estSeancePassee($seanceFormation)
+            : false;
+
+        return array_merge($viewData, compact('statutCounts', 'estSeanceEnCours', 'estSeancePassee'));
     }
 
     /**
@@ -68,6 +78,38 @@ class SeanceFormationController extends BaseSeanceFormationController
     }
 
     /**
+     * Active ou désactive le forçage de demande de confirmation côté apprenants.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function forcerConfirmation(Request $request, int $id): JsonResponse
+    {
+        $formateurId = $this->autoriserFormateurOuAdmin();
+        if (!$this->verifierAccesSeance($id, $formateurId)) {
+            return response()->json(['success' => false, 'message' => __('Séance de formation introuvable.')], 404);
+        }
+
+        $forcer = $request->has('forcer') ? $request->boolean('forcer') : true;
+
+        try {
+            $seance = $this->seanceFormationService->forcerConfirmationApprenant($id, $forcer);
+
+            return response()->json([
+                'success' => true,
+                'forcer_confirmation_apprenant' => (bool) $seance->forcer_confirmation_apprenant,
+                'message' => $seance->forcer_confirmation_apprenant
+                    ? __('La demande de confirmation de présence est désormais forcée pour les apprenants.')
+                    : __('Le forçage de confirmation apprenant a été désactivé.'),
+            ]);
+        } catch (BlException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
      * Clôture la séance de formation et bascule les apprenants non confirmés en Absent.
      *
      * @DynamicPermissionIgnore
@@ -75,17 +117,8 @@ class SeanceFormationController extends BaseSeanceFormationController
     public function cloturer(int $id): JsonResponse
     {
         $formateurId = $this->autoriserFormateurOuAdmin();
-
-        $seanceFormation = $this->seanceFormationService->find($id);
-        if (!$seanceFormation) {
+        if (!$this->verifierAccesSeance($id, $formateurId)) {
             return response()->json(['success' => false, 'message' => __('Séance de formation introuvable.')], 404);
-        }
-
-        if ($formateurId !== null) {
-            $seanceFormation->loadMissing('seancePlanning.emploiTemps');
-            if ((int) ($seanceFormation->seancePlanning?->emploiTemps?->formateur_id ?? 0) !== $formateurId) {
-                abort(403, "Vous n'êtes pas autorisé à clôturer cette séance.");
-            }
         }
 
         try {
@@ -101,6 +134,23 @@ class SeanceFormationController extends BaseSeanceFormationController
                 'message' => $e->getMessage(),
             ], 422);
         }
+    }
+
+    private function verifierAccesSeance(int $id, ?int $formateurId): bool
+    {
+        $seanceFormation = $this->seanceFormationService->find($id);
+        if (!$seanceFormation) {
+            return false;
+        }
+
+        if ($formateurId !== null) {
+            $seanceFormation->loadMissing('seancePlanning.emploiTemps');
+            if ((int) ($seanceFormation->seancePlanning?->emploiTemps?->formateur_id ?? 0) !== $formateurId) {
+                abort(403, "Vous n'êtes pas autorisé à modifier cette séance.");
+            }
+        }
+
+        return true;
     }
 
     private function autoriserFormateurOuAdmin(): ?int

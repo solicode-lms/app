@@ -386,4 +386,87 @@ class PresenceWorkflowTest extends TestCase
 
         $this->assertTrue($this->presenceService->hasActivitePedagogiquePendantSeance($p1));
     }
+
+    public function test_seance_passee_ne_demande_pas_confirmation_apprenant_et_informe_formateur(): void
+    {
+        $ctx = $this->creerActeursTest();
+        Carbon::setTestNow(Carbon::parse('2026-12-03 15:00:00')); // Pendant S3
+
+        // Création d'une séance S1 du jour même (déjà terminée à 11:30)
+        $seanceS1Passee = $this->seanceFormationService->create([
+            'formateur_id' => $ctx['formateur']->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-03',
+        ]);
+
+        // Un message warning doit informer le formateur
+        $serviceMessages = session()->get('service_messages', []);
+        $this->assertNotEmpty($serviceMessages);
+        $this->assertSame('warning', end($serviceMessages)['type']);
+
+        // L'apprenant ne reçoit aucune demande de confirmation pour une séance passée non forcée
+        $this->assertNull($this->presenceService->getPresenceAConfirmerPourApprenant($ctx['apprenant1']->id));
+        $this->actingAs($ctx['userApprenant1'])
+            ->getJson(route('presences.checkActive'))
+            ->assertOk()
+            ->assertJsonPath('has_pending', false);
+
+        // Même constat pour une séance créée sur une date antérieure
+        $this->seanceFormationService->create([
+            'formateur_id' => $ctx['formateur']->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'code_seance' => 'S2',
+            'date_seance' => '2026-12-02',
+        ]);
+        $this->assertNull($this->presenceService->getPresenceAConfirmerPourApprenant($ctx['apprenant1']->id));
+        $this->assertTrue($this->seanceFormationService->estSeancePassee($seanceS1Passee));
+    }
+
+    public function test_forcer_confirmation_sur_seance_passee_active_demande_apprenant(): void
+    {
+        if (!Schema::hasColumn('seance_formations', 'forcer_confirmation_apprenant')) {
+            $this->markTestSkipped('La colonne forcer_confirmation_apprenant requiert php artisan migrate.');
+        }
+
+        $ctx = $this->creerActeursTest();
+        Carbon::setTestNow(Carbon::parse('2026-12-03 15:00:00')); // Pendant S3
+
+        // 1. Création d'une séance d'hier sans forçage -> pas de demande apprenant
+        $seanceHier = $this->seanceFormationService->create([
+            'formateur_id' => $ctx['formateur']->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-02',
+        ]);
+        $this->assertNull($this->presenceService->getPresenceAConfirmerPourApprenant($ctx['apprenant1']->id));
+
+        // 2. Le formateur force la demande via l'endpoint HTTP -> l'apprenant reçoit la modale
+        $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('seanceFormations.forcerConfirmation', ['id' => $seanceHier->id, 'forcer' => 1]))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('forcer_confirmation_apprenant', true);
+
+        $this->actingAs($ctx['userApprenant1'])
+            ->getJson(route('presences.checkActive'))
+            ->assertOk()
+            ->assertJsonPath('has_pending', true)
+            ->assertJsonPath('presence.code_seance', 'S1');
+
+        // 3. Après clôture, la demande disparaît
+        $this->seanceFormationService->cloturerSeance($seanceHier->id);
+        $this->assertNull($this->presenceService->getPresenceAConfirmerPourApprenant($ctx['apprenant1']->id));
+
+        // 4. Création directe avec forcer_confirmation_apprenant = true sur créneau S1 passé du jour
+        $seanceForcee = $this->seanceFormationService->create([
+            'formateur_id' => $ctx['formateur']->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-03',
+            'forcer_confirmation_apprenant' => true,
+        ]);
+        $this->assertTrue((bool) $seanceForcee->forcer_confirmation_apprenant);
+        $this->assertNotNull($this->presenceService->getPresenceAConfirmerPourApprenant($ctx['apprenant1']->id));
+    }
 }

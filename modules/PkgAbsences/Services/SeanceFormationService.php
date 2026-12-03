@@ -5,6 +5,7 @@ namespace Modules\PkgAbsences\Services;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Services\Base\BaseSeanceFormationService;
@@ -17,6 +18,8 @@ use Modules\PkgRealisationTache\Services\SeanceService;
 class SeanceFormationService extends BaseSeanceFormationService
 {
     protected array $index_with_relations = ['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur'];
+    protected ?bool $pendingForcerConfirmationCreate = null;
+    protected array $pendingForcerConfirmationUpdate = [];
 
     /**
      * Cloisonne les séances de formation pour le rôle formateur.
@@ -63,6 +66,10 @@ class SeanceFormationService extends BaseSeanceFormationService
      */
     public function beforeCreateRules(array &$data): void
     {
+        $this->pendingForcerConfirmationCreate = array_key_exists('forcer_confirmation_apprenant', $data)
+            ? (bool) $data['forcer_confirmation_apprenant']
+            : null;
+
         $dateSeance = !empty($data['date_seance'])
             ? Carbon::parse($data['date_seance'])->startOfDay()
             : Carbon::now()->startOfDay();
@@ -116,6 +123,17 @@ class SeanceFormationService extends BaseSeanceFormationService
      */
     public function afterCreateRules(SeanceFormation $seanceFormation): void
     {
+        if (
+            $this->pendingForcerConfirmationCreate !== null
+            && Schema::hasColumn('seance_formations', 'forcer_confirmation_apprenant')
+        ) {
+            $seanceFormation->forceFill([
+                'forcer_confirmation_apprenant' => $this->pendingForcerConfirmationCreate,
+            ])->save();
+            $seanceFormation->refresh();
+        }
+        $this->pendingForcerConfirmationCreate = null;
+
         $planningService = app(SeancePlanningService::class);
         $planning = $planningService->find((int) $seanceFormation->seance_planning_id);
 
@@ -124,6 +142,99 @@ class SeanceFormationService extends BaseSeanceFormationService
         }
 
         app(PresenceService::class)->initialiserPresencesPourSeance($seanceFormation);
+
+        if (
+            !$seanceFormation->est_cloturee
+            && !$this->estSeanceEnCours($seanceFormation)
+            && !($seanceFormation->forcer_confirmation_apprenant ?? false)
+        ) {
+            $this->pushServiceMessage(
+                'warning',
+                __('Confirmation apprenant inactive'),
+                __("Cette séance est déjà passée (n'est plus en cours) : les apprenants ne recevront pas de demande pour confirmer leur présence, sauf si vous forcez la demande.")
+            );
+        }
+    }
+
+    public function beforeUpdateRules(array &$data, $id): void
+    {
+        if (array_key_exists('forcer_confirmation_apprenant', $data)) {
+            $this->pendingForcerConfirmationUpdate[(int) $id] = (bool) $data['forcer_confirmation_apprenant'];
+        }
+    }
+
+    public function afterUpdateRules(SeanceFormation $seanceFormation, $id): void
+    {
+        $key = (int) $id;
+        if (array_key_exists($key, $this->pendingForcerConfirmationUpdate)) {
+            $forcer = $this->pendingForcerConfirmationUpdate[$key];
+            unset($this->pendingForcerConfirmationUpdate[$key]);
+
+            if (Schema::hasColumn('seance_formations', 'forcer_confirmation_apprenant')) {
+                $seanceFormation->forceFill(['forcer_confirmation_apprenant' => $forcer])->save();
+            }
+        }
+    }
+
+    /**
+     * Indique si le créneau de la séance de formation est actuellement en cours.
+     */
+    public function estSeanceEnCours(SeanceFormation $seanceFormation, ?Carbon $now = null): bool
+    {
+        $now = $now ? $now->copy() : Carbon::now();
+        $seanceFormation->loadMissing('seancePlanning');
+        $codeSeance = $seanceFormation->seancePlanning?->code_seance;
+        if (!$codeSeance || !$seanceFormation->date_seance) {
+            return false;
+        }
+
+        [$start, $end] = app(SeanceService::class)
+            ->getSeanceTimeRange($codeSeance, Carbon::parse($seanceFormation->date_seance));
+
+        return $now->between($start, $end);
+    }
+
+    /**
+     * Indique si le créneau de la séance de formation est déjà terminé.
+     */
+    public function estSeancePassee(SeanceFormation $seanceFormation, ?Carbon $now = null): bool
+    {
+        $now = $now ? $now->copy() : Carbon::now();
+        $seanceFormation->loadMissing('seancePlanning');
+        $codeSeance = $seanceFormation->seancePlanning?->code_seance;
+        if (!$codeSeance || !$seanceFormation->date_seance) {
+            return false;
+        }
+
+        [, $end] = app(SeanceService::class)
+            ->getSeanceTimeRange($codeSeance, Carbon::parse($seanceFormation->date_seance));
+
+        return $now->gt($end);
+    }
+
+    /**
+     * Active ou désactive le forçage de demande de confirmation côté apprenants.
+     *
+     * @throws BlException
+     */
+    public function forcerConfirmationApprenant(int $seanceFormationId, bool $forcer = true): SeanceFormation
+    {
+        $seanceFormation = $this->find($seanceFormationId);
+        if (!$seanceFormation) {
+            throw new BlException(__("Séance de formation introuvable."));
+        }
+
+        if ($seanceFormation->est_cloturee) {
+            throw new BlException(__("Impossible de forcer la confirmation : cette séance est déjà clôturée."));
+        }
+
+        if (!Schema::hasColumn('seance_formations', 'forcer_confirmation_apprenant')) {
+            throw new BlException(__("La colonne forcer_confirmation_apprenant est absente : veuillez exécuter php artisan migrate."));
+        }
+
+        $seanceFormation->forceFill(['forcer_confirmation_apprenant' => $forcer])->save();
+
+        return $seanceFormation->refresh();
     }
 
     /**

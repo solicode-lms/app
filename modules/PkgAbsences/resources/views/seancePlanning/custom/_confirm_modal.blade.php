@@ -104,7 +104,10 @@
         const checkUrl = @json(route('seancePlannings.aConfirmer'));
         const createConfirmUrl = @json(route('seancePlannings.creerEtConfirmer'));
         const confirmerUrlTemplate = @json(route('seancePlannings.confirmer', ['id' => '__ID__']));
+        const isForceShowPage = @json(request()->routeIs('seancePlannings.*', 'presences.*'))
+            || /\/admin\/PkgAbsences\/(seancePlannings|presences)(\/|$)/.test(window.location.pathname);
         let currentSessionKey = null;
+        const dismissedInPage = {};
 
         function buildSessionKey(payload) {
             const seance = payload.seance || {};
@@ -119,7 +122,11 @@
             }
 
             const key = buildSessionKey(payload);
-            if (respectDismiss && sessionStorage.getItem(key)) {
+            const isDismissed = isForceShowPage
+                ? !!dismissedInPage[key]
+                : !!sessionStorage.getItem(key);
+
+            if (respectDismiss && isDismissed) {
                 return;
             }
             currentSessionKey = key;
@@ -205,6 +212,7 @@
 
         $modal.on('hidden.bs.modal', function () {
             if (currentSessionKey) {
+                dismissedInPage[currentSessionKey] = true;
                 sessionStorage.setItem(currentSessionKey, '1');
             }
         });

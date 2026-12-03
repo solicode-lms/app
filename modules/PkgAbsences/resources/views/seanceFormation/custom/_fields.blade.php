@@ -1,6 +1,16 @@
 @extends('PkgAbsences::seanceFormation._fields')
 
 @section('seanceFormation-form')
+@php
+    $seancesTimingList = app(\Modules\PkgRealisationTache\Services\SeanceService::class)->getSeances();
+    $seancesTimingMap = collect($seancesTimingList)->keyBy('id')->map(fn ($s) => [
+        'debut' => $s['debut'] ?? '00:00',
+        'fin' => $s['fin'] ?? '23:59',
+    ]);
+    $planningSeancesMap = isset($seancePlannings)
+        ? collect($seancePlannings)->mapWithKeys(fn ($sp) => [$sp->id => $sp->code_seance])
+        : collect();
+@endphp
 <form
     class="crud-form custom-form context-state container"
     id="seanceFormationForm"
@@ -120,6 +130,32 @@
                         {{ old('est_cloturee', $itemSeanceFormation ? $itemSeanceFormation->est_cloturee : 0) ? 'checked' : '' }}>
                 </div>
             </x-form-field>
+
+            @if (!$bulkEdit)
+                <div class="form-group col-12 col-md-6">
+                    <label for="forcer_confirmation_apprenant">Forcer la confirmation apprenant</label>
+                    <div class="custom-control custom-checkbox mt-1">
+                        <input type="hidden" name="forcer_confirmation_apprenant" value="0">
+                        <input
+                            type="checkbox"
+                            class="custom-control-input"
+                            id="forcer_confirmation_apprenant"
+                            name="forcer_confirmation_apprenant"
+                            value="1"
+                            {{ old('forcer_confirmation_apprenant', $itemSeanceFormation ? ($itemSeanceFormation->forcer_confirmation_apprenant ?? false) : false) ? 'checked' : '' }}>
+                        <label class="custom-control-label font-weight-normal" for="forcer_confirmation_apprenant">
+                            Envoyer la demande aux apprenants même si la séance est déjà passée
+                        </label>
+                    </div>
+                </div>
+
+                <div class="col-12 d-none" id="seance-passee-form-warning">
+                    <div class="alert alert-warning py-2 px-3 small mb-0">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>
+                        <strong>Séance déjà passée (n'est plus en cours) :</strong> les apprenants ne recevront pas de demande pour confirmer leur présence, sauf si vous cochez l'option <em>« Forcer la confirmation apprenant »</em>.
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 
@@ -128,4 +164,49 @@
         <button type="submit" class="btn btn-info ml-2">{{ $itemSeanceFormation->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
     </div>
 </form>
+
+@if (!$bulkEdit)
+<script>
+    $(function () {
+        const timings = @json($seancesTimingMap);
+        const planningCodes = @json($planningSeancesMap);
+        const $dateInput = $('#date_seance');
+        const $planningSelect = $('#seance_planning_id');
+        const $codeSelect = $('#code_seance');
+        const $forcerCheck = $('#forcer_confirmation_apprenant');
+        const $clotureCheck = $('#est_cloturee');
+        const $warning = $('#seance-passee-form-warning');
+
+        function resolveSelectedCode() {
+            const planningId = $planningSelect.val();
+            if (planningId && planningCodes[planningId]) {
+                return planningCodes[planningId];
+            }
+            if ($codeSelect.length && $codeSelect.val()) {
+                return $codeSelect.val();
+            }
+            return @json($itemSeanceFormation->seancePlanning?->code_seance ?? null);
+        }
+
+        function refreshPastWarning() {
+            const dateStr = $dateInput.val();
+            const code = resolveSelectedCode();
+            if (!dateStr || !code || !timings[code] || $forcerCheck.is(':checked') || $clotureCheck.is(':checked')) {
+                $warning.addClass('d-none');
+                return;
+            }
+            const endAt = new Date(dateStr + 'T' + timings[code].fin + ':00');
+            const isPast = !isNaN(endAt.getTime()) && (new Date() > endAt);
+            $warning.toggleClass('d-none', !isPast);
+        }
+
+        $dateInput.on('change input', refreshPastWarning);
+        $planningSelect.on('change', refreshPastWarning);
+        $codeSelect.on('change', refreshPastWarning);
+        $forcerCheck.on('change', refreshPastWarning);
+        $clotureCheck.on('change', refreshPastWarning);
+        refreshPastWarning();
+    });
+</script>
+@endif
 @endsection

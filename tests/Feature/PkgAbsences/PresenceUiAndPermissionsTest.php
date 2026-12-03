@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\PkgAbsences;
 
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -9,7 +10,10 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\Services\ViewStateService;
 use Modules\PkgAbsences\Database\Seeders\PkgAbsencesPermissionsSeeder;
+use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgAbsences\Models\Presence;
+use Modules\PkgAbsences\Models\SeanceFormation;
+use Modules\PkgAbsences\Models\SeancePlanning;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAbsences\Services\SeanceFormationService;
 use Modules\PkgApprenants\Models\Apprenant;
@@ -251,6 +255,45 @@ class PresenceUiAndPermissionsTest extends TestCase
         $this->actingAs($ctx['userApprenant1'])
             ->get(route('emploiTemps.index'))
             ->assertStatus(403);
+    }
+
+    public function test_modale_confirm_se_reaffiche_sur_seance_plannings_et_presences_sans_creer_en_bdd(): void
+    {
+        $ctx = $this->creerContexteComplet();
+        Carbon::setTestNow(Carbon::parse('2026-12-03 10:00:00'));
+
+        try {
+            $nbEmploisAvant = EmploiTemp::where('formateur_id', $ctx['formateur']->id)->count();
+            $nbPlanningsAvant = SeancePlanning::count();
+            $nbFormationsAvant = SeanceFormation::count();
+            $nbPresencesAvant = Presence::count();
+
+            $this->actingAs($ctx['userFormateur'])
+                ->get(route('presences.index'))
+                ->assertOk()
+                ->assertSee('seancePlanningConfirmModal')
+                ->assertSee('const isForceShowPage = true', false);
+
+            $this->actingAs($ctx['userFormateur'])
+                ->get(route('seancePlannings.index'))
+                ->assertOk()
+                ->assertSee('seancePlanningConfirmModal')
+                ->assertSee('const isForceShowPage = true', false);
+
+            $this->actingAs($ctx['userFormateur'])
+                ->get(route('emploiTemps.index'))
+                ->assertOk()
+                ->assertSee('seancePlanningConfirmModal')
+                ->assertSee('const isForceShowPage = false', false);
+
+            // Aucun enregistrement créé en base tant que le formateur n'a pas confirmé
+            $this->assertSame($nbEmploisAvant, EmploiTemp::where('formateur_id', $ctx['formateur']->id)->count());
+            $this->assertSame($nbPlanningsAvant, SeancePlanning::count());
+            $this->assertSame($nbFormationsAvant, SeanceFormation::count());
+            $this->assertSame($nbPresencesAvant, Presence::count());
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_presence_service_et_traits_respectent_limite_300_lignes(): void

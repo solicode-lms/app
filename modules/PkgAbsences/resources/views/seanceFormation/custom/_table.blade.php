@@ -3,6 +3,7 @@
 @section('seanceFormation-table')
 @php
     $presenceServiceSummary = app(\Modules\PkgAbsences\Services\PresenceService::class);
+    $seanceFormationServiceSummary = app(\Modules\PkgAbsences\Services\SeanceFormationService::class);
 @endphp
 <div class="card-body p-0 crud-card-body" id="seanceFormations-crud-card-body">
     <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
@@ -53,6 +54,11 @@
                             <span class="badge badge-secondary">Clôturée</span>
                         @else
                             <span class="badge badge-success">Ouverte</span>
+                            @if($seanceFormation->forcer_confirmation_apprenant ?? false)
+                                <span class="badge badge-info d-block mt-1" title="Demande de confirmation forcée aux apprenants">Demande forcée</span>
+                            @elseif($seanceFormationServiceSummary->estSeancePassee($seanceFormation))
+                                <span class="badge badge-warning d-block mt-1" title="Séance déjà passée : aucune demande envoyée aux apprenants">Sans demande apprenant</span>
+                            @endif
                         @endif
                     </td>
                     <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">

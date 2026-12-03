@@ -19,6 +19,7 @@ class SeanceFormationRequest extends BaseSeanceFormationRequest
             'date_seance' => 'required|date',
             'remarque' => 'nullable|string',
             'est_cloturee' => 'sometimes|boolean',
+            'forcer_confirmation_apprenant' => 'sometimes|boolean',
         ];
     }
 }
