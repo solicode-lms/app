@@ -257,6 +257,9 @@ class PresenceUiAndPermissionsTest extends TestCase
     {
         $files = [
             base_path('modules/PkgAbsences/Services/PresenceService.php'),
+            base_path('modules/PkgAbsences/Services/EmploiTempService.php'),
+            base_path('modules/PkgAbsences/Services/SeancePlanningService.php'),
+            base_path('modules/PkgAbsences/Services/SeanceFormationService.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceStateTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceActionsTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceFilterTrait.php'),

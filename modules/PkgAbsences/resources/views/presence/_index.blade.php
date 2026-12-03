@@ -49,7 +49,7 @@
        $titre = __("PkgAbsences::presence.singular");
     @endphp
     <x-crud-header 
-        id="presence-crud-header" icon="fas fa-table"  
+        id="presence-crud-header" icon="fas fa-user-check"  
         iconColor="text-info"
         title="{{ $presence_title }}"
         :breadcrumbs="[

@@ -14,7 +14,9 @@ use Modules\PkgRealisationTache\Services\SeanceService;
 class SeancePlanningController extends BaseSeancePlanningController
 {
     /**
-     * Retourne les séances planifiées du créneau courant à confirmer par le formateur connecté.
+     * Retourne l'état du créneau horaire actuel pour le formateur connecté :
+     * - séance(s) planifiée(s) à confirmer (mode = 'confirm'),
+     * - ou proposition de création d'une nouvelle séance planning (mode = 'create').
      *
      * @DynamicPermissionIgnore
      */
@@ -22,22 +24,20 @@ class SeancePlanningController extends BaseSeancePlanningController
     {
         $user = Auth::user();
         if (!$user || !$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]) || !$user->formateur) {
-            return response()->json(['has_pending' => false, 'plannings' => []]);
+            return response()->json([
+                'has_pending' => false,
+                'needs_creation' => false,
+                'mode' => null,
+                'plannings' => [],
+                'groupes' => [],
+            ]);
         }
 
         $now = Carbon::now();
-        $plannings = $this->seancePlanningService->getPlanningsAConfirmerPourFormateur(
-            (int) $user->formateur->id,
-            $now
-        );
-
-        if ($plannings->isEmpty()) {
-            return response()->json(['has_pending' => false, 'plannings' => []]);
-        }
+        $etat = $this->seancePlanningService->getEtatConfirmationCourante((int) $user->formateur->id, $now);
 
         $seances = collect(app(SeanceService::class)->getSeances())->keyBy('id');
-
-        $payload = $plannings->map(function ($planning) use ($seances, $now) {
+        $plannings = $etat['plannings']->map(function ($planning) use ($seances, $now) {
             $seanceConfig = $seances->get($planning->code_seance);
             return [
                 'id' => $planning->id,
@@ -48,10 +48,68 @@ class SeancePlanningController extends BaseSeancePlanningController
             ];
         })->values();
 
+        $groupes = $etat['groupes']->map(fn ($groupe) => [
+            'id' => $groupe->id,
+            'code' => $groupe->code ?? $groupe->nom,
+            'nom' => $groupe->nom ?? $groupe->code,
+        ])->values();
+
         return response()->json([
-            'has_pending' => true,
-            'plannings' => $payload,
+            'has_pending' => $etat['mode'] === 'confirm',
+            'needs_creation' => $etat['mode'] === 'create',
+            'mode' => $etat['mode'],
+            'already_launched' => $etat['already_launched'],
+            'has_emploi_temp' => $etat['has_emploi_temp'],
+            'seance' => $etat['seance'],
+            'plannings' => $plannings,
+            'groupes' => $groupes,
         ]);
+    }
+
+    /**
+     * Crée (si besoin) l'emploi du temps jusqu'au 31/07, crée uniquement la séance planning
+     * du créneau horaire actuel, la confirme et lance la feuille de présence.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function creerEtConfirmer(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (!$user || !$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]) || !$user->formateur) {
+            abort(403, 'Accès réservé aux formateurs.');
+        }
+
+        $validated = $request->validate([
+            'groupe_id' => 'required|integer|exists:groupes,id',
+            'remarque' => 'nullable|string',
+        ]);
+
+        try {
+            $result = $this->seancePlanningService->creerEtConfirmerSeanceCourante(
+                (int) $user->formateur->id,
+                (int) $validated['groupe_id'],
+                Carbon::now(),
+                null,
+                $validated['remarque'] ?? null
+            );
+
+            $seanceFormation = $result['seance_formation'];
+            $planning = $result['seance_planning'];
+
+            return response()->json([
+                'success' => true,
+                'emploi_temp_id' => $result['emploi_temp']->id,
+                'seance_planning_id' => $planning->id,
+                'seance_formation_id' => $seanceFormation->id,
+                'redirect_url' => route('seanceFormations.show', ['seanceFormation' => $seanceFormation->id]),
+                'message' => __('Séance planning créée et confirmée : la feuille de présence a été générée.'),
+            ]);
+        } catch (BlException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
     }
 
     /**

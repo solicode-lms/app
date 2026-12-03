@@ -2,8 +2,8 @@
 
 ## 1. Responsabilité Métier
 Le package **PkgAbsences** gère le cycle complet de planification des séances et de suivi des présences/absences des apprenants à Solicode (sans table d'états en base de données) :
-1. **Planification des Séances (`EmploiTemp`, `SeancePlanning`) :** Gestion des emplois du temps par formateur sur une période (`date_debut` ➔ `date_fin`) et génération automatique des créneaux hebdomadaires (`S1`, `S2`, `S3` définis dans `Modules\PkgRealisationTache\Services\SeanceService`).
-2. **Lancement des Séances de Formation (`SeanceFormation`) :** Confirmation d'une séance planifiée par le formateur ou création manuelle (déclenchant l'auto-création de l'emploi du temps courant et de la `SeancePlanning` si absents), puis initialisation automatique de la feuille de présence.
+1. **Planification des Séances (`EmploiTemp`, `SeancePlanning`) :** Gestion des emplois du temps par formateur sur une période (`date_debut` ➔ `date_fin`, par défaut jusqu'au `31/07` de l'année de formation en cours), clonage en état inactif (`est_actif = false`) sans altérer l'emploi actif courant, et clôture automatique de l'ancien emploi actif (`date_fin = veille`, `est_actif = false`) lorsqu'un nouvel emploi devient actif. Les séances planning (`S1`, `S2`, `S3` de `SeanceService`) ne sont plus générées en masse mais créées à la demande.
+2. **Lancement des Séances de Formation (`SeanceFormation`) :** Au démarrage ou en cours de séance (`S1`, `S2`, `S3`), le formateur confirme uniquement la `SeancePlanning` du créneau courant — ou la crée à la volée pour le groupe concerné si elle n'existe pas encore (déclenchant si besoin l'auto-création de l'emploi du temps jusqu'au `31/07` avec cette seule séance), puis initialisation automatique de la feuille de présence.
 3. **Émargement & Suivi des Présences (`Presence`) :** Confirmation obligatoire de présence par chaque apprenant au démarrage et à chaque changement de séance (`S1`, `S2`, `S3`), validation unitaire ou en lot par le formateur, croisement d'activité pédagogique (`HistoriqueRealisationTacheService`) et clôture de séance.
 4. **Moteur à 4 États Calculés (Sans Table BDD) :** Calcul dynamique des états `EN_ATTENTE`, `A_VERIFIER`, `PRESENT` et `ABSENT` à partir de `confirme_apprenant_at`, `est_present` et `seanceFormation->est_cloturee`.
 
@@ -64,17 +64,21 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 - **Relations Eager-Loadées :** `['formateur', 'anneeFormation']`.
 - **Cloisonnement :** `allQuery()` restreint les enregistrements au `formateur_id` connecté (hors `admin` / `root`).
 - **Hooks & Méthodes Clés :**
-  - `dataCalcul($data)` : pré-remplit `formateur_id`, `annee_formation_id`, la semaine courante (`date_debut` / `date_fin`) et `titre`.
-  - `beforeCreateRules(&$data)` : valide `date_debut <= date_fin` (`BlException`).
-  - `afterCreateRules($emploiTemp)` : génère automatiquement via `genererSeancesPlanningPourEmploiTemp()` les `SeancePlanning` (jours ouvrés × `S1, S2, S3` de `SeanceService` × groupes du formateur).
-  - `ensureEmploiTempPourFormateurEtDate($formateurId, $date)` : retourne ou crée automatiquement un emploi du temps hebdomadaire actif pour le formateur.
+  - `getDateFinAnneeFormation($dateReference)` : calcule le `31/07` de l'année de formation en cours.
+  - `dataCalcul($data)` : pré-remplit `formateur_id`, `annee_formation_id`, `date_debut` (jour courant), `date_fin` (`31/07`) et `titre`.
+  - `beforeCreateRules(&$data)` / `beforeUpdateRules(&$data, $id)` : valident `date_debut <= date_fin` (`BlException`).
+  - `afterCreateRules($emploiTemp)` / `afterUpdateRules($emploiTemp, $id)` : si `$emploiTemp->est_actif` est `true`, clôturent les anciens emplois actifs du formateur via `cloturerAutresEmploisActifs()` (`date_fin = veille` bornée à `date_debut`, `est_actif = false`) sans générer toutes les `SeancePlanning` possibles.
+  - `ensureEmploiTempPourFormateurEtDate($formateurId, $date)` : retourne ou crée automatiquement un emploi du temps actif jusqu'au `31/07`.
+  - `clonerEmploiTemp($emploiTempId, $dateDebut)` : duplique l'emploi du temps en état inactif (`est_actif = false`, `date_fin = 31/07`) avec copie de ses `SeancePlanning` (`est_confirmee = true`).
 
 ### `SeancePlanningService` (`Modules\PkgAbsences\Services\SeancePlanningService`)
 - **Relations Eager-Loadées :** `['emploiTemps.formateur', 'groupe']`.
 - **Cloisonnement :** `allQuery()` restreint aux séances planifiées du formateur connecté.
 - **Méthodes Clés :**
   - `findOrCreatePlanning(...)` : création idempotente d'un créneau hebdomadaire.
-  - `getPlanningsAConfirmerPourFormateur($formateurId, $now, $forceCodeSeance)` : détecte les créneaux du jour correspondant à la séance active (`SeanceService::getCurrentSeance()`) sans `SeanceFormation` lancée.
+  - `getPlanningsAConfirmerPourFormateur($formateurId, $now, $forceCodeSeance)` : détecte (en lecture pure, sans auto-création) les créneaux du jour correspondant à la séance active (`SeanceService::getCurrentSeance()`) sans `SeanceFormation` lancée.
+  - `getEtatConfirmationCourante($formateurId, $now, $forceCodeSeance)` : retourne le mode (`confirm`, `create` ou `null`) pour le créneau courant.
+  - `creerEtConfirmerSeanceCourante($formateurId, $groupeId, ...)` : crée si besoin l'emploi du temps (`31/07`), crée uniquement la `SeancePlanning` du créneau courant, la confirme et lance la `SeanceFormation`.
   - `confirmerEtCreerSeanceFormation($seancePlanningId, ...)` : confirme la `SeancePlanning` et crée la `SeanceFormation` associée.
 
 ### `SeanceFormationService` (`Modules\PkgAbsences\Services\SeanceFormationService`)
@@ -100,8 +104,8 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 ### Routes `.custom.` & Contrôleurs
 - [pkgAbsences.custom.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/Routes/pkgAbsences.custom.php) (chargé en priorité `0` avant les routes resource Gapp) :
   - **Apprenant :** `GET presences/check-active` (`presences.checkActive`), `POST presences/confirmer-ma-presence` (`presences.confirmerMaPresence`).
-  - **Formateur :** `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`).
-- `EmploiTempController` hérite de `BaseEmploiTempController` sans surcharge ; `SeanceFormationController` surcharge `dataForCreateView()` et `dataForShowView()` (Template Method).
+  - **Formateur :** `GET emploiTemps/{id}/cloner` (`emploiTemps.cloner`), `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/creer-et-confirmer` (`seancePlannings.creerEtConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`).
+- `EmploiTempController` ajoute `cloner()` ; `SeanceFormationController` surcharge `dataForCreateView()` et `dataForShowView()` (Template Method).
 
 ### Vues `custom/` & Modales au Démarrage
 - **Modale Apprenant :** `resources/views/presence/custom/_startup_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `apprenant`) — s'affiche au démarrage et surveille périodiquement (`120s`) le passage entre séances (`S1`, `S2`, `S3`).

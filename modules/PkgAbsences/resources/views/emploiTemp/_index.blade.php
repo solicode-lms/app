@@ -49,7 +49,7 @@
        $titre = __("PkgAbsences::emploiTemp.singular");
     @endphp
     <x-crud-header 
-        id="emploiTemp-crud-header" icon="fas fa-table"  
+        id="emploiTemp-crud-header" icon="fas fa-calendar-alt"  
         iconColor="text-info"
         title="{{ $emploiTemp_title }}"
         :breadcrumbs="[

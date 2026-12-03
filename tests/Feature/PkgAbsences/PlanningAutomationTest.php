@@ -115,67 +115,140 @@ class PlanningAutomationTest extends TestCase
         return compact('formateur', 'groupe', 'annee', 'apprenantActif1', 'apprenantActif2', 'apprenantInactif');
     }
 
-    public function test_creation_emploi_temps_genere_automatiquement_seance_plannings(): void
+    public function test_creation_emploi_temps_ne_genere_pas_tous_les_creneaux_et_cloture_ancien_actif(): void
     {
         $ctx = $this->creerContexteTest();
 
-        $emploiTemp = $this->emploiTempService->create([
-            'titre' => 'Planning Test Semaine',
-            'date_debut' => '2026-11-30', // Lundi
-            'date_fin' => '2026-12-04',   // Vendredi
+        $premierEmploi = $this->emploiTempService->create([
+            'titre' => 'Emploi Initial',
+            'date_debut' => '2026-12-03',
             'formateur_id' => $ctx['formateur']->id,
             'annee_formation_id' => $ctx['annee']->id,
             'est_actif' => true,
         ]);
 
-        $this->assertInstanceOf(EmploiTemp::class, $emploiTemp);
+        $this->assertInstanceOf(EmploiTemp::class, $premierEmploi);
+        $this->assertSame('2027-07-31', $premierEmploi->date_fin->toDateString());
+        $this->assertCount(0, SeancePlanning::where('emploi_temps_id', $premierEmploi->id)->get());
 
-        // 5 jours ouvrés x 3 séances (S1, S2, S3) x 1 groupe = 15 SeancePlanning
-        $plannings = SeancePlanning::where('emploi_temps_id', $emploiTemp->id)->get();
-        $this->assertCount(15, $plannings);
-        $this->assertTrue($plannings->every(fn ($p) => $p->est_confirmee === false));
+        $deuxiemeEmploi = $this->emploiTempService->create([
+            'titre' => 'Nouvel Emploi Actif',
+            'date_debut' => '2026-12-10',
+            'formateur_id' => $ctx['formateur']->id,
+            'annee_formation_id' => $ctx['annee']->id,
+            'est_actif' => true,
+        ]);
+
+        $this->assertSame('2027-07-31', $deuxiemeEmploi->date_fin->toDateString());
+        $this->assertTrue($deuxiemeEmploi->est_actif);
+
+        $premierEmploi->refresh();
+        $this->assertFalse($premierEmploi->est_actif);
+        $this->assertSame('2026-12-09', $premierEmploi->date_fin->toDateString());
     }
 
-    public function test_ensure_emploi_temps_cree_planning_hebdomadaire_si_absent(): void
+    public function test_ensure_emploi_temps_cree_periode_jusqu_au_31_juillet_sans_creneaux(): void
     {
         $ctx = $this->creerContexteTest();
         $mercredi = Carbon::parse('2026-12-02 10:00:00');
 
         $emploiTemp = $this->emploiTempService->ensureEmploiTempPourFormateurEtDate($ctx['formateur']->id, $mercredi);
 
-        $this->assertSame('2026-11-30', $emploiTemp->date_debut->toDateString());
-        $this->assertSame('2026-12-04', $emploiTemp->date_fin->toDateString());
-        $this->assertSame(15, SeancePlanning::where('emploi_temps_id', $emploiTemp->id)->count());
+        $this->assertSame('2026-12-02', $emploiTemp->date_debut->toDateString());
+        $this->assertSame('2027-07-31', $emploiTemp->date_fin->toDateString());
+        $this->assertSame(0, SeancePlanning::where('emploi_temps_id', $emploiTemp->id)->count());
 
         // Second appel idempotent : retourne le même emploi du temps
         $memeEmploiTemp = $this->emploiTempService->ensureEmploiTempPourFormateurEtDate($ctx['formateur']->id, $mercredi);
         $this->assertSame($emploiTemp->id, $memeEmploiTemp->id);
     }
 
-    public function test_confirmation_seance_planning_cree_seance_formation_et_presences_actives(): void
+    public function test_clonage_emploi_temps_est_inactif_et_cloture_ancien_apres_activation(): void
+    {
+        $ctx = $this->creerContexteTest();
+
+        $source = $this->emploiTempService->create([
+            'titre' => 'Emploi Source',
+            'date_debut' => '2026-12-01',
+            'formateur_id' => $ctx['formateur']->id,
+            'annee_formation_id' => $ctx['annee']->id,
+            'est_actif' => true,
+        ]);
+
+        $this->seancePlanningService->findOrCreatePlanning($source->id, $ctx['groupe']->id, 1, 'S1', false);
+        $this->seancePlanningService->findOrCreatePlanning($source->id, $ctx['groupe']->id, 2, 'S2', false);
+
+        // Clonage -> inactif par défaut, l'ancien emploi actif reste inchangé
+        $clone = $this->emploiTempService->clonerEmploiTemp($source->id, Carbon::parse('2026-12-15'));
+
+        $this->assertFalse($clone->est_actif);
+        $this->assertSame('2026-12-15', $clone->date_debut->toDateString());
+        $this->assertSame('2027-07-31', $clone->date_fin->toDateString());
+        $this->assertCount(2, $clone->seancePlannings);
+        $this->assertTrue($clone->seancePlannings->every(fn ($sp) => $sp->est_confirmee === true));
+
+        $source->refresh();
+        $this->assertTrue($source->est_actif);
+        $this->assertSame('2027-07-31', $source->date_fin->toDateString());
+
+        // Activation du clone -> clôture l'ancien emploi actif à la veille du début du clone
+        $this->emploiTempService->update($clone, ['est_actif' => true]);
+
+        $clone->refresh();
+        $source->refresh();
+        $this->assertTrue($clone->est_actif);
+        $this->assertFalse($source->est_actif);
+        $this->assertSame('2026-12-14', $source->date_fin->toDateString());
+    }
+
+    public function test_proposition_creation_et_confirmation_seance_planning_courante(): void
     {
         $ctx = $this->creerContexteTest();
         $mercrediMatin = Carbon::parse('2026-12-02 09:30:00'); // Mercredi = J3, S1
 
-        $aConfirmer = $this->seancePlanningService->getPlanningsAConfirmerPourFormateur($ctx['formateur']->id, $mercrediMatin);
-        $this->assertCount(1, $aConfirmer);
-        $planning = $aConfirmer->first();
+        // 1. Aucun emploi du temps ni planning -> propose création sans rien insérer en BDD
+        $etatAvant = $this->seancePlanningService->getEtatConfirmationCourante($ctx['formateur']->id, $mercrediMatin);
+        $this->assertSame('create', $etatAvant['mode']);
+        $this->assertFalse($etatAvant['has_emploi_temp']);
+        $this->assertSame(0, EmploiTemp::where('formateur_id', $ctx['formateur']->id)->count());
+
+        // 2. Création et confirmation à la volée du seul créneau courant
+        $result = $this->seancePlanningService->creerEtConfirmerSeanceCourante(
+            $ctx['formateur']->id,
+            $ctx['groupe']->id,
+            $mercrediMatin
+        );
+
+        $emploiTemp = $result['emploi_temp'];
+        $planning = $result['seance_planning'];
+        $seanceFormation = $result['seance_formation'];
+
+        $this->assertSame('2027-07-31', $emploiTemp->date_fin->toDateString());
+        $this->assertSame(1, SeancePlanning::where('emploi_temps_id', $emploiTemp->id)->count());
         $this->assertSame(3, $planning->jour_semaine);
         $this->assertSame('S1', $planning->code_seance);
-
-        $seanceFormation = $this->seancePlanningService->confirmerEtCreerSeanceFormation($planning->id, '2026-12-02', 'Appel S1');
-
+        $this->assertTrue($planning->est_confirmee);
         $this->assertInstanceOf(SeanceFormation::class, $seanceFormation);
-        $this->assertTrue($planning->fresh()->est_confirmee);
 
-        // Plus rien à confirmer pour ce même créneau après lancement
-        $apres = $this->seancePlanningService->getPlanningsAConfirmerPourFormateur($ctx['formateur']->id, $mercrediMatin);
-        $this->assertCount(0, $apres);
+        // Plus rien à confirmer ni à créer pour ce même créneau après lancement
+        $etatApres = $this->seancePlanningService->getEtatConfirmationCourante($ctx['formateur']->id, $mercrediMatin);
+        $this->assertNull($etatApres['mode']);
+        $this->assertTrue($etatApres['already_launched']);
 
         // 2 apprenants actifs générés en attente (l'inactif est exclu)
         $presences = Presence::where('seance_formation_id', $seanceFormation->id)->get();
         $this->assertCount(2, $presences);
         $this->assertTrue($presences->every(fn ($p) => $p->est_present === null && $p->confirme_apprenant_at === null));
+
+        // 3. Si une séance planning existe pour S2 (créneau suivant) + une autre pour J4 S2 -> seul J3 S2 est retourné
+        $planningJ3S2 = $this->seancePlanningService->findOrCreatePlanning($emploiTemp->id, $ctx['groupe']->id, 3, 'S2', false);
+        $this->seancePlanningService->findOrCreatePlanning($emploiTemp->id, $ctx['groupe']->id, 4, 'S2', false);
+
+        $mercrediS2 = Carbon::parse('2026-12-02 12:00:00');
+        $etatS2 = $this->seancePlanningService->getEtatConfirmationCourante($ctx['formateur']->id, $mercrediS2);
+        $this->assertSame('confirm', $etatS2['mode']);
+        $this->assertCount(1, $etatS2['plannings']);
+        $this->assertSame($planningJ3S2->id, $etatS2['plannings']->first()->id);
     }
 
     public function test_creation_manuelle_seance_formation_cree_seance_planning_automatiquement_et_bloque_doublon(): void

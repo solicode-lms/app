@@ -49,7 +49,7 @@
        $titre = __("PkgAbsences::seanceFormation.singular");
     @endphp
     <x-crud-header 
-        id="seanceFormation-crud-header" icon="fas fa-table"  
+        id="seanceFormation-crud-header" icon="fas fa-chalkboard-teacher"  
         iconColor="text-info"
         title="{{ $seanceFormation_title }}"
         :breadcrumbs="[

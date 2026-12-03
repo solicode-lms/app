@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Mockery;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgAbsences\Models\Presence;
+use Modules\PkgAbsences\Models\SeancePlanning;
+use Modules\PkgAbsences\Services\EmploiTempService;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAbsences\Services\SeanceFormationService;
 use Modules\PkgAbsences\Services\SeancePlanningService;
@@ -263,19 +266,29 @@ class PresenceWorkflowTest extends TestCase
         $ctx = $this->creerActeursTest();
         Carbon::setTestNow(Carbon::parse('2026-12-03 15:00:00')); // Jeudi (J4) S3
 
-        // 1. Formateur récupère son planning S3 à confirmer
-        $resPlannings = $this->actingAs($ctx['userFormateur'])
+        // 1. Premier démarrage sans emploi du temps -> propose la création sans rien créer en BDD
+        $resCheck = $this->actingAs($ctx['userFormateur'])
             ->getJson(route('seancePlannings.aConfirmer'));
 
-        $resPlannings->assertOk()->assertJsonPath('has_pending', true);
-        $planningId = $resPlannings->json('plannings.0.id');
+        $resCheck->assertOk()
+            ->assertJsonPath('has_pending', false)
+            ->assertJsonPath('needs_creation', true)
+            ->assertJsonPath('mode', 'create')
+            ->assertJsonPath('seance.code_seance', 'S3');
 
-        // 2. Formateur confirme le planning -> crée SeanceFormation + presences
-        $resConfirmPlanning = $this->actingAs($ctx['userFormateur'])
-            ->postJson(route('seancePlannings.confirmer', ['id' => $planningId]));
+        $this->assertSame(0, EmploiTemp::where('formateur_id', $ctx['formateur']->id)->count());
 
-        $resConfirmPlanning->assertOk()->assertJsonPath('success', true);
-        $seanceFormationId = $resConfirmPlanning->json('seance_formation_id');
+        // 2. Formateur crée et confirme la séance planning du créneau courant -> crée EmploiTemp (fin 31/07) + 1 SeancePlanning + SeanceFormation
+        $resCreer = $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('seancePlannings.creerEtConfirmer'), ['groupe_id' => $ctx['groupe']->id]);
+
+        $resCreer->assertOk()->assertJsonPath('success', true);
+        $emploiTempId = $resCreer->json('emploi_temp_id');
+        $seanceFormationId = $resCreer->json('seance_formation_id');
+
+        $emploiTemp = EmploiTemp::findOrFail($emploiTempId);
+        $this->assertSame('2027-07-31', $emploiTemp->date_fin->toDateString());
+        $this->assertSame(1, SeancePlanning::where('emploi_temps_id', $emploiTempId)->count());
 
         // 3. Apprenant 1 confirme sa présence (-> A_VERIFIER)
         $p1 = Presence::where('seance_formation_id', $seanceFormationId)
@@ -301,6 +314,48 @@ class PresenceWorkflowTest extends TestCase
             ->where('apprenant_id', $ctx['apprenant2']->id)
             ->firstOrFail();
         $this->assertSame(PresenceService::STATUT_ABSENT, $p2->fresh()->statut['code']);
+    }
+
+    public function test_endpoints_http_formateur_confirmation_planning_existant_et_clonage(): void
+    {
+        $ctx = $this->creerActeursTest();
+        Carbon::setTestNow(Carbon::parse('2026-12-03 10:00:00')); // Jeudi (J4) S1
+
+        $emploiTemp = app(EmploiTempService::class)->create([
+            'titre' => 'Emploi Actif',
+            'date_debut' => '2026-12-01',
+            'formateur_id' => $ctx['formateur']->id,
+            'est_actif' => true,
+        ]);
+        $planning = $this->seancePlanningService->findOrCreatePlanning($emploiTemp->id, $ctx['groupe']->id, 4, 'S1', false);
+
+        // 1. Planning existant pour J4 S1 -> mode confirm
+        $resPlannings = $this->actingAs($ctx['userFormateur'])
+            ->getJson(route('seancePlannings.aConfirmer'));
+
+        $resPlannings->assertOk()
+            ->assertJsonPath('has_pending', true)
+            ->assertJsonPath('mode', 'confirm')
+            ->assertJsonPath('plannings.0.id', $planning->id);
+
+        // 2. Confirmation du planning existant -> crée SeanceFormation
+        $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('seancePlannings.confirmer', ['id' => $planning->id]))
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        // 3. Clonage HTTP (nécessite permission create-emploiTemp) -> crée un nouvel EmploiTemp inactif
+        $ctx['userFormateur']->givePermissionTo('create-emploiTemp');
+        $resClone = $this->actingAs($ctx['userFormateur'])
+            ->getJson(route('emploiTemps.cloner', ['id' => $emploiTemp->id]), ['X-Requested-With' => 'XMLHttpRequest']);
+
+        $resClone->assertOk()->assertJsonPath('success', true);
+        $cloneId = $resClone->json('data.entity_id');
+        $clone = EmploiTemp::findOrFail($cloneId);
+
+        $this->assertFalse($clone->est_actif);
+        $this->assertTrue($emploiTemp->fresh()->est_actif);
+        $this->assertSame(1, SeancePlanning::where('emploi_temps_id', $cloneId)->where('est_confirmee', true)->count());
     }
 
     public function test_indicateur_activite_pedagogique_pendant_seance(): void

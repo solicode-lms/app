@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\PkgAbsences\Controllers\EmploiTempController;
 use Modules\PkgAbsences\Controllers\PresenceController;
 use Modules\PkgAbsences\Controllers\SeanceFormationController;
 use Modules\PkgAbsences\Controllers\SeancePlanningController;
@@ -12,13 +13,19 @@ Route::middleware('auth')->prefix('/admin/PkgAbsences')->group(function () {
     Route::post('presences/confirmer-ma-presence', [PresenceController::class, 'confirmerMaPresence'])
         ->name('presences.confirmerMaPresence');
 
-    // Endpoints Formateur (validation & clôture)
+    // Endpoints Formateur (validation, clôture & clonage emploi du temps)
+    Route::get('emploiTemps/{id}/cloner', [EmploiTempController::class, 'cloner'])
+        ->whereNumber('id')
+        ->name('emploiTemps.cloner');
+
     Route::patch('presences/{id}/statut', [PresenceController::class, 'changerStatut'])
         ->whereNumber('id')
         ->name('presences.changerStatut');
 
     Route::get('seancePlannings/a-confirmer', [SeancePlanningController::class, 'aConfirmer'])
         ->name('seancePlannings.aConfirmer');
+    Route::post('seancePlannings/creer-et-confirmer', [SeancePlanningController::class, 'creerEtConfirmer'])
+        ->name('seancePlannings.creerEtConfirmer');
     Route::post('seancePlannings/{id}/confirmer', [SeancePlanningController::class, 'confirmer'])
         ->whereNumber('id')
         ->name('seancePlannings.confirmer');

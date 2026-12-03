@@ -5,13 +5,13 @@ namespace Modules\PkgAbsences\Services;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgAbsences\Services\Base\BaseEmploiTempService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgFormation\Services\AnneeFormationService;
-use Modules\PkgFormation\Services\FormateurService;
-use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
  * Classe EmploiTempService pour gérer la persistance et l'automatisation des emplois du temps.
@@ -19,6 +19,17 @@ use Modules\PkgRealisationTache\Services\SeanceService;
 class EmploiTempService extends BaseEmploiTempService
 {
     protected array $index_with_relations = ['formateur', 'anneeFormation'];
+
+    /**
+     * Calcule le 31/07 de la fin d'année de formation correspondant à une date de référence.
+     */
+    public function getDateFinAnneeFormation(?Carbon $dateReference = null): Carbon
+    {
+        $date = ($dateReference ? $dateReference->copy() : Carbon::now())->startOfDay();
+        $anneeFin = $date->month >= 8 ? $date->year + 1 : $date->year;
+
+        return Carbon::create($anneeFin, 7, 31)->startOfDay();
+    }
 
     /**
      * Pré-remplit les champs par défaut lors de la création dans le formulaire dynamique.
@@ -37,13 +48,13 @@ class EmploiTempService extends BaseEmploiTempService
                 $emploiTemp->annee_formation_id = app(AnneeFormationService::class)->getCurrentAnneeFormation()->id;
             }
             if (empty($emploiTemp->date_debut)) {
-                $emploiTemp->date_debut = $now->copy()->startOfWeek(Carbon::MONDAY)->toDateString();
+                $emploiTemp->date_debut = $now->toDateString();
             }
             if (empty($emploiTemp->date_fin)) {
-                $emploiTemp->date_fin = Carbon::parse($emploiTemp->date_debut)->addDays(4)->toDateString();
+                $emploiTemp->date_fin = $this->getDateFinAnneeFormation(Carbon::parse($emploiTemp->date_debut))->toDateString();
             }
             if (empty($emploiTemp->titre)) {
-                $emploiTemp->titre = 'Emploi du temps - Semaine du ' . Carbon::parse($emploiTemp->date_debut)->format('d/m/Y');
+                $emploiTemp->titre = 'Emploi du temps - Du ' . Carbon::parse($emploiTemp->date_debut)->format('d/m/Y');
             }
             if ($emploiTemp->est_actif === null) {
                 $emploiTemp->est_actif = true;
@@ -68,8 +79,15 @@ class EmploiTempService extends BaseEmploiTempService
             throw new BlException(__("Un formateur est obligatoire pour créer un emploi du temps."));
         }
 
-        $dateDebut = Carbon::parse($data['date_debut'])->startOfDay();
-        $dateFin = Carbon::parse($data['date_fin'])->startOfDay();
+        $dateDebut = !empty($data['date_debut'])
+            ? Carbon::parse($data['date_debut'])->startOfDay()
+            : Carbon::now()->startOfDay();
+        $data['date_debut'] = $dateDebut->toDateString();
+
+        $dateFin = !empty($data['date_fin'])
+            ? Carbon::parse($data['date_fin'])->startOfDay()
+            : $this->getDateFinAnneeFormation($dateDebut);
+        $data['date_fin'] = $dateFin->toDateString();
 
         if ($dateDebut->gt($dateFin)) {
             throw new BlException(__("La date de début doit être antérieure ou égale à la date de fin."));
@@ -82,7 +100,7 @@ class EmploiTempService extends BaseEmploiTempService
         }
 
         if (empty($data['titre'])) {
-            $data['titre'] = 'Emploi du temps - Semaine du ' . $dateDebut->format('d/m/Y');
+            $data['titre'] = 'Emploi du temps - Du ' . $dateDebut->format('d/m/Y');
         }
 
         if (!array_key_exists('est_actif', $data)) {
@@ -91,12 +109,77 @@ class EmploiTempService extends BaseEmploiTempService
     }
 
     /**
-     * Génère automatiquement les séances planifiées (S1, S2, S3) pour les jours ouvrés de la période
-     * et pour chaque groupe encadré par le formateur.
+     * Clôture les autres emplois du temps actifs uniquement si le nouvel emploi est actif.
      */
     public function afterCreateRules(EmploiTemp $emploiTemp): void
     {
-        $this->genererSeancesPlanningPourEmploiTemp($emploiTemp);
+        if ($emploiTemp->est_actif) {
+            $this->cloturerAutresEmploisActifs($emploiTemp);
+        }
+    }
+
+    /**
+     * Valide la cohérence des dates lors d'une mise à jour.
+     *
+     * @throws BlException
+     */
+    public function beforeUpdateRules(array &$data, $id): void
+    {
+        $existant = $this->find((int) $id);
+        if (!$existant) {
+            return;
+        }
+
+        if (array_key_exists('date_debut', $data) || array_key_exists('date_fin', $data)) {
+            $dateDebut = Carbon::parse($data['date_debut'] ?? $existant->date_debut)->startOfDay();
+            $dateFin = Carbon::parse($data['date_fin'] ?? $existant->date_fin)->startOfDay();
+
+            if ($dateDebut->gt($dateFin)) {
+                throw new BlException(__("La date de début doit être antérieure ou égale à la date de fin."));
+            }
+        }
+    }
+
+    /**
+     * Lorsqu'un emploi du temps passe à l'état actif, clôture les anciens emplois actifs du formateur.
+     */
+    public function afterUpdateRules(EmploiTemp $emploiTemp, $id): void
+    {
+        if ($emploiTemp->est_actif) {
+            $this->cloturerAutresEmploisActifs($emploiTemp);
+        }
+    }
+
+    /**
+     * Fixe la date de fin de l'ancien emploi du temps actif à la veille du nouveau (bornée à date_debut)
+     * et le passe en état inactif.
+     */
+    protected function cloturerAutresEmploisActifs(EmploiTemp $emploiTempActif): void
+    {
+        $actifsPrecedents = $this->model->newQuery()
+            ->where('formateur_id', $emploiTempActif->formateur_id)
+            ->where('id', '!=', $emploiTempActif->id)
+            ->where('est_actif', true)
+            ->orderByDesc('date_debut')
+            ->orderByDesc('id')
+            ->get();
+
+        if ($actifsPrecedents->isEmpty()) {
+            return;
+        }
+
+        $veille = Carbon::parse($emploiTempActif->date_debut)->subDay()->startOfDay();
+
+        foreach ($actifsPrecedents as $ancien) {
+            $dateFin = $ancien->date_debut && $veille->lt(Carbon::parse($ancien->date_debut)->startOfDay())
+                ? Carbon::parse($ancien->date_debut)->toDateString()
+                : $veille->toDateString();
+
+            $this->update($ancien, [
+                'date_fin' => $dateFin,
+                'est_actif' => false,
+            ]);
+        }
     }
 
     /**
@@ -119,7 +202,7 @@ class EmploiTempService extends BaseEmploiTempService
 
     /**
      * Retourne l'emploi du temps actif couvrant une date pour un formateur,
-     * ou en crée automatiquement un sur la semaine correspondante.
+     * ou en crée automatiquement un jusqu'au 31/07 de l'année de formation en cours.
      */
     public function ensureEmploiTempPourFormateurEtDate(int $formateurId, ?Carbon $date = null): EmploiTemp
     {
@@ -138,15 +221,12 @@ class EmploiTempService extends BaseEmploiTempService
             return $existant;
         }
 
-        $lundi = $date->copy()->startOfWeek(Carbon::MONDAY);
-        $finSemaine = $date->dayOfWeekIso <= 5
-            ? $lundi->copy()->addDays(4)
-            : $date->copy()->endOfWeek(Carbon::SUNDAY);
+        $dateFin = $this->getDateFinAnneeFormation($date);
 
         return $this->create([
-            'titre' => 'Emploi du temps - Semaine du ' . $lundi->format('d/m/Y'),
-            'date_debut' => $lundi->toDateString(),
-            'date_fin' => $finSemaine->toDateString(),
+            'titre' => 'Emploi du temps - Du ' . $date->format('d/m/Y'),
+            'date_debut' => $dateStr,
+            'date_fin' => $dateFin->toDateString(),
             'formateur_id' => $formateurId,
             'annee_formation_id' => app(AnneeFormationService::class)
                 ->getOrCreateFromDateInscription($date)
@@ -156,68 +236,54 @@ class EmploiTempService extends BaseEmploiTempService
     }
 
     /**
-     * Génère de façon idempotente les créneaux SeancePlanning pour un emploi du temps.
-     */
-    public function genererSeancesPlanningPourEmploiTemp(EmploiTemp $emploiTemp): int
-    {
-        $formateur = app(FormateurService::class)->find((int) $emploiTemp->formateur_id);
-        if (!$formateur) {
-            return 0;
-        }
-
-        $groupes = $formateur->groupes()->get();
-        if ($groupes->isEmpty()) {
-            return 0;
-        }
-
-        $joursOuvres = $this->extraireJoursOuvres($emploiTemp->date_debut, $emploiTemp->date_fin);
-        if (empty($joursOuvres)) {
-            return 0;
-        }
-
-        $seances = app(SeanceService::class)->getSeances();
-        $planningService = app(SeancePlanningService::class);
-        $count = 0;
-
-        foreach ($groupes as $groupe) {
-            foreach ($joursOuvres as $jourSemaine) {
-                foreach ($seances as $seance) {
-                    $planningService->findOrCreatePlanning(
-                        $emploiTemp->id,
-                        $groupe->id,
-                        $jourSemaine,
-                        $seance['id'],
-                        false
-                    );
-                    $count++;
-                }
-            }
-        }
-
-        return $count;
-    }
-
-    /**
-     * Extrait les jours ouvrés uniques (1=Lundi .. 5=Vendredi) compris entre deux dates.
+     * Clone un emploi du temps existant en un nouvel emploi inactif (est_actif = false)
+     * avec ses séances planifiées (est_confirmee = true), sans altérer l'emploi actif en cours.
      *
-     * @return int[]
+     * @throws BlException
      */
-    protected function extraireJoursOuvres($dateDebut, $dateFin): array
+    public function clonerEmploiTemp(int $emploiTempId, ?Carbon $dateDebut = null): EmploiTemp
     {
-        $cursor = Carbon::parse($dateDebut)->startOfDay();
-        $end = Carbon::parse($dateFin)->startOfDay();
-        $jours = [];
+        $source = $this->model->newQuery()
+            ->with('seancePlannings')
+            ->find($emploiTempId);
 
-        while ($cursor->lte($end) && count($jours) < 5) {
-            $isoDay = $cursor->dayOfWeekIso;
-            if ($isoDay >= 1 && $isoDay <= 5 && !in_array($isoDay, $jours, true)) {
-                $jours[] = $isoDay;
-            }
-            $cursor->addDay();
+        if (!$source) {
+            throw new BlException(__("Emploi du temps introuvable."));
         }
 
-        sort($jours);
+        return DB::transaction(function () use ($source, $dateDebut) {
+            $debut = ($dateDebut ? $dateDebut->copy() : Carbon::now())->startOfDay();
+            $fin = $this->getDateFinAnneeFormation($debut);
+            $anneeFormation = app(AnneeFormationService::class)->getOrCreateFromDateInscription($debut);
 
-        return $jours;
+            $suffix = ' (Copie du ' . $debut->format('d/m/Y') . ')';
+            $titreBase = trim((string) $source->titre);
+            $maxLen = max(1, 255 - mb_strlen($suffix));
+            $titre = mb_substr($titreBase, 0, $maxLen) . $suffix;
+
+            $nouveau = $this->create([
+                'titre' => $titre,
+                'date_debut' => $debut->toDateString(),
+                'date_fin' => $fin->toDateString(),
+                'formateur_id' => $source->formateur_id,
+                'annee_formation_id' => $anneeFormation->id,
+                'remarque' => $source->remarque,
+                'est_actif' => false,
+            ]);
+
+            $planningService = app(SeancePlanningService::class);
+            foreach ($source->seancePlannings as $planning) {
+                $planningService->findOrCreatePlanning(
+                    $nouveau->id,
+                    (int) $planning->groupe_id,
+                    (int) $planning->jour_semaine,
+                    (string) $planning->code_seance,
+                    true,
+                    $planning->remarque
+                );
+            }
+
+            return $nouveau->fresh('seancePlannings');
+        });
     }
 }

@@ -13,7 +13,9 @@
     },
     {
         "reference": "seance_formations_iconModel",
-        "value_string": "fas fa-table",
+        "value_boolean": 0,
+        "value_string": "fas fa-chalkboard-teacher",
+        "value_float": 0,
         "e_model_reference": "seance_formations",
         "e_metadata_definition_reference": "iconModel"
     },
