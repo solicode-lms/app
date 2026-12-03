@@ -1,14 +1,12 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
-
 
 return [
-    'singular' => 'SeanceFormation',
-    'plural' => 'SeanceFormations',
-    'reference' => 'reference',
-    'seance_planning_id' => 'seance_planning_id',
-    'date_seance' => 'date_seance',
-    'remarque' => 'remarque',
-    'est_cloturee' => 'est_cloturee',
-    'forcer_confirmation_apprenant' => 'forcer_confirmation_apprenant',
+    'singular' => 'Séance de formation',
+    'plural' => 'Séances de formation',
+    'reference' => 'Référence',
+    'seance_planning_id' => 'Planning de séance',
+    'date_seance' => 'Date de la séance',
+    'remarque' => 'Remarque',
+    'est_cloturee' => 'Est clôturée',
+    'forcer_confirmation_apprenant' => 'Forcer la confirmation de l’apprenant',
 ];

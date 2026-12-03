@@ -45,6 +45,13 @@ class BasePresenceController extends AdminController
         $this->service->userHasSentFilter = (count($userHasSentFilter) != 0);
 
 
+        // ownedByUser
+        if(Auth::user()->hasRole('formateur') && $this->viewState->get('scope.presence.seanceFormation.seancePlanning.emploiTemps.formateurs.user_id') == null){
+           $this->viewState->init('scope.presence.seanceFormation.seancePlanning.emploiTemps.formateurs.user_id'  , $this->sessionState->get('user_id'));
+        }
+        if(Auth::user()->hasRole('apprenant') && $this->viewState->get('filter.presence.apprenant_id') == null){
+           $this->viewState->init('filter.presence.apprenant_id'  , $this->sessionState->get('apprenant_id'));
+        }
 
 
 
@@ -76,6 +83,13 @@ class BasePresenceController extends AdminController
     /**
      */
     protected function dataForCreateView() {
+        // ownedByUser
+        if(Auth::user()->hasRole('formateur')){
+           $this->viewState->set('scope_form.presence.seanceFormation.seancePlanning.emploiTemps.formateurs.user_id'  , $this->sessionState->get('user_id'));
+        }
+        if(Auth::user()->hasRole('apprenant')){
+           $this->viewState->set('scope_form.presence.apprenant_id'  , $this->sessionState->get('apprenant_id'));
+        }
 
         // scopeDataByRole
         $itemPresence = $this->presenceService->createInstance();
@@ -113,6 +127,13 @@ class BasePresenceController extends AdminController
 
         // Même traitement de create 
 
+        // ownedByUser
+        if(Auth::user()->hasRole('formateur')){
+           $this->viewState->set('scope_form.presence.seanceFormation.seancePlanning.emploiTemps.formateurs.user_id'  , $this->sessionState->get('user_id'));
+        }
+        if(Auth::user()->hasRole('apprenant')){
+           $this->viewState->set('scope_form.presence.apprenant_id'  , $this->sessionState->get('apprenant_id'));
+        }
  
          $itemPresence = $this->presenceService->find($presence_ids[0]);
          
@@ -166,6 +187,7 @@ class BasePresenceController extends AdminController
         $this->viewState->setContextKey('presence.show_' . $id);
 
         $itemPresence = $this->presenceService->edit($id);
+        $this->authorize('view', $itemPresence);
 
 
         return array_merge(compact('itemPresence'),);
@@ -191,6 +213,7 @@ class BasePresenceController extends AdminController
 
 
         $itemPresence = $this->presenceService->edit($id);
+        $this->authorize('edit', $itemPresence);
 
 
         $seanceFormations = $this->seanceFormationService->getAllForSelect($itemPresence->seanceFormation);
@@ -219,6 +242,9 @@ class BasePresenceController extends AdminController
     /**
      */
     public function update(PresenceRequest $request, string $id) {
+        // Vérifie si l'utilisateur peut mettre à jour l'objet 
+        $presence = $this->presenceService->find($id);
+        $this->authorize('update', $presence);
 
         $validatedData = $request->validated();
         $presence = $this->presenceService->update($id, $validatedData);
@@ -355,6 +381,9 @@ class BasePresenceController extends AdminController
     /**
      */
     public function destroy(Request $request, string $id) {
+        // Vérifie si l'utilisateur peut mettre à jour l'objet 
+        $presence = $this->presenceService->find($id);
+        $this->authorize('delete', $presence);
 
         $presence = $this->presenceService->destroy($id);
 
@@ -391,6 +420,9 @@ class BasePresenceController extends AdminController
         }
         foreach ($presence_ids as $id) {
             $entity = $this->presenceService->find($id);
+            // Vérifie si l'utilisateur peut mettre à jour l'objet 
+            $presence = $this->presenceService->find($id);
+            $this->authorize('delete', $presence);
             $this->presenceService->destroy($id);
         }
         return JsonResponseHelper::success(__('Core::msg.deleteSuccess', [

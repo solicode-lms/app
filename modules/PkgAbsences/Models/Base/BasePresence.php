@@ -20,7 +20,7 @@ use Modules\PkgApprenants\Models\Apprenant;
  */
 class BasePresence extends BaseModel
 {
-    use HasFactory, HasDynamicContext;
+    use HasFactory, HasDynamicContext, OwnedByUser;
 
     /**
      * Eager-load par défaut les relations belongsTo listées dans manyToOne
@@ -35,7 +35,8 @@ class BasePresence extends BaseModel
 
     public function __construct(array $attributes = []) {
         parent::__construct($attributes); 
-        $this->isOwnedByUser =  false;
+        $this->isOwnedByUser =  true;
+        $this->ownerRelationPath = "seanceFormation.seancePlanning.emploiTemps.formateurs.user,apprenant.user";
     }
 
     
