@@ -16,7 +16,7 @@ class SeancePlanningRequest extends BaseSeancePlanningRequest
             'groupe_id' => 'required|integer|exists:groupes,id',
             'jour_semaine' => 'required|integer|min:1|max:7',
             'code_seance' => 'required|string|in:S1,S2,S3',
-            'est_confirmee' => 'required|boolean',
+            'est_confirmee' => 'sometimes|boolean',
             'remarque' => 'nullable|string',
         ];
     }

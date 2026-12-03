@@ -65,9 +65,12 @@
                     </label>
                     <select id="groupe_id" required name="groupe_id" class="form-control select2">
                         <option value="">Sélectionnez une option</option>
+                        @php
+                            $selectedGroupeId = old('groupe_id', $itemSeancePlanning->groupe_id ?? ($groupes->count() === 1 ? $groupes->first()->id : null));
+                        @endphp
                         @foreach ($groupes as $groupe)
                             <option value="{{ $groupe->id }}"
-                                {{ (isset($itemSeancePlanning) && $itemSeancePlanning->groupe_id == $groupe->id) || (old('groupe_id') == $groupe->id) ? 'selected' : '' }}>
+                                {{ (string) $selectedGroupeId === (string) $groupe->id ? 'selected' : '' }}>
                                 {{ $groupe }}
                             </option>
                         @endforeach
@@ -139,7 +142,6 @@
                     @endif
                     <label for="est_confirmee">
                         {{ ucfirst(__('PkgAbsences::seancePlanning.est_confirmee')) }}
-                        <span class="text-danger">*</span>
                     </label>
                     <input type="hidden" name="est_confirmee" value="0">
                     <input

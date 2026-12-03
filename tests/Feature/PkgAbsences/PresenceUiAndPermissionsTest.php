@@ -14,6 +14,7 @@ use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Models\SeancePlanning;
+use Modules\PkgAbsences\Services\EmploiTempService;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAbsences\Services\SeanceFormationService;
 use Modules\PkgApprenants\Models\Apprenant;
@@ -287,6 +288,82 @@ class PresenceUiAndPermissionsTest extends TestCase
         $created = EmploiTemp::findOrFail($createdId);
         $this->assertSame($ctx['formateur']->id, $created->formateur_id);
         $this->assertFalse($created->est_actif);
+    }
+
+    public function test_creation_seance_planning_groupes_formateur_et_est_confirmee_optionnel(): void
+    {
+        $ctx = $this->creerContexteComplet();
+        $annee = app(AnneeFormationService::class)->getCurrentAnneeFormation();
+        $uid = Str::upper(Str::random(5));
+
+        $autreGroupe = Groupe::create([
+            'code' => 'AUTRE-' . $uid,
+            'nom' => 'Autre Groupe ' . $uid,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'REF-AG-' . $uid,
+        ]);
+
+        // 1. Formateur avec 1 seul groupe -> seul son groupe est proposé, sélectionné par défaut, sans * sur est_confirmee
+        $resCreate = $this->actingAs($ctx['userFormateur'])
+            ->get(route('seancePlannings.create'))
+            ->assertOk();
+
+        $resCreate->assertSee((string) $ctx['groupe'])
+            ->assertDontSee((string) $autreGroupe);
+
+        $this->assertMatchesRegularExpression(
+            '/<option value="' . $ctx['groupe']->id . '"[^>]*selected/s',
+            $resCreate->getContent()
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/<label for="est_confirmee">(?:(?!<\/label>).)*<span class="text-danger">\*<\/span>(?:(?!<\/label>).)*<\/label>/s',
+            $resCreate->getContent()
+        );
+
+        // 2. Soumission sans est_confirmee (optionnel) -> succès avec est_confirmee = false
+        $emploiTemp = app(EmploiTempService::class)->create([
+            'titre' => 'Emploi Test Planning',
+            'date_debut' => '2026-12-03',
+            'formateur_id' => $ctx['formateur']->id,
+            'est_actif' => true,
+        ]);
+
+        $resStore = $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('seancePlannings.store'), [
+                'emploi_temps_id' => $emploiTemp->id,
+                'groupe_id' => $ctx['groupe']->id,
+                'jour_semaine' => 4,
+                'code_seance' => 'S1',
+            ], ['X-Requested-With' => 'XMLHttpRequest']);
+
+        $resStore->assertOk()->assertJsonPath('success', true);
+        $planning = SeancePlanning::findOrFail($resStore->json('data.entity_id'));
+        $this->assertFalse($planning->est_confirmee);
+
+        // 3. Formateur avec 2 groupes -> les 2 groupes sont visibles sans auto-sélection, et un groupe non rattaché reste refusé
+        $deuxiemeGroupe = Groupe::create([
+            'code' => 'GRP2-' . $uid,
+            'nom' => 'Groupe Deux ' . $uid,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'REF-G2-' . $uid,
+        ]);
+        $ctx['formateur']->groupes()->attach($deuxiemeGroupe->id);
+
+        $resDeuxGroupes = $this->actingAs($ctx['userFormateur'])
+            ->get(route('seancePlannings.create'))
+            ->assertOk();
+        $resDeuxGroupes->assertSee((string) $ctx['groupe'])
+            ->assertSee((string) $deuxiemeGroupe)
+            ->assertDontSee((string) $autreGroupe);
+
+        $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('seancePlannings.store'), [
+                'emploi_temps_id' => $emploiTemp->id,
+                'groupe_id' => $autreGroupe->id,
+                'jour_semaine' => 5,
+                'code_seance' => 'S2',
+            ], ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertStatus(400);
     }
 
     public function test_modale_confirm_se_reaffiche_sur_seance_plannings_et_presences_sans_creer_en_bdd(): void

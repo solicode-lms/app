@@ -41,6 +41,50 @@ class SeancePlanningService extends BaseSeancePlanningService
     }
 
     /**
+     * Valide que le groupe appartient au formateur connecté (hors admin/root) et initialise est_confirmee.
+     *
+     * @throws BlException
+     */
+    public function beforeCreateRules(array &$data): void
+    {
+        if (!array_key_exists('est_confirmee', $data)) {
+            $data['est_confirmee'] = false;
+        }
+
+        $this->verifierGroupePourFormateurConnecte($data['groupe_id'] ?? null);
+    }
+
+    /**
+     * Valide que le groupe modifié reste autorisé pour le formateur connecté.
+     *
+     * @throws BlException
+     */
+    public function beforeUpdateRules(array &$data, $id): void
+    {
+        if (array_key_exists('groupe_id', $data)) {
+            $this->verifierGroupePourFormateurConnecte($data['groupe_id']);
+        }
+    }
+
+    private function verifierGroupePourFormateurConnecte($groupeId): void
+    {
+        $user = Auth::user();
+        if (
+            !$groupeId
+            || !$user
+            || $user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            || !$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
+            || !$user->formateur
+        ) {
+            return;
+        }
+
+        if (!$user->formateur->groupes()->where('groupes.id', (int) $groupeId)->exists()) {
+            throw new BlException(__("Ce groupe n'est pas rattaché à votre profil formateur."));
+        }
+    }
+
+    /**
      * Empêche la suppression d'une séance planning si des séances de formation y sont rattachées.
      *
      * @throws BlException

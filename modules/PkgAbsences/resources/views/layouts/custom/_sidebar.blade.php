@@ -55,14 +55,6 @@
                 </a>
             </li>
             @endcan
-            @can('index-seancePlanning')
-            <li class="nav-item" id="menu-seancePlannings">
-                <a href="{{ route('seancePlannings.index') }}" class="nav-link {{ Request::is('admin/PkgAbsences/seancePlannings*') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-clock"></i>
-                    <p>Séances planifiées</p>
-                </a>
-            </li>
-            @endcan
             @can('index-seanceFormation')
             <li class="nav-item" id="menu-seanceFormations">
                 <a href="{{ route('seanceFormations.index') }}" class="nav-link {{ Request::is('admin/PkgAbsences/seanceFormations*') ? 'active' : '' }}">

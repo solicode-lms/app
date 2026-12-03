@@ -14,6 +14,60 @@ use Modules\PkgRealisationTache\Services\SeanceService;
 class SeancePlanningController extends BaseSeancePlanningController
 {
     /**
+     * Restreint les groupes affichés aux groupes du formateur connecté
+     * et pré-sélectionne le groupe s'il n'en possède qu'un seul.
+     */
+    protected function dataForCreateView(): array
+    {
+        $viewData = parent::dataForCreateView();
+        $formateur = $this->getFormateurConnecteNonAdmin();
+
+        if ($formateur) {
+            $groupes = $formateur->groupes()->orderBy('nom')->get();
+            $viewData['groupes'] = $groupes;
+            if ($groupes->count() === 1 && empty($viewData['itemSeancePlanning']->groupe_id)) {
+                $viewData['itemSeancePlanning']->groupe_id = $groupes->first()->id;
+            }
+        }
+
+        return $viewData;
+    }
+
+    /**
+     * Restreint les groupes affichés aux groupes du formateur connecté lors de l'édition.
+     */
+    protected function dataForEditView(string $id): array
+    {
+        $viewData = parent::dataForEditView($id);
+        $formateur = $this->getFormateurConnecteNonAdmin();
+
+        if ($formateur) {
+            $groupes = $formateur->groupes()->orderBy('nom')->get();
+            $currentGroupe = $viewData['itemSeancePlanning']->groupe;
+            if ($currentGroupe && !$groupes->contains('id', $currentGroupe->id)) {
+                $groupes->push($currentGroupe);
+            }
+            $viewData['groupes'] = $groupes;
+        }
+
+        return $viewData;
+    }
+
+    private function getFormateurConnecteNonAdmin()
+    {
+        $user = Auth::user();
+        if (
+            $user
+            && !$user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
+        ) {
+            return $user->formateur;
+        }
+
+        return null;
+    }
+
+    /**
      * Retourne l'état du créneau horaire actuel pour le formateur connecté :
      * - séance(s) planifiée(s) à confirmer (mode = 'confirm'),
      * - ou proposition de création d'une nouvelle séance planning (mode = 'create').
