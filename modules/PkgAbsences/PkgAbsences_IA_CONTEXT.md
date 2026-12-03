@@ -99,7 +99,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
   - `PresenceActionsTrait` : `initialiserPresencesPourSeance()`, `getPresenceAConfirmerPourApprenant()`, `confirmerPresenceApprenant()`, `validerPresence()`, `validerToutesConfirmationsSeance()`, `marquerTousEnAttentePresents()`, `marquerTousEnAttenteAbsents()`, `marquerNonConfirmesAbsents()`.
   - `PresenceStateTrait` : constantes et calcul des 4 états (`STATUT_EN_ATTENTE`, `STATUT_A_VERIFIER`, `STATUT_PRESENT`, `STATUT_ABSENT`), `formatPresencePourModale()`, `hasActivitePedagogiquePendantSeance()`, `getStatutCountsForSeance()`.
   - `PresenceFilterTrait` : filtres `FilterUI` (`date_debut`, `date_fin`, `S1/S2/S3`, `Groupes` caché pour `apprenant` et conditionnel `> 1` pour `formateur`, `Formateurs` affiché pour `apprenant` s'il a `> 1` formateur), filtre virtuel `statut_calcule` dans `allQuery()`, et cloisonnement par rôle.
-- **Tri par défaut & Polling TableUI :** `updated_at DESC, id DESC` et `$tableRefreshInterval = 1000` (1s via `NotificationUI.js`).
+- **Tri par défaut & Polling TableUI :** nom de l'apprenant (`apprenants.nom ASC, apprenants.prenom ASC`) puis date de séance (`seance_formations.date_seance DESC, presences.id DESC`) et `$tableRefreshInterval = 1000` (1s via `NotificationUI.js`).
 - **Relations Eager-Loadées :** `['apprenant', 'seanceFormation.seancePlanning.groupe', 'seanceFormation.seancePlanning.emploiTemps.formateur']`.
 
 ---
@@ -117,7 +117,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 - **Invite Formateur :** `resources/views/seancePlanning/custom/_confirm_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `formateur`).
 - **Tableaux & Formulaires `TableUI / FilterUI` :**
   - `presence/custom/_table.blade.php` : tableau condensé à 3 colonnes (`Apprenant`, `Séance`, `État`) + boutons rapides `Présent` (`fa-user-check`) / `Absent` (`fa-user-times`) et synchronisation temps réel (`1s`).
-  - `seanceFormation/custom/_table.blade.php`, `_show.blade.php`, `_fields.blade.php` : tableau condensé à 3 colonnes (`Séance`, `Répartition présences` avec barre empilée et labels complets, `État`), bouton d'appel `Appel` (`fa-clipboard-check`), feuille de présence embarquée (`1s`), actions groupées (`Valider confirmés`, `En attente -> Présents/Absents`, `Forcer confirmation`, `Clôturer`, `Réouvrir`, `Exporter`) et création auto-planifiée.
+  - `seanceFormation/custom/_table.blade.php`, `_show.blade.php`, `_fields.blade.php` : tableau condensé à 3 colonnes (`Séance`, `Répartition présences` avec barre empilée et labels complets, `État`), bouton d'appel `Appel` (`fa-clipboard-check`), feuille de présence embarquée (`TableUI` + polling paramétré), barre d'actions neutre (`Valider confirmés`, menu `Appel groupé`, `Forcer confirmation apprenant`, `Clôturer` / `Réouvrir`) et création auto-planifiée.
   - `seancePlanning/custom/_table.blade.php`, `emploiTemp/custom/_table.blade.php` (bouton Cloner) et `layouts/custom/_sidebar.blade.php`.
 
 ### Permissions Spatie (`Database/Seeders/`)

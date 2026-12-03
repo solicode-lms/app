@@ -64,11 +64,11 @@ export class NotificationUI {
                 return;
             }
 
-            const isModalOpen = $("#crudModal").hasClass("show");
-            const isInsideModal = $(crudEl).closest("#crudModal").length > 0;
+            const isModalOpen = $(".dynamic-modal:visible").length > 0;
+            const isInsideModal = $(crudEl).closest(".dynamic-modal").length > 0;
 
-            // Pause le polling de la liste principale quand une modale est ouverte,
-            // et pause le CRUD embarqué dans la modale quand la modale est fermée.
+            // Pause le polling de la liste principale quand une modale dynamique est ouverte,
+            // et pause le CRUD embarqué dans la modale quand celle-ci est fermée.
             if (!this.config.isMany && isModalOpen) {
                 return;
             }

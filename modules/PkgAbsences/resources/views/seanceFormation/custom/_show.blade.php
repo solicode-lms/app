@@ -16,7 +16,7 @@
 @endphp
 
 <div id="seanceFormation-crud-show" data-seance-formation-id="{{ $itemSeanceFormation->id }}">
-    <div class="card border mb-3">
+    <div id="seanceFormation-show-header-card" class="card border mb-3">
         <div class="card-body py-2 px-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap: 8px;">
                 <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
@@ -62,72 +62,85 @@
                 </div>
             @endif
 
-            <div class="d-flex flex-wrap align-items-center" style="gap: 6px;">
-                @if(!$itemSeanceFormation->est_cloturee)
-                    <button type="button"
-                        id="btn-sf-valider-confirmes"
-                        class="btn btn-sm btn-info btn-seance-show-action"
-                        @disabled($aVerifier === 0)
-                        data-url="{{ route('seanceFormations.validerConfirmes', ['id' => $itemSeanceFormation->id]) }}">
-                        <i class="fas fa-check-double mr-1"></i>
-                        Valider les apprenants ayant confirmé (<span data-sf-stat="A_VERIFIER">{{ $aVerifier }}</span>)
-                    </button>
+            <div class="d-flex flex-wrap align-items-center justify-content-between border-top pt-2 mt-1" style="gap: 8px;">
+                <div class="d-flex flex-wrap align-items-center" style="gap: 6px;">
+                    @if(!$itemSeanceFormation->est_cloturee)
+                        <button type="button"
+                            id="btn-sf-valider-confirmes"
+                            class="btn btn-sm btn-default border btn-seance-show-action"
+                            title="Valider les apprenants ayant confirmé"
+                            @disabled($aVerifier === 0)
+                            data-url="{{ route('seanceFormations.validerConfirmes', ['id' => $itemSeanceFormation->id]) }}">
+                            <i class="fas fa-check-double text-info mr-1"></i>
+                            Valider confirmés (<span data-sf-stat="A_VERIFIER">{{ $aVerifier }}</span>)
+                        </button>
 
-                    <button type="button"
-                        id="btn-sf-marquer-presents"
-                        class="btn btn-sm btn-success btn-seance-show-action"
-                        @disabled($enAttente === 0)
-                        data-confirm="Marquer présents tous les apprenants encore « En attente » ?"
-                        data-url="{{ route('seanceFormations.marquerTousPresents', ['id' => $itemSeanceFormation->id]) }}">
-                        <i class="fas fa-user-check mr-1"></i>
-                        Marquer les « En attente » Présents (<span data-sf-stat="EN_ATTENTE">{{ $enAttente }}</span>)
-                    </button>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button"
+                                id="btn-sf-appel-groupe"
+                                class="btn btn-sm btn-default border dropdown-toggle"
+                                data-toggle="dropdown"
+                                aria-haspopup="true"
+                                aria-expanded="false"
+                                @disabled($enAttente === 0)>
+                                <i class="fas fa-users-cog text-muted mr-1"></i>
+                                Appel groupé (<span data-sf-stat="EN_ATTENTE">{{ $enAttente }}</span>)
+                            </button>
+                            <div class="dropdown-menu">
+                                <button type="button"
+                                    id="btn-sf-marquer-presents"
+                                    class="dropdown-item btn-seance-show-action"
+                                    data-confirm="Marquer présents tous les apprenants encore « En attente » ?"
+                                    data-url="{{ route('seanceFormations.marquerTousPresents', ['id' => $itemSeanceFormation->id]) }}">
+                                    <i class="fas fa-user-check text-success mr-2"></i>
+                                    Marquer les « En attente » Présents
+                                </button>
+                                <button type="button"
+                                    id="btn-sf-marquer-absents"
+                                    class="dropdown-item btn-seance-show-action"
+                                    data-confirm="Marquer absents tous les apprenants encore « En attente » sans clôturer la séance ?"
+                                    data-url="{{ route('seanceFormations.marquerTousAbsents', ['id' => $itemSeanceFormation->id]) }}">
+                                    <i class="fas fa-user-times text-danger mr-2"></i>
+                                    Marquer les « En attente » Absents
+                                </button>
+                            </div>
+                        </div>
 
-                    <button type="button"
-                        id="btn-sf-marquer-absents"
-                        class="btn btn-sm btn-outline-danger btn-seance-show-action"
-                        @disabled($enAttente === 0)
-                        data-confirm="Marquer absents tous les apprenants encore « En attente » sans clôturer la séance ?"
-                        data-url="{{ route('seanceFormations.marquerTousAbsents', ['id' => $itemSeanceFormation->id]) }}">
-                        <i class="fas fa-user-times mr-1"></i>
-                        Marquer les « En attente » Absents (<span data-sf-stat="EN_ATTENTE">{{ $enAttente }}</span>)
-                    </button>
+                        @if($itemSeanceFormation->forcer_confirmation_apprenant)
+                            <button type="button"
+                                class="btn btn-sm btn-default border btn-seance-show-action"
+                                title="Désactiver le forçage de demande de confirmation"
+                                data-url="{{ route('seanceFormations.forcerConfirmation', ['id' => $itemSeanceFormation->id, 'forcer' => 0]) }}">
+                                <i class="fas fa-ban text-muted mr-1"></i>Désactiver forçage
+                            </button>
+                        @else
+                            <button type="button"
+                                class="btn btn-sm btn-default border btn-seance-show-action"
+                                title="Forcer la demande de confirmation aux apprenants"
+                                data-url="{{ route('seanceFormations.forcerConfirmation', ['id' => $itemSeanceFormation->id, 'forcer' => 1]) }}">
+                                <i class="fas fa-bullhorn text-muted mr-1"></i>Forcer confirmation apprenant
+                            </button>
+                        @endif
+                    @endif
+                </div>
 
-                    @if($itemSeanceFormation->forcer_confirmation_apprenant)
+                <div>
+                    @if(!$itemSeanceFormation->est_cloturee)
                         <button type="button"
                             class="btn btn-sm btn-outline-secondary btn-seance-show-action"
-                            data-url="{{ route('seanceFormations.forcerConfirmation', ['id' => $itemSeanceFormation->id, 'forcer' => 0]) }}">
-                            <i class="fas fa-ban mr-1"></i>Désactiver forçage confirmation
+                            data-confirm="Clôturer la séance ? Les apprenants ayant confirmé seront validés présents et les autres marqués absents."
+                            data-url="{{ route('seanceFormations.cloturer', ['id' => $itemSeanceFormation->id]) }}">
+                            <i class="fas fa-lock text-muted mr-1"></i>Clôturer la séance
                         </button>
                     @else
                         <button type="button"
-                            class="btn btn-sm btn-outline-primary btn-seance-show-action"
-                            data-url="{{ route('seanceFormations.forcerConfirmation', ['id' => $itemSeanceFormation->id, 'forcer' => 1]) }}">
-                            <i class="fas fa-bullhorn mr-1"></i>Forcer confirmation apprenant
+                            class="btn btn-sm btn-outline-secondary btn-seance-show-action"
+                            data-confirm="Réouvrir cette séance pour permettre la reprise de l'appel ?"
+                            data-url="{{ route('seanceFormations.reouvrir', ['id' => $itemSeanceFormation->id]) }}">
+                            <i class="fas fa-lock-open text-muted mr-1"></i>Réouvrir la séance
                         </button>
                     @endif
-
-                    <button type="button"
-                        class="btn btn-sm btn-warning btn-seance-show-action"
-                        data-confirm="Clôturer la séance ? Les apprenants ayant confirmé seront validés présents et les autres marqués absents."
-                        data-url="{{ route('seanceFormations.cloturer', ['id' => $itemSeanceFormation->id]) }}">
-                        <i class="fas fa-lock mr-1"></i>Clôturer la séance
-                    </button>
-                @else
-                    <button type="button"
-                        class="btn btn-sm btn-outline-warning btn-seance-show-action"
-                        data-confirm="Réouvrir cette séance pour permettre la reprise de l'appel ?"
-                        data-url="{{ route('seanceFormations.reouvrir', ['id' => $itemSeanceFormation->id]) }}">
-                        <i class="fas fa-lock-open mr-1"></i>Réouvrir la séance
-                    </button>
-                @endif
-
-                @can('export-presence')
-                    <a href="{{ route('presences.export', ['format' => 'xlsx']) }}"
-                       class="btn btn-sm btn-default">
-                        <i class="fas fa-file-excel mr-1 text-success"></i>Exporter
-                    </a>
-                @endcan
+                </div>
             </div>
         </div>
     </div>
@@ -154,21 +167,38 @@
         });
 
         const seanceId = {{ (int) $itemSeanceFormation->id }};
+        const showUrl = @json(route('seanceFormations.show', ['seanceFormation' => $itemSeanceFormation->id]));
 
         function refreshShowAndList() {
             const sfMgr = window.crudModalManagers && window.crudModalManagers['seanceFormation-crud'];
-            const tableUI = sfMgr && (sfMgr.indexUI ? sfMgr.indexUI.tableUI : sfMgr.tableUI);
-            if (tableUI && tableUI.loadListAction) {
-                tableUI.loadListAction.loadEntities(undefined, {}, true);
+            const sfTable = sfMgr && (sfMgr.indexUI ? sfMgr.indexUI.tableUI : sfMgr.tableUI);
+            if (sfTable && sfTable.loadListAction) {
+                sfTable.loadListAction.loadEntities(undefined, {}, true);
             }
-            if ($('#crudModal').hasClass('show') && tableUI && tableUI.entityViewer) {
-                tableUI.entityViewer.showEntity(seanceId);
-            } else {
-                window.location.reload();
+
+            const presenceMgr = window.crudModalManagers && window.crudModalManagers['presence-crud'];
+            const presenceTable = presenceMgr && (presenceMgr.indexUI ? presenceMgr.indexUI.tableUI : presenceMgr.tableUI);
+            if (presenceTable && presenceTable.loadListAction) {
+                presenceTable.loadListAction.loadEntities(undefined, {}, true);
             }
+
+            $.ajax({
+                url: showUrl,
+                type: 'GET',
+                cache: false,
+                success: function (html) {
+                    const $parsed = $('<div>').html(html);
+                    const $nextHeaderCard = $parsed.find('#seanceFormation-show-header-card');
+                    const $currentHeaderCard = $('#seanceFormation-crud-show #seanceFormation-show-header-card');
+                    if ($nextHeaderCard.length && $currentHeaderCard.length) {
+                        $currentHeaderCard.replaceWith($nextHeaderCard);
+                    }
+                }
+            });
         }
 
-        $(document).off('click.pkgabsencesSeanceShow', '.btn-seance-show-action').on('click.pkgabsencesSeanceShow', '.btn-seance-show-action', function () {
+        $(document).off('click.pkgabsencesSeanceShow', '.btn-seance-show-action').on('click.pkgabsencesSeanceShow', '.btn-seance-show-action', function (e) {
+            e.preventDefault();
             const $btn = $(this);
             const url = $btn.data('url');
             const confirmMsg = $btn.data('confirm');

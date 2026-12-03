@@ -20,6 +20,8 @@ class SeancePlanningService extends BaseSeancePlanningService
 {
     use SeancePlanningConfirmTrait;
 
+    protected ?int $tableRefreshInterval = 3000;
+
     protected array $index_with_relations = ['emploiTemps.formateur', 'groupe'];
 
     /**

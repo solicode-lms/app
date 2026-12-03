@@ -22,7 +22,7 @@ class SeanceFormationService extends BaseSeanceFormationService
     use SeanceFormationActionsTrait;
     use SeanceFormationFilterTrait;
 
-    protected ?int $tableRefreshInterval = 1000;
+    protected ?int $tableRefreshInterval = 3000;
     protected array $index_with_relations = ['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur'];
     protected ?bool $pendingForcerConfirmationCreate = null;
     protected array $pendingForcerConfirmationUpdate = [];

@@ -22,6 +22,8 @@ class EmploiTempService extends BaseEmploiTempService
 {
     use EmploiTempActionsTrait;
 
+    protected ?int $tableRefreshInterval = 3000;
+
     protected array $index_with_relations = ['formateur', 'anneeFormation'];
 
     /**

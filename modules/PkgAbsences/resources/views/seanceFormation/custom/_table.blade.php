@@ -123,29 +123,29 @@
                                        data-id="{{$seanceFormation->id}}"
                                        data-toggle="tooltip"
                                        title="Faire l'appel d'absence"
-                                       class="btn btn-primary btn-sm context-state showEntity btn-action-main">
-                                        <i class="fas fa-clipboard-check mr-1"></i>Appel
+                                       class="btn btn-default border btn-sm context-state showEntity btn-action-main">
+                                        <i class="fas fa-clipboard-check text-primary mr-1"></i>Appel
                                     </a>
                                 @endif
 
                                 @if(!$seanceFormation->est_cloturee && $aVerifier > 0)
                                     <button type="button"
-                                        class="btn btn-sm btn-info btn-seance-action"
+                                        class="btn btn-sm btn-default border btn-seance-action"
                                         data-toggle="tooltip"
                                         title="Valider les confirmations apprenants"
                                         data-url="{{ route('seanceFormations.validerConfirmes', ['id' => $seanceFormation->id]) }}">
-                                        <i class="fas fa-check-double"></i>
+                                        <i class="fas fa-check-double text-info"></i>
                                     </button>
                                 @endif
 
                                 @if(!$seanceFormation->est_cloturee)
                                     <button type="button"
-                                        class="btn btn-sm btn-warning btn-seance-action"
+                                        class="btn btn-sm btn-default border btn-seance-action"
                                         data-toggle="tooltip"
                                         title="Clôturer la séance"
                                         data-confirm="Clôturer cette séance (valider les confirmations et marquer les non-confirmés absents) ?"
                                         data-url="{{ route('seanceFormations.cloturer', ['id' => $seanceFormation->id]) }}">
-                                        <i class="fas fa-lock"></i>
+                                        <i class="fas fa-lock text-muted"></i>
                                     </button>
                                 @endif
 
@@ -180,7 +180,8 @@
 
 <script>
     (function ($) {
-        $(document).off('click.pkgabsencesSeanceTable', '.btn-seance-action').on('click.pkgabsencesSeanceTable', '.btn-seance-action', function () {
+        $(document).off('click.pkgabsencesSeanceTable', '.btn-seance-action').on('click.pkgabsencesSeanceTable', '.btn-seance-action', function (e) {
+            e.preventDefault();
             const $btn = $(this);
             const url = $btn.data('url');
             const confirmMsg = $btn.data('confirm');
@@ -200,8 +201,6 @@
                     const tableUI = sfMgr && (sfMgr.indexUI ? sfMgr.indexUI.tableUI : sfMgr.tableUI);
                     if (tableUI && tableUI.loadListAction) {
                         tableUI.loadListAction.loadEntities(undefined, {}, true);
-                    } else {
-                        window.location.reload();
                     }
                 },
                 error: function (xhr) {

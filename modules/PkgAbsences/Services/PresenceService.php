@@ -2,10 +2,12 @@
 
 namespace Modules\PkgAbsences\Services;
 
+use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Services\Base\BasePresenceService;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceActionsTrait;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceFilterTrait;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceStateTrait;
+use Modules\PkgApprenants\Models\Apprenant;
 
 /**
  * Service de gestion des présences et absences.
@@ -20,7 +22,7 @@ class PresenceService extends BasePresenceService
     use PresenceStateTrait;
     use PresenceFilterTrait;
 
-    protected ?int $tableRefreshInterval = 1000;
+    protected ?int $tableRefreshInterval = 3000;
 
     protected array $index_with_relations = [
         'apprenant',
@@ -29,11 +31,32 @@ class PresenceService extends BasePresenceService
     ];
 
     /**
-     * Trie par dernière modification décroissante par défaut.
+     * Trie par défaut par nom d'apprenant (nom, prénom croissants) puis par date de séance décroissante.
      */
     public function defaultSort($query)
     {
-        return $query->orderBy('presences.updated_at', 'desc')->orderBy('presences.id', 'desc');
+        return $query
+            ->orderBy(
+                Apprenant::withoutGlobalScopes()
+                    ->select('nom')
+                    ->whereColumn('apprenants.id', 'presences.apprenant_id')
+                    ->limit(1),
+                'asc'
+            )
+            ->orderBy(
+                Apprenant::withoutGlobalScopes()
+                    ->select('prenom')
+                    ->whereColumn('apprenants.id', 'presences.apprenant_id')
+                    ->limit(1),
+                'asc'
+            )
+            ->orderBy(
+                SeanceFormation::select('date_seance')
+                    ->whereColumn('seance_formations.id', 'presences.seance_formation_id')
+                    ->limit(1),
+                'desc'
+            )
+            ->orderBy('presences.id', 'desc');
     }
 
     public function prepareDataForIndexView(array $params = []): array

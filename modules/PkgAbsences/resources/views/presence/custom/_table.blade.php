@@ -94,20 +94,20 @@
                             <div class="actions-main-group d-flex align-items-center" style="gap: 4px;">
                                 @if($peutFaireAppel)
                                     <button type="button"
-                                        class="btn btn-xs {{ $statutCode === \Modules\PkgAbsences\Services\PresenceService::STATUT_PRESENT ? 'btn-success' : 'btn-outline-success' }} btn-presence-statut"
+                                        class="btn btn-xs btn-default border {{ $statutCode === \Modules\PkgAbsences\Services\PresenceService::STATUT_PRESENT ? 'bg-light border-secondary font-weight-bold text-success' : 'text-muted' }} btn-presence-statut"
                                         data-toggle="tooltip"
                                         title="Marquer comme présent"
                                         data-url="{{ route('presences.changerStatut', ['id' => $presence->id]) }}"
                                         data-est-present="1">
-                                        <i class="fas fa-user-check"></i>
+                                        <i class="fas fa-user-check {{ $statutCode === \Modules\PkgAbsences\Services\PresenceService::STATUT_PRESENT ? 'text-success' : '' }}"></i>
                                     </button>
                                     <button type="button"
-                                        class="btn btn-xs {{ $statutCode === \Modules\PkgAbsences\Services\PresenceService::STATUT_ABSENT ? 'btn-danger' : 'btn-outline-danger' }} btn-presence-statut"
+                                        class="btn btn-xs btn-default border {{ $statutCode === \Modules\PkgAbsences\Services\PresenceService::STATUT_ABSENT ? 'bg-light border-secondary font-weight-bold text-danger' : 'text-muted' }} btn-presence-statut"
                                         data-toggle="tooltip"
                                         title="Marquer comme absent"
                                         data-url="{{ route('presences.changerStatut', ['id' => $presence->id]) }}"
                                         data-est-present="0">
-                                        <i class="fas fa-user-times"></i>
+                                        <i class="fas fa-user-times {{ $statutCode === \Modules\PkgAbsences\Services\PresenceService::STATUT_ABSENT ? 'text-danger' : '' }}"></i>
                                     </button>
                                 @endif
 
@@ -153,11 +153,12 @@
             $showRoot.find('[data-sf-stat="EN_ATTENTE"]').text(counts.EN_ATTENTE ?? 0);
             $showRoot.find('[data-sf-stat="ABSENT"]').text(counts.ABSENT ?? 0);
             $showRoot.find('#btn-sf-valider-confirmes').prop('disabled', !(counts.A_VERIFIER > 0));
-            $showRoot.find('#btn-sf-marquer-presents, #btn-sf-marquer-absents').prop('disabled', !(counts.EN_ATTENTE > 0));
+            $showRoot.find('#btn-sf-appel-groupe, #btn-sf-marquer-presents, #btn-sf-marquer-absents').prop('disabled', !(counts.EN_ATTENTE > 0));
         }
         @endif
 
-        $(document).off('click.pkgabsencesStatut', '.btn-presence-statut').on('click.pkgabsencesStatut', '.btn-presence-statut', function () {
+        $(document).off('click.pkgabsencesStatut', '.btn-presence-statut').on('click.pkgabsencesStatut', '.btn-presence-statut', function (e) {
+            e.preventDefault();
             const $btn = $(this);
             const url = $btn.data('url');
             const estPresent = $btn.data('est-present');
@@ -179,8 +180,6 @@
                     const presenceTable = presenceMgr && (presenceMgr.indexUI ? presenceMgr.indexUI.tableUI : presenceMgr.tableUI);
                     if (presenceTable && presenceTable.loadListAction) {
                         presenceTable.loadListAction.loadEntities(undefined, {}, true);
-                    } else {
-                        window.location.reload();
                     }
 
                     const sfMgr = window.crudModalManagers && window.crudModalManagers['seanceFormation-crud'];

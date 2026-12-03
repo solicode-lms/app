@@ -240,7 +240,10 @@ class PresenceUiAndPermissionsTest extends TestCase
             'date_seance' => '2026-12-03',
         ]);
 
-        // Formateur accède aux vues custom TableUI (3 colonnes + icônes d'appel + polling 1s)
+        $expectedPresenceInterval = (string) app(PresenceService::class)->getTableRefreshInterval();
+        $expectedSeanceInterval = (string) app(SeanceFormationService::class)->getTableRefreshInterval();
+
+        // Formateur accède aux vues custom TableUI (3 colonnes + icônes d'appel + polling paramétré)
         $this->actingAs($ctx['userFormateur'])
             ->get(route('presences.index'))
             ->assertOk()
@@ -249,7 +252,8 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertSee('S2')
             ->assertSee('fa-user-check')
             ->assertSee('fa-user-times')
-            ->assertSee('1000');
+            ->assertDontSee('window.location.reload')
+            ->assertSee($expectedPresenceInterval);
 
         $this->actingAs($ctx['userFormateur'])
             ->get(route('seanceFormations.index'))
@@ -261,7 +265,8 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertSee('Absents :')
             ->assertSee('fa-clipboard-check')
             ->assertSee('Appel')
-            ->assertSee('1000');
+            ->assertDontSee('window.location.reload')
+            ->assertSee($expectedSeanceInterval);
 
         // Formateur voit le bouton Cloner sur emploiTemps.index
         $this->actingAs($ctx['userFormateur'])
@@ -292,10 +297,11 @@ class PresenceUiAndPermissionsTest extends TestCase
         $emploiTempService = app(EmploiTempService::class);
         $viewState = app(ViewStateService::class);
 
-        // 1. Paramétrage polling Service : 1000ms pour SeanceFormation et Presence, null pour EmploiTemp
-        $this->assertSame(1000, $seanceFormationService->getTableRefreshInterval());
-        $this->assertSame(1000, $presenceService->getTableRefreshInterval());
-        $this->assertNull($emploiTempService->getTableRefreshInterval());
+        // 1. Paramétrage polling Service : intervalle configuré (> 0) dans PkgAbsences et null par défaut sur les autres modules
+        $this->assertGreaterThan(0, $seanceFormationService->getTableRefreshInterval());
+        $this->assertGreaterThan(0, $presenceService->getTableRefreshInterval());
+        $this->assertGreaterThan(0, $emploiTempService->getTableRefreshInterval());
+        $this->assertNull(app(\Modules\PkgApprenants\Services\GroupeService::class)->getTableRefreshInterval());
 
         // 2. Filtres SeanceFormation : date_seance, etat_seance, et Groupe caché si formateur n'a qu'un groupe
         $this->actingAs($ctx['userFormateur']);
@@ -365,18 +371,21 @@ class PresenceUiAndPermissionsTest extends TestCase
         $viewState->set('filter.presence.date_debut', null);
         $viewState->set('filter.presence.date_fin', null);
 
-        // 4. Tri par défaut sur updated_at DESC
-        $p1 = Presence::where('seance_formation_id', $sfOuverte->id)
-            ->where('apprenant_id', $ctx['apprenant1']->id)
-            ->firstOrFail();
-        $p2 = Presence::where('seance_formation_id', $sfCloturee->id)
-            ->where('apprenant_id', $ctx['apprenant1']->id)
-            ->firstOrFail();
-        DB::table('presences')->where('id', $p2->id)->update(['updated_at' => '2026-12-01 08:00:00']);
-        DB::table('presences')->where('id', $p1->id)->update(['updated_at' => '2026-12-03 19:00:00']);
+        // 4. Tri par défaut : nom d'apprenant (nom, prénom ASC) puis date de séance DESC
+        $this->actingAs($ctx['userFormateur']);
+        $paginated = $presenceService->paginate([], 25);
+        $orderedPairs = collect($paginated->items())
+            ->map(fn (Presence $p) => $p->apprenant->nom . '|' . Carbon::parse($p->seanceFormation->date_seance)->toDateString())
+            ->values()
+            ->all();
 
-        $sortedIds = $presenceService->defaultSort($presenceService->allQuery())->pluck('presences.id')->all();
-        $this->assertSame($p1->id, $sortedIds[0]);
+        // Formateur possède sfOuverte (2026-12-01) et sfCloturee (2026-12-03) pour App1 et App2
+        $this->assertSame([
+            'App1|2026-12-03',
+            'App1|2026-12-01',
+            'App2|2026-12-03',
+            'App2|2026-12-01',
+        ], $orderedPairs);
     }
 
     public function test_actions_lot_appel_absence_et_cloture_valide_confirmes(): void
@@ -412,14 +421,18 @@ class PresenceUiAndPermissionsTest extends TestCase
         // Apprenant 1 confirme (A_VERIFIER), Apprenant 2 et 3 sont EN_ATTENTE
         $presenceService->confirmerPresenceApprenant($p1->id, $ctx['apprenant1']->id);
 
-        // Vue show présente toutes les actions d'appel
+        // Vue show présente une barre d'actions épurée et neutre sans couleurs vives ni bouton Exporter redondant
         $this->actingAs($ctx['userFormateur'])
             ->get(route('seanceFormations.show', ['seanceFormation' => $seance->id]))
             ->assertOk()
-            ->assertSee('Valider les apprenants ayant confirmé')
+            ->assertSee('Valider confirmés')
+            ->assertSee('Appel groupé')
+            ->assertSee('Forcer confirmation apprenant')
             ->assertSee('Marquer les « En attente » Présents')
             ->assertSee('Marquer les « En attente » Absents')
-            ->assertSee('Clôturer la séance');
+            ->assertSee('Clôturer la séance')
+            ->assertDontSee('Exporter (Excel)')
+            ->assertDontSee('window.location.reload');
 
         // Marquer tous les "En attente" Absents sans clôturer
         $this->actingAs($ctx['userFormateur'])
