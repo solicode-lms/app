@@ -1,7 +1,7 @@
 ---
 name: domain-scaffolder
 description: Conçoit et génère de nouvelles entités métier multi-tiers et migrations Laravel compatibles Gapp avec clé unique reference, sans altérer les classes Base/.
-version: 1.0.0
+version: 1.1.0
 inspiration:
   source: "anthropic/claude-plugins-official"
   plugin: "feature-dev"
@@ -31,19 +31,21 @@ Ce skill pilote la conception et l'échafaudage (*scaffolding*) architectural de
 - **Interdiction Formelle d'Exécuter `php artisan migrate` :** L'agent produit le code source du fichier de migration, mais la commande `php artisan migrate` doit TOUJOURS être laissée à l'initiative du développeur humain.
 - **Préservation des Classes `Base/` :** Les fichiers dans `Base/` sont la propriété exclusive du générateur Gapp. L'agent prépare les métadonnées et le schéma sans jamais éditer manuellement les fichiers du sous-dossier `Base/`.
 - **Verrous `ESSARRAJ Fouad` :** Lors de la création des classes enfants PHP (`[Model].php`, `[Model]Service.php`), si le générateur Gapp appose l'en-tête de lock, l'agent doit le supprimer dans la classe enfant pour y insérer la logique métier personnalisée.
+- **Droits Spatie & Déploiement Serveur :** Ne jamais attribuer automatiquement les permissions d'un nouveau package aux rôles `admin` ou `admin-formateur` sans validation explicite ; documenter ou mettre à jour la procédure serveur dans `deploy/updates/update_*.md`.
 
 # 5. Procédure Pas-à-Pas (Workflow de Conception d'Entité)
 1. **Étape 1 : Analyse du Contexte & Attributs :**
    - Identifier le package d'accueil (`modules/Pkg[Nom]/`) et charger obligatoirement son fichier `Pkg[Nom]_IA_CONTEXT.md`.
    - Lister les attributs (nom, type, contraintes, nullable, valeurs par défaut).
    - Définir les relations Eloquent (`belongsTo`, `hasMany`, `belongsToMany`).
-2. **Étape 2 : Écriture de la Migration Normée :**
-   - Générer le fichier de migration dans `modules/Pkg[Nom]/Database/Migrations/`.
-   - Inclure systématiquement la colonne `$table->string('reference')->unique()`.
+2. **Étape 2 : Écriture des Migrations & Déclaration Gapp :**
+   - Générer les fichiers de migration dans `modules/Pkg[Nom]/Database/Migrations/` avec `$table->string('reference')->unique()`.
+   - Déclarer immédiatement les nouvelles tables sous leur package dans `db_schemas/modules.json` (selon `critical-rules.md`).
    - Définir les clés étrangères avec contraintes `onDelete('cascade')` ou `restrict`.
-3. **Étape 3 : Définition des Modèles (Enfants) :**
-   - Rédiger `modules/Pkg[Nom]/Models/[NomEntite].php` étendant `Base[NomEntite]`.
-   - Définir la méthode `generateReference(): string` si une règle de génération métier existe.
+   - **Marquer une pause explicite** pour que le concepteur exécute `php artisan migrate` et la génération CRUD Gapp (`Base/`) avant d'écrire les classes enfants.
+3. **Étape 3 : Vérification & Définition des Modèles (Enfants) :**
+   - Lister d'abord `modules/Pkg[Nom]/Models/` pour relever le nom exact généré par Gapp (ex: `emploi_temps` ➔ `EmploiTemp`).
+   - Rédiger `modules/Pkg[Nom]/Models/[NomEntite].php` étendant `Base[NomEntite]` (`generateReference()`, `$casts`, accesseurs) sans toucher `Base/`.
 4. **Étape 4 : Définition de la Couche Service & Filtres :**
    - Rédiger `modules/Pkg[Nom]/Services/[NomEntite]Service.php` étendant `Base[NomEntite]Service`.
    - Configurer `$fieldsSearchable` et pré-configurer `initFieldsFilterable()`.

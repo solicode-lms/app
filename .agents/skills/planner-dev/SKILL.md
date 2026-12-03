@@ -1,7 +1,7 @@
 ---
 name: planner-dev
 description: Explore un projet ou un module, analyse limpact architectural dune demande et produit un plan daction etape par etape sans modifier le code applicatif.
-version: 1.0.0
+version: 1.1.0
 inspiration:
   source: "anthropic/claude-plugins-official"
   plugin: "claude-code-setup"
@@ -34,6 +34,7 @@ Lors de l'analyse, charger les informations selon cette hiérarchie stricte :
 - **Mode Read-Only Absolu :** Ne créer ni modifier aucun fichier source (PHP, Blade, JS, JSON).
 - **Interdiction de commandes destructives :** Ne lancer aucun `migrate`, `db:seed` ou suppression.
 - **Vérification systématique des locks Gapp :** Repérer d'avance les fichiers marqués `ESSARRAJ Fouad` pour orienter le futur plan vers les classes filles ou le sous-dossier `custom/`.
+- **Audit Transversal Préalable (Réutilisation DRY) :** Avant de proposer la création d'un nouveau Service ou Modèle, vérifier dans `modules/*/Services/` et `modules/*/Models/` qu'aucune classe métier équivalente n'existe déjà (ex: `SeanceService`) et prévenir toute collision de nommage.
 
 # 5. Procédure Pas-à-Pas (Workflow d'Analyse)
 1. **Étape 1 : Cadrage du besoin & Identification du Package :** Reformuler l'objectif et identifier le ou les modules propriétaires dans `modules/`.
@@ -45,6 +46,7 @@ Lors de l'analyse, charger les informations selon cette hiérarchie stricte :
    - Inspecter les vues Blade et la présence éventuelle de vues `custom/`.
 4. **Étape 4 : Cartographie des impacts :** Établir la matrice des fichiers à modifier vs fichiers à créer vs fichiers protégés par Gapp.
 5. **Étape 5 : Élaboration du plan phasé :** Rédiger un plan d'action ordonné avec critères de validation pour chaque phase.
+   - Pour les chantiers multi-étapes (nouveau package ou refonte), structurer le plan par **jalons validables**, enregistrer le suivi dans `issues/<Pkg>/<Numero>.Roadmap-*.md` et produire **un artefact de plan dédié par jalon** avant exécution.
 
 # 6. Gestion des Ambiguïtés & Décisions
 - Si le module cible n'est pas évident ou si plusieurs implémentations sont possibles : poser **au maximum 3 questions fermées et précises** au développeur.

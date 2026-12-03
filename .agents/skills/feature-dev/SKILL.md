@@ -1,7 +1,7 @@
 ---
 name: feature-dev
 description: Développe, modifie, étend ou dépanne toute fonctionnalité dans Solicode LMS (Service, Trait, Controller, Blade custom, TableUI, FilterUI) et diagnostique les erreurs de logs laravel.log, exceptions BlException et régressions.
-version: 2.0.0
+version: 2.1.0
 inspiration:
   source: "anthropic/claude-plugins-official"
   plugin: "feature-dev"
@@ -51,6 +51,12 @@ Avant d'écrire ou modifier la moindre ligne de code, charger :
    - Dès qu'un concept fonctionnel transversal émerge (ex: `Seance`, `SituationPedagogique`), créer un Service dédié même sans table BDD.
 5. **Chargement Préalable de `[NomPkg]_IA_CONTEXT.md` :**
    - Obligatoire dès qu'un package est ciblé.
+6. **Routes Custom Prioritaires (`*.custom.php`) :**
+   - Placer toute route personnalisée dans `modules/Pkg[Nom]/Routes/[pkg].custom.php` (chargé en priorité `0` avant les `*Route.php` resource verrouillés par Gapp).
+7. **Requêtes Internes vs `allQuery()` :**
+   - Dans les services dont `allQuery()` applique des filtres `ViewState` ou du cloisonnement par rôle, utiliser `$this->model->newQuery()` pour les opérations métier internes (`findOrCreate`, contrôle de doublon, clôture en lot) afin de ne pas subir les filtres UI en session.
+8. **Synchronisation Déploiement (`deploy/updates/`) :**
+   - Lors de l'ajout de seeders de permissions ou de nouvelles migrations, mettre à jour la fiche correspondante dans `deploy/updates/`.
 
 # 5. Procédure Pas-à-Pas (Workflow en 5 Phases)
 1. **Phase 1 : Diagnostic (si bogue) ou Analyse du Besoin (si évolution) :**

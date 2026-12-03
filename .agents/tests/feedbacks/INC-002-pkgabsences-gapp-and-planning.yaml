@@ -1,0 +1,9 @@
+id: INC-002
+date: 2026-12-03
+skill: planner-dev, domain-scaffolder, feature-dev
+type: lacune
+contexte: "Conception et implémentation par jalons du package PkgAbsences avec Gapp et permissions ciblées."
+comportement_observe: "Proposition initiale de dupliquer SeanceService, plan non découpé par artefact de jalon au départ, attente initiale sur db_schemas/modules.json, et inclusion initiale des rôles admin/admin-formateur dans les droits proposés."
+correction_apportee: "Mise à jour de planner-dev (audit transversal + plan par jalon), domain-scaffolder (sequence modules.json -> pause migrate/Gapp -> verification noms generes -> deploy/updates & droits restreints) et feature-dev (routes *.custom.php, newQuery() vs allQuery(), deploy/updates)."
+version_correctif: "1.1.0 / 2.1.0"
+statut: resolu
