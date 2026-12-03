@@ -265,8 +265,19 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertSee('Absents :')
             ->assertSee('fa-clipboard-check')
             ->assertSee('Appel')
+            ->assertSee("afterCreateAction = 'show'", false)
             ->assertDontSee('window.location.reload')
             ->assertSee($expectedSeanceInterval);
+
+        // Création non-AJAX d'une SeanceFormation redirige vers Appel (show)
+        $responseStore = $this->actingAs($ctx['userFormateur'])
+            ->post(route('seanceFormations.store'), [
+                'groupe_id' => $ctx['groupe']->id,
+                'code_seance' => 'S3',
+                'date_seance' => '2026-12-03',
+            ]);
+        $createdSeance = SeanceFormation::latest('id')->firstOrFail();
+        $responseStore->assertRedirect(route('seanceFormations.show', ['seanceFormation' => $createdSeance->id]));
 
         // Formateur voit le bouton Cloner sur emploiTemps.index
         $this->actingAs($ctx['userFormateur'])
@@ -636,8 +647,10 @@ class PresenceUiAndPermissionsTest extends TestCase
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceStateTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceActionsTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceFilterTrait.php'),
+            base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceTacheSyncTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/SeanceFormation/SeanceFormationActionsTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/SeanceFormation/SeanceFormationFilterTrait.php'),
+            base_path('modules/PkgRealisationTache/Services/Traits/RealisationTache/RealisationTacheAbsenceTrait.php'),
         ];
 
         foreach ($files as $file) {

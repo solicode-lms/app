@@ -90,8 +90,11 @@ export class CreateAction extends CrudAction {
 
 
                     this.tableUI.indexUI.formUI.loader.hide();
-                    
-                    this.tableUI.indexUI.modalUI.close(); // Fermer le modal après succès
+
+                    const afterAction = (this.config?.afterCreateAction || '').trim().toLowerCase();
+                    if (afterAction !== 'show') {
+                        this.tableUI.indexUI.modalUI.close(); // Fermer le modal après succès
+                    }
 
                      // Appeler le callback de succès si fourni
                      if (typeof onSuccess === 'function') {
@@ -162,6 +165,13 @@ export class CreateAction extends CrudAction {
     const reloadIndex = () => this.tableUI?.loadListAction?.loadEntities?.();
 
     switch (action) {
+        case 'show':
+        if (hasValidId) {
+            this.tableUI?.entityViewer?.showEntity?.(entityId);
+        }
+        reloadIndex();
+        break;
+
         case 'edit':
         case 'update':
         if (hasValidId) {

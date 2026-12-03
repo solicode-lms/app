@@ -105,15 +105,7 @@ trait RealisationTacheAbsenceTrait
 
         // 2. Trouver l'état ABSENT pour le formateur du projet (ou état système)
         $formateurId = $affectation->projet?->formateur_id;
-        $etatAbsent = EtatRealisationTache::whereHas('workflowTache', fn($q) =>
-            $q->where('code', 'ABSENT')
-        )->where(function ($q) use ($formateurId) {
-            if ($formateurId) {
-                $q->where('formateur_id', $formateurId)->orWhereNull('formateur_id');
-            } else {
-                $q->whereNull('formateur_id');
-            }
-        })->orderByRaw('formateur_id IS NULL ASC')->first();
+        $etatAbsent = $this->resolveEtatAbsentPourFormateur($formateurId ? (int) $formateurId : null);
 
         if (!$etatAbsent) {
             return;
@@ -168,5 +160,135 @@ trait RealisationTacheAbsenceTrait
                 }
             }
         }
+    }
+
+    /**
+     * Résout l'état ABSENT d'un formateur (ou l'état système par défaut sans scope utilisateur).
+     */
+    protected function resolveEtatAbsentPourFormateur(?int $formateurId): ?EtatRealisationTache
+    {
+        return EtatRealisationTache::withoutGlobalScopes()
+            ->whereHas('workflowTache', fn ($q) => $q->where('code', 'ABSENT'))
+            ->where(function ($q) use ($formateurId) {
+                if ($formateurId) {
+                    $q->where('formateur_id', $formateurId)->orWhereNull('formateur_id');
+                } else {
+                    $q->whereNull('formateur_id');
+                }
+            })
+            ->orderByRaw('formateur_id IS NULL ASC')
+            ->first();
+    }
+
+    /**
+     * Passe à l'état ABSENT les tâches de l'apprenant (pour tous les projets du formateur)
+     * dont le code workflow figure dans $workflowCodes (hors ABSENT qui n'est jamais touché).
+     *
+     * @return array<int, array{realisation_tache_id: int, ancien_etat_realisation_tache_id: int}>
+     */
+    public function marquerTachesEnCoursAbsentesPourApprenantEtFormateur(
+        int $apprenantId,
+        int $formateurId,
+        array $workflowCodes = ['IN_PROGRESS'],
+        ?int $userIdActeur = null
+    ): array {
+        $codesCibles = array_values(array_diff($workflowCodes, ['ABSENT']));
+        if (empty($codesCibles)) {
+            return [];
+        }
+
+        $etatAbsent = $this->resolveEtatAbsentPourFormateur($formateurId);
+        if (!$etatAbsent) {
+            return [];
+        }
+
+        $taches = RealisationTache::withoutGlobalScopes()
+            ->with([
+                'etatRealisationTache.workflowTache',
+                'realisationProjet.affectationProjet.projet.formateur',
+            ])
+            ->whereHas('realisationProjet', function ($rpQuery) use ($apprenantId, $formateurId) {
+                $rpQuery->where('apprenant_id', $apprenantId)
+                    ->whereHas('affectationProjet.projet', fn ($p) => $p->where('formateur_id', $formateurId));
+            })
+            ->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', $codesCibles))
+            ->get();
+
+        $snapshots = [];
+        foreach ($taches as $rt) {
+            $ancienEtatId = (int) $rt->etat_realisation_tache_id;
+            if ($ancienEtatId <= 0 || $ancienEtatId === (int) $etatAbsent->id) {
+                continue;
+            }
+
+            $etatPayload = ['etat_realisation_tache_id' => $etatAbsent->id];
+            Auth::id() ? $rt->update($etatPayload) : $rt->updateQuietly($etatPayload);
+
+            HistoriqueRealisationTache::create([
+                'realisation_tache_id' => $rt->id,
+                'dateModification' => now(),
+                'changement' => 'État : Absent (Absence apprenant enregistrée sur séance)',
+                'user_id' => $userIdActeur ?? Auth::id() ?? $rt->realisationProjet?->affectationProjet?->projet?->formateur?->user_id,
+                'isFeedback' => false,
+            ]);
+
+            $snapshots[] = [
+                'realisation_tache_id' => (int) $rt->id,
+                'ancien_etat_realisation_tache_id' => $ancienEtatId,
+            ];
+        }
+
+        return $snapshots;
+    }
+
+    /**
+     * Restaure les tâches précédemment basculées à ABSENT vers leur état d'origine,
+     * uniquement si elles sont encore actuellement en état ABSENT.
+     *
+     * @param array<int, array{realisation_tache_id: int, ancien_etat_realisation_tache_id: int}> $snapshots
+     * @return int[]
+     */
+    public function restaurerTachesDepuisAbsence(array $snapshots, ?int $userIdActeur = null): array
+    {
+        $restoredIds = [];
+
+        foreach ($snapshots as $snapshot) {
+            $rtId = (int) ($snapshot['realisation_tache_id'] ?? 0);
+            $ancienEtatId = (int) ($snapshot['ancien_etat_realisation_tache_id'] ?? 0);
+            if ($rtId <= 0 || $ancienEtatId <= 0) {
+                continue;
+            }
+
+            $rt = RealisationTache::withoutGlobalScopes()
+                ->with([
+                    'etatRealisationTache.workflowTache',
+                    'realisationProjet.affectationProjet.projet.formateur',
+                ])
+                ->find($rtId);
+
+            if (!$rt || optional($rt->etatRealisationTache?->workflowTache)->code !== 'ABSENT') {
+                continue;
+            }
+
+            $ancienEtat = EtatRealisationTache::withoutGlobalScopes()->find($ancienEtatId);
+            if (!$ancienEtat) {
+                continue;
+            }
+
+            $etatPayload = ['etat_realisation_tache_id' => $ancienEtat->id];
+            Auth::id() ? $rt->update($etatPayload) : $rt->updateQuietly($etatPayload);
+
+            HistoriqueRealisationTache::create([
+                'realisation_tache_id' => $rt->id,
+                'dateModification' => now(),
+                'changement' => "État : {$ancienEtat->nom} (Restauration après correction de présence)",
+                'user_id' => $userIdActeur ?? Auth::id() ?? $rt->realisationProjet?->affectationProjet?->projet?->formateur?->user_id,
+                'isFeedback' => false,
+            ]);
+
+            $restoredIds[] = $rtId;
+        }
+
+        return $restoredIds;
     }
 }

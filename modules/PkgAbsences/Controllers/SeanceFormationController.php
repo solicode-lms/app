@@ -3,9 +3,11 @@
 namespace Modules\PkgAbsences\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgAbsences\App\Requests\SeanceFormationRequest;
 use Modules\PkgAbsences\Controllers\Base\BaseSeanceFormationController;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
@@ -30,6 +32,25 @@ class SeanceFormationController extends BaseSeanceFormationController
         $seancesOptions = app(SeanceService::class)->getSeances();
 
         return array_merge($viewData, compact('groupes', 'seancesOptions'));
+    }
+
+    /**
+     * Après création (hors AJAX), redirige directement vers la feuille d'appel (show).
+     */
+    public function store(SeanceFormationRequest $request)
+    {
+        $response = parent::store($request);
+
+        if (!$request->ajax() && $response instanceof RedirectResponse) {
+            $targetUrl = $response->getTargetUrl();
+            if (preg_match('#/seanceFormations/(\d+)/edit#', $targetUrl, $matches)) {
+                return redirect()
+                    ->route('seanceFormations.show', ['seanceFormation' => (int) $matches[1]])
+                    ->with('success', session('success'));
+            }
+        }
+
+        return $response;
     }
 
     /**
