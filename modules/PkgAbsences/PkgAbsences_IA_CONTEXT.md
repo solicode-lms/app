@@ -1,0 +1,119 @@
+# Contexte IA du Module : PkgAbsences
+
+## 1. Responsabilité Métier
+Le package **PkgAbsences** gère le cycle complet de planification des séances et de suivi des présences/absences des apprenants à Solicode (sans table d'états en base de données) :
+1. **Planification des Séances (`EmploiTemp`, `SeancePlanning`) :** Gestion des emplois du temps par formateur sur une période (`date_debut` ➔ `date_fin`) et génération automatique des créneaux hebdomadaires (`S1`, `S2`, `S3` définis dans `Modules\PkgRealisationTache\Services\SeanceService`).
+2. **Lancement des Séances de Formation (`SeanceFormation`) :** Confirmation d'une séance planifiée par le formateur ou création manuelle (déclenchant l'auto-création de l'emploi du temps courant et de la `SeancePlanning` si absents), puis initialisation automatique de la feuille de présence.
+3. **Émargement & Suivi des Présences (`Presence`) :** Confirmation obligatoire de présence par chaque apprenant au démarrage et à chaque changement de séance (`S1`, `S2`, `S3`), validation unitaire ou en lot par le formateur, croisement d'activité pédagogique (`HistoriqueRealisationTacheService`) et clôture de séance.
+4. **Moteur à 4 États Calculés (Sans Table BDD) :** Calcul dynamique des états `EN_ATTENTE`, `A_VERIFIER`, `PRESENT` et `ABSENT` à partir de `confirme_apprenant_at`, `est_present` et `seanceFormation->est_cloturee`.
+
+---
+
+## 2. Modèles & Relations Principales
+
+### `EmploiTemp` (Table : `emploi_temps`)
+- **Hérite de :** `BaseEmploiTemp`
+- **Champs clés :** `titre`, `date_debut`, `date_fin`, `formateur_id`, `annee_formation_id`, `remarque`, `est_actif`, `reference`.
+- **Relations :**
+  - `formateur` : `belongsTo(Formateur::class, 'formateur_id')` *(PkgFormation)*.
+  - `anneeFormation` : `belongsTo(AnneeFormation::class, 'annee_formation_id')` *(PkgFormation)*.
+  - `seancePlannings` : `hasMany(SeancePlanning::class, 'emploi_temps_id')` *(alias de `emploiTempsIdSeancePlannings()` dans `BaseEmploiTemp`)*.
+- **Méthodes Clés :**
+  - `generateReference()` : format `ET-F{formateur_id}-{Ymd}-{Ymd}-{RAND4}`.
+
+### `SeancePlanning` (Table : `seance_plannings`)
+- **Hérite de :** `BaseSeancePlanning`
+- **Champs clés :** `emploi_temps_id`, `groupe_id`, `jour_semaine` (`1..7`), `code_seance` (`S1`/`S2`/`S3`), `est_confirmee`, `remarque`, `reference`.
+- **Contrainte d'unicité :** `['emploi_temps_id', 'jour_semaine', 'code_seance', 'groupe_id']`.
+- **Relations :**
+  - `emploiTemps` : `belongsTo(EmploiTemp::class, 'emploi_temps_id')`.
+  - `groupe` : `belongsTo(Groupe::class, 'groupe_id')` *(PkgApprenants)*.
+  - `seanceFormations` : `hasMany(SeanceFormation::class, 'seance_planning_id')`.
+- **Accesseurs & Méthodes Clés :**
+  - `getFormateurAttribute()` : délègue en 3NF à `$this->emploiTemps?->formateur`.
+  - `getJourSemaineLabelAttribute()` : libellé français via `SeancePlanning::JOURS_SEMAINE`.
+  - `generateReference()` : format `SP-ET{emploi_temps_id}-G{groupe_id}-J{jour_semaine}-{code_seance}`.
+
+### `SeanceFormation` (Table : `seance_formations`)
+- **Hérite de :** `BaseSeanceFormation`
+- **Champs clés :** `seance_planning_id`, `date_seance`, `remarque`, `est_cloturee`, `reference`. *(3NF stricte : ne répète ni `formateur_id`, ni `groupe_id`, ni `code_seance`.)*
+- **Contrainte d'unicité :** `['seance_planning_id', 'date_seance']`.
+- **Relations :**
+  - `seancePlanning` : `belongsTo(SeancePlanning::class, 'seance_planning_id')`.
+  - `presences` : `hasMany(Presence::class, 'seance_formation_id')`.
+- **Accesseurs 3NF & Méthodes Clés :**
+  - `getFormateurAttribute()`, `getGroupeAttribute()`, `getCodeSeanceAttribute()` : délégués à `seancePlanning`.
+  - `generateReference()` : format `SF-SP{seance_planning_id}-{Ymd}`.
+
+### `Presence` (Table : `presences`)
+- **Hérite de :** `BasePresence`
+- **Champs clés :** `seance_formation_id`, `apprenant_id`, `confirme_apprenant_at`, `est_present` (`null` / `true` / `false`), `remarque`, `reference`.
+- **Contrainte d'unicité :** `['seance_formation_id', 'apprenant_id']`.
+- **Relations :**
+  - `seanceFormation` : `belongsTo(SeanceFormation::class, 'seance_formation_id')`.
+  - `apprenant` : `belongsTo(Apprenant::class, 'apprenant_id')` *(PkgApprenants)*.
+- **Accesseurs & Méthodes Clés :**
+  - `getStatutAttribute()` : délègue à `PresenceService::getStatut($this)`.
+  - `generateReference()` : format `PR-SF{seance_formation_id}-A{apprenant_id}`.
+
+---
+
+## 3. Services & Logique Métier
+
+### `EmploiTempService` (`Modules\PkgAbsences\Services\EmploiTempService`)
+- **Relations Eager-Loadées :** `['formateur', 'anneeFormation']`.
+- **Cloisonnement :** `allQuery()` restreint les enregistrements au `formateur_id` connecté (hors `admin` / `root`).
+- **Hooks & Méthodes Clés :**
+  - `dataCalcul($data)` : pré-remplit `formateur_id`, `annee_formation_id`, la semaine courante (`date_debut` / `date_fin`) et `titre`.
+  - `beforeCreateRules(&$data)` : valide `date_debut <= date_fin` (`BlException`).
+  - `afterCreateRules($emploiTemp)` : génère automatiquement via `genererSeancesPlanningPourEmploiTemp()` les `SeancePlanning` (jours ouvrés × `S1, S2, S3` de `SeanceService` × groupes du formateur).
+  - `ensureEmploiTempPourFormateurEtDate($formateurId, $date)` : retourne ou crée automatiquement un emploi du temps hebdomadaire actif pour le formateur.
+
+### `SeancePlanningService` (`Modules\PkgAbsences\Services\SeancePlanningService`)
+- **Relations Eager-Loadées :** `['emploiTemps.formateur', 'groupe']`.
+- **Cloisonnement :** `allQuery()` restreint aux séances planifiées du formateur connecté.
+- **Méthodes Clés :**
+  - `findOrCreatePlanning(...)` : création idempotente d'un créneau hebdomadaire.
+  - `getPlanningsAConfirmerPourFormateur($formateurId, $now, $forceCodeSeance)` : détecte les créneaux du jour correspondant à la séance active (`SeanceService::getCurrentSeance()`) sans `SeanceFormation` lancée.
+  - `confirmerEtCreerSeanceFormation($seancePlanningId, ...)` : confirme la `SeancePlanning` et crée la `SeanceFormation` associée.
+
+### `SeanceFormationService` (`Modules\PkgAbsences\Services\SeanceFormationService`)
+- **Relations Eager-Loadées :** `['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur']`.
+- **Cloisonnement :** `allQuery()` restreint aux séances du formateur connecté.
+- **Validation Requête :** [SeanceFormationRequest.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/App/Requests/SeanceFormationRequest.php) autorise soit `seance_planning_id`, soit la saisie manuelle (`groupe_id`, `code_seance`, `date_seance`).
+- **Hooks & Méthodes Clés :**
+  - `beforeCreateRules(&$data)` : si `seance_planning_id` est absent, crée automatiquement l'`EmploiTemp` (si besoin) et la `SeancePlanning` correspondante ; bloque les doublons par `BlException`.
+  - `afterCreateRules($seanceFormation)` : confirme la `SeancePlanning` et appelle `PresenceService::initialiserPresencesPourSeance()`.
+  - `cloturerSeance($seanceFormationId)` : passe `est_cloturee = true` et appelle `PresenceService::marquerNonConfirmesAbsents()`.
+
+### `PresenceService` (`Modules\PkgAbsences\Services\PresenceService`)
+- **Architecture par Traits Spécialisés (< 300 lignes par fichier) :**
+  - `PresenceActionsTrait` : `initialiserPresencesPourSeance()`, `getPresenceAConfirmerPourApprenant()`, `confirmerPresenceApprenant()`, `validerPresence()`, `validerToutesConfirmationsSeance()`, `marquerNonConfirmesAbsents()`.
+  - `PresenceStateTrait` : constantes et calcul des 4 états (`STATUT_EN_ATTENTE`, `STATUT_A_VERIFIER`, `STATUT_PRESENT`, `STATUT_ABSENT`), `formatPresencePourModale()`, `hasActivitePedagogiquePendantSeance()`, `getStatutCountsForSeance()`.
+  - `PresenceFilterTrait` : filtres `FilterUI`, gestion du filtre virtuel `statut_calcule` dans `allQuery()`, et cloisonnement par rôle (`apprenant` sur ses propres présences ; `formateur` sur ses séances).
+- **Relations Eager-Loadées :** `['apprenant', 'seanceFormation.seancePlanning.groupe', 'seanceFormation.seancePlanning.emploiTemps.formateur']`.
+
+---
+
+## 4. Particularités UI, Routes Custom & Droits d'Accès
+
+### Routes `.custom.` & Contrôleurs
+- [pkgAbsences.custom.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/Routes/pkgAbsences.custom.php) (chargé en priorité `0` avant les routes resource Gapp) :
+  - **Apprenant :** `GET presences/check-active` (`presences.checkActive`), `POST presences/confirmer-ma-presence` (`presences.confirmerMaPresence`).
+  - **Formateur :** `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`).
+- `EmploiTempController` hérite de `BaseEmploiTempController` sans surcharge ; `SeanceFormationController` surcharge `dataForCreateView()` et `dataForShowView()` (Template Method).
+
+### Vues `custom/` & Modales au Démarrage
+- **Modale Apprenant :** `resources/views/presence/custom/_startup_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `apprenant`) — s'affiche au démarrage et surveille périodiquement (`120s`) le passage entre séances (`S1`, `S2`, `S3`).
+- **Invite Formateur :** `resources/views/seancePlanning/custom/_confirm_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `formateur`).
+- **Tableaux & Formulaires `TableUI / FilterUI` :**
+  - `presence/custom/_table.blade.php` : colonnes Apprenant, Date de séance, Séance (`S1`/`S2`/`S3`), Groupe, Formateur, Badge 4 états + indicateur d'activité tâche et boutons rapides `Présent` / `Absent`.
+  - `seanceFormation/custom/_table.blade.php`, `_show.blade.php`, `_fields.blade.php` : synthèse des 4 états, validation en lot, clôture et création auto-planifiée.
+  - `seancePlanning/custom/_table.blade.php`, `emploiTemp/custom/_table.blade.php` et `layouts/custom/_sidebar.blade.php`.
+
+### Permissions Spatie (`Database/Seeders/`)
+- Seeders Gapp : `EmploiTempSeeder`, `SeancePlanningSeeder`, `SeanceFormationSeeder`, `PresenceSeeder`.
+- Seeder dédié [PkgAbsencesPermissionsSeeder.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/Database/Seeders/PkgAbsencesPermissionsSeeder.php) :
+  - **`formateur` :** `Édition` sur `EmploiTemp`, `SeancePlanning`, `SeanceFormation`, `Presence` + `export-presence`.
+  - **`apprenant` :** `Lecture` (`index-presence`, `show-presence`, `getData-presence`) sur `Presence`.
+  - **`admin` & `admin-formateur` :** aucun droit attribué par ce seeder (conformément au choix projet documenté dans `deploy/updates/update_23-GestionAbsence.md`).
