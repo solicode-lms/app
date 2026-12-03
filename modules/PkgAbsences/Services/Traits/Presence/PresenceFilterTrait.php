@@ -4,6 +4,7 @@ namespace Modules\PkgAbsences\Services\Traits\Presence;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprenants\Services\ApprenantService;
@@ -24,9 +25,20 @@ trait PresenceFilterTrait
         $this->fieldsFilterable = [];
 
         if (!array_key_exists('seance_formation_id', $scopeVariables)) {
+            $user = Auth::user();
+            $isRootOrAdmin = $user && $user->hasAnyRole(['root', Role::ADMIN_ROLE]);
+            $isApprenant = $user && $user->hasRole(Role::APPRENANT_ROLE);
+            $isFormateur = $user && $user->hasRole(Role::FORMATEUR_ROLE) && !$isRootOrAdmin;
+
             $this->fieldsFilterable[] = [
-                'label' => 'Date de séance',
-                'field' => 'seanceFormation.date_seance',
+                'label' => 'Date début',
+                'field' => 'date_debut',
+                'type' => 'Date',
+            ];
+
+            $this->fieldsFilterable[] = [
+                'label' => 'Date fin',
+                'field' => 'date_fin',
                 'type' => 'Date',
             ];
 
@@ -42,27 +54,66 @@ trait PresenceFilterTrait
                 'options' => $seanceOptions,
             ];
 
-            $groupes = app(GroupeService::class)->all();
-            $this->fieldsFilterable[] = $this->generateRelationFilter(
-                'Groupes',
-                'seanceFormation.seancePlanning.groupe_id',
-                Groupe::class,
-                'code',
-                'id',
-                $groupes
-            );
+            if (!$isApprenant) {
+                $groupes = $isFormateur
+                    ? ($user->formateur ? $user->formateur->groupes()->orderBy('nom')->get() : collect())
+                    : app(GroupeService::class)->all();
 
-            $user = Auth::user();
-            if (!$user || !$user->hasRole(Role::FORMATEUR_ROLE)) {
+                if ($groupes->count() > ($isFormateur ? 1 : 0)) {
+                    $this->fieldsFilterable[] = $this->generateRelationFilter(
+                        'Groupes',
+                        'seanceFormation.seancePlanning.groupe_id',
+                        Groupe::class,
+                        'code',
+                        'id',
+                        $groupes
+                    );
+                }
+            }
+
+            if ($isApprenant) {
+                $apprenantId = (int) ($user->apprenant?->id ?? session('apprenant_id') ?? 0);
+                $formateurs = collect();
+                if ($apprenantId > 0) {
+                    $presenceFormateurIds = Presence::query()
+                        ->where('apprenant_id', $apprenantId)
+                        ->join('seance_formations', 'seance_formations.id', '=', 'presences.seance_formation_id')
+                        ->join('seance_plannings', 'seance_plannings.id', '=', 'seance_formations.seance_planning_id')
+                        ->join('emploi_temps', 'emploi_temps.id', '=', 'seance_plannings.emploi_temps_id')
+                        ->distinct()
+                        ->pluck('emploi_temps.formateur_id');
+
+                    $formateurs = Formateur::query()
+                        ->where(function (Builder $q) use ($presenceFormateurIds, $apprenantId) {
+                            $q->whereIn('formateurs.id', $presenceFormateurIds)
+                                ->orWhereHas('groupes.apprenants', fn (Builder $aq) => $aq->where('apprenants.id', $apprenantId));
+                        })
+                        ->orderBy('nom')
+                        ->get();
+                }
+
+                if ($formateurs->count() > 1) {
+                    $this->fieldsFilterable[] = $this->generateRelationFilter(
+                        'Formateurs',
+                        'seanceFormation.seancePlanning.emploiTemps.formateur_id',
+                        Formateur::class,
+                        'nom',
+                        'id',
+                        $formateurs
+                    );
+                }
+            } elseif (!$isFormateur) {
                 $formateurs = app(FormateurService::class)->all();
-                $this->fieldsFilterable[] = $this->generateRelationFilter(
-                    'Formateurs',
-                    'seanceFormation.seancePlanning.emploiTemps.formateur_id',
-                    Formateur::class,
-                    'nom',
-                    'id',
-                    $formateurs
-                );
+                if ($formateurs->count() > 0) {
+                    $this->fieldsFilterable[] = $this->generateRelationFilter(
+                        'Formateurs',
+                        'seanceFormation.seancePlanning.emploiTemps.formateur_id',
+                        Formateur::class,
+                        'nom',
+                        'id',
+                        $formateurs
+                    );
+                }
             }
         }
 
@@ -103,9 +154,25 @@ trait PresenceFilterTrait
         $builder = parent::allQuery($params, $query);
 
         $this->appliquerCloisonnementRole($builder);
+        $this->appliquerFiltrePlageDates($builder);
         $this->appliquerFiltreStatutCalcule($builder);
 
         return $builder;
+    }
+
+    protected function appliquerFiltrePlageDates(Builder $builder): void
+    {
+        $filterVariables = $this->viewState->getFilterVariables($this->modelName);
+        $dateDebut = $filterVariables['date_debut'] ?? null;
+        $dateFin = $filterVariables['date_fin'] ?? null;
+
+        if (!empty($dateDebut)) {
+            $builder->whereHas('seanceFormation', fn (Builder $q) => $q->whereDate('date_seance', '>=', $dateDebut));
+        }
+
+        if (!empty($dateFin)) {
+            $builder->whereHas('seanceFormation', fn (Builder $q) => $q->whereDate('date_seance', '<=', $dateFin));
+        }
     }
 
     protected function appliquerCloisonnementRole(Builder $builder): void

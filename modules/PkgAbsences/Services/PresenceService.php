@@ -20,9 +20,29 @@ class PresenceService extends BasePresenceService
     use PresenceStateTrait;
     use PresenceFilterTrait;
 
+    protected ?int $tableRefreshInterval = 1000;
+
     protected array $index_with_relations = [
         'apprenant',
         'seanceFormation.seancePlanning.groupe',
         'seanceFormation.seancePlanning.emploiTemps.formateur',
     ];
+
+    /**
+     * Trie par dernière modification décroissante par défaut.
+     */
+    public function defaultSort($query)
+    {
+        return $query->orderBy('presences.updated_at', 'desc')->orderBy('presences.id', 'desc');
+    }
+
+    public function prepareDataForIndexView(array $params = []): array
+    {
+        $data = parent::prepareDataForIndexView($params);
+        $interval = $this->getTableRefreshInterval();
+        $data['tableRefreshInterval'] = $interval;
+        $data['presence_compact_value']['tableRefreshInterval'] = $interval;
+
+        return $data;
+    }
 }

@@ -233,4 +233,53 @@ trait PresenceActionsTrait
 
         return $count;
     }
+
+    /**
+     * Marque en lot toutes les présences « En attente » (sans décision et non confirmées) d'une séance ouverte.
+     *
+     * @throws BlException
+     */
+    public function marquerEnAttentePourSeance(int $seanceFormationId, bool $estPresent, ?int $formateurId = null): int
+    {
+        $seanceFormation = app(SeanceFormationService::class)->find($seanceFormationId);
+        if (!$seanceFormation) {
+            throw new BlException(__("Séance de formation introuvable."));
+        }
+
+        if ($formateurId !== null) {
+            $seanceFormation->loadMissing('seancePlanning.emploiTemps');
+            $ownerFormateurId = (int) ($seanceFormation->seancePlanning?->emploiTemps?->formateur_id ?? 0);
+            if ($ownerFormateurId !== $formateurId) {
+                throw new BlException(__("Vous n'êtes pas autorisé à modifier cette séance."));
+            }
+        }
+
+        if ($seanceFormation->est_cloturee) {
+            throw new BlException(__("Impossible de modifier les présences : cette séance est clôturée."));
+        }
+
+        $presences = $this->model->newQuery()
+            ->where('seance_formation_id', $seanceFormationId)
+            ->whereNull('confirme_apprenant_at')
+            ->whereNull('est_present')
+            ->get();
+
+        $count = 0;
+        foreach ($presences as $presence) {
+            $this->update($presence, ['est_present' => $estPresent]);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    public function marquerTousEnAttentePresents(int $seanceFormationId, ?int $formateurId = null): int
+    {
+        return $this->marquerEnAttentePourSeance($seanceFormationId, true, $formateurId);
+    }
+
+    public function marquerTousEnAttenteAbsents(int $seanceFormationId, ?int $formateurId = null): int
+    {
+        return $this->marquerEnAttentePourSeance($seanceFormationId, false, $formateurId);
+    }
 }

@@ -52,8 +52,7 @@ sudo php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\Presen
 - `EmploiTemp` — Édition
 - `SeancePlanning` — Édition
 - `SeanceFormation` — Édition
-- `Presence` — Édition
-- `Presence` — Export
+- `Presence` — Lecture (`index-presence`, `show-presence`, `getData-presence`) + Export (`export-presence`) *(la création, modification et suppression directes de présence sont désactivées ; l'appel d'absence passe par les actions rapides dédiées)*
 
 ### Apprenant (`apprenant`)
 - `Presence` — Lecture

@@ -89,10 +89,21 @@ abstract class BaseService implements ServiceInterface
     public $moduleName;
     protected $paginationLimit = 25;
 
+    /**
+     * Intervalle optionnel de rafraîchissement automatique du TableUI (en millisecondes).
+     * Null par défaut pour conserver le rafraîchissement global de 30s sur les autres CRUDs.
+     */
+    protected ?int $tableRefreshInterval = null;
+
     
     protected $totalFilteredCount;
 
     public $userHasSentFilter = false;
+
+    public function getTableRefreshInterval(): ?int
+    {
+        return $this->tableRefreshInterval;
+    }
 
     /**
      * Le titre à afficher dnas la page Index

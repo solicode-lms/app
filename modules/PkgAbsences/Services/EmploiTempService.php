@@ -220,4 +220,17 @@ class EmploiTempService extends BaseEmploiTempService
 
         return null;
     }
+
+    /**
+     * Ajoute la permission create-emploiTemp dans le tableau transmis aux vues TableUI (bouton Cloner).
+     */
+    public function prepareDataForIndexView(array $params = []): array
+    {
+        $data = parent::prepareDataForIndexView($params);
+        $canCreate = Auth::user()?->can('create-emploiTemp') ?? false;
+        $data['emploiTemps_permissions']['create-emploiTemp'] = $canCreate;
+        $data['emploiTemp_compact_value']['emploiTemps_permissions']['create-emploiTemp'] = $canCreate;
+
+        return $data;
+    }
 }

@@ -4,12 +4,14 @@ import EventUtil from "../utils/EventUtil";
 
 export class NotificationUI {
     static autoRefreshStarted = false;
+    static customTableTimers = new Map();
 
     constructor(config, indexUI) {
         this.config = config;
         this.indexUI = indexUI;
         this.loader = new LoadingIndicator("#notificationUI");
         this.isTabActive = true; // ✅ On considère actif par défaut
+        this.isCustomPollingInFlight = false;
         this.initVisibilityDetection(); // ➡️ Ajouter la détection
     }
 
@@ -22,6 +24,70 @@ export class NotificationUI {
             this.startAutoRefresh();
             NotificationUI.autoRefreshStarted = true;
         }
+        this.startCustomTableAutoRefresh();
+    }
+
+    /**
+     * Lance un polling discret dédié pour les CRUDs configurés avec tableRefreshInterval (ex: 1000 ms)
+     * sans affecter le polling global de 30 secondes des autres CRUDs.
+     */
+    startCustomTableAutoRefresh() {
+        const intervalMs = Number(this.config?.tableRefreshInterval);
+        if (!intervalMs || intervalMs <= 0) {
+            return;
+        }
+
+        const is_xdebug = this.config.viewStateService.getVariable("app.is_xdebug");
+        if (is_xdebug) {
+            return;
+        }
+
+        const key = this.config.crudSelector || this.config.entity_name;
+        if (!key) {
+            return;
+        }
+
+        if (NotificationUI.customTableTimers.has(key)) {
+            clearInterval(NotificationUI.customTableTimers.get(key));
+            NotificationUI.customTableTimers.delete(key);
+        }
+
+        const timerId = setInterval(() => {
+            const crudEl = document.querySelector(this.config.crudSelector);
+            if (!crudEl) {
+                clearInterval(timerId);
+                NotificationUI.customTableTimers.delete(key);
+                return;
+            }
+
+            if (!this.isTabActive || document.hidden || this.isCustomPollingInFlight) {
+                return;
+            }
+
+            const isModalOpen = $("#crudModal").hasClass("show");
+            const isInsideModal = $(crudEl).closest("#crudModal").length > 0;
+
+            // Pause le polling de la liste principale quand une modale est ouverte,
+            // et pause le CRUD embarqué dans la modale quand la modale est fermée.
+            if (!this.config.isMany && isModalOpen) {
+                return;
+            }
+            if (isInsideModal && !isModalOpen) {
+                return;
+            }
+
+            this.isCustomPollingInFlight = true;
+            const req = this.indexUI.tableUI.loadListAction.loadEntities(undefined, {}, true);
+            if (req && typeof req.always === "function") {
+                req.always(() => {
+                    this.isCustomPollingInFlight = false;
+                });
+            } else {
+                this.isCustomPollingInFlight = false;
+            }
+        }, intervalMs);
+
+        NotificationUI.customTableTimers.set(key, timerId);
     }
 
     /**

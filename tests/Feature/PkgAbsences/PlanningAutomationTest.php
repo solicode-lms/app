@@ -299,8 +299,8 @@ class PlanningAutomationTest extends TestCase
         $seanceCloturee = $this->seanceFormationService->cloturerSeance($seanceFormation->id);
         $this->assertTrue($seanceCloturee->est_cloturee);
 
-        // Apprenant 1 a confirmé => reste à vérifier (est_present === null)
-        $this->assertNull($presenceConfirmee->fresh()->est_present);
+        // Apprenant 1 a confirmé => automatiquement validé présent (est_present === true) à la clôture
+        $this->assertTrue((bool) $presenceConfirmee->fresh()->est_present);
 
         // Apprenant 2 n'a pas confirmé => marqué absent (est_present === false)
         $presenceNonConfirmee = Presence::where('seance_formation_id', $seanceFormation->id)

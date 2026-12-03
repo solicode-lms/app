@@ -27,15 +27,28 @@ class PkgAbsencesPermissionsSeeder extends Seeder
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $formateurActions = ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'dataCalcul', 'getData'];
-        $formateurControllers = ['emploiTemp', 'seancePlanning', 'seanceFormation', 'presence'];
+        $formateurControllers = ['emploiTemp', 'seancePlanning', 'seanceFormation'];
 
-        $formateurPermissions = [];
+        $formateurPermissions = [
+            'index-presence',
+            'show-presence',
+            'getData-presence',
+            'export-presence',
+        ];
         foreach ($formateurControllers as $controller) {
             foreach ($formateurActions as $action) {
                 $formateurPermissions[] = "{$action}-{$controller}";
             }
         }
-        $formateurPermissions[] = 'export-presence';
+
+        $revokedFormateurPermissions = [
+            'create-presence',
+            'store-presence',
+            'edit-presence',
+            'update-presence',
+            'destroy-presence',
+            'dataCalcul-presence',
+        ];
 
         $apprenantPermissions = [
             'index-presence',
@@ -47,6 +60,11 @@ class PkgAbsencesPermissionsSeeder extends Seeder
         if ($formateurRole) {
             $perms = Permission::whereIn('name', $formateurPermissions)->pluck('name')->all();
             $formateurRole->givePermissionTo($perms);
+
+            $revokedPerms = Permission::whereIn('name', $revokedFormateurPermissions)->pluck('name')->all();
+            if (!empty($revokedPerms)) {
+                $formateurRole->revokePermissionTo($revokedPerms);
+            }
         }
 
         $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->first();

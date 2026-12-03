@@ -38,7 +38,7 @@
                     <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
                         <div class="crud-actions-wrapper">
                             <div class="actions-secondary-group">
-                                @if(!empty($emploiTemps_permissions['create-emploiTemp']))
+                                @can('create-emploiTemp')
                                     <a
                                         data-toggle="tooltip"
                                         title="Cloner cet emploi du temps (création inactive)"
@@ -49,7 +49,7 @@
                                         class="btn btn-default btn-sm context-state actionEntity btn-action-secondary mr-1">
                                         <i class="fas fa-clone"></i>
                                     </a>
-                                @endif
+                                @endcan
                             </div>
                             <div class="actions-main-group">
                                 @if($emploiTemps_permissions['edit-emploiTemp'] && $emploiTemps_permissionsByItem['update'][$emploiTemp->id])

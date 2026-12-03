@@ -82,20 +82,24 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
   - `confirmerEtCreerSeanceFormation($seancePlanningId, ...)` : confirme la `SeancePlanning` et crée la `SeanceFormation` associée.
 
 ### `SeanceFormationService` (`Modules\PkgAbsences\Services\SeanceFormationService`)
+- **Architecture par Traits Spécialisés :**
+  - `SeanceFormationActionsTrait` : `estSeanceEnCours()`, `estSeancePassee()`, `forcerConfirmationApprenant()`, `cloturerSeance()`, `reouvrirSeance()`.
+  - `SeanceFormationFilterTrait` : filtres `Date de séance`, `État` (`ouverte` / `cloturee`), `Groupe` (affiché pour un formateur s'il possède `> 1` groupe).
 - **Relations Eager-Loadées :** `['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur']`.
-- **Cloisonnement :** `allQuery()` restreint aux séances du formateur connecté.
+- **Polling TableUI :** `$tableRefreshInterval = 1000` (1s via `NotificationUI.js`).
+- **Cloisonnement :** `allQuery()` restreint aux séances du formateur connecté et applique les filtres virtuels.
 - **Validation Requête :** [SeanceFormationRequest.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/App/Requests/SeanceFormationRequest.php) autorise soit `seance_planning_id`, soit la saisie manuelle (`groupe_id`, `code_seance`, `date_seance`).
 - **Hooks & Méthodes Clés :**
   - `beforeCreateRules(&$data)` : si `seance_planning_id` est absent, crée automatiquement l'`EmploiTemp` (si besoin) et la `SeancePlanning` correspondante ; bloque les doublons par `BlException`.
   - `afterCreateRules($seanceFormation)` : confirme la `SeancePlanning`, initialise les présences, et émet un avertissement `warning` si la séance est déjà passée (non en cours) et non forcée.
-  - `estSeanceEnCours()` / `estSeancePassee()` / `forcerConfirmationApprenant()` : contrôlent si le créneau est actif et permettent de forcer la demande de confirmation apprenant sur une séance passée.
-  - `cloturerSeance($seanceFormationId)` : passe `est_cloturee = true` et appelle `PresenceService::marquerNonConfirmesAbsents()`.
+  - `cloturerSeance($seanceFormationId)` : valide d'abord les présences `À vérifier` comme `PRESENT`, passe `est_cloturee = true` et marque les `EN_ATTENTE` comme `ABSENT`.
 
 ### `PresenceService` (`Modules\PkgAbsences\Services\PresenceService`)
 - **Architecture par Traits Spécialisés (< 300 lignes par fichier) :**
-  - `PresenceActionsTrait` : `initialiserPresencesPourSeance()`, `getPresenceAConfirmerPourApprenant()`, `confirmerPresenceApprenant()`, `validerPresence()`, `validerToutesConfirmationsSeance()`, `marquerNonConfirmesAbsents()`.
+  - `PresenceActionsTrait` : `initialiserPresencesPourSeance()`, `getPresenceAConfirmerPourApprenant()`, `confirmerPresenceApprenant()`, `validerPresence()`, `validerToutesConfirmationsSeance()`, `marquerTousEnAttentePresents()`, `marquerTousEnAttenteAbsents()`, `marquerNonConfirmesAbsents()`.
   - `PresenceStateTrait` : constantes et calcul des 4 états (`STATUT_EN_ATTENTE`, `STATUT_A_VERIFIER`, `STATUT_PRESENT`, `STATUT_ABSENT`), `formatPresencePourModale()`, `hasActivitePedagogiquePendantSeance()`, `getStatutCountsForSeance()`.
-  - `PresenceFilterTrait` : filtres `FilterUI`, gestion du filtre virtuel `statut_calcule` dans `allQuery()`, et cloisonnement par rôle (`apprenant` sur ses propres présences ; `formateur` sur ses séances).
+  - `PresenceFilterTrait` : filtres `FilterUI` (`date_debut`, `date_fin`, `S1/S2/S3`, `Groupes` caché pour `apprenant` et conditionnel `> 1` pour `formateur`, `Formateurs` affiché pour `apprenant` s'il a `> 1` formateur), filtre virtuel `statut_calcule` dans `allQuery()`, et cloisonnement par rôle.
+- **Tri par défaut & Polling TableUI :** `updated_at DESC, id DESC` et `$tableRefreshInterval = 1000` (1s via `NotificationUI.js`).
 - **Relations Eager-Loadées :** `['apprenant', 'seanceFormation.seancePlanning.groupe', 'seanceFormation.seancePlanning.emploiTemps.formateur']`.
 
 ---
@@ -105,20 +109,20 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 ### Routes `.custom.` & Contrôleurs
 - [pkgAbsences.custom.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/Routes/pkgAbsences.custom.php) (chargé en priorité `0` avant les routes resource Gapp) :
   - **Apprenant :** `GET presences/check-active` (`presences.checkActive`), `POST presences/confirmer-ma-presence` (`presences.confirmerMaPresence`).
-  - **Formateur :** `GET emploiTemps/{id}/cloner` (`emploiTemps.cloner`), `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/creer-et-confirmer` (`seancePlannings.creerEtConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/forcer-confirmation` (`seanceFormations.forcerConfirmation`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`).
+  - **Formateur :** `GET emploiTemps/{id}/cloner` (`emploiTemps.cloner`), `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/creer-et-confirmer` (`seancePlannings.creerEtConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/marquer-tous-presents` (`seanceFormations.marquerTousPresents`), `POST seanceFormations/{id}/marquer-tous-absents` (`seanceFormations.marquerTousAbsents`), `POST seanceFormations/{id}/forcer-confirmation` (`seanceFormations.forcerConfirmation`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`), `POST seanceFormations/{id}/reouvrir` (`seanceFormations.reouvrir`).
 - `EmploiTempController` ajoute `cloner()` ; `SeanceFormationController` surcharge `dataForCreateView()` et `dataForShowView()` (Template Method).
 
 ### Vues `custom/` & Modales au Démarrage
 - **Modale Apprenant :** `resources/views/presence/custom/_startup_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `apprenant`) — s'affiche au démarrage et surveille périodiquement (`120s`) le passage entre séances (`S1`, `S2`, `S3`).
 - **Invite Formateur :** `resources/views/seancePlanning/custom/_confirm_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `formateur`).
 - **Tableaux & Formulaires `TableUI / FilterUI` :**
-  - `presence/custom/_table.blade.php` : colonnes Apprenant, Date de séance, Séance (`S1`/`S2`/`S3`), Groupe, Formateur, Badge 4 états + indicateur d'activité tâche et boutons rapides `Présent` / `Absent`.
-  - `seanceFormation/custom/_table.blade.php`, `_show.blade.php`, `_fields.blade.php` : synthèse des 4 états, validation en lot, clôture et création auto-planifiée.
-  - `seancePlanning/custom/_table.blade.php`, `emploiTemp/custom/_table.blade.php` et `layouts/custom/_sidebar.blade.php`.
+  - `presence/custom/_table.blade.php` : tableau condensé à 3 colonnes (`Apprenant`, `Séance`, `État`) + boutons rapides `Présent` (`fa-user-check`) / `Absent` (`fa-user-times`) et synchronisation temps réel (`1s`).
+  - `seanceFormation/custom/_table.blade.php`, `_show.blade.php`, `_fields.blade.php` : tableau condensé à 3 colonnes (`Séance`, `Répartition présences` avec barre empilée et labels complets, `État`), bouton d'appel `Appel` (`fa-clipboard-check`), feuille de présence embarquée (`1s`), actions groupées (`Valider confirmés`, `En attente -> Présents/Absents`, `Forcer confirmation`, `Clôturer`, `Réouvrir`, `Exporter`) et création auto-planifiée.
+  - `seancePlanning/custom/_table.blade.php`, `emploiTemp/custom/_table.blade.php` (bouton Cloner) et `layouts/custom/_sidebar.blade.php`.
 
 ### Permissions Spatie (`Database/Seeders/`)
 - Seeders Gapp : `EmploiTempSeeder`, `SeancePlanningSeeder`, `SeanceFormationSeeder`, `PresenceSeeder`.
 - Seeder dédié [PkgAbsencesPermissionsSeeder.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/Database/Seeders/PkgAbsencesPermissionsSeeder.php) :
-  - **`formateur` :** `Édition` sur `EmploiTemp`, `SeancePlanning`, `SeanceFormation`, `Presence` + `export-presence`.
+  - **`formateur` :** `Édition` sur `EmploiTemp`, `SeancePlanning`, `SeanceFormation` ; `Lecture` (`index-presence`, `show-presence`, `getData-presence`) + `export-presence` sur `Presence` (création/édition/suppression directes révoquées ; l'appel passe par `presences.changerStatut`).
   - **`apprenant` :** `Lecture` (`index-presence`, `show-presence`, `getData-presence`) sur `Presence`.
   - **`admin` & `admin-formateur` :** aucun droit attribué par ce seeder (conformément au choix projet documenté dans `deploy/updates/update_23-GestionAbsence.md`).

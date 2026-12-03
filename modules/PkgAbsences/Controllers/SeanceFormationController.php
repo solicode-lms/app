@@ -78,6 +78,56 @@ class SeanceFormationController extends BaseSeanceFormationController
     }
 
     /**
+     * Marque en lot comme présents tous les apprenants « En attente » d'une séance ouverte.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function marquerTousPresents(int $id): JsonResponse
+    {
+        $formateurId = $this->autoriserFormateurOuAdmin();
+
+        try {
+            $count = app(PresenceService::class)->marquerTousEnAttentePresents($id, $formateurId);
+
+            return response()->json([
+                'success' => true,
+                'updated_count' => $count,
+                'message' => __("{$count} apprenant(s) « En attente » marqué(s) présent(s)."),
+            ]);
+        } catch (BlException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Marque en lot comme absents tous les apprenants « En attente » d'une séance ouverte.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function marquerTousAbsents(int $id): JsonResponse
+    {
+        $formateurId = $this->autoriserFormateurOuAdmin();
+
+        try {
+            $count = app(PresenceService::class)->marquerTousEnAttenteAbsents($id, $formateurId);
+
+            return response()->json([
+                'success' => true,
+                'updated_count' => $count,
+                'message' => __("{$count} apprenant(s) « En attente » marqué(s) absent(s)."),
+            ]);
+        } catch (BlException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
      * Active ou désactive le forçage de demande de confirmation côté apprenants.
      *
      * @DynamicPermissionIgnore
@@ -110,7 +160,7 @@ class SeanceFormationController extends BaseSeanceFormationController
     }
 
     /**
-     * Clôture la séance de formation et bascule les apprenants non confirmés en Absent.
+     * Clôture la séance de formation : valide les confirmations apprenants puis marque les non-confirmés absents.
      *
      * @DynamicPermissionIgnore
      */
@@ -126,7 +176,34 @@ class SeanceFormationController extends BaseSeanceFormationController
 
             return response()->json([
                 'success' => true,
-                'message' => __('La séance a été clôturée : les apprenants non confirmés ont été marqués absents.'),
+                'message' => __('La séance a été clôturée : les apprenants ayant confirmé ont été validés présents et les autres marqués absents.'),
+            ]);
+        } catch (BlException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Réouvre une séance clôturée pour reprendre ou corriger l'appel.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function reouvrir(int $id): JsonResponse
+    {
+        $formateurId = $this->autoriserFormateurOuAdmin();
+        if (!$this->verifierAccesSeance($id, $formateurId)) {
+            return response()->json(['success' => false, 'message' => __('Séance de formation introuvable.')], 404);
+        }
+
+        try {
+            $this->seanceFormationService->reouvrirSeance($id);
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La séance a été réouverte pour la reprise de l’appel.'),
             ]);
         } catch (BlException $e) {
             return response()->json([

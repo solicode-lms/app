@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Services\Base\BaseSeanceFormationService;
+use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationActionsTrait;
+use Modules\PkgAbsences\Services\Traits\SeanceFormation\SeanceFormationFilterTrait;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgRealisationTache\Services\SeanceService;
 
@@ -17,9 +19,23 @@ use Modules\PkgRealisationTache\Services\SeanceService;
  */
 class SeanceFormationService extends BaseSeanceFormationService
 {
+    use SeanceFormationActionsTrait;
+    use SeanceFormationFilterTrait;
+
+    protected ?int $tableRefreshInterval = 1000;
     protected array $index_with_relations = ['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur'];
     protected ?bool $pendingForcerConfirmationCreate = null;
     protected array $pendingForcerConfirmationUpdate = [];
+
+    public function prepareDataForIndexView(array $params = []): array
+    {
+        $data = parent::prepareDataForIndexView($params);
+        $interval = $this->getTableRefreshInterval();
+        $data['tableRefreshInterval'] = $interval;
+        $data['seanceFormation_compact_value']['tableRefreshInterval'] = $interval;
+
+        return $data;
+    }
 
     /**
      * Cloisonne les séances de formation pour le rôle formateur.
@@ -35,6 +51,8 @@ class SeanceFormationService extends BaseSeanceFormationService
                 ? $builder->whereHas('seancePlanning.emploiTemps', fn (Builder $q) => $q->where('formateur_id', (int) $formateurId))
                 : $builder->whereRaw('1 = 0');
         }
+
+        $this->appliquerFiltresPersonnalises($builder);
 
         return $builder;
     }
@@ -174,88 +192,5 @@ class SeanceFormationService extends BaseSeanceFormationService
                 $seanceFormation->forceFill(['forcer_confirmation_apprenant' => $forcer])->save();
             }
         }
-    }
-
-    /**
-     * Indique si le créneau de la séance de formation est actuellement en cours.
-     */
-    public function estSeanceEnCours(SeanceFormation $seanceFormation, ?Carbon $now = null): bool
-    {
-        $now = $now ? $now->copy() : Carbon::now();
-        $seanceFormation->loadMissing('seancePlanning');
-        $codeSeance = $seanceFormation->seancePlanning?->code_seance;
-        if (!$codeSeance || !$seanceFormation->date_seance) {
-            return false;
-        }
-
-        [$start, $end] = app(SeanceService::class)
-            ->getSeanceTimeRange($codeSeance, Carbon::parse($seanceFormation->date_seance));
-
-        return $now->between($start, $end);
-    }
-
-    /**
-     * Indique si le créneau de la séance de formation est déjà terminé.
-     */
-    public function estSeancePassee(SeanceFormation $seanceFormation, ?Carbon $now = null): bool
-    {
-        $now = $now ? $now->copy() : Carbon::now();
-        $seanceFormation->loadMissing('seancePlanning');
-        $codeSeance = $seanceFormation->seancePlanning?->code_seance;
-        if (!$codeSeance || !$seanceFormation->date_seance) {
-            return false;
-        }
-
-        [, $end] = app(SeanceService::class)
-            ->getSeanceTimeRange($codeSeance, Carbon::parse($seanceFormation->date_seance));
-
-        return $now->gt($end);
-    }
-
-    /**
-     * Active ou désactive le forçage de demande de confirmation côté apprenants.
-     *
-     * @throws BlException
-     */
-    public function forcerConfirmationApprenant(int $seanceFormationId, bool $forcer = true): SeanceFormation
-    {
-        $seanceFormation = $this->find($seanceFormationId);
-        if (!$seanceFormation) {
-            throw new BlException(__("Séance de formation introuvable."));
-        }
-
-        if ($seanceFormation->est_cloturee) {
-            throw new BlException(__("Impossible de forcer la confirmation : cette séance est déjà clôturée."));
-        }
-
-        if (!Schema::hasColumn('seance_formations', 'forcer_confirmation_apprenant')) {
-            throw new BlException(__("La colonne forcer_confirmation_apprenant est absente : veuillez exécuter php artisan migrate."));
-        }
-
-        $seanceFormation->forceFill(['forcer_confirmation_apprenant' => $forcer])->save();
-
-        return $seanceFormation->refresh();
-    }
-
-    /**
-     * Clôture la séance de formation et marque les apprenants non confirmés comme absents.
-     *
-     * @throws BlException
-     */
-    public function cloturerSeance(int $seanceFormationId): SeanceFormation
-    {
-        $seanceFormation = $this->find($seanceFormationId);
-        if (!$seanceFormation) {
-            throw new BlException(__("Séance de formation introuvable."));
-        }
-
-        if (!$seanceFormation->est_cloturee) {
-            $this->update($seanceFormation, ['est_cloturee' => true]);
-            $seanceFormation->refresh();
-        }
-
-        app(PresenceService::class)->marquerNonConfirmesAbsents($seanceFormation->id);
-
-        return $seanceFormation;
     }
 }

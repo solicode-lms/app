@@ -19,11 +19,16 @@
             </select>
         @break
         @case('Date')
-            <input type="date" 
-                   id="{{ $field }}" 
-                   name="{{ $field }}" 
-                   class="form-control form-control-sm" 
-                   value="{{ request($field) }}">
+            <div class="input-group input-group-sm">
+                <div class="input-group-prepend">
+                    <span class="input-group-text">{{ $label }}</span>
+                </div>
+                <input type="date" 
+                       id="{{ $field }}" 
+                       name="{{ $field }}" 
+                       class="form-control form-control-sm" 
+                       value="{{ request($field) }}">
+            </div>
             @break
 
         @case('ManyToOne')

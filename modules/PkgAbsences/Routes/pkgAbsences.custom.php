@@ -33,10 +33,19 @@ Route::middleware('auth')->prefix('/admin/PkgAbsences')->group(function () {
     Route::post('seanceFormations/{id}/valider-confirmes', [SeanceFormationController::class, 'validerConfirmes'])
         ->whereNumber('id')
         ->name('seanceFormations.validerConfirmes');
+    Route::post('seanceFormations/{id}/marquer-tous-presents', [SeanceFormationController::class, 'marquerTousPresents'])
+        ->whereNumber('id')
+        ->name('seanceFormations.marquerTousPresents');
+    Route::post('seanceFormations/{id}/marquer-tous-absents', [SeanceFormationController::class, 'marquerTousAbsents'])
+        ->whereNumber('id')
+        ->name('seanceFormations.marquerTousAbsents');
     Route::post('seanceFormations/{id}/forcer-confirmation', [SeanceFormationController::class, 'forcerConfirmation'])
         ->whereNumber('id')
         ->name('seanceFormations.forcerConfirmation');
     Route::post('seanceFormations/{id}/cloturer', [SeanceFormationController::class, 'cloturer'])
         ->whereNumber('id')
         ->name('seanceFormations.cloturer');
+    Route::post('seanceFormations/{id}/reouvrir', [SeanceFormationController::class, 'reouvrir'])
+        ->whereNumber('id')
+        ->name('seanceFormations.reouvrir');
 });
