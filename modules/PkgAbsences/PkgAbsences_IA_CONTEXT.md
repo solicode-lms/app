@@ -89,7 +89,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 - **Relations Eager-Loadées :** `['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur']`.
 - **Polling TableUI :** `$tableRefreshInterval = 1000` (1s via `NotificationUI.js`).
 - **Cloisonnement :** `allQuery()` restreint aux séances du formateur connecté et applique les filtres virtuels.
-- **Validation Requête :** [SeanceFormationRequest.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/App/Requests/SeanceFormationRequest.php) autorise soit `seance_planning_id`, soit la saisie manuelle (`groupe_id`, `code_seance`, `date_seance`).
+- **Validation Requête :** [SeanceFormationRequest.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/App/Requests/SeanceFormationRequest.php) exige `seance_planning_id` (portant obligatoirement `groupe_id` et `code_seance`), tandis que le formulaire remplit automatiquement en lecture seule le groupe et le créneau horaire après choix de la séance planifiée.
 - **Hooks & Méthodes Clés :**
   - `beforeCreateRules(&$data)` : si `seance_planning_id` est absent, crée automatiquement l'`EmploiTemp` (si besoin) et la `SeancePlanning` correspondante ; bloque les doublons par `BlException`.
   - `afterCreateRules($seanceFormation)` : confirme la `SeancePlanning`, initialise les présences, et émet un avertissement `warning` si la séance est déjà passée (non en cours) et non forcée.
