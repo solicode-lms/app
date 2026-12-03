@@ -2,13 +2,11 @@
 
 namespace Modules\PkgAbsences\Services;
 
-use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Services\Base\BasePresenceService;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceActionsTrait;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceFilterTrait;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceStateTrait;
-use Modules\PkgAbsences\Services\Traits\Presence\PresenceTacheSyncTrait;
 use Modules\PkgApprenants\Models\Apprenant;
 
 /**
@@ -23,44 +21,8 @@ class PresenceService extends BasePresenceService
     use PresenceActionsTrait;
     use PresenceStateTrait;
     use PresenceFilterTrait;
-    use PresenceTacheSyncTrait;
 
     protected ?int $tableRefreshInterval = 3000;
-
-    /**
-     * Codes WorkflowTache des tâches à basculer vers ABSENT lorsqu'un apprenant est marqué absent.
-     *
-     * @var string[]
-     */
-    protected array $workflowCodesTachesABasculerSurAbsence = ['IN_PROGRESS'];
-
-    public function getWorkflowCodesTachesABasculerSurAbsence(): array
-    {
-        return $this->workflowCodesTachesABasculerSurAbsence;
-    }
-
-    public function setWorkflowCodesTachesABasculerSurAbsence(array $codes): self
-    {
-        $this->workflowCodesTachesABasculerSurAbsence = array_values($codes);
-
-        return $this;
-    }
-
-    public function afterCreateRules(Presence $presence): void
-    {
-        $this->synchroniserTachesApresChangementPresence($presence, false);
-    }
-
-    public function beforeUpdateRules(array &$data, $id): void
-    {
-        $this->capturerEtatPresenceAvantUpdate($id);
-    }
-
-    public function afterUpdateRules(Presence $presence, $id): void
-    {
-        $wasAbsent = $this->consommerEtatAbsentAvantUpdate($id);
-        $this->synchroniserTachesApresChangementPresence($presence, $wasAbsent);
-    }
 
     protected array $index_with_relations = [
         'apprenant',

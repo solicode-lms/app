@@ -10,10 +10,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Mockery;
 use Modules\Core\App\Exceptions\BlException;
-use Modules\Core\Models\SysColor;
 use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgAbsences\Models\Presence;
-use Modules\PkgAbsences\Models\PresenceTacheAbsence;
 use Modules\PkgAbsences\Models\SeancePlanning;
 use Modules\PkgAbsences\Services\EmploiTempService;
 use Modules\PkgAbsences\Services\PresenceService;
@@ -23,15 +21,8 @@ use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgCreationProjet\Models\Projet;
-use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgFormation\Services\AnneeFormationService;
-use Modules\PkgRealisationProjets\Models\AffectationProjet;
-use Modules\PkgRealisationProjets\Models\RealisationProjet;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Models\RealisationTache;
-use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\HistoriqueRealisationTacheService;
 use Tests\TestCase;
 
@@ -477,156 +468,5 @@ class PresenceWorkflowTest extends TestCase
         ]);
         $this->assertTrue((bool) $seanceForcee->forcer_confirmation_apprenant);
         $this->assertNotNull($this->presenceService->getPresenceAConfirmerPourApprenant($ctx['apprenant1']->id));
-    }
-
-    public function test_synchronisation_taches_sur_absence_et_restauration_sans_toucher_anciennes_absences(): void
-    {
-        if (!Schema::hasTable('presence_tache_absences')) {
-            $this->markTestSkipped('La table presence_tache_absences requiert php artisan migrate.');
-        }
-
-        $ctx = $this->creerActeursTest();
-        $color = SysColor::first() ?? SysColor::create([
-            'name' => 'Slate ' . Str::random(4),
-            'hex' => '#6c757d',
-            'reference' => 'CLR-' . Str::uuid(),
-        ]);
-
-        $wfInProgress = WorkflowTache::where('code', 'IN_PROGRESS')->firstOrFail();
-        $wfAbsent = WorkflowTache::where('code', 'ABSENT')->firstOrFail();
-        $wfToApprove = WorkflowTache::where('code', 'TO_APPROVE')->firstOrFail();
-        $wfRemediation = WorkflowTache::where('code', 'EN_REMEDIATION')->firstOrFail();
-
-        $creerEtat = function (int $formateurId, WorkflowTache $wf, string $nom) use ($color): EtatRealisationTache {
-            return EtatRealisationTache::create([
-                'nom' => $nom,
-                'workflow_tache_id' => $wf->id,
-                'formateur_id' => $formateurId,
-                'sys_color_id' => $color->id,
-                'reference' => 'ERT-' . Str::uuid(),
-            ]);
-        };
-
-        $etatInProgress = $creerEtat($ctx['formateur']->id, $wfInProgress, 'En cours test');
-        $etatAbsent = $creerEtat($ctx['formateur']->id, $wfAbsent, 'Absent test');
-        $etatToApprove = $creerEtat($ctx['formateur']->id, $wfToApprove, 'À valider test');
-        $etatRemediation = $creerEtat($ctx['formateur']->id, $wfRemediation, 'En remédiation test');
-
-        $autreFormateur = Formateur::create([
-            'nom' => 'Autre',
-            'prenom' => 'Formateur',
-            'reference' => 'F2-' . Str::uuid(),
-        ]);
-        $etatInProgressAutre = $creerEtat($autreFormateur->id, $wfInProgress, 'En cours autre');
-        $creerEtat($autreFormateur->id, $wfAbsent, 'Absent autre');
-
-        $anneeId = $ctx['groupe']->annee_formation_id;
-        $creerProjetAvecAffectation = function (int $formateurId, string $titre) use ($ctx, $anneeId): array {
-            $projet = Projet::create([
-                'titre' => $titre,
-                'travail_a_faire' => 'Travail test',
-                'critere_de_travail' => 'Critères test',
-                'nombre_jour' => 5,
-                'formateur_id' => $formateurId,
-                'reference' => 'PRJ-' . Str::uuid(),
-            ]);
-            $affectation = AffectationProjet::create([
-                'date_debut' => '2026-12-01',
-                'annee_formation_id' => $anneeId,
-                'groupe_id' => $ctx['groupe']->id,
-                'projet_id' => $projet->id,
-                'reference' => 'AFF-' . Str::uuid(),
-            ]);
-            $rp = RealisationProjet::create([
-                'affectation_projet_id' => $affectation->id,
-                'apprenant_id' => $ctx['apprenant1']->id,
-                'reference' => 'RP-' . Str::uuid(),
-            ]);
-            return [$projet, $rp];
-        };
-
-        [$projet1, $rp1] = $creerProjetAvecAffectation($ctx['formateur']->id, 'Projet 1 Formateur');
-        [$projet2, $rp2] = $creerProjetAvecAffectation($ctx['formateur']->id, 'Projet 2 Formateur');
-        [$projetAutre, $rpAutre] = $creerProjetAvecAffectation($autreFormateur->id, 'Projet Autre Formateur');
-
-        $creerTacheRealisation = function (Projet $projet, RealisationProjet $rp, EtatRealisationTache $etat, string $titre): RealisationTache {
-            $tache = Tache::create([
-                'titre' => $titre,
-                'projet_id' => $projet->id,
-                'reference' => 'TCH-' . Str::uuid(),
-            ]);
-            return RealisationTache::create([
-                'tache_id' => $tache->id,
-                'realisation_projet_id' => $rp->id,
-                'etat_realisation_tache_id' => $etat->id,
-                'reference' => 'RT-' . Str::uuid(),
-            ]);
-        };
-
-        // Tâches du formateur sur 2 projets distincts : 2 IN_PROGRESS, 1 déjà ABSENT, 1 TO_APPROVE, 1 EN_REMEDIATION
-        $rtEnCours1 = $creerTacheRealisation($projet1, $rp1, $etatInProgress, 'Tâche en cours P1');
-        $rtEnCours2 = $creerTacheRealisation($projet2, $rp2, $etatInProgress, 'Tâche en cours P2');
-        $rtDejaAbsente = $creerTacheRealisation($projet1, $rp1, $etatAbsent, 'Ancienne tâche déjà absente');
-        $rtEnAttenteVal = $creerTacheRealisation($projet1, $rp1, $etatToApprove, 'Tâche à valider');
-        $rtEnRemediation = $creerTacheRealisation($projet2, $rp2, $etatRemediation, 'Tâche en remédiation');
-        // Tâche IN_PROGRESS d'un autre formateur (ne doit jamais être touchée)
-        $rtAutreFormateur = $creerTacheRealisation($projetAutre, $rpAutre, $etatInProgressAutre, 'Tâche autre formateur');
-
-        $seance = $this->seanceFormationService->create([
-            'formateur_id' => $ctx['formateur']->id,
-            'groupe_id' => $ctx['groupe']->id,
-            'code_seance' => 'S2',
-            'date_seance' => '2026-12-03',
-        ]);
-        $presence = Presence::where('seance_formation_id', $seance->id)
-            ->where('apprenant_id', $ctx['apprenant1']->id)
-            ->firstOrFail();
-
-        // 1. Marquer l'apprenant ABSENT -> seules les tâches IN_PROGRESS du formateur basculent à ABSENT
-        $this->actingAs($ctx['userFormateur'])
-            ->patchJson(route('presences.changerStatut', ['id' => $presence->id]), ['est_present' => false])
-            ->assertOk();
-
-        $this->assertSame($etatAbsent->id, $rtEnCours1->fresh()->etat_realisation_tache_id);
-        $this->assertSame($etatAbsent->id, $rtEnCours2->fresh()->etat_realisation_tache_id);
-        $this->assertSame($etatAbsent->id, $rtDejaAbsente->fresh()->etat_realisation_tache_id);
-        $this->assertSame($etatToApprove->id, $rtEnAttenteVal->fresh()->etat_realisation_tache_id);
-        $this->assertSame($etatRemediation->id, $rtEnRemediation->fresh()->etat_realisation_tache_id);
-        $this->assertSame($etatInProgressAutre->id, $rtAutreFormateur->fresh()->etat_realisation_tache_id);
-
-        // Traces enregistrées uniquement pour rtEnCours1 et rtEnCours2 (pas pour rtDejaAbsente)
-        $tracesIds = PresenceTacheAbsence::where('presence_id', $presence->id)
-            ->pluck('realisation_tache_id')
-            ->sort()
-            ->values()
-            ->all();
-        $this->assertSame([$rtEnCours1->id, $rtEnCours2->id], $tracesIds);
-
-        // 2. Si rtEnCours2 évolue manuellement entre temps (ex: TO_APPROVE), la restauration ne l'écrase pas
-        $rtEnCours2->update(['etat_realisation_tache_id' => $etatToApprove->id]);
-
-        // 3. Formateur corrige l'erreur : Absent -> Présent
-        $this->actingAs($ctx['userFormateur'])
-            ->patchJson(route('presences.changerStatut', ['id' => $presence->id]), ['est_present' => true])
-            ->assertOk();
-
-        $this->assertSame($etatInProgress->id, $rtEnCours1->fresh()->etat_realisation_tache_id);
-        $this->assertSame($etatToApprove->id, $rtEnCours2->fresh()->etat_realisation_tache_id);
-        $this->assertSame($etatAbsent->id, $rtDejaAbsente->fresh()->etat_realisation_tache_id);
-        $this->assertSame(0, PresenceTacheAbsence::where('presence_id', $presence->id)->count());
-
-        // 4. Test du paramétrage sur PresenceService ($workflowCodesTachesABasculerSurAbsence)
-        $this->presenceService->setWorkflowCodesTachesABasculerSurAbsence(['IN_PROGRESS', 'EN_REMEDIATION']);
-        try {
-            $this->presenceService->validerPresence($presence->id, false, $ctx['formateur']->id);
-            $this->assertSame($etatAbsent->id, $rtEnCours1->fresh()->etat_realisation_tache_id);
-            $this->assertSame($etatAbsent->id, $rtEnRemediation->fresh()->etat_realisation_tache_id);
-
-            $this->presenceService->validerPresence($presence->id, true, $ctx['formateur']->id);
-            $this->assertSame($etatInProgress->id, $rtEnCours1->fresh()->etat_realisation_tache_id);
-            $this->assertSame($etatRemediation->id, $rtEnRemediation->fresh()->etat_realisation_tache_id);
-        } finally {
-            $this->presenceService->setWorkflowCodesTachesABasculerSurAbsence(['IN_PROGRESS']);
-        }
     }
 }

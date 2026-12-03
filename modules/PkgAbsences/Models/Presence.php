@@ -3,7 +3,6 @@
 namespace Modules\PkgAbsences\Models;
 
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\PkgAbsences\Models\Base\BasePresence;
 use Modules\PkgAbsences\Services\PresenceService;
 
@@ -20,11 +19,6 @@ class Presence extends BasePresence
     public function getStatutAttribute(): array
     {
         return app(PresenceService::class)->getStatut($this);
-    }
-
-    public function presenceTacheAbsences(): HasMany
-    {
-        return $this->hasMany(PresenceTacheAbsence::class, 'presence_id', 'id');
     }
 
     public function generateReference(): string

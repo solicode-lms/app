@@ -225,7 +225,8 @@
         "emploi_temps",
         "seance_plannings",
         "seance_formations",
-        "presences"
+        "presences",
+        "presence_tache_absences"
     ]
 }
 

@@ -602,5 +602,29 @@
         "value_boolean": 1,
         "e_data_field_reference": "EtatRealisationTache_ordre",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id_displayOrder",
+        "value_integer": 12,
+        "e_data_field_reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]
