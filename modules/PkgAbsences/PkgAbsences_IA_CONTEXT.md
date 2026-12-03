@@ -36,7 +36,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 
 ### `SeanceFormation` (Table : `seance_formations`)
 - **Hérite de :** `BaseSeanceFormation`
-- **Champs clés :** `seance_planning_id`, `date_seance`, `remarque`, `est_cloturee`, `forcer_confirmation_apprenant`, `reference`. *(3NF stricte : ne répète ni `formateur_id`, ni `groupe_id`, ni `code_seance`.)*
+- **Champs clés :** `seance_planning_id` (`onDelete('restrict')`), `date_seance`, `remarque`, `est_cloturee`, `forcer_confirmation_apprenant`, `reference`. *(3NF stricte : ne répète ni `formateur_id`, ni `groupe_id`, ni `code_seance` ; la contrainte `restrict` + `beforeDeleteRules()` interdit de supprimer un `EmploiTemp` ou une `SeancePlanning` tant que des `SeanceFormation` y sont rattachées.)*
 - **Contrainte d'unicité :** `['seance_planning_id', 'date_seance']`.
 - **Relations :**
   - `seancePlanning` : `belongsTo(SeancePlanning::class, 'seance_planning_id')`.

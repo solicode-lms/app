@@ -3,6 +3,7 @@
 namespace Tests\Feature\PkgAbsences;
 
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -306,5 +307,49 @@ class PlanningAutomationTest extends TestCase
             ->where('apprenant_id', $ctx['apprenantActif2']->id)
             ->firstOrFail();
         $this->assertFalse($presenceNonConfirmee->est_present);
+    }
+
+    public function test_suppression_emploi_ou_planning_avec_seance_formation_bloquee_par_bll_et_fk(): void
+    {
+        $ctx = $this->creerContexteTest();
+
+        $seanceFormation = $this->seanceFormationService->create([
+            'formateur_id' => $ctx['formateur']->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-03',
+        ]);
+
+        $planning = $seanceFormation->seancePlanning;
+        $emploiTemp = $planning->emploiTemps;
+
+        // 1. BLL bloque la suppression de la SeancePlanning tant que SeanceFormation existe
+        try {
+            $this->seancePlanningService->destroy($planning->id);
+            $this->fail('Une BlException était attendue lors de la suppression de SeancePlanning.');
+        } catch (BlException $e) {
+            $this->assertStringContainsString('séance(s) de formation', $e->getMessage());
+        }
+
+        // 2. BLL bloque la suppression de l'EmploiTemp tant que SeanceFormation existe
+        try {
+            $this->emploiTempService->destroy($emploiTemp->id);
+            $this->fail('Une BlException était attendue lors de la suppression de EmploiTemp.');
+        } catch (BlException $e) {
+            $this->assertStringContainsString('séance(s) de formation', $e->getMessage());
+        }
+
+        // 3. Contrainte SQL onDelete('restrict') bloque la suppression directe en base
+        try {
+            DB::table('seance_plannings')->where('id', $planning->id)->delete();
+            $this->fail('Une QueryException FK restrict était attendue.');
+        } catch (QueryException $e) {
+            $this->assertNotEmpty($e->getMessage());
+        }
+
+        // 4. Après suppression des séances de formation, la suppression de l'emploi du temps réussit
+        $this->seanceFormationService->destroy($seanceFormation->id);
+        $this->emploiTempService->destroy($emploiTemp->id);
+        $this->assertNull(EmploiTemp::find($emploiTemp->id));
     }
 }
