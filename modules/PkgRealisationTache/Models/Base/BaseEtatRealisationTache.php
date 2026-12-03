@@ -15,6 +15,7 @@ use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\Core\Models\SysColor;
 use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgRealisationTache\Models\RealisationTache;
+use Modules\PkgAbsences\Models\PresenceTacheAbsence;
 
 /**
  * Classe BaseEtatRealisationTache
@@ -107,6 +108,15 @@ class BaseEtatRealisationTache extends BaseModel
     public function realisationTaches(): HasMany
     {
         return $this->hasMany(RealisationTache::class, 'etat_realisation_tache_id', 'id');
+    }
+    /**
+     * Relation HasMany pour EtatRealisationTaches.
+     *
+     * @return HasMany
+     */
+    public function ancienPresenceTacheAbsences(): HasMany
+    {
+        return $this->hasMany(PresenceTacheAbsence::class, 'ancien_etat_realisation_tache_id', 'id');
     }
 
 

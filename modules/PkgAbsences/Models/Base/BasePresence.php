@@ -13,6 +13,7 @@ use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
 use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgAbsences\Models\PresenceTacheAbsence;
 
 /**
  * Classe BasePresence
@@ -82,6 +83,15 @@ class BasePresence extends BaseModel
     }
 
 
+    /**
+     * Relation HasMany pour Presences.
+     *
+     * @return HasMany
+     */
+    public function presenceTacheAbsences(): HasMany
+    {
+        return $this->hasMany(PresenceTacheAbsence::class, 'presence_id', 'id');
+    }
 
 
 

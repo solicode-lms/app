@@ -52,6 +52,14 @@
                             </a>
                         </li>
                         @endif
+                         @if($itemRealisationTache->presenceTacheAbsences?->count() > 0 || auth()->user()?->can('create-presenceTacheAbsence'))
+                        <li class="nav-item">
+                            <a class="nav-link" id="realisationTache-hasmany-tabs-presenceTacheAbsence-tab" data-toggle="pill" href="#realisationTache-hasmany-tabs-presenceTacheAbsence" role="tab" aria-controls="realisationTache-hasmany-tabs-presenceTacheAbsence" aria-selected="false">
+                                <i class="nav-icon fas fa-table"></i>
+                                {{ucfirst(__('PkgAbsences::presenceTacheAbsence.plural'))}}
+                            </a>
+                        </li>
+                        @endif
                          @if($itemRealisationTache->remediations?->count() > 0 || auth()->user()?->can('create-remediation'))
                         <li class="nav-item">
                             <a class="nav-link" id="realisationTache-hasmany-tabs-remediation-tab" data-toggle="pill" href="#realisationTache-hasmany-tabs-remediation" role="tab" aria-controls="realisationTache-hasmany-tabs-remediation" aria-selected="false">
@@ -86,6 +94,11 @@
                             @if($itemRealisationTache->liveCodings?->count() > 0 || auth()->user()?->can('create-liveCoding'))
                             <div class="tab-pane fade" id="realisationTache-hasmany-tabs-liveCoding" role="tabpanel" aria-labelledby="realisationTache-hasmany-tabs-liveCoding-tab">
                                 @include('PkgRealisationTache::liveCoding._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.edit_' . $itemRealisationTache->id])
+                            </div>
+                            @endif
+                            @if($itemRealisationTache->presenceTacheAbsences?->count() > 0 || auth()->user()?->can('create-presenceTacheAbsence'))
+                            <div class="tab-pane fade" id="realisationTache-hasmany-tabs-presenceTacheAbsence" role="tabpanel" aria-labelledby="realisationTache-hasmany-tabs-presenceTacheAbsence-tab">
+                                @include('PkgAbsences::presenceTacheAbsence._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.edit_' . $itemRealisationTache->id])
                             </div>
                             @endif
                             @if($itemRealisationTache->remediations?->count() > 0 || auth()->user()?->can('create-remediation'))

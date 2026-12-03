@@ -7,6 +7,7 @@ use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgRealisationTache\Services\WorkflowTacheService;
+use Modules\PkgAbsences\Services\PresenceTacheAbsenceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Controllers\Base\AdminController;
@@ -169,7 +170,7 @@ class BaseEtatRealisationTacheController extends AdminController
 
         }
 
-        return redirect()->route('etatRealisationTaches.index')->with(
+        return redirect()->route('etatRealisationTaches.edit', ['etatRealisationTache' => $etatRealisationTache->id])->with(
             'success',
             __('Core::msg.addSuccess', [
                 'entityToString' => $etatRealisationTache,
@@ -186,7 +187,14 @@ class BaseEtatRealisationTacheController extends AdminController
         $this->authorize('view', $itemEtatRealisationTache);
 
 
-        return array_merge(compact('itemEtatRealisationTache'),);
+        $this->viewState->set('scope.presenceTacheAbsence.ancien_etat_realisation_tache_id', $id);
+
+
+        $presenceTacheAbsenceService =  new PresenceTacheAbsenceService();
+        $presenceTacheAbsences_view_data = $presenceTacheAbsenceService->prepareDataForIndexView();
+        extract($presenceTacheAbsences_view_data);
+
+        return array_merge(compact('itemEtatRealisationTache'),$presenceTacheAbsence_compact_value);
 
     }
     /**
@@ -217,9 +225,16 @@ class BaseEtatRealisationTacheController extends AdminController
         $formateurs = $this->formateurService->getAllForSelect($itemEtatRealisationTache->formateur);
 
 
+        $this->viewState->set('scope.presenceTacheAbsence.ancien_etat_realisation_tache_id', $id);
+        
+
+        $presenceTacheAbsenceService =  new PresenceTacheAbsenceService();
+        $presenceTacheAbsences_view_data = $presenceTacheAbsenceService->prepareDataForIndexView();
+        extract($presenceTacheAbsences_view_data);
+
         $bulkEdit = false;
 
-        $viewData = array_merge(compact('bulkEdit' , 'itemEtatRealisationTache','workflowTaches', 'sysColors', 'formateurs'),);
+        $viewData = array_merge(compact('bulkEdit' , 'itemEtatRealisationTache','workflowTaches', 'sysColors', 'formateurs'),$presenceTacheAbsence_compact_value);
 
         return $viewData;
 
@@ -230,7 +245,7 @@ class BaseEtatRealisationTacheController extends AdminController
         $viewData = $this->dataForEditView($id);
 
         if (request()->ajax()) {
-            return view('PkgRealisationTache::etatRealisationTache._fields', $viewData);
+            return view('PkgRealisationTache::etatRealisationTache._edit', $viewData);
         }
 
         return view('PkgRealisationTache::etatRealisationTache.edit', $viewData);

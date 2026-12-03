@@ -23,6 +23,7 @@ use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
 use Modules\PkgApprentissage\Models\RealisationUaProjet;
 use Modules\PkgApprentissage\Models\RealisationUaPrototype;
 use Modules\PkgRealisationTache\Models\LiveCoding;
+use Modules\PkgAbsences\Models\PresenceTacheAbsence;
 use Modules\PkgTableauBord\Models\Remediation;
 use Modules\PkgRealisationTache\Models\RevisionTache;
 
@@ -231,6 +232,15 @@ class BaseRealisationTache extends BaseModel
     public function liveCodings(): HasMany
     {
         return $this->hasMany(LiveCoding::class, 'realisation_tache_id', 'id');
+    }
+    /**
+     * Relation HasMany pour RealisationTaches.
+     *
+     * @return HasMany
+     */
+    public function presenceTacheAbsences(): HasMany
+    {
+        return $this->hasMany(PresenceTacheAbsence::class, 'realisation_tache_id', 'id');
     }
     /**
      * Relation HasMany pour RealisationTaches.

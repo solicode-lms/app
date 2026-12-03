@@ -6,6 +6,7 @@ namespace Modules\PkgAbsences\Controllers\Base;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgAbsences\Services\SeanceFormationService;
+use Modules\PkgAbsences\Services\PresenceTacheAbsenceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Controllers\Base\AdminController;
@@ -173,7 +174,7 @@ class BasePresenceController extends AdminController
 
         }
 
-        return redirect()->route('presences.index')->with(
+        return redirect()->route('presences.edit', ['presence' => $presence->id])->with(
             'success',
             __('Core::msg.addSuccess', [
                 'entityToString' => $presence,
@@ -190,7 +191,14 @@ class BasePresenceController extends AdminController
         $this->authorize('view', $itemPresence);
 
 
-        return array_merge(compact('itemPresence'),);
+        $this->viewState->set('scope.presenceTacheAbsence.presence_id', $id);
+
+
+        $presenceTacheAbsenceService =  new PresenceTacheAbsenceService();
+        $presenceTacheAbsences_view_data = $presenceTacheAbsenceService->prepareDataForIndexView();
+        extract($presenceTacheAbsences_view_data);
+
+        return array_merge(compact('itemPresence'),$presenceTacheAbsence_compact_value);
 
     }
     /**
@@ -220,9 +228,16 @@ class BasePresenceController extends AdminController
         $apprenants = $this->apprenantService->getAllForSelect($itemPresence->apprenant);
 
 
+        $this->viewState->set('scope.presenceTacheAbsence.presence_id', $id);
+        
+
+        $presenceTacheAbsenceService =  new PresenceTacheAbsenceService();
+        $presenceTacheAbsences_view_data = $presenceTacheAbsenceService->prepareDataForIndexView();
+        extract($presenceTacheAbsences_view_data);
+
         $bulkEdit = false;
 
-        $viewData = array_merge(compact('bulkEdit' , 'itemPresence','seanceFormations', 'apprenants'),);
+        $viewData = array_merge(compact('bulkEdit' , 'itemPresence','seanceFormations', 'apprenants'),$presenceTacheAbsence_compact_value);
 
         return $viewData;
 
@@ -233,7 +248,7 @@ class BasePresenceController extends AdminController
         $viewData = $this->dataForEditView($id);
 
         if (request()->ajax()) {
-            return view('PkgAbsences::presence._fields', $viewData);
+            return view('PkgAbsences::presence._edit', $viewData);
         }
 
         return view('PkgAbsences::presence.edit', $viewData);
