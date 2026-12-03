@@ -38,6 +38,7 @@ class BaseSeanceFormationExport implements FromCollection, WithHeadings, ShouldA
                 'remarque' => 'remarque',
                 'est_cloturee' => 'est_cloturee',
                 'forcer_confirmation_apprenant' => 'forcer_confirmation_apprenant',
+                'est_creee_automatiquement' => 'est_creee_automatiquement',
             ];
         } else {
             return [
@@ -47,6 +48,7 @@ class BaseSeanceFormationExport implements FromCollection, WithHeadings, ShouldA
                 'remarque' => __('PkgAbsences::seanceFormation.remarque'),
                 'est_cloturee' => __('PkgAbsences::seanceFormation.est_cloturee'),
                 'forcer_confirmation_apprenant' => __('PkgAbsences::seanceFormation.forcer_confirmation_apprenant'),
+                'est_creee_automatiquement' => __('PkgAbsences::seanceFormation.est_creee_automatiquement'),
             ];
         }
     }
@@ -64,6 +66,7 @@ class BaseSeanceFormationExport implements FromCollection, WithHeadings, ShouldA
                 'remarque' => $seanceFormation->remarque,
                 'est_cloturee' => $seanceFormation->est_cloturee ? '1' : '0',
                 'forcer_confirmation_apprenant' => $seanceFormation->forcer_confirmation_apprenant ? '1' : '0',
+                'est_creee_automatiquement' => $seanceFormation->est_creee_automatiquement ? '1' : '0',
             ];
         });
     }

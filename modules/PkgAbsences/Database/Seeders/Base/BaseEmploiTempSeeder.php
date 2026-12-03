@@ -95,6 +95,7 @@ class BaseEmploiTempSeeder extends Seeder
                         "annee_formation_id" => $annee_formation_id,
                         "remarque" => isset($row["remarque"]) && $row["remarque"] !== "" ? $row["remarque"] : null,
                         "est_actif" => isset($row["est_actif"]) && $row["est_actif"] !== "" ? $row["est_actif"] : null,
+                        "gestion_automatique_absence" => isset($row["gestion_automatique_absence"]) && $row["gestion_automatique_absence"] !== "" ? $row["gestion_automatique_absence"] : null,
                     "reference" => $row["reference"] ?? null ,
                 ];
 

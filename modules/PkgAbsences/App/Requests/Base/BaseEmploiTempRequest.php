@@ -35,7 +35,8 @@ class BaseEmploiTempRequest extends FormRequest
             'formateur_id' => 'required',
             'annee_formation_id' => 'nullable',
             'remarque' => 'nullable|string',
-            'est_actif' => 'nullable|boolean'
+            'est_actif' => 'nullable|boolean',
+            'gestion_automatique_absence' => 'nullable|boolean'
         ];
     }
 
@@ -54,7 +55,8 @@ class BaseEmploiTempRequest extends FormRequest
             'formateur_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.formateur_id')]),
             'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.annee_formation_id')]),
             'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.remarque')]),
-            'est_actif.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.est_actif')])
+            'est_actif.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.est_actif')]),
+            'gestion_automatique_absence.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.gestion_automatique_absence')])
         ];
     }
 

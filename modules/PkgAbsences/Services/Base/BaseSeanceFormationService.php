@@ -30,7 +30,8 @@ class BaseSeanceFormationService extends BaseService
         'date_seance',
         'remarque',
         'est_cloturee',
-        'forcer_confirmation_apprenant'
+        'forcer_confirmation_apprenant',
+        'est_creee_automatiquement'
     ];
 
 

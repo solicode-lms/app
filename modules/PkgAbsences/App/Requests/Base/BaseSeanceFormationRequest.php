@@ -33,7 +33,8 @@ class BaseSeanceFormationRequest extends FormRequest
             'date_seance' => 'required',
             'remarque' => 'nullable|string',
             'est_cloturee' => 'required|boolean',
-            'forcer_confirmation_apprenant' => 'required|boolean'
+            'forcer_confirmation_apprenant' => 'required|boolean',
+            'est_creee_automatiquement' => 'required|boolean'
         ];
     }
 
@@ -49,7 +50,8 @@ class BaseSeanceFormationRequest extends FormRequest
             'date_seance.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.date_seance')]),
             'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.remarque')]),
             'est_cloturee.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.est_cloturee')]),
-            'forcer_confirmation_apprenant.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.forcer_confirmation_apprenant')])
+            'forcer_confirmation_apprenant.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.forcer_confirmation_apprenant')]),
+            'est_creee_automatiquement.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.est_creee_automatiquement')])
         ];
     }
 

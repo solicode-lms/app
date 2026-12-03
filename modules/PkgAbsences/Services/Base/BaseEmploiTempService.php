@@ -32,7 +32,8 @@ class BaseEmploiTempService extends BaseService
         'formateur_id',
         'annee_formation_id',
         'remarque',
-        'est_actif'
+        'est_actif',
+        'gestion_automatique_absence'
     ];
 
 

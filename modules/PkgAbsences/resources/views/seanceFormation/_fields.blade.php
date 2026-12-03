@@ -212,6 +212,42 @@
   
 </x-form-field>
 
+<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="est_creee_automatiquement" :bulkEdit="$bulkEdit">
+
+      <div class="form-group col-12 col-md-6">
+          @if ($bulkEdit)
+          <div class="bulk-check">
+              <input 
+              type="checkbox" 
+              class="check-input" 
+              name="fields_modifiables[]" 
+              value="est_creee_automatiquement" 
+              id="bulk_field_est_creee_automatiquement" 
+              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+          </div>
+          @endif
+          <label for="est_creee_automatiquement">
+            {{ ucfirst(__('PkgAbsences::seanceFormation.est_creee_automatiquement')) }}
+            <span class="text-danger">*</span>
+          </label>
+                      <input type="hidden" name="est_creee_automatiquement" value="0">
+            <input
+                name="est_creee_automatiquement"
+                type="checkbox"
+                class="form-control d-block"
+                required
+                
+                
+                id="est_creee_automatiquement"
+                value="1"
+                {{ old('est_creee_automatiquement', $itemSeanceFormation ? $itemSeanceFormation->est_creee_automatiquement : 0) ? 'checked' : '' }}>
+          @error('est_creee_automatiquement')
+            <div class="text-danger">{{ $message }}</div>
+          @enderror
+      </div>
+  
+</x-form-field>
+
 
 @if($itemSeanceFormation->id)
 @if(

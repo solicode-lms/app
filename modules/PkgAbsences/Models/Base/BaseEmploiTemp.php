@@ -47,7 +47,7 @@ class BaseEmploiTemp extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'reference', 'titre', 'date_debut', 'date_fin', 'formateur_id', 'annee_formation_id', 'remarque', 'est_actif'
+        'reference', 'titre', 'date_debut', 'date_fin', 'formateur_id', 'annee_formation_id', 'remarque', 'est_actif', 'gestion_automatique_absence'
     ];
     public $manyToOne = [
         'formateur' => [

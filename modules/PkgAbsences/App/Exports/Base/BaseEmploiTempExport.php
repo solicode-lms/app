@@ -40,6 +40,7 @@ class BaseEmploiTempExport implements FromCollection, WithHeadings, ShouldAutoSi
                 'annee_formation_reference' => 'annee_formation_reference',
                 'remarque' => 'remarque',
                 'est_actif' => 'est_actif',
+                'gestion_automatique_absence' => 'gestion_automatique_absence',
             ];
         } else {
             return [
@@ -51,6 +52,7 @@ class BaseEmploiTempExport implements FromCollection, WithHeadings, ShouldAutoSi
                 'annee_formation_reference' => __('PkgFormation::anneeFormation.singular'),
                 'remarque' => __('PkgAbsences::emploiTemp.remarque'),
                 'est_actif' => __('PkgAbsences::emploiTemp.est_actif'),
+                'gestion_automatique_absence' => __('PkgAbsences::emploiTemp.gestion_automatique_absence'),
             ];
         }
     }
@@ -70,6 +72,7 @@ class BaseEmploiTempExport implements FromCollection, WithHeadings, ShouldAutoSi
                 'annee_formation_reference' => $emploiTemp->anneeFormation?->reference,
                 'remarque' => $emploiTemp->remarque,
                 'est_actif' => $emploiTemp->est_actif ? '1' : '0',
+                'gestion_automatique_absence' => $emploiTemp->gestion_automatique_absence ? '1' : '0',
             ];
         });
     }

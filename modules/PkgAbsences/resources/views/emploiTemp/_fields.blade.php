@@ -287,6 +287,42 @@
   
 </x-form-field>
 
+<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEmploiTemp" field="gestion_automatique_absence" :bulkEdit="$bulkEdit">
+
+      <div class="form-group col-12 col-md-6">
+          @if ($bulkEdit)
+          <div class="bulk-check">
+              <input 
+              type="checkbox" 
+              class="check-input" 
+              name="fields_modifiables[]" 
+              value="gestion_automatique_absence" 
+              id="bulk_field_gestion_automatique_absence" 
+              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+          </div>
+          @endif
+          <label for="gestion_automatique_absence">
+            {{ ucfirst(__('PkgAbsences::emploiTemp.gestion_automatique_absence')) }}
+            
+          </label>
+                      <input type="hidden" name="gestion_automatique_absence" value="0">
+            <input
+                name="gestion_automatique_absence"
+                type="checkbox"
+                class="form-control d-block"
+                
+                
+                
+                id="gestion_automatique_absence"
+                value="1"
+                {{ old('gestion_automatique_absence', $itemEmploiTemp ? $itemEmploiTemp->gestion_automatique_absence : 0) ? 'checked' : '' }}>
+          @error('gestion_automatique_absence')
+            <div class="text-danger">{{ $message }}</div>
+          @enderror
+      </div>
+  
+</x-form-field>
+
 
     </div>
   

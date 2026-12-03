@@ -44,7 +44,7 @@ class BaseSeanceFormation extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'reference', 'seance_planning_id', 'date_seance', 'remarque', 'est_cloturee', 'forcer_confirmation_apprenant'
+        'reference', 'seance_planning_id', 'date_seance', 'remarque', 'est_cloturee', 'forcer_confirmation_apprenant', 'est_creee_automatiquement'
     ];
     public $manyToOne = [
         'seancePlanning' => [

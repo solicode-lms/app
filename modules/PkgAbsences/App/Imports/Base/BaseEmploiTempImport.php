@@ -65,6 +65,7 @@ class BaseEmploiTempImport implements ToModel, WithHeadingRow
              'annee_formation_id' => $values[5] ?? null,
              'remarque' => $values[6] ?? null,
              'est_actif' => $values[7] ?? null,
+             'gestion_automatique_absence' => $values[8] ?? null,
         ]);
 
 

@@ -63,6 +63,7 @@ class BaseSeanceFormationImport implements ToModel, WithHeadingRow
              'remarque' => $values[3] ?? null,
              'est_cloturee' => $values[4] ?? null,
              'forcer_confirmation_apprenant' => $values[5] ?? null,
+             'est_creee_automatiquement' => $values[6] ?? null,
         ]);
 
 
