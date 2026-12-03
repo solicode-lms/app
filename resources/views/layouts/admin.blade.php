@@ -113,6 +113,13 @@
         console.log("viewState");
         console.log(window.viewState);
     </script>
+    @auth
+        @if(Auth::user()->hasRole(\Modules\PkgAutorisation\Models\Role::APPRENANT_ROLE))
+            @includeIf('PkgAbsences::presence.custom._startup_modal')
+        @elseif(Auth::user()->hasAnyRole([\Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE, \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE]))
+            @includeIf('PkgAbsences::seancePlanning.custom._confirm_modal')
+        @endif
+    @endauth
     @stack('scripts')
 </body>
 

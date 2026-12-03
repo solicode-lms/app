@@ -1,62 +1,41 @@
-# Création de package QCM 
+# Déploiement du package PkgAbsences (Gestion des présences et absences)
 
+## 1. Création des Tables
 
-
-## Création des Tables 
-
-
-````bash
+```bash
 php artisan migrate
-````
+```
 
-````bash
+```bash
 sudo php artisan migrate
-````
+```
 
+## 2. Insertion du Module, des Contrôleurs/Features et des Droits d'Accès
 
-## Insertion de Module et Droit d'accès
+```bash
+php artisan db:seed --class=Modules\\Core\\Database\\Seeders\\Base\\BaseSysModuleSeeder
+php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\PkgAbsencesPermissionsSeeder
+```
 
-````bash
-# on BaseSysModuleSeeder car SysModuleSeeder n'ajoute pas Data "sysModules.csv" dans la base de données
-php artisan db:seed --class=Modules\Core\Database\Seeders\Base\BaseSysModuleSeeder
+*(Optionnel : exécution individuelle des seeders Gapp)*
 
-php artisan db:seed --class=Modules\PkgQcm\Database\Seeders\AffectationQcmProjetSeeder
+```bash
+php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\EmploiTempSeeder
+php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\SeancePlanningSeeder
+php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\SeanceFormationSeeder
+php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\PresenceSeeder
+```
 
-````
+## 3. Répartition des Droits d'Accès (Formateur et Apprenant uniquement)
 
+> **Note :** Aucun droit d'accès n'est attribué aux rôles `admin` et `admin-formateur`.
 
-````bash
-sudo php artisan db:seed --class=Modules\\Core\\Database\\Seeders\\Base\\BaseSysModuleSeeder
+### Formateur (`formateur`)
+- `EmploiTemp` — Édition
+- `SeancePlanning` — Édition
+- `SeanceFormation` — Édition
+- `Presence` — Édition
+- `Presence` — Export
 
-sudo php artisan db:seed --class=Modules\\PkgQcm\\Database\\Seeders\\AffectationQcmProjetSeeder
-
-````
-
-## Donner doit d'accès au Apprenant et Formateur 
-
-
-### Formateur 
-
-- AffectationQcmProjet - Édition
-- EtatRealisationQcm - Afficher
-- PropositionReponse - Édition
-- Qcm - Édition
-- Question - Édition
-- Question - Extraction
-- Question - Import 
-- Question - Export
-- RealisationQcm - Édition
-- ReponseQcm - Lecture
-
-
-### Apprenant 
-
-- AffectationQcmProjet - Afficher
-- EtatRealisationQcm - Afficher
-- PropositionReponse - Afficher 
-- Qcm - Afficher
-- Question - Afficher 
-- RealisationQcm - Lecture
-- ReponseQcm - Édition sans Ajouter
-
-
+### Apprenant (`apprenant`)
+- `Presence` — Lecture

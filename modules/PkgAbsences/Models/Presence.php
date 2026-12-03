@@ -4,6 +4,7 @@ namespace Modules\PkgAbsences\Models;
 
 use Carbon\Carbon;
 use Modules\PkgAbsences\Models\Base\BasePresence;
+use Modules\PkgAbsences\Services\PresenceService;
 
 class Presence extends BasePresence
 {
@@ -11,6 +12,14 @@ class Presence extends BasePresence
         'confirme_apprenant_at' => 'datetime',
         'est_present' => 'boolean',
     ];
+
+    /**
+     * Calcule dynamiquement le statut de présence (En attente, À vérifier, Présent, Absent).
+     */
+    public function getStatutAttribute(): array
+    {
+        return app(PresenceService::class)->getStatut($this);
+    }
 
     public function generateReference(): string
     {

@@ -3,10 +3,12 @@
 namespace Modules\PkgAbsences\Services;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Services\Base\BaseSeanceFormationService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
@@ -15,6 +17,24 @@ use Modules\PkgRealisationTache\Services\SeanceService;
 class SeanceFormationService extends BaseSeanceFormationService
 {
     protected array $index_with_relations = ['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur'];
+
+    /**
+     * Cloisonne les séances de formation pour le rôle formateur.
+     */
+    public function allQuery(array $params = [], $query = null): Builder
+    {
+        $builder = parent::allQuery($params, $query);
+        $user = Auth::user();
+
+        if ($user && !$user->hasRole('root') && !$user->hasRole(Role::ADMIN_ROLE) && $user->hasRole(Role::FORMATEUR_ROLE)) {
+            $formateurId = $user->formateur?->id ?? session('formateur_id');
+            $formateurId
+                ? $builder->whereHas('seancePlanning.emploiTemps', fn (Builder $q) => $q->where('formateur_id', (int) $formateurId))
+                : $builder->whereRaw('1 = 0');
+        }
+
+        return $builder;
+    }
 
     /**
      * Pré-remplit la date du jour et l'état non clôturé dans les formulaires dynamiques.
@@ -77,7 +97,7 @@ class SeanceFormationService extends BaseSeanceFormationService
             $data['seance_planning_id'] = $planning->id;
         }
 
-        $dejaExistante = $this->allQuery()
+        $dejaExistante = $this->model->newQuery()
             ->where('seance_planning_id', $data['seance_planning_id'])
             ->whereDate('date_seance', $data['date_seance'])
             ->exists();

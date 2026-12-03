@@ -3,11 +3,14 @@
 namespace Modules\PkgAbsences\Services;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Models\SeancePlanning;
 use Modules\PkgAbsences\Services\Base\BaseSeancePlanningService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
@@ -16,6 +19,24 @@ use Modules\PkgRealisationTache\Services\SeanceService;
 class SeancePlanningService extends BaseSeancePlanningService
 {
     protected array $index_with_relations = ['emploiTemps.formateur', 'groupe'];
+
+    /**
+     * Cloisonne les séances planifiées pour le rôle formateur.
+     */
+    public function allQuery(array $params = [], $query = null): Builder
+    {
+        $builder = parent::allQuery($params, $query);
+        $user = Auth::user();
+
+        if ($user && !$user->hasRole('root') && !$user->hasRole(Role::ADMIN_ROLE) && $user->hasRole(Role::FORMATEUR_ROLE)) {
+            $formateurId = $user->formateur?->id ?? session('formateur_id');
+            $formateurId
+                ? $builder->whereHas('emploiTemps', fn (Builder $q) => $q->where('formateur_id', (int) $formateurId))
+                : $builder->whereRaw('1 = 0');
+        }
+
+        return $builder;
+    }
 
     /**
      * Recherche un créneau de planning ou le crée s'il n'existe pas encore.
@@ -27,7 +48,7 @@ class SeancePlanningService extends BaseSeancePlanningService
         string $codeSeance,
         bool $estConfirmee = false
     ): SeancePlanning {
-        $existant = $this->allQuery()
+        $existant = $this->model->newQuery()
             ->where('emploi_temps_id', $emploiTempId)
             ->where('groupe_id', $groupeId)
             ->where('jour_semaine', $jourSemaine)
@@ -76,7 +97,7 @@ class SeancePlanningService extends BaseSeancePlanningService
 
         $dateStr = $now->toDateString();
 
-        return $this->allQuery()
+        return $this->model->newQuery()
             ->with(['emploiTemps.formateur', 'groupe'])
             ->whereHas('emploiTemps', function ($query) use ($formateurId, $dateStr) {
                 $query->where('formateur_id', $formateurId)

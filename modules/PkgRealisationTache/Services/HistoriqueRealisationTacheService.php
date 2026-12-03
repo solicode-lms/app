@@ -3,6 +3,7 @@
 
 namespace Modules\PkgRealisationTache\Services;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Utils\DateUtil;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
@@ -113,7 +114,14 @@ class HistoriqueRealisationTacheService extends BaseHistoriqueRealisationTacheSe
         }
     }
 
-   
-        
-   
+    /**
+     * Vérifie si un utilisateur a enregistré au moins un changement de tâche sur une plage horaire.
+     */
+    public function hasUserActivityBetween(int $userId, Carbon $start, Carbon $end): bool
+    {
+        return $this->allQuery()
+            ->where('user_id', $userId)
+            ->whereBetween('dateModification', [$start, $end])
+            ->exists();
+    }
 }

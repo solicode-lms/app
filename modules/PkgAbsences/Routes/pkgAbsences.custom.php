@@ -1,0 +1,32 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\PkgAbsences\Controllers\PresenceController;
+use Modules\PkgAbsences\Controllers\SeanceFormationController;
+use Modules\PkgAbsences\Controllers\SeancePlanningController;
+
+Route::middleware('auth')->prefix('/admin/PkgAbsences')->group(function () {
+    // Endpoints Apprenant (démarrage & passage entre séances S1, S2, S3)
+    Route::get('presences/check-active', [PresenceController::class, 'checkActive'])
+        ->name('presences.checkActive');
+    Route::post('presences/confirmer-ma-presence', [PresenceController::class, 'confirmerMaPresence'])
+        ->name('presences.confirmerMaPresence');
+
+    // Endpoints Formateur (validation & clôture)
+    Route::patch('presences/{id}/statut', [PresenceController::class, 'changerStatut'])
+        ->whereNumber('id')
+        ->name('presences.changerStatut');
+
+    Route::get('seancePlannings/a-confirmer', [SeancePlanningController::class, 'aConfirmer'])
+        ->name('seancePlannings.aConfirmer');
+    Route::post('seancePlannings/{id}/confirmer', [SeancePlanningController::class, 'confirmer'])
+        ->whereNumber('id')
+        ->name('seancePlannings.confirmer');
+
+    Route::post('seanceFormations/{id}/valider-confirmes', [SeanceFormationController::class, 'validerConfirmes'])
+        ->whereNumber('id')
+        ->name('seanceFormations.validerConfirmes');
+    Route::post('seanceFormations/{id}/cloturer', [SeanceFormationController::class, 'cloturer'])
+        ->whereNumber('id')
+        ->name('seanceFormations.cloturer');
+});

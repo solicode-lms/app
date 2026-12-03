@@ -3,10 +3,12 @@
 namespace Modules\PkgAbsences\Services;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgAbsences\Services\Base\BaseEmploiTempService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationTache\Services\SeanceService;
@@ -98,6 +100,24 @@ class EmploiTempService extends BaseEmploiTempService
     }
 
     /**
+     * Cloisonne les emplois du temps pour le rôle formateur.
+     */
+    public function allQuery(array $params = [], $query = null): Builder
+    {
+        $builder = parent::allQuery($params, $query);
+        $user = Auth::user();
+
+        if ($user && !$user->hasRole('root') && !$user->hasRole(Role::ADMIN_ROLE) && $user->hasRole(Role::FORMATEUR_ROLE)) {
+            $formateurId = $user->formateur?->id ?? session('formateur_id');
+            $formateurId
+                ? $builder->where('emploi_temps.formateur_id', (int) $formateurId)
+                : $builder->whereRaw('1 = 0');
+        }
+
+        return $builder;
+    }
+
+    /**
      * Retourne l'emploi du temps actif couvrant une date pour un formateur,
      * ou en crée automatiquement un sur la semaine correspondante.
      */
@@ -106,7 +126,7 @@ class EmploiTempService extends BaseEmploiTempService
         $date = ($date ? $date->copy() : Carbon::now())->startOfDay();
         $dateStr = $date->toDateString();
 
-        $existant = $this->allQuery()
+        $existant = $this->model->newQuery()
             ->where('formateur_id', $formateurId)
             ->where('est_actif', true)
             ->whereDate('date_debut', '<=', $dateStr)
