@@ -270,19 +270,23 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertSee('<input type="hidden" name="formateur_id" value="' . $ctx['formateur']->id . '">', false)
             ->assertSee('disabled', false);
 
-        // Tentative de soumission avec l'ID d'un autre formateur -> forcé au formateur connecté
+        $this->assertDoesNotMatchRegularExpression('/id="est_actif"[^>]*required|required[^>]*id="est_actif"/', $resCreate->getContent());
+
+        // Tentative de soumission avec l'ID d'un autre formateur -> forcé au formateur connecté (et est_actif = 0 accepté)
         $resStore = $this->actingAs($ctx['userFormateur'])
             ->postJson(route('emploiTemps.store'), [
                 'titre' => 'Emploi Test Formateur',
                 'date_debut' => '2026-12-03',
                 'date_fin' => '2027-07-31',
                 'formateur_id' => $ctx['autreFormateur']->id,
-                'est_actif' => 1,
+                'est_actif' => 0,
             ], ['X-Requested-With' => 'XMLHttpRequest']);
 
         $resStore->assertOk()->assertJsonPath('success', true);
         $createdId = $resStore->json('data.entity_id');
-        $this->assertSame($ctx['formateur']->id, EmploiTemp::findOrFail($createdId)->formateur_id);
+        $created = EmploiTemp::findOrFail($createdId);
+        $this->assertSame($ctx['formateur']->id, $created->formateur_id);
+        $this->assertFalse($created->est_actif);
     }
 
     public function test_modale_confirm_se_reaffiche_sur_seance_plannings_et_presences_sans_creer_en_bdd(): void
