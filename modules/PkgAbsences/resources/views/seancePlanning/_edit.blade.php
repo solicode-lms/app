@@ -39,7 +39,7 @@
                          @if($itemSeancePlanning->seanceFormations?->count() > 0 || auth()->user()?->can('create-seanceFormation'))
                         <li class="nav-item">
                             <a class="nav-link" id="seancePlanning-hasmany-tabs-seanceFormation-tab" data-toggle="pill" href="#seancePlanning-hasmany-tabs-seanceFormation" role="tab" aria-controls="seancePlanning-hasmany-tabs-seanceFormation" aria-selected="false">
-                                <i class="nav-icon fas fa-table"></i>
+                                <i class="nav-icon fas fa-chalkboard-teacher"></i>
                                 {{ucfirst(__('PkgAbsences::seanceFormation.plural'))}}
                             </a>
                         </li>

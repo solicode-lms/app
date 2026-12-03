@@ -55,7 +55,7 @@
                          @if($itemApprenant->presences?->count() > 0 || auth()->user()?->can('create-presence'))
                         <li class="nav-item">
                             <a class="nav-link" id="apprenant-hasmany-tabs-presence-tab" data-toggle="pill" href="#apprenant-hasmany-tabs-presence" role="tab" aria-controls="apprenant-hasmany-tabs-presence" aria-selected="false">
-                                <i class="nav-icon fas fa-table"></i>
+                                <i class="nav-icon fas fa-user-check"></i>
                                 {{ucfirst(__('PkgAbsences::presence.plural'))}}
                             </a>
                         </li>

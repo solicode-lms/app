@@ -10,4 +10,5 @@ return [
     'date_seance' => 'date_seance',
     'remarque' => 'remarque',
     'est_cloturee' => 'est_cloturee',
+    'forcer_confirmation_apprenant' => 'forcer_confirmation_apprenant',
 ];

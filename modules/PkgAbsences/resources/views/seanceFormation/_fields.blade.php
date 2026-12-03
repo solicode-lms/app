@@ -176,6 +176,42 @@
   
 </x-form-field>
 
+<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="forcer_confirmation_apprenant" :bulkEdit="$bulkEdit">
+
+      <div class="form-group col-12 col-md-6">
+          @if ($bulkEdit)
+          <div class="bulk-check">
+              <input 
+              type="checkbox" 
+              class="check-input" 
+              name="fields_modifiables[]" 
+              value="forcer_confirmation_apprenant" 
+              id="bulk_field_forcer_confirmation_apprenant" 
+              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+          </div>
+          @endif
+          <label for="forcer_confirmation_apprenant">
+            {{ ucfirst(__('PkgAbsences::seanceFormation.forcer_confirmation_apprenant')) }}
+            <span class="text-danger">*</span>
+          </label>
+                      <input type="hidden" name="forcer_confirmation_apprenant" value="0">
+            <input
+                name="forcer_confirmation_apprenant"
+                type="checkbox"
+                class="form-control d-block"
+                required
+                
+                
+                id="forcer_confirmation_apprenant"
+                value="1"
+                {{ old('forcer_confirmation_apprenant', $itemSeanceFormation ? $itemSeanceFormation->forcer_confirmation_apprenant : 0) ? 'checked' : '' }}>
+          @error('forcer_confirmation_apprenant')
+            <div class="text-danger">{{ $message }}</div>
+          @enderror
+      </div>
+  
+</x-form-field>
+
 
     </div>
   

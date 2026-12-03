@@ -87,6 +87,7 @@ class BaseSeanceFormationSeeder extends Seeder
                         "date_seance" => isset($row["date_seance"]) && $row["date_seance"] !== "" ? $row["date_seance"] : null,
                         "remarque" => isset($row["remarque"]) && $row["remarque"] !== "" ? $row["remarque"] : null,
                         "est_cloturee" => isset($row["est_cloturee"]) && $row["est_cloturee"] !== "" ? $row["est_cloturee"] : null,
+                        "forcer_confirmation_apprenant" => isset($row["forcer_confirmation_apprenant"]) && $row["forcer_confirmation_apprenant"] !== "" ? $row["forcer_confirmation_apprenant"] : null,
                     "reference" => $row["reference"] ?? null ,
                 ];
 

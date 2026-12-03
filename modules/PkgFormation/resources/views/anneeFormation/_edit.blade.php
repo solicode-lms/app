@@ -63,7 +63,7 @@
                          @if($itemAnneeFormation->emploiTemps?->count() > 0 || auth()->user()?->can('create-emploiTemp'))
                         <li class="nav-item">
                             <a class="nav-link" id="anneeFormation-hasmany-tabs-emploiTemp-tab" data-toggle="pill" href="#anneeFormation-hasmany-tabs-emploiTemp" role="tab" aria-controls="anneeFormation-hasmany-tabs-emploiTemp" aria-selected="false">
-                                <i class="nav-icon fas fa-table"></i>
+                                <i class="nav-icon fas fa-calendar-alt"></i>
                                 {{ucfirst(__('PkgAbsences::emploiTemp.plural'))}}
                             </a>
                         </li>

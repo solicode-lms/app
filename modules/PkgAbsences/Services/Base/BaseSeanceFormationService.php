@@ -29,7 +29,8 @@ class BaseSeanceFormationService extends BaseService
         'seance_planning_id',
         'date_seance',
         'remarque',
-        'est_cloturee'
+        'est_cloturee',
+        'forcer_confirmation_apprenant'
     ];
 
 

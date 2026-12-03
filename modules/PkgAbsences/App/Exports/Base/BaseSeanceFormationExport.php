@@ -37,6 +37,7 @@ class BaseSeanceFormationExport implements FromCollection, WithHeadings, ShouldA
                 'date_seance' => 'date_seance',
                 'remarque' => 'remarque',
                 'est_cloturee' => 'est_cloturee',
+                'forcer_confirmation_apprenant' => 'forcer_confirmation_apprenant',
             ];
         } else {
             return [
@@ -45,6 +46,7 @@ class BaseSeanceFormationExport implements FromCollection, WithHeadings, ShouldA
                 'date_seance' => __('PkgAbsences::seanceFormation.date_seance'),
                 'remarque' => __('PkgAbsences::seanceFormation.remarque'),
                 'est_cloturee' => __('PkgAbsences::seanceFormation.est_cloturee'),
+                'forcer_confirmation_apprenant' => __('PkgAbsences::seanceFormation.forcer_confirmation_apprenant'),
             ];
         }
     }
@@ -61,6 +63,7 @@ class BaseSeanceFormationExport implements FromCollection, WithHeadings, ShouldA
                 'date_seance' => $seanceFormation->date_seance,
                 'remarque' => $seanceFormation->remarque,
                 'est_cloturee' => $seanceFormation->est_cloturee ? '1' : '0',
+                'forcer_confirmation_apprenant' => $seanceFormation->forcer_confirmation_apprenant ? '1' : '0',
             ];
         });
     }

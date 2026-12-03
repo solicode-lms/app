@@ -39,7 +39,7 @@
                          @if($itemEmploiTemp->seancePlannings?->count() > 0 || auth()->user()?->can('create-seancePlanning'))
                         <li class="nav-item">
                             <a class="nav-link" id="emploiTemp-hasmany-tabs-seancePlanning-tab" data-toggle="pill" href="#emploiTemp-hasmany-tabs-seancePlanning" role="tab" aria-controls="emploiTemp-hasmany-tabs-seancePlanning" aria-selected="false">
-                                <i class="nav-icon fas fa-table"></i>
+                                <i class="nav-icon fas fa-clock"></i>
                                 {{ucfirst(__('PkgAbsences::seancePlanning.plural'))}}
                             </a>
                         </li>

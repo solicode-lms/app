@@ -71,7 +71,7 @@
                          @if($itemGroupe->seancePlannings?->count() > 0 || auth()->user()?->can('create-seancePlanning'))
                         <li class="nav-item">
                             <a class="nav-link" id="groupe-hasmany-tabs-seancePlanning-tab" data-toggle="pill" href="#groupe-hasmany-tabs-seancePlanning" role="tab" aria-controls="groupe-hasmany-tabs-seancePlanning" aria-selected="false">
-                                <i class="nav-icon fas fa-table"></i>
+                                <i class="nav-icon fas fa-clock"></i>
                                 {{ucfirst(__('PkgAbsences::seancePlanning.plural'))}}
                             </a>
                         </li>

@@ -55,7 +55,7 @@
                          @if($itemFormateur->emploiTemps?->count() > 0 || auth()->user()?->can('create-emploiTemp'))
                         <li class="nav-item">
                             <a class="nav-link" id="formateur-hasmany-tabs-emploiTemp-tab" data-toggle="pill" href="#formateur-hasmany-tabs-emploiTemp" role="tab" aria-controls="formateur-hasmany-tabs-emploiTemp" aria-selected="false">
-                                <i class="nav-icon fas fa-table"></i>
+                                <i class="nav-icon fas fa-calendar-alt"></i>
                                 {{ucfirst(__('PkgAbsences::emploiTemp.plural'))}}
                             </a>
                         </li>

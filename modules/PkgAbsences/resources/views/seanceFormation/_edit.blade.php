@@ -39,7 +39,7 @@
                          @if($itemSeanceFormation->presences?->count() > 0 || auth()->user()?->can('create-presence'))
                         <li class="nav-item">
                             <a class="nav-link" id="seanceFormation-hasmany-tabs-presence-tab" data-toggle="pill" href="#seanceFormation-hasmany-tabs-presence" role="tab" aria-controls="seanceFormation-hasmany-tabs-presence" aria-selected="false">
-                                <i class="nav-icon fas fa-table"></i>
+                                <i class="nav-icon fas fa-user-check"></i>
                                 {{ucfirst(__('PkgAbsences::presence.plural'))}}
                             </a>
                         </li>
