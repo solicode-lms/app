@@ -51,6 +51,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 - **Contrainte d'unicité :** `['seance_formation_id', 'apprenant_id']`.
 - **Relations :**
   - `seanceFormation` : `belongsTo(SeanceFormation::class, 'seance_formation_id')`.
+  - `presenceTacheAbsences` : `hasMany(PresenceTacheAbsence::class, 'presence_id')` *(traçabilité des tâches passées en `ABSENT` lors d'une absence séance)*.
   - `apprenant` : `belongsTo(Apprenant::class, 'apprenant_id')` *(PkgApprenants)*.
 - **Accesseurs & Méthodes Clés :**
   - `getStatutAttribute()` : délègue à `PresenceService::getStatut($this)`.
@@ -99,7 +100,8 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
   - `PresenceActionsTrait` : `initialiserPresencesPourSeance()`, `getPresenceAConfirmerPourApprenant()`, `confirmerPresenceApprenant()`, `validerPresence()`, `validerToutesConfirmationsSeance()`, `marquerTousEnAttentePresents()`, `marquerTousEnAttenteAbsents()`, `marquerNonConfirmesAbsents()`.
   - `PresenceStateTrait` : constantes et calcul des 4 états (`STATUT_EN_ATTENTE`, `STATUT_A_VERIFIER`, `STATUT_PRESENT`, `STATUT_ABSENT`), `formatPresencePourModale()`, `hasActivitePedagogiquePendantSeance()`, `getStatutCountsForSeance()`.
   - `PresenceFilterTrait` : filtres `FilterUI` (`date_debut`, `date_fin`, `S1/S2/S3`, `Groupes` caché pour `apprenant` et conditionnel `> 1` pour `formateur`, `Formateurs` affiché pour `apprenant` s'il a `> 1` formateur), filtre virtuel `statut_calcule` dans `allQuery()`, et cloisonnement par rôle.
-- **Tri par défaut & Polling TableUI :** nom de l'apprenant (`apprenants.nom ASC, apprenants.prenom ASC`) puis date de séance (`seance_formations.date_seance DESC, presences.id DESC`) et `$tableRefreshInterval = 1000` (1s via `NotificationUI.js`).
+  - `PresenceTacheSyncTrait` : hooks `beforeUpdateRules` / `afterUpdateRules` / `afterCreateRules` synchronisant les tâches dont le workflow figure dans `PresenceService::$workflowCodesTachesABasculerSurAbsence` (`['IN_PROGRESS']` par défaut) lors du passage à `ABSENT`, et restaurant les tâches tracées dans `presence_tache_absences` en cas de correction `Absent ➔ Présent`.
+- **Tri par défaut & Polling TableUI :** nom de l'apprenant (`apprenants.nom ASC, apprenants.prenom ASC`) puis date de séance (`seance_formations.date_seance DESC, presences.id DESC`), `$tableRefreshInterval = 3000`, et `$workflowCodesTachesABasculerSurAbsence = ['IN_PROGRESS']`.
 - **Relations Eager-Loadées :** `['apprenant', 'seanceFormation.seancePlanning.groupe', 'seanceFormation.seancePlanning.emploiTemps.formateur']`.
 
 ---

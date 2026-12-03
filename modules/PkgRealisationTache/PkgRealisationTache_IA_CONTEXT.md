@@ -38,7 +38,7 @@ Le package **PkgRealisationTache** gère l'exécution opérationnelle, le suivi 
 - **Architecture Ultra-Modulaire via Traits (< 300 lignes par fichier) :**
   - `RealisationTacheCrudTrait` : Cycle de vie de mise à jour (`beforeUpdateRules`, `afterEditRules`, `afterUpdateRules`).
   - `RealisationTacheCreationHookTrait` : Cycle de vie de création (`beforeCreateRules`, `afterCreateRules`).
-  - `RealisationTacheAbsenceTrait` : Sécurisation des transitions d'absence, interdiction formelle pour l'apprenant de se marquer absent, reprise de travail, et propagation automatique de l'absence à la tâche suivante (`propagerEtatAbsentPourTacheSuivante`).
+  - `RealisationTacheAbsenceTrait` : Sécurisation des transitions d'absence, interdiction formelle pour l'apprenant de se marquer absent, reprise de travail, propagation automatique de l'absence à la tâche suivante (`propagerEtatAbsentPourTacheSuivante`), bascule des tâches ciblées vers `ABSENT` lors d'une absence séance (`marquerTachesEnCoursAbsentesPourApprenantEtFormateur`) et restauration vers leur état d'origine lors d'une correction (`restaurerTachesDepuisAbsence`).
   - `RealisationTacheRemediationTrait` : Synchronisation automatique de la table `remediations` (`est_resolu = 0 / 1`), vérification des remédiations pendantes avant reprise d'absence.
   - `RealisationTacheChapitreUaTrait` : Liaisons dynamiques avec les Chapitres et les Unités d'Apprentissage (UA), validation automatique du dernier chapitre (`checkAndPerformUaValidationLogic`).
   - `RealisationTacheGetterTrait` : Listing TableUI, scoping parent contextuel, filtres relationnels et préparation des données groupées de la vue index.
