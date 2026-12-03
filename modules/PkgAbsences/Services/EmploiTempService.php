@@ -40,7 +40,6 @@ class EmploiTempService extends BaseEmploiTempService
      */
     public function dataCalcul($data)
     {
-        // TODO : il doit déterminer au création de l'objet, Data Calcule pour changement dynamique lord de saisie
         $emploiTemp = parent::dataCalcul($data);
 
         if (empty($emploiTemp->id)) {
