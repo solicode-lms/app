@@ -1,0 +1,237 @@
+<?php
+
+namespace Tests\Feature\PkgAbsences;
+
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgAbsences\Models\EmploiTemp;
+use Modules\PkgAbsences\Models\Presence;
+use Modules\PkgAbsences\Models\SeanceFormation;
+use Modules\PkgAbsences\Models\SeancePlanning;
+use Modules\PkgAbsences\Services\EmploiTempService;
+use Modules\PkgAbsences\Services\PresenceService;
+use Modules\PkgAbsences\Services\SeanceFormationService;
+use Modules\PkgAbsences\Services\SeancePlanningService;
+use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgFormation\Models\AnneeFormation;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgFormation\Services\AnneeFormationService;
+use Tests\TestCase;
+
+class PlanningAutomationTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    protected EmploiTempService $emploiTempService;
+    protected SeancePlanningService $seancePlanningService;
+    protected SeanceFormationService $seanceFormationService;
+    protected PresenceService $presenceService;
+
+    protected function setUp(): void
+    {
+        $this->afterApplicationCreated(function () {
+            if (!Schema::hasTable('emploi_temps')) {
+                config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
+                DB::purge('mysql');
+            }
+        });
+
+        parent::setUp();
+
+        if (!Schema::hasTable('emploi_temps')) {
+            $this->markTestSkipped('Les tables PkgAbsences ne sont pas migrées sur la base de test.');
+        }
+
+        $this->emploiTempService = app(EmploiTempService::class);
+        $this->seancePlanningService = app(SeancePlanningService::class);
+        $this->seanceFormationService = app(SeanceFormationService::class);
+        $this->presenceService = app(PresenceService::class);
+    }
+
+    private function creerContexteTest(): array
+    {
+        $uid = Str::upper(Str::random(6));
+        $annee = app(AnneeFormationService::class)->getCurrentAnneeFormation();
+
+        $formateur = Formateur::create([
+            'matricule' => 'MAT-F-' . $uid,
+            'nom' => 'Formateur',
+            'prenom' => 'Test ' . $uid,
+            'reference' => 'REF-F-' . $uid,
+        ]);
+
+        $groupe = Groupe::create([
+            'code' => 'GRP-' . $uid,
+            'nom' => 'Groupe Test ' . $uid,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'REF-G-' . $uid,
+        ]);
+
+        $formateur->groupes()->attach($groupe->id);
+
+        $apprenantActif1 = Apprenant::create([
+            'nom' => 'Apprenant',
+            'prenom' => 'Actif 1 ' . $uid,
+            'prenom_arab' => 'متدرب 1',
+            'nom_arab' => 'اختبار',
+            'tele_num' => '0600000001',
+            'matricule' => 'MAT-A1-' . $uid,
+            'sexe' => 'M',
+            'actif' => true,
+            'reference' => 'REF-A1-' . $uid,
+        ]);
+
+        $apprenantActif2 = Apprenant::create([
+            'nom' => 'Apprenant',
+            'prenom' => 'Actif 2 ' . $uid,
+            'prenom_arab' => 'متدرب 2',
+            'nom_arab' => 'اختبار',
+            'tele_num' => '0600000002',
+            'matricule' => 'MAT-A2-' . $uid,
+            'sexe' => 'F',
+            'actif' => true,
+            'reference' => 'REF-A2-' . $uid,
+        ]);
+
+        $apprenantInactif = Apprenant::create([
+            'nom' => 'Apprenant',
+            'prenom' => 'Inactif ' . $uid,
+            'prenom_arab' => 'متدرب 3',
+            'nom_arab' => 'اختبار',
+            'tele_num' => '0600000003',
+            'matricule' => 'MAT-A3-' . $uid,
+            'sexe' => 'M',
+            'actif' => false,
+            'reference' => 'REF-A3-' . $uid,
+        ]);
+
+        $groupe->apprenants()->attach([$apprenantActif1->id, $apprenantActif2->id, $apprenantInactif->id]);
+
+        return compact('formateur', 'groupe', 'annee', 'apprenantActif1', 'apprenantActif2', 'apprenantInactif');
+    }
+
+    public function test_creation_emploi_temps_genere_automatiquement_seance_plannings(): void
+    {
+        $ctx = $this->creerContexteTest();
+
+        $emploiTemp = $this->emploiTempService->create([
+            'titre' => 'Planning Test Semaine',
+            'date_debut' => '2026-11-30', // Lundi
+            'date_fin' => '2026-12-04',   // Vendredi
+            'formateur_id' => $ctx['formateur']->id,
+            'annee_formation_id' => $ctx['annee']->id,
+            'est_actif' => true,
+        ]);
+
+        $this->assertInstanceOf(EmploiTemp::class, $emploiTemp);
+
+        // 5 jours ouvrés x 3 séances (S1, S2, S3) x 1 groupe = 15 SeancePlanning
+        $plannings = SeancePlanning::where('emploi_temps_id', $emploiTemp->id)->get();
+        $this->assertCount(15, $plannings);
+        $this->assertTrue($plannings->every(fn ($p) => $p->est_confirmee === false));
+    }
+
+    public function test_ensure_emploi_temps_cree_planning_hebdomadaire_si_absent(): void
+    {
+        $ctx = $this->creerContexteTest();
+        $mercredi = Carbon::parse('2026-12-02 10:00:00');
+
+        $emploiTemp = $this->emploiTempService->ensureEmploiTempPourFormateurEtDate($ctx['formateur']->id, $mercredi);
+
+        $this->assertSame('2026-11-30', $emploiTemp->date_debut->toDateString());
+        $this->assertSame('2026-12-04', $emploiTemp->date_fin->toDateString());
+        $this->assertSame(15, SeancePlanning::where('emploi_temps_id', $emploiTemp->id)->count());
+
+        // Second appel idempotent : retourne le même emploi du temps
+        $memeEmploiTemp = $this->emploiTempService->ensureEmploiTempPourFormateurEtDate($ctx['formateur']->id, $mercredi);
+        $this->assertSame($emploiTemp->id, $memeEmploiTemp->id);
+    }
+
+    public function test_confirmation_seance_planning_cree_seance_formation_et_presences_actives(): void
+    {
+        $ctx = $this->creerContexteTest();
+        $mercrediMatin = Carbon::parse('2026-12-02 09:30:00'); // Mercredi = J3, S1
+
+        $aConfirmer = $this->seancePlanningService->getPlanningsAConfirmerPourFormateur($ctx['formateur']->id, $mercrediMatin);
+        $this->assertCount(1, $aConfirmer);
+        $planning = $aConfirmer->first();
+        $this->assertSame(3, $planning->jour_semaine);
+        $this->assertSame('S1', $planning->code_seance);
+
+        $seanceFormation = $this->seancePlanningService->confirmerEtCreerSeanceFormation($planning->id, '2026-12-02', 'Appel S1');
+
+        $this->assertInstanceOf(SeanceFormation::class, $seanceFormation);
+        $this->assertTrue($planning->fresh()->est_confirmee);
+
+        // Plus rien à confirmer pour ce même créneau après lancement
+        $apres = $this->seancePlanningService->getPlanningsAConfirmerPourFormateur($ctx['formateur']->id, $mercrediMatin);
+        $this->assertCount(0, $apres);
+
+        // 2 apprenants actifs générés en attente (l'inactif est exclu)
+        $presences = Presence::where('seance_formation_id', $seanceFormation->id)->get();
+        $this->assertCount(2, $presences);
+        $this->assertTrue($presences->every(fn ($p) => $p->est_present === null && $p->confirme_apprenant_at === null));
+    }
+
+    public function test_creation_manuelle_seance_formation_cree_seance_planning_automatiquement_et_bloque_doublon(): void
+    {
+        $ctx = $this->creerContexteTest();
+        $samedi = '2026-12-05'; // Samedi = J6 (hors jours ouvrés standard)
+
+        $seanceFormation = $this->seanceFormationService->create([
+            'formateur_id' => $ctx['formateur']->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'code_seance' => 'S2',
+            'date_seance' => $samedi,
+            'remarque' => 'Séance de rattrapage',
+        ]);
+
+        $this->assertNotNull($seanceFormation->seance_planning_id);
+        $planning = $seanceFormation->seancePlanning;
+        $this->assertSame(6, $planning->jour_semaine);
+        $this->assertSame('S2', $planning->code_seance);
+        $this->assertTrue($planning->est_confirmee);
+        $this->assertSame(2, Presence::where('seance_formation_id', $seanceFormation->id)->count());
+
+        // Tentative de doublon sur le même créneau et la même date => BlException
+        $this->expectException(BlException::class);
+        $this->seanceFormationService->create([
+            'seance_planning_id' => $planning->id,
+            'date_seance' => $samedi,
+        ]);
+    }
+
+    public function test_cloturer_seance_passe_les_non_confirmes_a_absent(): void
+    {
+        $ctx = $this->creerContexteTest();
+
+        $seanceFormation = $this->seanceFormationService->create([
+            'formateur_id' => $ctx['formateur']->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'code_seance' => 'S3',
+            'date_seance' => '2026-12-02',
+        ]);
+
+        $presenceConfirmee = Presence::where('seance_formation_id', $seanceFormation->id)
+            ->where('apprenant_id', $ctx['apprenantActif1']->id)
+            ->firstOrFail();
+        $presenceConfirmee->update(['confirme_apprenant_at' => now()]);
+
+        $seanceCloturee = $this->seanceFormationService->cloturerSeance($seanceFormation->id);
+        $this->assertTrue($seanceCloturee->est_cloturee);
+
+        // Apprenant 1 a confirmé => reste à vérifier (est_present === null)
+        $this->assertNull($presenceConfirmee->fresh()->est_present);
+
+        // Apprenant 2 n'a pas confirmé => marqué absent (est_present === false)
+        $presenceNonConfirmee = Presence::where('seance_formation_id', $seanceFormation->id)
+            ->where('apprenant_id', $ctx['apprenantActif2']->id)
+            ->firstOrFail();
+        $this->assertFalse($presenceNonConfirmee->est_present);
+    }
+}
