@@ -46,8 +46,8 @@ class BasePresenceController extends AdminController
 
 
         // ownedByUser
-        if(Auth::user()->hasRole('formateur') && $this->viewState->get('scope.presence.seanceFormation.seancePlanning.emploiTemps.formateurs.user_id') == null){
-           $this->viewState->init('scope.presence.seanceFormation.seancePlanning.emploiTemps.formateurs.user_id'  , $this->sessionState->get('user_id'));
+        if(Auth::user()->hasRole('formateur') && $this->viewState->get('scope.presence.seanceFormation.seancePlanning.emploiTemps.formateur.user_id') == null){
+           $this->viewState->init('scope.presence.seanceFormation.seancePlanning.emploiTemps.formateur.user_id'  , $this->sessionState->get('user_id'));
         }
         if(Auth::user()->hasRole('apprenant') && $this->viewState->get('filter.presence.apprenant_id') == null){
            $this->viewState->init('filter.presence.apprenant_id'  , $this->sessionState->get('apprenant_id'));
@@ -85,7 +85,7 @@ class BasePresenceController extends AdminController
     protected function dataForCreateView() {
         // ownedByUser
         if(Auth::user()->hasRole('formateur')){
-           $this->viewState->set('scope_form.presence.seanceFormation.seancePlanning.emploiTemps.formateurs.user_id'  , $this->sessionState->get('user_id'));
+           $this->viewState->set('scope_form.presence.seanceFormation.seancePlanning.emploiTemps.formateur.user_id'  , $this->sessionState->get('user_id'));
         }
         if(Auth::user()->hasRole('apprenant')){
            $this->viewState->set('scope_form.presence.apprenant_id'  , $this->sessionState->get('apprenant_id'));
@@ -129,7 +129,7 @@ class BasePresenceController extends AdminController
 
         // ownedByUser
         if(Auth::user()->hasRole('formateur')){
-           $this->viewState->set('scope_form.presence.seanceFormation.seancePlanning.emploiTemps.formateurs.user_id'  , $this->sessionState->get('user_id'));
+           $this->viewState->set('scope_form.presence.seanceFormation.seancePlanning.emploiTemps.formateur.user_id'  , $this->sessionState->get('user_id'));
         }
         if(Auth::user()->hasRole('apprenant')){
            $this->viewState->set('scope_form.presence.apprenant_id'  , $this->sessionState->get('apprenant_id'));

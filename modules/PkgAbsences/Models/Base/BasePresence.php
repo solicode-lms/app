@@ -36,7 +36,7 @@ class BasePresence extends BaseModel
     public function __construct(array $attributes = []) {
         parent::__construct($attributes); 
         $this->isOwnedByUser =  true;
-        $this->ownerRelationPath = "seanceFormation.seancePlanning.emploiTemps.formateurs.user,apprenant.user";
+        $this->ownerRelationPath = "seanceFormation.seancePlanning.emploiTemps.formateur.user,apprenant.user";
     }
 
     

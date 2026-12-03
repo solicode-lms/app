@@ -213,6 +213,26 @@
 </x-form-field>
 
 
+@if($itemSeanceFormation->id)
+@if(
+  (auth()->user()?->can('show-presence') && $itemSeanceFormation->presences->isNotEmpty())  
+  || auth()->user()?->can('create-presence')
+  || (auth()->user()?->can('edit-presence')  && $itemSeanceFormation->presences->isNotEmpty() )
+  )
+@if (empty($bulkEdit))
+<div class="col-12 col-md-12">
+   <label for="Presence">
+            {{ ucfirst(__('PkgAbsences::presence.plural')) }}
+            
+    </label>
+
+  @include('PkgAbsences::presence._index',['isMany' => true, "edit_has_many" => false, "data_calcul" => false ,"parent_manager_id" => "seanceFormation-crud","contextKey" => 'seanceFormation.edit_' . $itemSeanceFormation->id])
+</div>
+@endif
+@endif
+@endif
+
+
     </div>
   
 

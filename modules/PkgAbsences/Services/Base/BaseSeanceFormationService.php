@@ -90,6 +90,7 @@ class BaseSeanceFormationService extends BaseService
         if (!empty($seanceFormation->id)) {
             // 🔄 Déclaration des composants hasMany à mettre à jour
             $seanceFormation->hasManyInputsToUpdate = [
+                    'presences' => 'presence-crud',
             ];
 
             // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)

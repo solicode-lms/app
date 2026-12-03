@@ -421,5 +421,12 @@
         "value_float": 0,
         "e_model_reference": "seance_formations",
         "e_metadata_definition_reference": "editOnFullScreen"
+    },
+    {
+        "reference": "seance_formations_hasMany_presences_seance_formation_id_displayInForm",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "seance_formations_hasMany_presences_seance_formation_id",
+        "e_metadata_definition_reference": "displayInForm"
     }
 ]
