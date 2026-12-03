@@ -17,6 +17,7 @@ use Modules\PkgAbsences\Models\SeancePlanning;
 use Modules\PkgAbsences\Services\EmploiTempService;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAbsences\Services\SeanceFormationService;
+use Modules\PkgAbsences\Services\SeancePlanningService;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Role;
@@ -269,11 +270,67 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertDontSee('window.location.reload')
             ->assertSee($expectedSeanceInterval);
 
-        // Création non-AJAX d'une SeanceFormation redirige vers Appel (show)
-        $responseStore = $this->actingAs($ctx['userFormateur'])
+        // Formulaire de création SeanceFormation : DataCalcul sur seance_planning_id sans saisie manuelle groupe_id / code_seance
+        $this->actingAs($ctx['userFormateur'])
+            ->get(route('seanceFormations.create'))
+            ->assertOk()
+            ->assertSee('seance_planning_id')
+            ->assertSee('data-calcul="true"', false)
+            ->assertSee('name="groupe_label"', false)
+            ->assertSee('name="creneau_label"', false)
+            ->assertSee('name="code_seance_calcule"', false)
+            ->assertDontSee('name="groupe_id"', false)
+            ->assertDontSee('name="code_seance"', false);
+
+        $emploiTemp = app(EmploiTempService::class)->ensureEmploiTempPourFormateurEtDate(
+            $ctx['formateur']->id,
+            Carbon::parse('2026-12-03')
+        );
+        $planningS3 = app(SeancePlanningService::class)->findOrCreatePlanning(
+            $emploiTemp->id,
+            $ctx['groupe']->id,
+            4,
+            'S3',
+            true
+        );
+
+        // Endpoint DataCalcul : calcule groupe_label, creneau_label et code_seance_calcule
+        $resDataCalcul = $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('seanceFormations.dataCalcul'), [
+                'seance_planning_id' => $planningS3->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('entity.code_seance_calcule', 'S3');
+
+        $this->assertStringContainsString($ctx['groupe']->nom, (string) $resDataCalcul->json('entity.groupe_label'));
+        $this->assertStringContainsString('Séance 3', (string) $resDataCalcul->json('entity.creneau_label'));
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $resDataCalcul->json('entity.date_seance'));
+
+        // Endpoint DataCalcul avec sélection vide : réinitialise les champs calculés
+        $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('seanceFormations.dataCalcul'), [
+                'seance_planning_id' => '',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('entity.groupe_label', '')
+            ->assertJsonPath('entity.creneau_label', '')
+            ->assertJsonPath('entity.code_seance_calcule', '');
+
+        // Soumission sans seance_planning_id refusée par SeanceFormationRequest
+        $this->actingAs($ctx['userFormateur'])
             ->post(route('seanceFormations.store'), [
                 'groupe_id' => $ctx['groupe']->id,
                 'code_seance' => 'S3',
+                'date_seance' => '2026-12-03',
+            ])
+            ->assertSessionHasErrors('seance_planning_id');
+
+        // Création non-AJAX d'une SeanceFormation avec seance_planning_id redirige vers Appel (show)
+        $responseStore = $this->actingAs($ctx['userFormateur'])
+            ->post(route('seanceFormations.store'), [
+                'seance_planning_id' => $planningS3->id,
                 'date_seance' => '2026-12-03',
             ]);
         $createdSeance = SeanceFormation::latest('id')->firstOrFail();
