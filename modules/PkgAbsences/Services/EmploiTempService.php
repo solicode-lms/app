@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\EmploiTemp;
-use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Services\Base\BaseEmploiTempService;
 use Modules\PkgAbsences\Services\Traits\EmploiTemp\EmploiTempActionsTrait;
+use Modules\PkgAbsences\Services\Traits\EmploiTemp\EmploiTempFilterTrait;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgFormation\Services\AnneeFormationService;
 
@@ -21,6 +21,7 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 class EmploiTempService extends BaseEmploiTempService
 {
     use EmploiTempActionsTrait;
+    use EmploiTempFilterTrait;
 
     protected ?int $tableRefreshInterval = 3000;
 
@@ -29,7 +30,23 @@ class EmploiTempService extends BaseEmploiTempService
      */
     protected bool $defaultGestionAutomatiqueAbsence = true;
 
-    protected array $index_with_relations = ['formateur', 'anneeFormation'];
+    protected array $index_with_relations = ['formateur', 'anneeFormation', 'seancePlannings.groupe'];
+
+    public function defaultSort($query)
+    {
+        return $query
+            ->orderByDesc('emploi_temps.est_actif')
+            ->orderByDesc('emploi_temps.date_debut')
+            ->orderByDesc('emploi_temps.id');
+    }
+
+    public function getPartialViewName(string $viewType): string
+    {
+        return match ($viewType) {
+            'table' => 'PkgAbsences::emploiTemp.custom._table',
+            default => 'PkgAbsences::emploiTemp.custom._table',
+        };
+    }
 
     public function getDefaultGestionAutomatiqueAbsence(): bool
     {
@@ -54,17 +71,6 @@ class EmploiTempService extends BaseEmploiTempService
         }
 
         return (bool) $emploiTemp->gestion_automatique_absence;
-    }
-
-    /**
-     * Calcule le 31/07 de la fin d'année de formation correspondant à une date de référence.
-     */
-    public function getDateFinAnneeFormation(?Carbon $dateReference = null): Carbon
-    {
-        $date = ($dateReference ? $dateReference->copy() : Carbon::now())->startOfDay();
-        $anneeFin = $date->month >= 8 ? $date->year + 1 : $date->year;
-
-        return Carbon::create($anneeFin, 7, 31)->startOfDay();
     }
 
     /**
@@ -214,39 +220,12 @@ class EmploiTempService extends BaseEmploiTempService
     }
 
     /**
-     * Empêche la suppression d'un emploi du temps s'il possède des séances de formation.
-     *
-     * @throws BlException
-     */
-    public function beforeDeleteRules($emploiTemp): void
-    {
-        if (!$emploiTemp) {
-            return;
-        }
-        $count = SeanceFormation::query()
-            ->whereHas('seancePlanning', fn (Builder $q) => $q->where('emploi_temps_id', $emploiTemp->id))
-            ->count();
-        if ($count > 0) {
-            throw new BlException(__(
-                "Impossible de supprimer cet emploi du temps : {$count} séance(s) de formation y sont encore rattachée(s). Supprimez d'abord toutes les séances de formation associées."
-            ));
-        }
-    }
-
-    /**
-     * Cloisonne les emplois du temps pour le rôle formateur.
+     * Cloisonne les emplois du temps pour le rôle formateur et applique les filtres FilterUI.
      */
     public function allQuery(array $params = [], $query = null): Builder
     {
         $builder = parent::allQuery($params, $query);
-        $user = Auth::user();
-
-        if ($user && !$user->hasRole('root') && !$user->hasRole(Role::ADMIN_ROLE) && $user->hasRole(Role::FORMATEUR_ROLE)) {
-            $formateurId = $user->formateur?->id ?? session('formateur_id');
-            $formateurId
-                ? $builder->where('emploi_temps.formateur_id', (int) $formateurId)
-                : $builder->whereRaw('1 = 0');
-        }
+        $this->appliquerCloisonnementEtFiltres($builder);
 
         return $builder;
     }
@@ -276,7 +255,10 @@ class EmploiTempService extends BaseEmploiTempService
     public function prepareDataForIndexView(array $params = []): array
     {
         $data = parent::prepareDataForIndexView($params);
+        $interval = $this->getTableRefreshInterval();
         $canCreate = Auth::user()?->can('create-emploiTemp') ?? false;
+        $data['tableRefreshInterval'] = $interval;
+        $data['emploiTemp_compact_value']['tableRefreshInterval'] = $interval;
         $data['emploiTemps_permissions']['create-emploiTemp'] = $canCreate;
         $data['emploiTemp_compact_value']['emploiTemps_permissions']['create-emploiTemp'] = $canCreate;
 

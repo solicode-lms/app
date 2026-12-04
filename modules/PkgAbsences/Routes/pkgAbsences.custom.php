@@ -13,10 +13,13 @@ Route::middleware('auth')->prefix('/admin/PkgAbsences')->group(function () {
     Route::post('presences/confirmer-ma-presence', [PresenceController::class, 'confirmerMaPresence'])
         ->name('presences.confirmerMaPresence');
 
-    // Endpoints Formateur (validation, clôture & clonage emploi du temps)
+    // Endpoints Formateur (validation, clôture & clonage/activation emploi du temps)
     Route::get('emploiTemps/{id}/cloner', [EmploiTempController::class, 'cloner'])
         ->whereNumber('id')
         ->name('emploiTemps.cloner');
+    Route::post('emploiTemps/{id}/activer', [EmploiTempController::class, 'activer'])
+        ->whereNumber('id')
+        ->name('emploiTemps.activer');
 
     Route::patch('presences/{id}/statut', [PresenceController::class, 'changerStatut'])
         ->whereNumber('id')

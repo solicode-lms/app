@@ -44,6 +44,15 @@
 
     <div class="card-body">
         <div class="row">
+            @if (!$bulkEdit && !$itemEmploiTemp->id)
+                <div class="col-12 mb-2">
+                    <div class="alert alert-light border py-2 px-3 small text-muted mb-2">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        La date de fin est fixée par défaut au <strong>31/07</strong>. Si cet emploi est activé, l'ancien emploi du temps actif est automatiquement clôturé sans générer de créneaux inutiles.
+                    </div>
+                </div>
+            @endif
+
             <x-form-field :defined_vars="get_defined_vars()" :entity="$itemEmploiTemp" field="titre" :bulkEdit="$bulkEdit">
                 <div class="form-group col-12 col-md-6">
                     @if ($bulkEdit)
@@ -82,12 +91,11 @@
                     </label>
                     <input
                         name="date_debut"
-                        type="text"
-                        class="form-control datetimepicker"
+                        type="date"
+                        class="form-control"
                         required
                         id="date_debut"
-                        placeholder="{{ __('PkgAbsences::emploiTemp.date_debut') }}"
-                        value="{{ old('date_debut', $itemEmploiTemp ? $itemEmploiTemp->date_debut : '') }}">
+                        value="{{ old('date_debut', $itemEmploiTemp && $itemEmploiTemp->date_debut ? \Carbon\Carbon::parse($itemEmploiTemp->date_debut)->format('Y-m-d') : '') }}">
                     @error('date_debut')
                         <div class="text-danger">{{ $message }}</div>
                     @enderror
@@ -107,12 +115,11 @@
                     </label>
                     <input
                         name="date_fin"
-                        type="text"
-                        class="form-control datetimepicker"
+                        type="date"
+                        class="form-control"
                         required
                         id="date_fin"
-                        placeholder="{{ __('PkgAbsences::emploiTemp.date_fin') }}"
-                        value="{{ old('date_fin', $itemEmploiTemp ? $itemEmploiTemp->date_fin : '') }}">
+                        value="{{ old('date_fin', $itemEmploiTemp && $itemEmploiTemp->date_fin ? \Carbon\Carbon::parse($itemEmploiTemp->date_fin)->format('Y-m-d') : '') }}">
                     @error('date_fin')
                         <div class="text-danger">{{ $message }}</div>
                     @enderror

@@ -62,8 +62,10 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 ## 3. Services & Logique Métier
 
 ### `EmploiTempService` (`Modules\PkgAbsences\Services\EmploiTempService`)
-- **Relations Eager-Loadées :** `['formateur', 'anneeFormation']`.
-- **Cloisonnement :** `allQuery()` restreint les enregistrements au `formateur_id` connecté (hors `admin` / `root`).
+- **Architecture par Traits Spécialisés (< 300 lignes) :**
+  - `EmploiTempActionsTrait` : `cloturerAutresEmploisActifs()`, `ensureEmploiTempPourFormateurEtDate()`, `clonerEmploiTemp()`, `activerEmploiTemp()`.
+  - `EmploiTempFilterTrait` : cloisonnement par `formateur_id` connecté (hors `admin` / `root`), filtres `etat_actif` (`actif` / `inactif`), `gestion_auto` (`active` / `manuelle`), `Formateurs` (admin/root) et `Années de formation` (`> 1`).
+- **Relations Eager-Loadées & Tri :** `['formateur', 'anneeFormation', 'seancePlannings.groupe']` ; `defaultSort()` par `est_actif DESC, date_debut DESC, id DESC`.
 - **Paramètre Service `gestion_automatique_absence` :** `$defaultGestionAutomatiqueAbsence = true` (`getDefaultGestionAutomatiqueAbsence()` / `setDefaultGestionAutomatiqueAbsence()` / `estGestionAutomatiqueActive()`, colonne `nullable()` en BDD).
 - **Hooks & Méthodes Clés :**
   - `getDateFinAnneeFormation($dateReference)` : calcule le `31/07` de l'année de formation en cours.
@@ -115,8 +117,8 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 ### Routes `.custom.` & Contrôleurs
 - [pkgAbsences.custom.php](file:///c:/AppServer/solicode-lms/modules/PkgAbsences/Routes/pkgAbsences.custom.php) (chargé en priorité `0` avant les routes resource Gapp) :
   - **Apprenant :** `GET presences/check-active` (`presences.checkActive`), `POST presences/confirmer-ma-presence` (`presences.confirmerMaPresence`).
-  - **Formateur :** `GET emploiTemps/{id}/cloner` (`emploiTemps.cloner`), `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/creer-et-confirmer` (`seancePlannings.creerEtConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/marquer-tous-presents` (`seanceFormations.marquerTousPresents`), `POST seanceFormations/{id}/marquer-tous-absents` (`seanceFormations.marquerTousAbsents`), `POST seanceFormations/{id}/forcer-confirmation` (`seanceFormations.forcerConfirmation`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`), `POST seanceFormations/{id}/reouvrir` (`seanceFormations.reouvrir`).
-- `EmploiTempController` ajoute `cloner()` ; `SeanceFormationController` surcharge `dataForShowView()` et `store()` (redirection vers `show`), et `seanceFormation/custom/_index.blade.php` configure `afterCreateAction = 'show'` pour ouvrir directement l'appel après création.
+  - **Formateur :** `GET emploiTemps/{id}/cloner` (`emploiTemps.cloner`), `POST emploiTemps/{id}/activer` (`emploiTemps.activer`), `PATCH presences/{id}/statut` (`presences.changerStatut`), `GET seancePlannings/a-confirmer` (`seancePlannings.aConfirmer`), `POST seancePlannings/creer-et-confirmer` (`seancePlannings.creerEtConfirmer`), `POST seancePlannings/{id}/confirmer` (`seancePlannings.confirmer`), `POST seanceFormations/{id}/valider-confirmes` (`seanceFormations.validerConfirmes`), `POST seanceFormations/{id}/marquer-tous-presents` (`seanceFormations.marquerTousPresents`), `POST seanceFormations/{id}/marquer-tous-absents` (`seanceFormations.marquerTousAbsents`), `POST seanceFormations/{id}/forcer-confirmation` (`seanceFormations.forcerConfirmation`), `POST seanceFormations/{id}/cloturer` (`seanceFormations.cloturer`), `POST seanceFormations/{id}/reouvrir` (`seanceFormations.reouvrir`).
+- `EmploiTempController` ajoute `cloner()`, `activer()` et `store()` (redirection vers `show`), et `emploiTemp/custom/_index.blade.php` configure `afterCreateAction = 'show'` ; `SeanceFormationController` surcharge `dataForShowView()` et `store()` (redirection vers `show`), et `seanceFormation/custom/_index.blade.php` configure `afterCreateAction = 'show'` pour ouvrir directement l'appel après création.
 
 ### Vues `custom/` & Modales au Démarrage
 - **Modale Apprenant :** `resources/views/presence/custom/_startup_modal.blade.php` (incluse dans `resources/views/layouts/admin.blade.php` pour le rôle `apprenant`) — s'affiche au démarrage et surveille périodiquement (`120s`) le passage entre séances (`S1`, `S2`, `S3`).
@@ -124,7 +126,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 - **Tableaux & Formulaires `TableUI / FilterUI` :**
   - `presence/custom/_table.blade.php` : tableau condensé à 3 colonnes (`Apprenant`, `Séance`, `État`) + boutons rapides `Présent` (`fa-user-check`) / `Absent` (`fa-user-times`) et synchronisation temps réel (`1s`).
   - `seanceFormation/custom/_table.blade.php`, `_show.blade.php`, `_fields.blade.php` : tableau sobre à 3 colonnes (puces blanches bordées + point indicateur `8px` et barre `4px`, tag `Auto`, horaires `debut`–`fin`), bouton d'appel `Appel` (`fa-clipboard-check`), feuille de présence embarquée (`TableUI` + polling paramétré), barre d'actions neutre (`Valider confirmés`, menu `Appel groupé`, `Forcer confirmation apprenant`, `Clôturer` / `Réouvrir`) et formulaire `DataCalcul` (`data-calcul="true"`) sur `groupe_label` / `creneau_label`.
-  - `seancePlanning/custom/_table.blade.php`, `emploiTemp/custom/_table.blade.php` (bouton Cloner) et `layouts/custom/_sidebar.blade.php`.
+  - `seancePlanning/custom/_table.blade.php`, `emploiTemp/custom/_table.blade.php` (tableau sobre à 3 colonnes : `Emploi du temps`, `Statut & Automatisation`, `Actions` avec `Créneaux`, `Activer`, `Cloner`), `emploiTemp/custom/_show.blade.php`, `emploiTemp/custom/_fields.blade.php` (`<input type="date">` + aide `31/07`), `emploiTemp/custom/_index.blade.php` (`afterCreateAction = 'show'`) et `layouts/custom/_sidebar.blade.php`.
 
 ### Permissions Spatie (`Database/Seeders/`)
 - Seeders Gapp : `EmploiTempSeeder`, `SeancePlanningSeeder`, `SeanceFormationSeeder`, `PresenceSeeder`.

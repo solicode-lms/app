@@ -345,11 +345,22 @@ class PresenceUiAndPermissionsTest extends TestCase
         $createdSeance = SeanceFormation::latest('id')->firstOrFail();
         $responseStore->assertRedirect(route('seanceFormations.show', ['seanceFormation' => $createdSeance->id]));
 
-        // Formateur voit le bouton Cloner sur emploiTemps.index
+        // Formateur voit la vue condensée à 3 colonnes sur emploiTemps.index sans badges vifs
         $this->actingAs($ctx['userFormateur'])
             ->get(route('emploiTemps.index'))
             ->assertOk()
-            ->assertSee('fa-clone');
+            ->assertSee('Emploi du temps')
+            ->assertSee('Statut &amp; Automatisation', false)
+            ->assertSee('Créneaux')
+            ->assertSee('fa-clone')
+            ->assertSee("afterCreateAction = 'show'", false);
+
+        $this->actingAs($ctx['userFormateur'])
+            ->get(route('emploiTemps.index'), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertDontSee('badge-success', false)
+            ->assertDontSee('badge-secondary', false)
+            ->assertDontSee('btn-danger', false);
 
         // Formateur n'a plus accès au formulaire de création / édition directe de Presence
         $this->actingAs($ctx['userFormateur'])
@@ -588,6 +599,25 @@ class PresenceUiAndPermissionsTest extends TestCase
         $created = EmploiTemp::findOrFail($createdId);
         $this->assertSame($ctx['formateur']->id, $created->formateur_id);
         $this->assertFalse($created->est_actif);
+
+        // Filtres & tri EmploiTemp pour formateur : formateur_id masqué, etat_actif + gestion_auto exposés
+        $etFields = collect(app(EmploiTempService::class)->getFieldsFilterable())->pluck('field')->all();
+        $this->assertNotContains('formateur_id', $etFields);
+        $this->assertContains('etat_actif', $etFields);
+        $this->assertContains('gestion_auto', $etFields);
+
+        // Activation rapide en 1 clic sur un emploi inactif -> passe actif + vue show synthétique
+        $this->actingAs($ctx['userFormateur'])
+            ->postJson(route('emploiTemps.activer', ['id' => $created->id]))
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertTrue($created->fresh()->est_actif);
+
+        $this->actingAs($ctx['userFormateur'])
+            ->get(route('emploiTemps.show', ['emploiTemp' => $created->id]))
+            ->assertOk()
+            ->assertSee('Emploi Test Formateur')
+            ->assertSee('Absence auto :');
     }
 
     public function test_creation_seance_planning_groupes_formateur_et_est_confirmee_optionnel(): void
@@ -719,6 +749,7 @@ class PresenceUiAndPermissionsTest extends TestCase
             base_path('modules/PkgAbsences/Services/SeancePlanningService.php'),
             base_path('modules/PkgAbsences/Services/SeanceFormationService.php'),
             base_path('modules/PkgAbsences/Services/Traits/EmploiTemp/EmploiTempActionsTrait.php'),
+            base_path('modules/PkgAbsences/Services/Traits/EmploiTemp/EmploiTempFilterTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/SeancePlanning/SeancePlanningConfirmTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceStateTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceActionsTrait.php'),

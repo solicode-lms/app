@@ -3,9 +3,11 @@
 namespace Modules\PkgAbsences\Services\Traits\EmploiTemp;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\EmploiTemp;
+use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Services\SeancePlanningService;
 use Modules\PkgFormation\Services\AnneeFormationService;
 
@@ -14,6 +16,37 @@ use Modules\PkgFormation\Services\AnneeFormationService;
  */
 trait EmploiTempActionsTrait
 {
+    /**
+     * Calcule le 31/07 de la fin d'année de formation correspondant à une date de référence.
+     */
+    public function getDateFinAnneeFormation(?Carbon $dateReference = null): Carbon
+    {
+        $date = ($dateReference ? $dateReference->copy() : Carbon::now())->startOfDay();
+        $anneeFin = $date->month >= 8 ? $date->year + 1 : $date->year;
+
+        return Carbon::create($anneeFin, 7, 31)->startOfDay();
+    }
+
+    /**
+     * Empêche la suppression d'un emploi du temps s'il possède des séances de formation.
+     *
+     * @throws BlException
+     */
+    public function beforeDeleteRules($emploiTemp): void
+    {
+        if (!$emploiTemp) {
+            return;
+        }
+        $count = SeanceFormation::query()
+            ->whereHas('seancePlanning', fn (Builder $q) => $q->where('emploi_temps_id', $emploiTemp->id))
+            ->count();
+        if ($count > 0) {
+            throw new BlException(__(
+                "Impossible de supprimer cet emploi du temps : {$count} séance(s) de formation y sont encore rattachée(s). Supprimez d'abord toutes les séances de formation associées."
+            ));
+        }
+    }
+
     /**
      * Fixe la date de fin de l'ancien emploi du temps actif à la veille du nouveau (bornée à date_debut)
      * et le passe en état inactif.
@@ -129,5 +162,25 @@ trait EmploiTempActionsTrait
 
             return $nouveau->fresh('seancePlannings');
         });
+    }
+
+    /**
+     * Active un emploi du temps existant (clôture automatiquement les autres emplois actifs du formateur).
+     *
+     * @throws BlException
+     */
+    public function activerEmploiTemp(int $emploiTempId): EmploiTemp
+    {
+        $emploiTemp = $this->find($emploiTempId);
+        if (!$emploiTemp) {
+            throw new BlException(__("Emploi du temps introuvable."));
+        }
+
+        if (!$emploiTemp->est_actif) {
+            $this->update($emploiTemp, ['est_actif' => true]);
+            $emploiTemp->refresh();
+        }
+
+        return $emploiTemp;
     }
 }

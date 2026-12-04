@@ -38,6 +38,14 @@ class SeanceFormationService extends BaseSeanceFormationService
             ->orderByDesc('seance_formations.id');
     }
 
+    public function getPartialViewName(string $viewType): string
+    {
+        return match ($viewType) {
+            'table' => 'PkgAbsences::seanceFormation.custom._table',
+            default => 'PkgAbsences::seanceFormation.custom._table',
+        };
+    }
+
     public function prepareDataForIndexView(array $params = []): array
     {
         $user = Auth::user();

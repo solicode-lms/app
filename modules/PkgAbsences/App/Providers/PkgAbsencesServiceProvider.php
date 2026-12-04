@@ -17,10 +17,11 @@ class PkgAbsencesServiceProvider extends BasePkgAbsencesServiceProvider
                 SyncSeancesAutomatiquesCommand::class,
             ]);
 
+            // ->everyFiveMinutes()
             $this->app->booted(function () {
                 $schedule = $this->app->make(Schedule::class);
                 $schedule->command('pkg-absences:sync-seances')
-                    ->everyFiveMinutes()
+                    ->everyMinute()
                     ->withoutOverlapping();
             });
         }
