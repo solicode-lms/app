@@ -1,0 +1,1 @@
+@extends('PkgBlog::article._table')

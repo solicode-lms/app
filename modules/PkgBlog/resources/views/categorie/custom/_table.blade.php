@@ -1,0 +1,1 @@
+@extends('PkgBlog::categorie._table')
