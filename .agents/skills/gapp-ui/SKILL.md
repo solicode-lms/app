@@ -30,7 +30,7 @@ Ce skill gouverne l'architecture, le développement et la maintenance de la libr
    - Bootstrap : `resources/js/gapp-ui/registerAlpineCrud.js` et `resources/js/admin-v3.js`.
 
 # 4. Contraintes & Règles Inviolables
-1. **Isolation Totale de V1 :** Ne jamais importer ni référencer `resources/js/crud/`, `window.viewState`, `window.contextState` ou `window.crudModalManagersConfig`.
+1. **Isolation Totale de V1 & Store Contexte Alpine :** Ne jamais importer ni référencer `resources/js/crud/`, `window.viewState`, `window.contextState`, `window.sessionState` ou `window.crudModalManagersConfig`. Le contexte utilisateur minimal (`#gapp-ui-context` injecté par `layouts/admin-v3.blade.php`) est exposé via `Alpine.store('context')` (`$store.context.annee_formation`, `$store.context.user_role`, `$store.context.formateur_id`, etc.).
 2. **Zéro CDN & Validation Humaine `npm install` :** Toutes les dépendances (`alpinejs`, `izimodal`, `sweetalert2`, `flatpickr`, `select2`, `summernote`) doivent être locales (`node_modules` / `public/vendor`). Interdiction d'exécuter `npm install`.
 3. **Protocole de Canaux Isolés (`channel`) pour Récursivité N-Niveaux :**
    - Chaque triplet (`dataGrid`, `entityFormModal`, `entityDetailModal`) communique via un `channel` explicite (défaut : `config.channel || config.entity`, ex: `'categorie'`, `'categorie.articles'`, `'categorie.articles.commentaires'`).

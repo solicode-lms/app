@@ -21,6 +21,7 @@
         .note-modal { z-index: 9999995 !important; }
     </style>
 
+    <script id="gapp-ui-context" type="application/json">@json($uiContext ?? [])</script>
     @vite(['resources/css/admin.css', 'resources/js/admin-v3.js'])
 </head>
 

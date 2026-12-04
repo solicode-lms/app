@@ -239,6 +239,10 @@ class CategorieAndArticleV3Test extends TestCase
             ->assertOk()
             ->assertSee('article-crud', false)
             ->assertSee('article-form-modal', false)
+            ->assertSee('gapp-ui-context', false)
+            ->assertDontSee('window.viewState', false)
+            ->assertDontSee('window.sessionState', false)
+            ->assertDontSee('window.contextState', false)
             ->assertSee('data-gapp-filter="categorie_id"', false)
             ->assertSee('data-gapp-filter="tag_id"', false)
             ->assertSee('data-gapp-filter="est_publie"', false);
@@ -341,5 +345,77 @@ class CategorieAndArticleV3Test extends TestCase
         $this->actingAs($user)
             ->get('/admin/PkgBlog/tags')
             ->assertOk();
+    }
+
+    public function test_base3_service_and_admin3_controller_architecture_and_hooks_compatibility(): void
+    {
+        $service = app(\Modules\PkgBlog\Services\ArticleService::class);
+        $controller = app(\Modules\PkgBlog\Controllers\ArticleController::class);
+
+        $this->assertInstanceOf(\Modules\Core\Services\Base3Service::class, $service);
+        $this->assertNotInstanceOf(\Modules\Core\Services\BaseService::class, $service);
+        $this->assertInstanceOf(\Modules\Core\Controllers\Base\Admin3Controller::class, $controller);
+        $this->assertNotInstanceOf(\Modules\Core\Controllers\Base\AdminController::class, $controller);
+
+        // Vérifier l'absence réelle de propriétés ou imports ContextState / SessionState / SetViewStateMiddleware
+        $admin3Ref = new \ReflectionClass($controller);
+        $base3Ref = new \ReflectionClass($service);
+        $this->assertFalse($admin3Ref->hasProperty('contextState'));
+        $this->assertFalse($admin3Ref->hasProperty('sessionState'));
+        $this->assertFalse($admin3Ref->hasProperty('viewState'));
+        $this->assertFalse($base3Ref->hasProperty('sessionState'));
+        $admin3Source = (string) file_get_contents(base_path('modules/Core/Controllers/Base/Admin3Controller.php'));
+        $this->assertDoesNotMatchRegularExpression('/^\s*use\s+.*(ContextState|SessionState|SetViewStateMiddleware)/m', $admin3Source);
+
+        // Compatibilité FilterTrait sans ViewStateService
+        $filters = $service->getFieldsFilterable();
+        $this->assertIsArray($filters);
+        $this->assertSame(['categorie_id', 'tag_id'], array_column($filters, 'field'));
+
+        // Compatibilité hooks beforeCreateRules / afterCreateRules sur Base3Service
+        $suffix = Str::lower(Str::random(6));
+        $categorie = Categorie::create([
+            'nom' => 'Hook Cat ' . $suffix,
+            'reference' => 'cat-hook-' . $suffix,
+        ]);
+
+        $hookLog = [];
+        $hookService = new class($hookLog) extends \Modules\PkgBlog\Services\Base\BaseArticleService {
+            public function __construct(private array &$log)
+            {
+                parent::__construct();
+            }
+
+            protected function beforeCreateRules(array &$data): void
+            {
+                $this->log[] = 'beforeCreateRules';
+                $data['titre'] = trim((string) ($data['titre'] ?? '')) . ' [hook]';
+            }
+
+            protected function afterCreateRules($entity): void
+            {
+                $this->log[] = 'afterCreateRules:' . $entity->id;
+            }
+        };
+
+        $created = $hookService->create([
+            'titre' => 'Hook Article ' . $suffix,
+            'est_publie' => true,
+            'categorie_id' => $categorie->id,
+        ]);
+
+        $this->assertSame('Hook Article ' . $suffix . ' [hook]', $created->titre);
+        $this->assertSame(['beforeCreateRules', 'afterCreateRules:' . $created->id], $hookLog);
+
+        // Vérification nettoyage ArticleRoute.php
+        $router = app('router');
+        $this->assertTrue($router->has('articles.index'));
+        $this->assertTrue($router->has('articles.bulkUpdate'));
+        $this->assertTrue($router->has('articles.bulkDelete'));
+        $this->assertTrue($router->has('articles.getData'));
+        $this->assertFalse($router->has('articles.field.meta'));
+        $this->assertFalse($router->has('articles.patchInline'));
+        $this->assertFalse($router->has('articles.dataCalcul'));
+        $this->assertFalse($router->has('articles.updateAttributes'));
     }
 }

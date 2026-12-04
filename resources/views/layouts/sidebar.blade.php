@@ -3,7 +3,7 @@
     <a href="{{ route('dashbaord') }}" class="brand-link">
         <img src="{{ asset('images/logo.png') }}" alt="logo ofppt" class="brand-image img-circle  style="opacity: .2"">
         <span class="brand-text font-weight-light">SoliLMS</span>
-        <span class="brand-text font-weight-light"> {{$sessionState->all()["user_annee_formation"]}} </span>
+        <span class="brand-text font-weight-light"> {{ $uiContext['annee_formation'] ?? (isset($sessionState) ? ($sessionState->all()['user_annee_formation'] ?? '') : session('user_annee_formation', '')) }} </span>
     </a>
     <div class="sidebar">
         <div class="user-panel mt-3 pb-3 mb-3 d-flex">
