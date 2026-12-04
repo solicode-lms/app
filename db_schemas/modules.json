@@ -229,7 +229,13 @@
         "presence_tache_absences"
     ]
 }
+,
 
+"PkgBlog": {
+    "name": "PkgBlog",
+    "tables": [
+    ]
+}
 
 }
 
