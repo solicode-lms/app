@@ -1,1 +1,9 @@
 nom,description,reference
+Laravel & Backend,"Articles dédiés au framework Laravel, à l'architecture 3-tiers, aux services et aux bonnes pratiques PHP.",cat-laravel
+Frontend & Alpine.js,"Guides sur AdminLTE, Alpine.js, gapp-ui, iziModal et la réactivité côté client.",cat-frontend
+Architecture & Gapp,"Modélisation de domaine, générateur Gapp, conventions Base/ et séparation des couches.",cat-architecture
+DevOps & Déploiement,"Guides de mise en production, Vite, migrations, seeders et automatisation.",cat-devops
+Laravel & Backend,"Articles dédiés au framework Laravel, à l'architecture 3-tiers, aux services et aux bonnes pratiques PHP.",cat-laravel
+Frontend & Alpine.js,"Guides sur AdminLTE, Alpine.js, gapp-ui, iziModal et la réactivité côté client.",cat-frontend
+Architecture & Gapp,"Modélisation de domaine, générateur Gapp, conventions Base/ et séparation des couches.",cat-architecture
+DevOps & Déploiement,"Guides de mise en production, Vite, migrations, seeders et automatisation.",cat-devops

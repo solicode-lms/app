@@ -1,6 +1,22 @@
-# Déploiement du package PkgAbsences (Gestion des présences et absences)
+# Déploiement Mise à Jour 25 : Socle Alpine.js V3 (`gapp-ui`) & Package `PkgBlog`
 
-## 1. Création des Tables
+## 1. Dépendances Frontend & Build Vite (Alpine.js / `gapp-ui` — Sans CDN)
+
+### En local (Windows)
+```bash
+npm install alpinejs
+npm run build
+```
+
+### En production (Serveur Linux)
+```bash
+npm ci
+npm run build
+```
+
+---
+
+## 2. Création des Tables (`PkgBlog`)
 
 ### En local (Windows)
 ```bash
@@ -12,44 +28,30 @@ php artisan migrate
 sudo php artisan migrate
 ```
 
-## 2. Insertion du Module, des Contrôleurs/Features et des Droits d'Accès
+---
+
+## 3. Insertion du Module, des Données CSV, Contrôleurs/Features et Permissions (`PkgBlog`)
+
+> **Ordre obligatoire :** `CategorieSeeder` et `TagSeeder` doivent être exécutés avant `ArticleSeeder` afin que `categorie_reference` et `tags` soient résolus correctement.
 
 ### En local (Windows)
 ```bash
-php artisan db:seed --class=Modules\Core\Database\Seeders\Base\BaseSysModuleSeeder
-
-```
-
-*(Optionnel : exécution individuelle des seeders Gapp)*
-
-```bash
-php artisan db:seed --class=Modules\PkgAbsences\Database\Seeders\EmploiTempSeeder
+php artisan db:seed --class="Modules\Core\Database\Seeders\Base\BaseSysModuleSeeder"
+php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\CategorieSeeder"
+php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\TagSeeder"
+php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\ArticleSeeder"
 ```
 
 ### En production (Serveur Linux)
 ```bash
-sudo php artisan db:seed --class=Modules\\Core\\Database\\Seeders\\Base\\BaseSysModuleSeeder
-sudo php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\PkgAbsencesPermissionsSeeder
+sudo php artisan db:seed --class="Modules\Core\Database\Seeders\Base\BaseSysModuleSeeder"
+sudo php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\CategorieSeeder"
+sudo php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\TagSeeder"
+sudo php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\ArticleSeeder"
 ```
 
-*(Optionnel : exécution individuelle des seeders Gapp)*
+---
 
-```bash
-sudo php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\EmploiTempSeeder
-sudo php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\SeancePlanningSeeder
-sudo php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\SeanceFormationSeeder
-sudo php artisan db:seed --class=Modules\\PkgAbsences\\Database\\Seeders\\PresenceSeeder
-```
+## 4. Droits d'Accès (`PkgBlog`)
 
-## 3. Répartition des Droits d'Accès (Formateur et Apprenant uniquement)
-
-> **Note :** Aucun droit d'accès n'est attribué aux rôles `admin` et `admin-formateur`.
-
-### Formateur (`formateur`)
-- `EmploiTemp` — Édition
-- `SeancePlanning` — Édition
-- `SeanceFormation` — Édition
-- `Presence` — Lecture (`index-presence`, `show-presence`, `getData-presence`) + Export (`export-presence`) *(la création, modification et suppression directes de présence sont désactivées ; l'appel d'absence passe par les actions rapides dédiées)*
-
-### Apprenant (`apprenant`)
-- `Presence` — Lecture
+> **Note :** Les fonctionnalités et permissions (`Categorie`, `Tag`, `Article`) sont enregistrées par les seeders ci-dessus. Conformément aux conventions du projet, aucun droit n'est attribué automatiquement aux rôles `admin` ou `admin-formateur` sans validation explicite (le rôle `root` conserve l'accès complet par défaut).
