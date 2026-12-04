@@ -16,6 +16,9 @@ Ces règles sont **INVIOLABLES**. Elles garantissent la stabilité, la sécurit�
 - **Gestion Git (LIGNE ROUGE ABSOLUE) :**
   - **L'AGENT A L'INTERDICTION FORMELLE D'EXÉCUTER `git commit`, `git push` OU DE VALIDER DES VERSIONS.**
   - L'agent prépare et valide le code, mais la validation Git (`git commit`) appartient exclusivement au développeur et concepteur humain.
+- **Dépendances Node.js & Zéro CDN (LIGNE ROUGE ABSOLUE) :**
+  - Interdiction d'utiliser des CDN externes pour charger des bibliothèques frontend (ex: Alpine.js, iziModal, CSS/JS tiers) dans les layouts et vues ; toutes les dépendances doivent être installées localement via `npm` et compilées par Vite.
+  - **L'AGENT A L'INTERDICTION FORMELLE D'EXÉCUTER `npm install` OU D'AJOUTER UN PACKAGE NODE.JS SANS VALIDATION DU CONCEPTEUR.** L'agent doit d'abord obtenir la confirmation du concepteur humain, lui demander d'exécuter lui-même la commande `npm install <package>`, **puis s'arrêter et attendre sa confirmation explicite avant de poursuivre** (`npm run build`, tests ou finalisation).
 
 ## 2. Le Générateur Gapp (Intégrité & Découpage)
 - **Fichiers Protégés (`Base/`) :**

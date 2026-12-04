@@ -1,0 +1,24 @@
+import { dataGrid } from './alpine/dataGrid';
+import { entityFormModal } from './alpine/entityFormModal';
+import { entityDetailModal } from './alpine/entityDetailModal';
+import { HttpClient } from './core/HttpClient';
+import { IziModalAdapter } from './core/IziModalAdapter';
+import { Notifier } from './core/Notifier';
+import { UrlQuerySync } from './core/UrlQuerySync';
+
+/**
+ * Enregistre les composants réutilisables gapp-ui auprès d'Alpine.js.
+ * @param {import('alpinejs').Alpine} Alpine
+ */
+export function registerAlpineCrud(Alpine) {
+    Alpine.data('dataGrid', dataGrid);
+    Alpine.data('entityFormModal', entityFormModal);
+    Alpine.data('entityDetailModal', entityDetailModal);
+
+    window.GappUI = {
+        HttpClient,
+        IziModalAdapter,
+        Notifier,
+        UrlQuerySync,
+    };
+}

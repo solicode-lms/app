@@ -18,6 +18,7 @@ export default defineConfig({
                 'resources/js/public.js',
                 'resources/css/admin.css',
                 'resources/js/admin.js',
+                'resources/js/admin-v3.js',
                 ...findAllIndexJs(),
             ],
             refresh: true,

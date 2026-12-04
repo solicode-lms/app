@@ -1,0 +1,44 @@
+import Alpine from 'alpinejs';
+import 'izimodal/css/iziModal.min.css';
+import iziModalPlugin from 'izimodal/js/iziModal.min.js';
+import AsideMenu from './AsideMenu';
+import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
+import { Notifier } from './gapp-ui/core/Notifier';
+
+// Attacher iziModal sur l'instance globale jQuery (chargée avant Vite par AdminLTE)
+if (window.jQuery && !window.jQuery.fn.iziModal) {
+    if (typeof iziModalPlugin === 'function' && iziModalPlugin.length === 2) {
+        iziModalPlugin(window, window.jQuery);
+    } else if (typeof iziModalPlugin === 'function') {
+        window.jQuery.fn.iziModal = iziModalPlugin;
+    }
+}
+
+window.Alpine = Alpine;
+registerAlpineCrud(Alpine);
+
+document.addEventListener('DOMContentLoaded', () => {
+    AsideMenu.init();
+
+    if (Array.isArray(window.notifications)) {
+        window.notifications.forEach((notification) => {
+            if (!notification?.message) return;
+            switch (notification.type) {
+                case 'success':
+                    Notifier.success(notification.message);
+                    break;
+                case 'error':
+                    Notifier.error(notification.message);
+                    break;
+                case 'warning':
+                    Notifier.warning(notification.message);
+                    break;
+                default:
+                    Notifier.info(notification.message);
+                    break;
+            }
+        });
+    }
+
+    Alpine.start();
+});

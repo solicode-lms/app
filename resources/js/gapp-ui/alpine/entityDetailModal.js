@@ -1,0 +1,110 @@
+import { HttpClient } from '../core/HttpClient';
+import { IziModalAdapter } from '../core/IziModalAdapter';
+import { Notifier } from '../core/Notifier';
+
+/**
+ * Composant Alpine.js générique pour la consultation (Show) d'une entité dans iziModal.
+ * Doit être monté directement sur l'élément .iziModal.
+ */
+export function entityDetailModal(config = {}) {
+    return {
+        entity: config.entity || 'entity',
+        urls: config.urls || {},
+        titlePrefix: config.titlePrefix || 'Détail',
+        permissions: config.permissions || {},
+
+        item: {},
+        relations: {},
+        permissionsByItem: { update: false, delete: false },
+        loading: false,
+
+        init() {
+            IziModalAdapter.ensureInit(this.$el, {
+                title: this.titlePrefix,
+                headerColor: config.headerColor || '#17a2b8',
+                width: config.width || 900,
+                onClosed: () => {
+                    this.loading = false;
+                },
+            });
+
+            window.addEventListener('gapp:open-show', (event) => {
+                if (event.detail?.entity === this.entity) {
+                    this.openShow(event.detail);
+                }
+            });
+        },
+
+        async openShow(detail = {}) {
+            const id = detail.item?.id || detail.id;
+            if (!id) return;
+
+            this.item = detail.item ? { ...detail.item } : { id };
+            this.relations = {};
+            this.permissionsByItem = { update: false, delete: false };
+            this.loading = true;
+
+            const previewLabel = this.item.label || this.item.code || `#${id}`;
+            IziModalAdapter.open(this.$el, {
+                title: `${this.titlePrefix} : ${previewLabel}`,
+                headerColor: config.headerColor || '#17a2b8',
+                width: config.width || 900,
+            });
+            IziModalAdapter.setLoading(this.$el, true);
+
+            try {
+                const payload = await HttpClient.get(this.urls.show.replace(':id', id));
+                this.item = payload.item || payload;
+                this.relations = payload.relations || {};
+                this.permissionsByItem = payload.permissions || { update: false, delete: false };
+
+                const label = this.item.label || this.item.code || `#${id}`;
+                IziModalAdapter.setTitle(this.$el, `${this.titlePrefix} : ${label}`);
+            } catch (error) {
+                Notifier.error(error.message || 'Impossible de charger les détails.');
+                this.close();
+            } finally {
+                this.loading = false;
+                IziModalAdapter.setLoading(this.$el, false);
+            }
+        },
+
+        close() {
+            IziModalAdapter.close(this.$el);
+        },
+
+        editCurrent() {
+            if (!this.item?.id) return;
+            const current = { ...this.item };
+            this.close();
+
+            setTimeout(() => {
+                window.dispatchEvent(new CustomEvent('gapp:open-edit', {
+                    detail: { entity: this.entity, item: current, id: current.id },
+                }));
+            }, 150);
+        },
+
+        async deleteCurrent() {
+            if (!this.item?.id || !this.urls.destroy) return;
+            const label = this.item.label || this.item.code || `#${this.item.id}`;
+            const confirmed = await Notifier.confirmDelete({
+                title: 'Confirmer la suppression',
+                text: `Voulez-vous vraiment supprimer « ${label} » ?`,
+            });
+
+            if (!confirmed) return;
+
+            try {
+                const res = await HttpClient.delete(this.urls.destroy.replace(':id', this.item.id));
+                this.close();
+                Notifier.success(res.message || 'Suppression effectuée avec succès.');
+                window.dispatchEvent(new CustomEvent('gapp:deleted', {
+                    detail: { entity: this.entity, id: this.item.id },
+                }));
+            } catch (error) {
+                Notifier.error(error.message || 'Erreur lors de la suppression.');
+            }
+        },
+    };
+}

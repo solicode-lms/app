@@ -41,7 +41,7 @@ Avant d'écrire ou modifier la moindre ligne de code, charger :
 
 # 4. Contraintes & Règles Inviolables
 1. **Règles Critiques Inviolables :**
-   - Respecter scrupuleusement [.agents/rules/critical-rules.md](file:///c:/AppServer/solicode-lms/.agents/rules/critical-rules.md) (verrous Gapp `Base/`, Blade `custom/`, persistance via Service, interdiction de `git commit` et `php artisan migrate`).
+   - Respecter scrupuleusement [.agents/rules/critical-rules.md](file:///c:/AppServer/solicode-lms/.agents/rules/critical-rules.md) (verrous Gapp `Base/`, Blade `custom/`, persistance via Service, interdiction d'exécuter `git commit`, `php artisan migrate` et `npm install`, et interdiction des CDN externes).
 2. **Diagnostic sur Preuve (Cas de Bogue) :**
    - Ne jamais deviner une panne sans avoir lu le message d'erreur et la pile d'appels dans `storage/logs/laravel.log` ou le code source exact.
 3. **Plafond Strict de 500 Lignes & Règle de Dégagement (< 300 Lignes) :**
