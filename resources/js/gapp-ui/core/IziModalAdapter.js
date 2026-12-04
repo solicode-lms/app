@@ -1,12 +1,28 @@
 /**
  * Adaptateur générique d'iziModal pour les composants Alpine.js de gapp-ui.
  * Conserve l'UX SoliLMS (couleurs AdminLTE #17a2b8, plein écran, pile parent/enfant).
+ *
+ * IMPORTANT : iziModal doit être initialisé AVANT Alpine.start() (via initAll())
+ * sur les conteneurs [data-gapp-modal], avec x-data placé à l'intérieur, afin
+ * d'éviter tout double rendu de l'en-tête (.iziModal-header) lors du déplacement DOM.
  */
 export class IziModalAdapter {
     static activeStack = [];
 
     /**
-     * Initialise iziModal sur un élément DOM s'il ne l'est pas encore.
+     * Pré-initialise toutes les modales déclarées dans le document avant Alpine.start().
+     */
+    static initAll() {
+        document.querySelectorAll('[data-gapp-modal]').forEach((element) => {
+            IziModalAdapter.ensureInit(element, {
+                headerColor: element.dataset.headerColor || '#17a2b8',
+                width: parseInt(element.dataset.width || '900', 10) || 900,
+            });
+        });
+    }
+
+    /**
+     * Initialise iziModal sur un élément DOM de manière strictement idempotente.
      * @param {HTMLElement} element
      * @param {object} options
      */
@@ -17,14 +33,13 @@ export class IziModalAdapter {
             return;
         }
 
-        const $el = $(element);
-        if ($el.data('iziModal')) {
+        if (!element || element.dataset.gappModalInitialized === '1' || $(element).data('iziModal')) {
             return;
         }
 
-        const onClosedCallback = options.onClosed;
+        element.dataset.gappModalInitialized = '1';
 
-        $el.iziModal({
+        $(element).iziModal({
             title: options.title || '',
             subtitle: options.subtitle || '',
             headerColor: options.headerColor || '#17a2b8',
@@ -44,9 +59,7 @@ export class IziModalAdapter {
             autoOpen: false,
             onClosed: () => {
                 IziModalAdapter.handleClosed(element);
-                if (typeof onClosedCallback === 'function') {
-                    onClosedCallback();
-                }
+                element.dispatchEvent(new CustomEvent('gapp:modal-closed', { bubbles: false }));
             },
         });
     }
@@ -58,7 +71,7 @@ export class IziModalAdapter {
      */
     static open(element, options = {}) {
         const $ = window.jQuery;
-        if (!$) return;
+        if (!$ || !element) return;
 
         IziModalAdapter.ensureInit(element, options);
         const $el = $(element);
@@ -118,7 +131,7 @@ export class IziModalAdapter {
 
     static close(element) {
         const $ = window.jQuery;
-        if (!$) return;
+        if (!$ || !element) return;
         const $el = $(element);
         if ($el.data('iziModal')) {
             $el.iziModal('close');
@@ -127,7 +140,7 @@ export class IziModalAdapter {
 
     static setTitle(element, title) {
         const $ = window.jQuery;
-        if (!$) return;
+        if (!$ || !element) return;
         const $el = $(element);
         if ($el.data('iziModal')) {
             $el.iziModal('setTitle', title);
@@ -136,7 +149,7 @@ export class IziModalAdapter {
 
     static setLoading(element, isLoading) {
         const $ = window.jQuery;
-        if (!$) return;
+        if (!$ || !element) return;
         const $el = $(element);
         if ($el.data('iziModal')) {
             $el.iziModal(isLoading ? 'startLoading' : 'stopLoading');

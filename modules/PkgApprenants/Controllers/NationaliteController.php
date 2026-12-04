@@ -27,7 +27,7 @@ class NationaliteController extends BaseNationaliteController
             'search' => $request->query('search', ''),
             'sort' => $request->query('sort'),
             'dir' => $request->query('dir', 'desc'),
-        ], $perPage, ['apprenants']);
+        ], $perPage);
 
         $permissions = $this->resolveCrudPermissions();
         $permissionsByItem = $this->resolvePermissionsByItem($paginator->getCollection());
@@ -105,7 +105,7 @@ class NationaliteController extends BaseNationaliteController
             return response()->json([
                 'success' => true,
                 'message' => $message,
-                'item' => $this->serializeNationalite($nationalite->loadCount('apprenants')),
+                'item' => $this->serializeNationalite($nationalite),
             ], 201);
         }
 
@@ -133,8 +133,9 @@ class NationaliteController extends BaseNationaliteController
         }
 
         if (request()->wantsJson()) {
-            $itemNationalite->loadCount('apprenants');
+            $apprenantsCount = $itemNationalite->apprenants()->without(['user', 'groupes'])->toBase()->count();
             $apprenantsPreview = $itemNationalite->apprenants()
+                ->without(['user', 'groupes'])
                 ->select(['id', 'matricule', 'nom', 'prenom', 'nationalite_id'])
                 ->orderBy('nom')
                 ->limit(10)
@@ -145,10 +146,13 @@ class NationaliteController extends BaseNationaliteController
                     'nom_complet' => trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? '')),
                 ]);
 
+            $serialized = $this->serializeNationalite($itemNationalite);
+            $serialized['apprenants_count'] = $apprenantsCount;
+
             return response()->json([
-                'item' => $this->serializeNationalite($itemNationalite),
+                'item' => $serialized,
                 'relations' => [
-                    'apprenants_count' => $itemNationalite->apprenants_count,
+                    'apprenants_count' => $apprenantsCount,
                     'apprenants_preview' => $apprenantsPreview,
                 ],
                 'permissions' => [
@@ -210,11 +214,118 @@ class NationaliteController extends BaseNationaliteController
             return response()->json([
                 'success' => true,
                 'message' => $message,
-                'item' => $this->serializeNationalite($nationalite->loadCount('apprenants')),
+                'item' => $this->serializeNationalite($nationalite),
             ]);
         }
 
         return redirect()->route('nationalites.index')->with('success', $message);
+    }
+
+    /**
+     * Surchargée pour le mode V3 :
+     * Empêche le rendu de la vue HTML V1 `bulk-edit` lors d'un accès direct GET et redirige
+     * vers l'index V3, l'édition en masse étant gérée côté client dans la modale Alpine/iziModal.
+     */
+    public function bulkEditForm(Request $request)
+    {
+        return redirect()->route('nationalites.index');
+    }
+
+    /**
+     * Surchargée pour le mode V3 :
+     * Contrairement à BaseNationaliteController::bulkUpdate() qui délègue à BulkEditJob
+     * (asynchrone si QUEUE_CONNECTION=database), cette surcharge exécute la mise à jour en masse
+     * de façon synchrone dans une transaction tout en conservant NationaliteRequest,
+     * sanitizePayloadByRoles(), Gate::authorize() et updateOnlyExistanteAttribute() afin que
+     * le tableau Alpine.js reflète immédiatement les modifications.
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $this->authorizeAction('update');
+
+        $request->validate([
+            'nationalite_ids' => ['required', 'array', 'min:1'],
+            'nationalite_ids.*' => ['integer'],
+            'fields_modifiables' => ['required', 'array', 'min:1'],
+        ]);
+
+        $ids = $request->input('nationalite_ids', []);
+        $champsCoches = $request->input('fields_modifiables', []);
+
+        $updatableFields = $this->service->getFieldsEditable();
+        $requestedFields = array_values(array_intersect($champsCoches, $updatableFields));
+        if (empty($requestedFields)) {
+            return response()->json(['message' => 'Aucun champ sélectionné valide.'], 422);
+        }
+
+        $valeursChamps = [];
+        foreach ($requestedFields as $field) {
+            $valeursChamps[$field] = $request->input($field);
+        }
+
+        $form = new NationaliteRequest();
+        $fullRules = $form->rules();
+        $fullMessages = method_exists($form, 'messages') ? $form->messages() : [];
+
+        $allowedAcrossAll = $requestedFields;
+        $models = [];
+        foreach ($ids as $id) {
+            $model = $this->nationaliteService->find((int) $id);
+            if (!$model) {
+                continue;
+            }
+            if (Gate::denies('update', $model)) {
+                throw new AuthorizationException('Modification non autorisée pour un élément sélectionné.');
+            }
+            $models[] = $model;
+
+            [, $kept] = $this->service->sanitizePayloadByRoles(
+                $valeursChamps,
+                $model,
+                $request->user()
+            );
+
+            $allowedAcrossAll = array_values(array_intersect($allowedAcrossAll, $kept));
+            if (empty($allowedAcrossAll)) {
+                break;
+            }
+        }
+
+        if (empty($allowedAcrossAll)) {
+            return response()->json([
+                'message' => 'Aucun des champs sélectionnés n’est autorisé à être modifié pour les éléments choisis.',
+            ], 403);
+        }
+
+        $finalPayload = [];
+        foreach ($allowedAcrossAll as $field) {
+            $value = $valeursChamps[$field] ?? null;
+            $rule = $fullRules[$field] ?? null;
+            $isNullable = (is_string($rule) && str_contains($rule, 'nullable'))
+                || (is_array($rule) && in_array('nullable', $rule, true));
+            if ($isNullable && $value === '') {
+                $value = null;
+            }
+            $finalPayload[$field] = $value;
+        }
+
+        $finalRules = array_intersect_key($fullRules, array_flip($allowedAcrossAll));
+        \Illuminate\Support\Facades\Validator::make($finalPayload, $finalRules, $fullMessages)->validate();
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($models, $finalPayload) {
+                foreach ($models as $model) {
+                    $this->nationaliteService->updateOnlyExistanteAttribute($model->id, $finalPayload);
+                }
+            });
+        } catch (BlException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Mise à jour en masse effectuée avec succès (' . count($models) . ' élément(s)).',
+        ]);
     }
 
     /**

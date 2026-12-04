@@ -197,10 +197,29 @@ class NationaliteV3CrudTest extends TestCase
             ->putJson("/admin/PkgApprenants/nationalites/{$nat1->id}", [
                 'code' => $updatedCode,
                 'nom' => 'Nat 1 Modifiée',
-                'description' => 'Maj OK',
+                'description' => '<p>Maj OK</p>',
             ])
             ->assertStatus(200)
             ->assertJsonPath('item.code', $updatedCode);
+
+        $this->actingAs($user)
+            ->postJson('/admin/PkgApprenants/nationalites/bulk-update', [
+                'nationalite_ids' => [$nat1->id, $nat2->id],
+                'fields_modifiables' => ['nom', 'description'],
+                'nom' => 'Nom Bulk V3',
+                'description' => '<p>Description Bulk V3</p>',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('nationalites', [
+            'id' => $nat1->id,
+            'nom' => 'Nom Bulk V3',
+        ]);
+        $this->assertDatabaseHas('nationalites', [
+            'id' => $nat2->id,
+            'nom' => 'Nom Bulk V3',
+        ]);
 
         $this->actingAs($user)
             ->deleteJson("/admin/PkgApprenants/nationalites/{$nat1->id}")

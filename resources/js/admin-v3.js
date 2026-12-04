@@ -3,6 +3,7 @@ import 'izimodal/css/iziModal.min.css';
 import iziModalPlugin from 'izimodal/js/iziModal.min.js';
 import AsideMenu from './AsideMenu';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
+import { IziModalAdapter } from './gapp-ui/core/IziModalAdapter';
 import { Notifier } from './gapp-ui/core/Notifier';
 
 // Attacher iziModal sur l'instance globale jQuery (chargée avant Vite par AdminLTE)
@@ -19,6 +20,9 @@ registerAlpineCrud(Alpine);
 
 document.addEventListener('DOMContentLoaded', () => {
     AsideMenu.init();
+
+    // Pré-initialiser iziModal AVANT Alpine.start() pour éviter tout double header
+    IziModalAdapter.initAll();
 
     if (Array.isArray(window.notifications)) {
         window.notifications.forEach((notification) => {

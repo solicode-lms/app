@@ -4,6 +4,7 @@ import { entityDetailModal } from './alpine/entityDetailModal';
 import { HttpClient } from './core/HttpClient';
 import { IziModalAdapter } from './core/IziModalAdapter';
 import { Notifier } from './core/Notifier';
+import { RichTextAdapter } from './core/RichTextAdapter';
 import { UrlQuerySync } from './core/UrlQuerySync';
 
 /**
@@ -19,6 +20,7 @@ export function registerAlpineCrud(Alpine) {
         HttpClient,
         IziModalAdapter,
         Notifier,
+        RichTextAdapter,
         UrlQuerySync,
     };
 }

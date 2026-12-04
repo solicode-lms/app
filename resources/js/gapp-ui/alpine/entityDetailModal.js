@@ -4,7 +4,7 @@ import { Notifier } from '../core/Notifier';
 
 /**
  * Composant Alpine.js générique pour la consultation (Show) d'une entité dans iziModal.
- * Doit être monté directement sur l'élément .iziModal.
+ * Monté à l'intérieur du conteneur `.iziModal` afin d'éviter la double initialisation d'en-tête.
  */
 export function entityDetailModal(config = {}) {
     return {
@@ -13,20 +13,25 @@ export function entityDetailModal(config = {}) {
         titlePrefix: config.titlePrefix || 'Détail',
         permissions: config.permissions || {},
 
+        modalEl: null,
         item: {},
         relations: {},
         permissionsByItem: { update: false, delete: false },
         loading: false,
 
         init() {
-            IziModalAdapter.ensureInit(this.$el, {
-                title: this.titlePrefix,
-                headerColor: config.headerColor || '#17a2b8',
-                width: config.width || 900,
-                onClosed: () => {
+            this.modalEl = this.$el.closest('.iziModal');
+            if (this.modalEl) {
+                IziModalAdapter.ensureInit(this.modalEl, {
+                    title: this.titlePrefix,
+                    headerColor: config.headerColor || '#17a2b8',
+                    width: config.width || 900,
+                });
+
+                this.modalEl.addEventListener('gapp:modal-closed', () => {
                     this.loading = false;
-                },
-            });
+                });
+            }
 
             window.addEventListener('gapp:open-show', (event) => {
                 if (event.detail?.entity === this.entity) {
@@ -45,12 +50,12 @@ export function entityDetailModal(config = {}) {
             this.loading = true;
 
             const previewLabel = this.item.label || this.item.code || `#${id}`;
-            IziModalAdapter.open(this.$el, {
+            IziModalAdapter.open(this.modalEl, {
                 title: `${this.titlePrefix} : ${previewLabel}`,
                 headerColor: config.headerColor || '#17a2b8',
                 width: config.width || 900,
             });
-            IziModalAdapter.setLoading(this.$el, true);
+            IziModalAdapter.setLoading(this.modalEl, true);
 
             try {
                 const payload = await HttpClient.get(this.urls.show.replace(':id', id));
@@ -59,18 +64,18 @@ export function entityDetailModal(config = {}) {
                 this.permissionsByItem = payload.permissions || { update: false, delete: false };
 
                 const label = this.item.label || this.item.code || `#${id}`;
-                IziModalAdapter.setTitle(this.$el, `${this.titlePrefix} : ${label}`);
+                IziModalAdapter.setTitle(this.modalEl, `${this.titlePrefix} : ${label}`);
             } catch (error) {
                 Notifier.error(error.message || 'Impossible de charger les détails.');
                 this.close();
             } finally {
                 this.loading = false;
-                IziModalAdapter.setLoading(this.$el, false);
+                IziModalAdapter.setLoading(this.modalEl, false);
             }
         },
 
         close() {
-            IziModalAdapter.close(this.$el);
+            IziModalAdapter.close(this.modalEl);
         },
 
         editCurrent() {

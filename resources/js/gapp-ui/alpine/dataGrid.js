@@ -105,6 +105,9 @@ export function dataGrid(config = {}) {
 
             window.addEventListener('gapp:saved', (event) => {
                 if (event.detail?.entity === this.entity) {
+                    if (event.detail?.mode === 'bulk') {
+                        this.selectedIds = [];
+                    }
                     this.fetchItems(false);
                 }
             });
@@ -264,6 +267,13 @@ export function dataGrid(config = {}) {
         openEdit(item) {
             window.dispatchEvent(new CustomEvent('gapp:open-edit', {
                 detail: { entity: this.entity, item, id: item.id },
+            }));
+        },
+
+        openBulkEdit() {
+            if (this.selectedIds.length === 0) return;
+            window.dispatchEvent(new CustomEvent('gapp:open-bulk-edit', {
+                detail: { entity: this.entity, ids: [...this.selectedIds] },
             }));
         },
 

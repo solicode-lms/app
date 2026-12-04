@@ -11,6 +11,7 @@
     <script src="{{ asset('vendor/admin-lte/plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('vendor/select2/js/select2.full.min.js') }}"></script>
     <script src="{{ asset('vendor/summernote/summernote-bs4.min.js') }}"></script>
+    <script src="{{ asset('vendor/summernote/lang/summernote-fr-FR.min.js') }}"></script>
     <script src="{{ asset('vendor/admin-lte/js/adminlte.min.js') }}"></script>
 
     <link rel="stylesheet" href="{{ asset('vendor/jquery-ui/jquery-ui.min.css') }}">

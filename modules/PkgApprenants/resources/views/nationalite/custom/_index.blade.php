@@ -148,13 +148,20 @@
                 @include('PkgApprenants::nationalite._table')
 
                 <!-- Barre d'actions groupées -->
-                <div class="crud-bulk-action d-flex align-items-center justify-content-between"
-                     x-show="selectedIds.length > 0"
-                     x-cloak>
+                <div class="crud-bulk-action align-items-center justify-content-between"
+                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
                         <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>
                     <span>
+                        @can('edit-nationalite')
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-info mr-2"
+                            @click="openBulkEdit()">
+                            <i class="fas fa-edit mr-1"></i> {{ __('Modifier') }}
+                        </button>
+                        @endcan
                         @can('destroy-nationalite')
                         <button
                             type="button"

@@ -71,7 +71,8 @@ Ce skill gouverne l'architecture et l'implémentation des CRUD **V3** dans Solic
 | Erreur Typique | Cause | Solution Immédiate |
 | :--- | :--- | :--- |
 | Récursion infinie dans `custom/index.blade.php` | `@extends('Pkg...::entity.index')` dans `custom/index` | Étendre directement `@extends('layouts.admin-v3')` |
-| Réactivité Alpine perdue dans `iziModal` | `iziModal` déplace le DOM vers `body` | Utiliser `IziModalAdapter` qui conserve/réinitialise la portée Alpine |
+| Réactivité Alpine perdue ou double titre dans `iziModal` | `x-data` placé sur `.iziModal` avant déplacement DOM | Placer `data-gapp-modal` sur `.iziModal`, pré-initialiser via `IziModalAdapter.initAll()` avant `Alpine.start()`, et placer `x-data` à l'intérieur |
+| Barre bulk visible avec 0 élément sélectionné | Classe Bootstrap `.d-flex` (`!important`) écrase `x-show` | Utiliser `:class="selectedIds.length > 0 ? 'd-flex' : 'd-none'"` |
 | Permission `403` inattendue | Renommage du contrôleur cassant `CheckDynamicPermission` | Conserver le nom normal `[Model]Controller` et les routes normales |
 
 # 10. Exemples Concrets (Few-Shot)
