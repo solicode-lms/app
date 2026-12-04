@@ -3,7 +3,39 @@ Laravel & Backend,"Articles dédiés au framework Laravel, à l'architecture 3-t
 Frontend & Alpine.js,"Guides sur AdminLTE, Alpine.js, gapp-ui, iziModal et la réactivité côté client.",cat-frontend
 Architecture & Gapp,"Modélisation de domaine, générateur Gapp, conventions Base/ et séparation des couches.",cat-architecture
 DevOps & Déploiement,"Guides de mise en production, Vite, migrations, seeders et automatisation.",cat-devops
-Laravel & Backend,"Articles dédiés au framework Laravel, à l'architecture 3-tiers, aux services et aux bonnes pratiques PHP.",cat-laravel
-Frontend & Alpine.js,"Guides sur AdminLTE, Alpine.js, gapp-ui, iziModal et la réactivité côté client.",cat-frontend
-Architecture & Gapp,"Modélisation de domaine, générateur Gapp, conventions Base/ et séparation des couches.",cat-architecture
-DevOps & Déploiement,"Guides de mise en production, Vite, migrations, seeders et automatisation.",cat-devops
+Base de Données & MySQL,"Modélisation relationnelle, indexation, requêtes Eloquent et optimisation SQL.",cat-database
+Sécurité & Autorisations,"Gestion des rôles, permissions Spatie, Policies Laravel et protection CSRF.",cat-securite
+Tests & Qualité,"Tests unitaires et fonctionnels PHPUnit, TDD et intégration continue.",cat-tests
+API REST & JSON,"Conception d'API RESTful, ressources JSON, pagination stateless et validation.",cat-api
+UI/UX & Accessibilité,"Bonnes pratiques d'ergonomie, Bootstrap 4, composants modaux et design system.",cat-uiux
+JavaScript Moderne,"ES6+, modules Vite, Fetch API, programmation événementielle et composants réactifs.",cat-javascript
+Mobile & Flutter,"Développement d'applications mobiles multiplateformes, état réactif et intégration API.",cat-mobile
+Performance & Cache,"Mise en cache Laravel, eager loading, réduction des requêtes N+1 et profiling.",cat-performance
+Git & Collaboration,"Workflows GitFlow, revues de code, conventions de commits et gestion des branches.",cat-git
+Clean Code & Refactoring,"Découpage en traits, principes SOLID, lisibilité et dette technique.",cat-cleancode
+Pédagogie APC,"Approche par compétences, suivi des apprenants, briefs projets et remédiation.",cat-apc
+Autoformation & E-learning,"Scénarios d'autoformation, chapitres interactifs, QCM et ressources multimédias.",cat-autoformation
+Système & Linux,"Administration serveur Nginx/Apache, permissions Linux, cron et scripts shell.",cat-linux
+Docker & Conteneurisation,"Conteneurs PHP-FPM, MySQL, Nginx, Docker Compose et environnements reproductibles.",cat-docker
+Documentation Technique,"Rédaction de guides, OpenAPI/Swagger, diagrammes Mermaid et contextes IA.",cat-documentation
+Gestion de Projet Agile,"Découpage en jalons, user stories, suivi des issues et priorisation.",cat-agile
+Import & Export Données,"Traitement CSV/Excel avec Maatwebsite, validation par lot et seeders idempotents.",cat-import-export
+Gestion des Fichiers,"Stockage local/S3, upload sécurisé, redimensionnement d'images et pièces jointes.",cat-fichiers
+Notifications & Temps Réel,"Notifications base de données, emails transactionnels, files d'attente et webhooks.",cat-notifications
+Observabilité & Logs,"Analyse de laravel.log, gestion des exceptions métier BlException et monitoring.",cat-observabilite
+Internationalisation (i18n),"Fichiers de traduction multi-langues, formats de dates locaux et gestion des fuseaux.",cat-i18n
+Validation & FormRequests,"Règles de validation Laravel, messages personnalisés et sanitation des entrées.",cat-validation
+Composants Blade,"Composants réutilisables, slots, directives personnalisées et organisation des vues.",cat-blade
+CSS & Vite Bundling,"Compilation d'assets front-end, organisation Sass/CSS et gestion des polices locales.",cat-vite
+Modélisation UML,"Diagrammes de classes, cas d'utilisation, séquences et relations many-to-many.",cat-uml
+Authentification & Sessions,"Guards Laravel, réinitialisation de mot de passe, middleware et gestion de session.",cat-auth
+Formulaires Avancés,"Éditeurs Summernote, sélecteurs Select2, calendriers Flatpickr et édition en masse.",cat-formulaires
+Tableau de Bord & KPIs,"Agrégats statistiques, widgets de suivi, filtres dynamiques et indicateurs métier.",cat-dashboard
+Maintenance & Migration,"Montées de version Laravel, compatibilité PHP et stratégies de migration progressive.",cat-maintenance
+Intégration Continue,"Pipelines CI/CD, linting automatique, exécution des tests et déploiement zéro temps d'arrêt.",cat-cicd
+Recherche & Filtrage,"Pagination stateless, recherche multi-colonnes, tri dynamique et filtres relationnels.",cat-recherche
+Écosystème Solicode,"Présentation des modules PkgApprenants, PkgCreationTache, PkgRealisationTache et PkgBlog.",cat-ecosysteme
+Intelligence Artificielle,"Skills agentiques, contexte projet IA, génération assistée et validation automatisée.",cat-ia
+Qualité Logicielle & Audit,"Revues de code, détection de duplications, métriques de complexité et conformité.",cat-audit
+Support & Dépannage,"Diagnostic rapide des erreurs HTTP 422/500, débogage navigateur et logs réseau.",cat-depannage
+Veille Technologique,"Nouveautés PHP 8.x, Laravel, Alpine.js et tendances du développement web fullstack.",cat-veille
