@@ -158,5 +158,13 @@
         "description": "Automatically generated package for PkgAbsences",
         "created_at": null,
         "updated_at": null
+    },
+    {
+        "id": 21,
+        "reference": "PkgBlog",
+        "name": "PkgBlog",
+        "description": "Automatically generated package for PkgBlog",
+        "created_at": null,
+        "updated_at": null
     }
 ]

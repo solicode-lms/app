@@ -1,0 +1,176 @@
+[
+    {
+        "reference": "article_tag_creationOrder",
+        "value_integer": 130,
+        "e_model_reference": "article_tag",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "article_tag_displayInSideBar",
+        "value_boolean": 1,
+        "e_model_reference": "article_tag",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "article_tag_iconModel",
+        "value_string": "fas fa-table",
+        "e_model_reference": "article_tag",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "ArticleTag_created_at_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "ArticleTag_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "ArticleTag_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "ArticleTag_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "ArticleTag_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "ArticleTag_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "ArticleTag_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "ArticleTag_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "ArticleTag_updated_at_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "ArticleTag_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "ArticleTag_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "ArticleTag_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "ArticleTag_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "ArticleTag_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "ArticleTag_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "ArticleTag_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "ArticleTag_article_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_article_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "ArticleTag_article_id_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "ArticleTag_article_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "ArticleTag_article_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_article_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "ArticleTag_article_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "ArticleTag_article_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "ArticleTag_article_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_article_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "ArticleTag_article_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_article_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "ArticleTag_article_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_article_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "ArticleTag_tag_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_tag_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "ArticleTag_tag_id_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "ArticleTag_tag_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "ArticleTag_tag_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_tag_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "ArticleTag_tag_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "ArticleTag_tag_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "ArticleTag_tag_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_tag_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "ArticleTag_tag_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_tag_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "ArticleTag_tag_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ArticleTag_tag_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

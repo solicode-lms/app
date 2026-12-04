@@ -234,6 +234,10 @@
 "PkgBlog": {
     "name": "PkgBlog",
     "tables": [
+        "categories",
+        "tags",
+        "articles",
+        "article_tag"
     ]
 }
 
