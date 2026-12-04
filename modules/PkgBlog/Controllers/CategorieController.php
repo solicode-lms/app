@@ -4,7 +4,7 @@ namespace Modules\PkgBlog\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Modules\Core\Controllers\Traits\CrudV3ControllerTrait;
+use Modules\Core\Controllers\Traits\JsonCrudControllerTrait;
 use Modules\PkgBlog\App\Requests\CategorieRequest;
 use Modules\PkgBlog\Controllers\Base\BaseCategorieController;
 use Modules\PkgBlog\Services\CategorieService;
@@ -16,7 +16,7 @@ use Modules\PkgBlog\Services\TagService;
  */
 class CategorieController extends BaseCategorieController
 {
-    use CrudV3ControllerTrait;
+    use JsonCrudControllerTrait;
 
     /**
      * Injection supplémentaire de TagService pour alimenter les listes de sélection
@@ -33,7 +33,7 @@ class CategorieController extends BaseCategorieController
     }
 
     /**
-     * Retourne la vue index AdminLTE V3 (HTML) ou les données paginées JSON stateless (`paginateV3`)
+     * Retourne la vue index AdminLTE (HTML) ou les données paginées JSON stateless (`paginateStateless`)
      * avec matrice de permissions par élément pour `dataGrid`.
      *
      * Surchargée par rapport à BaseCategorieController::index() pour supprimer la dépendance
@@ -41,14 +41,14 @@ class CategorieController extends BaseCategorieController
      */
     public function index(Request $request)
     {
-        $perPage = $this->extractV3PerPage($request);
+        $perPage = $this->extractPerPage($request);
         $params = [
             'search' => trim((string) $request->query('search', '')),
             'sort' => (string) $request->query('sort', 'updated_at'),
             'dir' => strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc',
         ];
 
-        $paginator = $this->categorieService->paginateV3($params, $perPage);
+        $paginator = $this->categorieService->paginateStateless($params, $perPage);
         $items = $paginator->getCollection()
             ->map(static fn ($categorie) => [
                 'id' => $categorie->id,
@@ -60,9 +60,9 @@ class CategorieController extends BaseCategorieController
             ])
             ->values();
 
-        $meta = $this->buildV3PaginationMeta($paginator);
-        $permissions = $this->buildV3EntityPermissions('categorie');
-        $permissionsByItem = $this->buildV3PermissionsByItem($paginator->getCollection());
+        $meta = $this->buildPaginationMeta($paginator);
+        $permissions = $this->buildEntityPermissions('categorie');
+        $permissionsByItem = $this->buildPermissionsByItem($paginator->getCollection());
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -81,7 +81,7 @@ class CategorieController extends BaseCategorieController
         // Listes nécessaires au composant Article imbriqué en edit_has_many
         $categories = $this->categorieService->all();
         $tags = $this->tagService->all();
-        $articlePermissions = $this->buildV3EntityPermissions('article');
+        $articlePermissions = $this->buildEntityPermissions('article');
 
         return view('PkgBlog::categorie.index', compact(
             'categorie_title',
@@ -235,14 +235,14 @@ class CategorieController extends BaseCategorieController
     }
 
     /**
-     * Applique l'édition en masse V3 de manière synchrone et immédiate via CrudV3ControllerTrait.
+     * Applique l'édition en masse de manière synchrone et immédiate via JsonCrudControllerTrait.
      *
      * Surchargée par rapport à BaseCategorieController::bulkUpdate() afin d'éviter la mise
      * en file `BulkEditJob` et garantir un rafraîchissement instantané de la grille.
      */
     public function bulkUpdate(Request $request)
     {
-        return $this->executeV3BulkUpdate(
+        return $this->executeBulkUpdate(
             $request,
             $this->categorieService,
             'categorie_ids',
@@ -282,7 +282,7 @@ class CategorieController extends BaseCategorieController
      */
     public function bulkDelete(Request $request)
     {
-        return $this->executeV3BulkDelete(
+        return $this->executeBulkDelete(
             $request,
             $this->categorieService,
             'categorie_ids',

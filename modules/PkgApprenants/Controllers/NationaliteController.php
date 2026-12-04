@@ -23,7 +23,7 @@ class NationaliteController extends BaseNationaliteController
         $perPage = (int) $request->integer('per_page', 25);
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
 
-        $paginator = $this->nationaliteService->paginateV3([
+        $paginator = $this->nationaliteService->paginateStateless([
             'search' => $request->query('search', ''),
             'sort' => $request->query('sort'),
             'dir' => $request->query('dir', 'desc'),

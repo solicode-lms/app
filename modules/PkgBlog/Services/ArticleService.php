@@ -4,7 +4,7 @@ namespace Modules\PkgBlog\Services;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Services\Traits\QueryV3Trait;
+use Modules\Core\Services\Traits\StatelessQueryTrait;
 use Modules\PkgBlog\Models\Article;
 use Modules\PkgBlog\Services\Base\BaseArticleService;
 
@@ -14,16 +14,16 @@ use Modules\PkgBlog\Services\Base\BaseArticleService;
 class ArticleService extends BaseArticleService
 {
     /**
-     * Ajout du trait QueryV3Trait pour permettre l'interrogation, le filtrage (dont categorie_id)
-     * et la pagination stateless (sans ViewStateService) en mode standalone et hasMany V3.
+     * Ajout du trait StatelessQueryTrait pour permettre l'interrogation, le filtrage (dont categorie_id)
+     * et la pagination stateless (sans ViewStateService) en mode autonome et hasMany.
      */
-    use QueryV3Trait;
+    use StatelessQueryTrait;
 
     /**
-     * Eager-load systématique des relations nécessaires à la sérialisation JSON V3 (tableau + modale édition).
+     * Eager-load systématique des relations nécessaires à la sérialisation JSON (tableau + modale édition).
      *
      * Surchargée par rapport à BaseService::$index_with_relations afin d'éviter les requêtes N+1
-     * sur `categorie` et `tags` lors de l'appel à `paginateV3()`.
+     * sur `categorie` et `tags` lors de l'appel à `paginateStateless()`.
      *
      * @var array<int, string>
      */
@@ -51,14 +51,14 @@ class ArticleService extends BaseArticleService
     }
 
     /**
-     * Sérialise un Article pour les composants Alpine.js V3 (tableau, modale édition, modale détail).
+     * Sérialise un Article pour les composants Alpine.js (tableau, modale édition, modale détail).
      *
      * Convertit notamment `tags` en tableau d'IDs entiers pour Select2Adapter
      * et formate `date_publication` pour DateTimeAdapter (Flatpickr).
      *
      * @return array<string, mixed>
      */
-    public function formatForV3(Article $article): array
+    public function serializeItem(Article $article): array
     {
         $article->loadMissing(['categorie', 'tags']);
 

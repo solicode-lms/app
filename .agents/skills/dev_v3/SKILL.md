@@ -25,7 +25,7 @@ Ce skill gouverne l'architecture et l'implémentation des CRUD **V3** dans Solic
 1. **Priorité 1 (Règles Inviolables) :** [.agents/rules/critical-rules.md](file:///c:/AppServer/solicode-lms/.agents/rules/critical-rules.md) et [.agents/rules/affichage-skills.md](file:///c:/AppServer/solicode-lms/.agents/rules/affichage-skills.md).
 2. **Priorité 2 (Contexte Package Cible) :** `modules/Pkg[Nom]/[NomPkg]_IA_CONTEXT.md`.
 3. **Priorité 3 (Skill Librairie Frontend) :** [.agents/skills/gapp-ui/SKILL.md](file:///c:/AppServer/solicode-lms/.agents/skills/gapp-ui/SKILL.md) et `resources/js/gapp-ui/`.
-4. **Priorité 4 (Layout & Socle Backend V3) :** `resources/views/layouts/admin-v3.blade.php` et `modules/Core/Services/Traits/QueryV3Trait.php`.
+4. **Priorité 4 (Layout & Socle Backend) :** `resources/views/layouts/admin-v3.blade.php`, `modules/Core/Services/Traits/StatelessQueryTrait.php` et `modules/Core/Controllers/Traits/JsonCrudControllerTrait.php`.
 
 # 4. Contraintes & Règles Inviolables
 1. **Préservation stricte des classes `Base/` et routes Gapp :**
@@ -35,7 +35,7 @@ Ce skill gouverne l'architecture et l'implémentation des CRUD **V3** dans Solic
    - Toute méthode surchargée dans `[Model]Controller.php` ou `[Model]Service.php` DOIT comporter un bloc PHPDoc expliquant clairement **pourquoi** elle surcharge la méthode `Base/` (ex: découplage de `ViewState`, contrat JSON V3) et ce qui reste hérité.
 3. **Zéro `ViewState` et Zéro `resources/js/crud/` en V3 :**
    - Ne jamais appeler `$this->viewState`, `prepareDataForIndexView()`, `allQuery()` ou `window.viewState` dans le flux V3.
-   - Utiliser `QueryV3Trait::paginateV3()` côté Service et `UrlQuerySync` côté client.
+   - Utiliser `StatelessQueryTrait::paginateStateless()` côté Service, `JsonCrudControllerTrait` côté Contrôleur et `UrlQuerySync` côté client.
 4. **Zéro CDN & Validation Humaine de `npm install` (LIGNE ROUGE) :**
    - Interdiction absolue d'utiliser des CDN externes dans `admin-v3.blade.php` ou les vues V3.
    - L'agent a l'interdiction formelle d'exécuter `npm install`. Toute nouvelle dépendance Node.js doit être confirmée et installée manuellement par le concepteur humain avant `npm run build`.
@@ -49,7 +49,7 @@ Ce skill gouverne l'architecture et l'implémentation des CRUD **V3** dans Solic
    - Validation via `[Model]Request`, écritures via `[Model]Service`, erreurs métier via `BlException` (retournées en `422` JSON).
 
 # 5. Procédure Pas-à-Pas
-1. **Étape 1 : Service Stateless (`QueryV3Trait`) :** Ajouter `use QueryV3Trait` dans `[Model]Service.php` avec PHPDoc explicatif.
+1. **Étape 1 : Service Stateless (`StatelessQueryTrait`) :** Ajouter `use StatelessQueryTrait` dans `[Model]Service.php` avec PHPDoc explicatif.
 2. **Étape 2 : Surcharges Contrôleur :** Surcharger dans `[Model]Controller.php` (`index`, `create`, `edit`, `show`, `store`, `update`, `destroy`, `bulkDelete`) avec PHPDoc expliquant chaque surcharge et réponses JSON standard (`wantsJson()`).
 3. **Étape 3 : Vues `custom/` AdminLTE + `gapp-ui` :** Adapter `custom/index.blade.php` (`@extends('layouts.admin-v3')`), `_index.blade.php` (`x-data="dataGrid(...)"`), `_table.blade.php`, `_fields.blade.php` (`x-data="entityFormModal(...)"` dans `iziModal`), `_show.blade.php` (`x-data="entityDetailModal(...)"` dans `iziModal`).
 4. **Étape 4 : Build & Tests :** Si un nouveau package npm est requis, demander au concepteur d'exécuter `npm install <pkg>` et attendre sa confirmation ; ensuite exécuter `npm run build` et les tests PHPUnit Feature.
@@ -59,7 +59,7 @@ Ce skill gouverne l'architecture et l'implémentation des CRUD **V3** dans Solic
 - En cas de doute sur une modification visuelle de la charte AdminLTE, demander validation explicite avant d'altérer la disposition existante.
 
 # 7. Format de Sortie & Livrables
-- Contrôleur enfant surchargé et documenté + Service étendu via `QueryV3Trait`.
+- Contrôleur enfant surchargé et documenté (`JsonCrudControllerTrait`) + Service étendu via `StatelessQueryTrait`.
 - Vues `custom/` utilisant `layouts.admin-v3` et `gapp-ui`.
 - Test Feature PHPUnit couvrant permissions, JSON `index`/`show`, `store`/`update` (`200`/`201`/`422`), `destroy`/`bulkDelete` et non-régression V1.
 
@@ -88,7 +88,7 @@ Ce skill gouverne l'architecture et l'implémentation des CRUD **V3** dans Solic
 public function index(Request $request)
 {
     if ($request->wantsJson()) {
-        $paginator = $this->nationaliteService->paginateV3($request->only(['search', 'sort', 'dir', 'per_page']));
+        $paginator = $this->nationaliteService->paginateStateless($request->only(['search', 'sort', 'dir', 'per_page']));
         return response()->json([...]);
     }
     return view('PkgApprenants::nationalite.index', [...]);

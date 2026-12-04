@@ -2,7 +2,7 @@
 
 namespace Modules\PkgBlog\Services;
 
-use Modules\Core\Services\Traits\QueryV3Trait;
+use Modules\Core\Services\Traits\StatelessQueryTrait;
 use Modules\PkgBlog\Models\Categorie;
 use Modules\PkgBlog\Services\Base\BaseCategorieService;
 
@@ -12,10 +12,10 @@ use Modules\PkgBlog\Services\Base\BaseCategorieService;
 class CategorieService extends BaseCategorieService
 {
     /**
-     * Ajout du trait QueryV3Trait pour supporter la pagination, recherche et tri stateless
-     * (sans ViewStateService) dans le CRUD V3 de Categorie, sans modifier BaseCategorieService.
+     * Ajout du trait StatelessQueryTrait pour supporter la pagination, recherche et tri stateless
+     * (sans ViewStateService) dans le CRUD de Categorie, sans modifier BaseCategorieService.
      */
-    use QueryV3Trait;
+    use StatelessQueryTrait;
 
     /**
      * Retourne un résumé sécurisé des articles rattachés à une catégorie pour la modale Détail V3.

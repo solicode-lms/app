@@ -10,15 +10,15 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Trait réutilisable pour factoriser la logique HTTP JSON des contrôleurs CRUD V3
- * (pagination stateless, permissions par ligne, bulk update synchrone et bulk delete).
+ * Trait réutilisable pour factoriser la logique HTTP JSON des contrôleurs CRUD stateless
+ * (pagination meta, permissions Spatie/Gate, bulk update synchrone et bulk delete).
  */
-trait CrudV3ControllerTrait
+trait JsonCrudControllerTrait
 {
     /**
-     * Extrait et borne le nombre d'éléments par page demandé en V3.
+     * Extrait et borne le nombre d'éléments par page demandé par le client.
      */
-    protected function extractV3PerPage(Request $request, int $default = 25): int
+    protected function extractPerPage(Request $request, int $default = 25): int
     {
         $perPage = (int) $request->query('per_page', $default);
 
@@ -30,7 +30,7 @@ trait CrudV3ControllerTrait
      *
      * @return array<string, int>
      */
-    protected function buildV3PaginationMeta(LengthAwarePaginator $paginator): array
+    protected function buildPaginationMeta(LengthAwarePaginator $paginator): array
     {
         return [
             'current_page' => $paginator->currentPage(),
@@ -43,11 +43,11 @@ trait CrudV3ControllerTrait
     }
 
     /**
-     * Construit la matrice globale de permissions Spatie pour une entité V3.
+     * Construit la matrice globale de permissions Spatie pour une entité.
      *
      * @return array<string, bool>
      */
-    protected function buildV3EntityPermissions(string $entitySlug): array
+    protected function buildEntityPermissions(string $entitySlug): array
     {
         $user = Auth::user();
         if (!$user) {
@@ -76,7 +76,7 @@ trait CrudV3ControllerTrait
      *
      * @return array{update: array<int|string, bool>, delete: array<int|string, bool>, view: array<int|string, bool>}
      */
-    protected function buildV3PermissionsByItem(iterable $items): array
+    protected function buildPermissionsByItem(iterable $items): array
     {
         $matrix = [
             'update' => [],
@@ -97,7 +97,7 @@ trait CrudV3ControllerTrait
      * Convertit les chaînes vides en `null` sur les champs explicitement nullables.
      *
      * @param array<string, mixed> $data
-     * @param array<int, string> $nullableFields
+     * @param array<int, string>   $nullableFields
      * @return array<string, mixed>
      */
     protected function normalizeNullableFields(array $data, array $nullableFields): array
@@ -112,12 +112,12 @@ trait CrudV3ControllerTrait
     }
 
     /**
-     * Exécute une mise à jour groupée synchrone V3 avec contrôle de permissions par rôle
+     * Exécute une mise à jour groupée synchrone avec contrôle de permissions par rôle
      * et validation des champs cochés sans passer par BulkEditJob asynchrone.
      *
      * @param array<int, string> $nullableFields
      */
-    protected function executeV3BulkUpdate(
+    protected function executeBulkUpdate(
         Request $request,
         object $service,
         string $idsInputKey,
@@ -127,10 +127,10 @@ trait CrudV3ControllerTrait
         $this->authorizeAction('update');
 
         $ids = $request->input($idsInputKey, $request->input('ids', []));
-        $request->merge(['_v3_bulk_ids' => $ids]);
+        $request->merge(['_bulk_ids' => $ids]);
 
         $request->validate([
-            '_v3_bulk_ids' => ['required', 'array', 'min:1'],
+            '_bulk_ids' => ['required', 'array', 'min:1'],
             'fields_modifiables' => ['required', 'array', 'min:1'],
         ]);
 
@@ -211,9 +211,9 @@ trait CrudV3ControllerTrait
     }
 
     /**
-     * Exécute une suppression groupée V3 en vérifiant l'autorisation `delete` sur chaque entité.
+     * Exécute une suppression groupée en vérifiant l'autorisation `delete` sur chaque entité.
      */
-    protected function executeV3BulkDelete(
+    protected function executeBulkDelete(
         Request $request,
         object $service,
         string $altIdsKey,

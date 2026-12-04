@@ -5,26 +5,26 @@ namespace Modules\Core\Services\Traits;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
- * Trait QueryV3Trait
+ * Trait StatelessQueryTrait
  *
  * Fournit une pagination et un filtrage stateless (sans ViewStateService)
- * pour les services utilisés par la génération V3 (gapp-ui / Alpine.js),
+ * pour les services consommés par une interface réactive JSON (gapp-ui / Alpine.js),
  * tout en réutilisant les mécanismes existants de BaseService (withScope,
  * getFieldsSearchable, filter, applySort, index_with_relations).
  */
-trait QueryV3Trait
+trait StatelessQueryTrait
 {
     /**
      * Paginer les enregistrements à partir de paramètres explicites de requête
      * sans lire ni modifier ViewStateService.
      *
-     * @param array $params  Paramètres stateless ('search', 'sort', 'dir', 'filters').
-     * @param int   $perPage Nombre d'éléments par page (borné entre 1 et 100).
+     * @param array $params    Paramètres stateless ('search', 'sort', 'dir', 'filters').
+     * @param int   $perPage   Nombre d'éléments par page (borné entre 1 et 100).
      * @param array $withCount Relations à compter via withCount().
-     * @param array $columns Colonnes à sélectionner.
+     * @param array $columns   Colonnes à sélectionner.
      * @return LengthAwarePaginator
      */
-    public function paginateV3(
+    public function paginateStateless(
         array $params = [],
         int $perPage = 0,
         array $withCount = [],

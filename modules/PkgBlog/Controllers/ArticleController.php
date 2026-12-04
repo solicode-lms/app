@@ -4,7 +4,7 @@ namespace Modules\PkgBlog\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Modules\Core\Controllers\Traits\CrudV3ControllerTrait;
+use Modules\Core\Controllers\Traits\JsonCrudControllerTrait;
 use Modules\PkgBlog\App\Requests\ArticleRequest;
 use Modules\PkgBlog\Controllers\Base\BaseArticleController;
 
@@ -14,10 +14,10 @@ use Modules\PkgBlog\Controllers\Base\BaseArticleController;
  */
 class ArticleController extends BaseArticleController
 {
-    use CrudV3ControllerTrait;
+    use JsonCrudControllerTrait;
 
     /**
-     * Retourne la vue index AdminLTE V3 (HTML) ou la réponse paginée JSON stateless (`paginateV3`)
+     * Retourne la vue index AdminLTE (HTML) ou la réponse paginée JSON stateless (`paginateStateless`)
      * filtrable par `categorie_id`, `tag_id` et `est_publie`.
      *
      * Surchargée par rapport à BaseArticleController::index() pour fonctionner sans `ViewState`
@@ -25,7 +25,7 @@ class ArticleController extends BaseArticleController
      */
     public function index(Request $request)
     {
-        $perPage = $this->extractV3PerPage($request);
+        $perPage = $this->extractPerPage($request);
 
         $filters = is_array($request->query('filters')) ? $request->query('filters') : [];
         foreach (['categorie_id', 'tag_id', 'est_publie'] as $filterKey) {
@@ -41,14 +41,14 @@ class ArticleController extends BaseArticleController
             'filters' => $filters,
         ];
 
-        $paginator = $this->articleService->paginateV3($params, $perPage);
+        $paginator = $this->articleService->paginateStateless($params, $perPage);
         $items = $paginator->getCollection()
-            ->map(fn ($article) => $this->articleService->formatForV3($article))
+            ->map(fn ($article) => $this->articleService->serializeItem($article))
             ->values();
 
-        $meta = $this->buildV3PaginationMeta($paginator);
-        $permissions = $this->buildV3EntityPermissions('article');
-        $permissionsByItem = $this->buildV3PermissionsByItem($paginator->getCollection());
+        $meta = $this->buildPaginationMeta($paginator);
+        $permissions = $this->buildEntityPermissions('article');
+        $permissionsByItem = $this->buildPermissionsByItem($paginator->getCollection());
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -120,7 +120,7 @@ class ArticleController extends BaseArticleController
                 'entityToString' => $article,
                 'modelName' => __('PkgBlog::article.singular'),
             ]),
-            'item' => $this->articleService->formatForV3($article),
+            'item' => $this->articleService->serializeItem($article),
         ], 201);
     }
 
@@ -136,7 +136,7 @@ class ArticleController extends BaseArticleController
         $this->authorize('view', $article);
 
         return response()->json([
-            'item' => $this->articleService->formatForV3($article),
+            'item' => $this->articleService->serializeItem($article),
             'relations' => [],
             'permissions' => [
                 'update' => Gate::check('update', $article),
@@ -157,7 +157,7 @@ class ArticleController extends BaseArticleController
         $this->authorize('update', $article);
 
         return response()->json([
-            'item' => $this->articleService->formatForV3($article),
+            'item' => $this->articleService->serializeItem($article),
         ]);
     }
 
@@ -180,7 +180,7 @@ class ArticleController extends BaseArticleController
                 'entityToString' => $article,
                 'modelName' => __('PkgBlog::article.singular'),
             ]),
-            'item' => $this->articleService->formatForV3($article),
+            'item' => $this->articleService->serializeItem($article),
         ]);
     }
 
@@ -208,7 +208,7 @@ class ArticleController extends BaseArticleController
      */
     public function bulkUpdate(Request $request)
     {
-        return $this->executeV3BulkUpdate(
+        return $this->executeBulkUpdate(
             $request,
             $this->articleService,
             'article_ids',
@@ -248,7 +248,7 @@ class ArticleController extends BaseArticleController
      */
     public function bulkDelete(Request $request)
     {
-        return $this->executeV3BulkDelete(
+        return $this->executeBulkDelete(
             $request,
             $this->articleService,
             'article_ids',
