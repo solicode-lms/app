@@ -84,13 +84,26 @@ export function entityDetailModal(config = {}) {
         editCurrent() {
             if (!this.item?.id) return;
             const current = { ...this.item };
-            this.close();
-
-            setTimeout(() => {
+            const dispatchEdit = () => {
                 window.dispatchEvent(new CustomEvent('gapp:open-edit', {
                     detail: { entity: this.entity, channel: this.channel, item: current, id: current.id },
                 }));
-            }, 150);
+            };
+
+            if (this.modalEl) {
+                let opened = false;
+                const onClosed = () => {
+                    if (opened) return;
+                    opened = true;
+                    dispatchEdit();
+                };
+                this.modalEl.addEventListener('gapp:modal-closed', onClosed, { once: true });
+                this.close();
+                setTimeout(onClosed, 220);
+            } else {
+                this.close();
+                dispatchEdit();
+            }
         },
 
         async deleteCurrent() {

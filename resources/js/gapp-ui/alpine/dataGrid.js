@@ -1,5 +1,6 @@
 import { HttpClient } from '../core/HttpClient';
 import { Notifier } from '../core/Notifier';
+import { Select2Adapter } from '../core/Select2Adapter';
 import { UrlQuerySync } from '../core/UrlQuerySync';
 
 /**
@@ -124,6 +125,7 @@ export function dataGrid(config = {}) {
                 this.filters = { ...this.initialFilters, ...this.scope };
                 this.page = 1;
                 this.selectedIds = [];
+                Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
 
                 const hasValidScope = Object.values(this.scope).some(
                     (v) => v !== null && v !== undefined && v !== ''
@@ -158,6 +160,14 @@ export function dataGrid(config = {}) {
 
             this.$nextTick(() => {
                 this._initialized = true;
+                Select2Adapter.initIn(
+                    this.$el,
+                    (filterKey, value) => {
+                        this.filters[filterKey] = value;
+                        this.applyFilters();
+                    },
+                    'select.select2[data-gapp-filter]'
+                );
                 if (this.syncUrl) {
                     this.handleInitialModalIntent(urlState);
                 }
@@ -266,6 +276,7 @@ export function dataGrid(config = {}) {
                     this.filters[key] = '';
                 }
             });
+            Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
             this.sort = this.defaultSort;
             this.dir = this.defaultDir;
             this.page = 1;

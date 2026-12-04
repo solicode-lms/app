@@ -35,6 +35,7 @@ export function entityFormModal(config = {}) {
         errors: {},
         generalError: '',
         submitting: false,
+        _bulkReady: false,
 
         init() {
             this.modalEl = this.$el.closest('.iziModal');
@@ -46,6 +47,7 @@ export function entityFormModal(config = {}) {
                 });
 
                 this.modalEl.addEventListener('gapp:modal-closed', () => {
+                    this._bulkReady = false;
                     this.resetValidation();
                     this.activeTab = 'main';
                     this.clearChildScopes();
@@ -54,6 +56,7 @@ export function entityFormModal(config = {}) {
 
             const syncField = (fieldName, value) => {
                 this.form[fieldName] = value;
+                this.markBulkField(fieldName);
             };
 
             RichTextAdapter.initIn(this.$el, syncField);
@@ -85,6 +88,15 @@ export function entityFormModal(config = {}) {
 
         isLocked(field) {
             return this.lockedFields.includes(field);
+        },
+
+        markBulkField(field) {
+            if (this.mode !== 'bulk' || !this._bulkReady || this.isLocked(field)) {
+                return;
+            }
+            if (!this.bulkFields.includes(field)) {
+                this.bulkFields.push(field);
+            }
         },
 
         notifyChildScopes(parentId) {
@@ -132,6 +144,7 @@ export function entityFormModal(config = {}) {
         },
 
         openCreate(detail = {}) {
+            this._bulkReady = false;
             this.mode = 'create';
             this.activeTab = 'main';
             this.entityId = null;
@@ -151,6 +164,7 @@ export function entityFormModal(config = {}) {
         },
 
         async openEdit(detail = {}) {
+            this._bulkReady = false;
             this.mode = 'edit';
             this.activeTab = 'main';
             this.entityId = detail.item?.id || detail.id;
@@ -196,6 +210,7 @@ export function entityFormModal(config = {}) {
             const ids = Array.isArray(detail.ids) ? detail.ids : [];
             if (ids.length === 0) return;
 
+            this._bulkReady = false;
             this.mode = 'bulk';
             this.activeTab = 'main';
             this.entityId = null;
@@ -206,6 +221,10 @@ export function entityFormModal(config = {}) {
                 : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
             this.resetValidation();
             this.resetForm();
+
+            this.$nextTick(() => {
+                this._bulkReady = true;
+            });
 
             IziModalAdapter.open(this.modalEl, {
                 title: `${this.bulkTitlePrefix} (${ids.length})`,

@@ -4,11 +4,12 @@
  */
 export class Select2Adapter {
     /**
-     * Initialise Select2 sur tous les `<select class="select2">` dans `rootEl`.
+     * Initialise Select2 sur tous les `<select class="select2">` correspondant au sélecteur dans `rootEl`.
      * @param {HTMLElement} rootEl
      * @param {(fieldName: string, value: any) => void} onChange
+     * @param {string} selector
      */
-    static initIn(rootEl, onChange) {
+    static initIn(rootEl, onChange, selector = 'select.select2') {
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.select2 !== 'function') {
             return;
@@ -16,9 +17,9 @@ export class Select2Adapter {
 
         const $modal = $(rootEl).closest('.iziModal');
 
-        rootEl.querySelectorAll('select.select2').forEach((selectEl) => {
+        rootEl.querySelectorAll(selector).forEach((selectEl) => {
             const $select = $(selectEl);
-            const rawName = selectEl.getAttribute('name') || '';
+            const rawName = selectEl.dataset.gappFilter || selectEl.getAttribute('name') || '';
             const fieldName = rawName.replace(/\[\]$/, '');
             if (!fieldName) return;
 
@@ -55,19 +56,20 @@ export class Select2Adapter {
     }
 
     /**
-     * Pousse les valeurs actuelles de `form` vers les instances Select2.
+     * Pousse les valeurs actuelles de `form` (ou `filters`) vers les instances Select2.
      * @param {HTMLElement} rootEl
      * @param {Record<string, any>} form
+     * @param {string} selector
      */
-    static syncFromForm(rootEl, form = {}) {
+    static syncFromForm(rootEl, form = {}, selector = 'select.select2') {
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.select2 !== 'function') {
             return;
         }
 
-        rootEl.querySelectorAll('select.select2').forEach((selectEl) => {
+        rootEl.querySelectorAll(selector).forEach((selectEl) => {
             const $select = $(selectEl);
-            const rawName = selectEl.getAttribute('name') || '';
+            const rawName = selectEl.dataset.gappFilter || selectEl.getAttribute('name') || '';
             const fieldName = rawName.replace(/\[\]$/, '');
             if (!fieldName || !$select.hasClass('select2-hidden-accessible')) return;
 

@@ -234,6 +234,21 @@ input[type="checkbox"] {
     font-size: 100% !important;
 }
 
+.crud .card-header .select2-container--default .select2-selection--single {
+    height: calc(1.8125rem + 2px);
+    padding: 0.15rem 0.5rem;
+    font-size: 0.875rem;
+}
+
+.crud .card-header .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 1.5rem;
+    padding-left: 0;
+}
+
+.crud .card-header .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 1.8125rem;
+}
+
 
 /*  code-editor  */
 
@@ -246,7 +261,7 @@ input[type="checkbox"] {
 
 
 .iziModal {
-    z-index: 1050 !important;
+    z-index: 1050;
 }
 
 /* Fix iziModal avec nav-tabs */

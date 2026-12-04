@@ -60,6 +60,11 @@
                 <div class="px-1 pt-1 pb-2">
                     <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
+                    <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                        <i class="fas fa-info-circle text-info mr-1"></i>
+                        {{ __('Saisissez directement les valeurs à appliquer aux catégories choisies (chaque champ modifié est coché automatiquement).') }}
+                    </div>
+
                     <div class="row">
                         <div class="form-group col-12 col-md-12">
                             <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
@@ -83,9 +88,9 @@
                                 class="form-control"
                                 :class="{ 'is-invalid': errors.nom }"
                                 :required="mode !== 'bulk'"
-                                :disabled="mode === 'bulk' && !bulkFields.includes('nom')"
                                 placeholder="{{ __('PkgBlog::categorie.nom') }}"
                                 x-model="form.nom"
+                                @input="markBulkField('nom')"
                             >
                             <div class="invalid-feedback" x-show="errors.nom" x-text="errors.nom?.[0]"></div>
                         </div>
@@ -104,16 +109,15 @@
                             <label for="categorie_description">
                                 {{ ucfirst(__('PkgBlog::categorie.description')) }}
                             </label>
-                            <div :class="{ 'disabled': mode === 'bulk' && !bulkFields.includes('description') }">
-                                <textarea
-                                    id="categorie_description"
-                                    name="description"
-                                    rows="4"
-                                    class="form-control richText"
-                                    :class="{ 'is-invalid': errors.description }"
-                                    x-model="form.description"
-                                ></textarea>
-                            </div>
+                            <textarea
+                                id="categorie_description"
+                                name="description"
+                                rows="4"
+                                class="form-control richText"
+                                :class="{ 'is-invalid': errors.description }"
+                                x-model="form.description"
+                                @input="markBulkField('description')"
+                            ></textarea>
                             <div class="invalid-feedback d-block" x-show="errors.description" x-text="errors.description?.[0]"></div>
                         </div>
                     </div>

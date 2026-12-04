@@ -1,6 +1,6 @@
 /**
  * Adaptateur générique d'iziModal pour les composants Alpine.js de gapp-ui.
- * Conserve l'UX SoliLMS (couleurs AdminLTE #17a2b8, plein écran, pile parent/enfant).
+ * Conserve l'UX SoliLMS (couleurs AdminLTE #17a2b8, plein écran, pile parent/enfant N-niveaux).
  *
  * IMPORTANT : iziModal doit être initialisé AVANT Alpine.start() (via initAll())
  * sur les conteneurs [data-gapp-modal], avec x-data placé à l'intérieur, afin
@@ -8,11 +8,31 @@
  */
 export class IziModalAdapter {
     static activeStack = [];
+    static _escapeBound = false;
+
+    /**
+     * Enregistre un écouteur Escape unique fermant uniquement la modale au sommet de la pile.
+     */
+    static bindGlobalEscape() {
+        if (IziModalAdapter._escapeBound) return;
+        IziModalAdapter._escapeBound = true;
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || IziModalAdapter.activeStack.length === 0) {
+                return;
+            }
+            const topEntry = IziModalAdapter.activeStack[IziModalAdapter.activeStack.length - 1];
+            if (topEntry?.element) {
+                IziModalAdapter.close(topEntry.element);
+            }
+        });
+    }
 
     /**
      * Pré-initialise toutes les modales déclarées dans le document avant Alpine.start().
      */
     static initAll() {
+        IziModalAdapter.bindGlobalEscape();
         document.querySelectorAll('[data-gapp-modal]').forEach((element) => {
             IziModalAdapter.ensureInit(element, {
                 headerColor: element.dataset.headerColor || '#17a2b8',
@@ -33,6 +53,8 @@ export class IziModalAdapter {
             return;
         }
 
+        IziModalAdapter.bindGlobalEscape();
+
         if (!element || element.dataset.gappModalInitialized === '1' || $(element).data('iziModal')) {
             return;
         }
@@ -50,6 +72,7 @@ export class IziModalAdapter {
             zindex: options.zindex || 1050,
             appendTo: 'body',
             closeButton: true,
+            closeOnEscape: false,
             fullscreen: true,
             borderBottom: true,
             focusInput: false,
@@ -57,6 +80,9 @@ export class IziModalAdapter {
             transitionOut: 'fadeOut',
             overlayClose: options.overlayClose ?? true,
             autoOpen: false,
+            onClosing: () => {
+                IziModalAdapter.handleClosed(element);
+            },
             onClosed: () => {
                 IziModalAdapter.handleClosed(element);
                 element.dispatchEvent(new CustomEvent('gapp:modal-closed', { bubbles: false }));
@@ -65,7 +91,7 @@ export class IziModalAdapter {
     }
 
     /**
-     * Ouvre une modale iziModal et gère l'empilement visuel parent/enfant.
+     * Ouvre une modale iziModal et gère l'empilement visuel parent/enfant sans chevauchement d'overlay.
      * @param {HTMLElement} element
      * @param {object} options
      */
@@ -86,12 +112,13 @@ export class IziModalAdapter {
         const openModals = IziModalAdapter.activeStack.filter((item) => item.element !== element);
         const parentEntry = openModals.length > 0 ? openModals[openModals.length - 1] : null;
         const depth = openModals.length;
-        const dynamicZIndex = (options.zindex || 1050) + depth * 10;
+        const baseZ = parentEntry ? Math.max(options.zindex || 1050, parentEntry.zindex + 20) : (options.zindex || 1050);
+        const dynamicZIndex = baseZ + depth * 20;
 
         if (parentEntry) {
             const $parent = $(parentEntry.element);
             parentEntry.wasFullscreen = $parent.hasClass('isFullscreen');
-            parentEntry.originalColor = options.headerColor || '#17a2b8';
+            parentEntry.originalColor = parentEntry.originalColor || '#17a2b8';
             $parent.iziModal('setHeaderColor', '#6c757d');
             if (!parentEntry.wasFullscreen) {
                 $parent.iziModal('setFullscreen', true);
@@ -99,12 +126,24 @@ export class IziModalAdapter {
         }
 
         if (!IziModalAdapter.activeStack.some((item) => item.element === element)) {
-            IziModalAdapter.activeStack.push({ element, parentEntry, zindex: dynamicZIndex });
+            IziModalAdapter.activeStack.push({
+                element,
+                parentEntry,
+                zindex: dynamicZIndex,
+                originalColor: options.headerColor || '#17a2b8',
+            });
         }
 
         $el.iziModal('setZindex', dynamicZIndex);
         $el.iziModal('setHeaderColor', options.headerColor || '#17a2b8');
-        $el.iziModal('open');
+        $el.iziModal('open', { zindex: dynamicZIndex });
+
+        // Force le z-index de l'élément modal au-dessus de son propre overlay (dynamicZIndex - 2)
+        element.style.zIndex = String(dynamicZIndex);
+        const instance = $el.data('iziModal');
+        if (instance?.$overlay) {
+            instance.$overlay.css('z-index', dynamicZIndex - 2);
+        }
 
         if (options.fullscreen) {
             $el.iziModal('setFullscreen', true);
@@ -135,6 +174,7 @@ export class IziModalAdapter {
     static close(element) {
         const $ = window.jQuery;
         if (!$ || !element) return;
+        IziModalAdapter.handleClosed(element);
         const $el = $(element);
         if ($el.data('iziModal')) {
             $el.iziModal('close');

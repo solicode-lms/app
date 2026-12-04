@@ -127,10 +127,10 @@
                     </div>
                 </div>
 
-                <!-- Barre de recherche & filtres stateless -->
+                <!-- Barre de recherche & filtres stateless (Select2) -->
                 <div class="card-header">
                     <div class="row align-items-center">
-                        <div class="{{ $isMany ? 'col-md-8 mx-auto' : 'col-md-4 mb-2 mb-md-0' }}">
+                        <div class="{{ $isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0' }}">
                             <div class="input-group input-group-sm p-0">
                                 <input
                                     type="text"
@@ -162,37 +162,37 @@
 
                         @if(!$isMany)
                             <div class="col-md-3 mb-2 mb-md-0">
-                                <select class="form-control form-control-sm"
-                                        x-model="filters.categorie_id"
-                                        @change="applyFilters()">
-                                    <option value="">{{ __('Toutes les catégories') }}</option>
+                                <select class="form-control form-control-sm select2"
+                                        data-gapp-filter="categorie_id"
+                                        data-placeholder="{{ __('Toutes les catégories') }}">
+                                    <option value=""></option>
                                     @foreach(($categories ?? collect()) as $categorie)
                                         <option value="{{ $categorie->id }}">{{ $categorie->nom }}</option>
                                     @endforeach
                                 </select>
                             </div>
-
-                            <div class="col-md-3 mb-2 mb-md-0">
-                                <select class="form-control form-control-sm"
-                                        x-model="filters.tag_id"
-                                        @change="applyFilters()">
-                                    <option value="">{{ __('Tous les tags') }}</option>
-                                    @foreach(($tags ?? collect()) as $tag)
-                                        <option value="{{ $tag->id }}">{{ $tag->nom }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="col-md-2">
-                                <select class="form-control form-control-sm"
-                                        x-model="filters.est_publie"
-                                        @change="applyFilters()">
-                                    <option value="">{{ __('Tous statuts') }}</option>
-                                    <option value="1">{{ __('Publié') }}</option>
-                                    <option value="0">{{ __('Brouillon') }}</option>
-                                </select>
-                            </div>
                         @endif
+
+                        <div class="{{ $isMany ? 'col-md-4 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0' }}">
+                            <select class="form-control form-control-sm select2"
+                                    data-gapp-filter="tag_id"
+                                    data-placeholder="{{ __('Tous les tags') }}">
+                                <option value=""></option>
+                                @foreach(($tags ?? collect()) as $tag)
+                                    <option value="{{ $tag->id }}">{{ $tag->nom }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="{{ $isMany ? 'col-md-3' : 'col-md-2' }}">
+                            <select class="form-control form-control-sm select2"
+                                    data-gapp-filter="est_publie"
+                                    data-placeholder="{{ __('Tous statuts') }}">
+                                <option value=""></option>
+                                <option value="1">{{ __('Publié') }}</option>
+                                <option value="0">{{ __('Brouillon') }}</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 

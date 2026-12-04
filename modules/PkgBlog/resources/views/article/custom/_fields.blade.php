@@ -39,6 +39,11 @@
             <div class="px-1 pt-1 pb-2">
                 <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
+
                 <div class="row">
                     <div class="form-group col-12 col-md-6">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
@@ -62,9 +67,9 @@
                             class="form-control"
                             :class="{ 'is-invalid': errors.titre }"
                             :required="mode !== 'bulk'"
-                            :disabled="mode === 'bulk' && !bulkFields.includes('titre')"
                             placeholder="{{ __('PkgBlog::article.titre') }}"
                             x-model="form.titre"
+                            @input="markBulkField('titre')"
                         >
                         <div class="invalid-feedback" x-show="errors.titre" x-text="errors.titre?.[0]"></div>
                     </div>
@@ -90,7 +95,7 @@
                             class="form-control select2"
                             :class="{ 'is-invalid': errors.categorie_id }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('categorie_id') || (mode === 'bulk' && !bulkFields.includes('categorie_id'))"
+                            :disabled="isLocked('categorie_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($categories ?? collect()) as $categorie)
@@ -111,7 +116,7 @@
                                 title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                             >
                         </div>
-                        <label for="{{ $modalIdPrefix }}_est_publie" class="d-block">
+                        <label for="{{ $modalIdPrefix }}_est_publie" class="d-inline-block">
                             {{ ucfirst(__('PkgBlog::article.est_publie')) }}
                         </label>
                         <div class="custom-control custom-switch mt-2">
@@ -120,8 +125,8 @@
                                 class="custom-control-input"
                                 id="{{ $modalIdPrefix }}_est_publie"
                                 name="est_publie"
-                                :disabled="mode === 'bulk' && !bulkFields.includes('est_publie')"
                                 x-model="form.est_publie"
+                                @change="markBulkField('est_publie')"
                             >
                             <label class="custom-control-label" for="{{ $modalIdPrefix }}_est_publie" x-text="form.est_publie ? '{{ __('Publié') }}' : '{{ __('Brouillon') }}'"></label>
                         </div>
@@ -148,9 +153,9 @@
                             type="text"
                             class="form-control datetimepicker"
                             :class="{ 'is-invalid': errors.date_publication }"
-                            :disabled="mode === 'bulk' && !bulkFields.includes('date_publication')"
                             placeholder="YYYY-MM-DD HH:mm"
                             x-model="form.date_publication"
+                            @input="markBulkField('date_publication')"
                         >
                         <div class="invalid-feedback" x-show="errors.date_publication" x-text="errors.date_publication?.[0]"></div>
                     </div>
@@ -174,7 +179,6 @@
                             name="tags[]"
                             class="form-control select2"
                             multiple="multiple"
-                            :disabled="mode === 'bulk' && !bulkFields.includes('tags')"
                         >
                             @foreach(($tags ?? collect()) as $tag)
                                 <option value="{{ $tag->id }}">{{ $tag }}</option>
@@ -197,16 +201,15 @@
                         <label for="{{ $modalIdPrefix }}_contenu">
                             {{ ucfirst(__('PkgBlog::article.contenu')) }}
                         </label>
-                        <div :class="{ 'disabled': mode === 'bulk' && !bulkFields.includes('contenu') }">
-                            <textarea
-                                id="{{ $modalIdPrefix }}_contenu"
-                                name="contenu"
-                                rows="4"
-                                class="form-control richText"
-                                :class="{ 'is-invalid': errors.contenu }"
-                                x-model="form.contenu"
-                            ></textarea>
-                        </div>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_contenu"
+                            name="contenu"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.contenu }"
+                            x-model="form.contenu"
+                            @input="markBulkField('contenu')"
+                        ></textarea>
                         <div class="invalid-feedback d-block" x-show="errors.contenu" x-text="errors.contenu?.[0]"></div>
                     </div>
                 </div>

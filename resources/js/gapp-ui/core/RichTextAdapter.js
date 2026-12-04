@@ -36,10 +36,16 @@ export class RichTextAdapter {
                 ],
                 callbacks: {
                     onChange: (contents) => {
+                        if (textarea.dataset.gappSyncing === '1') {
+                            return;
+                        }
                         const normalized = RichTextAdapter.normalizeEmpty(contents);
                         onChange(fieldName, normalized);
                     },
                     onBlur: () => {
+                        if (textarea.dataset.gappSyncing === '1') {
+                            return;
+                        }
                         const contents = $textarea.summernote('code');
                         const normalized = RichTextAdapter.normalizeEmpty(contents);
                         onChange(fieldName, normalized);
@@ -67,7 +73,9 @@ export class RichTextAdapter {
             if (!fieldName || !$textarea.data('summernote')) return;
 
             const value = form[fieldName] ?? '';
+            textarea.dataset.gappSyncing = '1';
             $textarea.summernote('code', value || '');
+            delete textarea.dataset.gappSyncing;
         });
     }
 

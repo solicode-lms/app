@@ -238,7 +238,10 @@ class CategorieAndArticleV3Test extends TestCase
             ->get('/admin/PkgBlog/articles')
             ->assertOk()
             ->assertSee('article-crud', false)
-            ->assertSee('article-form-modal', false);
+            ->assertSee('article-form-modal', false)
+            ->assertSee('data-gapp-filter="categorie_id"', false)
+            ->assertSee('data-gapp-filter="tag_id"', false)
+            ->assertSee('data-gapp-filter="est_publie"', false);
 
         // Validation error on missing required fields
         $this->actingAs($user)
