@@ -85,6 +85,8 @@ export class IziModalAdapter {
 
         const openModals = IziModalAdapter.activeStack.filter((item) => item.element !== element);
         const parentEntry = openModals.length > 0 ? openModals[openModals.length - 1] : null;
+        const depth = openModals.length;
+        const dynamicZIndex = (options.zindex || 1050) + depth * 10;
 
         if (parentEntry) {
             const $parent = $(parentEntry.element);
@@ -97,9 +99,10 @@ export class IziModalAdapter {
         }
 
         if (!IziModalAdapter.activeStack.some((item) => item.element === element)) {
-            IziModalAdapter.activeStack.push({ element, parentEntry });
+            IziModalAdapter.activeStack.push({ element, parentEntry, zindex: dynamicZIndex });
         }
 
+        $el.iziModal('setZindex', dynamicZIndex);
         $el.iziModal('setHeaderColor', options.headerColor || '#17a2b8');
         $el.iziModal('open');
 

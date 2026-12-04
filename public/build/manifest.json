@@ -1,7 +1,14 @@
 {
-  "_AsideMenu-TChQtodB.js": {
-    "file": "assets/AsideMenu-TChQtodB.js",
-    "name": "AsideMenu"
+  "_AsideMenu-!~{006}~.js": {
+    "file": "assets/AsideMenu-CksuuEqD.css",
+    "src": "_AsideMenu-!~{006}~.js"
+  },
+  "_AsideMenu-D1pPbbnY.js": {
+    "file": "assets/AsideMenu-D1pPbbnY.js",
+    "name": "AsideMenu",
+    "css": [
+      "assets/AsideMenu-CksuuEqD.css"
+    ]
   },
   "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot": {
     "file": "assets/fa-brands-400-DnkPfk3o.eot",
@@ -141,32 +148,32 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-yVTS-7cA.css",
+    "file": "assets/public-DAR5GyeC.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/admin-v3.js": {
-    "file": "assets/admin-v3-Bv0q_0It.js",
+    "file": "assets/admin-v3-u8p_oCPu.js",
     "name": "admin-v3",
     "src": "resources/js/admin-v3.js",
     "isEntry": true,
     "imports": [
-      "_AsideMenu-TChQtodB.js"
+      "_AsideMenu-D1pPbbnY.js"
     ],
     "css": [
       "assets/admin-v3-Bp-YLnCF.css"
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-CtTzWvQh.js",
+    "file": "assets/admin-JRLDFOeN.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
-      "_AsideMenu-TChQtodB.js"
+      "_AsideMenu-D1pPbbnY.js"
     ],
     "css": [
-      "assets/admin-C9kWgRmX.css"
+      "assets/admin-D4QdVZ-n.css"
     ]
   },
   "resources/js/public.js": {

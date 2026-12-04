@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import 'izimodal/css/iziModal.min.css';
+import 'flatpickr/dist/flatpickr.min.css';
 import iziModalPlugin from 'izimodal/js/iziModal.min.js';
 import AsideMenu from './AsideMenu';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';

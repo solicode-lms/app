@@ -2,31 +2,35 @@ import { HttpClient } from '../core/HttpClient';
 import { IziModalAdapter } from '../core/IziModalAdapter';
 import { Notifier } from '../core/Notifier';
 import { RichTextAdapter } from '../core/RichTextAdapter';
+import { Select2Adapter } from '../core/Select2Adapter';
+import { DateTimeAdapter } from '../core/DateTimeAdapter';
 
 /**
  * Composant Alpine.js générique pour les formulaires Création / Édition / Édition en masse
- * à l'intérieur d'un conteneur `.iziModal`.
- *
- * Configuration supportée :
- * - afterCreateAction : 'close' (défaut) | 'edit' (bascule automatiquement en mode édition après création)
+ * à l'intérieur d'un conteneur `.iziModal`, avec support natif du `edit_has_many` récursif.
  */
 export function entityFormModal(config = {}) {
     const defaultFields = config.defaultFields || {};
 
     return {
         entity: config.entity || 'entity',
+        channel: config.channel || config.entity || 'entity',
         urls: config.urls || {},
         createTitle: config.createTitle || 'Ajouter',
         editTitlePrefix: config.editTitlePrefix || 'Modifier',
         bulkTitlePrefix: config.bulkTitlePrefix || 'Édition en masse',
         bulkIdsKey: config.bulkIdsKey || `${config.entity || 'entity'}_ids`,
-        afterCreateAction: config.afterCreateAction || 'close',
+        afterCreateAction: config.afterCreateAction || 'close', // 'close' | 'edit'
+        editHasMany: Boolean(config.editHasMany),
+        hasMany: Array.isArray(config.hasMany) ? config.hasMany : [],
 
         modalEl: null,
         mode: 'create', // 'create' | 'edit' | 'bulk'
+        activeTab: 'main',
         entityId: null,
         bulkIds: [],
         bulkFields: [],
+        lockedFields: Array.isArray(config.lockedFields) ? config.lockedFields : [],
         form: { ...defaultFields },
         errors: {},
         generalError: '',
@@ -43,30 +47,61 @@ export function entityFormModal(config = {}) {
 
                 this.modalEl.addEventListener('gapp:modal-closed', () => {
                     this.resetValidation();
+                    this.activeTab = 'main';
+                    this.clearChildScopes();
                 });
             }
 
-            RichTextAdapter.initIn(this.$el, (fieldName, value) => {
+            const syncField = (fieldName, value) => {
                 this.form[fieldName] = value;
-            });
+            };
+
+            RichTextAdapter.initIn(this.$el, syncField);
+            Select2Adapter.initIn(this.$el, syncField);
+            DateTimeAdapter.initIn(this.$el, syncField);
 
             window.addEventListener('gapp:open-create', (event) => {
-                if (event.detail?.entity === this.entity) {
-                    this.openCreate();
+                if (this.matchesChannel(event.detail)) {
+                    this.openCreate(event.detail);
                 }
             });
 
             window.addEventListener('gapp:open-edit', (event) => {
-                if (event.detail?.entity === this.entity) {
+                if (this.matchesChannel(event.detail)) {
                     this.openEdit(event.detail);
                 }
             });
 
             window.addEventListener('gapp:open-bulk-edit', (event) => {
-                if (event.detail?.entity === this.entity) {
+                if (this.matchesChannel(event.detail)) {
                     this.openBulkEdit(event.detail);
                 }
             });
+        },
+
+        matchesChannel(detail = {}) {
+            return detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
+        },
+
+        isLocked(field) {
+            return this.lockedFields.includes(field);
+        },
+
+        notifyChildScopes(parentId) {
+            if (!this.editHasMany || !this.hasMany.length) return;
+            this.hasMany.forEach((child) => {
+                window.dispatchEvent(new CustomEvent('gapp:scope-changed', {
+                    detail: {
+                        channel: child.channel,
+                        scope: parentId ? { [child.foreignKey]: parentId } : {},
+                    },
+                }));
+            });
+        },
+
+        clearChildScopes() {
+            if (!this.editHasMany || !this.hasMany.length) return;
+            this.notifyChildScopes(null);
         },
 
         resetValidation() {
@@ -74,27 +109,39 @@ export function entityFormModal(config = {}) {
             this.generalError = '';
             this.submitting = false;
             RichTextAdapter.syncErrors(this.$el, {});
+            Select2Adapter.syncErrors(this.$el, {});
         },
 
         resetForm(values = {}) {
             const next = {};
             Object.keys(defaultFields).forEach((key) => {
-                next[key] = values[key] ?? defaultFields[key] ?? '';
+                const fallback = defaultFields[key];
+                if (Array.isArray(fallback)) {
+                    next[key] = Array.isArray(values[key]) ? [...values[key]] : [...fallback];
+                } else {
+                    next[key] = values[key] !== undefined && values[key] !== null ? values[key] : (fallback ?? '');
+                }
             });
             this.form = next;
 
             this.$nextTick(() => {
                 RichTextAdapter.syncFromForm(this.$el, this.form);
+                Select2Adapter.syncFromForm(this.$el, this.form);
+                DateTimeAdapter.syncFromForm(this.$el, this.form);
             });
         },
 
-        openCreate() {
+        openCreate(detail = {}) {
             this.mode = 'create';
+            this.activeTab = 'main';
             this.entityId = null;
             this.bulkIds = [];
             this.bulkFields = [];
+            this.lockedFields = Array.isArray(detail.lockedFields)
+                ? [...detail.lockedFields]
+                : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
             this.resetValidation();
-            this.resetForm();
+            this.resetForm(detail.defaults || {});
 
             IziModalAdapter.open(this.modalEl, {
                 title: this.createTitle,
@@ -105,17 +152,23 @@ export function entityFormModal(config = {}) {
 
         async openEdit(detail = {}) {
             this.mode = 'edit';
+            this.activeTab = 'main';
             this.entityId = detail.item?.id || detail.id;
             this.bulkIds = [];
             this.bulkFields = [];
+            this.lockedFields = Array.isArray(detail.lockedFields)
+                ? [...detail.lockedFields]
+                : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
             this.resetValidation();
 
-            const itemLabel = detail.item?.label || detail.item?.code || `#${this.entityId}`;
+            const itemLabel = detail.item?.label || detail.item?.code || detail.item?.nom || detail.item?.titre || `#${this.entityId}`;
             IziModalAdapter.open(this.modalEl, {
                 title: `${this.editTitlePrefix} : ${itemLabel}`,
                 headerColor: config.headerColor || '#17a2b8',
                 width: config.width || 900,
             });
+
+            this.notifyChildScopes(this.entityId);
 
             if (detail.item && Object.keys(defaultFields).every((k) => k in detail.item)) {
                 this.resetForm(detail.item);
@@ -128,7 +181,7 @@ export function entityFormModal(config = {}) {
                     const payload = await HttpClient.get(this.urls.show.replace(':id', this.entityId));
                     const loaded = payload.item || payload;
                     this.resetForm(loaded);
-                    const loadedLabel = loaded.label || loaded.code || `#${this.entityId}`;
+                    const loadedLabel = loaded.label || loaded.code || loaded.nom || loaded.titre || `#${this.entityId}`;
                     IziModalAdapter.setTitle(this.modalEl, `${this.editTitlePrefix} : ${loadedLabel}`);
                 } catch (error) {
                     Notifier.error(error.message || "Impossible de charger l'élément.");
@@ -144,9 +197,13 @@ export function entityFormModal(config = {}) {
             if (ids.length === 0) return;
 
             this.mode = 'bulk';
+            this.activeTab = 'main';
             this.entityId = null;
             this.bulkIds = ids;
             this.bulkFields = [];
+            this.lockedFields = Array.isArray(detail.lockedFields)
+                ? [...detail.lockedFields]
+                : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
             this.resetValidation();
             this.resetForm();
 
@@ -163,7 +220,9 @@ export function entityFormModal(config = {}) {
 
         focusFirstError() {
             this.$nextTick(() => {
+                this.activeTab = 'main';
                 RichTextAdapter.syncErrors(this.$el, this.errors);
+                Select2Adapter.syncErrors(this.$el, this.errors);
                 const firstInvalid = this.$el.querySelector('.is-invalid, .richText_is_invalid');
                 if (firstInvalid) {
                     firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -179,6 +238,7 @@ export function entityFormModal(config = {}) {
             this.errors = {};
             this.generalError = '';
             RichTextAdapter.syncErrors(this.$el, {});
+            Select2Adapter.syncErrors(this.$el, {});
 
             if (this.mode === 'bulk' && this.bulkFields.length === 0) {
                 this.generalError = 'Veuillez cocher au moins un champ à modifier.';
@@ -211,16 +271,25 @@ export function entityFormModal(config = {}) {
                 Notifier.success(response.message || 'Enregistrement effectué avec succès.');
 
                 window.dispatchEvent(new CustomEvent('gapp:saved', {
-                    detail: { entity: this.entity, item: response.item || null, mode: this.mode },
+                    detail: {
+                        entity: this.entity,
+                        channel: this.channel,
+                        item: response.item || null,
+                        mode: this.mode,
+                    },
                 }));
 
-                // Comportement configurable après création : fermer ('close') ou passer en édition ('edit')
+                // Comportement configurable après création : basculer en édition ('edit') ou fermer ('close')
                 if (this.mode === 'create' && this.afterCreateAction === 'edit' && response.item?.id) {
                     this.mode = 'edit';
                     this.entityId = response.item.id;
                     this.resetForm(response.item);
-                    const itemLabel = response.item.label || response.item.code || `#${this.entityId}`;
+                    const itemLabel = response.item.label || response.item.code || response.item.nom || response.item.titre || `#${this.entityId}`;
                     IziModalAdapter.setTitle(this.modalEl, `${this.editTitlePrefix} : ${itemLabel}`);
+                    this.notifyChildScopes(this.entityId);
+                    if (this.editHasMany && this.hasMany.length > 0) {
+                        this.activeTab = this.hasMany[0].tab || 'articles';
+                    }
                 } else {
                     this.close();
                 }

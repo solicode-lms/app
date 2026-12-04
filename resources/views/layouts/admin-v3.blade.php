@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="{{ asset('vendor/jquery-ui/jquery-ui.min.css') }}">
     <style>
         [x-cloak] { display: none !important; }
+        .flatpickr-calendar.open { z-index: 9999998 !important; }
+        .note-modal { z-index: 9999995 !important; }
     </style>
 
     @vite(['resources/css/admin.css', 'resources/js/admin-v3.js'])

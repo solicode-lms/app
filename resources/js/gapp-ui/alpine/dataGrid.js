@@ -3,12 +3,17 @@ import { Notifier } from '../core/Notifier';
 import { UrlQuerySync } from '../core/UrlQuerySync';
 
 /**
- * Composant Alpine.js générique pour les tableaux CRUD (liste, recherche, tri, pagination,
- * sélection multiple, suppression unitaire/groupée).
+ * Composant Alpine.js générique pour les tableaux CRUD (autonomes ou imbriqués `isMany`).
+ * Supporte canaux isolés (`channel`) et scopes parent/enfant récursifs (`gapp:scope-changed`).
  */
 export function dataGrid(config = {}) {
+    const isMany = Boolean(config.isMany);
+
     return {
         entity: config.entity || 'entity',
+        channel: config.channel || config.entity || 'entity',
+        isMany,
+        syncUrl: config.syncUrl ?? !isMany,
         urls: config.urls || {},
         defaultSort: config.defaultSort || 'updated_at',
         defaultDir: config.defaultDir || 'desc',
@@ -31,7 +36,9 @@ export function dataGrid(config = {}) {
         dir: config.defaultDir || 'desc',
         page: 1,
         perPage: config.perPage || 25,
-        filters: config.initialFilters || {},
+        scope: config.scope || {},
+        initialFilters: config.initialFilters || {},
+        filters: { ...(config.initialFilters || {}), ...(config.scope || {}) },
 
         selectedIds: [],
         loading: false,
@@ -41,8 +48,9 @@ export function dataGrid(config = {}) {
 
         get hasActiveFilters() {
             const hasSearch = Boolean(this.search && this.search.trim().length > 0);
-            const hasExtra = Object.values(this.filters || {}).some(
-                (v) => v !== null && v !== undefined && v !== ''
+            const scopeKeys = new Set(Object.keys(this.scope || {}));
+            const hasExtra = Object.entries(this.filters || {}).some(
+                ([key, value]) => !scopeKeys.has(key) && value !== null && value !== undefined && value !== ''
             );
             return hasSearch || hasExtra;
         },
@@ -71,27 +79,31 @@ export function dataGrid(config = {}) {
         },
 
         init() {
-            const urlState = UrlQuerySync.read({
-                sort: this.defaultSort,
-                dir: this.defaultDir,
-                per_page: this.perPage,
-            });
+            let urlState = { modal: null, modalId: null };
 
-            this.search = urlState.search;
-            this.sort = urlState.sort || this.defaultSort;
-            this.dir = urlState.dir || this.defaultDir;
-            this.page = urlState.page;
-            this.perPage = urlState.per_page;
+            if (this.syncUrl) {
+                urlState = UrlQuerySync.read({
+                    sort: this.defaultSort,
+                    dir: this.defaultDir,
+                    per_page: this.perPage,
+                });
 
-            const needsInitialFetch =
-                Boolean(this.search) ||
-                this.page > 1 ||
-                this.sort !== this.defaultSort ||
-                this.dir !== this.defaultDir ||
-                this.perPage !== (config.perPage || 25);
+                this.search = urlState.search;
+                this.sort = urlState.sort || this.defaultSort;
+                this.dir = urlState.dir || this.defaultDir;
+                this.page = urlState.page;
+                this.perPage = urlState.per_page;
 
-            if (needsInitialFetch) {
-                this.fetchItems(false);
+                const needsInitialFetch =
+                    Boolean(this.search) ||
+                    this.page > 1 ||
+                    this.sort !== this.defaultSort ||
+                    this.dir !== this.defaultDir ||
+                    this.perPage !== (config.perPage || 25);
+
+                if (needsInitialFetch) {
+                    this.fetchItems(false);
+                }
             }
 
             this.$watch('search', () => {
@@ -103,24 +115,52 @@ export function dataGrid(config = {}) {
                 }, 350);
             });
 
-            window.addEventListener('gapp:saved', (event) => {
-                if (event.detail?.entity === this.entity) {
-                    if (event.detail?.mode === 'bulk') {
-                        this.selectedIds = [];
-                    }
+            // Réception d'un nouveau scope parent (mode hasMany récursif)
+            window.addEventListener('gapp:scope-changed', (event) => {
+                if (event.detail?.channel !== this.channel) return;
+
+                this.scope = event.detail.scope || {};
+                this.search = '';
+                this.filters = { ...this.initialFilters, ...this.scope };
+                this.page = 1;
+                this.selectedIds = [];
+
+                const hasValidScope = Object.values(this.scope).some(
+                    (v) => v !== null && v !== undefined && v !== ''
+                );
+
+                if (hasValidScope) {
                     this.fetchItems(false);
+                } else {
+                    this.items = [];
+                    this.meta = { ...this.meta, total: 0, from: 0, to: 0, current_page: 1, last_page: 1 };
                 }
             });
 
+            window.addEventListener('gapp:saved', (event) => {
+                const detail = event.detail || {};
+                const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
+                if (!matches) return;
+
+                if (detail.mode === 'bulk') {
+                    this.selectedIds = [];
+                }
+                this.fetchItems(false);
+            });
+
             window.addEventListener('gapp:deleted', (event) => {
-                if (event.detail?.entity === this.entity) {
+                const detail = event.detail || {};
+                const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
+                if (matches) {
                     this.fetchItems(false);
                 }
             });
 
             this.$nextTick(() => {
                 this._initialized = true;
-                this.handleInitialModalIntent(urlState);
+                if (this.syncUrl) {
+                    this.handleInitialModalIntent(urlState);
+                }
             });
         },
 
@@ -131,11 +171,11 @@ export function dataGrid(config = {}) {
                 this.openCreate();
             } else if (urlState.modal === 'edit' && urlState.modalId && this.permissions.edit) {
                 window.dispatchEvent(new CustomEvent('gapp:open-edit', {
-                    detail: { entity: this.entity, id: urlState.modalId },
+                    detail: { entity: this.entity, channel: this.channel, id: urlState.modalId },
                 }));
             } else if (urlState.modal === 'show' && urlState.modalId && this.permissions.show) {
                 window.dispatchEvent(new CustomEvent('gapp:open-show', {
-                    detail: { entity: this.entity, id: urlState.modalId },
+                    detail: { entity: this.entity, channel: this.channel, id: urlState.modalId },
                 }));
             }
 
@@ -156,7 +196,17 @@ export function dataGrid(config = {}) {
             };
         },
 
-        async fetchItems(syncUrl = true) {
+        async fetchItems(syncUrl = this.syncUrl) {
+            if (this.isMany) {
+                const hasScope = Object.values(this.scope || {}).some(
+                    (v) => v !== null && v !== undefined && v !== ''
+                );
+                if (!hasScope) {
+                    this.items = [];
+                    return;
+                }
+            }
+
             this.loading = true;
             try {
                 const payload = await HttpClient.get(this.urls.index, {
@@ -177,11 +227,10 @@ export function dataGrid(config = {}) {
                     this.permissionsByItem = payload.permissionsByItem;
                 }
 
-                // Conserver uniquement les IDs toujours visibles dans la page courante
                 const visibleIds = new Set(this.items.map((item) => item.id));
                 this.selectedIds = this.selectedIds.filter((id) => visibleIds.has(id));
 
-                if (syncUrl) {
+                if (syncUrl && this.syncUrl) {
                     UrlQuerySync.write(this.currentUrlState(), {
                         sort: this.defaultSort,
                         dir: this.defaultDir,
@@ -195,6 +244,11 @@ export function dataGrid(config = {}) {
             }
         },
 
+        applyFilters() {
+            this.page = 1;
+            this.fetchItems();
+        },
+
         clearSearch() {
             if (!this.search) return;
             clearTimeout(this._searchTimer);
@@ -206,8 +260,11 @@ export function dataGrid(config = {}) {
         resetFilters() {
             clearTimeout(this._searchTimer);
             this.search = '';
-            Object.keys(this.filters || {}).forEach((k) => {
-                this.filters[k] = '';
+            const scopeKeys = new Set(Object.keys(this.scope || {}));
+            Object.keys(this.filters || {}).forEach((key) => {
+                if (!scopeKeys.has(key)) {
+                    this.filters[key] = '';
+                }
             });
             this.sort = this.defaultSort;
             this.dir = this.defaultDir;
@@ -260,31 +317,52 @@ export function dataGrid(config = {}) {
 
         openCreate() {
             window.dispatchEvent(new CustomEvent('gapp:open-create', {
-                detail: { entity: this.entity },
+                detail: {
+                    entity: this.entity,
+                    channel: this.channel,
+                    defaults: { ...this.scope },
+                    lockedFields: Object.keys(this.scope || {}),
+                },
             }));
         },
 
         openEdit(item) {
             window.dispatchEvent(new CustomEvent('gapp:open-edit', {
-                detail: { entity: this.entity, item, id: item.id },
+                detail: {
+                    entity: this.entity,
+                    channel: this.channel,
+                    item,
+                    id: item.id,
+                    lockedFields: Object.keys(this.scope || {}),
+                },
             }));
         },
 
         openBulkEdit() {
             if (this.selectedIds.length === 0) return;
             window.dispatchEvent(new CustomEvent('gapp:open-bulk-edit', {
-                detail: { entity: this.entity, ids: [...this.selectedIds] },
+                detail: {
+                    entity: this.entity,
+                    channel: this.channel,
+                    ids: [...this.selectedIds],
+                    lockedFields: Object.keys(this.scope || {}),
+                },
             }));
         },
 
         openShow(item) {
             window.dispatchEvent(new CustomEvent('gapp:open-show', {
-                detail: { entity: this.entity, item, id: item.id },
+                detail: {
+                    entity: this.entity,
+                    channel: this.channel,
+                    item,
+                    id: item.id,
+                },
             }));
         },
 
         async deleteItem(item) {
-            const label = item.label || item.code || item.nom || `#${item.id}`;
+            const label = item.label || item.code || item.nom || item.titre || `#${item.id}`;
             const confirmed = await Notifier.confirmDelete({
                 title: 'Confirmer la suppression',
                 text: `Voulez-vous vraiment supprimer « ${label} » ?`,

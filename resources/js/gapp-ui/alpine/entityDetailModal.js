@@ -9,6 +9,7 @@ import { Notifier } from '../core/Notifier';
 export function entityDetailModal(config = {}) {
     return {
         entity: config.entity || 'entity',
+        channel: config.channel || config.entity || 'entity',
         urls: config.urls || {},
         titlePrefix: config.titlePrefix || 'Détail',
         permissions: config.permissions || {},
@@ -34,8 +35,10 @@ export function entityDetailModal(config = {}) {
             }
 
             window.addEventListener('gapp:open-show', (event) => {
-                if (event.detail?.entity === this.entity) {
-                    this.openShow(event.detail);
+                const detail = event.detail || {};
+                const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
+                if (matches) {
+                    this.openShow(detail);
                 }
             });
         },
@@ -49,7 +52,7 @@ export function entityDetailModal(config = {}) {
             this.permissionsByItem = { update: false, delete: false };
             this.loading = true;
 
-            const previewLabel = this.item.label || this.item.code || `#${id}`;
+            const previewLabel = this.item.label || this.item.code || this.item.nom || this.item.titre || `#${id}`;
             IziModalAdapter.open(this.modalEl, {
                 title: `${this.titlePrefix} : ${previewLabel}`,
                 headerColor: config.headerColor || '#17a2b8',
@@ -63,7 +66,7 @@ export function entityDetailModal(config = {}) {
                 this.relations = payload.relations || {};
                 this.permissionsByItem = payload.permissions || { update: false, delete: false };
 
-                const label = this.item.label || this.item.code || `#${id}`;
+                const label = this.item.label || this.item.code || this.item.nom || this.item.titre || `#${id}`;
                 IziModalAdapter.setTitle(this.modalEl, `${this.titlePrefix} : ${label}`);
             } catch (error) {
                 Notifier.error(error.message || 'Impossible de charger les détails.');
@@ -85,14 +88,14 @@ export function entityDetailModal(config = {}) {
 
             setTimeout(() => {
                 window.dispatchEvent(new CustomEvent('gapp:open-edit', {
-                    detail: { entity: this.entity, item: current, id: current.id },
+                    detail: { entity: this.entity, channel: this.channel, item: current, id: current.id },
                 }));
             }, 150);
         },
 
         async deleteCurrent() {
             if (!this.item?.id || !this.urls.destroy) return;
-            const label = this.item.label || this.item.code || `#${this.item.id}`;
+            const label = this.item.label || this.item.code || this.item.nom || this.item.titre || `#${this.item.id}`;
             const confirmed = await Notifier.confirmDelete({
                 title: 'Confirmer la suppression',
                 text: `Voulez-vous vraiment supprimer « ${label} » ?`,
@@ -105,7 +108,7 @@ export function entityDetailModal(config = {}) {
                 this.close();
                 Notifier.success(res.message || 'Suppression effectuée avec succès.');
                 window.dispatchEvent(new CustomEvent('gapp:deleted', {
-                    detail: { entity: this.entity, id: this.item.id },
+                    detail: { entity: this.entity, channel: this.channel, id: this.item.id },
                 }));
             } catch (error) {
                 Notifier.error(error.message || 'Erreur lors de la suppression.');

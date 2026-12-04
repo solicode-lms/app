@@ -24,8 +24,8 @@ Ce skill gouverne l'architecture et l'implémentation des CRUD **V3** dans Solic
 # 3. Entrées & Ressources à Charger
 1. **Priorité 1 (Règles Inviolables) :** [.agents/rules/critical-rules.md](file:///c:/AppServer/solicode-lms/.agents/rules/critical-rules.md) et [.agents/rules/affichage-skills.md](file:///c:/AppServer/solicode-lms/.agents/rules/affichage-skills.md).
 2. **Priorité 2 (Contexte Package Cible) :** `modules/Pkg[Nom]/[NomPkg]_IA_CONTEXT.md`.
-3. **Priorité 3 (Socle Frontend V3) :** `resources/js/gapp-ui/` et `resources/views/layouts/admin-v3.blade.php`.
-4. **Priorité 4 (Socle Backend V3) :** `modules/Core/Services/Traits/QueryV3Trait.php`.
+3. **Priorité 3 (Skill Librairie Frontend) :** [.agents/skills/gapp-ui/SKILL.md](file:///c:/AppServer/solicode-lms/.agents/skills/gapp-ui/SKILL.md) et `resources/js/gapp-ui/`.
+4. **Priorité 4 (Layout & Socle Backend V3) :** `resources/views/layouts/admin-v3.blade.php` et `modules/Core/Services/Traits/QueryV3Trait.php`.
 
 # 4. Contraintes & Règles Inviolables
 1. **Préservation stricte des classes `Base/` et routes Gapp :**
@@ -42,7 +42,10 @@ Ce skill gouverne l'architecture et l'implémentation des CRUD **V3** dans Solic
 5. **Charte AdminLTE + Vues `custom/` sans nouveaux composants Blade :**
    - Respecter la charte graphique AdminLTE (`card-outline card-info`, `#17a2b8`, `iziModal`, Bootstrap 4) sans Tailwind CSS dans la V3.
    - Ne pas créer de composants Blade dédiés V3 : la réutilisabilité passe par les composants Alpine.js `resources/js/gapp-ui/` et les vues personnalisables `custom/` résolues par `ModuleViewFallbackProvider`.
-6. **Séparation 3-Tiers & Contrôleur Fin :**
+6. **Règle `edit_has_many` Tout-V3 :**
+   - Lorsqu'une entité parente migrée en V3 intègre un `edit_has_many` sur une entité enfant, **les deux entités (parent + enfant) doivent être migrées en V3 (`gapp-ui`)** afin d'éviter tout mélange hybride V1/V3 sur la même page.
+   - Les vues `custom/_index.blade.php` de l'entité enfant doivent être paramétrables (`$isMany`, `$channel`, `$lockedFields`) pour servir à la fois à son écran autonome et à l'intégration récursive multi-niveaux dans un parent.
+7. **Séparation 3-Tiers & Contrôleur Fin :**
    - Validation via `[Model]Request`, écritures via `[Model]Service`, erreurs métier via `BlException` (retournées en `422` JSON).
 
 # 5. Procédure Pas-à-Pas

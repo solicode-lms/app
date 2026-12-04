@@ -5,6 +5,8 @@ import { HttpClient } from './core/HttpClient';
 import { IziModalAdapter } from './core/IziModalAdapter';
 import { Notifier } from './core/Notifier';
 import { RichTextAdapter } from './core/RichTextAdapter';
+import { Select2Adapter } from './core/Select2Adapter';
+import { DateTimeAdapter } from './core/DateTimeAdapter';
 import { UrlQuerySync } from './core/UrlQuerySync';
 
 /**
@@ -21,6 +23,8 @@ export function registerAlpineCrud(Alpine) {
         IziModalAdapter,
         Notifier,
         RichTextAdapter,
+        Select2Adapter,
+        DateTimeAdapter,
         UrlQuerySync,
     };
 }
