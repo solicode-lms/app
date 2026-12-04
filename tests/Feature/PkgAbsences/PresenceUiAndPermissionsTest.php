@@ -266,6 +266,11 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertSee('Absents :')
             ->assertSee('fa-clipboard-check')
             ->assertSee('Appel')
+            ->assertSee('name="date_seance"', false)
+            ->assertSee('name="date_debut"', false)
+            ->assertSee('name="date_fin"', false)
+            ->assertSee('filter-daterange-group')
+            ->assertSee('js-daterange-preset')
             ->assertSee("afterCreateAction = 'show'", false)
             ->assertDontSee('window.location.reload')
             ->assertSee($expectedSeanceInterval);
@@ -391,11 +396,14 @@ class PresenceUiAndPermissionsTest extends TestCase
         $this->assertGreaterThan(0, $emploiTempService->getTableRefreshInterval());
         $this->assertNull(app(\Modules\PkgApprenants\Services\GroupeService::class)->getTableRefreshInterval());
 
-        // 2. Filtres SeanceFormation : plage dates, créneau, état, origine, et Groupe caché si formateur n'a qu'un groupe
+        // 2. Filtres SeanceFormation : date exacte, plage DateRange (date_debut/date_fin), créneau, état, origine, et Groupe caché si 1 groupe
         $this->actingAs($ctx['userFormateur']);
-        $sfFieldsSingle = collect($seanceFormationService->getFieldsFilterable())->pluck('field')->all();
+        $sfFiltersRaw = collect($seanceFormationService->getFieldsFilterable());
+        $sfFieldsSingle = $sfFiltersRaw->pluck('field')->all();
+        $this->assertContains('date_seance', $sfFieldsSingle);
         $this->assertContains('date_debut', $sfFieldsSingle);
-        $this->assertContains('date_fin', $sfFieldsSingle);
+        $this->assertSame('DateRange', $sfFiltersRaw->firstWhere('field', 'date_debut')['type'] ?? null);
+        $this->assertSame('date_fin', $sfFiltersRaw->firstWhere('field', 'date_debut')['options']['end_field'] ?? null);
         $this->assertContains('seancePlanning.code_seance', $sfFieldsSingle);
         $this->assertContains('etat_seance', $sfFieldsSingle);
         $this->assertContains('mode_creation', $sfFieldsSingle);
@@ -434,6 +442,9 @@ class PresenceUiAndPermissionsTest extends TestCase
         $this->assertSame([$sfCloturee->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
         $viewState->set('filter.seanceFormation.etat_seance', null);
 
+        $viewState->set('filter.seanceFormation.date_seance', '2026-12-01');
+        $this->assertSame([$sfOuverte->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
+        $viewState->set('filter.seanceFormation.date_seance', null);
         $viewState->set('filter.seanceFormation.date_debut', '2026-12-02');
         $this->assertSame([$sfCloturee->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
         $viewState->set('filter.seanceFormation.date_debut', null);

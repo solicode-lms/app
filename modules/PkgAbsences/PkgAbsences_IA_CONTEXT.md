@@ -89,7 +89,7 @@ Le package **PkgAbsences** gère le cycle complet de planification des séances 
 - **Architecture par Traits Spécialisés :**
   - `SeanceFormationActionsTrait` : `estSeanceEnCours()`, `estSeancePassee()`, `forcerConfirmationApprenant()`, `cloturerSeance()`, `reouvrirSeance()`.
   - `SeanceFormationAutoTrait` : `estEligibleClotureAutomatique()`, `cloturerSeancesAutomatiquesDepassees()`, `cloturerSeancesAutomatiquesPrecedentes()`, `creerSeancesAutomatiquesPourCreneauCourant()`, `synchroniserSeancesAutomatiques()` (clôture auto des séances créées auto ou manuellement pendant leur créneau, protection stricte des anciennes séances créées rétroactivement).
-  - `SeanceFormationFilterTrait` : filtres `Date début`, `Date fin`, `Créneau (S1/S2/S3)`, `Groupes` (`> 1` pour formateur), `Formateurs` (admin/root), `État` (`ouverte` / `cloturee` / `a_verifier`) et `Origine` (`auto` / `manuelle`).
+  - `SeanceFormationFilterTrait` : filtres `Date` (`date_seance`), `Période` (`DateRange` unifié `date_debut` / `date_fin` avec raccourcis rapides dans `filter-field.blade.php` + JS anti-conflit dans `seanceFormation/custom/_index.blade.php`), `Créneau (S1/S2/S3)`, `Groupes` (`> 1` pour formateur), `Formateurs` (admin/root), `État` (`ouverte` / `cloturee` / `a_verifier`) et `Origine` (`auto` / `manuelle`).
 - **Relations Eager-Loadées :** `['seancePlanning.groupe', 'seancePlanning.emploiTemps.formateur']`.
 - **Tri & Polling TableUI :** `defaultSort()` (`date_seance DESC, id DESC`) ; `$tableRefreshInterval = 3000`.
 - **Cloisonnement :** `allQuery()` restreint aux séances du formateur connecté et applique les filtres virtuels.

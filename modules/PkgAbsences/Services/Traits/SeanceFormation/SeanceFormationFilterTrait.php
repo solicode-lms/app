@@ -22,15 +22,19 @@ trait SeanceFormationFilterTrait
         $this->fieldsFilterable = [];
 
         $this->fieldsFilterable[] = [
-            'label' => 'Date début',
-            'field' => 'date_debut',
+            'label' => 'Date',
+            'field' => 'date_seance',
             'type' => 'Date',
         ];
 
         $this->fieldsFilterable[] = [
-            'label' => 'Date fin',
-            'field' => 'date_fin',
-            'type' => 'Date',
+            'label' => 'Période',
+            'field' => 'date_debut',
+            'type' => 'DateRange',
+            'options' => [
+                'start_field' => 'date_debut',
+                'end_field' => 'date_fin',
+            ],
         ];
 
         $seanceOptions = collect(app(SeanceService::class)->getSeances())

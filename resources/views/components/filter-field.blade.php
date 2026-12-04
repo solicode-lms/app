@@ -1,7 +1,8 @@
 @php
     $isHidden = isset($options) && count($options) === 0 && in_array($type, ['Relation', 'ManyToOne', 'ManyToMany', 'Polymorphic']);
+    $colClass = $type === 'DateRange' ? 'col-md-6 col-lg-5' : 'col-md-3';
 @endphp
-<div class="filter-field col-md-3 mb-1 mt-1 {{ $isHidden ? 'd-none' : '' }}">
+<div class="filter-field {{ $colClass }} mb-1 mt-1 {{ $isHidden ? 'd-none' : '' }}">
     @switch($type)
         @case('String')
             <input type="text" 
@@ -28,6 +29,54 @@
                        name="{{ $field }}" 
                        class="form-control form-control-sm" 
                        value="{{ request($field) }}">
+            </div>
+            @break
+
+        @case('DateRange')
+            @php
+                $startField = $options['start_field'] ?? $field;
+                $endField = $options['end_field'] ?? 'date_fin';
+            @endphp
+            <div class="input-group input-group-sm filter-daterange-group" data-start-field="{{ $startField }}" data-end-field="{{ $endField }}">
+                <div class="input-group-prepend">
+                    <span class="input-group-text bg-white text-muted" title="{{ $label }}">
+                        <i class="far fa-calendar-alt mr-1"></i>{{ $label }}
+                    </span>
+                </div>
+                <input type="date"
+                       id="{{ $startField }}"
+                       name="{{ $startField }}"
+                       class="form-control form-control-sm js-daterange-start"
+                       value="{{ request($startField) }}"
+                       aria-label="Date début"
+                       title="Date début">
+                <div class="input-group-prepend input-group-append">
+                    <span class="input-group-text bg-light text-muted px-2">au</span>
+                </div>
+                <input type="date"
+                       id="{{ $endField }}"
+                       name="{{ $endField }}"
+                       class="form-control form-control-sm js-daterange-end"
+                       value="{{ request($endField) }}"
+                       aria-label="Date fin"
+                       title="Date fin">
+                <div class="input-group-append">
+                    <button type="button"
+                            class="btn btn-default border dropdown-toggle px-2"
+                            data-toggle="dropdown"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            title="Raccourcis de période">
+                        <i class="fas fa-bolt text-muted"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <button type="button" class="dropdown-item small js-daterange-preset" data-preset="today">Aujourd'hui</button>
+                        <button type="button" class="dropdown-item small js-daterange-preset" data-preset="week">Cette semaine</button>
+                        <button type="button" class="dropdown-item small js-daterange-preset" data-preset="month">Ce mois</button>
+                        <div class="dropdown-divider"></div>
+                        <button type="button" class="dropdown-item small text-muted js-daterange-preset" data-preset="clear">Effacer la période</button>
+                    </div>
+                </div>
             </div>
             @break
 
