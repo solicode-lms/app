@@ -20,7 +20,12 @@ class NationaliteV3CrudTest extends TestCase
     protected function setUp(): void
     {
         $this->afterApplicationCreated(function () {
-            if (!Schema::hasTable('nationalites')) {
+            try {
+                if (!Schema::hasTable('nationalites')) {
+                    config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
+                    DB::purge('mysql');
+                }
+            } catch (\Throwable $e) {
                 config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
                 DB::purge('mysql');
             }
@@ -28,8 +33,12 @@ class NationaliteV3CrudTest extends TestCase
 
         parent::setUp();
 
-        if (!Schema::hasTable('nationalites')) {
-            $this->markTestSkipped('Les tables PkgApprenants ne sont pas migrées sur la base de test.');
+        try {
+            if (!Schema::hasTable('nationalites')) {
+                $this->markTestSkipped('Les tables PkgApprenants ne sont pas migrées sur la base de test.');
+            }
+        } catch (\Throwable $e) {
+            $this->markTestSkipped('Base de test indisponible : ' . $e->getMessage());
         }
     }
 

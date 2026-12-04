@@ -22,6 +22,7 @@
     "dependencies": {
         "@rollup/plugin-commonjs": "^28.0.1",
         "admin-lte": "^3.2.0",
+        "alpinejs": "^3.17.6",
         "bootstrap-steps": "^1.0.3",
         "codejar": "^4.2.0",
         "flatpickr": "^4.6.13",

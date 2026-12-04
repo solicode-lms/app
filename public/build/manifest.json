@@ -1,4 +1,8 @@
 {
+  "_AsideMenu-TChQtodB.js": {
+    "file": "assets/AsideMenu-TChQtodB.js",
+    "name": "AsideMenu"
+  },
   "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot": {
     "file": "assets/fa-brands-400-DnkPfk3o.eot",
     "src": "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot"
@@ -141,11 +145,26 @@
     "src": "resources/css/public.css",
     "isEntry": true
   },
+  "resources/js/admin-v3.js": {
+    "file": "assets/admin-v3-Uyi7Z00R.js",
+    "name": "admin-v3",
+    "src": "resources/js/admin-v3.js",
+    "isEntry": true,
+    "imports": [
+      "_AsideMenu-TChQtodB.js"
+    ],
+    "css": [
+      "assets/admin-v3-Bp-YLnCF.css"
+    ]
+  },
   "resources/js/admin.js": {
-    "file": "assets/admin-Bc9wOZm4.js",
+    "file": "assets/admin-CtTzWvQh.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
+    "imports": [
+      "_AsideMenu-TChQtodB.js"
+    ],
     "css": [
       "assets/admin-C9kWgRmX.css"
     ]
