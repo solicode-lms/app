@@ -1,9 +1,0 @@
-id: INC-003
-date: 2026-12-03
-skill: feature-dev
-type: workflow-gate
-contexte: "Ajout de la colonne forcer_confirmation_apprenant sur seance_formations via une migration."
-comportement_observe: "L'agent n'a pas exécuté php artisan migrate mais a poursuivi vers php artisan test et le walkthrough avant que le concepteur n'exécute la migration, laissant un test ignoré."
-correction_apportee: "Renforcement de critical-rules.md (point d'arrêt obligatoire et attente de confirmation après génération d'une migration) et ajout du jalon de pause dans feature-dev (Phases 4-5 et Checklist #8)."
-version_correctif: "2.1.1"
-statut: resolu
