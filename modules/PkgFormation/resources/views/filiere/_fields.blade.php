@@ -9,7 +9,16 @@
     $formModalConfig = [
         'entity' => 'filiere',
         'channel' => $channel,
-        'afterCreateAction' => 'close',
+        'afterCreateAction' => 'edit',
+        'editHasMany' => true,
+        'hasMany' => [
+            [
+                'channel' => 'filiere.modules',
+                'foreignKey' => 'filiere_id',
+                'tab' => 'modules',
+            ],
+        ],
+        'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgFormation::filiere.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgFormation::filiere.singular'),
         'bulkTitlePrefix' => __('PkgFormation::filiere.singular') . ' : ' . __('Core::msg.edition_en_masse'),
@@ -35,6 +44,27 @@
 @section('filiere-form')
 <div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
+        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'main' }"
+                   @click.prevent="activeTab = 'main'">
+                    <i class="fas fa-book mr-1"></i> {{ __('PkgFormation::filiere.singular') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'modules' }"
+                   @click.prevent="activeTab = 'modules'">
+                    <i class="fas fa-puzzle-piece mr-1"></i> {{ __('PkgFormation::module.plural') }}
+                </a>
+            </li>
+        </ul>
+
+        <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form"
               @submit.prevent="submit()"
@@ -151,6 +181,26 @@
                 </button>
             </div>
         </form>
+        </div>
+
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'modules'" x-cloak>
+            @include('PkgFormation::module._index', [
+                'isMany' => true,
+                'channel' => 'filiere.modules',
+                'modalIdPrefix' => 'filiere-modules',
+                'includeModals' => false,
+                'lockedFields' => ['filiere_id'],
+                'filieres' => $filieres ?? collect(),
+                'modulePermissions' => $modulePermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 @show

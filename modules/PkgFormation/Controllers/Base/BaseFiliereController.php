@@ -66,6 +66,19 @@ class BaseFiliereController extends CrudController
     }
 
     /**
+     * Fournit les collections relationnelles nécessaires aux filtres Select2 et modales.
+     *
+     * @return array<string, mixed>
+     */
+    protected function indexViewData(): array
+    {
+        return [
+            'filieres' => $this->filiereService->all(),
+            'modulePermissions' => $this->buildEntityPermissions('module'),
+        ];
+    }
+
+    /**
      * Retourne le résumé des relations HasMany pour la modale Détail.
      *
      * @return array<string, mixed>

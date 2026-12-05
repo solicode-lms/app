@@ -21,11 +21,20 @@
         ]] : []),
     ];
 
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
     $gridConfig = [
         'entity' => 'module',
         'channel' => $channel,
         'isMany' => $isMany,
         'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => !$isMany,
         'urls' => [
             'index' => route('modules.index'),
             'show' => route('modules.show', ['module' => ':id']),
@@ -50,7 +59,7 @@
         'editableFields' => $editableFields ?? [],
         'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
         'viewType' => $viewType ?? 'table',
-        'initialFilters' => $isMany ? [] : ['filiere_id' => ''],
+        'initialFilters' => $resolvedInitialFilters,
         'permissions' => $modulePermissions,
         'initialPermissionsByItem' => $isMany
             ? ['update' => [], 'delete' => [], 'view' => []]
@@ -91,9 +100,9 @@
 
                                     <template x-for="stat in visibleStats" :key="stat.code || stat.label">
                                         <span class="badge mr-2 p-1 mb-1"
-                                              :class="stat.filterField ? (String(filters[stat.filterField] || '') === String(stat.filterValue) ? 'badge-primary' : 'badge-info') : 'badge-info'"
+                                              :class="stat.filterField ? (String(filters[stat.filterField] ?? '') === String(stat.filterValue) ? 'badge-primary' : 'badge-info') : 'badge-info'"
                                               :style="stat.filterField ? 'cursor: pointer;' : ''"
-                                              @click="stat.filterField ? applyFilterStat(stat.filterField, String(filters[stat.filterField] || '') === String(stat.filterValue) ? '' : stat.filterValue) : null">
+                                              @click="stat.filterField ? applyFilterStat(stat.filterField, String(filters[stat.filterField] ?? '') === String(stat.filterValue) ? '' : stat.filterValue) : null">
                                             <i :class="(stat.icon || 'fas fa-chart-pie') + ' mr-1'"></i>
                                             <span x-text="stat.label"></span> : <span x-text="stat.value ?? 0"></span>
                                         </span>
@@ -265,7 +274,7 @@
                                         @endif>
                                     <option value=""></option>
                                     @foreach(($filter['options'] ?? []) as $opt)
-                                        <option value="{{ $opt['id'] }}">{{ $opt['label'] }}</option>
+                                        <option value="{{ $opt['id'] }}" @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
                                     @endforeach
                                 </select>
                             </div>
