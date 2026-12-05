@@ -1,55 +1,32 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $package = __('PkgBlog::PkgBlog.name');
+    $titre = __('PkgBlog::categorie.singular');
+    $gridConfig = [
+        'entity' => 'categorie',
+        'channel' => 'categorie',
+        'urls' => [
+            'index' => route('categories.index'),
+            'show' => route('categories.show', ['categorie' => ':id']),
+            'destroy' => route('categories.destroy', ['categorie' => ':id']),
+            'bulkDelete' => route('categories.bulkDelete'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $initialMeta['per_page'] ?? 25,
+        'initialData' => $initialData ?? [],
+        'initialMeta' => $initialMeta ?? [],
+        'permissions' => $permissions ?? [],
+        'initialPermissionsByItem' => $permissionsByItem ?? [],
+    ];
+@endphp
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'true' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : false,
-        entity_name: 'categorie',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'categorie.index' }}', 
-        filterFormSelector: '#categorie-crud-filter-form',
-        crudSelector: '#categorie-crud',
-        tableSelector: '#categorie-data-container',
-        formSelector: '#categorieForm',
-        indexUrl: '{{ route('categories.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('categories.create') }}',
-        editUrl: '{{ route('categories.edit',  ['categorie' => ':id']) }}',
-        fieldMetaUrl: '{{ route('categories.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('categories.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('categories.show',  ['categorie' => ':id']) }}',
-        getEntityUrl: '{{ route("categories.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('categories.store') }}', 
-        updateAttributesUrl: '{{ route('categories.updateAttributes') }}', 
-        deleteUrl: '{{ route('categories.destroy',  ['categorie' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-categorie')),
-        calculationUrl:  '{{ route('categories.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgBlog::categorie.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgBlog::categorie.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $categorie_title }}'
-    }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="categorie-crud" class="crud">
-    @section('categorie-crud-header')
-    @php
-        $package = __("PkgBlog::PkgBlog.name");
-       $titre = __("PkgBlog::categorie.singular");
-    @endphp
-    <x-crud-header 
-        id="categorie-crud-header" icon="fas fa-table"  
+@section('categorie-index')
+<div id="categorie-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    <x-crud-header
+        id="categorie-crud-header"
+        icon="fas fa-folder-open"
         iconColor="text-info"
         title="{{ $categorie_title }}"
         :breadcrumbs="[
@@ -57,122 +34,155 @@
             ['label' => $titre]
         ]"
     />
-    @show
-    @section('categorie-crud-table')
+
     <section id="categorie-crud-table" class="content crud-table">
         <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('categorie-crud-stats-bar')
+            <div class="card card-outline card-info" id="card_crud">
                 <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
+                    <div class="row align-items-center">
                         <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$categories_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
+                            <div class="stats-summary d-flex align-items-center flex-wrap">
+                                <h5 class="mb-0 mr-3"><i class="fas fa-chart-bar text-info"></i></h5>
+                                <div class="stats-summary-items d-flex align-items-center flex-wrap">
+                                    <span class="badge badge-info mr-2 p-1">
+                                        <i class="fas fa-database mr-1"></i>
+                                        {{ __('Total') }} : <span x-text="meta.total ?? 0"></span>
+                                    </span>
+                                    <span x-show="hasActiveFilters" x-cloak class="badge badge-warning mr-2 p-1">
+                                        <i class="fas fa-filter mr-1"></i>
+                                        {{ __('Filtre actif') }}
+                                        <a href="#" @click.prevent="resetFilters()" class="text-dark ml-1 font-weight-bold" title="{{ __('Tout réinitialiser') }}">
+                                            &times;
+                                        </a>
+                                    </span>
+                                    <span x-show="loading" x-cloak class="text-muted small ml-1">
+                                        <i class="fas fa-spinner fa-spin mr-1 text-info"></i>{{ __('Chargement...') }}
+                                    </span>
+                                </div>
+                            </div>
                         </div>
+
                         <div class="col-sm-4">
                             <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
+                                <div class="actions d-flex align-items-center justify-content-end crud-action">
+                                    @can('create-categorie')
+                                    @can('create', $categorie_instance)
+                                        <a href="{{ route('categories.create') }}"
+                                           @click.prevent="openCreate()"
+                                           data-toggle="tooltip"
+                                           title="{{ __('Core::msg.add') }}"
+                                           class="btn btn-sm btn-outline-info mr-2">
+                                            <i class="fas fa-plus"></i>
+                                        </a>
+                                    @endcan
+                                    @endcan
+
+                                    @canany(['import-categorie', 'export-categorie'])
+                                    <div class="dropdown mr-2">
+                                        <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" id="exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="exportDropdown">
+                                            @can('export-categorie')
+                                                <a class="dropdown-item" href="{{ route('categories.export', ['format' => 'xlsx']) }}">
+                                                    <i class="fas fa-file-excel mr-1"></i> {{ __('Exporter') }} (XLSX)
+                                                </a>
+                                                <a class="dropdown-item" href="{{ route('categories.export', ['format' => 'csv']) }}">
+                                                    <i class="fas fa-file-csv mr-1"></i> {{ __('Exporter') }} (CSV)
+                                                </a>
+                                            @endcan
+                                            @can('import-categorie')
+                                                <form class="dropdown-item mb-0" action="{{ route('categories.import') }}" method="post" enctype="multipart/form-data" id="importCategorieForm">
+                                                    @csrf
+                                                    <label for="uploadCategorieImport" class="mb-0" style="cursor: pointer;">
+                                                        <i class="fas fa-file-upload mr-1"></i> {{ __('Importer') }}
+                                                    </label>
+                                                    <input type="file" id="uploadCategorieImport" name="file" style="display:none;" onchange="document.getElementById('importCategorieForm').submit()" />
+                                                </form>
+                                            @endcan
+                                        </div>
+                                    </div>
+                                    @endcanany
                                 </div>
-                                <x-crud-actions
-                                    :instanceItem="$categorie_instance"
-                                    :createPermission="'create-categorie'"
-                                    :createRoute="route('categories.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-categorie'"
-                                    :importRoute="route('categories.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-categorie'"
-                                    :exportXlsxRoute="route('categories.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('categories.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$categorie_viewTypes"
-                                    :viewType="$categorie_viewType"
-                                    :total="$categories_total"
-                                />
                             </div>
-
-
-                        
                         </div>
                     </div>
                 </div>
-                @show
-                @section('categorie-crud-filters')
+
+                <!-- Barre de recherche réactive -->
                 <div class="card-header">
-                    <form id="categorie-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($categories_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($categories_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
-                            @endforeach
-                        </x-filter-group>
-                        @section('categorie-crud-search-bar')
-                        <div id="categorie-crud-search-bar"
-                            class="{{ count($categories_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('categories_search')"
-                                name="categories_search"
-                                id="categories_search"
-                                placeholder="Recherche ..."
-                            />
+                    <form @submit.prevent="fetchItems()" class="row">
+                        <div id="categorie-crud-search-bar" class="col-md-6 mx-auto">
+                            <div class="input-group input-group-sm p-0">
+                                <input
+                                    type="text"
+                                    x-model="search"
+                                    @keydown.escape="clearSearch()"
+                                    name="categories_search"
+                                    id="categories_search"
+                                    class="form-control crud-search-input"
+                                    placeholder="{{ __('Core::msg.search') }} ..."
+                                    autocomplete="off"
+                                >
+                                <div class="input-group-append">
+                                    <button
+                                        type="button"
+                                        x-show="search && search.length > 0"
+                                        x-cloak
+                                        @click="clearSearch()"
+                                        class="btn btn-default"
+                                        title="{{ __('Effacer la recherche') }}"
+                                    >
+                                        <i class="fas fa-times text-muted"></i>
+                                    </button>
+                                    <button type="submit" class="btn btn-default" title="{{ __('Core::msg.search') }}">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        @show
                     </form>
                 </div>
-                @show
-                <div id="categorie-data-container" class="data-container">
-                    @if($categorie_viewType != "widgets")
-                    @include("PkgBlog::categorie._$categorie_viewType")
-                    @endif
-                </div>
-                @section('categorie-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
+
+                @include('PkgBlog::categorie._table')
+
+                <!-- Barre d'actions groupées -->
+                <div class="crud-bulk-action align-items-center justify-content-between"
+                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>
                     <span>
-                    @can("edit-categorie")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('categories.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
-                    </button>
-                    @endcan
-                    @can('destroy-categorie')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('categories.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
-                    @endcan
+                        @can('edit-categorie')
+                        <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
+                            <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
+                        </button>
+                        @endcan
+                        @can('destroy-categorie')
+                        <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
+                            <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
+                        </button>
+                        @endcan
                     </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="categorie-data-container-out" >
-        @if($categorie_viewType == "widgets")
-        @include("PkgBlog::categorie._$categorie_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@include('PkgBlog::categorie._fields')
+@include('PkgBlog::categorie._show')
+
+{{-- Modales empilées du sous-CRUD Article (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+@include('PkgBlog::article._fields', [
+    'channel' => 'categorie.articles',
+    'modalIdPrefix' => 'categorie-articles',
+    'lockedFields' => ['categorie_id'],
+    'categories' => $categories ?? collect(),
+    'tags' => $tags ?? collect(),
+])
+@include('PkgBlog::article._show', [
+    'channel' => 'categorie.articles',
+    'modalIdPrefix' => 'categorie-articles',
+])
+@show

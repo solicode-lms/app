@@ -15,16 +15,16 @@ Les fichiers de code ci-dessous servent de référence directe, sans copier leur
 
 ## 2. Fichiers Supprimés ou Obsolètes en V3
 
-### 2.1. Vues Blade Supprimées par Entité (`Article`)
-Les 8 vues autonomes suivantes sont supprimées en V3, car création, édition et détail utilisent des modales `iziModal` :
-- `modules/PkgBlog/resources/views/article/create.blade.php` (supprimé)
-- `modules/PkgBlog/resources/views/article/edit.blade.php` (supprimé)
-- `modules/PkgBlog/resources/views/article/show.blade.php` (supprimé)
-- `modules/PkgBlog/resources/views/article/_edit.blade.php` (supprimé)
-- `modules/PkgBlog/resources/views/article/custom/create.blade.php` (supprimé)
-- `modules/PkgBlog/resources/views/article/custom/edit.blade.php` (supprimé)
-- `modules/PkgBlog/resources/views/article/custom/show.blade.php` (supprimé)
-- `modules/PkgBlog/resources/views/article/custom/_edit.blade.php` (supprimé)
+### 2.1. Vues Blade Supprimées par Entité (`Article` et `Categorie`)
+Les 8 vues autonomes suivantes sont supprimées en V3 pour chaque entité, car création, édition et détail utilisent des modales `iziModal` :
+- `modules/PkgBlog/resources/views/{article,categorie}/create.blade.php` (supprimé)
+- `modules/PkgBlog/resources/views/{article,categorie}/edit.blade.php` (supprimé)
+- `modules/PkgBlog/resources/views/{article,categorie}/show.blade.php` (supprimé)
+- `modules/PkgBlog/resources/views/{article,categorie}/_edit.blade.php` (supprimé)
+- `modules/PkgBlog/resources/views/{article,categorie}/custom/create.blade.php` (supprimé)
+- `modules/PkgBlog/resources/views/{article,categorie}/custom/edit.blade.php` (supprimé)
+- `modules/PkgBlog/resources/views/{article,categorie}/custom/show.blade.php` (supprimé)
+- `modules/PkgBlog/resources/views/{article,categorie}/custom/_edit.blade.php` (supprimé)
 
 Le générateur Gapp V3 ne doit plus créer ces 8 fichiers pour les nouvelles entités V3.
 
@@ -64,12 +64,12 @@ Ces fichiers V1 restent actifs seulement pour les entités non migrées (`Tag`, 
 
 Gapp doit générer la structure suivante pour chaque entité V3, en prenant `Article` comme modèle exact :
 
-### 4.1. Couche Métier, Contrôleur & Routes (`// Gapp v3`)
-- Service de base généré : [BaseArticleService.php](./Services/Base/BaseArticleService.php)
-- Service enfant vide réservé au développeur : [ArticleService.php](./Services/ArticleService.php)
-- Contrôleur de base généré : [BaseArticleController.php](./Controllers/Base/BaseArticleController.php)
-- Contrôleur enfant vide réservé au développeur : [ArticleController.php](./Controllers/ArticleController.php)
-- Fichier de routes V3 : [ArticleRoute.php](./Routes/ArticleRoute.php)
+### 4.1. Couche Métier, Contrôleur, Modèle & Support (`// Gapp v3`)
+- Modèle de base et modèle enfant : [BaseArticle.php](./Models/Base/BaseArticle.php), [Article.php](./Models/Article.php)
+- Service de base généré et service enfant : [BaseArticleService.php](./Services/Base/BaseArticleService.php), [ArticleService.php](./Services/ArticleService.php)
+- Contrôleur de base généré et contrôleur enfant : [BaseArticleController.php](./Controllers/Base/BaseArticleController.php), [ArticleController.php](./Controllers/ArticleController.php)
+- Routes V3 : [ArticleRoute.php](./Routes/ArticleRoute.php)
+- Validation, Export, Import, Seeder et Langue : [BaseArticleRequest.php](./App/Requests/Base/BaseArticleRequest.php), [BaseArticleExport.php](./App/Exports/Base/BaseArticleExport.php), [BaseArticleImport.php](./App/Imports/Base/BaseArticleImport.php), [BaseArticleSeeder.php](./Database/Seeders/Base/BaseArticleSeeder.php), [article.php](./resources/lang/fr/article.php)
 
 ### 4.2. Couche Vues Blade V3 (`{{-- Gapp v3 --}}` et `custom/` Minimal)
 Les 5 vues de base contiennent le code V3 avec `@section(...) ... @show` :
@@ -91,12 +91,14 @@ Les 5 vues `custom/` contiennent uniquement une ligne `@extends(...)` pour les s
 ## 5. Cas `edit_has_many` Parent / Enfant (`Categorie` vers `Article`)
 
 Lorsqu'une entité parente embarque un sous-CRUD éditable, Gapp doit générer le parent et l'enfant en V3 :
-- Backend parent : [BaseCategorieService.php](./Services/Base/BaseCategorieService.php), [CategorieService.php](./Services/CategorieService.php), [BaseCategorieController.php](./Controllers/Base/BaseCategorieController.php), [CategorieController.php](./Controllers/CategorieController.php), [CategorieRoute.php](./Routes/CategorieRoute.php)
-- Vues `edit_has_many` de référence : [categorie/custom/_index.blade.php](./resources/views/categorie/custom/_index.blade.php) et [categorie/custom/_fields.blade.php](./resources/views/categorie/custom/_fields.blade.php)
+- Modèle, validation, export, import, seeder et langue parent (`// Gapp v3`) : [BaseCategorie.php](./Models/Base/BaseCategorie.php), [Categorie.php](./Models/Categorie.php), [BaseCategorieRequest.php](./App/Requests/Base/BaseCategorieRequest.php), [BaseCategorieExport.php](./App/Exports/Base/BaseCategorieExport.php), [BaseCategorieImport.php](./App/Imports/Base/BaseCategorieImport.php), [BaseCategorieSeeder.php](./Database/Seeders/Base/BaseCategorieSeeder.php), [categorie.php](./resources/lang/fr/categorie.php)
+- Services, contrôleurs et routes parent : [BaseCategorieService.php](./Services/Base/BaseCategorieService.php), [CategorieService.php](./Services/CategorieService.php), [BaseCategorieController.php](./Controllers/Base/BaseCategorieController.php), [CategorieController.php](./Controllers/CategorieController.php), [CategorieRoute.php](./Routes/CategorieRoute.php)
+- Les 5 vues de base `edit_has_many` (`{{-- Gapp v3 --}}`) : [categorie/index.blade.php](./resources/views/categorie/index.blade.php), [categorie/_index.blade.php](./resources/views/categorie/_index.blade.php), [categorie/_table.blade.php](./resources/views/categorie/_table.blade.php), [categorie/_fields.blade.php](./resources/views/categorie/_fields.blade.php), [categorie/_show.blade.php](./resources/views/categorie/_show.blade.php)
+- Les 5 vues `custom/` minimales (`@extends`) : [categorie/custom/index.blade.php](./resources/views/categorie/custom/index.blade.php), [categorie/custom/_index.blade.php](./resources/views/categorie/custom/_index.blade.php), [categorie/custom/_table.blade.php](./resources/views/categorie/custom/_table.blade.php), [categorie/custom/_fields.blade.php](./resources/views/categorie/custom/_fields.blade.php), [categorie/custom/_show.blade.php](./resources/views/categorie/custom/_show.blade.php)
 
 ---
 
 ## 6. Fichiers Inchangés & Tests de Référence
 
-- Couches inchangées à conserver entre V1 et V3 : `Models/`, `App/Requests/`, `App/Exports/`, `App/Imports/`, `Database/`, `resources/lang/` et [CheckDynamicPermission.php](../../app/Http/Middleware/CheckDynamicPermission.php).
+- Couches fonctionnelles compatibles V1/V3 à conserver : `Database/Migrations/`, `Database/data/`, classes enfants `App/Requests/`, `App/Exports/`, `App/Imports/`, `Database/Seeders/` et [CheckDynamicPermission.php](../../app/Http/Middleware/CheckDynamicPermission.php).
 - Suite de tests automatisés V3 à utiliser comme référence : [CategorieAndArticleV3Test.php](../../tests/Feature/PkgBlog/CategorieAndArticleV3Test.php).

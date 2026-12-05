@@ -1,11 +1,8 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
-
-
+// Gapp v3
 
 namespace Modules\PkgBlog\App\Exports\Base;
 
-use Modules\PkgBlog\Models\Article;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -48,7 +45,7 @@ class BaseArticleExport implements FromCollection, WithHeadings, ShouldAutoSize,
                 'date_publication' => __('PkgBlog::article.date_publication'),
                 'categorie_reference' => __('PkgBlog::categorie.singular'),
                 'reference' => __('Core::msg.reference'),
-                    'tags' => __('PkgBlog::tag.plural'),
+                'tags' => __('PkgBlog::tag.plural'),
             ];
         }
     }

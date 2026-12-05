@@ -1,6 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
-
+// Gapp v3
 
 return [
     'singular' => 'Article',

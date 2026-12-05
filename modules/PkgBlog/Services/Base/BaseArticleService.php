@@ -49,39 +49,34 @@ class BaseArticleService extends Base3Service
     }
 
     /**
-     * Initialise les définitions de filtres relationnels via FilterTrait (compatible V1/V3).
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
      */
     public function initFieldsFilterable(): void
     {
-        $scopeVariables = $this->viewState->getScopeVariables('article');
         $this->fieldsFilterable = [];
 
-        if (!array_key_exists('categorie_id', $scopeVariables)) {
-            $categorieService = new CategorieService();
-            $categorieIds = $this->getAvailableFilterValues('categorie_id');
-            $categories = $categorieService->getByIds($categorieIds);
+        $categorieService = new CategorieService();
+        $categorieIds = $this->getAvailableFilterValues('categorie_id');
+        $categories = $categorieService->getByIds($categorieIds);
 
-            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                __('PkgBlog::categorie.plural'),
-                'categorie_id',
-                Categorie::class,
-                'nom',
-                $categories
-            );
-        }
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgBlog::categorie.plural'),
+            'categorie_id',
+            Categorie::class,
+            'nom',
+            $categories
+        );
 
-        if (!array_key_exists('tag_id', $scopeVariables)) {
-            $tagService = new TagService();
-            $tagIds = $this->getAvailableFilterValues('tags.id');
-            $tags = $tagService->getByIds($tagIds);
+        $tagService = new TagService();
+        $tagIds = $this->getAvailableFilterValues('tags.id');
+        $tags = $tagService->getByIds($tagIds);
 
-            $this->fieldsFilterable[] = $this->generateManyToManyFilter(
-                __('PkgBlog::tag.plural'),
-                'tag_id',
-                Tag::class,
-                'nom',
-                $tags
-            );
-        }
+        $this->fieldsFilterable[] = $this->generateManyToManyFilter(
+            __('PkgBlog::tag.plural'),
+            'tag_id',
+            Tag::class,
+            'nom',
+            $tags
+        );
     }
 }
