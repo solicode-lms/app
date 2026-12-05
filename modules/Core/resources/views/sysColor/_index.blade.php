@@ -1,178 +1,312 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'sysColor';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'true' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : false,
-        entity_name: 'sysColor',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'sysColor.index' }}', 
-        filterFormSelector: '#sysColor-crud-filter-form',
-        crudSelector: '#sysColor-crud',
-        tableSelector: '#sysColor-data-container',
-        formSelector: '#sysColorForm',
-        indexUrl: '{{ route('sysColors.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('sysColors.create') }}',
-        editUrl: '{{ route('sysColors.edit',  ['sysColor' => ':id']) }}',
-        fieldMetaUrl: '{{ route('sysColors.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('sysColors.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('sysColors.show',  ['sysColor' => ':id']) }}',
-        getEntityUrl: '{{ route("sysColors.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('sysColors.store') }}', 
-        updateAttributesUrl: '{{ route('sysColors.updateAttributes') }}', 
-        deleteUrl: '{{ route('sysColors.destroy',  ['sysColor' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-sysColor')),
-        calculationUrl:  '{{ route('sysColors.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("Core::sysColor.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("Core::sysColor.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $sysColor_title }}'
-    }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="sysColor-crud" class="crud">
-    @section('sysColor-crud-header')
-    @php
-        $package = __("Core::Core.name");
-       $titre = __("Core::sysColor.singular");
-    @endphp
-    <x-crud-header 
-        id="sysColor-crud-header" icon="fas fa-palette"  
-        iconColor="text-info"
-        title="{{ $sysColor_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('sysColor-crud-table')
-    <section id="sysColor-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('sysColor-crud-stats-bar')
+    $package = __('Core::Core.name');
+    $titre = __('Core::sysColor.singular');
+    $sysColorPermissions = $sysColorPermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['name'];
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    ];
+
+    $gridConfig = [
+        'entity' => 'sysColor',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'urls' => [
+            'index' => route('sysColors.index'),
+            'show' => route('sysColors.show', ['sysColor' => ':id']),
+            'destroy' => route('sysColors.destroy', ['sysColor' => ':id']),
+            'bulkDelete' => route('sysColors.bulkDelete'),
+            'fieldMeta' => route('sysColors.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('sysColors.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('sysColors.dataCalcul'),
+            'updateAttributes' => route('sysColors.updateAttributes'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
+        'viewType' => $viewType ?? 'table',
+        'initialFilters' => $isMany ? [] : [],
+        'permissions' => $sysColorPermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+@section('sysColor-index')
+<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    @if(!$isMany)
+        <x-crud-header
+            id="{{ $channelSlug }}-crud-header"
+            icon="fas fa-palette"
+            iconColor="text-info"
+            title="{{ $sysColor_title ?? __('Core::sysColor.plural') }}"
+            :breadcrumbs="[
+                ['label' => $package, 'url' => '#'],
+                ['label' => $titre]
+            ]"
+        />
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'content crud-table' }}">
+        <div class="{{ $isMany ? '' : 'container-fluid' }}">
+            <div class="card card-outline card-info {{ $isMany ? 'mb-0 shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
                 <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
+                    <div class="row align-items-center">
                         <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$sysColors_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
+                            <div class="stats-summary d-flex align-items-center flex-wrap">
+                                <h5 class="mb-0 mr-3"><i class="fas fa-chart-bar text-info"></i></h5>
+                                <div class="stats-summary-items d-flex align-items-center flex-wrap">
+                                    <template x-if="visibleStats.length === 0">
+                                        <span class="badge badge-info mr-2 p-1">
+                                            <i class="fas fa-database mr-1"></i>
+                                            {{ __('Total') }} : <span x-text="meta.total ?? 0"></span>
+                                        </span>
+                                    </template>
+
+                                    <template x-for="stat in visibleStats" :key="stat.code || stat.label">
+                                        <span class="badge mr-2 p-1 mb-1"
+                                              :class="stat.filterField ? (String(filters[stat.filterField] || '') === String(stat.filterValue) ? 'badge-primary' : 'badge-info') : 'badge-info'"
+                                              :style="stat.filterField ? 'cursor: pointer;' : ''"
+                                              @click="stat.filterField ? applyFilterStat(stat.filterField, String(filters[stat.filterField] || '') === String(stat.filterValue) ? '' : stat.filterValue) : null">
+                                            <i :class="(stat.icon || 'fas fa-chart-pie') + ' mr-1'"></i>
+                                            <span x-text="stat.label"></span> : <span x-text="stat.value ?? 0"></span>
+                                        </span>
+                                    </template>
+
+                                    <template x-if="overflowStats.length > 0">
+                                        <div class="dropdown d-inline-block mr-2 mb-1">
+                                            <button type="button"
+                                                    class="btn btn-xs btn-outline-info dropdown-toggle py-0 px-2"
+                                                    data-toggle="dropdown"
+                                                    aria-haspopup="true"
+                                                    aria-expanded="false"
+                                                    title="{{ __('Autres statistiques') }}">
+                                                ...
+                                            </button>
+                                            <div class="dropdown-menu dropdown-menu-left">
+                                                <template x-for="extraStat in overflowStats" :key="extraStat.code || extraStat.label">
+                                                    <a href="#"
+                                                       class="dropdown-item d-flex justify-content-between align-items-center small"
+                                                       @click.prevent="extraStat.filterField ? applyFilterStat(extraStat.filterField, extraStat.filterValue) : null">
+                                                        <span>
+                                                            <i :class="(extraStat.icon || 'fas fa-folder') + ' mr-1 text-info'"></i>
+                                                            <span x-text="extraStat.label"></span>
+                                                        </span>
+                                                        <span class="badge badge-info ml-3" x-text="extraStat.value ?? 0"></span>
+                                                    </a>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <span x-show="hasActiveFilters" x-cloak class="badge badge-warning mr-2 p-1 mb-1">
+                                        <i class="fas fa-filter mr-1"></i>
+                                        {{ __('Filtre actif') }}
+                                        <a href="#" @click.prevent="resetFilters()" class="text-dark ml-1 font-weight-bold" title="{{ __('Tout réinitialiser') }}">
+                                            &times;
+                                        </a>
+                                    </span>
+
+                                    <span x-show="loading" x-cloak class="text-muted small ml-1">
+                                        <i class="fas fa-spinner fa-spin mr-1 text-info"></i>{{ __('Chargement...') }}
+                                    </span>
+
+                                    <span x-show="jobProgress.active" x-cloak class="badge badge-secondary ml-1 p-1">
+                                        <i class="fas fa-cogs fa-spin mr-1"></i>
+                                        <span x-text="jobProgress.label"></span>
+                                        <span x-text="jobProgress.progress + '%'"></span>
+                                    </span>
+                                </div>
+                            </div>
                         </div>
+
                         <div class="col-sm-4">
                             <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
+                                <div class="actions d-flex align-items-center justify-content-end crud-action">
+                                    @can('create-sysColor')
+                                        <a href="{{ route('sysColors.create') }}"
+                                           @click.prevent="openCreate()"
+                                           data-toggle="tooltip"
+                                           title="{{ __('Core::msg.add') }}"
+                                           class="btn btn-sm btn-outline-info mr-2">
+                                            <i class="fas fa-plus"></i>
+                                            @if($isMany)
+                                                <span class="ml-1">{{ __('Core::msg.add') }}</span>
+                                            @endif
+                                        </a>
+                                    @endcan
+
+                                    @if(!$isMany)
+                                        @canany(['import-sysColor', 'export-sysColor'])
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" id="{{ $channelSlug }}-exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="fas fa-download"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="{{ $channelSlug }}-exportDropdown">
+                                                    @can('export-sysColor')
+                                                        <a class="dropdown-item" href="{{ route('sysColors.export', ['format' => 'xlsx']) }}">
+                                                            <i class="fas fa-file-excel mr-1"></i> {{ __('Exporter') }} (XLSX)
+                                                        </a>
+                                                        <a class="dropdown-item" href="{{ route('sysColors.export', ['format' => 'csv']) }}">
+                                                            <i class="fas fa-file-csv mr-1"></i> {{ __('Exporter') }} (CSV)
+                                                        </a>
+                                                    @endcan
+                                                    @can('import-sysColor')
+                                                        <form class="dropdown-item mb-0" action="{{ route('sysColors.import') }}" method="post" enctype="multipart/form-data" id="{{ $channelSlug }}-importForm">
+                                                            @csrf
+                                                            <label for="{{ $channelSlug }}-uploadImport" class="mb-0" style="cursor: pointer;">
+                                                                <i class="fas fa-file-upload mr-1"></i> {{ __('Importer') }}
+                                                            </label>
+                                                            <input type="file" id="{{ $channelSlug }}-uploadImport" name="file" style="display:none;" onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            </div>
+                                        @endcanany
+
+                                        <template x-if="viewTypes.length > 1">
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i :class="(viewTypes.find(v => v.type === viewType)?.icon) || 'fas fa-table'"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right">
+                                                    <template x-for="vt in viewTypes" :key="vt.type">
+                                                        <button type="button"
+                                                                class="dropdown-item"
+                                                                :class="{ 'active': viewType === vt.type }"
+                                                                @click="setViewType(vt.type)">
+                                                            <i :class="vt.icon + ' mr-2'"></i>
+                                                            <span x-text="vt.label"></span>
+                                                        </button>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    @endif
                                 </div>
-                                <x-crud-actions
-                                    :instanceItem="$sysColor_instance"
-                                    :createPermission="'create-sysColor'"
-                                    :createRoute="route('sysColors.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-sysColor'"
-                                    :importRoute="route('sysColors.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-sysColor'"
-                                    :exportXlsxRoute="route('sysColors.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('sysColors.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$sysColor_viewTypes"
-                                    :viewType="$sysColor_viewType"
-                                    :total="$sysColors_total"
-                                />
                             </div>
-
-
-                        
                         </div>
                     </div>
                 </div>
-                @show
-                @section('sysColor-crud-filters')
+
+                <!-- Barre de recherche & filtres dynamiques stateless (Select2) -->
                 <div class="card-header">
-                    <form id="sysColor-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($sysColors_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($sysColors_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
-                            @endforeach
-                        </x-filter-group>
-                        @section('sysColor-crud-search-bar')
-                        <div id="sysColor-crud-search-bar"
-                            class="{{ count($sysColors_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('sysColors_search')"
-                                name="sysColors_search"
-                                id="sysColors_search"
-                                placeholder="Recherche ..."
-                            />
+                    <div class="row align-items-center">
+                        <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0') : 'col-md-6 mx-auto' }}">
+                            <div class="input-group input-group-sm p-0">
+                                <input
+                                    type="text"
+                                    x-model="search"
+                                    @keydown.enter.prevent="fetchItems()"
+                                    @keydown.escape="clearSearch()"
+                                    id="{{ $channelSlug }}-search"
+                                    class="form-control crud-search-input"
+                                    placeholder="{{ __('Core::msg.search') }} ..."
+                                    autocomplete="off"
+                                >
+                                <div class="input-group-append">
+                                    <button
+                                        type="button"
+                                        x-show="search && search.length > 0"
+                                        x-cloak
+                                        @click="clearSearch()"
+                                        class="btn btn-default"
+                                        title="{{ __('Effacer la recherche') }}"
+                                    >
+                                        <i class="fas fa-times text-muted"></i>
+                                    </button>
+                                    <button type="button" @click="fetchItems()" class="btn btn-default" title="{{ __('Core::msg.search') }}">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        @show
-                    </form>
+
+                        @foreach($resolvedFilters as $filter)
+                            @php
+                                $fieldKey = $filter['field'];
+                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0';
+                                $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                            @endphp
+                            <div class="{{ $colClass }}">
+                                <select class="form-control form-control-sm select2"
+                                        data-gapp-filter="{{ $fieldKey }}"
+                                        data-placeholder="{{ $placeholder }}"
+                                        @if(!empty($filter['targetDynamicDropdown']))
+                                            data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                            data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                            data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                        @endif>
+                                    <option value=""></option>
+                                    @foreach(($filter['options'] ?? []) as $opt)
+                                        <option value="{{ $opt['id'] }}">{{ $opt['label'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
-                @show
-                <div id="sysColor-data-container" class="data-container">
-                    @if($sysColor_viewType != "widgets")
-                    @include("Core::sysColor._$sysColor_viewType")
-                    @endif
+
+                <div x-show="viewType === 'table'">
+                    @include('Core::sysColor._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
-                @section('sysColor-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
+
+
+                <!-- Barre d'actions groupées -->
+                <div class="crud-bulk-action align-items-center justify-content-between"
+                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>
                     <span>
-                    @can("edit-sysColor")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('sysColors.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
-                    </button>
-                    @endcan
-                    @can('destroy-sysColor')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('sysColors.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
-                    @endcan
+                        @can('edit-sysColor')
+                            <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
+                                <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
+                            </button>
+                        @endcan
+                        @can('destroy-sysColor')
+                            <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
+                                <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
+                            </button>
+                        @endcan
                     </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="sysColor-data-container-out" >
-        @if($sysColor_viewType == "widgets")
-        @include("Core::sysColor._$sysColor_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('Core::sysColor._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('Core::sysColor._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+@endif
+@show

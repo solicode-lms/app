@@ -1,293 +1,507 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'sysColor';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'sysColor',
+        'channel' => $channel,
+        'titlePrefix' => __('Core::sysColor.singular'),
+        'urls' => [
+            'show' => route('sysColors.show', ['sysColor' => ':id']),
+            'destroy' => route('sysColors.destroy', ['sysColor' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('sysColor-show')
-<div id="sysColor-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('Core::sysColor.name')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemSysColor->name) && $itemSysColor->name !== '')
-        {{ $itemSysColor->name }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
+        <div class="px-1 pt-1 pb-2">
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('Core::sysColor.name')) }}</small>
+                        <strong x-text="item.name || '—'"></strong>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('Core::sysColor.hex')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemSysColor->hex) && $itemSysColor->hex !== '')
-        {{ $itemSysColor->hex }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('Core::sysColor.hex')) }}</small>
+                        <span x-text="item.hex || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-equipeProjet') && $itemSysColor->equipeProjets->isNotEmpty())  
-                  || auth()->user()?->can('create-equipeProjet')
-                  || (auth()->user()?->can('edit-equipeProjet')  && $itemSysColor->equipeProjets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCreationProjet::equipeProjet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCreationProjet::equipeProjet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-etatRealisationTache') && $itemSysColor->etatRealisationTaches->isNotEmpty())  
-                  || auth()->user()?->can('create-etatRealisationTache')
-                  || (auth()->user()?->can('edit-etatRealisationTache')  && $itemSysColor->etatRealisationTaches->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationTache::etatRealisationTache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-sysModel') && $itemSysColor->sysModels->isNotEmpty())  
-                  || auth()->user()?->can('create-sysModel')
-                  || (auth()->user()?->can('edit-sysModel')  && $itemSysColor->sysModels->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('Core::sysModel.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('Core::sysModel._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('Core::sysColor.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-etatEvaluationProjet') && $itemSysColor->etatEvaluationProjets->isNotEmpty())  
-                  || auth()->user()?->can('create-etatEvaluationProjet')
-                  || (auth()->user()?->can('edit-etatEvaluationProjet')  && $itemSysColor->etatEvaluationProjets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgEvaluateurs::etatEvaluationProjet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgEvaluateurs::etatEvaluationProjet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-etatRealisationChapitre') && $itemSysColor->etatRealisationChapitres->isNotEmpty())  
-                  || auth()->user()?->can('create-etatRealisationChapitre')
-                  || (auth()->user()?->can('edit-etatRealisationChapitre')  && $itemSysColor->etatRealisationChapitres->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::etatRealisationChapitre.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::etatRealisationChapitre._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
             </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-sysModule') && $itemSysColor->sysModules->isNotEmpty())  
-                  || auth()->user()?->can('create-sysModule')
-                  || (auth()->user()?->can('edit-sysModule')  && $itemSysColor->sysModules->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('Core::sysModule.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('Core::sysModule._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::equipeProjet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.equipeProjets_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-etatRealisationCompetence') && $itemSysColor->etatRealisationCompetences->isNotEmpty())  
-                  || auth()->user()?->can('create-etatRealisationCompetence')
-                  || (auth()->user()?->can('edit-etatRealisationCompetence')  && $itemSysColor->etatRealisationCompetences->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::etatRealisationCompetence.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::etatRealisationCompetence._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.equipeProjets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgCreationProjet::equipeProjet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="equipeProjet in relations.equipeProjets_preview" :key="equipeProjet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="equipeProjet.nom || ('#' + equipeProjet.id)"></strong>
+                                            <template x-for="relLabel in (equipeProjet.apprenants || [])" :key="relLabel">
+                                                <span class="badge badge-light border ml-1" x-text="relLabel"></span>
+                                            </template>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatRealisationTaches_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-etatRealisationMicroCompetence') && $itemSysColor->etatRealisationMicroCompetences->isNotEmpty())  
-                  || auth()->user()?->can('create-etatRealisationMicroCompetence')
-                  || (auth()->user()?->can('edit-etatRealisationMicroCompetence')  && $itemSysColor->etatRealisationMicroCompetences->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::etatRealisationMicroCompetence.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::etatRealisationMicroCompetence._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.etatRealisationTaches_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatRealisationTache in relations.etatRealisationTaches_preview" :key="etatRealisationTache.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatRealisationTache.nom || ('#' + etatRealisationTache.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="etatRealisationTache.is_editable_only_by_formateur ? 'badge-success' : 'badge-secondary'"
+                                              x-text="etatRealisationTache.is_editable_only_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('Core::sysModel.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.sysModels_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-etatsRealisationProjet') && $itemSysColor->etatsRealisationProjets->isNotEmpty())  
-                  || auth()->user()?->can('create-etatsRealisationProjet')
-                  || (auth()->user()?->can('edit-etatsRealisationProjet')  && $itemSysColor->etatsRealisationProjets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationProjets::etatsRealisationProjet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationProjets::etatsRealisationProjet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.sysModels_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('Core::sysModel.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="sysModel in relations.sysModels_preview" :key="sysModel.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="sysModel.name || ('#' + sysModel.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgEvaluateurs::etatEvaluationProjet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatEvaluationProjets_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-etatRealisationModule') && $itemSysColor->etatRealisationModules->isNotEmpty())  
-                  || auth()->user()?->can('create-etatRealisationModule')
-                  || (auth()->user()?->can('edit-etatRealisationModule')  && $itemSysColor->etatRealisationModules->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::etatRealisationModule.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::etatRealisationModule._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.etatEvaluationProjets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgEvaluateurs::etatEvaluationProjet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatEvaluationProjet in relations.etatEvaluationProjets_preview" :key="etatEvaluationProjet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatEvaluationProjet.code || ('#' + etatEvaluationProjet.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::etatRealisationChapitre.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatRealisationChapitres_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-etatRealisationUa') && $itemSysColor->etatRealisationUas->isNotEmpty())  
-                  || auth()->user()?->can('create-etatRealisationUa')
-                  || (auth()->user()?->can('edit-etatRealisationUa')  && $itemSysColor->etatRealisationUas->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::etatRealisationUa.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::etatRealisationUa._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.etatRealisationChapitres_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgApprentissage::etatRealisationChapitre.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatRealisationChapitre in relations.etatRealisationChapitres_preview" :key="etatRealisationChapitre.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatRealisationChapitre.nom || ('#' + etatRealisationChapitre.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="etatRealisationChapitre.is_editable_only_by_formateur ? 'badge-success' : 'badge-secondary'"
+                                              x-text="etatRealisationChapitre.is_editable_only_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('Core::sysModule.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.sysModules_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-sectionWidget') && $itemSysColor->sectionWidgets->isNotEmpty())  
-                  || auth()->user()?->can('create-sectionWidget')
-                  || (auth()->user()?->can('edit-sectionWidget')  && $itemSysColor->sectionWidgets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgWidgets::sectionWidget.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgWidgets::sectionWidget._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.sysModules_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('Core::sysModule.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="sysModule in relations.sysModules_preview" :key="sysModule.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="sysModule.name || ('#' + sysModule.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::etatRealisationCompetence.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatRealisationCompetences_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-etatRealisationQcm') && $itemSysColor->etatRealisationQcms->isNotEmpty())  
-                  || auth()->user()?->can('create-etatRealisationQcm')
-                  || (auth()->user()?->can('edit-etatRealisationQcm')  && $itemSysColor->etatRealisationQcms->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgQcm::etatRealisationQcm.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgQcm::etatRealisationQcm._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.etatRealisationCompetences_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgApprentissage::etatRealisationCompetence.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatRealisationCompetence in relations.etatRealisationCompetences_preview" :key="etatRealisationCompetence.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatRealisationCompetence.code || ('#' + etatRealisationCompetence.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::etatRealisationMicroCompetence.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatRealisationMicroCompetences_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-widget') && $itemSysColor->widgets->isNotEmpty())  
-                  || auth()->user()?->can('create-widget')
-                  || (auth()->user()?->can('edit-widget')  && $itemSysColor->widgets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgWidgets::widget.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgWidgets::widget._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.etatRealisationMicroCompetences_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgApprentissage::etatRealisationMicroCompetence.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatRealisationMicroCompetence in relations.etatRealisationMicroCompetences_preview" :key="etatRealisationMicroCompetence.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatRealisationMicroCompetence.nom || ('#' + etatRealisationMicroCompetence.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="etatRealisationMicroCompetence.is_editable_only_by_formateur ? 'badge-success' : 'badge-secondary'"
+                                              x-text="etatRealisationMicroCompetence.is_editable_only_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::etatsRealisationProjet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatsRealisationProjets_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-labelProjet') && $itemSysColor->labelProjets->isNotEmpty())  
-                  || auth()->user()?->can('create-labelProjet')
-                  || (auth()->user()?->can('edit-labelProjet')  && $itemSysColor->labelProjets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCreationProjet::labelProjet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCreationProjet::labelProjet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.etatsRealisationProjets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationProjets::etatsRealisationProjet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatsRealisationProjet in relations.etatsRealisationProjets_preview" :key="etatsRealisationProjet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatsRealisationProjet.code || ('#' + etatsRealisationProjet.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="etatsRealisationProjet.is_editable_by_formateur ? 'badge-success' : 'badge-secondary'"
+                                              x-text="etatsRealisationProjet.is_editable_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::etatRealisationModule.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatRealisationModules_count ?? 0"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-workflowTache') && $itemSysColor->workflowTaches->isNotEmpty())  
-                  || auth()->user()?->can('create-workflowTache')
-                  || (auth()->user()?->can('edit-workflowTache')  && $itemSysColor->workflowTaches->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationTache::workflowTache.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationTache::workflowTache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sysColor.show_' . $itemSysColor->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <template x-if="(relations.etatRealisationModules_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgApprentissage::etatRealisationModule.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatRealisationModule in relations.etatRealisationModules_preview" :key="etatRealisationModule.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatRealisationModule.code || ('#' + etatRealisationModule.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::etatRealisationUa.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatRealisationUas_count ?? 0"></span>
+                    </div>
+                </div>
 
+                <template x-if="(relations.etatRealisationUas_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgApprentissage::etatRealisationUa.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatRealisationUa in relations.etatRealisationUas_preview" :key="etatRealisationUa.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatRealisationUa.nom || ('#' + etatRealisationUa.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="etatRealisationUa.is_editable_only_by_formateur ? 'badge-success' : 'badge-secondary'"
+                                              x-text="etatRealisationUa.is_editable_only_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::sectionWidget.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.sectionWidgets_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.sectionWidgets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgWidgets::sectionWidget.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="sectionWidget in relations.sectionWidgets_preview" :key="sectionWidget.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="sectionWidget.titre || ('#' + sectionWidget.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::etatRealisationQcm.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatRealisationQcms_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.etatRealisationQcms_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgQcm::etatRealisationQcm.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatRealisationQcm in relations.etatRealisationQcms_preview" :key="etatRealisationQcm.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatRealisationQcm.titre || ('#' + etatRealisationQcm.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="etatRealisationQcm.is_editable_by_formateur ? 'badge-success' : 'badge-secondary'"
+                                              x-text="etatRealisationQcm.is_editable_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.widgets_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.widgets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgWidgets::widget.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="widget in relations.widgets_preview" :key="widget.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="widget.name || ('#' + widget.id)"></strong>
+                                            <template x-for="relLabel in (widget.roles || [])" :key="relLabel">
+                                                <span class="badge badge-light border ml-1" x-text="relLabel"></span>
+                                            </template>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::labelProjet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.labelProjets_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.labelProjets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgCreationProjet::labelProjet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="labelProjet in relations.labelProjets_preview" :key="labelProjet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="labelProjet.nom || ('#' + labelProjet.id)"></strong>
+                                            <template x-for="relLabel in (labelProjet.realisationTaches || [])" :key="relLabel">
+                                                <span class="badge badge-light border ml-1" x-text="relLabel"></span>
+                                            </template>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::workflowTache.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.workflowTaches_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.workflowTaches_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationTache::workflowTache.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="workflowTache in relations.workflowTaches_preview" :key="workflowTache.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="workflowTache.code || ('#' + workflowTache.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="workflowTache.is_editable_only_by_formateur ? 'badge-success' : 'badge-secondary'"
+                                              x-text="workflowTache.is_editable_only_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('sysColors.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-sysColor')
-          <x-action-button :entity="$itemSysColor" actionName="edit">
-          @can('update', $itemSysColor)
-              <a href="{{ route('sysColors.edit', ['sysColor' => $itemSysColor->id]) }}" data-id="{{$itemSysColor->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+            <div>
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                </button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="button"
+                        class="btn btn-info ml-2"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                </button>
+            </div>
         </div>
+    </div>
 </div>
-<script>
-    window.modalTitle   = '{{ __("Core::sysColor.singular") }} : {{ $itemSysColor }}';
-    window.showUIId = 'sysColor-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
 @show

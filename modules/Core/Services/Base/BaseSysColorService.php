@@ -1,383 +1,357 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\Core\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
 use Modules\Core\Models\SysColor;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
+use Modules\Core\Services\Base3Service;
 
 /**
- * Classe SysColorService pour gérer la persistance de l'entité SysColor.
+ * Service de base généré par Gapp pour l'entité SysColor.
+ *
+ * @gapp-version V3
  */
-class BaseSysColorService extends BaseService
+class BaseSysColorService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour sysColors.
+     * Colonnes recherchables et éditables par défaut pour SysColor.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'name',
         'hex',
-        'reference'
+        'reference',
     ];
 
+    protected string $labelAttribute = 'name';
 
+    protected array $inlineEditableFields = [
+        'name',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-        
-        ];
-    }
-
-
-    /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
+    protected array $inlineFieldTypes = [
+        'name' => 'string',
+    ];
 
     /**
-     * Constructeur de la classe SysColorService.
+     * Constructeur de BaseSysColorService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new SysColor());
-        $this->fieldsFilterable = [];
         $this->title = __('Core::sysColor.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
      *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * @return array<string, mixed>
      */
-    public function dataCalcul($data)
+    public function getRelationsSummary(SysColor $sysColor, int $limit = 10): array
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $sysColor = $this->find($data['id']);
-            $sysColor->fill($data);
-        } else {
-            $sysColor = $this->createInstance($data);
-        }
+        $equipeProjetsCount = $sysColor->equipeProjets()->toBase()->count();
+        $equipeProjetsPreview = $sysColor->equipeProjets()
+            ->with(['apprenants:id,nom'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'nom', 'description', 'sys_color_id', 'reference', 'projet_id'])
+            ->map(static fn ($equipeProjet) => [
+                'id' => $equipeProjet->id,
+                'nom' => $equipeProjet->nom,
+                'description' => $equipeProjet->description,
+                'reference' => $equipeProjet->reference,
+                'apprenants' => $equipeProjet->apprenants->pluck('nom')->values()->all(),
+            ])
+            ->values()
+            ->all();
 
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($sysColor->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $sysColor->hasManyInputsToUpdate = [
-            ];
+        $etatRealisationTachesCount = $sysColor->etatRealisationTaches()->toBase()->count();
+        $etatRealisationTachesPreview = $sysColor->etatRealisationTaches()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'nom', 'workflow_tache_id', 'sys_color_id', 'is_editable_only_by_formateur', 'reference', 'formateur_id', 'description'])
+            ->map(static fn ($etatRealisationTache) => [
+                'id' => $etatRealisationTache->id,
+                'ordre' => $etatRealisationTache->ordre,
+                'nom' => $etatRealisationTache->nom,
+                'reference' => $etatRealisationTache->reference,
+                'description' => $etatRealisationTache->description,
+                'is_editable_only_by_formateur' => (bool) $etatRealisationTache->is_editable_only_by_formateur,
+            ])
+            ->values()
+            ->all();
 
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($sysColor->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($sysColor->id, $data);
-            }
-        }
+        $sysModelsCount = $sysColor->sysModels()->toBase()->count();
+        $sysModelsPreview = $sysColor->sysModels()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'name', 'model', 'sys_module_id', 'sys_color_id', 'reference', 'icone', 'description'])
+            ->map(static fn ($sysModel) => [
+                'id' => $sysModel->id,
+                'name' => $sysModel->name,
+                'model' => $sysModel->model,
+                'reference' => $sysModel->reference,
+                'icone' => $sysModel->icone,
+                'description' => $sysModel->description,
+            ])
+            ->values()
+            ->all();
 
-        return $sysColor;
-    }
+        $etatEvaluationProjetsCount = $sysColor->etatEvaluationProjets()->toBase()->count();
+        $etatEvaluationProjetsPreview = $sysColor->etatEvaluationProjets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'code', 'titre', 'description', 'reference', 'sys_color_id'])
+            ->map(static fn ($etatEvaluationProjet) => [
+                'id' => $etatEvaluationProjet->id,
+                'ordre' => $etatEvaluationProjet->ordre,
+                'code' => $etatEvaluationProjet->code,
+                'titre' => $etatEvaluationProjet->titre,
+                'description' => $etatEvaluationProjet->description,
+                'reference' => $etatEvaluationProjet->reference,
+            ])
+            ->values()
+            ->all();
 
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('sysColor');
-        $this->fieldsFilterable = [];
-        
+        $etatRealisationChapitresCount = $sysColor->etatRealisationChapitres()->toBase()->count();
+        $etatRealisationChapitresPreview = $sysColor->etatRealisationChapitres()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'nom', 'code', 'sys_color_id', 'is_editable_only_by_formateur', 'description', 'reference'])
+            ->map(static fn ($etatRealisationChapitre) => [
+                'id' => $etatRealisationChapitre->id,
+                'ordre' => $etatRealisationChapitre->ordre,
+                'nom' => $etatRealisationChapitre->nom,
+                'code' => $etatRealisationChapitre->code,
+                'description' => $etatRealisationChapitre->description,
+                'reference' => $etatRealisationChapitre->reference,
+                'is_editable_only_by_formateur' => (bool) $etatRealisationChapitre->is_editable_only_by_formateur,
+            ])
+            ->values()
+            ->all();
 
+        $sysModulesCount = $sysColor->sysModules()->toBase()->count();
+        $sysModulesPreview = $sysColor->sysModules()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'name', 'slug', 'description', 'is_active', 'version', 'sys_color_id', 'reference'])
+            ->map(static fn ($sysModule) => [
+                'id' => $sysModule->id,
+                'ordre' => $sysModule->ordre,
+                'name' => $sysModule->name,
+                'slug' => $sysModule->slug,
+                'description' => $sysModule->description,
+                'is_active' => $sysModule->is_active,
+                'version' => $sysModule->version,
+                'reference' => $sysModule->reference,
+            ])
+            ->values()
+            ->all();
 
+        $etatRealisationCompetencesCount = $sysColor->etatRealisationCompetences()->toBase()->count();
+        $etatRealisationCompetencesPreview = $sysColor->etatRealisationCompetences()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'code', 'reference', 'nom', 'description', 'sys_color_id'])
+            ->map(static fn ($etatRealisationCompetence) => [
+                'id' => $etatRealisationCompetence->id,
+                'ordre' => $etatRealisationCompetence->ordre,
+                'code' => $etatRealisationCompetence->code,
+                'reference' => $etatRealisationCompetence->reference,
+                'nom' => $etatRealisationCompetence->nom,
+                'description' => $etatRealisationCompetence->description,
+            ])
+            ->values()
+            ->all();
 
-    }
+        $etatRealisationMicroCompetencesCount = $sysColor->etatRealisationMicroCompetences()->toBase()->count();
+        $etatRealisationMicroCompetencesPreview = $sysColor->etatRealisationMicroCompetences()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'nom', 'code', 'sys_color_id', 'is_editable_only_by_formateur', 'description', 'reference'])
+            ->map(static fn ($etatRealisationMicroCompetence) => [
+                'id' => $etatRealisationMicroCompetence->id,
+                'ordre' => $etatRealisationMicroCompetence->ordre,
+                'nom' => $etatRealisationMicroCompetence->nom,
+                'code' => $etatRealisationMicroCompetence->code,
+                'description' => $etatRealisationMicroCompetence->description,
+                'reference' => $etatRealisationMicroCompetence->reference,
+                'is_editable_only_by_formateur' => (bool) $etatRealisationMicroCompetence->is_editable_only_by_formateur,
+            ])
+            ->values()
+            ->all();
 
+        $etatsRealisationProjetsCount = $sysColor->etatsRealisationProjets()->toBase()->count();
+        $etatsRealisationProjetsPreview = $sysColor->etatsRealisationProjets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'titre', 'code', 'description', 'reference', 'sys_color_id', 'is_editable_by_formateur'])
+            ->map(static fn ($etatsRealisationProjet) => [
+                'id' => $etatsRealisationProjet->id,
+                'ordre' => $etatsRealisationProjet->ordre,
+                'titre' => $etatsRealisationProjet->titre,
+                'code' => $etatsRealisationProjet->code,
+                'description' => $etatsRealisationProjet->description,
+                'reference' => $etatsRealisationProjet->reference,
+                'is_editable_by_formateur' => (bool) $etatsRealisationProjet->is_editable_by_formateur,
+            ])
+            ->values()
+            ->all();
 
-    /**
-     * Crée une nouvelle instance de sysColor.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
+        $etatRealisationModulesCount = $sysColor->etatRealisationModules()->toBase()->count();
+        $etatRealisationModulesPreview = $sysColor->etatRealisationModules()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'code', 'reference', 'nom', 'description', 'sys_color_id'])
+            ->map(static fn ($etatRealisationModule) => [
+                'id' => $etatRealisationModule->id,
+                'ordre' => $etatRealisationModule->ordre,
+                'code' => $etatRealisationModule->code,
+                'reference' => $etatRealisationModule->reference,
+                'nom' => $etatRealisationModule->nom,
+                'description' => $etatRealisationModule->description,
+            ])
+            ->values()
+            ->all();
 
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getSysColorStats(): array
-    {
+        $etatRealisationUasCount = $sysColor->etatRealisationUas()->toBase()->count();
+        $etatRealisationUasPreview = $sysColor->etatRealisationUas()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'nom', 'code', 'sys_color_id', 'is_editable_only_by_formateur', 'description', 'reference'])
+            ->map(static fn ($etatRealisationUa) => [
+                'id' => $etatRealisationUa->id,
+                'ordre' => $etatRealisationUa->ordre,
+                'nom' => $etatRealisationUa->nom,
+                'code' => $etatRealisationUa->code,
+                'description' => $etatRealisationUa->description,
+                'reference' => $etatRealisationUa->reference,
+                'is_editable_only_by_formateur' => (bool) $etatRealisationUa->is_editable_only_by_formateur,
+            ])
+            ->values()
+            ->all();
 
-        $stats = $this->initStats();
+        $sectionWidgetsCount = $sysColor->sectionWidgets()->toBase()->count();
+        $sectionWidgetsPreview = $sysColor->sectionWidgets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'icone', 'titre', 'sous_titre', 'sys_color_id', 'reference'])
+            ->map(static fn ($sectionWidget) => [
+                'id' => $sectionWidget->id,
+                'ordre' => $sectionWidget->ordre,
+                'icone' => $sectionWidget->icone,
+                'titre' => $sectionWidget->titre,
+                'sous_titre' => $sectionWidget->sous_titre,
+                'reference' => $sectionWidget->reference,
+            ])
+            ->values()
+            ->all();
 
-        
+        $etatRealisationQcmsCount = $sysColor->etatRealisationQcms()->toBase()->count();
+        $etatRealisationQcmsPreview = $sysColor->etatRealisationQcms()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'titre', 'description', 'is_editable_by_formateur', 'sys_color_id'])
+            ->map(static fn ($etatRealisationQcm) => [
+                'id' => $etatRealisationQcm->id,
+                'reference' => $etatRealisationQcm->reference,
+                'titre' => $etatRealisationQcm->titre,
+                'description' => $etatRealisationQcm->description,
+                'is_editable_by_formateur' => (bool) $etatRealisationQcm->is_editable_by_formateur,
+            ])
+            ->values()
+            ->all();
 
-        return $stats;
-    }
+        $widgetsCount = $sysColor->widgets()->toBase()->count();
+        $widgetsPreview = $sysColor->widgets()
+            ->with(['roles:id,name'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'icon', 'name', 'label', 'type_id', 'model_id', 'operation_id', 'color', 'sys_color_id', 'reference', 'section_widget_id', 'parameters'])
+            ->map(static fn ($widget) => [
+                'id' => $widget->id,
+                'ordre' => $widget->ordre,
+                'icon' => $widget->icon,
+                'name' => $widget->name,
+                'label' => $widget->label,
+                'color' => $widget->color,
+                'reference' => $widget->reference,
+                'parameters' => $widget->parameters,
+                'roles' => $widget->roles->pluck('name')->values()->all(),
+            ])
+            ->values()
+            ->all();
 
+        $labelProjetsCount = $sysColor->labelProjets()->toBase()->count();
+        $labelProjetsPreview = $sysColor->labelProjets()
+            ->with(['realisationTaches:id,id', 'taches:id,titre'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'nom', 'description', 'projet_id', 'sys_color_id', 'reference'])
+            ->map(static fn ($labelProjet) => [
+                'id' => $labelProjet->id,
+                'nom' => $labelProjet->nom,
+                'description' => $labelProjet->description,
+                'reference' => $labelProjet->reference,
+                'realisationTaches' => $labelProjet->realisationTaches->pluck('id')->values()->all(),
+                'taches' => $labelProjet->taches->pluck('titre')->values()->all(),
+            ])
+            ->values()
+            ->all();
 
+        $workflowTachesCount = $sysColor->workflowTaches()->toBase()->count();
+        $workflowTachesPreview = $sysColor->workflowTaches()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'code', 'titre', 'description', 'is_editable_only_by_formateur', 'reference', 'sys_color_id'])
+            ->map(static fn ($workflowTache) => [
+                'id' => $workflowTache->id,
+                'ordre' => $workflowTache->ordre,
+                'code' => $workflowTache->code,
+                'titre' => $workflowTache->titre,
+                'description' => $workflowTache->description,
+                'reference' => $workflowTache->reference,
+                'is_editable_only_by_formateur' => (bool) $workflowTache->is_editable_only_by_formateur,
+            ])
+            ->values()
+            ->all();
 
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
         return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
+            'equipeProjets_count' => $equipeProjetsCount,
+            'equipeProjets_preview' => $equipeProjetsPreview,
+            'etatRealisationTaches_count' => $etatRealisationTachesCount,
+            'etatRealisationTaches_preview' => $etatRealisationTachesPreview,
+            'sysModels_count' => $sysModelsCount,
+            'sysModels_preview' => $sysModelsPreview,
+            'etatEvaluationProjets_count' => $etatEvaluationProjetsCount,
+            'etatEvaluationProjets_preview' => $etatEvaluationProjetsPreview,
+            'etatRealisationChapitres_count' => $etatRealisationChapitresCount,
+            'etatRealisationChapitres_preview' => $etatRealisationChapitresPreview,
+            'sysModules_count' => $sysModulesCount,
+            'sysModules_preview' => $sysModulesPreview,
+            'etatRealisationCompetences_count' => $etatRealisationCompetencesCount,
+            'etatRealisationCompetences_preview' => $etatRealisationCompetencesPreview,
+            'etatRealisationMicroCompetences_count' => $etatRealisationMicroCompetencesCount,
+            'etatRealisationMicroCompetences_preview' => $etatRealisationMicroCompetencesPreview,
+            'etatsRealisationProjets_count' => $etatsRealisationProjetsCount,
+            'etatsRealisationProjets_preview' => $etatsRealisationProjetsPreview,
+            'etatRealisationModules_count' => $etatRealisationModulesCount,
+            'etatRealisationModules_preview' => $etatRealisationModulesPreview,
+            'etatRealisationUas_count' => $etatRealisationUasCount,
+            'etatRealisationUas_preview' => $etatRealisationUasPreview,
+            'sectionWidgets_count' => $sectionWidgetsCount,
+            'sectionWidgets_preview' => $sectionWidgetsPreview,
+            'etatRealisationQcms_count' => $etatRealisationQcmsCount,
+            'etatRealisationQcms_preview' => $etatRealisationQcmsPreview,
+            'widgets_count' => $widgetsCount,
+            'widgets_preview' => $widgetsPreview,
+            'labelProjets_count' => $labelProjetsCount,
+            'labelProjets_preview' => $labelProjetsPreview,
+            'workflowTaches_count' => $workflowTachesCount,
+            'workflowTaches_preview' => $workflowTachesPreview,
         ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'Core::sysColor._table',
-            default => 'Core::sysColor._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('sysColor_view_type', $default_view_type);
-        $sysColor_viewType = $this->viewState->get('sysColor_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('sysColor_view_type') === 'widgets') {
-            $this->viewState->set("scope.sysColor.visible", 1);
-        }else{
-            $this->viewState->remove("scope.sysColor.visible");
-        }
-        
-        // Récupération des données
-        $sysColors_data = $this->paginate($params);
-        $sysColors_stats = $this->getsysColorStats();
-        $sysColors_total = $this->count();
-        $sysColors_filters = $this->getFieldsFilterable();
-        $sysColor_instance = $this->createInstance();
-        $sysColor_viewTypes = $this->getViewTypes();
-        $sysColor_partialViewName = $this->getPartialViewName($sysColor_viewType);
-        $sysColor_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.sysColor.stats', $sysColors_stats);
-    
-        $sysColors_permissions = [
-
-            'edit-sysColor' => Auth::user()->can('edit-sysColor'),
-            'destroy-sysColor' => Auth::user()->can('destroy-sysColor'),
-            'show-sysColor' => Auth::user()->can('show-sysColor'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $sysColors_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($sysColors_data as $item) {
-                $sysColors_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
-
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('sysColor');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'sysColor_viewTypes',
-            'sysColor_viewType',
-            'sysColors_data',
-            'sysColors_stats',
-            'sysColors_total',
-            'sysColors_filters',
-            'sysColor_instance',
-            'sysColor_title',
-            'contextKey',
-            'sysColors_permissions',
-            'sysColors_permissionsByItem',
-            'scopeVariables'
-        );
-    
-        return [
-            'sysColors_data' => $sysColors_data,
-            'sysColors_stats' => $sysColors_stats,
-            'sysColors_total' => $sysColors_total,
-            'sysColors_filters' => $sysColors_filters,
-            'sysColor_instance' => $sysColor_instance,
-            'sysColor_viewType' => $sysColor_viewType,
-            'sysColor_viewTypes' => $sysColor_viewTypes,
-            'sysColor_partialViewName' => $sysColor_partialViewName,
-            'contextKey' => $contextKey,
-            'sysColor_compact_value' => $compact_value,
-            'sysColors_permissions' => $sysColors_permissions,
-            'sysColors_permissionsByItem' => $sysColors_permissionsByItem
-        ];
-    }
-
-    public function bulkUpdateJob($token, $sysColor_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $sysColor_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($sysColor_ids as $id) {
-            $sysColor = $this->find($id);
-            $this->authorize('update', $sysColor);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'name'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(SysColor $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\Core\App\Requests\SysColorRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'sys_color',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'name':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(SysColor $e, array $changes): SysColor
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(SysColor $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'name':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }

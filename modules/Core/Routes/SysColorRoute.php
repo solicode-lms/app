@@ -1,48 +1,40 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Controllers\SysColorController;
 
-// routes for sysColor management
+// Routes de gestion de l'entité SysColor (@gapp-version V3)
 Route::middleware('auth')->group(function () {
     Route::prefix('/admin/Core')->group(function () {
-
-        // Edition inline
         Route::get('sysColors/{id}/field/{field}/meta', [SysColorController::class, 'fieldMeta'])
             ->name('sysColors.field.meta');
         Route::patch('sysColors/{id}/inline', [SysColorController::class, 'patchInline'])
             ->name('sysColors.patchInline');
 
-        Route::get('sysColors/getData', [SysColorController::class, 'getData'])->name('sysColors.getData');
-        // ✅ Route JSON
-        Route::get('sysColors/json/{id}', [SysColorController::class, 'getSysColor'])
-            ->name('sysColors.getById');
-        // bulk - edit and delete
+        Route::get('sysColors/getData', [SysColorController::class, 'getData'])
+            ->name('sysColors.getData');
+
         Route::post('sysColors/bulk-delete', [SysColorController::class, 'bulkDelete'])
-        ->name('sysColors.bulkDelete');
-        Route::get('sysColors/bulk-edit', [SysColorController::class, 'bulkEditForm'])
-        ->name('sysColors.bulkEdit');
+            ->name('sysColors.bulkDelete');
         Route::post('sysColors/bulk-update', [SysColorController::class, 'bulkUpdate'])
-        ->name('sysColors.bulkUpdate');
+            ->name('sysColors.bulkUpdate');
+        Route::post('sysColors/data-calcul', [SysColorController::class, 'dataCalcul'])
+            ->name('sysColors.dataCalcul');
+        Route::post('sysColors/update-attributes', [SysColorController::class, 'updateAttributes'])
+            ->name('sysColors.updateAttributes');
 
         Route::resource('sysColors', SysColorController::class)
             ->parameters(['sysColors' => 'sysColor']);
-        // Routes supplémentaires avec préfixe
+
         Route::prefix('data')->group(function () {
-            Route::post('sysColors/import', [SysColorController::class, 'import'])->name('sysColors.import');
+            Route::post('sysColors/import', [SysColorController::class, 'import'])
+                ->name('sysColors.import');
             Route::get('sysColors/export/{format}', [SysColorController::class, 'export'])
-            ->where('format', 'csv|xlsx')
-            ->name('sysColors.export');
-
+                ->where('format', 'csv|xlsx')
+                ->name('sysColors.export');
         });
-
-        Route::post('sysColors/data-calcul', [SysColorController::class, 'dataCalcul'])->name('sysColors.dataCalcul');
-        Route::post('sysColors/update-attributes', [SysColorController::class, 'updateAttributes'])->name('sysColors.updateAttributes');
-
-    
-
     });
 });

@@ -1,8 +1,11 @@
 <?php
+// Gapp v3
+
 
 return [
-    'singular' => 'Couleur',
-    'plural' => 'Couleurs',
-    'name' => 'Nom',
-    'hex' => 'Code HEX',
+    'singular' => 'SysColor',
+    'plural' => 'SysColors',
+    'name' => 'name',
+    'hex' => 'hex',
+    'reference' => 'reference',
 ];

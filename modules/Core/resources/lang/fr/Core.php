@@ -1,6 +1,8 @@
 <?php
+// Gapp v3
+
 
 return [
     'name' => 'Core',
-    'icon' => 'fas fa-cog'
+    'icon' => 'fa-table'
 ];

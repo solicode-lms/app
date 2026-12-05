@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -42,9 +42,9 @@ class BaseSysColorRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('validation.required', ['attribute' => __('Core::SysColor.name')]),
+            'name.required' => __('validation.required', ['attribute' => __('Core::sysColor.name')]),
             'name.max' => __('validation.nameMax'),
-            'hex.required' => __('validation.required', ['attribute' => __('Core::SysColor.hex')]),
+            'hex.required' => __('validation.required', ['attribute' => __('Core::sysColor.hex')]),
             'hex.max' => __('validation.hexMax')
         ];
     }

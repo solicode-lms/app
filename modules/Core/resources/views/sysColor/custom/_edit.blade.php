@@ -1,1 +1,0 @@
-@extends('Core::sysColor._edit')
