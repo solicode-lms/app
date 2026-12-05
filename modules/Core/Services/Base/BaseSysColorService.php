@@ -234,22 +234,6 @@ class BaseSysColorService extends Base3Service
             ->values()
             ->all();
 
-        $sectionWidgetsCount = $sysColor->sectionWidgets()->toBase()->count();
-        $sectionWidgetsPreview = $sysColor->sectionWidgets()
-            ->latest('id')
-            ->take($limit)
-            ->get(['id', 'ordre', 'icone', 'titre', 'sous_titre', 'sys_color_id', 'reference'])
-            ->map(static fn ($sectionWidget) => [
-                'id' => $sectionWidget->id,
-                'ordre' => $sectionWidget->ordre,
-                'icone' => $sectionWidget->icone,
-                'titre' => $sectionWidget->titre,
-                'sous_titre' => $sectionWidget->sous_titre,
-                'reference' => $sectionWidget->reference,
-            ])
-            ->values()
-            ->all();
-
         $etatRealisationQcmsCount = $sysColor->etatRealisationQcms()->toBase()->count();
         $etatRealisationQcmsPreview = $sysColor->etatRealisationQcms()
             ->latest('id')
@@ -270,16 +254,17 @@ class BaseSysColorService extends Base3Service
             ->with(['roles:id,name'])
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'ordre', 'icon', 'name', 'label', 'type_id', 'model_id', 'operation_id', 'color', 'sys_color_id', 'reference', 'section_widget_id', 'parameters'])
+            ->get(['id', 'ordre', 'icon', 'name', 'label', 'type', 'section', 'is_default_visible', 'model_id', 'color', 'sys_color_id', 'reference'])
             ->map(static fn ($widget) => [
                 'id' => $widget->id,
                 'ordre' => $widget->ordre,
                 'icon' => $widget->icon,
                 'name' => $widget->name,
                 'label' => $widget->label,
+                'type' => $widget->type?->value ?? $widget->type,
+                'section' => $widget->section?->value ?? $widget->section,
                 'color' => $widget->color,
                 'reference' => $widget->reference,
-                'parameters' => $widget->parameters,
                 'roles' => $widget->roles->pluck('name')->values()->all(),
             ])
             ->values()
@@ -342,8 +327,6 @@ class BaseSysColorService extends Base3Service
             'etatRealisationModules_preview' => $etatRealisationModulesPreview,
             'etatRealisationUas_count' => $etatRealisationUasCount,
             'etatRealisationUas_preview' => $etatRealisationUasPreview,
-            'sectionWidgets_count' => $sectionWidgetsCount,
-            'sectionWidgets_preview' => $sectionWidgetsPreview,
             'etatRealisationQcms_count' => $etatRealisationQcmsCount,
             'etatRealisationQcms_preview' => $etatRealisationQcmsPreview,
             'widgets_count' => $widgetsCount,

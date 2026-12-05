@@ -343,31 +343,6 @@
                 </template>
                 <div class="show_group col-12 col-md-4 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::sectionWidget.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.sectionWidgets_count ?? 0"></span>
-                    </div>
-                </div>
-
-                <template x-if="(relations.sectionWidgets_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgWidgets::sectionWidget.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="sectionWidget in relations.sectionWidgets_preview" :key="sectionWidget.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="sectionWidget.titre || ('#' + sectionWidget.id)"></strong>
-                                        </div>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
-                    </div>
-                </template>
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::etatRealisationQcm.plural')) }}</small>
                         <span class="badge badge-info" x-text="relations.etatRealisationQcms_count ?? 0"></span>
                     </div>

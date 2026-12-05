@@ -38,11 +38,8 @@
     "name": "PkgWidgets",
     "tables": [
         "widgets",
-        "widget_operations",
-        "widget_types",
         "widget_utilisateurs",
-        "role_widget",
-        "section_widgets"
+        "role_widget"
 ]
 },
 

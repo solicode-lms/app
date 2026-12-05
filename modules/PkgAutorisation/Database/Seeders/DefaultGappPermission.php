@@ -31,7 +31,6 @@ class DefaultGappPermission extends Seeder
             'EPackage' => 'Lecteur,Extraction',
             'ERelationship' => 'Lecteur,Extraction',
             'widget' => 'Lecture',
-            'sectionWidget' => 'Afficher',
             'widgetUtilisateur' => 'Édition',
         ];
 

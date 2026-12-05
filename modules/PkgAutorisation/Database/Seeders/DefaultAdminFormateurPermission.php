@@ -59,7 +59,6 @@ class DefaultAdminFormateurPermission extends Seeder
             'tache' => 'Lecture',
             'notification' => 'Lecture',
             'widget' => 'Lecture',
-            'sectionWidget' => 'Afficher',
             'widgetUtilisateur' => 'Édition',
             'realisationChapitre' => 'Lecture',
             'realisationUaProjet' => 'Lecture',

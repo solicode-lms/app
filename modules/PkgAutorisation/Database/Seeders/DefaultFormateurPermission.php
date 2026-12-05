@@ -59,7 +59,6 @@ class DefaultFormateurPermission extends Seeder
             'tache' => 'Édition',
             'notification' => 'Lecture',
             'widget' => 'Afficher',
-            'sectionWidget' => 'Afficher',
             'widgetUtilisateur' => 'Édition sans Ajouter',
             'realisationChapitre' => 'Édition sans Ajouter',
             'realisationUaProjet' => 'Édition sans Ajouter',
