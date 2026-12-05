@@ -33,12 +33,16 @@
                         {{ ucfirst(__('PkgRealisationTache::workflowTache.singular')) }}
                     </th>
                     @endif
+                    @if(!$isMany)
                     <th :class="sortClass('sys_color_id')" @click="toggleSort('sys_color_id')">
                         {{ ucfirst(__('Core::sysColor.singular')) }}
                     </th>
+                    @endif
+                    @if(!$isMany)
                     <th :class="sortClass('formateur_id')" @click="toggleSort('formateur_id')">
                         {{ ucfirst(__('PkgFormation::formateur.singular')) }}
                     </th>
+                    @endif
                     <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
             </thead>
@@ -46,7 +50,7 @@
                 @section('etatRealisationTache-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 6 : 7 }}" class="text-center py-4 text-muted">
+                        <td colspan="{{ $isMany ? 4 : 7 }}" class="text-center py-4 text-muted">
                             <i class="fas fa-inbox fa-lg d-block mb-2"></i>
                             <span>{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -61,11 +65,7 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'{{ $channelSlug }}-row-' + item.id"
-                        :data-id="item.id"
-                        :class="dragRowClass(item)"
-                        @dragover="dragOverOrdre($event, item)"
-                        @drop="dropOrdre($event, item)">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id" :class="dragRowClass(item)" @dragover="dragOverOrdre($event, item)" @drop="dropOrdre($event, item)">
                         <td class="text-center">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
@@ -77,7 +77,8 @@
                             </template>
                         </td>
 
-                        <td :class="{ 'editable-cell': canInlineEdit(item, 'ordre') }"
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'ordre') }"
                             data-gapp-inline-field="ordre"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'ordre')">
@@ -143,7 +144,8 @@
                         </td>
 
                         @if(!$isMany)
-                        <td :class="{ 'editable-cell': canInlineEdit(item, 'workflow_tache_id') }"
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'workflow_tache_id') }"
                             data-gapp-inline-field="workflow_tache_id"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'workflow_tache_id')">
@@ -156,7 +158,7 @@
                                             @change="commitInlineEdit()"
                                             @keydown.escape.prevent="cancelInlineEdit()">
                                         <template x-for="opt in inlineEdit.options" :key="opt.value">
-                                            <option :value="opt.value" x-text="opt.label"></option>
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
                                         </template>
                                     </select>
                                     <div class="input-group-append">
@@ -173,7 +175,9 @@
                         </td>
                         @endif
 
-                        <td :class="{ 'editable-cell': canInlineEdit(item, 'sys_color_id') }"
+                        @if(!$isMany)
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'sys_color_id') }"
                             data-gapp-inline-field="sys_color_id"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'sys_color_id')">
@@ -186,7 +190,7 @@
                                             @change="commitInlineEdit()"
                                             @keydown.escape.prevent="cancelInlineEdit()">
                                         <template x-for="opt in inlineEdit.options" :key="opt.value">
-                                            <option :value="opt.value" x-text="opt.label"></option>
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
                                         </template>
                                     </select>
                                     <div class="input-group-append">
@@ -209,10 +213,13 @@
                                 </div>
                             </template>
                         </td>
+                        @endif
 
+                        @if(!$isMany)
                         <td>
-                            <span x-text="item.formateur_nom || '—'"></span>
+                                <span x-text="item.formateur_nom || '—'"></span>
                         </td>
+                        @endif
 
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">

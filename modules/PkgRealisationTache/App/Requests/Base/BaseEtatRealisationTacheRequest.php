@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,14 +47,14 @@ class BaseEtatRealisationTacheRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::EtatRealisationTache.ordre')]),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::EtatRealisationTache.nom')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::etatRealisationTache.ordre')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::etatRealisationTache.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'workflow_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::EtatRealisationTache.workflow_tache_id')]),
-            'sys_color_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::EtatRealisationTache.sys_color_id')]),
-            'is_editable_only_by_formateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::EtatRealisationTache.is_editable_only_by_formateur')]),
-            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::EtatRealisationTache.formateur_id')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::EtatRealisationTache.description')])
+            'workflow_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::etatRealisationTache.workflow_tache_id')]),
+            'sys_color_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::etatRealisationTache.sys_color_id')]),
+            'is_editable_only_by_formateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::etatRealisationTache.is_editable_only_by_formateur')]),
+            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::etatRealisationTache.formateur_id')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::etatRealisationTache.description')])
         ];
     }
 

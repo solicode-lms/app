@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseEtatRealisationTacheSeeder extends Seeder
 {
     public static int $order = 48;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -92,15 +92,15 @@ class BaseEtatRealisationTacheSeeder extends Seeder
                 }
 
 
-                $etatRealisationTacheData =[
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "nom" => isset($row["nom"]) && $row["nom"] !== "" ? $row["nom"] : null,
-                        "workflow_tache_id" => $workflow_tache_id,
-                        "sys_color_id" => $sys_color_id,
-                        "is_editable_only_by_formateur" => isset($row["is_editable_only_by_formateur"]) && $row["is_editable_only_by_formateur"] !== "" ? $row["is_editable_only_by_formateur"] : null,
-                        "formateur_id" => $formateur_id,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $etatRealisationTacheData = [
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
+                        'workflow_tache_id' => $workflow_tache_id,
+                        'sys_color_id' => $sys_color_id,
+                        'is_editable_only_by_formateur' => isset($row['is_editable_only_by_formateur']) && $row['is_editable_only_by_formateur'] !== '' ? (bool) $row['is_editable_only_by_formateur'] : false,
+                        'formateur_id' => $formateur_id,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $etatRealisationTache = null;

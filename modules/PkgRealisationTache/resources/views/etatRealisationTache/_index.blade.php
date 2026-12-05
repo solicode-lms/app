@@ -14,26 +14,21 @@
     $resolvedInlineFields = $inlineFields ?? ['ordre', 'nom', 'workflow_tache_id', 'sys_color_id'];
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
-        ...(!$isMany ? [
-            [
-                'field' => 'workflow_tache_id',
-                'placeholder' => __('PkgRealisationTache::workflowTache.plural'),
-                'options' => ($workflowTaches ?? collect())->map(fn ($item) => [
-                    'id' => $item->id,
-                    'label' => $item->code,
-                    'color' => $item->sysColor?->hex,
-                ])->all(),
-            ],
-            [
-                'field' => 'sys_color_id',
-                'placeholder' => __('Core::sysColor.plural'),
-                'options' => ($sysColors ?? collect())->map(fn ($item) => [
-                    'id' => $item->id,
-                    'label' => $item->name,
-                    'color' => $item->hex,
-                ])->all(),
-            ],
-        ] : []),
+        ...(!$isMany ? [[
+            'field' => 'workflow_tache_id',
+            'placeholder' => __('PkgRealisationTache::workflowTache.plural'),
+            'options' => ($workflowTaches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->code, 'color' => $item->sysColor?->hex])->all(),
+        ]] : []),
+        ...(!$isMany ? [[
+            'field' => 'sys_color_id',
+            'placeholder' => __('Core::sysColor.plural'),
+            'options' => ($sysColors ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->name, 'color' => $item->hex])->all(),
+        ]] : []),
+        ...(!$isMany ? [[
+            'field' => 'formateur_id',
+            'placeholder' => __('PkgFormation::formateur.plural'),
+            'options' => ($formateurs ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->nom])->all(),
+        ]] : []),
     ];
 
     $resolvedInitialFilters = $isMany
@@ -72,11 +67,11 @@
         'maxVisibleStats' => 4,
         'inlineFields' => $resolvedInlineFields,
         'editableFields' => $editableFields ?? [],
-        'ownedDefaults' => $ownedDefaults ?? [],
-        'lockedFields' => $lockedFields,
         'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
         'viewType' => $viewType ?? 'table',
         'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
         'permissions' => $etatRealisationTachePermissions,
         'initialPermissionsByItem' => $isMany
             ? ['update' => [], 'delete' => [], 'view' => []]
@@ -96,9 +91,9 @@
             $includeModals = true;
         }
         $editableFields = $editableFields ?? ($etatRealisationTache_editableFields ?? []);
-        $workflowTaches = $workflowTaches ?? ($etatRealisationTache_relationData['workflowTaches'] ?? \Modules\PkgRealisationTache\Models\WorkflowTache::with('sysColor')->orderBy('ordre')->get());
-        $sysColors = $sysColors ?? \Modules\Core\Models\SysColor::all();
-        $formateurs = $formateurs ?? \Modules\PkgFormation\Models\Formateur::all();
+        $workflowTaches = $workflowTaches ?? ($etatRealisationTache_relationData['workflowTaches'] ?? collect());
+        $sysColors = $sysColors ?? ($etatRealisationTache_relationData['sysColors'] ?? collect());
+        $formateurs = $formateurs ?? ($etatRealisationTache_relationData['formateurs'] ?? collect());
 
         $gridConfig['channel'] = $channel;
         $gridConfig['scope'] = $v1Scope;
@@ -274,7 +269,7 @@
                     </div>
                 </div>
 
-                <!-- Barre de recherche & filtres dynamiques stateless (Select2 / Select2Color) -->
+                <!-- Barre de recherche & filtres dynamiques stateless (Select2) -->
                 <div class="card-header">
                     <div class="row align-items-center">
                         <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0') : 'col-md-6 mx-auto' }}">
@@ -310,12 +305,12 @@
                         @foreach($resolvedFilters as $filter)
                             @php
                                 $fieldKey = $filter['field'];
-                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-2 mb-2 mb-md-0';
+                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0';
                                 $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
                                 $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
                             @endphp
                             <div class="{{ $colClass }}">
-                                <select class="form-control form-control-sm select2 {{ $hasColorOptions ? 'select2Color' : '' }}"
+                                <select class="form-control form-control-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
                                         data-gapp-filter="{{ $fieldKey }}"
                                         data-placeholder="{{ $placeholder }}"
                                         @if(!empty($filter['targetDynamicDropdown']))
@@ -325,11 +320,7 @@
                                         @endif>
                                     <option value=""></option>
                                     @foreach(($filter['options'] ?? []) as $opt)
-                                        <option value="{{ $opt['id'] }}"
-                                                @if(!empty($opt['color'])) data-color="{{ $opt['color'] }}" @endif
-                                                @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>
-                                            {{ $opt['label'] }}
-                                        </option>
+                                        <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -340,6 +331,7 @@
                 <div x-show="viewType === 'table'">
                     @include('PkgRealisationTache::etatRealisationTache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
+
 
                 <!-- Barre d'actions groupées -->
                 <div class="crud-bulk-action align-items-center justify-content-between"

@@ -1,6 +1,8 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgRealisationTache\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
@@ -32,7 +34,7 @@ class BaseEtatRealisationTacheController extends CrudController
     protected array $nullableFields = ['description'];
     protected array $booleanFields = ['is_editable_only_by_formateur'];
     protected array $defaultFormValues = [
-        'ordre' => 1,
+        'ordre' => '',
         'nom' => '',
         'workflow_tache_id' => '',
         'sys_color_id' => '',
@@ -45,29 +47,29 @@ class BaseEtatRealisationTacheController extends CrudController
     protected ?string $importClass = EtatRealisationTacheImport::class;
 
     protected EtatRealisationTacheService $etatRealisationTacheService;
-    protected FormateurService $formateurService;
-    protected SysColorService $sysColorService;
     protected WorkflowTacheService $workflowTacheService;
+    protected SysColorService $sysColorService;
+    protected FormateurService $formateurService;
 
     /**
      * Initialise les services nécessaires à l'entité EtatRealisationTache et à ses sélecteurs relationnels.
      */
     public function __construct(
         EtatRealisationTacheService $etatRealisationTacheService,
-        FormateurService $formateurService,
+        WorkflowTacheService $workflowTacheService,
         SysColorService $sysColorService,
-        WorkflowTacheService $workflowTacheService
+        FormateurService $formateurService
     ) {
         parent::__construct();
         $this->service = $etatRealisationTacheService;
         $this->etatRealisationTacheService = $etatRealisationTacheService;
-        $this->formateurService = $formateurService;
-        $this->sysColorService = $sysColorService;
         $this->workflowTacheService = $workflowTacheService;
+        $this->sysColorService = $sysColorService;
+        $this->formateurService = $formateurService;
     }
 
     /**
-     * Crée un état de réalisation validé par `EtatRealisationTacheRequest` via `CrudController::handleStore()`.
+     * Crée un(e) etatRealisationTache validé(e) par `EtatRealisationTacheRequest` via `CrudController::handleStore()`.
      */
     public function store(EtatRealisationTacheRequest $request)
     {
@@ -75,7 +77,7 @@ class BaseEtatRealisationTacheController extends CrudController
     }
 
     /**
-     * Met à jour un état de réalisation validé par `EtatRealisationTacheRequest` via `CrudController::handleUpdate()`.
+     * Met à jour un(e) etatRealisationTache validé(e) par `EtatRealisationTacheRequest` via `CrudController::handleUpdate()`.
      */
     public function update(EtatRealisationTacheRequest $request, string $id)
     {
@@ -83,7 +85,7 @@ class BaseEtatRealisationTacheController extends CrudController
     }
 
     /**
-     * Fournit les collections relationnelles nécessaires aux sélecteurs couleur et modales.
+     * Fournit les collections relationnelles nécessaires aux filtres Select2 et modales.
      *
      * @return array<string, mixed>
      */
@@ -97,14 +99,12 @@ class BaseEtatRealisationTacheController extends CrudController
     }
 
     /**
-     * Expose les relations complémentaires affichées dans `entityDetailModal`.
+     * Retourne le résumé des relations HasMany pour la modale Détail.
      *
      * @return array<string, mixed>
      */
     protected function showRelations($item): array
     {
-        return [
-            'ancien_presence_tache_absences_count' => $item->ancienPresenceTacheAbsences()->count(),
-        ];
+        return $this->etatRealisationTacheService->getRelationsSummary($item);
     }
 }

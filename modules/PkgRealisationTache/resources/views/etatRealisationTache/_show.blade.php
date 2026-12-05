@@ -28,12 +28,14 @@
                     </div>
                 </div>
 
+
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.nom')) }}</small>
                         <strong x-text="item.nom || '—'"></strong>
                     </div>
                 </div>
+
 
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
@@ -42,6 +44,7 @@
                               x-text="item.workflowTache_code || '—'"></span>
                     </div>
                 </div>
+
 
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
@@ -57,6 +60,7 @@
                     </div>
                 </div>
 
+
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.is_editable_only_by_formateur')) }}</small>
@@ -66,12 +70,22 @@
                     </div>
                 </div>
 
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
+                </div>
+
+
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.singular')) }}</small>
                         <span x-text="item.formateur_nom || '—'"></span>
                     </div>
                 </div>
+
 
                 <div class="show_group col-12 col-md-12 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
@@ -80,12 +94,35 @@
                     </div>
                 </div>
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
+
+            </div>
+
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgAbsences::presenceTacheAbsence.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.ancien_presence_tache_absences_count ?? 0"></span>
+                        <span class="badge badge-info" x-text="relations.ancienPresenceTacheAbsences_count ?? 0"></span>
                     </div>
                 </div>
+
+                <template x-if="(relations.ancienPresenceTacheAbsences_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgAbsences::presenceTacheAbsence.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="presenceTacheAbsence in relations.ancienPresenceTacheAbsences_preview" :key="presenceTacheAbsence.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="presenceTacheAbsence.id || ('#' + presenceTacheAbsence.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
 

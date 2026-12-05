@@ -18,7 +18,7 @@
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
-            'ordre' => 1,
+            'ordre' => '',
             'nom' => '',
             'workflow_tache_id' => '',
             'sys_color_id' => '',
@@ -81,6 +81,8 @@
                         <div class="invalid-feedback d-block" x-show="errors.ordre" x-text="errors.ordre?.[0]"></div>
                     </div>
 
+
+
                     <div class="form-group col-12 col-md-6" x-show="canEditField('nom')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
@@ -109,6 +111,8 @@
                         >
                         <div class="invalid-feedback d-block" x-show="errors.nom" x-text="errors.nom?.[0]"></div>
                     </div>
+
+
 
                     <div class="form-group col-12 col-md-6" x-show="canEditField('workflow_tache_id')">
                         <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('workflow_tache_id')" x-cloak>
@@ -143,8 +147,10 @@
                         <div class="invalid-feedback d-block" x-show="errors.workflow_tache_id" x-text="errors.workflow_tache_id?.[0]"></div>
                     </div>
 
+
+
                     <div class="form-group col-12 col-md-6" x-show="canEditField('sys_color_id')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('sys_color_id')" x-cloak>
                             <input
                                 type="checkbox"
                                 class="check-input"
@@ -164,6 +170,7 @@
                             class="form-control select2 select2Color"
                             :class="{ 'is-invalid': errors.sys_color_id }"
                             :required="mode !== 'bulk'"
+                            :disabled="isLocked('sys_color_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($sysColors ?? collect()) as $sysColor)
@@ -174,6 +181,8 @@
                         </select>
                         <div class="invalid-feedback d-block" x-show="errors.sys_color_id" x-text="errors.sys_color_id?.[0]"></div>
                     </div>
+
+
 
                     <div class="form-group col-12 col-md-6" x-show="canEditField('is_editable_only_by_formateur')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
@@ -189,18 +198,21 @@
                         <label for="{{ $modalIdPrefix }}_is_editable_only_by_formateur">
                             {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.is_editable_only_by_formateur')) }}
                         </label>
-                        <div class="pt-1">
+                        <div class="custom-control custom-switch mt-2">
                             <input
+                                type="checkbox"
+                                class="custom-control-input"
                                 id="{{ $modalIdPrefix }}_is_editable_only_by_formateur"
                                 name="is_editable_only_by_formateur"
-                                type="checkbox"
-                                class="form-check-input ml-0 position-static"
                                 x-model="form.is_editable_only_by_formateur"
                                 @change="markBulkField('is_editable_only_by_formateur')"
                             >
+                            <label class="custom-control-label" for="{{ $modalIdPrefix }}_is_editable_only_by_formateur" x-text="form.is_editable_only_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></label>
                         </div>
                         <div class="invalid-feedback d-block" x-show="errors.is_editable_only_by_formateur" x-text="errors.is_editable_only_by_formateur?.[0]"></div>
                     </div>
+
+
 
                     <div class="form-group col-12 col-md-6" x-show="canEditField('formateur_id')">
                         <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('formateur_id')" x-cloak>
@@ -235,6 +247,8 @@
                         <div class="invalid-feedback d-block" x-show="errors.formateur_id" x-text="errors.formateur_id?.[0]"></div>
                     </div>
 
+
+
                     <div class="form-group col-12 col-md-12" x-show="canEditField('description')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
@@ -260,6 +274,10 @@
                         ></textarea>
                         <div class="invalid-feedback d-block" x-show="errors.description" x-text="errors.description?.[0]"></div>
                     </div>
+
+
+
+
                 </div>
             </div>
 
