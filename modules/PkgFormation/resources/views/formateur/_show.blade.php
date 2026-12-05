@@ -1,327 +1,409 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'formateur';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'formateur',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgFormation::formateur.singular'),
+        'urls' => [
+            'show' => route('formateurs.show', ['formateur' => ':id']),
+            'destroy' => route('formateurs.destroy', ['formateur' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('formateur-show')
-<div id="formateur-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.matricule')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->matricule) && $itemFormateur->matricule !== '')
-        {{ $itemFormateur->matricule }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
+        <div class="px-1 pt-1 pb-2">
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.matricule')) }}</small>
+                        <span x-text="item.matricule || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.nom')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->nom) && $itemFormateur->nom !== '')
-        {{ $itemFormateur->nom }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.prenom')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->prenom) && $itemFormateur->prenom !== '')
-        {{ $itemFormateur->prenom }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.prenom_arab')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->prenom_arab) && $itemFormateur->prenom_arab !== '')
-        {{ $itemFormateur->prenom_arab }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::specialite.plural')) }}</small>
-                  <!-- Valeurs many-to-many -->
-                  @if($itemFormateur->specialites->isNotEmpty())
-                  <div>
-                    @foreach($itemFormateur->specialites as $specialite)
-                      <span class="badge badge-info mr-1">
-                        {{ $specialite }}
-                      </span>
-                    @endforeach
-                  </div>
-                  @else
-                  <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.nom_arab')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->nom_arab) && $itemFormateur->nom_arab !== '')
-        {{ $itemFormateur->nom_arab }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::groupe.plural')) }}</small>
-                  <!-- Valeurs many-to-many -->
-                  @if($itemFormateur->groupes->isNotEmpty())
-                  <div>
-                    @foreach($itemFormateur->groupes as $groupe)
-                      <span class="badge badge-info mr-1">
-                        {{ $groupe }}
-                      </span>
-                    @endforeach
-                  </div>
-                  @else
-                  <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.email')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->email) && $itemFormateur->email !== '')
-        {{ $itemFormateur->email }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.tele_num')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->tele_num) && $itemFormateur->tele_num !== '')
-        {{ $itemFormateur->tele_num }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.adresse')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->adresse) && $itemFormateur->adresse !== '')
-        {{ $itemFormateur->adresse }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.diplome')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->diplome) && $itemFormateur->diplome !== '')
-        {{ $itemFormateur->diplome }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.echelle')) }}</small>
-                  <span>
-                    @if(! is_null($itemFormateur->echelle))
-                      {{ $itemFormateur->echelle }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.echelon')) }}</small>
-                  <span>
-                    @if(! is_null($itemFormateur->echelon))
-                      {{ $itemFormateur->echelon }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.profile_image')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemFormateur->profile_image) && $itemFormateur->profile_image !== '')
-        {{ $itemFormateur->profile_image }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgAutorisation::user.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemFormateur->user)
-                  {{ $itemFormateur->user }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.nom')) }}</small>
+                        <strong x-text="item.nom || '—'"></strong>
+                    </div>
                 </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-chapitre') && $itemFormateur->chapitres->isNotEmpty())  
-                  || auth()->user()?->can('create-chapitre')
-                  || (auth()->user()?->can('edit-chapitre')  && $itemFormateur->chapitres->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCompetences::chapitre.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCompetences::chapitre._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-commentaireRealisationTache') && $itemFormateur->commentaireRealisationTaches->isNotEmpty())  
-                  || auth()->user()?->can('create-commentaireRealisationTache')
-                  || (auth()->user()?->can('edit-commentaireRealisationTache')  && $itemFormateur->commentaireRealisationTaches->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationTache::commentaireRealisationTache.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationTache::commentaireRealisationTache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-etatRealisationTache') && $itemFormateur->etatRealisationTaches->isNotEmpty())  
-                  || auth()->user()?->can('create-etatRealisationTache')
-                  || (auth()->user()?->can('edit-etatRealisationTache')  && $itemFormateur->etatRealisationTaches->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationTache::etatRealisationTache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.prenom')) }}</small>
+                        <span x-text="item.prenom || '—'"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-emploiTemp') && $itemFormateur->emploiTemps->isNotEmpty())  
-                  || auth()->user()?->can('create-emploiTemp')
-                  || (auth()->user()?->can('edit-emploiTemp')  && $itemFormateur->emploiTemps->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgAbsences::emploiTemp.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgAbsences::emploiTemp._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-projet') && $itemFormateur->projets->isNotEmpty())  
-                  || auth()->user()?->can('create-projet')
-                  || (auth()->user()?->can('edit-projet')  && $itemFormateur->projets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCreationProjet::projet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCreationProjet::projet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.prenom_arab')) }}</small>
+                        <span x-text="item.prenom_arab || '—'"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-logActiviteFormateur') && $itemFormateur->logActiviteFormateurs->isNotEmpty())  
-                  || auth()->user()?->can('create-logActiviteFormateur')
-                  || (auth()->user()?->can('edit-logActiviteFormateur')  && $itemFormateur->logActiviteFormateurs->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgTableauBord::logActiviteFormateur.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgTableauBord::logActiviteFormateur._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-qcm') && $itemFormateur->qcms->isNotEmpty())  
-                  || auth()->user()?->can('create-qcm')
-                  || (auth()->user()?->can('edit-qcm')  && $itemFormateur->qcms->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgQcm::qcm.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgQcm::qcm._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgFormation::specialite.plural')) }}</small>
+                        <template x-if="(item.specialites_items || []).length === 0">
+                            <span class="text-muted">—</span>
+                        </template>
+                        <template x-for="relItem in (item.specialites_items || [])" :key="relItem.id">
+                            <span class="badge badge-info mr-1" x-text="relItem.nom"></span>
+                        </template>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-remediation') && $itemFormateur->remediations->isNotEmpty())  
-                  || auth()->user()?->can('create-remediation')
-                  || (auth()->user()?->can('edit-remediation')  && $itemFormateur->remediations->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgTableauBord::remediation.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgTableauBord::remediation._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'formateur.show_' . $itemFormateur->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.nom_arab')) }}</small>
+                        <span x-text="item.nom_arab || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgApprenants::groupe.plural')) }}</small>
+                        <template x-if="(item.groupes_items || []).length === 0">
+                            <span class="text-muted">—</span>
+                        </template>
+                        <template x-for="relItem in (item.groupes_items || [])" :key="relItem.id">
+                            <span class="badge badge-info mr-1" x-text="relItem.code"></span>
+                        </template>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.email')) }}</small>
+                        <span x-text="item.email || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.tele_num')) }}</small>
+                        <span x-text="item.tele_num || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.adresse')) }}</small>
+                        <span x-text="item.adresse || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.diplome')) }}</small>
+                        <span x-text="item.diplome || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.echelle')) }}</small>
+                        <span x-text="item.echelle || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.echelon')) }}</small>
+                        <span x-text="item.echelon || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.profile_image')) }}</small>
+                        <span x-text="item.profile_image || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgAutorisation::user.singular')) }}</small>
+                        <span x-text="item.user_name || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::chapitre.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.chapitres_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.chapitres_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgCompetences::chapitre.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="chapitre in relations.chapitres_preview" :key="chapitre.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="chapitre.code || ('#' + chapitre.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="chapitre.isOfficiel ? 'badge-success' : 'badge-secondary'"
+                                              x-text="chapitre.isOfficiel ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::commentaireRealisationTache.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.commentaireRealisationTaches_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.commentaireRealisationTaches_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationTache::commentaireRealisationTache.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="commentaireRealisationTache in relations.commentaireRealisationTaches_preview" :key="commentaireRealisationTache.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="commentaireRealisationTache.id || ('#' + commentaireRealisationTache.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.etatRealisationTaches_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.etatRealisationTaches_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="etatRealisationTache in relations.etatRealisationTaches_preview" :key="etatRealisationTache.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="etatRealisationTache.nom || ('#' + etatRealisationTache.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="etatRealisationTache.is_editable_only_by_formateur ? 'badge-success' : 'badge-secondary'"
+                                              x-text="etatRealisationTache.is_editable_only_by_formateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgAbsences::emploiTemp.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.emploiTemps_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.emploiTemps_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgAbsences::emploiTemp.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="emploiTemp in relations.emploiTemps_preview" :key="emploiTemp.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="emploiTemp.titre || ('#' + emploiTemp.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="emploiTemp.est_actif ? 'badge-success' : 'badge-secondary'"
+                                              x-text="emploiTemp.est_actif ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::projet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.projets_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.projets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgCreationProjet::projet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="projet in relations.projets_preview" :key="projet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="projet.titre || ('#' + projet.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="projet.is_auto_insert_chapitres ? 'badge-success' : 'badge-secondary'"
+                                              x-text="projet.is_auto_insert_chapitres ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgTableauBord::logActiviteFormateur.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.logActiviteFormateurs_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.logActiviteFormateurs_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgTableauBord::logActiviteFormateur.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="logActiviteFormateur in relations.logActiviteFormateurs_preview" :key="logActiviteFormateur.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="logActiviteFormateur.id || ('#' + logActiviteFormateur.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::qcm.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.qcms_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.qcms_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgQcm::qcm.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="qcm in relations.qcms_preview" :key="qcm.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="qcm.titre || ('#' + qcm.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="qcm.is_duree_limitee ? 'badge-success' : 'badge-secondary'"
+                                              x-text="qcm.is_duree_limitee ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgTableauBord::remediation.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.remediations_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.remediations_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgTableauBord::remediation.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="remediation in relations.remediations_preview" :key="remediation.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="remediation.id || ('#' + remediation.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="remediation.est_resolu ? 'badge-success' : 'badge-secondary'"
+                                              x-text="remediation.est_resolu ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('formateurs.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-formateur')
-          <x-action-button :entity="$itemFormateur" actionName="edit">
-          @can('update', $itemFormateur)
-              <a href="{{ route('formateurs.edit', ['formateur' => $itemFormateur->id]) }}" data-id="{{$itemFormateur->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+            <div>
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                </button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="button"
+                        class="btn btn-info ml-2"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                </button>
+            </div>
         </div>
+    </div>
 </div>
-<script>
-    window.modalTitle   = '{{ __("PkgFormation::formateur.singular") }} : {{ $itemFormateur }}';
-    window.showUIId = 'formateur-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
 @show

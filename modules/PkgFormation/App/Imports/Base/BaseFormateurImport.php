@@ -1,80 +1,77 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgFormation\App\Imports\Base;
 
-use Modules\PkgFormation\Models\Formateur;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Illuminate\Support\Facades\Log;
+use Modules\PkgFormation\Models\Formateur;
 
 class BaseFormateurImport implements ToModel, WithHeadingRow
 {
     /**
      * Vérifie si un enregistrement avec la même référence existe.
-     *
-     * @param string $reference Référence unique de l'enregistrement.
-     * @return Formateur|null
      */
-    private function findExistingRecord($reference): ?Formateur
+    private function findExistingRecord(?string $reference): ?Formateur
     {
-        if($reference == null) return null;
+        if ($reference === null || $reference === '') {
+            return null;
+        }
+
         return Formateur::where('reference', $reference)->first();
     }
 
     /**
-     * TODO : Il faut importer ManyToOne et ManyToMany By reference
-     * Crée ou met à jour un enregistrement à partir des données importées.
+     * Crée ou met à jour un enregistrement à partir d'une ligne importée.
      *
-     * @param array $row Ligne de données importée.
-     * @return Formateur|null
+     * @param array<string, mixed> $row
      */
-    public function model(array $row)
+    public function model(array $row): ?Formateur
     {
-        // Convertir en tableau indexé pour gérer les colonnes par position
         $values = array_values($row);
-        $reference = $values[5] ?? null; // La colonne "reference"
-
-
-        // Vérifier si l'enregistrement existe
+        $reference = $values[15] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
-            // Mise à jour de l'enregistrement existant
             $existingRecord->update([
-                'nom' => $values[0] ?? $existingRecord->nom,
-                'noteMin' => $values[1] ?? $existingRecord->noteMin,
-                'noteMax' => $values[2] ?? $existingRecord->noteMax,
-                'formateur_id' => $values[3] ?? $existingRecord->formateur_id,
-                'description' => $values[4] ?? $existingRecord->description,
+                'matricule' => $values[0] ?? $existingRecord->matricule,
+                'nom' => $values[1] ?? $existingRecord->nom,
+                'prenom' => $values[2] ?? $existingRecord->prenom,
+                'prenom_arab' => $values[3] ?? $existingRecord->prenom_arab,
+                'nom_arab' => $values[5] ?? $existingRecord->nom_arab,
+                'email' => $values[7] ?? $existingRecord->email,
+                'tele_num' => $values[8] ?? $existingRecord->tele_num,
+                'adresse' => $values[9] ?? $existingRecord->adresse,
+                'diplome' => $values[10] ?? $existingRecord->diplome,
+                'echelle' => $values[11] ?? $existingRecord->echelle,
+                'echelon' => $values[12] ?? $existingRecord->echelon,
+                'profile_image' => $values[13] ?? $existingRecord->profile_image,
+                'user_id' => $values[14] ?? $existingRecord->user_id,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
-            return null; // Retourner null pour éviter la création d'un doublon
+
+            return null;
         }
 
-        // Création d'un nouvel enregistrement
         return new Formateur([
-             'matricule' => $values[0] ?? null,
-             'nom' => $values[1] ?? null,
-             'prenom' => $values[2] ?? null,
-             'prenom_arab' => $values[3] ?? null,
-             'specialites' => $values[4] ?? null,
-             'nom_arab' => $values[5] ?? null,
-             'groupes' => $values[6] ?? null,
-             'email' => $values[7] ?? null,
-             'tele_num' => $values[8] ?? null,
-             'adresse' => $values[9] ?? null,
-             'diplome' => $values[10] ?? null,
-             'echelle' => $values[11] ?? null,
-             'echelon' => $values[12] ?? null,
-             'profile_image' => $values[13] ?? null,
-             'user_id' => $values[14] ?? null,
-             'reference' => $reference,
+            'matricule' => $values[0] ?? null,
+            'nom' => $values[1] ?? null,
+            'prenom' => $values[2] ?? null,
+            'prenom_arab' => $values[3] ?? null,
+            'nom_arab' => $values[5] ?? null,
+            'email' => $values[7] ?? null,
+            'tele_num' => $values[8] ?? null,
+            'adresse' => $values[9] ?? null,
+            'diplome' => $values[10] ?? null,
+            'echelle' => $values[11] ?? null,
+            'echelon' => $values[12] ?? null,
+            'profile_image' => $values[13] ?? null,
+            'user_id' => $values[14] ?? null,
+            'reference' => $reference,
         ]);
-
-
     }
 }

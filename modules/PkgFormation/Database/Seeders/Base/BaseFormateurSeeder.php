@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseFormateurSeeder extends Seeder
 {
     public static int $order = 25;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -83,21 +83,21 @@ class BaseFormateurSeeder extends Seeder
                 }
 
 
-                $formateurData =[
-                        "matricule" => isset($row["matricule"]) && $row["matricule"] !== "" ? $row["matricule"] : null,
-                        "nom" => isset($row["nom"]) && $row["nom"] !== "" ? $row["nom"] : null,
-                        "prenom" => isset($row["prenom"]) && $row["prenom"] !== "" ? $row["prenom"] : null,
-                        "prenom_arab" => isset($row["prenom_arab"]) && $row["prenom_arab"] !== "" ? $row["prenom_arab"] : null,
-                        "nom_arab" => isset($row["nom_arab"]) && $row["nom_arab"] !== "" ? $row["nom_arab"] : null,
-                        "email" => isset($row["email"]) && $row["email"] !== "" ? $row["email"] : null,
-                        "tele_num" => isset($row["tele_num"]) && $row["tele_num"] !== "" ? $row["tele_num"] : null,
-                        "adresse" => isset($row["adresse"]) && $row["adresse"] !== "" ? $row["adresse"] : null,
-                        "diplome" => isset($row["diplome"]) && $row["diplome"] !== "" ? $row["diplome"] : null,
-                        "echelle" => isset($row["echelle"]) && $row["echelle"] !== "" ? $row["echelle"] : null,
-                        "echelon" => isset($row["echelon"]) && $row["echelon"] !== "" ? $row["echelon"] : null,
-                        "profile_image" => isset($row["profile_image"]) && $row["profile_image"] !== "" ? $row["profile_image"] : null,
-                        "user_id" => $user_id,
-                    "reference" => $row["reference"] ?? null ,
+                $formateurData = [
+                        'matricule' => isset($row['matricule']) && $row['matricule'] !== '' ? $row['matricule'] : null,
+                        'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
+                        'prenom' => isset($row['prenom']) && $row['prenom'] !== '' ? $row['prenom'] : null,
+                        'prenom_arab' => isset($row['prenom_arab']) && $row['prenom_arab'] !== '' ? $row['prenom_arab'] : null,
+                        'nom_arab' => isset($row['nom_arab']) && $row['nom_arab'] !== '' ? $row['nom_arab'] : null,
+                        'email' => isset($row['email']) && $row['email'] !== '' ? $row['email'] : null,
+                        'tele_num' => isset($row['tele_num']) && $row['tele_num'] !== '' ? $row['tele_num'] : null,
+                        'adresse' => isset($row['adresse']) && $row['adresse'] !== '' ? $row['adresse'] : null,
+                        'diplome' => isset($row['diplome']) && $row['diplome'] !== '' ? $row['diplome'] : null,
+                        'echelle' => isset($row['echelle']) && $row['echelle'] !== '' ? $row['echelle'] : null,
+                        'echelon' => isset($row['echelon']) && $row['echelon'] !== '' ? $row['echelon'] : null,
+                        'profile_image' => isset($row['profile_image']) && $row['profile_image'] !== '' ? $row['profile_image'] : null,
+                        'user_id' => $user_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $formateur = null;
@@ -106,22 +106,22 @@ class BaseFormateurSeeder extends Seeder
                 } else {
                     $formateur = $formateurService->create($formateurData);
                 }
-                if (!empty($row["specialites"])) {
-                    $specialiteReferences = array_map('trim', explode('|', $row["specialites"]));
-                    $specialiteIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $specialiteReferences)->pluck('id')->toArray();
+                if ($formateur && !empty($row["specialites"])) {
+                    $specialiteReferences = array_filter(array_map('trim', explode('|', $row["specialites"])));
+                    $specialiteIds = \Modules\PkgFormation\Models\Specialite::whereIn('reference', $specialiteReferences)->pluck('id')->toArray();
 
                     if (!empty($specialiteIds)) {
                         $formateur->specialites()->sync($specialiteIds);
-                          $formateur->touch(); // pour lancer Observer
+                        $formateur->touch();
                     }
                 }
-                if (!empty($row["groupes"])) {
-                    $groupeReferences = array_map('trim', explode('|', $row["groupes"]));
-                    $groupeIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $groupeReferences)->pluck('id')->toArray();
+                if ($formateur && !empty($row["groupes"])) {
+                    $groupeReferences = array_filter(array_map('trim', explode('|', $row["groupes"])));
+                    $groupeIds = \Modules\PkgApprenants\Models\Groupe::whereIn('reference', $groupeReferences)->pluck('id')->toArray();
 
                     if (!empty($groupeIds)) {
                         $formateur->groupes()->sync($groupeIds);
-                          $formateur->touch(); // pour lancer Observer
+                        $formateur->touch();
                     }
                 }
             }

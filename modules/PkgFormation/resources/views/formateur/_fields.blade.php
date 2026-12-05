@@ -1,356 +1,319 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'formateur';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'formateur',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgFormation::formateur.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgFormation::formateur.singular'),
+        'bulkTitlePrefix' => __('PkgFormation::formateur.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'formateur_ids',
+        'lockedFields' => $lockedFields,
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => false,
+        'defaultFields' => [
+            'matricule' => '',
+            'nom' => '',
+            'prenom' => '',
+            'specialites' => [],
+            'groupes' => [],
+            'email' => '',
+            'tele_num' => '',
+            'user_id' => '',
+        ],
+        'urls' => [
+            'store' => route('formateurs.store'),
+            'update' => route('formateurs.update', ['formateur' => ':id']),
+            'show' => route('formateurs.show', ['formateur' => ':id']),
+            'bulkUpdate' => route('formateurs.bulkUpdate'),
+            'dataCalcul' => route('formateurs.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('formateur-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="formateurForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('formateurs.bulkUpdate') : ($itemFormateur->id ? route('formateurs.update', $itemFormateur->id) : route('formateurs.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form"
+              @submit.prevent="submit()"
+              novalidate>
+            <div class="px-1 pt-1 pb-2">
+                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
-    @if ($itemFormateur->id)
-        <input type="hidden" name="id" value="{{ $itemFormateur->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($formateur_ids))
-        @foreach ($formateur_ids as $id)
-            <input type="hidden" name="formateur_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
 
-    <div class="card-body">
-
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemFormateur" field="matricule" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="matricule" 
-              id="bulk_field_matricule" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="matricule">
-            {{ ucfirst(__('PkgFormation::formateur.matricule')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="matricule"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="matricule"
-                placeholder="{{ __('PkgFormation::formateur.matricule') }}"
-                value="{{ $itemFormateur ? $itemFormateur->matricule : old('matricule') }}">
-          @error('matricule')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemFormateur" field="nom" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="nom" 
-              id="bulk_field_nom" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="nom">
-            {{ ucfirst(__('PkgFormation::formateur.nom')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="nom"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="nom"
-                placeholder="{{ __('PkgFormation::formateur.nom') }}"
-                value="{{ $itemFormateur ? $itemFormateur->nom : old('nom') }}">
-          @error('nom')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemFormateur" field="prenom" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="prenom" 
-              id="bulk_field_prenom" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="prenom">
-            {{ ucfirst(__('PkgFormation::formateur.prenom')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="prenom"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="prenom"
-                placeholder="{{ __('PkgFormation::formateur.prenom') }}"
-                value="{{ $itemFormateur ? $itemFormateur->prenom : old('prenom') }}">
-          @error('prenom')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemFormateur" field="specialites" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="specialites" 
-              id="bulk_field_specialites" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="specialites">
-            {{ ucfirst(__('PkgFormation::specialite.plural')) }}
-            
-          </label>
-                      <select
-                id="specialites"
-                name="specialites[]"
-                class="form-control select2"
-                
-                
-                multiple="multiple">
-               
-                @foreach ($specialites as $specialite)
-                    <option value="{{ $specialite->id }}" 
-                        {{ (isset($itemFormateur) && $itemFormateur->specialites && $itemFormateur->specialites->contains('id', $specialite->id)) || (is_array(old('specialites')) && in_array($specialite->id, old('specialites'))) ? 'selected' : '' }}>
-                        {{ $specialite }}
-                    </option>
-                @endforeach
-            </select>
-          @error('specialites')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemFormateur" field="groupes" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="groupes" 
-              id="bulk_field_groupes" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="groupes">
-            {{ ucfirst(__('PkgApprenants::groupe.plural')) }}
-            
-          </label>
-                      <select
-                id="groupes"
-                name="groupes[]"
-                class="form-control select2"
-                
-                
-                multiple="multiple">
-               
-                @foreach ($groupes as $groupe)
-                    <option value="{{ $groupe->id }}" 
-                        {{ (isset($itemFormateur) && $itemFormateur->groupes && $itemFormateur->groupes->contains('id', $groupe->id)) || (is_array(old('groupes')) && in_array($groupe->id, old('groupes'))) ? 'selected' : '' }}>
-                        {{ $groupe }}
-                    </option>
-                @endforeach
-            </select>
-          @error('groupes')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemFormateur" field="email" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="email" 
-              id="bulk_field_email" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="email">
-            {{ ucfirst(__('PkgFormation::formateur.email')) }}
-            
-          </label>
-           <input
-                name="email"
-                type="input"
-                class="form-control"
-                
-                
-                
-                id="email"
-                placeholder="{{ __('PkgFormation::formateur.email') }}"
-                value="{{ $itemFormateur ? $itemFormateur->email : old('email') }}">
-          @error('email')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemFormateur" field="tele_num" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="tele_num" 
-              id="bulk_field_tele_num" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="tele_num">
-            {{ ucfirst(__('PkgFormation::formateur.tele_num')) }}
-            
-          </label>
-           <input
-                name="tele_num"
-                type="input"
-                class="form-control"
-                
-                
-                
-                id="tele_num"
-                placeholder="{{ __('PkgFormation::formateur.tele_num') }}"
-                value="{{ $itemFormateur ? $itemFormateur->tele_num : old('tele_num') }}">
-          @error('tele_num')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemFormateur" field="user_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="user_id" 
-              id="bulk_field_user_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="user_id">
-            {{ ucfirst(__('PkgAutorisation::user.singular')) }}
-            
-          </label>
-                      <select 
-            id="user_id" 
-            
-            
-            
-            name="user_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($users as $user)
-                    <option value="{{ $user->id }}" 
-                        {{ (isset($itemFormateur) && $itemFormateur->user_id == $user->id) || (old('user_id>') == $user->id) ? 'selected' : '' }}>
-                        {{ $user }}
-                    </option>
-                @endforeach
-            </select>
-          @error('user_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                <div class="row">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('matricule')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="matricule"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_matricule"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_matricule">
+                            {{ ucfirst(__('PkgFormation::formateur.matricule')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_matricule"
+                            name="matricule"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.matricule }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgFormation::formateur.matricule') }}"
+                            x-model="form.matricule"
+                            @input="markBulkField('matricule')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.matricule" x-text="errors.matricule?.[0]"></div>
+                    </div>
 
 
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('nom')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="nom"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_nom"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_nom">
+                            {{ ucfirst(__('PkgFormation::formateur.nom')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_nom"
+                            name="nom"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.nom }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgFormation::formateur.nom') }}"
+                            x-model="form.nom"
+                            @input="markBulkField('nom')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.nom" x-text="errors.nom?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('prenom')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="prenom"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_prenom"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_prenom">
+                            {{ ucfirst(__('PkgFormation::formateur.prenom')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_prenom"
+                            name="prenom"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.prenom }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgFormation::formateur.prenom') }}"
+                            x-model="form.prenom"
+                            @input="markBulkField('prenom')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.prenom" x-text="errors.prenom?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('specialites')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="specialites"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_specialites"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_specialites">
+                            {{ ucfirst(__('PkgFormation::specialite.plural')) }}
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_specialites"
+                            name="specialites[]"
+                            class="form-control select2"
+                            multiple="multiple"
+                        >
+                            @foreach(($specialites ?? collect()) as $specialite)
+                                <option value="{{ $specialite->id }}">
+                                    {{ $specialite }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.specialites" x-text="errors.specialites?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('groupes')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="groupes"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_groupes"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_groupes">
+                            {{ ucfirst(__('PkgApprenants::groupe.plural')) }}
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_groupes"
+                            name="groupes[]"
+                            class="form-control select2"
+                            multiple="multiple"
+                        >
+                            @foreach(($groupes ?? collect()) as $groupe)
+                                <option value="{{ $groupe->id }}">
+                                    {{ $groupe }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.groupes" x-text="errors.groupes?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('email')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="email"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_email"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_email">
+                            {{ ucfirst(__('PkgFormation::formateur.email')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_email"
+                            name="email"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.email }"
+                            placeholder="{{ __('PkgFormation::formateur.email') }}"
+                            x-model="form.email"
+                            @input="markBulkField('email')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.email" x-text="errors.email?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('tele_num')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="tele_num"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_tele_num"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_tele_num">
+                            {{ ucfirst(__('PkgFormation::formateur.tele_num')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_tele_num"
+                            name="tele_num"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.tele_num }"
+                            placeholder="{{ __('PkgFormation::formateur.tele_num') }}"
+                            x-model="form.tele_num"
+                            @input="markBulkField('tele_num')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.tele_num" x-text="errors.tele_num?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('user_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('user_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="user_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_user_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_user_id">
+                            {{ ucfirst(__('PkgAutorisation::user.singular')) }}
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_user_id"
+                            name="user_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.user_id }"
+                            :disabled="isLocked('user_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($users ?? collect()) as $user)
+                                <option value="{{ $user->id }}">
+                                    {{ $user }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.user_id" x-text="errors.user_id?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
+                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </form>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('formateurs.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemFormateur->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</div>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgFormation::formateur.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgFormation::formateur.singular") }} : {{$itemFormateur}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>

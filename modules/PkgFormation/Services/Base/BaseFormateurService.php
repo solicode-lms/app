@@ -1,30 +1,31 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgFormation\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Modules\Core\Services\Base3Service;
+use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgFormation\Models\Formateur;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
+use Modules\PkgFormation\Models\Specialite;
+use Modules\PkgFormation\Services\SpecialiteService;
 
 /**
- * Classe FormateurService pour gérer la persistance de l'entité Formateur.
+ * Service de base généré par Gapp pour l'entité Formateur.
+ *
+ * @gapp-version V3
  */
-class BaseFormateurService extends BaseService
+class BaseFormateurService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour formateurs.
+     * Colonnes recherchables et éditables par défaut pour Formateur.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'matricule',
         'nom',
         'prenom',
@@ -38,441 +39,279 @@ class BaseFormateurService extends BaseService
         'echelon',
         'profile_image',
         'user_id',
-        'reference'
+        'reference',
     ];
 
+    protected array $index_with_relations = ['user', 'specialites', 'groupes'];
+    protected array $manyToManyFields = ['specialites', 'groupes'];
+    protected array $manyToOneMeta = ['user' => 'name'];
+    protected array $manyToManyMeta = ['specialites' => 'nom', 'groupes' => 'code'];
+    protected string $labelAttribute = 'nom';
 
+    protected array $inlineEditableFields = [
+        'nom',
+        'prenom',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-        
-        ];
-    }
-
-
-    /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
+    protected array $inlineFieldTypes = [
+        'nom' => 'string',
+        'prenom' => 'string',
+    ];
 
     /**
-     * Constructeur de la classe FormateurService.
+     * Constructeur de BaseFormateurService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new Formateur());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgFormation::formateur.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
-     *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
      */
-    public function dataCalcul($data)
+    public function initFieldsFilterable(): void
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $formateur = $this->find($data['id']);
-            $formateur->fill($data);
-        } else {
-            $formateur = $this->createInstance($data);
-        }
-
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($formateur->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $formateur->hasManyInputsToUpdate = [
-            ];
-
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($formateur->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($formateur->id, $data);
-            }
-        }
-
-        return $formateur;
-    }
-
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('formateur');
         $this->fieldsFilterable = [];
-        
-            
-                if (!array_key_exists('specialites', $scopeVariables)) {
 
-                    $specialiteService = new \Modules\PkgFormation\Services\SpecialiteService();
-                    $specialiteIds = $this->getAvailableFilterValues('specialites.id');
-                    $specialites = $specialiteService->getByIds($specialiteIds);
+        $specialiteService = new SpecialiteService();
+        $specialiteIds = $this->getAvailableFilterValues('specialites.id');
+        $specialites = $specialiteService->getByIds($specialiteIds);
 
-                    $this->fieldsFilterable[] = $this->generateManyToManyFilter(
-                        __("PkgFormation::specialite.plural"), 
-                        'specialite_id', 
-                        \Modules\PkgFormation\Models\Specialite::class, 
-                        'nom',
-                        $specialites
-                    );
-                }
-            
-            
-                if (!array_key_exists('groupes', $scopeVariables)) {
+        $this->fieldsFilterable[] = $this->generateManyToManyFilter(
+            __('PkgFormation::specialite.plural'),
+            'specialite_id',
+            Specialite::class,
+            'nom',
+            $specialites
+        );
 
-                    $groupeService = new \Modules\PkgApprenants\Services\GroupeService();
-                    $groupeIds = $this->getAvailableFilterValues('groupes.id');
-                    $groupes = $groupeService->getByIds($groupeIds);
+        $groupeService = new GroupeService();
+        $groupeIds = $this->getAvailableFilterValues('groupes.id');
+        $groupes = $groupeService->getByIds($groupeIds);
 
-                    $this->fieldsFilterable[] = $this->generateManyToManyFilter(
-                        __("PkgApprenants::groupe.plural"), 
-                        'groupe_id', 
-                        \Modules\PkgApprenants\Models\Groupe::class, 
-                        'code',
-                        $groupes
-                    );
-                }
-            
-
-
-
+        $this->fieldsFilterable[] = $this->generateManyToManyFilter(
+            __('PkgApprenants::groupe.plural'),
+            'groupe_id',
+            Groupe::class,
+            'code',
+            $groupes
+        );
     }
 
-
     /**
-     * Crée une nouvelle instance de formateur.
+     * Retourne le total global et la répartition par relation pour le DataGrid V3.
      *
-     * @param array $data Données pour la création.
-     * @return mixed
+     * @return array<int, array<string, mixed>>
      */
-    public function create(array|object $data)
+    public function getIndexStats(): array
     {
-        return parent::create($data);
-    }
+        $stats = parent::getIndexStats();
 
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getFormateurStats(): array
-    {
+        $specialites = Specialite::query()
+            ->withCount('formateurs')
+            ->orderByDesc('formateurs_count')
+            ->orderBy('nom')
+            ->get(['id', 'nom']);
 
-        $stats = $this->initStats();
+        foreach ($specialites as $specialite) {
+            if ((int) $specialite->formateurs_count <= 0) {
+                continue;
+            }
 
-        
-            $relationStatSpecialite = parent::getStatsByRelation(
-                \Modules\PkgFormation\Models\Specialite::class,
-                'formateurs',
-                'nom'
-            );
-            $stats = array_merge($stats, $relationStatSpecialite);
+            $stats[] = [
+                'icon' => 'fas fa-chart-pie',
+                'label' => $specialite->nom,
+                'code' => 'specialite_' . $specialite->id,
+                'value' => (int) $specialite->formateurs_count,
+                'filterField' => 'specialites',
+                'filterValue' => (string) $specialite->id,
+            ];
+        }
 
         return $stats;
     }
 
+    /**
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRelationsSummary(Formateur $formateur, int $limit = 10): array
+    {
+        $chapitresCount = $formateur->chapitres()->toBase()->count();
+        $chapitresPreview = $formateur->chapitres()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'code', 'nom', 'unite_apprentissage_id', 'duree_en_heure', 'isOfficiel', 'lien', 'description', 'etape', 'formateur_id', 'reference', 'is_imitation_ua'])
+            ->map(static fn ($chapitre) => [
+                'id' => $chapitre->id,
+                'ordre' => $chapitre->ordre,
+                'code' => $chapitre->code,
+                'nom' => $chapitre->nom,
+                'duree_en_heure' => $chapitre->duree_en_heure,
+                'lien' => $chapitre->lien,
+                'description' => $chapitre->description,
+                'etape' => $chapitre->etape,
+                'reference' => $chapitre->reference,
+                'isOfficiel' => (bool) $chapitre->isOfficiel,
+                'is_imitation_ua' => (bool) $chapitre->is_imitation_ua,
+            ])
+            ->values()
+            ->all();
+
+        $commentaireRealisationTachesCount = $formateur->commentaireRealisationTaches()->toBase()->count();
+        $commentaireRealisationTachesPreview = $formateur->commentaireRealisationTaches()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'commentaire', 'dateCommentaire', 'reference', 'realisation_tache_id', 'formateur_id', 'apprenant_id'])
+            ->map(static fn ($commentaireRealisationTache) => [
+                'id' => $commentaireRealisationTache->id,
+                'commentaire' => $commentaireRealisationTache->commentaire,
+                'reference' => $commentaireRealisationTache->reference,
+                'dateCommentaire' => $commentaireRealisationTache->dateCommentaire
+                    ? Carbon::parse($commentaireRealisationTache->dateCommentaire)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
+        $etatRealisationTachesCount = $formateur->etatRealisationTaches()->toBase()->count();
+        $etatRealisationTachesPreview = $formateur->etatRealisationTaches()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'nom', 'workflow_tache_id', 'sys_color_id', 'is_editable_only_by_formateur', 'reference', 'formateur_id', 'description'])
+            ->map(static fn ($etatRealisationTache) => [
+                'id' => $etatRealisationTache->id,
+                'ordre' => $etatRealisationTache->ordre,
+                'nom' => $etatRealisationTache->nom,
+                'reference' => $etatRealisationTache->reference,
+                'description' => $etatRealisationTache->description,
+                'is_editable_only_by_formateur' => (bool) $etatRealisationTache->is_editable_only_by_formateur,
+            ])
+            ->values()
+            ->all();
+
+        $emploiTempsCount = $formateur->emploiTemps()->toBase()->count();
+        $emploiTempsPreview = $formateur->emploiTemps()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'titre', 'date_debut', 'date_fin', 'formateur_id', 'annee_formation_id', 'remarque', 'est_actif', 'gestion_automatique_absence'])
+            ->map(static fn ($emploiTemp) => [
+                'id' => $emploiTemp->id,
+                'reference' => $emploiTemp->reference,
+                'titre' => $emploiTemp->titre,
+                'remarque' => $emploiTemp->remarque,
+                'est_actif' => (bool) $emploiTemp->est_actif,
+                'gestion_automatique_absence' => (bool) $emploiTemp->gestion_automatique_absence,
+                'date_debut' => $emploiTemp->date_debut
+                    ? Carbon::parse($emploiTemp->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $emploiTemp->date_fin
+                    ? Carbon::parse($emploiTemp->date_fin)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
+        $projetsCount = $formateur->projets()->toBase()->count();
+        $projetsPreview = $formateur->projets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'filiere_id', 'ordre', 'groupe_id', 'session_formation_id', 'titre', 'travail_a_faire', 'critere_de_travail', 'formateur_id', 'description', 'reference', 'is_auto_insert_chapitres', 'is_auto_calcule_note_realisation', 'is_session_formation'])
+            ->map(static fn ($projet) => [
+                'id' => $projet->id,
+                'ordre' => $projet->ordre,
+                'titre' => $projet->titre,
+                'travail_a_faire' => $projet->travail_a_faire,
+                'critere_de_travail' => $projet->critere_de_travail,
+                'description' => $projet->description,
+                'reference' => $projet->reference,
+                'is_auto_insert_chapitres' => (bool) $projet->is_auto_insert_chapitres,
+                'is_auto_calcule_note_realisation' => (bool) $projet->is_auto_calcule_note_realisation,
+                'is_session_formation' => (bool) $projet->is_session_formation,
+            ])
+            ->values()
+            ->all();
+
+        $logActiviteFormateursCount = $formateur->logActiviteFormateurs()->toBase()->count();
+        $logActiviteFormateursPreview = $formateur->logActiviteFormateurs()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'formateur_id', 'type_activite', 'duree_secondes', 'date_activite', 'semaine_annee', 'reference'])
+            ->map(static fn ($logActiviteFormateur) => [
+                'id' => $logActiviteFormateur->id,
+                'type_activite' => $logActiviteFormateur->type_activite,
+                'duree_secondes' => $logActiviteFormateur->duree_secondes,
+                'semaine_annee' => $logActiviteFormateur->semaine_annee,
+                'reference' => $logActiviteFormateur->reference,
+                'date_activite' => $logActiviteFormateur->date_activite
+                    ? Carbon::parse($logActiviteFormateur->date_activite)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
+        $qcmsCount = $formateur->qcms()->toBase()->count();
+        $qcmsPreview = $formateur->qcms()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'titre', 'description', 'duree_minutes', 'is_duree_limitee', 'is_publie', 'formateur_id'])
+            ->map(static fn ($qcm) => [
+                'id' => $qcm->id,
+                'reference' => $qcm->reference,
+                'titre' => $qcm->titre,
+                'description' => $qcm->description,
+                'duree_minutes' => $qcm->duree_minutes,
+                'is_duree_limitee' => (bool) $qcm->is_duree_limitee,
+                'is_publie' => (bool) $qcm->is_publie,
+            ])
+            ->values()
+            ->all();
+
+        $remediationsCount = $formateur->remediations()->toBase()->count();
+        $remediationsPreview = $formateur->remediations()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'realisation_tache_id', 'formateur_id', 'type_remediation', 'diagnostic', 'est_resolu', 'reference'])
+            ->map(static fn ($remediation) => [
+                'id' => $remediation->id,
+                'type_remediation' => $remediation->type_remediation,
+                'diagnostic' => $remediation->diagnostic,
+                'reference' => $remediation->reference,
+                'est_resolu' => (bool) $remediation->est_resolu,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'chapitres_count' => $chapitresCount,
+            'chapitres_preview' => $chapitresPreview,
+            'commentaireRealisationTaches_count' => $commentaireRealisationTachesCount,
+            'commentaireRealisationTaches_preview' => $commentaireRealisationTachesPreview,
+            'etatRealisationTaches_count' => $etatRealisationTachesCount,
+            'etatRealisationTaches_preview' => $etatRealisationTachesPreview,
+            'emploiTemps_count' => $emploiTempsCount,
+            'emploiTemps_preview' => $emploiTempsPreview,
+            'projets_count' => $projetsCount,
+            'projets_preview' => $projetsPreview,
+            'logActiviteFormateurs_count' => $logActiviteFormateursCount,
+            'logActiviteFormateurs_preview' => $logActiviteFormateursPreview,
+            'qcms_count' => $qcmsCount,
+            'qcms_preview' => $qcmsPreview,
+            'remediations_count' => $remediationsCount,
+            'remediations_preview' => $remediationsPreview,
+        ];
+    }
 
     public function initPassword(int $formateurId)
     {
         $formateur = $this->find($formateurId);
         if (!$formateur) {
-            return false; 
+            return false;
         }
-        $value =  $formateur->save();
-        $this->pushServiceMessage("info","Traitement title", "message : résultat de traitement");
+        $value = $formateur->save();
+        $this->pushServiceMessage('info', 'Traitement', 'Résultat du traitement');
         return $value;
-    }
-    
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
-        return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
-        ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgFormation::formateur._table',
-            default => 'PkgFormation::formateur._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('formateur_view_type', $default_view_type);
-        $formateur_viewType = $this->viewState->get('formateur_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('formateur_view_type') === 'widgets') {
-            $this->viewState->set("scope.formateur.visible", 1);
-        }else{
-            $this->viewState->remove("scope.formateur.visible");
-        }
-        
-        // Récupération des données
-        $formateurs_data = $this->paginate($params);
-        $formateurs_stats = $this->getformateurStats();
-        $formateurs_total = $this->count();
-        $formateurs_filters = $this->getFieldsFilterable();
-        $formateur_instance = $this->createInstance();
-        $formateur_viewTypes = $this->getViewTypes();
-        $formateur_partialViewName = $this->getPartialViewName($formateur_viewType);
-        $formateur_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.formateur.stats', $formateurs_stats);
-    
-        $formateurs_permissions = [
-            'initPassword-formateur' => Auth::user()->can('initPassword-formateur'),           
-            
-            'edit-formateur' => Auth::user()->can('edit-formateur'),
-            'destroy-formateur' => Auth::user()->can('destroy-formateur'),
-            'show-formateur' => Auth::user()->can('show-formateur'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $formateurs_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($formateurs_data as $item) {
-                $formateurs_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
-
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('formateur');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'formateur_viewTypes',
-            'formateur_viewType',
-            'formateurs_data',
-            'formateurs_stats',
-            'formateurs_total',
-            'formateurs_filters',
-            'formateur_instance',
-            'formateur_title',
-            'contextKey',
-            'formateurs_permissions',
-            'formateurs_permissionsByItem',
-            'scopeVariables'
-        );
-    
-        return [
-            'formateurs_data' => $formateurs_data,
-            'formateurs_stats' => $formateurs_stats,
-            'formateurs_total' => $formateurs_total,
-            'formateurs_filters' => $formateurs_filters,
-            'formateur_instance' => $formateur_instance,
-            'formateur_viewType' => $formateur_viewType,
-            'formateur_viewTypes' => $formateur_viewTypes,
-            'formateur_partialViewName' => $formateur_partialViewName,
-            'contextKey' => $contextKey,
-            'formateur_compact_value' => $compact_value,
-            'formateurs_permissions' => $formateurs_permissions,
-            'formateurs_permissionsByItem' => $formateurs_permissionsByItem
-        ];
-    }
-
-    public function bulkUpdateJob($token, $formateur_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $formateur_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($formateur_ids as $id) {
-            $formateur = $this->find($id);
-            $this->authorize('update', $formateur);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'nom',
-            'prenom',
-            'specialites',
-            'groupes'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(Formateur $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgFormation\App\Requests\FormateurRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'formateur',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'nom':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'prenom':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'specialites':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'groupes':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(Formateur $e, array $changes): Formateur
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(Formateur $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'nom':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'prenom':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'specialites':
-                    // fallback string simple
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'groupes':
-                    // fallback string simple
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }
