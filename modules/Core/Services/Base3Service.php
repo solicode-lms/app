@@ -698,7 +698,9 @@ abstract class Base3Service implements ServiceInterface
      */
     protected function resolveInlineSelectOptions(Model $entity, string $field): array
     {
-        $relationName = str_ends_with($field, '_id') ? substr($field, 0, -3) : $field;
+        $rawName = str_ends_with($field, '_id') ? substr($field, 0, -3) : $field;
+        $camelName = Str::camel($rawName);
+        $relationName = method_exists($entity, $camelName) ? $camelName : $rawName;
         if (!method_exists($entity, $relationName)) {
             return [];
         }

@@ -213,7 +213,12 @@ class CrudController extends Admin3Controller
      */
     protected function handleUpdate(array $validatedData, string $id)
     {
-        $payload = $this->prepareMutationPayload($validatedData);
+        $existing = $this->service->find((int) $id);
+        abort_if(!$existing, 404);
+        $this->authorize('update', $existing);
+
+        $owned = $this->resolveOwnedFormConfig();
+        $payload = array_merge($this->prepareMutationPayload($validatedData), $owned['defaults']);
         $entity = $this->service->update($id, $payload);
 
         return response()->json($this->appendJobToken([
