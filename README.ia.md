@@ -38,7 +38,7 @@ node .base-agents/skills/skills-dev/scripts/validate-skills.cjs
 
 ## 4. Compétences Activées (`.agents/skills/` & `.base-agents/skills/`)
 - **Socle (`.base-agents/skills/`) :** `agent-dev`, `skills-dev`
-- **Projet (`.agents/skills/`) :** `ia-context-dev`, `plan-dev`, `dev`, `db-migration`, `back-end`, `front-end`, `gapp-crud-v1`, `gapp-ui-core`, `gapp-crud-to-ui-converter`, `test`
+- **Projet (`.agents/skills/`) :** `ia-context-dev`, `plan-dev`, `dev`, `db-migration`, `back-end`, `front-end`, `gapp-crud-v1`, `gapp-ui-core`, `gapp-v1-to-v3`, `gapp-prototype`, `test`
 - **Ressources Gapp & Contexte (`.agents/resources/`) :** `dev-with-gapp/` (3 couches) et `context/`
 
 > [!WARNING]
