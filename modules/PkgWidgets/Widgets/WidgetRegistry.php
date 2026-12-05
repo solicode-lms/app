@@ -14,6 +14,7 @@ class WidgetRegistry
      */
     private const WIDGET_CLASSES = [
         TachesEnCoursApprenantsWidget::class,
+        ApprenantsEnBlocageWidget::class,
         UaNonAligneeWidget::class,
         ApprenantsSansTacheEnCoursWidget::class,
         NotificationsUaNonAligneeWidget::class,

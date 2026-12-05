@@ -12,10 +12,14 @@ use Modules\PkgRealisationTache\Models\RealisationTache;
  */
 abstract class AbstractRealisationTacheWidget extends AbstractWidget
 {
-    protected function baseScopedQuery(User $user, string $workflowCode): Builder
+    /**
+     * @param string|array<int, string> $workflowCodes
+     */
+    protected function baseScopedQuery(User $user, string|array $workflowCodes): Builder
     {
+        $codes = (array) $workflowCodes;
         $query = RealisationTache::query()
-            ->whereHas('etatRealisationTache.workflowTache', fn (Builder $q) => $q->where('code', $workflowCode));
+            ->whereHas('etatRealisationTache.workflowTache', fn (Builder $q) => $q->whereIn('code', $codes));
 
         if ($user->hasRole(Role::APPRENANT_ROLE)) {
             $apprenantId = $user->apprenant?->id;
