@@ -1,11 +1,14 @@
 <?php
+
 namespace Modules\PkgBlog\Services;
+
 use Modules\PkgBlog\Services\Base\BaseTagService;
 
 /**
- * Classe TagService pour gérer la persistance de l'entité Tag.
+ * Service métier Tag — réservé aux personnalisations et règles du développeur.
+ *
+ * @gapp-version V3
  */
 class TagService extends BaseTagService
 {
-
 }

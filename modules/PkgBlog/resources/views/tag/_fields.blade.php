@@ -1,170 +1,158 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'tag';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'tag',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgBlog::tag.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgBlog::tag.singular'),
+        'bulkTitlePrefix' => __('PkgBlog::tag.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'tag_ids',
+        'lockedFields' => $lockedFields,
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => false,
+        'defaultFields' => [
+            'nom' => '',
+            'description' => '',
+            'articles' => [],
+        ],
+        'urls' => [
+            'store' => route('tags.store'),
+            'update' => route('tags.update', ['tag' => ':id']),
+            'show' => route('tags.show', ['tag' => ':id']),
+            'bulkUpdate' => route('tags.bulkUpdate'),
+            'dataCalcul' => route('tags.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('tag-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="tagForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('tags.bulkUpdate') : ($itemTag->id ? route('tags.update', $itemTag->id) : route('tags.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form"
+              @submit.prevent="submit()"
+              novalidate>
+            <div class="px-1 pt-1 pb-2">
+                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
-    @if ($itemTag->id)
-        <input type="hidden" name="id" value="{{ $itemTag->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($tag_ids))
-        @foreach ($tag_ids as $id)
-            <input type="hidden" name="tag_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
 
-    <div class="card-body">
-
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemTag" field="nom" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="nom" 
-              id="bulk_field_nom" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="nom">
-            {{ ucfirst(__('PkgBlog::tag.nom')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="nom"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="nom"
-                placeholder="{{ __('PkgBlog::tag.nom') }}"
-                value="{{ $itemTag ? $itemTag->nom : old('nom') }}">
-          @error('nom')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemTag" field="description" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="description" 
-              id="bulk_field_description" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="description">
-            {{ ucfirst(__('PkgBlog::tag.description')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="description"
-                class="form-control richText"
-                
-                
-                
-                id="description">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('description', $itemTag->description ?? '')) !!}
-                </textarea>
-          @error('description')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemTag" field="articles" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="articles" 
-              id="bulk_field_articles" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="articles">
-            {{ ucfirst(__('PkgBlog::article.plural')) }}
-            
-          </label>
-                      <select
-                id="articles"
-                name="articles[]"
-                class="form-control select2"
-                
-                
-                multiple="multiple">
-               
-                @foreach ($articles as $article)
-                    <option value="{{ $article->id }}" 
-                        {{ (isset($itemTag) && $itemTag->articles && $itemTag->articles->contains('id', $article->id)) || (is_array(old('articles')) && in_array($article->id, old('articles'))) ? 'selected' : '' }}>
-                        {{ $article }}
-                    </option>
-                @endforeach
-            </select>
-          @error('articles')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                <div class="row">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('nom')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="nom"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_nom"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_nom">
+                            {{ ucfirst(__('PkgBlog::tag.nom')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_nom"
+                            name="nom"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.nom }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgBlog::tag.nom') }}"
+                            x-model="form.nom"
+                            @input="markBulkField('nom')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.nom" x-text="errors.nom?.[0]"></div>
+                    </div>
 
 
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('description')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="description"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_description"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_description">
+                            {{ ucfirst(__('PkgBlog::tag.description')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_description"
+                            name="description"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.description }"
+                            x-model="form.description"
+                            @input="markBulkField('description')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.description" x-text="errors.description?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('articles')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="articles"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_articles"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_articles">
+                            {{ ucfirst(__('PkgBlog::article.plural')) }}
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_articles"
+                            name="articles[]"
+                            class="form-control select2"
+                            multiple="multiple"
+                        >
+                            @foreach(($articles ?? collect()) as $article)
+                                <option value="{{ $article->id }}">
+                                    {{ $article }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.articles" x-text="errors.articles?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
+                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </form>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('tags.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemTag->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</div>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgBlog::tag.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgBlog::tag.singular") }} : {{$itemTag}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>

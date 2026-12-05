@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -43,11 +43,11 @@ class BaseTagRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nom.required' => __('validation.required', ['attribute' => __('PkgBlog::Tag.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgBlog::tag.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgBlog::Tag.description')]),
-            'articles.required' => __('validation.required', ['attribute' => __('PkgBlog::Tag.articles')]),
-            'articles.array' => __('validation.array', ['attribute' => __('PkgBlog::Tag.articles')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgBlog::tag.description')]),
+            'articles.required' => __('validation.required', ['attribute' => __('PkgBlog::article.plural')]),
+            'articles.array' => __('validation.array', ['attribute' => __('PkgBlog::article.plural')])
         ];
     }
 
