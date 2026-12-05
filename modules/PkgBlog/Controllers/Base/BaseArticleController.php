@@ -1,6 +1,8 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgBlog\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
@@ -26,7 +28,7 @@ class BaseArticleController extends CrudController
     protected string $singularTranslationKey = 'PkgBlog::article.singular';
     protected string $pluralTranslationKey = 'PkgBlog::article.plural';
 
-    protected array $filterableFields = ['categorie_id', 'tag_id', 'est_publie'];
+    protected array $filterableFields = ['categorie_id'];
     protected array $nullableFields = ['contenu', 'date_publication'];
     protected array $booleanFields = ['est_publie'];
     protected array $defaultFormValues = [
@@ -42,26 +44,26 @@ class BaseArticleController extends CrudController
     protected ?string $importClass = ArticleImport::class;
 
     protected ArticleService $articleService;
-    protected TagService $tagService;
     protected CategorieService $categorieService;
+    protected TagService $tagService;
 
     /**
      * Initialise les services nécessaires à l'entité Article et à ses sélecteurs relationnels.
      */
     public function __construct(
         ArticleService $articleService,
-        TagService $tagService,
-        CategorieService $categorieService
+        CategorieService $categorieService,
+        TagService $tagService
     ) {
         parent::__construct();
         $this->service = $articleService;
         $this->articleService = $articleService;
-        $this->tagService = $tagService;
         $this->categorieService = $categorieService;
+        $this->tagService = $tagService;
     }
 
     /**
-     * Crée un article validé par `ArticleRequest` via `CrudController::handleStore()`.
+     * Crée un(e) article validé(e) par `ArticleRequest` via `CrudController::handleStore()`.
      */
     public function store(ArticleRequest $request)
     {
@@ -69,7 +71,7 @@ class BaseArticleController extends CrudController
     }
 
     /**
-     * Met à jour un article validé par `ArticleRequest` via `CrudController::handleUpdate()`.
+     * Met à jour un(e) article validé(e) par `ArticleRequest` via `CrudController::handleUpdate()`.
      */
     public function update(ArticleRequest $request, string $id)
     {
@@ -77,7 +79,7 @@ class BaseArticleController extends CrudController
     }
 
     /**
-     * Fournit les collections relationnelles nécessaires aux filtres Select2 et modales d'Article.
+     * Fournit les collections relationnelles nécessaires aux filtres Select2 et modales.
      *
      * @return array<string, mixed>
      */

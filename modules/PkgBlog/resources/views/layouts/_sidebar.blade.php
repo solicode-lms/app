@@ -1,10 +1,19 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-categorie', 'index-tag', 'index-article'])
+@accessiblePermissions(['index-article', 'index-categorie', 'index-tag'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
+            @can('index-article')
+            <li class="nav-item" id="menu-articles">
+                <a href="{{ route('articles.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgBlog/articles') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('PkgBlog::article.plural')}}</p>
+                </a>
+            </li>
+            @endcan
             @can('index-categorie')
             <li class="nav-item" id="menu-categories">
                 <a href="{{ route('categories.index') }}" 
@@ -23,15 +32,6 @@
                 </a>
             </li>
             @endcan
-            @can('index-article')
-            <li class="nav-item" id="menu-articles">
-                <a href="{{ route('articles.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgBlog/articles') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgBlog::article.plural')}}</p>
-                </a>
-            </li>
-            @endcan
 
     @else
     <li id="menu-PkgBlog" class="nav-item has-treeview  {{ Request::is('admin/PkgBlog*') ? 'menu-open' : '' }}">
@@ -43,6 +43,14 @@
             </p>
         </a>
         <ul class="nav nav-treeview">
+            @can('index-article') 
+            <li class="nav-item" id="menu-articles">
+                <a href="{{ route('articles.index') }}" class="nav-link {{ Request::is('admin/PkgBlog/articles') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('PkgBlog::article.plural')}}</p>
+                </a>
+            </li>
+            @endcan
             @can('index-categorie') 
             <li class="nav-item" id="menu-categories">
                 <a href="{{ route('categories.index') }}" class="nav-link {{ Request::is('admin/PkgBlog/categories') ? 'active' : '' }}">
@@ -56,14 +64,6 @@
                 <a href="{{ route('tags.index') }}" class="nav-link {{ Request::is('admin/PkgBlog/tags') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-table"></i>
                     <p>{{__('PkgBlog::tag.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-article') 
-            <li class="nav-item" id="menu-articles">
-                <a href="{{ route('articles.index') }}" class="nav-link {{ Request::is('admin/PkgBlog/articles') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgBlog::article.plural')}}</p>
                 </a>
             </li>
             @endcan

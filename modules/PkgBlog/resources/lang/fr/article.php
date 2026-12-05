@@ -1,6 +1,7 @@
 <?php
 // Gapp v3
 
+
 return [
     'singular' => 'Article',
     'plural' => 'Articles',

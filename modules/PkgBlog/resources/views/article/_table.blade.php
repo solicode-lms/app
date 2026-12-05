@@ -25,16 +25,14 @@
                     <th :class="sortClass('titre')" @click="toggleSort('titre')">
                         {{ ucfirst(__('PkgBlog::article.titre')) }}
                     </th>
-                    @if(!$isMany)
-                        <th>{{ ucfirst(__('PkgBlog::categorie.singular')) }}</th>
-                    @endif
-                    <th>{{ ucfirst(__('PkgBlog::tag.plural')) }}</th>
                     <th class="text-center" :class="sortClass('est_publie')" @click="toggleSort('est_publie')">
                         {{ ucfirst(__('PkgBlog::article.est_publie')) }}
                     </th>
-                    <th :class="sortClass('date_publication')" @click="toggleSort('date_publication')">
-                        {{ ucfirst(__('PkgBlog::article.date_publication')) }}
+                    @if(!$isMany)
+                    <th :class="sortClass('categorie_id')" @click="toggleSort('categorie_id')">
+                        {{ ucfirst(__('PkgBlog::categorie.singular')) }}
                     </th>
+                    @endif
                     <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
             </thead>
@@ -42,7 +40,7 @@
                 @section('article-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 6 : 7 }}" class="text-center py-4 text-muted">
+                        <td colspan="{{ $isMany ? 4 : 5 }}" class="text-center py-4 text-muted">
                             <i class="fas fa-inbox fa-lg d-block mb-2"></i>
                             <span>{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -69,7 +67,7 @@
                             </template>
                         </td>
 
-                        <td style="white-space: normal; max-width: 260px;"
+                        <td style="white-space: normal; max-width: 240px;"
                             :class="{ 'editable-cell': canInlineEdit(item, 'titre') }"
                             data-gapp-inline-field="titre"
                             :data-id="item.id"
@@ -94,46 +92,7 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'titre')">
-                                <span x-text="item.titre"></span>
-                            </template>
-                        </td>
-
-                        @if(!$isMany)
-                            <td :class="{ 'editable-cell': canInlineEdit(item, 'categorie_id') }"
-                                data-gapp-inline-field="categorie_id"
-                                :data-id="item.id"
-                                @dblclick="startInlineEdit(item, 'categorie_id')">
-                                <template x-if="isInlineEditing(item.id, 'categorie_id')">
-                                    <div class="input-group input-group-sm">
-                                        <select class="form-control form-control-sm"
-                                                :data-gapp-inline-input="item.id + '-categorie_id'"
-                                                x-model="inlineEdit.value"
-                                                :disabled="inlineEdit.saving"
-                                                @change="commitInlineEdit()"
-                                                @keydown.escape.prevent="cancelInlineEdit()">
-                                            <template x-for="opt in inlineEdit.options" :key="opt.value">
-                                                <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
-                                            </template>
-                                        </select>
-                                        <div class="input-group-append">
-                                            <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
-                                                <i class="fas fa-times"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </template>
-                                <template x-if="!isInlineEditing(item.id, 'categorie_id')">
-                                    <span x-text="item.categorie_nom || '—'"></span>
-                                </template>
-                            </td>
-                        @endif
-
-                        <td style="white-space: normal; max-width: 200px;">
-                            <template x-if="(item.tags_items || []).length === 0">
-                                <span class="text-muted">—</span>
-                            </template>
-                            <template x-for="tag in (item.tags_items || [])" :key="tag.id">
-                                <span class="badge badge-info mr-1 mb-1" x-text="tag.nom"></span>
+                                <span x-text="item.titre || '—'"></span>
                             </template>
                         </td>
 
@@ -150,8 +109,8 @@
                                             :disabled="inlineEdit.saving"
                                             @change="commitInlineEdit()"
                                             @keydown.escape.prevent="cancelInlineEdit()">
-                                        <option :value="true">{{ __('Publié') }}</option>
-                                        <option :value="false">{{ __('Brouillon') }}</option>
+                                        <option :value="true">{{ __('Oui') }}</option>
+                                        <option :value="false">{{ __('Non') }}</option>
                                     </select>
                                     <button type="button" class="btn btn-xs btn-default ml-1" @click="cancelInlineEdit()">
                                         <i class="fas fa-times"></i>
@@ -161,42 +120,45 @@
                             <template x-if="!isInlineEditing(item.id, 'est_publie')">
                                 <span class="badge"
                                       :class="item.est_publie ? 'badge-success' : 'badge-secondary'"
-                                      x-text="item.est_publie ? '{{ __('Publié') }}' : '{{ __('Brouillon') }}'"></span>
+                                      x-text="item.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
                             </template>
                         </td>
 
-                        <td :class="{ 'editable-cell': canInlineEdit(item, 'date_publication') }"
-                            data-gapp-inline-field="date_publication"
+                        @if(!$isMany)
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'categorie_id') }"
+                            data-gapp-inline-field="categorie_id"
                             :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'date_publication')">
-                            <template x-if="isInlineEditing(item.id, 'date_publication')">
+                            @dblclick="startInlineEdit(item, 'categorie_id')">
+                            <template x-if="isInlineEditing(item.id, 'categorie_id')">
                                 <div class="input-group input-group-sm">
-                                    <input type="text"
-                                           class="form-control form-control-sm"
-                                           placeholder="YYYY-MM-DD HH:mm"
-                                           :data-gapp-inline-input="item.id + '-date_publication'"
-                                           x-model="inlineEdit.value"
-                                           :disabled="inlineEdit.saving"
-                                           @keydown.enter.prevent="commitInlineEdit()"
-                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <select class="form-control form-control-sm"
+                                            :data-gapp-inline-input="item.id + '-categorie_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
                                     <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-check"></i>
-                                        </button>
                                         <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
                                             <i class="fas fa-times"></i>
                                         </button>
                                     </div>
                                 </div>
                             </template>
-                            <template x-if="!isInlineEditing(item.id, 'date_publication')">
-                                <span x-text="item.date_publication || '—'"></span>
+                            <template x-if="!isInlineEditing(item.id, 'categorie_id')">
+                                <span x-text="item.categorie_nom || '—'"></span>
                             </template>
                         </td>
+                        @endif
 
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
-                                <div class="actions-secondary-group"></div>
+                                <div class="actions-secondary-group">
+                                </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">
                                         <a :href="urls.index + '?modal=edit&id=' + item.id"

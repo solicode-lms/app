@@ -77,8 +77,98 @@
                             x-model="form.titre"
                             @input="markBulkField('titre')"
                         >
-                        <div class="invalid-feedback" x-show="errors.titre" x-text="errors.titre?.[0]"></div>
+                        <div class="invalid-feedback d-block" x-show="errors.titre" x-text="errors.titre?.[0]"></div>
                     </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('contenu')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="contenu"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_contenu"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_contenu">
+                            {{ ucfirst(__('PkgBlog::article.contenu')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_contenu"
+                            name="contenu"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.contenu }"
+                            x-model="form.contenu"
+                            @input="markBulkField('contenu')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.contenu" x-text="errors.contenu?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('est_publie')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="est_publie"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_est_publie"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_est_publie">
+                            {{ ucfirst(__('PkgBlog::article.est_publie')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <div class="custom-control custom-switch mt-2">
+                            <input
+                                type="checkbox"
+                                class="custom-control-input"
+                                id="{{ $modalIdPrefix }}_est_publie"
+                                name="est_publie"
+                                x-model="form.est_publie"
+                                @change="markBulkField('est_publie')"
+                            >
+                            <label class="custom-control-label" for="{{ $modalIdPrefix }}_est_publie" x-text="form.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></label>
+                        </div>
+                        <div class="invalid-feedback d-block" x-show="errors.est_publie" x-text="errors.est_publie?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('date_publication')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="date_publication"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_date_publication"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_date_publication">
+                            {{ ucfirst(__('PkgBlog::article.date_publication')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_date_publication"
+                            name="date_publication"
+                            type="text"
+                            class="form-control datetimepicker"
+                            :class="{ 'is-invalid': errors.date_publication }"
+                            placeholder="YYYY-MM-DD HH:mm"
+                            x-model="form.date_publication"
+                            @input="markBulkField('date_publication')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.date_publication" x-text="errors.date_publication?.[0]"></div>
+                    </div>
+
+
 
                     <div class="form-group col-12 col-md-6" x-show="canEditField('categorie_id')">
                         <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('categorie_id')" x-cloak>
@@ -105,68 +195,17 @@
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($categories ?? collect()) as $categorie)
-                                <option value="{{ $categorie->id }}">{{ $categorie }}</option>
+                                <option value="{{ $categorie->id }}">
+                                    {{ $categorie }}
+                                </option>
                             @endforeach
                         </select>
                         <div class="invalid-feedback d-block" x-show="errors.categorie_id" x-text="errors.categorie_id?.[0]"></div>
                     </div>
 
-                    <div class="form-group col-12 col-md-4" x-show="canEditField('est_publie')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="est_publie"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_est_publie"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_est_publie" class="d-inline-block">
-                            {{ ucfirst(__('PkgBlog::article.est_publie')) }}
-                        </label>
-                        <div class="custom-control custom-switch mt-2">
-                            <input
-                                type="checkbox"
-                                class="custom-control-input"
-                                id="{{ $modalIdPrefix }}_est_publie"
-                                name="est_publie"
-                                x-model="form.est_publie"
-                                @change="markBulkField('est_publie')"
-                            >
-                            <label class="custom-control-label" for="{{ $modalIdPrefix }}_est_publie" x-text="form.est_publie ? '{{ __('Publié') }}' : '{{ __('Brouillon') }}'"></label>
-                        </div>
-                        <div class="invalid-feedback d-block" x-show="errors.est_publie" x-text="errors.est_publie?.[0]"></div>
-                    </div>
 
-                    <div class="form-group col-12 col-md-4" x-show="canEditField('date_publication')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="date_publication"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_date_publication"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_date_publication">
-                            {{ ucfirst(__('PkgBlog::article.date_publication')) }}
-                        </label>
-                        <input
-                            id="{{ $modalIdPrefix }}_date_publication"
-                            name="date_publication"
-                            type="text"
-                            class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.date_publication }"
-                            placeholder="YYYY-MM-DD HH:mm"
-                            x-model="form.date_publication"
-                            @input="markBulkField('date_publication')"
-                        >
-                        <div class="invalid-feedback" x-show="errors.date_publication" x-text="errors.date_publication?.[0]"></div>
-                    </div>
 
-                    <div class="form-group col-12 col-md-4" x-show="canEditField('tags')">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('tags')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
                                 type="checkbox"
@@ -187,37 +226,17 @@
                             multiple="multiple"
                         >
                             @foreach(($tags ?? collect()) as $tag)
-                                <option value="{{ $tag->id }}">{{ $tag }}</option>
+                                <option value="{{ $tag->id }}">
+                                    {{ $tag }}
+                                </option>
                             @endforeach
                         </select>
                         <div class="invalid-feedback d-block" x-show="errors.tags" x-text="errors.tags?.[0]"></div>
                     </div>
 
-                    <div class="form-group col-12" x-show="canEditField('contenu')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="contenu"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_contenu"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_contenu">
-                            {{ ucfirst(__('PkgBlog::article.contenu')) }}
-                        </label>
-                        <textarea
-                            id="{{ $modalIdPrefix }}_contenu"
-                            name="contenu"
-                            rows="4"
-                            class="form-control richText"
-                            :class="{ 'is-invalid': errors.contenu }"
-                            x-model="form.contenu"
-                            @input="markBulkField('contenu')"
-                        ></textarea>
-                        <div class="invalid-feedback d-block" x-show="errors.contenu" x-text="errors.contenu?.[0]"></div>
-                    </div>
+
+
+
                 </div>
             </div>
 
