@@ -124,7 +124,6 @@ class BaseFormateurService extends Base3Service
                 'label' => $specialite->nom,
                 'code' => 'specialite_' . $specialite->id,
                 'value' => (int) $specialite->formateurs_count,
-                // TODO - Gapp : Utiliser la clé étrangère exacte (specialite_id) issue de $manyToMany et initFieldsFilterable() au lieu du nom de relation (specialites).
                 'filterField' => 'specialite_id',
                 'filterValue' => (string) $specialite->id,
             ];
