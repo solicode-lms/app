@@ -115,7 +115,8 @@ export class ModalUI {
     showContent(content) {
        $(`#${this.currentModalId}`).iziModal("stopLoading");
         $(`#${this.currentModalId}`).iziModal("setContent", content);
-     
+        // Compatibilité V1 -> V3 : pré-initialise les modales [data-gapp-modal] V3 injectées en AJAX avant Alpine
+        window.GappUI?.IziModalAdapter?.initAll?.(document.getElementById(this.currentModalId));
     }
 
 

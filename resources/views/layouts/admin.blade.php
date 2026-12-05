@@ -20,6 +20,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/izimodal/1.6.1/css/iziModal.min.css">
     <!-- iziModal JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/izimodal/1.6.1/js/iziModal.min.js"></script>
+    {{-- Compatibilité V1 -> V3 : masquage x-cloak et contexte JSON pour composants gapp-ui imbriqués --}}
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
+    <script id="gapp-ui-context" type="application/json">@json($uiContext ?? [])</script>
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
 

@@ -67,6 +67,36 @@
     ];
 @endphp
 
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($resource_scope)) {
+        $v1Scope = $scope ?? ($resource_scope ?? []);
+        $channel = 'resource-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($resource_editableFields ?? []);
+        $projets = $projets ?? ($resource_relationData['projets'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['perPage'] = $resources_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($resources_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($resources_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($resources_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $resource_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $resource_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $resource_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $resource_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $resources_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
+    }
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
 @section('resource-index')
 <div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
     @if(!$isMany)

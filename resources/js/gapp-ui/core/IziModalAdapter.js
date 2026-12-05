@@ -29,11 +29,14 @@ export class IziModalAdapter {
     }
 
     /**
-     * Pré-initialise toutes les modales déclarées dans le document avant Alpine.start().
+     * Pré-initialise toutes les modales déclarées dans `rootEl` avant Alpine.start()
+     * (ou lors d'une injection AJAX depuis une modale V1 — compatibilité V1 -> V3).
+     * @param {Document|HTMLElement} rootEl
      */
-    static initAll() {
+    static initAll(rootEl = document) {
         IziModalAdapter.bindGlobalEscape();
-        document.querySelectorAll('[data-gapp-modal]').forEach((element) => {
+        const container = rootEl || document;
+        container.querySelectorAll('[data-gapp-modal]').forEach((element) => {
             IziModalAdapter.ensureInit(element, {
                 headerColor: element.dataset.headerColor || '#17a2b8',
                 width: parseInt(element.dataset.width || '900', 10) || 900,
@@ -112,7 +115,27 @@ export class IziModalAdapter {
         const openModals = IziModalAdapter.activeStack.filter((item) => item.element !== element);
         const parentEntry = openModals.length > 0 ? openModals[openModals.length - 1] : null;
         const depth = openModals.length;
-        const baseZ = parentEntry ? Math.max(options.zindex || 1050, parentEntry.zindex + 20) : (options.zindex || 1050);
+        let baseZ = parentEntry ? Math.max(options.zindex || 1050, parentEntry.zindex + 20) : (options.zindex || 1050);
+
+        // Compatibilité V1 -> V3 : si aucune modale V3 n'est empilée mais qu'une modale V1 (.dynamic-modal)
+        // est déjà visible, empiler la modale V3 au-dessus du z-index visible maximal.
+        if (!parentEntry) {
+            let maxVisibleV1Z = 0;
+            document.querySelectorAll('.dynamic-modal, .iziModal').forEach((node) => {
+                if (node === element) return;
+                const style = window.getComputedStyle(node);
+                if (style.display !== 'none' && style.visibility !== 'hidden') {
+                    const z = parseInt(style.zIndex, 10);
+                    if (!Number.isNaN(z) && z > maxVisibleV1Z) {
+                        maxVisibleV1Z = z;
+                    }
+                }
+            });
+            if (maxVisibleV1Z > 0) {
+                baseZ = Math.max(baseZ, maxVisibleV1Z + 20);
+            }
+        }
+
         const dynamicZIndex = baseZ + depth * 20;
 
         if (parentEntry) {

@@ -164,6 +164,14 @@ export function dataGrid(config = {}) {
                 if (needsInitialFetch) {
                     this.fetchItems(false);
                 }
+            } else if (this.isMany && this.items.length === 0) {
+                // Compatibilité V1 -> V3 : charge les données si isMany possède déjà un scope initial sans items préchargés
+                const hasInitialScope = Object.values(this.scope || {}).some(
+                    (v) => v !== null && v !== undefined && v !== ''
+                );
+                if (hasInitialScope) {
+                    this.fetchItems(false);
+                }
             }
 
             this.$watch('search', () => {

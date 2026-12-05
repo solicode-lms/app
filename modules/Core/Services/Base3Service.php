@@ -31,6 +31,7 @@ use Modules\Core\Services\Traits\RelationTrait;
 use Modules\Core\Services\Traits\SortTrait;
 use Modules\Core\Services\Traits\StatelessQueryTrait;
 use Modules\Core\Services\Traits\StatsTrait;
+use Modules\Core\Services\Traits\V1CompatibilityTrait; // Compatibilité V1 -> V3
 
 /**
  * Socle abstrait des services métier V3, indépendant de BaseService et sans couplage ViewStateService,
@@ -57,6 +58,7 @@ abstract class Base3Service implements ServiceInterface
     use SortTrait;
     use StatelessQueryTrait;
     use StatsTrait;
+    use V1CompatibilityTrait; // Compatibilité V1 -> V3 : expose prepareDataForIndexView() et alias V1 pour parents legacy
 
     protected Model $model;
     public string $modelName;
@@ -689,7 +691,8 @@ abstract class Base3Service implements ServiceInterface
      */
     public function getPartialViewName(string $viewType): string
     {
-        return '_table';
+        // Compatibilité V1 -> V3 : inclut le préfixe Module::model pour les appels view() de contrôleurs V1
+        return $this->moduleName ? "{$this->moduleName}::{$this->modelName}._table" : '_table';
     }
 
     /**

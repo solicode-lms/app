@@ -1,13 +1,13 @@
 {
-  "_AsideMenu-!~{006}~.js": {
-    "file": "assets/AsideMenu-CksuuEqD.css",
-    "src": "_AsideMenu-!~{006}~.js"
+  "_registerAlpineCrud-!~{006}~.js": {
+    "file": "assets/registerAlpineCrud-CksuuEqD.css",
+    "src": "_registerAlpineCrud-!~{006}~.js"
   },
-  "_AsideMenu-D1pPbbnY.js": {
-    "file": "assets/AsideMenu-D1pPbbnY.js",
-    "name": "AsideMenu",
+  "_registerAlpineCrud-Cio738ze.js": {
+    "file": "assets/registerAlpineCrud-Cio738ze.js",
+    "name": "registerAlpineCrud",
     "css": [
-      "assets/AsideMenu-CksuuEqD.css"
+      "assets/registerAlpineCrud-CksuuEqD.css"
     ]
   },
   "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot": {
@@ -148,29 +148,29 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-ApYLwUxB.css",
+    "file": "assets/public-1MzbO6uu.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/admin-v3.js": {
-    "file": "assets/admin-v3-BejN2N4K.js",
+    "file": "assets/admin-v3-BQLwoek6.js",
     "name": "admin-v3",
     "src": "resources/js/admin-v3.js",
     "isEntry": true,
     "imports": [
-      "_AsideMenu-D1pPbbnY.js"
+      "_registerAlpineCrud-Cio738ze.js"
     ],
     "css": [
       "assets/admin-v3-Bp-YLnCF.css"
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-JRLDFOeN.js",
+    "file": "assets/admin-DuYwuGiM.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
-      "_AsideMenu-D1pPbbnY.js"
+      "_registerAlpineCrud-Cio738ze.js"
     ],
     "css": [
       "assets/admin-D4QdVZ-n.css"

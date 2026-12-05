@@ -118,7 +118,8 @@ class CategorieV3Test extends TestCase
         $htmlResponse->assertSee('categorie-articles-form-modal', false);
         $htmlResponse->assertSee('categorie.articles', false);
         $htmlResponse->assertSee('afterCreateAction', false);
-        $htmlResponse->assertDontSee('"syncFiltersInUrl":true', false);
+        $htmlResponse->assertSee('"syncFiltersInUrl":true', false);
+        $htmlResponse->assertSee('"channel":"categorie.articles","isMany":true,"syncUrl":false,"syncFiltersInUrl":false', false);
 
         $jsonResponse = $this->actingAs($user)
             ->getJson('/admin/PkgBlog/categories?search=' . urlencode($suffix))
