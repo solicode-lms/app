@@ -9,12 +9,28 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\Controllers\Base\Admin3Controller;
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\Core\Models\SysColor;
 use Modules\Core\Services\Base3Service;
+use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCreationProjet\Models\Projet;
+use Modules\PkgCreationTache\Models\Tache;
+use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgFormation\Services\AnneeFormationService;
+use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Models\RealisationTache;
+use Modules\PkgRealisationTache\Models\TacheAffectation;
+use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgWidgets\Controllers\WidgetController;
 use Modules\PkgWidgets\Controllers\WidgetUtilisateurController;
+use Modules\PkgWidgets\Enums\WidgetSectionEnum;
+use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 use Modules\PkgWidgets\Services\WidgetService;
@@ -270,5 +286,230 @@ class WidgetUtilisateurV3Test extends TestCase
         $this->assertArrayHasKey('widgetUtilisateur_compact_value', $compat);
         $this->assertArrayHasKey('widgetUtilisateurs_initialData', $compat['widgetUtilisateur_compact_value']);
         $this->assertArrayHasKey('widgetUtilisateurs_initialMeta', $compat['widgetUtilisateur_compact_value']);
+    }
+
+    public function test_apprenants_en_blocage_widget_syncs_scopes_by_role_and_renders(): void
+    {
+        $admin = $this->createWidgetUser(Role::ADMIN_ROLE);
+        $userFormateurA = $this->createWidgetUser(Role::FORMATEUR_ROLE);
+        $userFormateurB = $this->createWidgetUser(Role::FORMATEUR_ROLE);
+
+        // 1. Synchronisation depuis le code enregistre le widget avec Enum TABLE + SUIVI_TACHES + rôles admin/formateur
+        $this->actingAs($admin)
+            ->postJson('/admin/PkgWidgets/widgets/sync-from-code')
+            ->assertOk();
+
+        $widget = Widget::with('roles')->where('reference', 'Apprenants en blocage')->firstOrFail();
+        $this->assertSame(WidgetTypeEnum::TABLE, $widget->type);
+        $this->assertSame(WidgetSectionEnum::SUIVI_TACHES, $widget->section);
+        $roleNames = $widget->roles->pluck('name')->all();
+        $this->assertContains(Role::ADMIN_ROLE, $roleNames);
+        $this->assertContains(Role::FORMATEUR_ROLE, $roleNames);
+
+        // 2. Jeux de données : Formateur A (1 apprenant bloqué avec 2 tâches dont 1 récente + 1 apprenant en cours), Formateur B (1 apprenant en retard)
+        $suffix = Str::lower(Str::random(6));
+        $annee = app(AnneeFormationService::class)->getCurrentAnneeFormation();
+        $filiere = Filiere::first() ?? Filiere::create([
+            'code' => 'FIL-' . $suffix,
+            'nom' => 'Filiere ' . $suffix,
+            'reference' => 'FIL-' . $suffix,
+        ]);
+        $colorDanger = SysColor::where('reference', 'danger')->first() ?? SysColor::create([
+            'name' => 'Danger ' . $suffix,
+            'hex' => '#dc3545',
+            'reference' => 'CLR-D-' . $suffix,
+        ]);
+
+        $wfRemed = WorkflowTache::firstOrCreate(
+            ['code' => 'EN_REMEDIATION'],
+            ['ordre' => 91, 'titre' => 'En remédiation', 'sys_color_id' => $colorDanger->id, 'reference' => 'EN_REMEDIATION']
+        );
+        $wfLate = WorkflowTache::firstOrCreate(
+            ['code' => 'LATE'],
+            ['ordre' => 92, 'titre' => 'En retard', 'sys_color_id' => $colorDanger->id, 'reference' => 'LATE']
+        );
+        $wfInProgress = WorkflowTache::firstOrCreate(
+            ['code' => 'IN_PROGRESS'],
+            ['ordre' => 93, 'titre' => 'En cours', 'sys_color_id' => $colorDanger->id, 'reference' => 'IN_PROGRESS']
+        );
+
+        $formateurA = Formateur::create([
+            'matricule' => 'MAT-FA-' . $suffix,
+            'nom' => 'FormateurA',
+            'prenom' => $suffix,
+            'user_id' => $userFormateurA->id,
+            'reference' => 'FA-' . $suffix,
+        ]);
+        $formateurB = Formateur::create([
+            'matricule' => 'MAT-FB-' . $suffix,
+            'nom' => 'FormateurB',
+            'prenom' => $suffix,
+            'user_id' => $userFormateurB->id,
+            'reference' => 'FB-' . $suffix,
+        ]);
+
+        $groupeA = Groupe::create([
+            'code' => 'GRP-A-' . $suffix,
+            'nom' => 'Groupe A ' . $suffix,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'GA-' . $suffix,
+        ]);
+        $groupeB = Groupe::create([
+            'code' => 'GRP-B-' . $suffix,
+            'nom' => 'Groupe B ' . $suffix,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'GB-' . $suffix,
+        ]);
+
+        $createApprenant = static function (string $nom, string $tag, Groupe $groupe): Apprenant {
+            $app = Apprenant::create([
+                'nom' => $nom,
+                'prenom' => $tag,
+                'prenom_arab' => 'طالب',
+                'nom_arab' => 'اختبار',
+                'tele_num' => '0600000000',
+                'matricule' => 'MAT-' . $tag,
+                'sexe' => 'M',
+                'actif' => true,
+                'reference' => 'APP-' . $tag,
+            ]);
+            $groupe->apprenants()->attach($app->id);
+
+            return $app;
+        };
+
+        $apprenantA = $createApprenant('BloqueA', 'a_' . $suffix, $groupeA);
+        $apprenantOk = $createApprenant('NormalA', 'ok_' . $suffix, $groupeA);
+        $apprenantB = $createApprenant('BloqueB', 'b_' . $suffix, $groupeB);
+
+        $etatRemedA = EtatRealisationTache::create([
+            'nom' => 'Blocage Remed ' . $suffix,
+            'workflow_tache_id' => $wfRemed->id,
+            'formateur_id' => $formateurA->id,
+            'sys_color_id' => $colorDanger->id,
+            'reference' => 'ERT-RA-' . $suffix,
+        ]);
+        $etatInProgA = EtatRealisationTache::create([
+            'nom' => 'En cours ' . $suffix,
+            'workflow_tache_id' => $wfInProgress->id,
+            'formateur_id' => $formateurA->id,
+            'sys_color_id' => $colorDanger->id,
+            'reference' => 'ERT-IPA-' . $suffix,
+        ]);
+        $etatLateB = EtatRealisationTache::create([
+            'nom' => 'Blocage Retard ' . $suffix,
+            'workflow_tache_id' => $wfLate->id,
+            'formateur_id' => $formateurB->id,
+            'sys_color_id' => $colorDanger->id,
+            'reference' => 'ERT-LB-' . $suffix,
+        ]);
+
+        $createRealisationTache = static function (
+            Formateur $formateur,
+            Groupe $groupe,
+            Apprenant $apprenant,
+            EtatRealisationTache $etat,
+            string $titreTache,
+            int $addMinutes
+        ) use ($annee, $filiere): RealisationTache {
+            $tag = Str::lower(Str::random(6));
+            $projet = Projet::create([
+                'titre' => 'Projet ' . $tag,
+                'travail_a_faire' => 'Travail test',
+                'critere_de_travail' => 'Critères test',
+                'nombre_jour' => 5,
+                'formateur_id' => $formateur->id,
+                'groupe_id' => $groupe->id,
+                'filiere_id' => $filiere->id,
+                'reference' => 'PRJ-' . $tag,
+            ]);
+            $affectation = AffectationProjet::create([
+                'date_debut' => '2026-12-01',
+                'annee_formation_id' => $annee->id,
+                'groupe_id' => $groupe->id,
+                'projet_id' => $projet->id,
+                'reference' => 'AFF-' . $tag,
+            ]);
+            $rp = RealisationProjet::create([
+                'date_debut' => '2026-12-01',
+                'affectation_projet_id' => $affectation->id,
+                'apprenant_id' => $apprenant->id,
+                'reference' => 'RP-' . $tag,
+            ]);
+            $tache = Tache::create([
+                'titre' => $titreTache,
+                'projet_id' => $projet->id,
+                'reference' => 'TCH-' . $tag,
+            ]);
+            $ta = TacheAffectation::create([
+                'tache_id' => $tache->id,
+                'affectation_projet_id' => $affectation->id,
+                'reference' => 'TA-' . $tag,
+            ]);
+            $rt = RealisationTache::create([
+                'tache_id' => $tache->id,
+                'tache_affectation_id' => $ta->id,
+                'realisation_projet_id' => $rp->id,
+                'etat_realisation_tache_id' => $etat->id,
+                'reference' => 'RT-' . $tag,
+            ]);
+            $rt->timestamps = false;
+            $rt->updated_at = now()->addMinutes($addMinutes);
+            $rt->save();
+
+            return $rt;
+        };
+
+        $createRealisationTache($formateurA, $groupeA, $apprenantA, $etatRemedA, 'Ancienne bloquee ' . $suffix, 1);
+        $createRealisationTache($formateurA, $groupeA, $apprenantA, $etatRemedA, 'Nouvelle bloquee ' . $suffix, 2);
+        $createRealisationTache($formateurA, $groupeA, $apprenantOk, $etatInProgA, 'Tache normale ' . $suffix, 2);
+        $createRealisationTache($formateurB, $groupeB, $apprenantB, $etatLateB, 'Retard B ' . $suffix, 3);
+
+        // 3. Formateur A ne voit que son apprenant bloqué (dédupliqué sur la tâche la plus récente, sans colonne Groupe)
+        $handler = WidgetRegistry::find('Apprenants en blocage');
+        $this->assertNotNull($handler);
+
+        $resolveMethod = new \ReflectionMethod($handler, 'resolve');
+        $resolveMethod->setAccessible(true);
+
+        $renderedA = $handler->render($widget, null, $userFormateurA);
+        $this->assertSame('table', $renderedA['type']);
+        $this->assertStringContainsString((string) $apprenantA, $renderedA['html']);
+
+        $payloadA = $resolveMethod->invoke($handler, $userFormateurA, null);
+        $this->assertSame(1, $payloadA['count']);
+        $this->assertSame(['Apprenant', 'Tâche', 'État', 'Depuis'], $payloadA['columns']);
+        $this->assertCount(1, $payloadA['rows']);
+        $this->assertSame((string) $apprenantA, $payloadA['rows'][0][0]);
+        $this->assertSame('Nouvelle bloquee ' . $suffix, $payloadA['rows'][0][1]);
+        $this->assertSame('badge', $payloadA['rows'][0][2]['type']);
+        $this->assertSame($etatRemedA->nom, $payloadA['rows'][0][2]['value']);
+
+        $htmlA = $this->actingAs($userFormateurA)
+            ->get('/admin/PkgWidgets/widgetUtilisateurs?view=widgets')
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('Apprenants en blocage', $htmlA);
+        $this->assertStringContainsString((string) $apprenantA, $htmlA);
+        $this->assertStringContainsString('Nouvelle bloquee ' . $suffix, $htmlA);
+        $this->assertStringNotContainsString('Ancienne bloquee ' . $suffix, $htmlA);
+        $this->assertStringNotContainsString((string) $apprenantOk, $htmlA);
+        $this->assertStringNotContainsString((string) $apprenantB, $htmlA);
+
+        // 4. Admin voit la colonne Groupe et les apprenants bloqués des deux formateurs (sans l'apprenant non bloqué)
+        $renderedAdmin = $handler->render($widget, null, $admin);
+        $this->assertSame('table', $renderedAdmin['type']);
+        $this->assertStringContainsString($groupeA->code, $renderedAdmin['html']);
+        $this->assertStringContainsString($groupeB->code, $renderedAdmin['html']);
+
+        $payloadAdmin = $resolveMethod->invoke($handler, $admin, null);
+        $this->assertSame(['Apprenant', 'Groupe', 'Tâche', 'État', 'Depuis'], $payloadAdmin['columns']);
+        $this->assertGreaterThanOrEqual(2, $payloadAdmin['count']);
+        $adminRowsByName = collect($payloadAdmin['rows'])->keyBy(0);
+        $this->assertTrue($adminRowsByName->has((string) $apprenantA));
+        $this->assertTrue($adminRowsByName->has((string) $apprenantB));
+        $this->assertFalse($adminRowsByName->has((string) $apprenantOk));
+        $this->assertSame($groupeA->code, $adminRowsByName[(string) $apprenantA][1]);
+        $this->assertSame($groupeB->code, $adminRowsByName[(string) $apprenantB][1]);
     }
 }
