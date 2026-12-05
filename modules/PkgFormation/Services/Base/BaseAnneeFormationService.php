@@ -1,408 +1,196 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgFormation\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Modules\Core\Services\Base3Service;
 use Modules\PkgFormation\Models\AnneeFormation;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
 
 /**
- * Classe AnneeFormationService pour gérer la persistance de l'entité AnneeFormation.
+ * Service de base généré par Gapp pour l'entité AnneeFormation.
+ *
+ * @gapp-version V3
  */
-class BaseAnneeFormationService extends BaseService
+class BaseAnneeFormationService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour anneeFormations.
+     * Colonnes recherchables et éditables par défaut pour AnneeFormation.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'titre',
         'date_debut',
         'date_fin',
-        'reference'
+        'reference',
     ];
 
+    protected array $dateTimeFields = ['date_debut', 'date_fin'];
+    protected string $labelAttribute = 'titre';
 
+    protected array $inlineEditableFields = [
+        'titre',
+        'date_debut',
+        'date_fin',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-        
-        ];
-    }
-
-
-    /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
+    protected array $inlineFieldTypes = [
+        'titre' => 'string',
+        'date_debut' => 'date',
+        'date_fin' => 'date',
+    ];
 
     /**
-     * Constructeur de la classe AnneeFormationService.
+     * Constructeur de BaseAnneeFormationService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new AnneeFormation());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgFormation::anneeFormation.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
      *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * @return array<string, mixed>
      */
-    public function dataCalcul($data)
+    public function getRelationsSummary(AnneeFormation $anneeFormation, int $limit = 10): array
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $anneeFormation = $this->find($data['id']);
-            $anneeFormation->fill($data);
-        } else {
-            $anneeFormation = $this->createInstance($data);
-        }
+        $affectationProjetsCount = $anneeFormation->affectationProjets()->toBase()->count();
+        $affectationProjetsPreview = $anneeFormation->affectationProjets()
+            ->with(['evaluateurs:id,nom'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'projet_id', 'groupe_id', 'sous_groupe_id', 'cache_date_lancement', 'annee_formation_id', 'date_debut', 'date_fin_live_coding_collectif', 'date_fin', 'seuil_blocage_minutes', 'seuil_live_coding', 'is_formateur_evaluateur', 'reference', 'echelle_note_cible', 'description'])
+            ->map(static fn ($affectationProjet) => [
+                'id' => $affectationProjet->id,
+                'seuil_blocage_minutes' => $affectationProjet->seuil_blocage_minutes,
+                'seuil_live_coding' => $affectationProjet->seuil_live_coding,
+                'reference' => $affectationProjet->reference,
+                'echelle_note_cible' => $affectationProjet->echelle_note_cible,
+                'description' => $affectationProjet->description,
+                'is_formateur_evaluateur' => (bool) $affectationProjet->is_formateur_evaluateur,
+                'cache_date_lancement' => $affectationProjet->cache_date_lancement
+                    ? Carbon::parse($affectationProjet->cache_date_lancement)->format('Y-m-d H:i')
+                    : null,
+                'date_debut' => $affectationProjet->date_debut
+                    ? Carbon::parse($affectationProjet->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin_live_coding_collectif' => $affectationProjet->date_fin_live_coding_collectif
+                    ? Carbon::parse($affectationProjet->date_fin_live_coding_collectif)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $affectationProjet->date_fin
+                    ? Carbon::parse($affectationProjet->date_fin)->format('Y-m-d H:i')
+                    : null,
+                'evaluateurs' => $affectationProjet->evaluateurs->pluck('nom')->values()->all(),
+            ])
+            ->values()
+            ->all();
 
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($anneeFormation->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $anneeFormation->hasManyInputsToUpdate = [
-            ];
+        $bordereauxOfficielsCount = $anneeFormation->bordereauxOfficiels()->toBase()->count();
+        $bordereauxOfficielsPreview = $anneeFormation->bordereauxOfficiels()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'module_id', 'groupe_id', 'annee_formation_id', 'nb_apprenants', 'taux_conformite_calcul', 'statut', 'date_scellement', 'hash_signature', 'genere_par_user_id'])
+            ->map(static fn ($bordereauxOfficiel) => [
+                'id' => $bordereauxOfficiel->id,
+                'reference' => $bordereauxOfficiel->reference,
+                'nb_apprenants' => $bordereauxOfficiel->nb_apprenants,
+                'taux_conformite_calcul' => $bordereauxOfficiel->taux_conformite_calcul,
+                'statut' => $bordereauxOfficiel->statut,
+                'hash_signature' => $bordereauxOfficiel->hash_signature,
+                'date_scellement' => $bordereauxOfficiel->date_scellement
+                    ? Carbon::parse($bordereauxOfficiel->date_scellement)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($anneeFormation->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($anneeFormation->id, $data);
-            }
-        }
+        $groupesCount = $anneeFormation->groupes()->toBase()->count();
+        $groupesPreview = $anneeFormation->groupes()
+            ->with(['apprenants:id,nom', 'formateurs:id,nom'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'code', 'nom', 'description', 'filiere_id', 'annee_formation_id', 'reference'])
+            ->map(static fn ($groupe) => [
+                'id' => $groupe->id,
+                'code' => $groupe->code,
+                'nom' => $groupe->nom,
+                'description' => $groupe->description,
+                'reference' => $groupe->reference,
+                'apprenants' => $groupe->apprenants->pluck('nom')->values()->all(),
+                'formateurs' => $groupe->formateurs->pluck('nom')->values()->all(),
+            ])
+            ->values()
+            ->all();
 
-        return $anneeFormation;
-    }
+        $emploiTempsCount = $anneeFormation->emploiTemps()->toBase()->count();
+        $emploiTempsPreview = $anneeFormation->emploiTemps()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'titre', 'date_debut', 'date_fin', 'formateur_id', 'annee_formation_id', 'remarque', 'est_actif', 'gestion_automatique_absence'])
+            ->map(static fn ($emploiTemp) => [
+                'id' => $emploiTemp->id,
+                'reference' => $emploiTemp->reference,
+                'titre' => $emploiTemp->titre,
+                'remarque' => $emploiTemp->remarque,
+                'est_actif' => (bool) $emploiTemp->est_actif,
+                'gestion_automatique_absence' => (bool) $emploiTemp->gestion_automatique_absence,
+                'date_debut' => $emploiTemp->date_debut
+                    ? Carbon::parse($emploiTemp->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $emploiTemp->date_fin
+                    ? Carbon::parse($emploiTemp->date_fin)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('anneeFormation');
-        $this->fieldsFilterable = [];
-        
+        $sessionFormationsCount = $anneeFormation->sessionFormations()->toBase()->count();
+        $sessionFormationsPreview = $anneeFormation->sessionFormations()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'titre', 'code', 'thematique', 'filiere_id', 'objectifs_pedagogique', 'titre_prototype', 'description_prototype', 'contraintes_prototype', 'titre_projet', 'description_projet', 'contraintes_projet', 'remarques', 'date_debut', 'date_fin', 'jour_feries_vacances', 'reference', 'annee_formation_id'])
+            ->map(static fn ($sessionFormation) => [
+                'id' => $sessionFormation->id,
+                'ordre' => $sessionFormation->ordre,
+                'titre' => $sessionFormation->titre,
+                'code' => $sessionFormation->code,
+                'thematique' => $sessionFormation->thematique,
+                'objectifs_pedagogique' => $sessionFormation->objectifs_pedagogique,
+                'titre_prototype' => $sessionFormation->titre_prototype,
+                'description_prototype' => $sessionFormation->description_prototype,
+                'contraintes_prototype' => $sessionFormation->contraintes_prototype,
+                'titre_projet' => $sessionFormation->titre_projet,
+                'description_projet' => $sessionFormation->description_projet,
+                'contraintes_projet' => $sessionFormation->contraintes_projet,
+                'remarques' => $sessionFormation->remarques,
+                'jour_feries_vacances' => $sessionFormation->jour_feries_vacances,
+                'reference' => $sessionFormation->reference,
+                'date_debut' => $sessionFormation->date_debut
+                    ? Carbon::parse($sessionFormation->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $sessionFormation->date_fin
+                    ? Carbon::parse($sessionFormation->date_fin)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-
-
-    }
-
-
-    /**
-     * Crée une nouvelle instance de anneeFormation.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
-
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getAnneeFormationStats(): array
-    {
-
-        $stats = $this->initStats();
-
-        
-
-        return $stats;
-    }
-
-
-
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
         return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
+            'affectationProjets_count' => $affectationProjetsCount,
+            'affectationProjets_preview' => $affectationProjetsPreview,
+            'bordereauxOfficiels_count' => $bordereauxOfficielsCount,
+            'bordereauxOfficiels_preview' => $bordereauxOfficielsPreview,
+            'groupes_count' => $groupesCount,
+            'groupes_preview' => $groupesPreview,
+            'emploiTemps_count' => $emploiTempsCount,
+            'emploiTemps_preview' => $emploiTempsPreview,
+            'sessionFormations_count' => $sessionFormationsCount,
+            'sessionFormations_preview' => $sessionFormationsPreview,
         ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgFormation::anneeFormation._table',
-            default => 'PkgFormation::anneeFormation._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('anneeFormation_view_type', $default_view_type);
-        $anneeFormation_viewType = $this->viewState->get('anneeFormation_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('anneeFormation_view_type') === 'widgets') {
-            $this->viewState->set("scope.anneeFormation.visible", 1);
-        }else{
-            $this->viewState->remove("scope.anneeFormation.visible");
-        }
-        
-        // Récupération des données
-        $anneeFormations_data = $this->paginate($params);
-        $anneeFormations_stats = $this->getanneeFormationStats();
-        $anneeFormations_total = $this->count();
-        $anneeFormations_filters = $this->getFieldsFilterable();
-        $anneeFormation_instance = $this->createInstance();
-        $anneeFormation_viewTypes = $this->getViewTypes();
-        $anneeFormation_partialViewName = $this->getPartialViewName($anneeFormation_viewType);
-        $anneeFormation_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.anneeFormation.stats', $anneeFormations_stats);
-    
-        $anneeFormations_permissions = [
-
-            'edit-anneeFormation' => Auth::user()->can('edit-anneeFormation'),
-            'destroy-anneeFormation' => Auth::user()->can('destroy-anneeFormation'),
-            'show-anneeFormation' => Auth::user()->can('show-anneeFormation'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $anneeFormations_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($anneeFormations_data as $item) {
-                $anneeFormations_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
-
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('anneeFormation');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'anneeFormation_viewTypes',
-            'anneeFormation_viewType',
-            'anneeFormations_data',
-            'anneeFormations_stats',
-            'anneeFormations_total',
-            'anneeFormations_filters',
-            'anneeFormation_instance',
-            'anneeFormation_title',
-            'contextKey',
-            'anneeFormations_permissions',
-            'anneeFormations_permissionsByItem',
-            'scopeVariables'
-        );
-    
-        return [
-            'anneeFormations_data' => $anneeFormations_data,
-            'anneeFormations_stats' => $anneeFormations_stats,
-            'anneeFormations_total' => $anneeFormations_total,
-            'anneeFormations_filters' => $anneeFormations_filters,
-            'anneeFormation_instance' => $anneeFormation_instance,
-            'anneeFormation_viewType' => $anneeFormation_viewType,
-            'anneeFormation_viewTypes' => $anneeFormation_viewTypes,
-            'anneeFormation_partialViewName' => $anneeFormation_partialViewName,
-            'contextKey' => $contextKey,
-            'anneeFormation_compact_value' => $compact_value,
-            'anneeFormations_permissions' => $anneeFormations_permissions,
-            'anneeFormations_permissionsByItem' => $anneeFormations_permissionsByItem
-        ];
-    }
-
-    public function bulkUpdateJob($token, $anneeFormation_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $anneeFormation_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($anneeFormation_ids as $id) {
-            $anneeFormation = $this->find($id);
-            $this->authorize('update', $anneeFormation);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'titre',
-            'date_debut',
-            'date_fin'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(AnneeFormation $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgFormation\App\Requests\AnneeFormationRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'annee_formation',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'titre':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'date_debut':
-                return $this->computeFieldMeta($e, $field, $meta, 'date', $validationRules);
-            
-            case 'date_fin':
-                return $this->computeFieldMeta($e, $field, $meta, 'date', $validationRules);
-            
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(AnneeFormation $e, array $changes): AnneeFormation
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(AnneeFormation $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'titre':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'date_debut':
-                    $html = view('Core::fields_by_type.date', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'date_fin':
-                    $html = view('Core::fields_by_type.date', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }

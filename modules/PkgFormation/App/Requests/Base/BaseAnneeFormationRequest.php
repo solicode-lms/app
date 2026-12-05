@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -43,10 +43,10 @@ class BaseAnneeFormationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'titre.required' => __('validation.required', ['attribute' => __('PkgFormation::AnneeFormation.titre')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgFormation::anneeFormation.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgFormation::AnneeFormation.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgFormation::AnneeFormation.date_fin')])
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgFormation::anneeFormation.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgFormation::anneeFormation.date_fin')])
         ];
     }
 

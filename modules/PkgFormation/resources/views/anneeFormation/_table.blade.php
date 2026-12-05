@@ -1,95 +1,234 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'anneeFormation';
+@endphp
 
 @section('anneeFormation-table')
-<div class="card-body p-0 crud-card-body" id="anneeFormations-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $anneeFormations_permissions['edit-anneeFormation'] || $anneeFormations_permissions['destroy-anneeFormation'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="27.333333333333332"  field="titre" modelname="anneeFormation" label="{!!ucfirst(__('PkgFormation::anneeFormation.titre'))!!}" />
-                <x-sortable-column :sortable="true" width="27.333333333333332"  field="date_debut" modelname="anneeFormation" label="{!!ucfirst(__('PkgFormation::anneeFormation.date_debut'))!!}" />
-                <x-sortable-column :sortable="true" width="27.333333333333332"  field="date_fin" modelname="anneeFormation" label="{!!ucfirst(__('PkgFormation::anneeFormation.date_fin'))!!}" />
-                <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('anneeFormation-table-tbody')
-            @foreach ($anneeFormations_data as $anneeFormation)
-                @php
-                    $isEditable = $anneeFormations_permissions['edit-anneeFormation'] && $anneeFormations_permissionsByItem['update'][$anneeFormation->id];
-                @endphp
-                <tr id="anneeFormation-row-{{$anneeFormation->id}}" data-id="{{$anneeFormation->id}}">
-                    <x-checkbox-row :item="$anneeFormation" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 27.333333333333332%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$anneeFormation->id}}" data-field="titre">
-                        {{ $anneeFormation->titre }}
-
-                    </td>
-                    <td style="max-width: 27.333333333333332%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$anneeFormation->id}}" data-field="date_debut">
-                        <x-deadline-display :value="$anneeFormation->date_debut" />
-                    </td>
-                    <td style="max-width: 27.333333333333332%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$anneeFormation->id}}" data-field="date_fin">
-                        <x-deadline-display :value="$anneeFormation->date_fin" />
-                    </td>
-                    <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
-                        <div class="crud-actions-wrapper">
-                        <div class="actions-secondary-group">
-
-                        </div>
-
-                        <div class="actions-main-group">
-                        @if($anneeFormations_permissions['edit-anneeFormation'])
-                        <x-action-button :entity="$anneeFormation" actionName="edit">
-                        @if($anneeFormations_permissionsByItem['update'][$anneeFormation->id])
-                            <a href="{{ route('anneeFormations.edit', ['anneeFormation' => $anneeFormation->id]) }}" data-id="{{$anneeFormation->id}}" class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($anneeFormations_permissions['show-anneeFormation'])
-                        <x-action-button :entity="$anneeFormation" actionName="show">
-                        @if($anneeFormations_permissionsByItem['view'][$anneeFormation->id])
-                            <a href="{{ route('anneeFormations.show', ['anneeFormation' => $anneeFormation->id]) }}" data-id="{{$anneeFormation->id}}" class="btn btn-default btn-sm context-state showEntity btn-action-main">
-                                <i class="fas fa-info-circle"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-
-                        <x-action-button :entity="$anneeFormation" actionName="delete">
-                        @if($anneeFormations_permissions['destroy-anneeFormation'])
-                        @if($anneeFormations_permissionsByItem['delete'][$anneeFormation->id])
-                            <form class="context-state" action="{{ route('anneeFormations.destroy',['anneeFormation' => $anneeFormation->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$anneeFormation->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                        </div>
-                        </div>
-                    </td>
+<div id="{{ $channelSlug }}-data-container" class="data-container">
+    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
+        <table class="table table-striped text-nowrap" style="width: 100%;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 40px;">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    <th :class="sortClass('titre')" @click="toggleSort('titre')">
+                        {{ ucfirst(__('PkgFormation::anneeFormation.titre')) }}
+                    </th>
+                    <th :class="sortClass('date_debut')" @click="toggleSort('date_debut')">
+                        {{ ucfirst(__('PkgFormation::anneeFormation.date_debut')) }}
+                    </th>
+                    <th :class="sortClass('date_fin')" @click="toggleSort('date_fin')">
+                        {{ ucfirst(__('PkgFormation::anneeFormation.date_fin')) }}
+                    </th>
+                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @section('anneeFormation-table-tbody')
+                <template x-if="!loading && items.length === 0">
+                    <tr>
+                        <td colspan="{{ $isMany ? 5 : 5 }}" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                            <span>{{ __('Aucun enregistrement trouvé.') }}</span>
+                            <template x-if="hasActiveFilters">
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-xs btn-outline-info" @click="resetFilters()">
+                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
+                                    </button>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template x-for="item in items" :key="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                        <td class="text-center">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input
+                                    type="checkbox"
+                                    class="row-checkbox"
+                                    :value="item.id"
+                                    x-model.number="selectedIds"
+                                >
+                            </template>
+                        </td>
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'titre') }"
+                            data-gapp-inline-field="titre"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'titre')">
+                            <template x-if="isInlineEditing(item.id, 'titre')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-titre'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'titre')">
+                                <span x-text="item.titre || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'date_debut') }"
+                            data-gapp-inline-field="date_debut"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'date_debut')">
+                            <template x-if="isInlineEditing(item.id, 'date_debut')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           placeholder="YYYY-MM-DD"
+                                           :data-gapp-inline-input="item.id + '-date_debut'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'date_debut')">
+                                <span x-text="item.date_debut || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'date_fin') }"
+                            data-gapp-inline-field="date_fin"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'date_fin')">
+                            <template x-if="isInlineEditing(item.id, 'date_fin')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           placeholder="YYYY-MM-DD"
+                                           :data-gapp-inline-input="item.id + '-date_fin'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'date_fin')">
+                                <span x-text="item.date_fin || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td class="text-right wrappable crud-actions-cell">
+                            <div class="crud-actions-wrapper">
+                                <div class="actions-secondary-group">
+                                </div>
+                                <div class="actions-main-group">
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                           @click.prevent="openEdit(item)"
+                                           class="btn btn-sm btn-default btn-action-main"
+                                           title="{{ __('Core::msg.edit') }}">
+                                            <i class="fas fa-pen-square"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="openShow(item)"
+                                           class="btn btn-default btn-sm btn-action-main"
+                                           title="{{ __('Core::msg.show') }}">
+                                            <i class="fas fa-info-circle"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="deleteItem(item)"
+                                                class="btn btn-sm btn-danger btn-action-delete"
+                                                title="{{ __('Core::msg.delete') }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+                @show
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
+        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
+            <span class="mr-2">{{ __('Afficher') }}</span>
+            <select class="form-control form-control-sm w-auto mr-2"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span>
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
+                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    </li>
+                </template>
+
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
 @show
-
-<div class="card-footer">
-    @section('anneeFormation-crud-pagination')
-    <ul class="pagination m-0 d-flex justify-content-center">
-        {{ $anneeFormations_data->onEachSide(1)->links() }}
-    </ul>
-    @show
-</div>
-<script>
-    window.viewState = @json($viewState);
-</script>
