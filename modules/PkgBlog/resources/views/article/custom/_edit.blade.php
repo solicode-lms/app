@@ -1,1 +1,0 @@
-@extends('PkgBlog::article._edit')

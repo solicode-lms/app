@@ -1,1 +1,0 @@
-@extends('PkgBlog::article.show')
