@@ -1,10 +1,14 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgBlog\Services\Base;
 
 use Modules\Core\Services\Base3Service;
 use Modules\PkgBlog\Models\Article;
+use Modules\PkgBlog\Models\Categorie;
+use Modules\PkgBlog\Services\CategorieService;
 
 /**
  * Service de base généré par Gapp pour l'entité Article.
@@ -38,14 +42,12 @@ class BaseArticleService extends Base3Service
     protected array $inlineEditableFields = [
         'titre',
         'est_publie',
-        'date_publication',
         'categorie_id',
     ];
 
     protected array $inlineFieldTypes = [
         'titre' => 'string',
         'est_publie' => 'boolean',
-        'date_publication' => 'datetime',
         'categorie_id' => 'select',
     ];
 
@@ -56,5 +58,25 @@ class BaseArticleService extends Base3Service
     {
         parent::__construct(new Article());
         $this->title = __('PkgBlog::article.plural');
+    }
+
+    /**
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
+     */
+    public function initFieldsFilterable(): void
+    {
+        $this->fieldsFilterable = [];
+
+        $categorieService = new CategorieService();
+        $categorieIds = $this->getAvailableFilterValues('categorie_id');
+        $categories = $categorieService->getByIds($categorieIds);
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgBlog::categorie.plural'),
+            'categorie_id',
+            Categorie::class,
+            'nom',
+            $categories
+        );
     }
 }

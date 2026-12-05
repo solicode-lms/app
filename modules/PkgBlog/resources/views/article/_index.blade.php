@@ -11,22 +11,14 @@
     $package = __('PkgBlog::PkgBlog.name');
     $titre = __('PkgBlog::article.singular');
     $articlePermissions = $articlePermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['titre', 'est_publie', 'date_publication', 'categorie_id'];
+    $resolvedInlineFields = $inlineFields ?? ['titre', 'est_publie', 'categorie_id'];
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
-        [
-            'field' => 'tag_id',
-            'placeholder' => __('Tous les tags'),
-            'options' => ($tags ?? collect())->map(fn ($tag) => ['id' => $tag->id, 'label' => $tag->nom])->all(),
-        ],
-        [
-            'field' => 'est_publie',
-            'placeholder' => __('Tous statuts'),
-            'options' => [
-                ['id' => '1', 'label' => __('Publié')],
-                ['id' => '0', 'label' => __('Brouillon')],
-            ],
-        ],
+        ...(!$isMany ? [[
+            'field' => 'categorie_id',
+            'placeholder' => __('PkgBlog::categorie.plural'),
+            'options' => ($categories ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->nom])->all(),
+        ]] : []),
     ];
 
     $gridConfig = [
@@ -58,7 +50,7 @@
         'editableFields' => $editableFields ?? [],
         'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
         'viewType' => $viewType ?? 'table',
-        'initialFilters' => $isMany ? [] : ['categorie_id' => '', 'tag_id' => '', 'est_publie' => ''],
+        'initialFilters' => $isMany ? [] : ['categorie_id' => ''],
         'permissions' => $articlePermissions,
         'initialPermissionsByItem' => $isMany
             ? ['update' => [], 'delete' => [], 'view' => []]
@@ -71,7 +63,7 @@
     @if(!$isMany)
         <x-crud-header
             id="{{ $channelSlug }}-crud-header"
-            icon="fas fa-newspaper"
+            icon="fas fa-table"
             iconColor="text-info"
             title="{{ $article_title ?? __('PkgBlog::article.plural') }}"
             :breadcrumbs="[
@@ -114,7 +106,7 @@
                                                     data-toggle="dropdown"
                                                     aria-haspopup="true"
                                                     aria-expanded="false"
-                                                    title="{{ __('Autres catégories') }}">
+                                                    title="{{ __('Autres statistiques') }}">
                                                 ...
                                             </button>
                                             <div class="dropdown-menu dropdown-menu-left">
@@ -226,7 +218,7 @@
                 <!-- Barre de recherche & filtres dynamiques stateless (Select2) -->
                 <div class="card-header">
                     <div class="row align-items-center">
-                        <div class="{{ $isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0' }}">
+                        <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0') : 'col-md-6 mx-auto' }}">
                             <div class="input-group input-group-sm p-0">
                                 <input
                                     type="text"
@@ -259,12 +251,8 @@
                         @foreach($resolvedFilters as $filter)
                             @php
                                 $fieldKey = $filter['field'];
-                                $colClass = match ($fieldKey) {
-                                    'est_publie' => $isMany ? 'col-md-3' : 'col-md-2',
-                                    'tag_id' => $isMany ? 'col-md-4 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0',
-                                    default => 'col-md-3 mb-2 mb-md-0',
-                                };
-                                $placeholder = $filter['placeholder'] ?? ($fieldKey === 'categorie_id' ? __('Toutes les catégories') : ($filter['label'] ?? ucfirst($fieldKey)));
+                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0';
+                                $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
                             @endphp
                             <div class="{{ $colClass }}">
                                 <select class="form-control form-control-sm select2"
@@ -289,44 +277,6 @@
                     @include('PkgBlog::article._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
 
-                @if(!$isMany)
-                    <div x-show="viewType === 'widgets'" x-cloak class="card-body">
-                        <div class="row">
-                            <template x-for="item in items" :key="'widget-' + item.id">
-                                <div class="col-12 col-md-6 col-lg-4 mb-3">
-                                    <div class="card h-100 border shadow-sm">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                                <h6 class="font-weight-bold mb-0" x-text="item.titre"></h6>
-                                                <span class="badge"
-                                                      :class="item.est_publie ? 'badge-success' : 'badge-secondary'"
-                                                      x-text="item.est_publie ? '{{ __('Publié') }}' : '{{ __('Brouillon') }}'"></span>
-                                            </div>
-                                            <p class="text-muted small mb-2" x-text="item.categorie_nom || '—'"></p>
-                                            <div class="small text-muted" x-text="item.date_publication || '—'"></div>
-                                        </div>
-                                        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
-                                            <button type="button"
-                                                    class="btn btn-xs btn-outline-info"
-                                                    x-show="permissions.edit && canItem('update', item.id)"
-                                                    @click="updateItemAttributes(item, { est_publie: item.est_publie ? 0 : 1 })">
-                                                <span x-text="item.est_publie ? '{{ __('Passer en brouillon') }}' : '{{ __('Publier') }}'"></span>
-                                            </button>
-                                            <div>
-                                                <button type="button" class="btn btn-xs btn-default" x-show="permissions.show && canItem('view', item.id)" @click="openShow(item)">
-                                                    <i class="fas fa-info-circle"></i>
-                                                </button>
-                                                <button type="button" class="btn btn-xs btn-info ml-1" x-show="permissions.edit && canItem('update', item.id)" @click="openEdit(item)">
-                                                    <i class="fas fa-pen-square"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-                @endif
 
                 <!-- Barre d'actions groupées -->
                 <div class="crud-bulk-action align-items-center justify-content-between"
