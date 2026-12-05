@@ -1,1 +1,0 @@
-@extends('PkgFormation::specialite.show')

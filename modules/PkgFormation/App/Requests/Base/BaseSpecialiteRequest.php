@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -43,11 +43,11 @@ class BaseSpecialiteRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nom.required' => __('validation.required', ['attribute' => __('PkgFormation::Specialite.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgFormation::specialite.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgFormation::Specialite.description')]),
-            'formateurs.required' => __('validation.required', ['attribute' => __('PkgFormation::Specialite.formateurs')]),
-            'formateurs.array' => __('validation.array', ['attribute' => __('PkgFormation::Specialite.formateurs')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgFormation::specialite.description')]),
+            'formateurs.required' => __('validation.required', ['attribute' => __('PkgFormation::formateur.plural')]),
+            'formateurs.array' => __('validation.array', ['attribute' => __('PkgFormation::formateur.plural')])
         ];
     }
 
