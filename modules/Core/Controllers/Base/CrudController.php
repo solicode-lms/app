@@ -505,15 +505,24 @@ class CrudController extends Admin3Controller
     }
 
     /**
-     * Extrait les filtres autorisés depuis `?filters[...]` et les paramètres plats de requête.
+     * Extrait les filtres autorisés depuis `?filters[...]` et les paramètres plats de requête,
+     * en incluant les champs déclarés par `$this->service->getFieldsFilterable()`.
      *
      * @return array<string, mixed>
      */
     protected function extractIndexFilters(Request $request): array
     {
         $filters = is_array($request->query('filters')) ? $request->query('filters') : [];
+        $serviceFilterFields = method_exists($this->service, 'getFieldsFilterable')
+            ? array_filter(array_column($this->service->getFieldsFilterable(), 'field'))
+            : [];
 
-        foreach ($this->filterableFields as $field) {
+        $allowedFields = array_values(array_unique(array_merge(
+            $this->filterableFields,
+            $serviceFilterFields
+        )));
+
+        foreach ($allowedFields as $field) {
             if ($request->query->has($field) && $request->query($field) !== '' && $request->query($field) !== null) {
                 $filters[$field] = $request->query($field);
             }

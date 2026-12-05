@@ -290,11 +290,20 @@ class CategorieAndArticleV3Test extends TestCase
         $this->assertContains($art1Id, $returnedIds);
         $this->assertNotContains($art2->id, $returnedIds);
 
-        // Tag filter (?tag_id=...)
+        // Tag filter (?tag_id=...) et statut (?est_publie=0)
         $tagFiltered = $this->actingAs($user)
             ->getJson("/admin/PkgBlog/articles?tag_id={$tag1->id}")
             ->assertOk();
-        $this->assertContains($art1Id, collect($tagFiltered->json('data'))->pluck('id')->all());
+        $tagFilteredIds = collect($tagFiltered->json('data'))->pluck('id')->all();
+        $this->assertContains($art1Id, $tagFilteredIds);
+        $this->assertNotContains($art2->id, $tagFilteredIds);
+
+        $draftFiltered = $this->actingAs($user)
+            ->getJson('/admin/PkgBlog/articles?est_publie=0')
+            ->assertOk();
+        $draftIds = collect($draftFiltered->json('data'))->pluck('id')->all();
+        $this->assertContains($art2->id, $draftIds);
+        $this->assertNotContains($art1Id, $draftIds);
 
         // Update article with date_publication & reduced tags
         $this->actingAs($user)
@@ -467,13 +476,22 @@ class CategorieAndArticleV3Test extends TestCase
             'reference' => 'art-in2-' . $suffix,
         ]);
 
-        // Index JSON expose stats par catégorie, inlineFields, editableFields et viewTypes
+        $tagStat = Tag::create([
+            'nom' => 'Stat Tag ' . $suffix,
+            'reference' => 'tag-stat-' . $suffix,
+        ]);
+        $art1->tags()->sync([$tagStat->id]);
+
+        // Index JSON expose stats (total, publies, brouillons, par catégorie et tag), inlineFields et viewTypes
         $indexRes = $this->actingAs($user)
             ->getJson('/admin/PkgBlog/articles')
             ->assertOk()
             ->assertJsonFragment(['code' => 'total'])
+            ->assertJsonFragment(['code' => 'publies'])
+            ->assertJsonFragment(['code' => 'brouillons'])
             ->assertJsonFragment(['code' => 'categorie_' . $catA->id, 'value' => 1])
-            ->assertJsonFragment(['code' => 'categorie_' . $catB->id, 'value' => 1]);
+            ->assertJsonFragment(['code' => 'categorie_' . $catB->id, 'value' => 1])
+            ->assertJsonFragment(['code' => 'tag_' . $tagStat->id, 'value' => 1]);
 
         $this->assertContains('titre', $indexRes->json('inlineFields'));
         $this->assertContains('categorie_id', $indexRes->json('inlineFields'));
