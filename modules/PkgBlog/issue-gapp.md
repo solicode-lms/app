@@ -2,7 +2,7 @@
 
 - **Statut :** open
 - **Date et heure :** 2026-12-05 14:26
-- **Issue précédente clôturée :** [1.issue-gapp-2026-12-05-14h26.md](../../issues/issues-closed/PkgBlog/1.issue-gapp-2026-12-05-14h26.md)
+- **Issue précédente clôturée :** [1.issue-gapp-2026-12-05-14h26.md](./issues_closed/1.issue-gapp-2026-12-05-14h26.md)
 
 Ce document indique à **Gapp** les ajustements à appliquer après la clôture de la migration V1 vers V3.
 Aucun code source n'est copié ici : chaque fichier cité sert directement de référence.
@@ -20,7 +20,7 @@ Aucun code source n'est copié ici : chaque fichier cité sert directement de r�
 ## 2. Fichiers Supprimés ou Obsolètes
 
 - Aucun nouveau fichier supprimé dans cette itération.
-- Les 8 vues autonomes V1 par entité (`create`, `edit`, `show`, `_edit` et leurs 4 équivalents `custom/`) restent supprimées (voir [1.issue-gapp-2026-12-05-14h26.md](../../issues/issues-closed/PkgBlog/1.issue-gapp-2026-12-05-14h26.md)).
+- Les 8 vues autonomes V1 par entité (`create`, `edit`, `show`, `_edit` et leurs 4 équivalents `custom/`) restent supprimées (voir [1.issue-gapp-2026-12-05-14h26.md](./issues_closed/1.issue-gapp-2026-12-05-14h26.md)).
 
 ---
 
