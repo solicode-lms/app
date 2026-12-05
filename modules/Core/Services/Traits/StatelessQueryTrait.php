@@ -34,6 +34,9 @@ trait StatelessQueryTrait
 
         return $this->model::withScope(function () use ($params, $perPage, $withCount, $columns) {
             $query = $this->model->newQuery();
+            if (method_exists($this, 'applyOwnershipScope')) {
+                $this->applyOwnershipScope($query);
+            }
             $table = $this->model->getTable();
 
             // 1) Recherche globale sur les champs déclarés searchables

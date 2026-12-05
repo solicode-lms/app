@@ -34,16 +34,31 @@ trait FilterTrait
         ): array
     {
         $modelInstance = new $model();
-       
+        $hasSysColorRelation = method_exists($modelInstance, 'sysColor');
+
         // Appliquer `withScope()` pour activer les scopes si disponibles
-        $data = $data ?? $model::withScope(fn() => $model::all());
+        $data = $data ?? $model::withScope(
+            fn () => $hasSysColorRelation ? $model::with('sysColor')->get() : $model::all()
+        );
+        if ($hasSysColorRelation && $data instanceof \Illuminate\Database\Eloquent\Collection) {
+            $data->loadMissing('sysColor');
+        }
 
         return [
             'label' => $label,
             'field' => $field,
             'type' => 'ManyToOne',
             'options' => $data
-                ->map(fn($item) => ['id' => $item['id'], 'label' => $item])
+                ->map(function ($item) use ($hasSysColorRelation) {
+                    $option = ['id' => $item['id'], 'label' => $item];
+                    $color = $item->getAttribute('hex')
+                        ?? ($hasSysColorRelation ? $item->sysColor?->hex : null);
+                    if ($color !== null && $color !== '') {
+                        $option['color'] = (string) $color;
+                    }
+
+                    return $option;
+                })
                 ->toArray(),
             'sortable' => "{$modelInstance->getTable()}.{$display_field}",
             'targetDynamicDropdown' => $targetDynamicDropdown,

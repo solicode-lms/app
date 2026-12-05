@@ -4,6 +4,38 @@
  */
 export class Select2Adapter {
     /**
+     * Formateur visuel Select2 pour les options portant `data-color` ou `.select2Color`.
+     * @param {object} option
+     * @returns {any}
+     */
+    static formatColorOption(option) {
+        if (!option || !option.id) {
+            return option?.text ?? '';
+        }
+
+        const $ = window.jQuery;
+        const el = option.element;
+        const color = el ? (el.dataset?.color || el.getAttribute('data-color')) : option.color;
+        if (!color || !$) {
+            return option.text;
+        }
+
+        const wrapper = document.createElement('span');
+        wrapper.style.display = 'inline-flex';
+        wrapper.style.alignItems = 'center';
+        wrapper.style.borderLeft = `4px solid ${color}`;
+        wrapper.style.paddingLeft = '8px';
+        wrapper.style.margin = '1px 0';
+
+        const label = document.createElement('span');
+        label.style.fontWeight = '500';
+        label.textContent = option.text;
+        wrapper.appendChild(label);
+
+        return $(wrapper);
+    }
+
+    /**
      * Initialise Select2 sur tous les `<select class="select2">` correspondant au sélecteur dans `rootEl`.
      * @param {HTMLElement} rootEl
      * @param {(fieldName: string, value: any) => void} onChange
@@ -29,12 +61,18 @@ export class Select2Adapter {
 
             const isMultiple = selectEl.hasAttribute('multiple');
             const placeholder = selectEl.dataset.placeholder || 'Sélectionnez une option';
+            const usesColor = selectEl.classList.contains('select2Color')
+                || Boolean(selectEl.querySelector('option[data-color]'));
 
             $select.select2({
                 placeholder,
                 width: '100%',
                 allowClear: !isMultiple && !selectEl.hasAttribute('required'),
                 dropdownParent: $modal.length ? $modal : $(document.body),
+                ...(usesColor ? {
+                    templateResult: Select2Adapter.formatColorOption,
+                    templateSelection: Select2Adapter.formatColorOption,
+                } : {}),
             });
 
             $select.on('change.gappSelect2', () => {
@@ -129,6 +167,10 @@ export class Select2Adapter {
             const option = document.createElement('option');
             option.value = String(item.id ?? item.value ?? '');
             option.textContent = String(item.toString ?? item.label ?? item.nom ?? item.titre ?? option.value);
+            const color = item.color ?? item.hex ?? item.sysColor_hex ?? item.sys_color_hex ?? null;
+            if (color) {
+                option.dataset.color = String(color);
+            }
             fragment.appendChild(option);
         });
 

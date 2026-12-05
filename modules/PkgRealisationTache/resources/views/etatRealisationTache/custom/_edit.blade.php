@@ -1,1 +1,0 @@
-@extends('PkgRealisationTache::etatRealisationTache._edit')

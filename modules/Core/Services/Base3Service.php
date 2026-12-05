@@ -5,12 +5,16 @@ namespace Modules\Core\Services;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Modules\PkgAutorisation\Models\User;
 use Modules\Core\App\Helpers\ValidationRuleConverter;
 use Modules\Core\App\Manager\JobManager;
 use Modules\Core\Services\Contracts\ServiceInterface;
@@ -217,11 +221,146 @@ abstract class Base3Service implements ServiceInterface
     public function getData(string $filter, $value)
     {
         return $this->model::withScope(function () use ($filter, $value) {
-            $query = $this->defaultSort($this->model->newQuery());
+            $query = $this->defaultSort($this->applyOwnershipScope($this->model->newQuery()));
             $this->filter($query, $this->model, [$filter => $value]);
 
             return $query->get();
         });
+    }
+
+    /**
+     * Retourne tous les enregistrements visibles par l'utilisateur courant (OwnedByUser appliqué).
+     */
+    public function all(array $columns = ['*']): Collection
+    {
+        return $this->model->withScope(
+            fn () => $this->defaultSort($this->applyOwnershipScope($this->model->newQuery()))->get($columns)
+        );
+    }
+
+    /**
+     * Compte les enregistrements visibles par l'utilisateur courant (OwnedByUser appliqué).
+     */
+    public function count(): int
+    {
+        return $this->model->withScope(
+            fn () => $this->applyOwnershipScope($this->model->newQuery())->count()
+        );
+    }
+
+    /**
+     * Extrait les valeurs distinctes d'un filtre relationnel dans le périmètre OwnedByUser courant.
+     *
+     * @return array<int, mixed>
+     */
+    public function getAvailableFilterValues(string $relationPath): array
+    {
+        return $this->model->withScope(function () use ($relationPath) {
+            $query = $this->applyOwnershipScope($this->model->newQuery())->toBase();
+            $column = $this->applyDynamicJoins($query, $relationPath);
+            $query->select($column);
+
+            return $query
+                ->pluck($column)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+        });
+    }
+
+    /**
+     * Indique si le service doit filtrer ses requêtes selon `OwnedByUser` pour l'utilisateur connecté.
+     */
+    public function shouldScopeByOwnership(): bool
+    {
+        $user = Auth::user();
+        if (!$user || empty($this->model->isOwnedByUser) || empty($this->model->ownerRelationPath)) {
+            return false;
+        }
+
+        if (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root'])) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Applique la contrainte `OwnedByUser` sur une requête Eloquent de façon stateless.
+     */
+    protected function applyOwnershipScope(Builder $query): Builder
+    {
+        if (!$this->shouldScopeByOwnership()) {
+            return $query;
+        }
+
+        $user = Auth::user();
+        if (method_exists($this->model, 'scopeOwnedBy')) {
+            return $query->ownedBy($user);
+        }
+
+        $paths = array_values(array_filter(array_map('trim', explode(',', (string) $this->model->ownerRelationPath))));
+        if (empty($paths)) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $ownerQuery) use ($paths, $user) {
+            foreach ($paths as $index => $path) {
+                $method = $index === 0 ? 'whereHas' : 'orWhereHas';
+                $ownerQuery->{$method}($path, function (Builder $q) use ($user) {
+                    $q->where($q->getModel()->getTable() . '.id', $user->id);
+                });
+            }
+        });
+    }
+
+    /**
+     * Déduit les valeurs par défaut et champs verrouillés à la création pour un modèle `OwnedByUser`.
+     * Surchargeable par les services enfants pour une configuration explicite encore plus simple.
+     *
+     * @return array{defaults: array<string, mixed>, lockedFields: array<int, string>}
+     */
+    public function getOwnedDefaultValues(): array
+    {
+        if (!$this->shouldScopeByOwnership()) {
+            return ['defaults' => [], 'lockedFields' => []];
+        }
+
+        $user = Auth::user();
+        $fillable = $this->model->getFillable();
+        $manyToOne = property_exists($this->model, 'manyToOne') && is_array($this->model->manyToOne)
+            ? $this->model->manyToOne
+            : [];
+
+        $defaults = [];
+        $lockedFields = [];
+        $paths = array_values(array_filter(array_map('trim', explode(',', (string) $this->model->ownerRelationPath))));
+
+        foreach ($paths as $path) {
+            $firstSegment = explode('.', $path)[0] ?? '';
+            if ($firstSegment === '') {
+                continue;
+            }
+
+            $foreignKey = $manyToOne[$firstSegment]['foreign_key'] ?? (Str::snake($firstSegment) . '_id');
+            if (!in_array($foreignKey, $fillable, true)) {
+                continue;
+            }
+
+            if ($firstSegment === 'user') {
+                $defaults[$foreignKey] = (int) $user->id;
+                $lockedFields[] = $foreignKey;
+            } elseif (method_exists($user, $firstSegment) && $user->{$firstSegment}) {
+                $defaults[$foreignKey] = (int) $user->{$firstSegment}->getKey();
+                $lockedFields[] = $foreignKey;
+            }
+        }
+
+        return [
+            'defaults' => $defaults,
+            'lockedFields' => array_values(array_unique($lockedFields)),
+        ];
     }
 
     /**
@@ -369,6 +508,16 @@ abstract class Base3Service implements ServiceInterface
             $data["{$relation}_{$displayField}"] = $related
                 ? ($related->getAttribute($displayField) ?? (string) $related)
                 : null;
+
+            if ($related instanceof Model) {
+                if ($related->getAttribute('hex') !== null) {
+                    $data["{$relation}_hex"] = $related->getAttribute('hex');
+                }
+                if (method_exists($related, 'sysColor')) {
+                    $related->loadMissing('sysColor');
+                    $data["{$relation}_color"] = $related->sysColor?->hex;
+                }
+            }
         }
 
         foreach ($this->manyToManyMeta as $relation => $displayField) {
@@ -557,14 +706,29 @@ abstract class Base3Service implements ServiceInterface
         $relatedModel = $entity->{$relationName}()->getRelated();
         $displayField = $this->manyToOneMeta[$relationName] ?? null;
 
-        return $relatedModel::query()
+        $query = $relatedModel::query();
+        if (method_exists($relatedModel, 'sysColor')) {
+            $query->with('sysColor');
+        }
+
+        return $query
             ->get()
-            ->map(static fn (Model $item) => [
-                'value' => (string) $item->getKey(),
-                'label' => $displayField
-                    ? (string) ($item->getAttribute($displayField) ?? (string) $item)
-                    : (string) $item,
-            ])
+            ->map(static function (Model $item) use ($displayField) {
+                $option = [
+                    'value' => (string) $item->getKey(),
+                    'label' => $displayField
+                        ? (string) ($item->getAttribute($displayField) ?? (string) $item)
+                        : (string) $item,
+                ];
+
+                $color = $item->getAttribute('hex')
+                    ?? (method_exists($item, 'sysColor') ? $item->sysColor?->hex : null);
+                if ($color !== null && $color !== '') {
+                    $option['color'] = (string) $color;
+                }
+
+                return $option;
+            })
             ->values()
             ->all();
     }
@@ -647,10 +811,19 @@ abstract class Base3Service implements ServiceInterface
                 $text = $value !== null && $value !== '' ? (string) $value : '—';
             }
 
-            $out[$field] = [
+            $entry = [
                 'text' => $text,
                 'value' => $value,
             ];
+            if (str_ends_with($field, '_id')) {
+                $relation = substr($field, 0, -3);
+                $hex = $serialized["{$relation}_hex"] ?? ($serialized["{$relation}_color"] ?? null);
+                if ($hex !== null) {
+                    $entry['hex'] = $hex;
+                }
+            }
+
+            $out[$field] = $entry;
         }
 
         return $out;
@@ -743,6 +916,11 @@ abstract class Base3Service implements ServiceInterface
     {
         return new class {
             public function getScopeVariables(?string $model = null): array
+            {
+                return [];
+            }
+
+            public function getDataSourceVariables(?string $model = null): array
             {
                 return [];
             }

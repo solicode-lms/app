@@ -262,9 +262,10 @@
                                 $fieldKey = $filter['field'];
                                 $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0';
                                 $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                                $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
                             @endphp
                             <div class="{{ $colClass }}">
-                                <select class="form-control form-control-sm select2"
+                                <select class="form-control form-control-sm select2 {{ $hasColorOptions ? 'select2Color' : '' }}"
                                         data-gapp-filter="{{ $fieldKey }}"
                                         data-placeholder="{{ $placeholder }}"
                                         @if(!empty($filter['targetDynamicDropdown']))
@@ -274,7 +275,9 @@
                                         @endif>
                                     <option value=""></option>
                                     @foreach(($filter['options'] ?? []) as $opt)
-                                        <option value="{{ $opt['id'] }}" @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                        <option value="{{ $opt['id'] }}"
+                                                @if(!empty($opt['color'])) data-color="{{ $opt['color'] }}" @endif
+                                                @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
                                     @endforeach
                                 </select>
                             </div>

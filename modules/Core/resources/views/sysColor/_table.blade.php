@@ -84,7 +84,9 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'name')">
-                                <span x-text="item.name || '—'"></span>
+                                <span class="badge"
+                                      :style="'background-color: ' + (item.hex || '#6c757d') + '; color: #fff;'"
+                                      x-text="item.name || '—'"></span>
                             </template>
                         </td>
 

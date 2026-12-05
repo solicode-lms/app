@@ -90,6 +90,7 @@ class CrudController extends Admin3Controller
             ? $this->service->getViewTypes()
             : [];
         $viewType = (string) $request->query('view_type', $viewTypes[0]['type'] ?? 'table');
+        $owned = $this->resolveOwnedFormConfig();
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -102,6 +103,8 @@ class CrudController extends Admin3Controller
                 'editableFields' => $editableFields,
                 'viewTypes' => $viewTypes,
                 'viewType' => $viewType,
+                'ownedDefaults' => $owned['defaults'],
+                'lockedFields' => $owned['lockedFields'],
             ]);
         }
 
@@ -128,6 +131,8 @@ class CrudController extends Admin3Controller
             'editableFields' => $editableFields,
             'viewTypes' => $viewTypes,
             'viewType' => $viewType,
+            'ownedDefaults' => $owned['defaults'],
+            'lockedFields' => $owned['lockedFields'],
         ], $this->indexViewData());
 
         return view("{$this->viewPrefix}.index", $viewData);
@@ -139,9 +144,11 @@ class CrudController extends Admin3Controller
     public function create()
     {
         $this->authorizeAction('create');
+        $owned = $this->resolveOwnedFormConfig();
 
         return response()->json([
-            'item' => $this->defaultFormFields(),
+            'item' => array_merge($this->defaultFormFields(), $owned['defaults']),
+            'lockedFields' => $owned['lockedFields'],
         ]);
     }
 
@@ -185,7 +192,8 @@ class CrudController extends Admin3Controller
      */
     protected function handleStore(array $validatedData)
     {
-        $payload = $this->prepareMutationPayload($validatedData);
+        $owned = $this->resolveOwnedFormConfig();
+        $payload = array_merge($this->prepareMutationPayload($validatedData), $owned['defaults']);
         $entity = $this->service->create($payload);
 
         return response()->json($this->appendJobToken([
@@ -492,6 +500,18 @@ class CrudController extends Admin3Controller
     protected function defaultFormFields(): array
     {
         return $this->defaultFormValues;
+    }
+
+    /**
+     * Retourne les valeurs par défaut et champs verrouillés issus de `OwnedByUser`.
+     *
+     * @return array{defaults: array<string, mixed>, lockedFields: array<int, string>}
+     */
+    protected function resolveOwnedFormConfig(): array
+    {
+        return method_exists($this->service, 'getOwnedDefaultValues')
+            ? $this->service->getOwnedDefaultValues()
+            : ['defaults' => [], 'lockedFields' => []];
     }
 
     /**

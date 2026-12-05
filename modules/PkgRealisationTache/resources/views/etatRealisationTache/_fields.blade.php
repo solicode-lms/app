@@ -1,321 +1,279 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'etatRealisationTache';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'etatRealisationTache',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationTache::etatRealisationTache.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationTache::etatRealisationTache.singular'),
+        'bulkTitlePrefix' => __('PkgRealisationTache::etatRealisationTache.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'etatRealisationTache_ids',
+        'lockedFields' => $lockedFields,
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => false,
+        'defaultFields' => [
+            'ordre' => 1,
+            'nom' => '',
+            'workflow_tache_id' => '',
+            'sys_color_id' => '',
+            'is_editable_only_by_formateur' => false,
+            'formateur_id' => '',
+            'description' => '',
+        ],
+        'urls' => [
+            'store' => route('etatRealisationTaches.store'),
+            'update' => route('etatRealisationTaches.update', ['etatRealisationTache' => ':id']),
+            'show' => route('etatRealisationTaches.show', ['etatRealisationTache' => ':id']),
+            'bulkUpdate' => route('etatRealisationTaches.bulkUpdate'),
+            'dataCalcul' => route('etatRealisationTaches.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('etatRealisationTache-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="etatRealisationTacheForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('etatRealisationTaches.bulkUpdate') : ($itemEtatRealisationTache->id ? route('etatRealisationTaches.update', $itemEtatRealisationTache->id) : route('etatRealisationTaches.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form"
+              @submit.prevent="submit()"
+              novalidate>
+            <div class="px-1 pt-1 pb-2">
+                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
-    @if ($itemEtatRealisationTache->id)
-        <input type="hidden" name="id" value="{{ $itemEtatRealisationTache->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($etatRealisationTache_ids))
-        @foreach ($etatRealisationTache_ids as $id)
-            <input type="hidden" name="etatRealisationTache_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
 
-    <div class="card-body">
+                <div class="row">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('ordre')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="ordre"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_ordre"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_ordre">
+                            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.ordre')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_ordre"
+                            name="ordre"
+                            type="number"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.ordre }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgRealisationTache::etatRealisationTache.ordre') }}"
+                            x-model="form.ordre"
+                            @input="markBulkField('ordre')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.ordre" x-text="errors.ordre?.[0]"></div>
+                    </div>
 
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('nom')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="nom"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_nom"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_nom">
+                            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.nom')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_nom"
+                            name="nom"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.nom }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgRealisationTache::etatRealisationTache.nom') }}"
+                            x-model="form.nom"
+                            @input="markBulkField('nom')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.nom" x-text="errors.nom?.[0]"></div>
+                    </div>
 
-  
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('workflow_tache_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('workflow_tache_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="workflow_tache_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_workflow_tache_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_workflow_tache_id">
+                            {{ ucfirst(__('PkgRealisationTache::workflowTache.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_workflow_tache_id"
+                            name="workflow_tache_id"
+                            class="form-control select2 select2Color"
+                            :class="{ 'is-invalid': errors.workflow_tache_id }"
+                            :required="mode !== 'bulk'"
+                            :disabled="isLocked('workflow_tache_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($workflowTaches ?? collect()) as $workflowTache)
+                                <option value="{{ $workflowTache->id }}" data-color="{{ $workflowTache->sysColor?->hex }}">
+                                    {{ $workflowTache }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.workflow_tache_id" x-text="errors.workflow_tache_id?.[0]"></div>
+                    </div>
 
-  
-    
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('sys_color_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="sys_color_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_sys_color_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_sys_color_id">
+                            {{ ucfirst(__('Core::sysColor.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_sys_color_id"
+                            name="sys_color_id"
+                            class="form-control select2 select2Color"
+                            :class="{ 'is-invalid': errors.sys_color_id }"
+                            :required="mode !== 'bulk'"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($sysColors ?? collect()) as $sysColor)
+                                <option value="{{ $sysColor->id }}" data-color="{{ $sysColor->hex }}">
+                                    {{ $sysColor }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.sys_color_id" x-text="errors.sys_color_id?.[0]"></div>
+                    </div>
 
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemEtatRealisationTache" field="ordre" :bulkEdit="$bulkEdit">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('is_editable_only_by_formateur')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="is_editable_only_by_formateur"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_is_editable_only_by_formateur"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_is_editable_only_by_formateur">
+                            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.is_editable_only_by_formateur')) }}
+                        </label>
+                        <div class="pt-1">
+                            <input
+                                id="{{ $modalIdPrefix }}_is_editable_only_by_formateur"
+                                name="is_editable_only_by_formateur"
+                                type="checkbox"
+                                class="form-check-input ml-0 position-static"
+                                x-model="form.is_editable_only_by_formateur"
+                                @change="markBulkField('is_editable_only_by_formateur')"
+                            >
+                        </div>
+                        <div class="invalid-feedback d-block" x-show="errors.is_editable_only_by_formateur" x-text="errors.is_editable_only_by_formateur?.[0]"></div>
+                    </div>
 
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="ordre" 
-              id="bulk_field_ordre" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="ordre">
-            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.ordre')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <input
-                name="ordre"
-                type="number"
-                class="form-control"
-                required
-                
-                
-                id="ordre"
-                placeholder="{{ __('PkgRealisationTache::etatRealisationTache.ordre') }}"
-                value="{{ $itemEtatRealisationTache ? $itemEtatRealisationTache->ordre : old('ordre') }}">
-          @error('ordre')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('formateur_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('formateur_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="formateur_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_formateur_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_formateur_id">
+                            {{ ucfirst(__('PkgFormation::formateur.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_formateur_id"
+                            name="formateur_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.formateur_id }"
+                            :required="mode !== 'bulk'"
+                            :disabled="isLocked('formateur_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($formateurs ?? collect()) as $formateur)
+                                <option value="{{ $formateur->id }}">
+                                    {{ $formateur }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.formateur_id" x-text="errors.formateur_id?.[0]"></div>
+                    </div>
 
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEtatRealisationTache" field="nom" :bulkEdit="$bulkEdit">
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('description')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="description"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_description"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_description">
+                            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.description')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_description"
+                            name="description"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.description }"
+                            x-model="form.description"
+                            @input="markBulkField('description')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.description" x-text="errors.description?.[0]"></div>
+                    </div>
+                </div>
+            </div>
 
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="nom" 
-              id="bulk_field_nom" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="nom">
-            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.nom')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="nom"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="nom"
-                placeholder="{{ __('PkgRealisationTache::etatRealisationTache.nom') }}"
-                value="{{ $itemEtatRealisationTache ? $itemEtatRealisationTache->nom : old('nom') }}">
-          @error('nom')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEtatRealisationTache" field="workflow_tache_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="workflow_tache_id" 
-              id="bulk_field_workflow_tache_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="workflow_tache_id">
-            {{ ucfirst(__('PkgRealisationTache::workflowTache.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="workflow_tache_id" 
-            required
-            
-            
-            name="workflow_tache_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($workflowTaches as $workflowTache)
-                    <option value="{{ $workflowTache->id }}" data-color="{{ $workflowTache->sysColor?->hex }}" 
-                        {{ (isset($itemEtatRealisationTache) && $itemEtatRealisationTache->workflow_tache_id == $workflowTache->id) || (old('workflow_tache_id>') == $workflowTache->id) ? 'selected' : '' }}>
-                        {{ $workflowTache }}
-                    </option>
-                @endforeach
-            </select>
-          @error('workflow_tache_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEtatRealisationTache" field="sys_color_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="sys_color_id" 
-              id="bulk_field_sys_color_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="sys_color_id">
-            {{ ucfirst(__('Core::sysColor.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="sys_color_id" 
-            required
-            
-            
-            name="sys_color_id" 
-            class="form-control select2Color">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($sysColors as $sysColor)
-                    <option value="{{ $sysColor->id }}" data-color="{{ $sysColor->hex }}" 
-                        {{ (isset($itemEtatRealisationTache) && $itemEtatRealisationTache->sys_color_id == $sysColor->id) || (old('sys_color_id>') == $sysColor->id) ? 'selected' : '' }}>
-                        {{ $sysColor }}
-                    </option>
-                @endforeach
-            </select>
-          @error('sys_color_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEtatRealisationTache" field="is_editable_only_by_formateur" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="is_editable_only_by_formateur" 
-              id="bulk_field_is_editable_only_by_formateur" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="is_editable_only_by_formateur">
-            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.is_editable_only_by_formateur')) }}
-            
-          </label>
-                      <input type="hidden" name="is_editable_only_by_formateur" value="0">
-            <input
-                name="is_editable_only_by_formateur"
-                type="checkbox"
-                class="form-control d-block"
-                
-                
-                
-                id="is_editable_only_by_formateur"
-                value="1"
-                {{ old('is_editable_only_by_formateur', $itemEtatRealisationTache ? $itemEtatRealisationTache->is_editable_only_by_formateur : 0) ? 'checked' : '' }}>
-          @error('is_editable_only_by_formateur')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEtatRealisationTache" field="formateur_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="formateur_id" 
-              id="bulk_field_formateur_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="formateur_id">
-            {{ ucfirst(__('PkgFormation::formateur.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="formateur_id" 
-            required
-            
-            
-            name="formateur_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($formateurs as $formateur)
-                    <option value="{{ $formateur->id }}" 
-                        {{ (isset($itemEtatRealisationTache) && $itemEtatRealisationTache->formateur_id == $formateur->id) || (old('formateur_id>') == $formateur->id) ? 'selected' : '' }}>
-                        {{ $formateur }}
-                    </option>
-                @endforeach
-            </select>
-          @error('formateur_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEtatRealisationTache" field="description" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="description" 
-              id="bulk_field_description" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="description">
-            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.description')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="description"
-                class="form-control richText"
-                
-                
-                
-                id="description">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('description', $itemEtatRealisationTache->description ?? '')) !!}
-                </textarea>
-          @error('description')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
+                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </form>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('etatRealisationTaches.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemEtatRealisationTache->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</div>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgRealisationTache::etatRealisationTache.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgRealisationTache::etatRealisationTache.singular") }} : {{$itemEtatRealisationTache}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>

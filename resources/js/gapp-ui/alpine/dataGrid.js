@@ -51,6 +51,8 @@ export function dataGrid(config = {}) {
         page: 1,
         perPage: config.perPage || 25,
         scope: config.scope || {},
+        ownedDefaults: config.ownedDefaults || {},
+        lockedFields: Array.isArray(config.lockedFields) ? config.lockedFields : [],
         initialFilters: config.initialFilters || {},
         filters: { ...(config.initialFilters || {}), ...(config.scope || {}) },
 
@@ -362,6 +364,12 @@ export function dataGrid(config = {}) {
                 if (Array.isArray(payload.editableFields)) {
                     this.editableFields = payload.editableFields;
                 }
+                if (payload.ownedDefaults && typeof payload.ownedDefaults === 'object') {
+                    this.ownedDefaults = payload.ownedDefaults;
+                }
+                if (Array.isArray(payload.lockedFields)) {
+                    this.lockedFields = payload.lockedFields;
+                }
 
                 const visibleIds = new Set(this.items.map((item) => item.id));
                 this.selectedIds = this.selectedIds.filter((id) => visibleIds.has(id));
@@ -629,8 +637,8 @@ export function dataGrid(config = {}) {
                 detail: {
                     entity: this.entity,
                     channel: this.channel,
-                    defaults: { ...this.scope },
-                    lockedFields: Object.keys(this.scope || {}),
+                    defaults: { ...this.ownedDefaults, ...this.scope },
+                    lockedFields: [...new Set([...this.lockedFields, ...Object.keys(this.scope || {})])],
                     editableFields: this.editableFields,
                 },
             }));
@@ -643,7 +651,7 @@ export function dataGrid(config = {}) {
                     channel: this.channel,
                     item,
                     id: item.id,
-                    lockedFields: Object.keys(this.scope || {}),
+                    lockedFields: [...new Set([...this.lockedFields, ...Object.keys(this.scope || {})])],
                     editableFields: this.editableFields,
                 },
             }));
@@ -656,7 +664,7 @@ export function dataGrid(config = {}) {
                     entity: this.entity,
                     channel: this.channel,
                     ids: [...this.selectedIds],
-                    lockedFields: Object.keys(this.scope || {}),
+                    lockedFields: [...new Set([...this.lockedFields, ...Object.keys(this.scope || {})])],
                     editableFields: this.editableFields,
                 },
             }));

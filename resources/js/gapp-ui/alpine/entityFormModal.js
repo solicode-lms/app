@@ -234,9 +234,10 @@ export function entityFormModal(config = {}) {
             this.entityId = null;
             this.bulkIds = [];
             this.bulkFields = [];
-            this.lockedFields = Array.isArray(detail.lockedFields)
-                ? [...detail.lockedFields]
-                : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
+            this.lockedFields = [...new Set([
+                ...(Array.isArray(config.lockedFields) ? config.lockedFields : []),
+                ...(Array.isArray(detail.lockedFields) ? detail.lockedFields : []),
+            ])];
             if (Array.isArray(detail.editableFields)) {
                 this.editableFields = [...detail.editableFields];
             }
@@ -258,9 +259,10 @@ export function entityFormModal(config = {}) {
             this.entityId = detail.item?.id || detail.id;
             this.bulkIds = [];
             this.bulkFields = [];
-            this.lockedFields = Array.isArray(detail.lockedFields)
-                ? [...detail.lockedFields]
-                : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
+            this.lockedFields = [...new Set([
+                ...(Array.isArray(config.lockedFields) ? config.lockedFields : []),
+                ...(Array.isArray(detail.lockedFields) ? detail.lockedFields : []),
+            ])];
             if (Array.isArray(detail.editableFields)) {
                 this.editableFields = [...detail.editableFields];
             }
@@ -308,9 +310,10 @@ export function entityFormModal(config = {}) {
             this.entityId = null;
             this.bulkIds = ids;
             this.bulkFields = [];
-            this.lockedFields = Array.isArray(detail.lockedFields)
-                ? [...detail.lockedFields]
-                : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
+            this.lockedFields = [...new Set([
+                ...(Array.isArray(config.lockedFields) ? config.lockedFields : []),
+                ...(Array.isArray(detail.lockedFields) ? detail.lockedFields : []),
+            ])];
             if (Array.isArray(detail.editableFields)) {
                 this.editableFields = [...detail.editableFields];
             }
