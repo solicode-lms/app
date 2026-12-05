@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseModuleSeeder extends Seeder
 {
     public static int $order = 17;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,14 +82,14 @@ class BaseModuleSeeder extends Seeder
                 }
 
 
-                $moduleData =[
-                        "code" => isset($row["code"]) && $row["code"] !== "" ? $row["code"] : null,
-                        "nom" => isset($row["nom"]) && $row["nom"] !== "" ? $row["nom"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "masse_horaire" => isset($row["masse_horaire"]) && $row["masse_horaire"] !== "" ? $row["masse_horaire"] : null,
-                        "filiere_id" => $filiere_id,
-                        "isHaveUa" => isset($row["isHaveUa"]) && $row["isHaveUa"] !== "" ? $row["isHaveUa"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $moduleData = [
+                        'code' => isset($row['code']) && $row['code'] !== '' ? $row['code'] : null,
+                        'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'masse_horaire' => isset($row['masse_horaire']) && $row['masse_horaire'] !== '' ? $row['masse_horaire'] : null,
+                        'filiere_id' => $filiere_id,
+                        'isHaveUa' => isset($row['isHaveUa']) && $row['isHaveUa'] !== '' ? (bool) $row['isHaveUa'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $module = null;

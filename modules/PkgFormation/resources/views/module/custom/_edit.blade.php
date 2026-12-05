@@ -1,1 +1,0 @@
-@extends('PkgFormation::module._edit')

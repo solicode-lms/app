@@ -1,11 +1,15 @@
 <?php
+// Gapp v3
+
+
 return [
     'singular' => 'Module',
     'plural' => 'Modules',
-    'nom' => 'Nom',
-    'code' => 'Code',
-    'description' => 'Description',
-    'masse_horaire' => 'Masse horaire',
-    'filiere_id' => 'Identifiant de la filière',
-    'isHaveUa' => "Comporte des Unités d'Apprentissage",
+    'code' => 'code',
+    'nom' => 'nom',
+    'description' => 'description',
+    'masse_horaire' => 'masse_horaire',
+    'filiere_id' => 'filiere_id',
+    'isHaveUa' => 'isHaveUa',
+    'reference' => 'reference',
 ];

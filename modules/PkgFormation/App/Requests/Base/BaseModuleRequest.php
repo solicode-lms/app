@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -46,15 +46,15 @@ class BaseModuleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => __('validation.required', ['attribute' => __('PkgFormation::Module.code')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgFormation::module.code')]),
             'code.max' => __('validation.codeMax'),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgFormation::Module.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgFormation::module.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgFormation::Module.description')]),
-            'masse_horaire.required' => __('validation.required', ['attribute' => __('PkgFormation::Module.masse_horaire')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgFormation::module.description')]),
+            'masse_horaire.required' => __('validation.required', ['attribute' => __('PkgFormation::module.masse_horaire')]),
             'masse_horaire.max' => __('validation.masse_horaireMax'),
-            'filiere_id.required' => __('validation.required', ['attribute' => __('PkgFormation::Module.filiere_id')]),
-            'isHaveUa.required' => __('validation.required', ['attribute' => __('PkgFormation::Module.isHaveUa')])
+            'filiere_id.required' => __('validation.required', ['attribute' => __('PkgFormation::module.filiere_id')]),
+            'isHaveUa.required' => __('validation.required', ['attribute' => __('PkgFormation::module.isHaveUa')])
         ];
     }
 
