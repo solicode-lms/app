@@ -1,47 +1,64 @@
 <?php
 // Gapp v3
 
+
 namespace Modules\PkgBlog\Models\Base;
 
-use App\Traits\HasDynamicContext;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Traits\OwnedByUser;
+use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
 use Modules\PkgBlog\Models\Article;
 
 /**
- * Classe de base générée par Gapp pour le modèle Categorie.
- *
- * @gapp-version V3
+ * Classe BaseCategorie
+ * Cette classe sert de base pour le modèle Categorie.
  */
 class BaseCategorie extends BaseModel
 {
     use HasFactory, HasDynamicContext;
 
+
+    public function __construct(array $attributes = []) {
+        parent::__construct($attributes); 
+        $this->isOwnedByUser =  false;
+    }
+
+    
     /**
-     * Attributs remplissables pour le modèle Categorie.
+     * Les attributs remplissables pour le modèle.
      *
-     * @var array<int, string>
+     * @var array
      */
     protected $fillable = [
-        'nom',
-        'description',
-        'reference',
+        'nom', 'description', 'reference'
     ];
 
+
+
+
     /**
-     * Relation HasMany vers Article.
+     * Relation HasMany pour Categories.
+     *
+     * @return HasMany
      */
     public function articles(): HasMany
     {
         return $this->hasMany(Article::class, 'categorie_id', 'id');
     }
 
+
+
     /**
-     * Représentation textuelle de la catégorie.
+     * Méthode __toString pour représenter le modèle sous forme de chaîne.
+     *
+     * @return string
      */
-    public function __toString(): string
+    public function __toString()
     {
-        return $this->nom ?? '';
+        return $this->nom ?? "";
     }
 }

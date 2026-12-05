@@ -1,6 +1,8 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgBlog\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
@@ -11,7 +13,7 @@ use Modules\PkgBlog\Services\CategorieService;
 use Modules\PkgBlog\Services\TagService;
 
 /**
- * Contrôleur de base généré par Gapp pour l'entité Categorie (avec support `edit_has_many`).
+ * Contrôleur de base généré par Gapp pour l'entité Categorie.
  *
  * @gapp-version V3
  */
@@ -38,7 +40,7 @@ class BaseCategorieController extends CrudController
     protected TagService $tagService;
 
     /**
-     * Initialise CategorieService ainsi que TagService pour le sous-CRUD Article (`edit_has_many`).
+     * Initialise les services nécessaires à l'entité Categorie et à ses sélecteurs relationnels.
      */
     public function __construct(
         CategorieService $categorieService,
@@ -51,7 +53,7 @@ class BaseCategorieController extends CrudController
     }
 
     /**
-     * Crée une catégorie validée par `CategorieRequest` via `CrudController::handleStore()`.
+     * Crée un(e) categorie validé(e) par `CategorieRequest` via `CrudController::handleStore()`.
      */
     public function store(CategorieRequest $request)
     {
@@ -59,7 +61,7 @@ class BaseCategorieController extends CrudController
     }
 
     /**
-     * Met à jour une catégorie validée par `CategorieRequest` via `CrudController::handleUpdate()`.
+     * Met à jour un(e) categorie validé(e) par `CategorieRequest` via `CrudController::handleUpdate()`.
      */
     public function update(CategorieRequest $request, string $id)
     {
@@ -67,7 +69,7 @@ class BaseCategorieController extends CrudController
     }
 
     /**
-     * Fournit les collections relationnelles et droits nécessaires à l'onglet Articles (`edit_has_many`).
+     * Fournit les collections relationnelles nécessaires aux filtres Select2 et modales.
      *
      * @return array<string, mixed>
      */
@@ -81,7 +83,7 @@ class BaseCategorieController extends CrudController
     }
 
     /**
-     * Retourne le résumé des articles rattachés à la catégorie pour la modale Détail.
+     * Retourne le résumé des relations HasMany pour la modale Détail.
      *
      * @return array<string, mixed>
      */

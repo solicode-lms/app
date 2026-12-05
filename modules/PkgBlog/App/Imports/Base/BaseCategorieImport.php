@@ -1,6 +1,8 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgBlog\App\Imports\Base;
 
 use Illuminate\Support\Facades\Log;
@@ -11,7 +13,7 @@ use Modules\PkgBlog\Models\Categorie;
 class BaseCategorieImport implements ToModel, WithHeadingRow
 {
     /**
-     * Vérifie si une catégorie avec la même référence existe déjà.
+     * Vérifie si un enregistrement avec la même référence existe.
      */
     private function findExistingRecord(?string $reference): ?Categorie
     {
@@ -23,7 +25,7 @@ class BaseCategorieImport implements ToModel, WithHeadingRow
     }
 
     /**
-     * Crée ou met à jour une catégorie à partir d'une ligne importée.
+     * Crée ou met à jour un enregistrement à partir d'une ligne importée.
      *
      * @param array<string, mixed> $row
      */

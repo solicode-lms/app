@@ -1,9 +1,12 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgBlog\Database\Seeders\Base;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\Database\Seeders\SysModuleSeeder;
 use Modules\Core\Models\Feature;
@@ -11,96 +14,107 @@ use Modules\Core\Models\FeatureDomain;
 use Modules\Core\Models\SysController;
 use Modules\Core\Models\SysModule;
 use Modules\PkgAutorisation\Models\Permission;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgBlog\Models\Categorie;
 use Modules\PkgBlog\Services\CategorieService;
+
 
 class BaseCategorieSeeder extends Seeder
 {
     public static int $order = 128;
 
-    /**
-     * Permissions V3 associées à chaque fonctionnalité par défaut.
-     *
-     * @var array<string, array<int, string>>
-     */
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
     protected array $featurePermissions = [
-        'Afficher' => ['show', 'getData'],
-        'Lecture' => ['index', 'show', 'getData'],
-        'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
-        'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
-        'Extraction' => ['import', 'export'],
-        'Import' => ['import'],
-        'Export' => ['export'],
-    ];
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
+            'Extraction' => ['import', 'export'],
+            'Import' => ['import'],
+            'Export' => ['export'],
+
+        ];
 
     public function run(): void
     {
+
+        // Ajouter les données à partir d'un fichier CSV
         $this->seedFromCsv();
+
+        // Ajouter le contrôleur, le domaine, les fonctionnalités et leurs permissions
         $this->addDefaultControllerDomainFeatures();
+
     }
 
     public function seedFromCsv(): void
     {
-        $filePath = base_path('modules/PkgBlog/Database/data/categories.csv');
-
+        $filePath = base_path("modules/PkgBlog/Database/data/categories.csv");
+        
         if (!file_exists($filePath) || filesize($filePath) === 0) {
             return;
         }
 
-        $csvFile = fopen($filePath, 'r');
+        $csvFile = fopen($filePath, "r");
         if (!$csvFile) {
-            return;
+            return; 
         }
 
+        // Lire la première ligne pour récupérer les noms des colonnes
         $headers = fgetcsv($csvFile);
         if (!$headers) {
             fclose($csvFile);
-
             return;
         }
 
         $categorieService = new CategorieService();
 
+        // Lire les données restantes en associant chaque valeur à son nom de colonne
         while (($data = fgetcsv($csvFile)) !== false) {
-            if (count($data) !== count($headers)) {
-                continue;
-            }
-
             $row = array_combine($headers, $data);
-            if (!$row) {
-                continue;
-            }
+            if ($row) {
 
-            $categorieData = [
-                'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
-                'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
-                'reference' => $row['reference'] ?? null,
-            ];
 
-            if (!empty($row['reference'])) {
-                $categorieService->updateOrCreate(['reference' => $row['reference']], $categorieData);
-            } else {
-                $categorieService->create($categorieData);
+
+
+                $categorieData = [
+                        'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                    'reference' => $row['reference'] ?? null,
+                ];
+
+                $categorie = null;
+                if (!empty($row["reference"])) {
+                    $categorie = $categorieService->updateOrCreate(["reference" => $row["reference"]], $categorieData);
+                } else {
+                    $categorie = $categorieService->create($categorieData);
+                }
             }
         }
 
         fclose($csvFile);
     }
 
+
     public function addDefaultControllerDomainFeatures(): void
     {
-        $moduleSlug = 'PkgBlog';
+        // Trouver dynamiquement le module SysModule par son slug
+        $moduleSlug = 'PkgBlog'; // Slug du module
         $sysModule = SysModule::where('slug', $moduleSlug)->first();
 
         if (!$sysModule) {
-            $sysModuleSeeder = new SysModuleSeeder();
+            // résoudre le problème de l'ordre de chargement entre Role et SysModule
+            $sysModuleSeeder =  new SysModuleSeeder();
             $sysModuleSeeder->seedFromCsv();
             $sysModule = SysModule::where('slug', $moduleSlug)->first();
         }
 
+        // Configuration unique pour ce contrôleur et domaine
         $controllerName = 'CategorieController';
         $controllerBaseName = 'categorie';
         $domainName = 'Categorie';
 
+        // Ajouter le contrôleur
         $sysController = SysController::firstOrCreate(
             ['name' => $controllerName],
             [
@@ -110,15 +124,18 @@ class BaseCategorieSeeder extends Seeder
             ]
         );
 
+        // Ajouter le domaine
         $featureDomain = FeatureDomain::firstOrCreate(
             ['slug' => Str::slug($domainName)],
             [
                 'name' => $domainName,
                 'description' => "Gestion des $domainName",
-                'sys_module_id' => $sysModule->id,
+                'sys_module_id' => $sysModule->id, // ID dynamique du module
+                
             ]
         );
 
+        // Ajouter les fonctionnalités principales
         foreach ($this->featurePermissions as $featureName => $actions) {
             $feature = Feature::firstOrCreate(
                 ['name' => "$domainName - $featureName"],
@@ -128,6 +145,7 @@ class BaseCategorieSeeder extends Seeder
                 ]
             );
 
+            // Ajouter les Permissions liées uniquement à la Feature
             $permissionIds = [];
             foreach ($actions as $action) {
                 $permission = Permission::firstOrCreate(
@@ -138,9 +156,11 @@ class BaseCategorieSeeder extends Seeder
                     ]
                 );
 
+                // Collecter les IDs des Permissions pour les associer à la Feature
                 $permissionIds[] = $permission->id;
             }
 
+            // Associer les Permissions à la Feature via la table pivot
             $feature->permissions()->syncWithoutDetaching($permissionIds);
         }
     }

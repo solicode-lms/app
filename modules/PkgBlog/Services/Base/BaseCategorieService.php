@@ -1,6 +1,8 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgBlog\Services\Base;
 
 use Illuminate\Support\Carbon;
@@ -27,6 +29,14 @@ class BaseCategorieService extends Base3Service
 
     protected string $labelAttribute = 'nom';
 
+    protected array $inlineEditableFields = [
+        'nom',
+    ];
+
+    protected array $inlineFieldTypes = [
+        'nom' => 'string',
+    ];
+
     /**
      * Constructeur de BaseCategorieService (mode stateless sans ViewStateService).
      */
@@ -37,34 +47,35 @@ class BaseCategorieService extends Base3Service
     }
 
     /**
-     * Retourne un résumé sécurisé des articles rattachés à une catégorie pour la modale Détail V3.
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
      *
-     * @return array{articles_count: int, articles_preview: array<int, array<string, mixed>>}
+     * @return array<string, mixed>
      */
     public function getRelationsSummary(Categorie $categorie, int $limit = 10): array
     {
-        $count = $categorie->articles()->toBase()->count();
-        $preview = $categorie->articles()
-            ->with('tags:id,nom')
+        $articlesCount = $categorie->articles()->toBase()->count();
+        $articlesPreview = $categorie->articles()
+            ->with(['tags:id,nom'])
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'titre', 'est_publie', 'date_publication', 'categorie_id', 'reference'])
+            ->get(['id', 'titre', 'contenu', 'est_publie', 'date_publication', 'categorie_id', 'reference'])
             ->map(static fn ($article) => [
                 'id' => $article->id,
                 'titre' => $article->titre,
+                'contenu' => $article->contenu,
+                'reference' => $article->reference,
                 'est_publie' => (bool) $article->est_publie,
                 'date_publication' => $article->date_publication
                     ? Carbon::parse($article->date_publication)->format('Y-m-d H:i')
                     : null,
-                'reference' => $article->reference,
                 'tags' => $article->tags->pluck('nom')->values()->all(),
             ])
             ->values()
             ->all();
 
         return [
-            'articles_count' => $count,
-            'articles_preview' => $preview,
+            'articles_count' => $articlesCount,
+            'articles_preview' => $articlesPreview,
         ];
     }
 }

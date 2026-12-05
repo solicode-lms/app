@@ -1,9 +1,14 @@
 {{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'categorie';
+@endphp
+
 @section('categorie-table')
-<div id="categorie-data-container" class="data-container">
-    <div class="card-body p-0 crud-card-body table-responsive" id="categories-crud-card-body">
-        <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
+<div id="{{ $channelSlug }}-data-container" class="data-container">
+    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
+        <table class="table table-striped text-nowrap" style="width: 100%;">
             <thead>
                 <tr>
                     <th class="text-center" style="width: 40px;">
@@ -17,9 +22,7 @@
                             >
                         </template>
                     </th>
-                    <th style="width: 78%;"
-                        :class="sortClass('nom')"
-                        @click="toggleSort('nom')">
+                    <th :class="sortClass('nom')" @click="toggleSort('nom')">
                         {{ ucfirst(__('PkgBlog::categorie.nom')) }}
                     </th>
                     <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
@@ -29,7 +32,7 @@
                 @section('categorie-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="3" class="text-center py-4 text-muted">
+                        <td colspan="{{ $isMany ? 3 : 3 }}" class="text-center py-4 text-muted">
                             <i class="fas fa-inbox fa-lg d-block mb-2"></i>
                             <span>{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -44,7 +47,7 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'categorie-row-' + item.id" :data-id="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
                         <td class="text-center">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
@@ -55,10 +58,40 @@
                                 >
                             </template>
                         </td>
-                        <td style="max-width: 78%; white-space: normal;" class="text-truncate" x-text="item.nom"></td>
-                        <td class="text-right wrappable crud-actions-cell" style="max-width: 18%;">
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'nom') }"
+                            data-gapp-inline-field="nom"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'nom')">
+                            <template x-if="isInlineEditing(item.id, 'nom')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-nom'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'nom')">
+                                <span x-text="item.nom || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
-                                <div class="actions-secondary-group"></div>
+                                <div class="actions-secondary-group">
+                                </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">
                                         <a :href="urls.index + '?modal=edit&id=' + item.id"

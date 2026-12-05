@@ -1,8 +1,11 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgBlog\App\Exports\Base;
 
+use Modules\PkgBlog\Models\Categorie;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
