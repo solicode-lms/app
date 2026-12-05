@@ -12,6 +12,7 @@
     $titre = __('PkgBlog::article.singular');
     $articlePermissions = $articlePermissions ?? ($permissions ?? []);
     $resolvedInlineFields = $inlineFields ?? ['titre', 'est_publie', 'categorie_id'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
         ...(!$isMany ? [[
@@ -58,14 +59,48 @@
         'inlineFields' => $resolvedInlineFields,
         'editableFields' => $editableFields ?? [],
         'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
-        'viewType' => $viewType ?? 'table',
+        'viewType' => $defaultViewType,
         'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
         'permissions' => $articlePermissions,
         'initialPermissionsByItem' => $isMany
             ? ['update' => [], 'delete' => [], 'view' => []]
             : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
     ];
 @endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($article_scope)) {
+        $v1Scope = $scope ?? ($article_scope ?? []);
+        $channel = 'article-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($article_editableFields ?? []);
+        $categories = $categories ?? ($article_relationData['categories'] ?? collect());
+        $tags = $tags ?? ($article_relationData['tags'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['perPage'] = $articles_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($articles_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($articles_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($articles_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $article_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $article_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $article_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $article_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $articles_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
+    }
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
 
 @section('article-index')
 <div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
@@ -265,7 +300,7 @@
                                 $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
                             @endphp
                             <div class="{{ $colClass }}">
-                                <select class="form-control form-control-sm select2 {{ $hasColorOptions ? 'select2Color' : '' }}"
+                                <select class="form-control form-control-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
                                         data-gapp-filter="{{ $fieldKey }}"
                                         data-placeholder="{{ $placeholder }}"
                                         @if(!empty($filter['targetDynamicDropdown']))
@@ -275,9 +310,7 @@
                                         @endif>
                                     <option value=""></option>
                                     @foreach(($filter['options'] ?? []) as $opt)
-                                        <option value="{{ $opt['id'] }}"
-                                                @if(!empty($opt['color'])) data-color="{{ $opt['color'] }}" @endif
-                                                @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                        <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
                                     @endforeach
                                 </select>
                             </div>
