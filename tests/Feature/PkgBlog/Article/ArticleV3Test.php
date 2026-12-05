@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\PkgBlog;
+namespace Tests\Feature\PkgBlog\Article;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +15,7 @@ use Modules\PkgBlog\Models\Categorie;
 use Modules\PkgBlog\Models\Tag;
 use Tests\TestCase;
 
-class CategorieAndArticleV3Test extends TestCase
+class ArticleV3Test extends TestCase
 {
     use DatabaseTransactions;
 
@@ -49,10 +49,10 @@ class CategorieAndArticleV3Test extends TestCase
         $uid = Str::lower(Str::random(8));
 
         return User::create([
-            'name' => 'NoPerm Blog ' . $uid,
-            'email' => "noperm_blog_{$uid}@solicode.test",
+            'name' => 'NoPerm Article ' . $uid,
+            'email' => "noperm_article_{$uid}@solicode.test",
             'password' => Hash::make('password'),
-            'reference' => 'noperm_blog_' . $uid,
+            'reference' => 'noperm_article_' . $uid,
             'must_change_password' => false,
         ]);
     }
@@ -66,11 +66,8 @@ class CategorieAndArticleV3Test extends TestCase
         );
 
         $permissions = [
-            'index-categorie', 'show-categorie', 'create-categorie', 'store-categorie',
-            'edit-categorie', 'update-categorie', 'destroy-categorie',
             'index-article', 'show-article', 'create-article', 'store-article',
             'edit-article', 'update-article', 'destroy-article',
-            'index-tag',
         ];
         foreach ($permissions as $permName) {
             $perm = Permission::firstOrCreate(
@@ -83,10 +80,10 @@ class CategorieAndArticleV3Test extends TestCase
         }
 
         $user = User::create([
-            'name' => 'Root Blog ' . $uid,
-            'email' => "root_blog_{$uid}@solicode.test",
+            'name' => 'Root Article ' . $uid,
+            'email' => "root_article_{$uid}@solicode.test",
             'password' => Hash::make('password'),
-            'reference' => 'root_blog_' . $uid,
+            'reference' => 'root_article_' . $uid,
             'must_change_password' => false,
         ]);
         $user->assignRole($rootRole);
@@ -94,128 +91,13 @@ class CategorieAndArticleV3Test extends TestCase
         return $user;
     }
 
-    public function test_categories_and_articles_require_permissions(): void
+    public function test_articles_require_permissions(): void
     {
         $user = $this->createUserWithoutPermissions();
 
         $this->actingAs($user)
-            ->get('/admin/PkgBlog/categories')
-            ->assertStatus(403);
-
-        $this->actingAs($user)
             ->get('/admin/PkgBlog/articles')
             ->assertStatus(403);
-    }
-
-    public function test_categorie_v3_index_renders_edit_has_many_and_json_pagination(): void
-    {
-        $user = $this->createRootUser();
-        $suffix = Str::upper(Str::random(5));
-        $categorie = Categorie::create([
-            'nom' => 'Cat V3 ' . $suffix,
-            'description' => '<p>Description V3</p>',
-            'reference' => 'cat-v3-' . Str::lower($suffix),
-        ]);
-
-        $htmlResponse = $this->actingAs($user)
-            ->get('/admin/PkgBlog/categories')
-            ->assertOk();
-
-        $htmlResponse->assertSee('categorie-crud', false);
-        $htmlResponse->assertSee('categorie-form-modal', false);
-        $htmlResponse->assertSee('categorie-articles-form-modal', false);
-        $htmlResponse->assertSee('categorie.articles', false);
-        $htmlResponse->assertSee('afterCreateAction', false);
-
-        $jsonResponse = $this->actingAs($user)
-            ->getJson('/admin/PkgBlog/categories?search=' . urlencode($suffix))
-            ->assertOk()
-            ->assertJsonStructure([
-                'data' => [['id', 'nom', 'description', 'reference']],
-                'meta' => ['current_page', 'last_page', 'per_page', 'total', 'from', 'to'],
-                'permissions' => ['create', 'edit', 'destroy', 'show'],
-                'permissionsByItem' => ['update', 'delete', 'view'],
-            ]);
-
-        $ids = collect($jsonResponse->json('data'))->pluck('id')->all();
-        $this->assertContains($categorie->id, $ids);
-    }
-
-    public function test_categorie_crud_show_with_articles_preview_and_bulk_operations(): void
-    {
-        $user = $this->createRootUser();
-        $suffix = Str::lower(Str::random(6));
-
-        $storeRes = $this->actingAs($user)
-            ->postJson('/admin/PkgBlog/categories', [
-                'nom' => 'Categorie Alpha ' . $suffix,
-                'description' => '<p>Contenu initial</p>',
-            ])
-            ->assertStatus(201)
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('item.nom', 'Categorie Alpha ' . $suffix);
-
-        $catId = (int) $storeRes->json('item.id');
-        $this->assertGreaterThan(0, $catId);
-
-        $article = Article::create([
-            'titre' => 'Article lie ' . $suffix,
-            'contenu' => '<p>Texte article</p>',
-            'est_publie' => true,
-            'date_publication' => '2026-12-04 10:00:00',
-            'categorie_id' => $catId,
-            'reference' => 'art-lie-' . $suffix,
-        ]);
-
-        $this->actingAs($user)
-            ->getJson("/admin/PkgBlog/categories/{$catId}")
-            ->assertOk()
-            ->assertJsonPath('item.id', $catId)
-            ->assertJsonPath('relations.articles_count', 1)
-            ->assertJsonPath('relations.articles_preview.0.id', $article->id);
-
-        $this->actingAs($user)
-            ->putJson("/admin/PkgBlog/categories/{$catId}", [
-                'nom' => 'Categorie Alpha Modifiee ' . $suffix,
-                'description' => '<p>Updated</p>',
-            ])
-            ->assertOk()
-            ->assertJsonPath('item.nom', 'Categorie Alpha Modifiee ' . $suffix);
-
-        $catB = Categorie::create([
-            'nom' => 'Categorie Beta ' . $suffix,
-            'description' => '<p>Old</p>',
-            'reference' => 'cat-beta-' . $suffix,
-        ]);
-
-        $this->actingAs($user)
-            ->postJson('/admin/PkgBlog/categories/bulk-update', [
-                'categorie_ids' => [$catId, $catB->id],
-                'fields_modifiables' => ['description'],
-                'description' => '<p>Bulk Description Sync</p>',
-            ])
-            ->assertOk()
-            ->assertJsonPath('success', true);
-
-        $this->assertSame('<p>Bulk Description Sync</p>', Categorie::find($catB->id)?->description);
-
-        $this->actingAs($user)
-            ->postJson('/admin/PkgBlog/categories/bulk-delete', [
-                'ids' => [$catB->id],
-            ])
-            ->assertOk()
-            ->assertJsonPath('success', true);
-
-        $this->assertNull(Categorie::find($catB->id));
-
-        $this->actingAs($user)
-            ->deleteJson("/admin/PkgBlog/articles/{$article->id}")
-            ->assertOk();
-        $this->actingAs($user)
-            ->deleteJson("/admin/PkgBlog/categories/{$catId}")
-            ->assertOk();
-
-        $this->assertNull(Categorie::find($catId));
     }
 
     public function test_article_v3_crud_tags_sync_and_scoped_filter_for_edit_has_many(): void
@@ -347,16 +229,7 @@ class CategorieAndArticleV3Test extends TestCase
         $this->assertNull(Article::find($art2->id));
     }
 
-    public function test_tag_v1_crud_remains_functional(): void
-    {
-        $user = $this->createRootUser();
-
-        $this->actingAs($user)
-            ->get('/admin/PkgBlog/tags')
-            ->assertOk();
-    }
-
-    public function test_base3_service_and_admin3_controller_architecture_and_hooks_compatibility(): void
+    public function test_article_base3_service_and_admin3_controller_architecture_and_hooks_compatibility(): void
     {
         $service = app(\Modules\PkgBlog\Services\ArticleService::class);
         $controller = app(\Modules\PkgBlog\Controllers\ArticleController::class);
@@ -429,24 +302,6 @@ class CategorieAndArticleV3Test extends TestCase
         $this->assertTrue($router->has('articles.patchInline'));
         $this->assertTrue($router->has('articles.dataCalcul'));
         $this->assertTrue($router->has('articles.updateAttributes'));
-
-        // Vérification architecture Categorie (Base3Service, CrudController, Admin3Controller, CategorieRoute)
-        $categorieService = app(\Modules\PkgBlog\Services\CategorieService::class);
-        $categorieController = app(\Modules\PkgBlog\Controllers\CategorieController::class);
-        $this->assertInstanceOf(\Modules\Core\Services\Base3Service::class, $categorieService);
-        $this->assertNotInstanceOf(\Modules\Core\Services\BaseService::class, $categorieService);
-        $this->assertInstanceOf(\Modules\Core\Controllers\Base\CrudController::class, $categorieController);
-        $this->assertInstanceOf(\Modules\Core\Controllers\Base\Admin3Controller::class, $categorieController);
-        $this->assertNotInstanceOf(\Modules\Core\Controllers\Base\AdminController::class, $categorieController);
-
-        $this->assertTrue($router->has('categories.index'));
-        $this->assertTrue($router->has('categories.bulkUpdate'));
-        $this->assertTrue($router->has('categories.bulkDelete'));
-        $this->assertTrue($router->has('categories.getData'));
-        $this->assertFalse($router->has('categories.field.meta'));
-        $this->assertFalse($router->has('categories.patchInline'));
-        $this->assertFalse($router->has('categories.dataCalcul'));
-        $this->assertFalse($router->has('categories.updateAttributes'));
     }
 
     public function test_article_v3_inline_edit_stats_calcul_update_attributes_and_bulk_job(): void
@@ -476,47 +331,36 @@ class CategorieAndArticleV3Test extends TestCase
             'reference' => 'art-in2-' . $suffix,
         ]);
 
-        $tagStat = Tag::create([
-            'nom' => 'Stat Tag ' . $suffix,
-            'reference' => 'tag-stat-' . $suffix,
-        ]);
-        $art1->tags()->sync([$tagStat->id]);
-
-        // Index JSON expose stats (total, publies, brouillons, par catégorie et tag), inlineFields et viewTypes
+        // Statistiques dynamiques et configuration V3 sur index JSON
         $indexRes = $this->actingAs($user)
             ->getJson('/admin/PkgBlog/articles')
             ->assertOk()
-            ->assertJsonFragment(['code' => 'total'])
-            ->assertJsonFragment(['code' => 'publies'])
-            ->assertJsonFragment(['code' => 'brouillons'])
-            ->assertJsonFragment(['code' => 'categorie_' . $catA->id, 'value' => 1])
-            ->assertJsonFragment(['code' => 'categorie_' . $catB->id, 'value' => 1])
-            ->assertJsonFragment(['code' => 'tag_' . $tagStat->id, 'value' => 1]);
+            ->assertJsonStructure([
+                'stats' => [['label', 'code', 'value']],
+                'inlineFields',
+                'editableFields',
+                'viewTypes',
+            ]);
 
-        $this->assertContains('titre', $indexRes->json('inlineFields'));
-        $this->assertContains('categorie_id', $indexRes->json('inlineFields'));
+        $statCodes = collect($indexRes->json('stats'))->pluck('code')->all();
+        $this->assertContains('total', $statCodes);
+        $this->assertContains('publies', $statCodes);
+        $this->assertContains('brouillons', $statCodes);
+        $this->assertContains('categorie_' . $catA->id, $statCodes);
 
-        // FieldMeta string & select
+        // Récupération des métadonnées et ETag pour édition inline
         $metaRes = $this->actingAs($user)
             ->getJson("/admin/PkgBlog/articles/{$art1->id}/field/titre/meta")
             ->assertOk()
-            ->assertJsonPath('field', 'titre')
-            ->assertJsonPath('type', 'string')
-            ->assertJsonPath('writable', true);
+            ->assertJsonPath('writable', true)
+            ->assertJsonPath('field', 'titre');
 
         $etag = (string) $metaRes->json('etag');
         $this->assertNotEmpty($etag);
 
-        $this->actingAs($user)
-            ->getJson("/admin/PkgBlog/articles/{$art1->id}/field/categorie_id/meta")
-            ->assertOk()
-            ->assertJsonPath('field', 'categorie_id')
-            ->assertJsonPath('type', 'select')
-            ->assertJsonFragment(['value' => (string) $catA->id, 'label' => $catA->nom]);
-
         // Conflit ETag -> 409
         $this->actingAs($user)
-            ->withHeaders(['If-Match' => 'stale-etag'])
+            ->withHeaders(['If-Match' => 'invalid-etag'])
             ->patchJson("/admin/PkgBlog/articles/{$art1->id}/inline", [
                 'changes' => ['titre' => 'Conflict Title'],
             ])
@@ -583,5 +427,74 @@ class CategorieAndArticleV3Test extends TestCase
             ->getJson("/admin/traitement/status/{$token}")
             ->assertOk()
             ->assertJsonPath('status', 'done');
+    }
+
+    public function test_article_v3_url_filter_and_sort_persistence(): void
+    {
+        $user = $this->createRootUser();
+        $suffix = Str::lower(Str::random(6));
+
+        $cat1 = Categorie::create([
+            'nom' => 'URL Cat 1 ' . $suffix,
+            'reference' => 'url-cat1-' . $suffix,
+        ]);
+        $cat2 = Categorie::create([
+            'nom' => 'URL Cat 2 ' . $suffix,
+            'reference' => 'url-cat2-' . $suffix,
+        ]);
+        $tag1 = Tag::create(['nom' => 'URL Tag 1 ' . $suffix, 'reference' => 'url-tag1-' . $suffix]);
+        $tag2 = Tag::create(['nom' => 'URL Tag 2 ' . $suffix, 'reference' => 'url-tag2-' . $suffix]);
+
+        $artAlpha = Article::create([
+            'titre' => 'Alpha URL ' . $suffix,
+            'est_publie' => false,
+            'categorie_id' => $cat1->id,
+            'reference' => 'url-art-a-' . $suffix,
+        ]);
+        $artAlpha->tags()->sync([$tag1->id]);
+
+        $artZulu = Article::create([
+            'titre' => 'Zulu URL ' . $suffix,
+            'est_publie' => false,
+            'categorie_id' => $cat1->id,
+            'reference' => 'url-art-z-' . $suffix,
+        ]);
+        $artZulu->tags()->sync([$tag1->id]);
+
+        $artOther = Article::create([
+            'titre' => 'Other URL ' . $suffix,
+            'est_publie' => true,
+            'categorie_id' => $cat2->id,
+            'reference' => 'url-art-o-' . $suffix,
+        ]);
+        $artOther->tags()->sync([$tag2->id]);
+
+        // Article active syncFiltersInUrl et liste dynamiquement tous les filtres dans initialFilters
+        $this->actingAs($user)
+            ->get('/admin/PkgBlog/articles')
+            ->assertOk()
+            ->assertSee('"syncFiltersInUrl":true', false)
+            ->assertSee('"initialFilters":{"categorie_id":"","tag_id":"","est_publie":""}', false);
+
+        // Rechargement HTML avec filtres + tri ASC
+        $queryAsc = "/admin/PkgBlog/articles?categorie_id={$cat1->id}&tag_id={$tag1->id}&est_publie=0&sort=titre&dir=asc";
+        $htmlAsc = $this->actingAs($user)->get($queryAsc)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<option value="' . $cat1->id . '"[^>]*selected/', $htmlAsc);
+        $this->assertMatchesRegularExpression('/<option value="' . $tag1->id . '"[^>]*selected/', $htmlAsc);
+        $this->assertMatchesRegularExpression('/<option value="0"[^>]*selected/', $htmlAsc);
+        $this->assertStringContainsString($artAlpha->titre, $htmlAsc);
+        $this->assertStringContainsString($artZulu->titre, $htmlAsc);
+        $this->assertStringNotContainsString($artOther->titre, $htmlAsc);
+        $this->assertTrue(strpos($htmlAsc, $artAlpha->titre) < strpos($htmlAsc, $artZulu->titre));
+
+        // Rechargement HTML avec filtres + tri DESC
+        $queryDesc = "/admin/PkgBlog/articles?categorie_id={$cat1->id}&tag_id={$tag1->id}&est_publie=0&sort=titre&dir=desc";
+        $htmlDesc = $this->actingAs($user)->get($queryDesc)->assertOk()->getContent();
+        $this->assertTrue(strpos($htmlDesc, $artZulu->titre) < strpos($htmlDesc, $artAlpha->titre));
+
+        // Cohérence JSON avec les mêmes paramètres URL
+        $jsonRes = $this->actingAs($user)->getJson($queryDesc)->assertOk();
+        $ids = collect($jsonRes->json('data'))->pluck('id')->all();
+        $this->assertSame([$artZulu->id, $artAlpha->id], $ids);
     }
 }

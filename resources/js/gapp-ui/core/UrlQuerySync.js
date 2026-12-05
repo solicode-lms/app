@@ -1,15 +1,27 @@
 /**
- * Utilitaire stateless de synchronisation entre l'état du tableau (search, sort, dir, page, per_page)
+ * Utilitaire stateless de synchronisation entre l'état du tableau (search, sort, dir, page, per_page et filtres opt-in)
  * et les paramètres d'URL du navigateur (remplace ViewState côté client).
  */
 export class UrlQuerySync {
     /**
      * Lit les paramètres initiaux depuis l'URL courante.
      * @param {object} defaults
+     * @param {string[]} filterKeys
      * @returns {object}
      */
-    static read(defaults = {}) {
+    static read(defaults = {}, filterKeys = []) {
         const params = new URLSearchParams(window.location.search);
+        const filters = {};
+
+        if (Array.isArray(filterKeys)) {
+            filterKeys.forEach((key) => {
+                if (!key) return;
+                const raw = params.has(key) ? params.get(key) : params.get(`filters[${key}]`);
+                if (raw !== null && raw !== '') {
+                    filters[key] = raw;
+                }
+            });
+        }
 
         return {
             search: params.get('search') ?? defaults.search ?? '',
@@ -19,6 +31,7 @@ export class UrlQuerySync {
             per_page: Math.max(1, parseInt(params.get('per_page') || defaults.per_page || 25, 10) || 25),
             modal: params.get('modal') || null,
             modalId: params.get('id') || null,
+            filters,
         };
     }
 
@@ -48,6 +61,15 @@ export class UrlQuerySync {
         syncParam('dir', state.sort ? state.dir : '', defaults.dir || 'desc');
         syncParam('page', state.page, 1);
         syncParam('per_page', state.per_page, defaults.per_page || 25);
+
+        if (state.filters && typeof state.filters === 'object') {
+            Object.entries(state.filters).forEach(([key, value]) => {
+                if (!key) return;
+                params.delete(`filters[${key}]`);
+                const normalized = Array.isArray(value) ? (value.length > 0 ? value.join(',') : '') : value;
+                syncParam(key, normalized, '');
+            });
+        }
 
         const nextUrl = `${url.pathname}${params.toString() ? `?${params.toString()}` : ''}${url.hash}`;
         window.history.replaceState({}, '', nextUrl);

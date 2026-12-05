@@ -18,6 +18,7 @@ export function dataGrid(config = {}) {
         channel: config.channel || config.entity || 'entity',
         isMany,
         syncUrl: config.syncUrl ?? !isMany,
+        syncFiltersInUrl: Boolean(config.syncFiltersInUrl),
         urls: config.urls || {},
         defaultSort: config.defaultSort || 'updated_at',
         defaultDir: config.defaultDir || 'desc',
@@ -132,17 +133,26 @@ export function dataGrid(config = {}) {
             });
 
             if (this.syncUrl) {
+                const filterKeys = this.syncFiltersInUrl ? Object.keys(this.initialFilters || {}) : [];
                 urlState = UrlQuerySync.read({
                     sort: this.defaultSort,
                     dir: this.defaultDir,
                     per_page: this.perPage,
-                });
+                }, filterKeys);
 
                 this.search = urlState.search;
                 this.sort = urlState.sort || this.defaultSort;
                 this.dir = urlState.dir || this.defaultDir;
                 this.page = urlState.page;
                 this.perPage = urlState.per_page;
+
+                if (this.syncFiltersInUrl && urlState.filters) {
+                    this.filters = {
+                        ...this.initialFilters,
+                        ...urlState.filters,
+                        ...this.scope,
+                    };
+                }
 
                 const needsInitialFetch =
                     Boolean(this.search) ||
@@ -225,6 +235,9 @@ export function dataGrid(config = {}) {
                     },
                     'select.select2[data-gapp-filter]'
                 );
+                if (this.syncUrl && this.syncFiltersInUrl) {
+                    Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
+                }
                 if (this.syncUrl) {
                     this.handleInitialModalIntent(urlState);
                 }
@@ -285,13 +298,17 @@ export function dataGrid(config = {}) {
         },
 
         currentUrlState() {
-            return {
+            const state = {
                 search: this.search,
                 sort: this.sort,
                 dir: this.dir,
                 page: this.page,
                 per_page: this.perPage,
             };
+            if (this.syncFiltersInUrl) {
+                state.filters = this.filters;
+            }
+            return state;
         },
 
         async fetchItems(syncUrl = this.syncUrl) {
