@@ -28,6 +28,9 @@ trait OrdreTraite
         }
 
         $query = $this->model->newQuery();
+        if (method_exists($this, 'applyOwnershipScope')) {
+            $this->applyOwnershipScope($query);
+        }
 
         if ($idEnCoursModification !== null) {
             $query->where('id', '!=', $idEnCoursModification);
@@ -72,6 +75,9 @@ trait OrdreTraite
     protected function normalizeOrdreIfNeeded($groupValue = null): void
     {
         $query = $this->model->newQuery();
+        if (method_exists($this, 'applyOwnershipScope')) {
+            $this->applyOwnershipScope($query);
+        }
     
         if ($this->ordreGroupColumn && $groupValue !== null) {
             $query->where($this->ordreGroupColumn, $groupValue);
@@ -89,6 +95,9 @@ trait OrdreTraite
     
         // Trouver l'ordre maximal actuel dans le groupe
         $maxOrdreQuery = $this->model->newQuery();
+        if (method_exists($this, 'applyOwnershipScope')) {
+            $this->applyOwnershipScope($maxOrdreQuery);
+        }
         if ($this->ordreGroupColumn && $groupValue !== null) {
             $maxOrdreQuery->where($this->ordreGroupColumn, $groupValue);
         }

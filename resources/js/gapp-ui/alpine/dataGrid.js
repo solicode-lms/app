@@ -70,6 +70,11 @@ export function dataGrid(config = {}) {
             saving: false,
             error: '',
         },
+        dragOrdre: {
+            draggedId: null,
+            overId: null,
+            saving: false,
+        },
         _searchTimer: null,
         _initialized: false,
 
@@ -513,6 +518,90 @@ export function dataGrid(config = {}) {
             } catch (error) {
                 Notifier.error(error.message || 'Impossible de mettre à jour les attributs.');
             }
+        },
+
+        canDragOrdre(item) {
+            return Boolean(
+                item &&
+                !this.dragOrdre.saving &&
+                !this.isInlineEditing(item.id, 'ordre') &&
+                this.permissions.edit &&
+                this.canItem('update', item.id) &&
+                this.urls.updateAttributes
+            );
+        },
+
+        dragStartOrdre(event, item) {
+            if (!this.canDragOrdre(item)) {
+                event.preventDefault();
+                return;
+            }
+            this.dragOrdre.draggedId = item.id;
+            this.dragOrdre.overId = item.id;
+            if (event.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', String(item.id));
+                const rowEl = event.currentTarget?.closest('tr');
+                if (rowEl && typeof event.dataTransfer.setDragImage === 'function') {
+                    event.dataTransfer.setDragImage(rowEl, 16, 16);
+                }
+            }
+        },
+
+        dragOverOrdre(event, item) {
+            if (!this.dragOrdre.draggedId || !item?.id) return;
+            event.preventDefault();
+            if (event.dataTransfer) {
+                event.dataTransfer.dropEffect = 'move';
+            }
+            if (this.dragOrdre.draggedId !== item.id) {
+                this.dragOrdre.overId = item.id;
+            }
+        },
+
+        async dropOrdre(event, targetItem) {
+            event.preventDefault();
+            const draggedId = this.dragOrdre.draggedId;
+            this.dragOrdre.overId = null;
+            this.dragOrdre.draggedId = null;
+
+            if (!draggedId || !targetItem?.id || draggedId === targetItem.id || this.dragOrdre.saving) {
+                return;
+            }
+
+            const draggedItem = this.items.find((row) => row.id === draggedId);
+            if (!draggedItem || !this.canDragOrdre(draggedItem)) {
+                return;
+            }
+
+            const targetIndex = this.items.findIndex((row) => row.id === targetItem.id);
+            const parsedTargetOrdre = Number(targetItem.ordre);
+            const targetOrdre = Number.isFinite(parsedTargetOrdre) && parsedTargetOrdre > 0
+                ? parsedTargetOrdre
+                : ((this.meta.current_page || 1) - 1) * (this.meta.per_page || 25) + targetIndex + 1;
+
+            if (Number(draggedItem.ordre) === targetOrdre) {
+                return;
+            }
+
+            this.dragOrdre.saving = true;
+            try {
+                await this.updateItemAttributes(draggedItem, { ordre: targetOrdre });
+            } finally {
+                this.dragOrdre.saving = false;
+            }
+        },
+
+        dragEndOrdre() {
+            this.dragOrdre.draggedId = null;
+            this.dragOrdre.overId = null;
+        },
+
+        dragRowClass(item) {
+            if (!this.dragOrdre.draggedId || !item?.id) return '';
+            if (this.dragOrdre.draggedId === item.id) return 'gapp-drag-source';
+            if (this.dragOrdre.overId === item.id) return 'gapp-drag-over';
+            return '';
         },
 
         async trackJobIfNeeded(response) {

@@ -24,16 +24,20 @@ trait CrudUpdateTrait
             }
 
             if ($this->hasOrdreColumn()) {
-                $ancienOrdre = $entity->ordre;
-        
+                $ancienOrdre = $entity->ordre !== null ? (int) $entity->ordre : null;
+
                 if (!isset($data['ordre']) || $data['ordre'] === null) {
                     $data['ordre'] = $ancienOrdre ?? $this->getNextOrdre();
                 }
-        
-                $nouvelOrdre = $data['ordre'];
-        
+
+                $nouvelOrdre = (int) $data['ordre'];
+                $data['ordre'] = $nouvelOrdre;
+
                 if ($nouvelOrdre !== $ancienOrdre) {
-                    $this->reorderOrdreColumn($ancienOrdre, $nouvelOrdre, $entity->id, $entity->projet_id);
+                    $groupId = $this->ordreGroupColumn && isset($entity->{$this->ordreGroupColumn})
+                        ? $entity->{$this->ordreGroupColumn}
+                        : null;
+                    $this->reorderOrdreColumn($ancienOrdre, $nouvelOrdre, $entity->id, $groupId);
                 }
             }
 

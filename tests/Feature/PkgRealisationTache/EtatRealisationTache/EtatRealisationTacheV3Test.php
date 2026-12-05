@@ -318,4 +318,74 @@ class EtatRealisationTacheV3Test extends TestCase
         $this->assertContains($etatB->id, $colorIds);
         $this->assertNotContains($etatA->id, $colorIds);
     }
+
+    public function test_ordre_drag_and_drop_reorder_and_ownership_isolation(): void
+    {
+        $fx = $this->seedEtatFixture();
+        $userA = $fx['userFormateurA'];
+        $userB = $fx['userFormateurB'];
+        $formateurA = $fx['formateurA'];
+
+        // 1. Le HTML expose la poignée .sortable-button et les handlers drag & drop DataGrid
+        $html = $this->actingAs($userA)
+            ->get('/admin/PkgRealisationTache/etatRealisationTaches')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('sortable-button', $html);
+        $this->assertStringContainsString('dragStartOrdre', $html);
+        $this->assertStringContainsString('dropOrdre', $html);
+
+        // Ajout de 2 états supplémentaires pour Formateur A (ordres 1, 2, 3)
+        $etatA1 = $fx['etatA'];
+        $etatA2 = EtatRealisationTache::create([
+            'ordre' => 2,
+            'nom' => 'Etat A2 ' . $fx['suffix'],
+            'workflow_tache_id' => $fx['wfA']->id,
+            'sys_color_id' => $fx['colorA']->id,
+            'is_editable_only_by_formateur' => true,
+            'formateur_id' => $formateurA->id,
+            'reference' => 'etat-a2-' . $fx['suffix'],
+        ]);
+        $etatA3 = EtatRealisationTache::create([
+            'ordre' => 3,
+            'nom' => 'Etat A3 ' . $fx['suffix'],
+            'workflow_tache_id' => $fx['wfA']->id,
+            'sys_color_id' => $fx['colorA']->id,
+            'is_editable_only_by_formateur' => true,
+            'formateur_id' => $formateurA->id,
+            'reference' => 'etat-a3-' . $fx['suffix'],
+        ]);
+
+        // 2. Déplacement par drag & drop (etatA1 ordre 1 -> ordre 3 via updateAttributes)
+        $this->actingAs($userA)
+            ->postJson('/admin/PkgRealisationTache/etatRealisationTaches/update-attributes', [
+                'id' => $etatA1->id,
+                'ordre' => 3,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('item.ordre', 3);
+
+        $this->assertSame(1, (int) $etatA2->fresh()->ordre);
+        $this->assertSame(2, (int) $etatA3->fresh()->ordre);
+        $this->assertSame(3, (int) $etatA1->fresh()->ordre);
+        // L'état du Formateur B (ordre 2) reste isolé et inchangé
+        $this->assertSame(2, (int) $fx['etatB']->fresh()->ordre);
+
+        // 3. Index par défaut trie bien selon ordre croissant (A2 -> A3 -> A1)
+        $indexRes = $this->actingAs($userA)
+            ->getJson('/admin/PkgRealisationTache/etatRealisationTaches?search=' . urlencode($fx['suffix']))
+            ->assertOk();
+        $orderedIds = collect($indexRes->json('data'))->pluck('id')->all();
+        $this->assertSame([$etatA2->id, $etatA3->id, $etatA1->id], $orderedIds);
+
+        // 4. Formateur B ne peut pas réordonner un état appartenant à Formateur A (403)
+        $this->actingAs($userB)
+            ->postJson('/admin/PkgRealisationTache/etatRealisationTaches/update-attributes', [
+                'id' => $etatA1->id,
+                'ordre' => 1,
+            ])
+            ->assertStatus(403);
+    }
 }

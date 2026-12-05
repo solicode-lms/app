@@ -74,9 +74,14 @@ trait CrudTrait
 
     protected function getNextOrdre(): int
     {
-        return ($this->model->max('ordre') ?? 0) + 1;
+        $query = $this->model->newQuery();
+        if (method_exists($this, 'applyOwnershipScope')) {
+            $this->applyOwnershipScope($query);
+        }
+
+        return (int) ($query->max('ordre') ?? 0) + 1;
     }
-    protected function hasOrdreColumn(): bool
+    public function hasOrdreColumn(): bool
     {
         return \Illuminate\Support\Facades\Schema::hasColumn($this->createInstance()->getTable(), 'ordre');
     }

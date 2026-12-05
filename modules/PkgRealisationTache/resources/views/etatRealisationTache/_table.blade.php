@@ -61,7 +61,11 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id"
+                        :data-id="item.id"
+                        :class="dragRowClass(item)"
+                        @dragover="dragOverOrdre($event, item)"
+                        @drop="dropOrdre($event, item)">
                         <td class="text-center">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
@@ -97,7 +101,15 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'ordre')">
-                                <span x-text="item.ordre ?? '—'"></span>
+                                <div class="sortable-button d-flex justify-content-left align-items-center"
+                                     :class="{ 'is-draggable': canDragOrdre(item) }"
+                                     :draggable="canDragOrdre(item)"
+                                     @dragstart="dragStartOrdre($event, item)"
+                                     @dragend="dragEndOrdre()"
+                                     style="height: 100%; min-height: 26px;">
+                                    <i class="fas fa-th-list mr-2 text-muted" :title="item.ordre" data-toggle="tooltip"></i>
+                                    <span x-text="item.ordre ?? '—'"></span>
+                                </div>
                             </template>
                         </td>
 

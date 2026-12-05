@@ -64,10 +64,14 @@ class CrudController extends Admin3Controller
     public function index(Request $request)
     {
         $perPage = $this->extractPerPage($request);
+        $hasOrdre = method_exists($this->service, 'hasOrdreColumn') && $this->service->hasOrdreColumn();
+        $defaultSort = $hasOrdre ? 'ordre' : 'updated_at';
+        $defaultDir = $hasOrdre ? 'asc' : 'desc';
+
         $params = [
             'search' => trim((string) $request->query('search', '')),
-            'sort' => (string) $request->query('sort', 'updated_at'),
-            'dir' => strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc',
+            'sort' => (string) $request->query('sort', $defaultSort),
+            'dir' => strtolower((string) $request->query('dir', $defaultDir)) === 'asc' ? 'asc' : 'desc',
             'filters' => $this->extractIndexFilters($request),
         ];
 

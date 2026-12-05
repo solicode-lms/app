@@ -81,11 +81,8 @@ trait CrudCreateTrait
             if ($this->hasOrdreColumn()) {
                 $ordre = $data['ordre'] ?? $this->getNextOrdre();
                 if (isset($data['ordre'])) {
-                    if ($this->ordreGroupColumn) {
-                        $this->reorderOrdreColumn(null, $ordre, null, $data[$this->ordreGroupColumn]);
-                    } else {
-                        $this->reorderOrdreColumn(null, $ordre, null, null);
-                    }
+                    $groupId = $this->ordreGroupColumn ? ($data[$this->ordreGroupColumn] ?? null) : null;
+                    $this->reorderOrdreColumn(null, (int) $ordre, null, $groupId);
                 }
                 $data['ordre'] = $ordre;
             }

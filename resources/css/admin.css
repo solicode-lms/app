@@ -509,3 +509,15 @@ ul.livrable li .text-muted {
     background-color: #f1f5f9 !important;
     color: #334155 !important;
 }
+
+/* Drag & drop colonne ordre (gapp-ui DataGrid) */
+.sortable-button.is-draggable {
+    cursor: move;
+}
+tr.gapp-drag-source {
+    opacity: 0.45;
+}
+tr.gapp-drag-over {
+    outline: 2px dashed var(--gapp-info);
+    background-color: rgba(23, 162, 184, 0.08) !important;
+}
