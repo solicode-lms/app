@@ -210,6 +210,46 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
     }
 
     /**
+     * Retourne les statistiques de synthèse d'EtatRealisationTache dans le périmètre OwnedByUser.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getIndexStats(): array
+    {
+        $stats = parent::getIndexStats();
+
+        $countsByWorkflow = $this->applyOwnershipScope($this->model->newQuery())
+            ->withoutGlobalScope('ordre')
+            ->reorder()
+            ->select('workflow_tache_id', DB::raw('COUNT(*) as aggregate'))
+            ->whereNotNull('workflow_tache_id')
+            ->groupBy('workflow_tache_id')
+            ->pluck('aggregate', 'workflow_tache_id');
+
+        if ($countsByWorkflow->isEmpty()) {
+            return $stats;
+        }
+
+        $workflows = WorkflowTache::query()
+            ->whereIn('id', $countsByWorkflow->keys())
+            ->orderBy('ordre')
+            ->get(['id', 'code']);
+
+        foreach ($workflows as $workflow) {
+            $stats[] = [
+                'icon' => 'fas fa-tasks',
+                'label' => $workflow->code,
+                'code' => 'workflow_' . $workflow->id,
+                'value' => (int) ($countsByWorkflow[$workflow->id] ?? 0),
+                'filterField' => 'workflow_tache_id',
+                'filterValue' => (string) $workflow->id,
+            ];
+        }
+
+        return $stats;
+    }
+
+    /**
      * Vérifie si l'état correspond à une phase finale (validée ou non validée).
      * 
      * @param \Modules\PkgRealisationTache\Models\EtatRealisationTache|null $etat

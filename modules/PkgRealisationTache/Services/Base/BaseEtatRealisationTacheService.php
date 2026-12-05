@@ -1,9 +1,11 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgRealisationTache\Services\Base;
 
-use Illuminate\Support\Facades\DB;
+use Modules\Core\Models\SysColor;
 use Modules\Core\Services\Base3Service;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgFormation\Models\Formateur;
@@ -37,11 +39,7 @@ class BaseEtatRealisationTacheService extends Base3Service
 
     protected array $index_with_relations = ['workflowTache.sysColor', 'sysColor', 'formateur'];
     protected array $booleanFields = ['is_editable_only_by_formateur'];
-    protected array $manyToOneMeta = [
-        'workflowTache' => 'code',
-        'sysColor' => 'name',
-        'formateur' => 'nom',
-    ];
+    protected array $manyToOneMeta = ['workflowTache' => 'code', 'sysColor' => 'name', 'formateur' => 'nom'];
     protected string $labelAttribute = 'nom';
 
     protected array $inlineEditableFields = [
@@ -52,7 +50,7 @@ class BaseEtatRealisationTacheService extends Base3Service
     ];
 
     protected array $inlineFieldTypes = [
-        'ordre' => 'string',
+        'ordre' => 'number',
         'nom' => 'string',
         'workflow_tache_id' => 'select',
         'sys_color_id' => 'select',
@@ -68,7 +66,7 @@ class BaseEtatRealisationTacheService extends Base3Service
     }
 
     /**
-     * Initialise les filtres relationnels dans le périmètre OwnedByUser courant.
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
      */
     public function initFieldsFilterable(): void
     {
@@ -77,6 +75,7 @@ class BaseEtatRealisationTacheService extends Base3Service
         $workflowTacheService = new WorkflowTacheService();
         $workflowTacheIds = $this->getAvailableFilterValues('workflow_tache_id');
         $workflowTaches = $workflowTacheService->getByIds($workflowTacheIds);
+
         $this->fieldsFilterable[] = $this->generateManyToOneFilter(
             __('PkgRealisationTache::workflowTache.plural'),
             'workflow_tache_id',
@@ -88,10 +87,11 @@ class BaseEtatRealisationTacheService extends Base3Service
         $sysColorService = new SysColorService();
         $sysColorIds = $this->getAvailableFilterValues('sys_color_id');
         $sysColors = $sysColorService->getByIds($sysColorIds);
+
         $this->fieldsFilterable[] = $this->generateManyToOneFilter(
             __('Core::sysColor.plural'),
             'sys_color_id',
-            \Modules\Core\Models\SysColor::class,
+            SysColor::class,
             'name',
             $sysColors
         );
@@ -100,6 +100,7 @@ class BaseEtatRealisationTacheService extends Base3Service
             $formateurService = new FormateurService();
             $formateurIds = $this->getAvailableFilterValues('formateur_id');
             $formateurs = $formateurService->getByIds($formateurIds);
+
             $this->fieldsFilterable[] = $this->generateManyToOneFilter(
                 __('PkgFormation::formateur.plural'),
                 'formateur_id',
@@ -111,42 +112,27 @@ class BaseEtatRealisationTacheService extends Base3Service
     }
 
     /**
-     * Retourne les statistiques de synthèse d'EtatRealisationTache dans le périmètre OwnedByUser.
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
      *
-     * @return array<int, array<string, mixed>>
+     * @return array<string, mixed>
      */
-    public function getIndexStats(): array
+    public function getRelationsSummary(EtatRealisationTache $etatRealisationTache, int $limit = 10): array
     {
-        $stats = parent::getIndexStats();
+        $ancienPresenceTacheAbsencesCount = $etatRealisationTache->ancienPresenceTacheAbsences()->toBase()->count();
+        $ancienPresenceTacheAbsencesPreview = $etatRealisationTache->ancienPresenceTacheAbsences()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'presence_id', 'realisation_tache_id', 'ancien_etat_realisation_tache_id'])
+            ->map(static fn ($presenceTacheAbsence) => [
+                'id' => $presenceTacheAbsence->id,
+                'reference' => $presenceTacheAbsence->reference,
+            ])
+            ->values()
+            ->all();
 
-        $countsByWorkflow = $this->applyOwnershipScope($this->model->newQuery())
-            ->withoutGlobalScope('ordre')
-            ->reorder()
-            ->select('workflow_tache_id', DB::raw('COUNT(*) as aggregate'))
-            ->whereNotNull('workflow_tache_id')
-            ->groupBy('workflow_tache_id')
-            ->pluck('aggregate', 'workflow_tache_id');
-
-        if ($countsByWorkflow->isEmpty()) {
-            return $stats;
-        }
-
-        $workflows = WorkflowTache::query()
-            ->whereIn('id', $countsByWorkflow->keys())
-            ->orderBy('ordre')
-            ->get(['id', 'code']);
-
-        foreach ($workflows as $workflow) {
-            $stats[] = [
-                'icon' => 'fas fa-tasks',
-                'label' => $workflow->code,
-                'code' => 'workflow_' . $workflow->id,
-                'value' => (int) ($countsByWorkflow[$workflow->id] ?? 0),
-                'filterField' => 'workflow_tache_id',
-                'filterValue' => (string) $workflow->id,
-            ];
-        }
-
-        return $stats;
+        return [
+            'ancienPresenceTacheAbsences_count' => $ancienPresenceTacheAbsencesCount,
+            'ancienPresenceTacheAbsences_preview' => $ancienPresenceTacheAbsencesPreview,
+        ];
     }
 }
