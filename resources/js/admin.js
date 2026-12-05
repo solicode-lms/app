@@ -13,10 +13,11 @@ import { DashboardUI } from './crud/components/DashboardUI';
 import InitUIManagers from './crud/InitUIManagers';
 import { TableUI } from './crud/components/TableUI';
 import AsideMenu from './AsideMenu';
-// Compatibilité V1 -> V3 : enregistre Alpine.js et gapp-ui sur les pages V1 contenant des sous-CRUDs V3
+// [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
 import Alpine from 'alpinejs';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
 import { IziModalAdapter } from './gapp-ui/core/IziModalAdapter';
+// [END] Compatibilité V1 -> V3
 
 
 // Init CrudModalManagers in the page
@@ -50,11 +51,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     AsideMenu.init();
 
-    // Compatibilité V1 -> V3 : pré-initialise [data-gapp-modal] puis démarre Alpine pour les sous-CRUDs V3
+    // [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
     window.Alpine = Alpine;
     registerAlpineCrud(Alpine);
     IziModalAdapter.initAll();
     Alpine.start();
+    // [END] Compatibilité V1 -> V3
 
 
 

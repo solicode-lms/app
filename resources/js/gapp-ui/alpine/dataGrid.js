@@ -164,8 +164,10 @@ export function dataGrid(config = {}) {
                 if (needsInitialFetch) {
                     this.fetchItems(false);
                 }
-            } else if (this.isMany && this.items.length === 0) {
-                // Compatibilité V1 -> V3 : charge les données si isMany possède déjà un scope initial sans items préchargés
+            }
+
+            // [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
+            if (!this.syncUrl && this.isMany && this.items.length === 0) {
                 const hasInitialScope = Object.values(this.scope || {}).some(
                     (v) => v !== null && v !== undefined && v !== ''
                 );
@@ -173,6 +175,7 @@ export function dataGrid(config = {}) {
                     this.fetchItems(false);
                 }
             }
+            // [END] Compatibilité V1 -> V3
 
             this.$watch('search', () => {
                 if (!this._initialized) return;

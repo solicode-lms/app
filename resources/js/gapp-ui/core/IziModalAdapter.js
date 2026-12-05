@@ -29,14 +29,11 @@ export class IziModalAdapter {
     }
 
     /**
-     * Pré-initialise toutes les modales déclarées dans `rootEl` avant Alpine.start()
-     * (ou lors d'une injection AJAX depuis une modale V1 — compatibilité V1 -> V3).
-     * @param {Document|HTMLElement} rootEl
+     * Pré-initialise toutes les modales déclarées dans le document avant Alpine.start().
      */
-    static initAll(rootEl = document) {
+    static initAll() {
         IziModalAdapter.bindGlobalEscape();
-        const container = rootEl || document;
-        container.querySelectorAll('[data-gapp-modal]').forEach((element) => {
+        document.querySelectorAll('[data-gapp-modal]').forEach((element) => {
             IziModalAdapter.ensureInit(element, {
                 headerColor: element.dataset.headerColor || '#17a2b8',
                 width: parseInt(element.dataset.width || '900', 10) || 900,
@@ -117,24 +114,11 @@ export class IziModalAdapter {
         const depth = openModals.length;
         let baseZ = parentEntry ? Math.max(options.zindex || 1050, parentEntry.zindex + 20) : (options.zindex || 1050);
 
-        // Compatibilité V1 -> V3 : si aucune modale V3 n'est empilée mais qu'une modale V1 (.dynamic-modal)
-        // est déjà visible, empiler la modale V3 au-dessus du z-index visible maximal.
+        // [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
         if (!parentEntry) {
-            let maxVisibleV1Z = 0;
-            document.querySelectorAll('.dynamic-modal, .iziModal').forEach((node) => {
-                if (node === element) return;
-                const style = window.getComputedStyle(node);
-                if (style.display !== 'none' && style.visibility !== 'hidden') {
-                    const z = parseInt(style.zIndex, 10);
-                    if (!Number.isNaN(z) && z > maxVisibleV1Z) {
-                        maxVisibleV1Z = z;
-                    }
-                }
-            });
-            if (maxVisibleV1Z > 0) {
-                baseZ = Math.max(baseZ, maxVisibleV1Z + 20);
-            }
+            baseZ = IziModalAdapter.resolveV1BaseZ(element, baseZ);
         }
+        // [END] Compatibilité V1 -> V3
 
         const dynamicZIndex = baseZ + depth * 20;
 
@@ -221,4 +205,33 @@ export class IziModalAdapter {
             $el.iziModal(isLoading ? 'startLoading' : 'stopLoading');
         }
     }
+
+    // [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
+    static initIn(rootEl = document) {
+        IziModalAdapter.bindGlobalEscape();
+        const container = rootEl || document;
+        container.querySelectorAll('[data-gapp-modal]').forEach((element) => {
+            IziModalAdapter.ensureInit(element, {
+                headerColor: element.dataset.headerColor || '#17a2b8',
+                width: parseInt(element.dataset.width || '900', 10) || 900,
+            });
+        });
+    }
+
+    static resolveV1BaseZ(element, baseZ) {
+        let maxVisibleV1Z = 0;
+        document.querySelectorAll('.dynamic-modal, .iziModal').forEach((node) => {
+            if (node === element) return;
+            const style = window.getComputedStyle(node);
+            if (style.display !== 'none' && style.visibility !== 'hidden') {
+                const z = parseInt(style.zIndex, 10);
+                if (!Number.isNaN(z) && z > maxVisibleV1Z) {
+                    maxVisibleV1Z = z;
+                }
+            }
+        });
+
+        return maxVisibleV1Z > 0 ? Math.max(baseZ, maxVisibleV1Z + 20) : baseZ;
+    }
+    // [END] Compatibilité V1 -> V3
 }
