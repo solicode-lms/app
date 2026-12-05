@@ -1,1 +1,0 @@
-INSERT INTO test_encoding_check (txt) VALUES ('Élève - Système éducatif - Évaluation - Développeur');

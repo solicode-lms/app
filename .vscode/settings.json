@@ -32,7 +32,9 @@
         ".env.testing": true,
         "postcss.config.js": true,
         ".editorconfig": true,
-        ".env": true
+        ".env": true,
+        ".gitmodules": true,
+        "debug.ps1": true
     },
     "files.eol": "\n",
     "todo-tree.filtering.excludeGlobs": [
