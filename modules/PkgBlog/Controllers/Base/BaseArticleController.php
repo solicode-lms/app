@@ -3,7 +3,7 @@
 
 namespace Modules\PkgBlog\Controllers\Base;
 
-use Modules\Core\Controllers\Base\Admin3Controller;
+use Modules\Core\Controllers\Base\CrudController;
 use Modules\PkgBlog\App\Exports\ArticleExport;
 use Modules\PkgBlog\App\Imports\ArticleImport;
 use Modules\PkgBlog\App\Requests\ArticleRequest;
@@ -16,7 +16,7 @@ use Modules\PkgBlog\Services\TagService;
  *
  * @gapp-version V3
  */
-class BaseArticleController extends Admin3Controller
+class BaseArticleController extends CrudController
 {
     protected string $entitySlug = 'article';
     protected string $viewPrefix = 'PkgBlog::article';
@@ -61,7 +61,7 @@ class BaseArticleController extends Admin3Controller
     }
 
     /**
-     * Crée un article validé par `ArticleRequest` via `Admin3Controller::handleStore()`.
+     * Crée un article validé par `ArticleRequest` via `CrudController::handleStore()`.
      */
     public function store(ArticleRequest $request)
     {
@@ -69,7 +69,7 @@ class BaseArticleController extends Admin3Controller
     }
 
     /**
-     * Met à jour un article validé par `ArticleRequest` via `Admin3Controller::handleUpdate()`.
+     * Met à jour un article validé par `ArticleRequest` via `CrudController::handleUpdate()`.
      */
     public function update(ArticleRequest $request, string $id)
     {

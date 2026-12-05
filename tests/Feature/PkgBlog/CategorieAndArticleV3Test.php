@@ -354,6 +354,7 @@ class CategorieAndArticleV3Test extends TestCase
 
         $this->assertInstanceOf(\Modules\Core\Services\Base3Service::class, $service);
         $this->assertNotInstanceOf(\Modules\Core\Services\BaseService::class, $service);
+        $this->assertInstanceOf(\Modules\Core\Controllers\Base\CrudController::class, $controller);
         $this->assertInstanceOf(\Modules\Core\Controllers\Base\Admin3Controller::class, $controller);
         $this->assertNotInstanceOf(\Modules\Core\Controllers\Base\AdminController::class, $controller);
 
@@ -365,7 +366,9 @@ class CategorieAndArticleV3Test extends TestCase
         $this->assertFalse($admin3Ref->hasProperty('viewState'));
         $this->assertFalse($base3Ref->hasProperty('sessionState'));
         $admin3Source = (string) file_get_contents(base_path('modules/Core/Controllers/Base/Admin3Controller.php'));
+        $crudSource = (string) file_get_contents(base_path('modules/Core/Controllers/Base/CrudController.php'));
         $this->assertDoesNotMatchRegularExpression('/^\s*use\s+.*(ContextState|SessionState|SetViewStateMiddleware)/m', $admin3Source);
+        $this->assertDoesNotMatchRegularExpression('/^\s*use\s+.*(ContextState|SessionState|SetViewStateMiddleware)/m', $crudSource);
 
         // Compatibilité FilterTrait sans ViewStateService
         $filters = $service->getFieldsFilterable();
