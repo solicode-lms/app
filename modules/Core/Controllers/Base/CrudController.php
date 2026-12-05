@@ -79,13 +79,29 @@ class CrudController extends Admin3Controller
         $meta = $this->buildPaginationMeta($paginator);
         $permissions = $this->buildEntityPermissions($this->entitySlug);
         $permissionsByItem = $this->buildPermissionsByItem($paginator->getCollection());
+        $stats = $this->buildIndexStats();
+        $inlineFields = method_exists($this->service, 'getInlineFieldsEditable')
+            ? $this->service->getInlineFieldsEditable()
+            : [];
+        $editableFields = method_exists($this->service, 'getFieldsEditable')
+            ? $this->service->getFieldsEditable()
+            : [];
+        $viewTypes = method_exists($this->service, 'getViewTypes')
+            ? $this->service->getViewTypes()
+            : [];
+        $viewType = (string) $request->query('view_type', $viewTypes[0]['type'] ?? 'table');
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'data' => $items,
                 'meta' => $meta,
+                'stats' => $stats,
                 'permissions' => $permissions,
                 'permissionsByItem' => $permissionsByItem,
+                'inlineFields' => $inlineFields,
+                'editableFields' => $editableFields,
+                'viewTypes' => $viewTypes,
+                'viewType' => $viewType,
             ]);
         }
 
@@ -104,9 +120,14 @@ class CrudController extends Admin3Controller
             'entity_instance' => $entityInstance,
             'initialData' => $initialData,
             'initialMeta' => $initialMeta,
+            'initialStats' => $stats,
             'permissions' => $permissions,
             'permissionsByItem' => $permissionsByItem,
             'filters' => $entityFilters,
+            'inlineFields' => $inlineFields,
+            'editableFields' => $editableFields,
+            'viewTypes' => $viewTypes,
+            'viewType' => $viewType,
         ], $this->indexViewData());
 
         return view("{$this->viewPrefix}.index", $viewData);
@@ -167,14 +188,14 @@ class CrudController extends Admin3Controller
         $payload = $this->prepareMutationPayload($validatedData);
         $entity = $this->service->create($payload);
 
-        return response()->json([
+        return response()->json($this->appendJobToken([
             'success' => true,
             'message' => __('Core::msg.addSuccess', [
                 'entityToString' => $entity,
                 'modelName' => __($this->singularTranslationKey),
             ]),
             'item' => $this->serializeItem($entity),
-        ], 201);
+        ]), 201);
     }
 
     /**
@@ -187,14 +208,123 @@ class CrudController extends Admin3Controller
         $payload = $this->prepareMutationPayload($validatedData);
         $entity = $this->service->update($id, $payload);
 
-        return response()->json([
+        return response()->json($this->appendJobToken([
             'success' => true,
             'message' => __('Core::msg.updateSuccess', [
                 'entityToString' => $entity,
                 'modelName' => __($this->singularTranslationKey),
             ]),
             'item' => $this->serializeItem($entity),
-        ]);
+        ]));
+    }
+
+    /**
+     * Retourne les métadonnées d'un champ pour l'édition inline dans `dataGrid`.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function fieldMeta(int $id, string $field)
+    {
+        $this->authorizeAction('update');
+        $entity = $this->service->find($id);
+        abort_if(!$entity, 404);
+        $this->authorize('update', $entity);
+
+        return response()->json(
+            $this->service->buildFieldMeta($entity, $field, $this->formRequestClass ?: null)
+        );
+    }
+
+    /**
+     * Applique une mise à jour inline stateless sur une cellule avec contrôle `ETag` (`If-Match`).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function patchInline(Request $request, int $id)
+    {
+        $this->authorizeAction('update');
+        $entity = $this->service->find($id);
+        abort_if(!$entity, 404);
+        $this->authorize('update', $entity);
+
+        $ifMatch = $request->header('If-Match');
+        $currentEtag = $this->service->etag($entity);
+        if ($ifMatch && $ifMatch !== $currentEtag) {
+            return response()->json(['error' => 'conflict'], 409);
+        }
+
+        $changes = $request->input('changes', []);
+        if (!is_array($changes)) {
+            $changes = [];
+        }
+
+        $updated = $this->service->applyInlinePatch($entity, $changes, $this->formRequestClass ?: null);
+
+        return response()->json($this->appendJobToken([
+            'ok' => true,
+            'entity_id' => $updated->getKey(),
+            'item' => $this->serializeItem($updated),
+            'display' => $this->service->formatDisplayValues($updated, array_keys($changes)),
+            'etag' => $this->service->etag($updated),
+        ]));
+    }
+
+    /**
+     * Recalcule les champs dynamiques d'un formulaire sans persistance (`[data-calcul="true"]`).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function dataCalcul(Request $request)
+    {
+        $entityData = $this->service->dataCalcul($request->all());
+
+        return response()->json($this->appendJobToken([
+            'success' => true,
+            'entity' => $entityData,
+        ]));
+    }
+
+    /**
+     * Met à jour partiellement les attributs d'une entité depuis une vue `widgets`.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function updateAttributes(Request $request)
+    {
+        $this->authorizeAction('update');
+
+        $table = $this->service->createInstance()->getTable();
+        $updatableFields = $this->service->getFieldsEditable();
+        $formRules = $this->formRequestClass && class_exists($this->formRequestClass)
+            ? (new $this->formRequestClass())->rules()
+            : [];
+
+        $rules = collect($formRules)
+            ->only(array_intersect(array_keys($request->all()), $updatableFields))
+            ->toArray();
+        $rules['id'] = ['required', 'integer', "exists:{$table},id"];
+
+        $validated = $request->validate($rules);
+        $entity = $this->service->find((int) $validated['id']);
+        abort_if(!$entity, 404);
+        $this->authorize('update', $entity);
+
+        $dataToUpdate = collect($validated)->only($updatableFields)->toArray();
+        if (empty($dataToUpdate)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune donnée à mettre à jour.',
+            ], 422);
+        }
+
+        $updated = $this->service->updateOnlyExistanteAttribute($entity->getKey(), $dataToUpdate);
+
+        return response()->json($this->appendJobToken([
+            'success' => true,
+            'message' => __('Mise à jour réussie.'),
+            'entity_id' => $entity->getKey(),
+            'item' => $updated ? $this->serializeItem($updated) : null,
+        ]));
     }
 
     /**
@@ -223,13 +353,13 @@ class CrudController extends Admin3Controller
         $this->authorize('delete', $entity);
         $this->service->destroy($id);
 
-        return response()->json([
+        return response()->json($this->appendJobToken([
             'success' => true,
             'message' => __('Core::msg.deleteSuccess', [
                 'entityToString' => $entity,
                 'modelName' => __($this->singularTranslationKey),
             ]),
-        ]);
+        ]));
     }
 
     /**
@@ -301,6 +431,37 @@ class CrudController extends Admin3Controller
                 'modelNames' => __($this->pluralTranslationKey),
             ])
         );
+    }
+
+    /**
+     * Retourne les badges statistiques associés à l'écran index.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildIndexStats(): array
+    {
+        return method_exists($this->service, 'getIndexStats')
+            ? $this->service->getIndexStats()
+            : [];
+    }
+
+    /**
+     * Ajoute `traitement_token` au payload JSON lorsqu'un job asynchrone CRUD est actif.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    protected function appendJobToken(array $payload): array
+    {
+        $token = method_exists($this->service, 'getCrudJobToken')
+            ? $this->service->getCrudJobToken()
+            : null;
+
+        if ($token) {
+            $payload['traitement_token'] = $token;
+        }
+
+        return $payload;
     }
 
     /**

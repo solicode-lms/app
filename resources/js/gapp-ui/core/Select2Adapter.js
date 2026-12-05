@@ -107,4 +107,39 @@ export class Select2Adapter {
             }
         });
     }
+
+    /**
+     * Met à jour dynamiquement les options d'un `<select class="select2">` lors d'une cascade filtre.
+     * @param {HTMLSelectElement} selectEl
+     * @param {Array<Record<string, any>>} items
+     */
+    static updateOptions(selectEl, items = []) {
+        if (!selectEl) return;
+
+        const $ = window.jQuery;
+        const placeholder = selectEl.dataset.placeholder || '';
+        const fragment = document.createDocumentFragment();
+
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = placeholder;
+        fragment.appendChild(emptyOpt);
+
+        items.forEach((item) => {
+            const option = document.createElement('option');
+            option.value = String(item.id ?? item.value ?? '');
+            option.textContent = String(item.toString ?? item.label ?? item.nom ?? item.titre ?? option.value);
+            fragment.appendChild(option);
+        });
+
+        selectEl.dataset.gappSyncing = '1';
+        selectEl.innerHTML = '';
+        selectEl.appendChild(fragment);
+        if ($ && $(selectEl).hasClass('select2-hidden-accessible')) {
+            $(selectEl).val('').trigger('change.select2');
+        } else {
+            selectEl.value = '';
+        }
+        delete selectEl.dataset.gappSyncing;
+    }
 }

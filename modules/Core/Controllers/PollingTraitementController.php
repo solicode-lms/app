@@ -1,4 +1,5 @@
 <?php
+// Gapp v3
 
 namespace Modules\Core\Controllers;
 
@@ -10,9 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Modules\Core\App\Jobs\RunQueueJobs;
-use Modules\Core\Controllers\Base\AdminController;
+use Modules\Core\Controllers\Base\Admin3Controller;
 
-class PollingTraitementController extends AdminController
+class PollingTraitementController extends Admin3Controller
 {
  
 

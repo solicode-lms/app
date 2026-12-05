@@ -15,6 +15,8 @@
         'bulkTitlePrefix' => __('PkgBlog::article.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'article_ids',
         'lockedFields' => $lockedFields,
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => false,
         'defaultFields' => [
             'titre' => '',
             'contenu' => '',
@@ -28,6 +30,7 @@
             'update' => route('articles.update', ['article' => ':id']),
             'show' => route('articles.show', ['article' => ':id']),
             'bulkUpdate' => route('articles.bulkUpdate'),
+            'dataCalcul' => route('articles.dataCalcul'),
         ],
     ];
 @endphp
@@ -48,7 +51,7 @@
                 </div>
 
                 <div class="row">
-                    <div class="form-group col-12 col-md-6">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('titre')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
                                 type="checkbox"
@@ -77,7 +80,7 @@
                         <div class="invalid-feedback" x-show="errors.titre" x-text="errors.titre?.[0]"></div>
                     </div>
 
-                    <div class="form-group col-12 col-md-6">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('categorie_id')">
                         <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('categorie_id')" x-cloak>
                             <input
                                 type="checkbox"
@@ -108,7 +111,7 @@
                         <div class="invalid-feedback d-block" x-show="errors.categorie_id" x-text="errors.categorie_id?.[0]"></div>
                     </div>
 
-                    <div class="form-group col-12 col-md-4">
+                    <div class="form-group col-12 col-md-4" x-show="canEditField('est_publie')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
                                 type="checkbox"
@@ -136,7 +139,7 @@
                         <div class="invalid-feedback d-block" x-show="errors.est_publie" x-text="errors.est_publie?.[0]"></div>
                     </div>
 
-                    <div class="form-group col-12 col-md-4">
+                    <div class="form-group col-12 col-md-4" x-show="canEditField('date_publication')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
                                 type="checkbox"
@@ -163,7 +166,7 @@
                         <div class="invalid-feedback" x-show="errors.date_publication" x-text="errors.date_publication?.[0]"></div>
                     </div>
 
-                    <div class="form-group col-12 col-md-4">
+                    <div class="form-group col-12 col-md-4" x-show="canEditField('tags')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
                                 type="checkbox"
@@ -190,7 +193,7 @@
                         <div class="invalid-feedback d-block" x-show="errors.tags" x-text="errors.tags?.[0]"></div>
                     </div>
 
-                    <div class="form-group col-12">
+                    <div class="form-group col-12" x-show="canEditField('contenu')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
                                 type="checkbox"

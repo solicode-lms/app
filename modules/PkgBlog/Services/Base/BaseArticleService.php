@@ -39,6 +39,20 @@ class BaseArticleService extends Base3Service
     protected array $manyToManyMeta = ['tags' => 'nom'];
     protected string $labelAttribute = 'titre';
 
+    protected array $inlineEditableFields = [
+        'titre',
+        'est_publie',
+        'date_publication',
+        'categorie_id',
+    ];
+
+    protected array $inlineFieldTypes = [
+        'titre' => 'string',
+        'est_publie' => 'boolean',
+        'date_publication' => 'datetime',
+        'categorie_id' => 'select',
+    ];
+
     /**
      * Constructeur de BaseArticleService (mode stateless sans ViewStateService).
      */
@@ -78,5 +92,49 @@ class BaseArticleService extends Base3Service
             'nom',
             $tags
         );
+
+        $this->fieldsFilterable[] = [
+            'label' => ucfirst(__('PkgBlog::article.est_publie')),
+            'field' => 'est_publie',
+            'type' => 'Boolean',
+            'placeholder' => __('Tous statuts'),
+            'options' => [
+                ['id' => '1', 'label' => __('Publié')],
+                ['id' => '0', 'label' => __('Brouillon')],
+            ],
+        ];
+    }
+
+    /**
+     * Retourne le total global et la répartition du nombre d'articles par catégorie.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getIndexStats(): array
+    {
+        $stats = parent::getIndexStats();
+
+        $categories = Categorie::query()
+            ->withCount('articles')
+            ->orderByDesc('articles_count')
+            ->orderBy('nom')
+            ->get(['id', 'nom']);
+
+        foreach ($categories as $categorie) {
+            if ((int) $categorie->articles_count <= 0) {
+                continue;
+            }
+
+            $stats[] = [
+                'icon' => 'fas fa-folder',
+                'label' => $categorie->nom,
+                'code' => 'categorie_' . $categorie->id,
+                'value' => (int) $categorie->articles_count,
+                'filterField' => 'categorie_id',
+                'filterValue' => (string) $categorie->id,
+            ];
+        }
+
+        return $stats;
     }
 }

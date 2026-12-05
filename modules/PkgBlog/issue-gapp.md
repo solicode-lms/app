@@ -30,9 +30,10 @@ Le générateur Gapp V3 ne doit plus créer ces 8 fichiers pour les nouvelles en
 
 ### 2.2. Routes V1 Supprimées dans `[Model]Route.php`
 Par rapport à [TagRoute.php](./Routes/TagRoute.php), les routes V1 suivantes ne sont plus générées dans [ArticleRoute.php](./Routes/ArticleRoute.php) :
-- `field.meta` et `patchInline` (édition inline V1)
-- `getById` (`json/{id}`) et `bulkEdit` (`GET`)
-- `dataCalcul` et `updateAttributes`
+- `getById` (`json/{id}`) : remplacé par `show` JSON.
+- `bulkEdit` (`GET`) : remplacé par le mode `bulk` client d'`entityFormModal`.
+
+Les routes inline (`field.meta`, `patchInline`), `dataCalcul` et `updateAttributes` sont conservées et portées en V3 dans [ArticleRoute.php](./Routes/ArticleRoute.php).
 
 ### 2.3. Fichiers Socle V1 Obsolètes (À Supprimer Après Migration Globale)
 Ces fichiers V1 restent actifs seulement pour les entités non migrées (`Tag`, etc.). Ils deviennent obsolètes quand tout le projet passe en V3 :
@@ -46,16 +47,16 @@ Ces fichiers V1 restent actifs seulement pour les entités non migrées (`Tag`, 
 ## 3. Nouveau Socle Core & Frontend V3 (Références)
 
 ### 3.1. Socle PHP Core V3 (`modules/Core/`)
-- Contrôleurs de base : [Admin3Controller.php](../Core/Controllers/Base/Admin3Controller.php), [CrudController.php](../Core/Controllers/Base/CrudController.php)
-- Trait contrôleur JSON : [JsonCrudControllerTrait.php](../Core/Controllers/Traits/JsonCrudControllerTrait.php)
-- Service de base et trait stateless : [Base3Service.php](../Core/Services/Base3Service.php), [StatelessQueryTrait.php](../Core/Services/Traits/StatelessQueryTrait.php)
+- Contrôleurs de base : [Admin3Controller.php](../Core/Controllers/Base/Admin3Controller.php), [CrudController.php](../Core/Controllers/Base/CrudController.php) (inclut `fieldMeta`, `patchInline`, `dataCalcul`, `updateAttributes`), [PollingTraitementController.php](../Core/Controllers/PollingTraitementController.php)
+- Trait contrôleur JSON : [JsonCrudControllerTrait.php](../Core/Controllers/Traits/JsonCrudControllerTrait.php) (inclut `BulkEditJob` et `traitement_token`)
+- Service de base et trait stateless : [Base3Service.php](../Core/Services/Base3Service.php) (inclut `StatsTrait`, `computeFieldMeta`, `bulkUpdateJob`, `dataCalcul`, `getViewTypes`), [StatelessQueryTrait.php](../Core/Services/Traits/StatelessQueryTrait.php)
 - Providers V3 : [ViewServiceProvider.php](../Core/App/Providers/ViewServiceProvider.php), [ModuleViewFallbackProvider.php](../Core/App/Providers/ModuleViewFallbackProvider.php)
 
 ### 3.2. Socle Frontend V3 (`resources/` & Vite)
 - Layouts V3 : [admin-v3.blade.php](../../resources/views/layouts/admin-v3.blade.php), [sidebar.blade.php](../../resources/views/layouts/sidebar.blade.php)
 - Entrée JS & registre Alpine : [admin-v3.js](../../resources/js/admin-v3.js), [registerAlpineCrud.js](../../resources/js/gapp-ui/registerAlpineCrud.js)
-- Composants Alpine `gapp-ui` : [dataGrid.js](../../resources/js/gapp-ui/alpine/dataGrid.js), [entityFormModal.js](../../resources/js/gapp-ui/alpine/entityFormModal.js), [entityDetailModal.js](../../resources/js/gapp-ui/alpine/entityDetailModal.js)
-- Adaptateurs `gapp-ui/core` : [HttpClient.js](../../resources/js/gapp-ui/core/HttpClient.js), [IziModalAdapter.js](../../resources/js/gapp-ui/core/IziModalAdapter.js), [Notifier.js](../../resources/js/gapp-ui/core/Notifier.js), [UrlQuerySync.js](../../resources/js/gapp-ui/core/UrlQuerySync.js), [Select2Adapter.js](../../resources/js/gapp-ui/core/Select2Adapter.js), [DateTimeAdapter.js](../../resources/js/gapp-ui/core/DateTimeAdapter.js), [RichTextAdapter.js](../../resources/js/gapp-ui/core/RichTextAdapter.js)
+- Composants Alpine `gapp-ui` : [dataGrid.js](../../resources/js/gapp-ui/alpine/dataGrid.js) (inclut édition inline, stats avec `...`, filtres dynamiques/cascades et `viewTypes`), [entityFormModal.js](../../resources/js/gapp-ui/alpine/entityFormModal.js) (inclut `editableFields`, `dataCalcul`, `editOnFullScreen`), [entityDetailModal.js](../../resources/js/gapp-ui/alpine/entityDetailModal.js)
+- Adaptateurs `gapp-ui/core` : [HttpClient.js](../../resources/js/gapp-ui/core/HttpClient.js), [InlineCellEditor.js](../../resources/js/gapp-ui/core/InlineCellEditor.js), [TraitementPoller.js](../../resources/js/gapp-ui/core/TraitementPoller.js), [IziModalAdapter.js](../../resources/js/gapp-ui/core/IziModalAdapter.js), [Notifier.js](../../resources/js/gapp-ui/core/Notifier.js), [UrlQuerySync.js](../../resources/js/gapp-ui/core/UrlQuerySync.js), [Select2Adapter.js](../../resources/js/gapp-ui/core/Select2Adapter.js), [DateTimeAdapter.js](../../resources/js/gapp-ui/core/DateTimeAdapter.js), [RichTextAdapter.js](../../resources/js/gapp-ui/core/RichTextAdapter.js)
 - Styles et build : [admin.css](../../resources/css/admin.css), [vite.config.js](../../vite.config.js), [package.json](../../package.json)
 
 ---

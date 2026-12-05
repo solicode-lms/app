@@ -68,10 +68,66 @@
                                 >
                             </template>
                         </td>
-                        <td style="white-space: normal; max-width: 260px;" x-text="item.titre"></td>
+
+                        <td style="white-space: normal; max-width: 260px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'titre') }"
+                            data-gapp-inline-field="titre"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'titre')">
+                            <template x-if="isInlineEditing(item.id, 'titre')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-titre'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'titre')">
+                                <span x-text="item.titre"></span>
+                            </template>
+                        </td>
+
                         @if(!$isMany)
-                            <td x-text="item.categorie_nom || '—'"></td>
+                            <td :class="{ 'editable-cell': canInlineEdit(item, 'categorie_id') }"
+                                data-gapp-inline-field="categorie_id"
+                                :data-id="item.id"
+                                @dblclick="startInlineEdit(item, 'categorie_id')">
+                                <template x-if="isInlineEditing(item.id, 'categorie_id')">
+                                    <div class="input-group input-group-sm">
+                                        <select class="form-control form-control-sm"
+                                                :data-gapp-inline-input="item.id + '-categorie_id'"
+                                                x-model="inlineEdit.value"
+                                                :disabled="inlineEdit.saving"
+                                                @change="commitInlineEdit()"
+                                                @keydown.escape.prevent="cancelInlineEdit()">
+                                            <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                                <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                            </template>
+                                        </select>
+                                        <div class="input-group-append">
+                                            <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="!isInlineEditing(item.id, 'categorie_id')">
+                                    <span x-text="item.categorie_nom || '—'"></span>
+                                </template>
+                            </td>
                         @endif
+
                         <td style="white-space: normal; max-width: 200px;">
                             <template x-if="(item.tags_items || []).length === 0">
                                 <span class="text-muted">—</span>
@@ -80,12 +136,64 @@
                                 <span class="badge badge-info mr-1 mb-1" x-text="tag.nom"></span>
                             </template>
                         </td>
-                        <td class="text-center">
-                            <span class="badge"
-                                  :class="item.est_publie ? 'badge-success' : 'badge-secondary'"
-                                  x-text="item.est_publie ? '{{ __('Publié') }}' : '{{ __('Brouillon') }}'"></span>
+
+                        <td class="text-center"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'est_publie') }"
+                            data-gapp-inline-field="est_publie"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'est_publie')">
+                            <template x-if="isInlineEditing(item.id, 'est_publie')">
+                                <div class="d-inline-flex align-items-center">
+                                    <select class="form-control form-control-sm"
+                                            :data-gapp-inline-input="item.id + '-est_publie'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <option :value="true">{{ __('Publié') }}</option>
+                                        <option :value="false">{{ __('Brouillon') }}</option>
+                                    </select>
+                                    <button type="button" class="btn btn-xs btn-default ml-1" @click="cancelInlineEdit()">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'est_publie')">
+                                <span class="badge"
+                                      :class="item.est_publie ? 'badge-success' : 'badge-secondary'"
+                                      x-text="item.est_publie ? '{{ __('Publié') }}' : '{{ __('Brouillon') }}'"></span>
+                            </template>
                         </td>
-                        <td x-text="item.date_publication || '—'"></td>
+
+                        <td :class="{ 'editable-cell': canInlineEdit(item, 'date_publication') }"
+                            data-gapp-inline-field="date_publication"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'date_publication')">
+                            <template x-if="isInlineEditing(item.id, 'date_publication')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           placeholder="YYYY-MM-DD HH:mm"
+                                           :data-gapp-inline-input="item.id + '-date_publication'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'date_publication')">
+                                <span x-text="item.date_publication || '—'"></span>
+                            </template>
+                        </td>
+
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
                                 <div class="actions-secondary-group"></div>

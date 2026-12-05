@@ -373,7 +373,7 @@ class CategorieAndArticleV3Test extends TestCase
         // Compatibilité FilterTrait sans ViewStateService
         $filters = $service->getFieldsFilterable();
         $this->assertIsArray($filters);
-        $this->assertSame(['categorie_id', 'tag_id'], array_column($filters, 'field'));
+        $this->assertSame(['categorie_id', 'tag_id', 'est_publie'], array_column($filters, 'field'));
 
         // Compatibilité hooks beforeCreateRules / afterCreateRules sur Base3Service
         $suffix = Str::lower(Str::random(6));
@@ -410,16 +410,16 @@ class CategorieAndArticleV3Test extends TestCase
         $this->assertSame('Hook Article ' . $suffix . ' [hook]', $created->titre);
         $this->assertSame(['beforeCreateRules', 'afterCreateRules:' . $created->id], $hookLog);
 
-        // Vérification nettoyage ArticleRoute.php
+        // Vérification ArticleRoute.php V3 (avec inline, dataCalcul et updateAttributes)
         $router = app('router');
         $this->assertTrue($router->has('articles.index'));
         $this->assertTrue($router->has('articles.bulkUpdate'));
         $this->assertTrue($router->has('articles.bulkDelete'));
         $this->assertTrue($router->has('articles.getData'));
-        $this->assertFalse($router->has('articles.field.meta'));
-        $this->assertFalse($router->has('articles.patchInline'));
-        $this->assertFalse($router->has('articles.dataCalcul'));
-        $this->assertFalse($router->has('articles.updateAttributes'));
+        $this->assertTrue($router->has('articles.field.meta'));
+        $this->assertTrue($router->has('articles.patchInline'));
+        $this->assertTrue($router->has('articles.dataCalcul'));
+        $this->assertTrue($router->has('articles.updateAttributes'));
 
         // Vérification architecture Categorie (Base3Service, CrudController, Admin3Controller, CategorieRoute)
         $categorieService = app(\Modules\PkgBlog\Services\CategorieService::class);
@@ -438,5 +438,132 @@ class CategorieAndArticleV3Test extends TestCase
         $this->assertFalse($router->has('categories.patchInline'));
         $this->assertFalse($router->has('categories.dataCalcul'));
         $this->assertFalse($router->has('categories.updateAttributes'));
+    }
+
+    public function test_article_v3_inline_edit_stats_calcul_update_attributes_and_bulk_job(): void
+    {
+        $user = $this->createRootUser();
+        $suffix = Str::lower(Str::random(6));
+
+        $catA = Categorie::create([
+            'nom' => 'Stat Cat A ' . $suffix,
+            'reference' => 'cat-sa-' . $suffix,
+        ]);
+        $catB = Categorie::create([
+            'nom' => 'Stat Cat B ' . $suffix,
+            'reference' => 'cat-sb-' . $suffix,
+        ]);
+
+        $art1 = Article::create([
+            'titre' => 'Inline Art 1 ' . $suffix,
+            'est_publie' => false,
+            'categorie_id' => $catA->id,
+            'reference' => 'art-in1-' . $suffix,
+        ]);
+        $art2 = Article::create([
+            'titre' => 'Inline Art 2 ' . $suffix,
+            'est_publie' => true,
+            'categorie_id' => $catB->id,
+            'reference' => 'art-in2-' . $suffix,
+        ]);
+
+        // Index JSON expose stats par catégorie, inlineFields, editableFields et viewTypes
+        $indexRes = $this->actingAs($user)
+            ->getJson('/admin/PkgBlog/articles')
+            ->assertOk()
+            ->assertJsonFragment(['code' => 'total'])
+            ->assertJsonFragment(['code' => 'categorie_' . $catA->id, 'value' => 1])
+            ->assertJsonFragment(['code' => 'categorie_' . $catB->id, 'value' => 1]);
+
+        $this->assertContains('titre', $indexRes->json('inlineFields'));
+        $this->assertContains('categorie_id', $indexRes->json('inlineFields'));
+
+        // FieldMeta string & select
+        $metaRes = $this->actingAs($user)
+            ->getJson("/admin/PkgBlog/articles/{$art1->id}/field/titre/meta")
+            ->assertOk()
+            ->assertJsonPath('field', 'titre')
+            ->assertJsonPath('type', 'string')
+            ->assertJsonPath('writable', true);
+
+        $etag = (string) $metaRes->json('etag');
+        $this->assertNotEmpty($etag);
+
+        $this->actingAs($user)
+            ->getJson("/admin/PkgBlog/articles/{$art1->id}/field/categorie_id/meta")
+            ->assertOk()
+            ->assertJsonPath('field', 'categorie_id')
+            ->assertJsonPath('type', 'select')
+            ->assertJsonFragment(['value' => (string) $catA->id, 'label' => $catA->nom]);
+
+        // Conflit ETag -> 409
+        $this->actingAs($user)
+            ->withHeaders(['If-Match' => 'stale-etag'])
+            ->patchJson("/admin/PkgBlog/articles/{$art1->id}/inline", [
+                'changes' => ['titre' => 'Conflict Title'],
+            ])
+            ->assertStatus(409);
+
+        // Validation inline -> 422
+        $this->actingAs($user)
+            ->withHeaders(['If-Match' => $etag])
+            ->patchJson("/admin/PkgBlog/articles/{$art1->id}/inline", [
+                'changes' => ['titre' => ''],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['titre']);
+
+        // Patch inline réussi -> 200
+        $this->actingAs($user)
+            ->withHeaders(['If-Match' => $etag])
+            ->patchJson("/admin/PkgBlog/articles/{$art1->id}/inline", [
+                'changes' => ['titre' => 'Inline Art Modifie ' . $suffix],
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('item.titre', 'Inline Art Modifie ' . $suffix);
+
+        $this->assertSame('Inline Art Modifie ' . $suffix, Article::find($art1->id)?->titre);
+
+        // Calcul dynamique de formulaire
+        $this->actingAs($user)
+            ->postJson('/admin/PkgBlog/articles/data-calcul', [
+                'id' => $art1->id,
+                'titre' => 'Calcul Titre',
+                'categorie_id' => $catB->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('entity.titre', 'Calcul Titre');
+
+        // Mise à jour partielle type widget (updateAttributes)
+        $this->actingAs($user)
+            ->postJson('/admin/PkgBlog/articles/update-attributes', [
+                'id' => $art1->id,
+                'est_publie' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertTrue((bool) Article::find($art1->id)?->est_publie);
+
+        // Bulk update via BulkEditJob retourne traitement_token et met à jour les entités
+        $bulkRes = $this->actingAs($user)
+            ->postJson('/admin/PkgBlog/articles/bulk-update', [
+                'article_ids' => [$art1->id, $art2->id],
+                'fields_modifiables' => ['categorie_id'],
+                'categorie_id' => $catA->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $token = (string) $bulkRes->json('traitement_token');
+        $this->assertNotEmpty($token);
+        $this->assertSame($catA->id, Article::find($art2->id)?->categorie_id);
+
+        $this->actingAs($user)
+            ->getJson("/admin/traitement/status/{$token}")
+            ->assertOk()
+            ->assertJsonPath('status', 'done');
     }
 }

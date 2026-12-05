@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Modules\Core\App\Jobs\BulkEditJob;
+use Modules\Core\App\Manager\JobManager;
 
 /**
  * Trait réutilisable pour factoriser la logique HTTP JSON des contrôleurs CRUD stateless
@@ -193,14 +195,47 @@ trait JsonCrudControllerTrait
         $finalRules = array_intersect_key($fullRules, array_flip($allowedAcrossAll));
         Validator::make($finalPayload, $finalRules, $fullMessages)->validate();
 
-        foreach ($ids as $id) {
-            $service->updateOnlyExistanteAttribute($id, $finalPayload);
-        }
-
         $ignored = array_values(array_diff($requestedFields, $allowedAcrossAll));
         $message = 'Mise à jour en masse effectuée avec succès.';
         if (!empty($ignored)) {
             $message .= ' Champs ignorés (non autorisés) : ' . implode(', ', $ignored) . '.';
+        }
+
+        $moduleName = ucfirst((string) ($service->moduleName ?? ''));
+        $modelName = ucfirst((string) ($service->modelName ?? ''));
+        $userId = (int) ($request->user()?->getAuthIdentifier() ?? Auth::id() ?? 0);
+
+        if (
+            $userId > 0
+            && $moduleName !== ''
+            && $modelName !== ''
+            && method_exists($service, 'bulkUpdateJob')
+            && class_exists("Modules\\{$moduleName}\\Services\\{$modelName}Service")
+        ) {
+            $jobManager = new JobManager();
+            $jobManager->init('bulkUpdateJob', $service->modelName, $service->moduleName);
+
+            dispatch(new BulkEditJob(
+                $userId,
+                $moduleName,
+                $modelName,
+                'bulkUpdateJob',
+                $jobManager->getToken(),
+                array_values($ids),
+                $allowedAcrossAll,
+                $finalPayload
+            ));
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'updated_ids' => array_values($ids),
+                'traitement_token' => $jobManager->getToken(),
+            ]);
+        }
+
+        foreach ($ids as $id) {
+            $service->updateOnlyExistanteAttribute($id, $finalPayload);
         }
 
         return response()->json([

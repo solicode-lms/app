@@ -1,11 +1,14 @@
 import { HttpClient } from '../core/HttpClient';
+import { InlineCellEditor } from '../core/InlineCellEditor';
 import { Notifier } from '../core/Notifier';
 import { Select2Adapter } from '../core/Select2Adapter';
+import { TraitementPoller } from '../core/TraitementPoller';
 import { UrlQuerySync } from '../core/UrlQuerySync';
 
 /**
- * Composant Alpine.js générique pour les tableaux CRUD (autonomes ou imbriqués `isMany`).
- * Supporte canaux isolés (`channel`) et scopes parent/enfant récursifs (`gapp:scope-changed`).
+ * Composant Alpine.js générique pour les tableaux CRUD V3 (autonomes ou imbriqués `isMany`).
+ * Gère canaux isolés, édition inline ETag, statistiques avec troncature `...`,
+ * filtres dynamiques/cascades, vues `table`/`widgets` et suivi asynchrone `traitement_token`.
  */
 export function dataGrid(config = {}) {
     const isMany = Boolean(config.isMany);
@@ -29,8 +32,17 @@ export function dataGrid(config = {}) {
             from: 0,
             to: 0,
         },
+        stats: Array.isArray(config.initialStats) ? config.initialStats : [],
+        maxVisibleStats: Number(config.maxVisibleStats || 4),
+        viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1200,
         permissions: config.permissions || {},
         permissionsByItem: config.initialPermissionsByItem || { update: {}, delete: {}, view: {} },
+        inlineFields: Array.isArray(config.inlineFields) ? config.inlineFields : [],
+        editableFields: Array.isArray(config.editableFields) ? config.editableFields : [],
+        viewTypes: Array.isArray(config.viewTypes) && config.viewTypes.length > 0
+            ? config.viewTypes
+            : [{ type: 'table', label: 'Vue Tableau', icon: 'fas fa-table' }],
+        viewType: config.viewType || 'table',
 
         search: '',
         sort: config.defaultSort || 'updated_at',
@@ -44,8 +56,41 @@ export function dataGrid(config = {}) {
         selectedIds: [],
         loading: false,
         showFilters: true,
+        jobProgress: { active: false, label: '', progress: 0 },
+        inlineEdit: {
+            itemId: null,
+            field: null,
+            type: 'string',
+            value: '',
+            etag: null,
+            options: [],
+            saving: false,
+            error: '',
+        },
         _searchTimer: null,
         _initialized: false,
+
+        get effectiveMaxVisibleStats() {
+            if (this.viewportWidth < 768) {
+                return Math.min(this.maxVisibleStats, 2);
+            }
+            if (this.viewportWidth < 1200) {
+                return Math.min(this.maxVisibleStats, 3);
+            }
+            return this.maxVisibleStats;
+        },
+
+        get visibleStats() {
+            const list = Array.isArray(this.stats) ? this.stats : [];
+            const limit = Math.max(1, this.effectiveMaxVisibleStats);
+            return list.slice(0, limit);
+        },
+
+        get overflowStats() {
+            const list = Array.isArray(this.stats) ? this.stats : [];
+            const limit = Math.max(1, this.effectiveMaxVisibleStats);
+            return list.length > limit ? list.slice(limit) : [];
+        },
 
         get hasActiveFilters() {
             const hasSearch = Boolean(this.search && this.search.trim().length > 0);
@@ -82,6 +127,10 @@ export function dataGrid(config = {}) {
         init() {
             let urlState = { modal: null, modalId: null };
 
+            window.addEventListener('resize', () => {
+                this.viewportWidth = window.innerWidth;
+            });
+
             if (this.syncUrl) {
                 urlState = UrlQuerySync.read({
                     sort: this.defaultSort,
@@ -116,7 +165,6 @@ export function dataGrid(config = {}) {
                 }, 350);
             });
 
-            // Réception d'un nouveau scope parent (mode hasMany récursif)
             window.addEventListener('gapp:scope-changed', (event) => {
                 if (event.detail?.channel !== this.channel) return;
 
@@ -125,6 +173,7 @@ export function dataGrid(config = {}) {
                 this.filters = { ...this.initialFilters, ...this.scope };
                 this.page = 1;
                 this.selectedIds = [];
+                this.cancelInlineEdit();
                 Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
 
                 const hasValidScope = Object.values(this.scope).some(
@@ -139,7 +188,7 @@ export function dataGrid(config = {}) {
                 }
             });
 
-            window.addEventListener('gapp:saved', (event) => {
+            window.addEventListener('gapp:saved', async (event) => {
                 const detail = event.detail || {};
                 const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
                 if (!matches) return;
@@ -147,14 +196,21 @@ export function dataGrid(config = {}) {
                 if (detail.mode === 'bulk') {
                     this.selectedIds = [];
                 }
-                this.fetchItems(false);
+
+                if (detail.traitement_token) {
+                    await this.trackJobIfNeeded(detail);
+                } else {
+                    await this.fetchItems(false);
+                    await this.refreshNotifications();
+                }
             });
 
-            window.addEventListener('gapp:deleted', (event) => {
+            window.addEventListener('gapp:deleted', async (event) => {
                 const detail = event.detail || {};
                 const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
                 if (matches) {
-                    this.fetchItems(false);
+                    await this.fetchItems(false);
+                    await this.refreshNotifications();
                 }
             });
 
@@ -162,8 +218,9 @@ export function dataGrid(config = {}) {
                 this._initialized = true;
                 Select2Adapter.initIn(
                     this.$el,
-                    (filterKey, value) => {
+                    async (filterKey, value) => {
                         this.filters[filterKey] = value;
+                        await this.handleFilterCascade(filterKey, value);
                         this.applyFilters();
                     },
                     'select.select2[data-gapp-filter]'
@@ -174,6 +231,32 @@ export function dataGrid(config = {}) {
             });
         },
 
+        async handleFilterCascade(filterKey, value) {
+            const sourceEl = this.$el.querySelector(`select[data-gapp-filter="${filterKey}"]`);
+            if (!sourceEl) return;
+
+            const targetField = sourceEl.dataset.targetDropdown;
+            const apiUrl = sourceEl.dataset.targetApiUrl;
+            const cascadeParam = sourceEl.dataset.targetFilter || filterKey;
+            if (!targetField || !apiUrl) return;
+
+            const targetEl = this.$el.querySelector(`select[data-gapp-filter="${targetField}"]`);
+            if (!targetEl) return;
+
+            this.filters[targetField] = '';
+            if (!value) {
+                Select2Adapter.updateOptions(targetEl, []);
+                return;
+            }
+
+            try {
+                const items = await HttpClient.get(apiUrl, { filter: cascadeParam, value });
+                Select2Adapter.updateOptions(targetEl, Array.isArray(items) ? items : []);
+            } catch (_) {
+                Select2Adapter.updateOptions(targetEl, []);
+            }
+        },
+
         handleInitialModalIntent(urlState) {
             if (!urlState.modal) return;
 
@@ -181,7 +264,12 @@ export function dataGrid(config = {}) {
                 this.openCreate();
             } else if (urlState.modal === 'edit' && urlState.modalId && this.permissions.edit) {
                 window.dispatchEvent(new CustomEvent('gapp:open-edit', {
-                    detail: { entity: this.entity, channel: this.channel, id: urlState.modalId },
+                    detail: {
+                        entity: this.entity,
+                        channel: this.channel,
+                        id: urlState.modalId,
+                        editableFields: this.editableFields,
+                    },
                 }));
             } else if (urlState.modal === 'show' && urlState.modalId && this.permissions.show) {
                 window.dispatchEvent(new CustomEvent('gapp:open-show', {
@@ -225,16 +313,26 @@ export function dataGrid(config = {}) {
                     dir: this.dir,
                     page: this.page,
                     per_page: this.perPage,
+                    view_type: this.viewType !== 'table' ? this.viewType : '',
                     ...this.filters,
                 });
 
                 this.items = payload.data || [];
                 this.meta = payload.meta || this.meta;
+                if (Array.isArray(payload.stats)) {
+                    this.stats = payload.stats;
+                }
                 if (payload.permissions) {
                     this.permissions = payload.permissions;
                 }
                 if (payload.permissionsByItem) {
                     this.permissionsByItem = payload.permissionsByItem;
+                }
+                if (Array.isArray(payload.inlineFields)) {
+                    this.inlineFields = payload.inlineFields;
+                }
+                if (Array.isArray(payload.editableFields)) {
+                    this.editableFields = payload.editableFields;
                 }
 
                 const visibleIds = new Set(this.items.map((item) => item.id));
@@ -252,6 +350,178 @@ export function dataGrid(config = {}) {
             } finally {
                 this.loading = false;
             }
+        },
+
+        canInlineEdit(item, field) {
+            return Boolean(
+                item &&
+                this.permissions.edit &&
+                this.canItem('update', item.id) &&
+                this.inlineFields.includes(field) &&
+                this.urls.fieldMeta &&
+                this.urls.patchInline
+            );
+        },
+
+        isInlineEditing(itemId, field) {
+            return this.inlineEdit.itemId === itemId && this.inlineEdit.field === field;
+        },
+
+        async startInlineEdit(item, field) {
+            if (!this.canInlineEdit(item, field) || this.inlineEdit.saving) {
+                return;
+            }
+            if (this.isInlineEditing(item.id, field)) {
+                return;
+            }
+
+            this.cancelInlineEdit();
+
+            try {
+                const meta = await InlineCellEditor.fetchMeta(this.urls.fieldMeta, item.id, field);
+                if (!meta?.writable) {
+                    return;
+                }
+
+                this.inlineEdit = {
+                    itemId: item.id,
+                    field,
+                    type: meta.type || 'string',
+                    value: meta.value ?? '',
+                    etag: meta.etag || null,
+                    options: Array.isArray(meta.options) ? meta.options : [],
+                    saving: false,
+                    error: '',
+                };
+
+                this.$nextTick(() => {
+                    const input = this.$el.querySelector(`[data-gapp-inline-input="${item.id}-${field}"]`);
+                    if (input && typeof input.focus === 'function') {
+                        input.focus();
+                    }
+                });
+            } catch (error) {
+                Notifier.error(error.message || 'Impossible d’ouvrir l’édition inline.');
+            }
+        },
+
+        async commitInlineEdit() {
+            const { itemId, field, value, etag, saving } = this.inlineEdit;
+            if (!itemId || !field || saving) return;
+
+            this.inlineEdit.saving = true;
+            this.inlineEdit.error = '';
+
+            try {
+                const res = await InlineCellEditor.patch(this.urls.patchInline, itemId, field, value, etag);
+                if (res?.item) {
+                    const idx = this.items.findIndex((row) => row.id === itemId);
+                    if (idx !== -1) {
+                        this.items.splice(idx, 1, res.item);
+                    }
+                }
+                this.cancelInlineEdit();
+                Notifier.success('Modification enregistrée.');
+
+                if (res?.traitement_token) {
+                    await this.trackJobIfNeeded(res);
+                } else {
+                    await this.fetchItems(false);
+                }
+            } catch (error) {
+                if (error.status === 409) {
+                    Notifier.warning('Conflit de version détecté. Rechargement des données.');
+                    this.cancelInlineEdit();
+                    await this.fetchItems(false);
+                    return;
+                }
+                const fieldErr = error.errors?.[field]?.[0];
+                this.inlineEdit.error = fieldErr || error.message || 'Erreur de validation.';
+                this.inlineEdit.saving = false;
+                Notifier.error(this.inlineEdit.error);
+            }
+        },
+
+        cancelInlineEdit() {
+            this.inlineEdit = {
+                itemId: null,
+                field: null,
+                type: 'string',
+                value: '',
+                etag: null,
+                options: [],
+                saving: false,
+                error: '',
+            };
+        },
+
+        setViewType(nextType) {
+            if (!nextType || this.viewType === nextType) return;
+            this.viewType = nextType;
+            this.cancelInlineEdit();
+        },
+
+        async updateItemAttributes(item, attributes = {}) {
+            if (!item?.id || !this.urls.updateAttributes) return;
+            try {
+                const res = await HttpClient.post(this.urls.updateAttributes, {
+                    id: item.id,
+                    ...attributes,
+                });
+                Notifier.success(res.message || 'Mise à jour réussie.');
+                if (res?.traitement_token) {
+                    await this.trackJobIfNeeded(res);
+                } else {
+                    await this.fetchItems(false);
+                }
+            } catch (error) {
+                Notifier.error(error.message || 'Impossible de mettre à jour les attributs.');
+            }
+        },
+
+        async trackJobIfNeeded(response) {
+            const token = response?.traitement_token;
+            if (!token) return;
+
+            this.jobProgress = { active: true, label: 'Traitement en cours...', progress: 0 };
+            try {
+                await TraitementPoller.track(token, {
+                    startUrl: this.urls.traitementStart || '/admin/traitement/start',
+                    statusUrl: this.urls.traitementStatus || '/admin/traitement/status/:token',
+                    onProgress: ({ label, progress }) => {
+                        this.jobProgress = { active: true, label, progress };
+                    },
+                    onDone: async () => {
+                        this.jobProgress = { active: false, label: '', progress: 100 };
+                        await this.fetchItems(false);
+                        await this.refreshNotifications();
+                    },
+                    onError: (msg) => {
+                        this.jobProgress = { active: false, label: '', progress: 0 };
+                        Notifier.error(msg);
+                    },
+                });
+            } catch (_) {
+                this.jobProgress = { active: false, label: '', progress: 0 };
+                await this.fetchItems(false);
+            }
+        },
+
+        async refreshNotifications() {
+            if (!this.urls.notifications) return;
+            try {
+                const payload = await HttpClient.get(this.urls.notifications);
+                window.dispatchEvent(new CustomEvent('gapp:notifications-updated', { detail: payload }));
+            } catch (_) {
+                // Notification polling best-effort
+            }
+        },
+
+        applyFilterStat(filterField, filterValue) {
+            if (!filterField) return;
+            this.filters[filterField] = String(filterValue ?? '');
+            Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
+            this.applyFilters();
         },
 
         applyFilters() {
@@ -333,6 +603,7 @@ export function dataGrid(config = {}) {
                     channel: this.channel,
                     defaults: { ...this.scope },
                     lockedFields: Object.keys(this.scope || {}),
+                    editableFields: this.editableFields,
                 },
             }));
         },
@@ -345,6 +616,7 @@ export function dataGrid(config = {}) {
                     item,
                     id: item.id,
                     lockedFields: Object.keys(this.scope || {}),
+                    editableFields: this.editableFields,
                 },
             }));
         },
@@ -357,18 +629,14 @@ export function dataGrid(config = {}) {
                     channel: this.channel,
                     ids: [...this.selectedIds],
                     lockedFields: Object.keys(this.scope || {}),
+                    editableFields: this.editableFields,
                 },
             }));
         },
 
         openShow(item) {
             window.dispatchEvent(new CustomEvent('gapp:open-show', {
-                detail: {
-                    entity: this.entity,
-                    channel: this.channel,
-                    item,
-                    id: item.id,
-                },
+                detail: { entity: this.entity, channel: this.channel, item, id: item.id },
             }));
         },
 
@@ -385,7 +653,12 @@ export function dataGrid(config = {}) {
                 const url = this.urls.destroy.replace(':id', item.id);
                 const res = await HttpClient.delete(url);
                 Notifier.success(res.message || 'Suppression effectuée avec succès.');
-                await this.fetchItems(false);
+                if (res?.traitement_token) {
+                    await this.trackJobIfNeeded(res);
+                } else {
+                    await this.fetchItems(false);
+                    await this.refreshNotifications();
+                }
             } catch (error) {
                 Notifier.error(error.message || 'Erreur lors de la suppression.');
             }
@@ -407,7 +680,12 @@ export function dataGrid(config = {}) {
                 });
                 Notifier.success(res.message || 'Éléments supprimés avec succès.');
                 this.selectedIds = [];
-                await this.fetchItems(false);
+                if (res?.traitement_token) {
+                    await this.trackJobIfNeeded(res);
+                } else {
+                    await this.fetchItems(false);
+                    await this.refreshNotifications();
+                }
             } catch (error) {
                 Notifier.error(error.message || 'Erreur lors de la suppression groupée.');
             }

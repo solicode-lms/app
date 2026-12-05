@@ -84,6 +84,14 @@ export class HttpClient {
         });
     }
 
+    static patch(url, data = {}, headers = {}) {
+        return HttpClient.request(url, {
+            method: 'PATCH',
+            headers,
+            body: data instanceof FormData ? data : JSON.stringify(data),
+        });
+    }
+
     static delete(url, data = null) {
         return HttpClient.request(url, {
             method: 'DELETE',

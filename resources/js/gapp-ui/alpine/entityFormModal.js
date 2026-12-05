@@ -31,11 +31,16 @@ export function entityFormModal(config = {}) {
         bulkIds: [],
         bulkFields: [],
         lockedFields: Array.isArray(config.lockedFields) ? config.lockedFields : [],
+        editableFields: Array.isArray(config.editableFields) ? config.editableFields : [],
+        editOnFullScreen: Boolean(config.editOnFullScreen),
+        localStorageKey: config.localStorageKey || null,
         form: { ...defaultFields },
         errors: {},
         generalError: '',
         submitting: false,
+        calculating: false,
         _bulkReady: false,
+        _calculTimer: null,
 
         init() {
             this.modalEl = this.$el.closest('.iziModal');
@@ -62,6 +67,7 @@ export function entityFormModal(config = {}) {
             RichTextAdapter.initIn(this.$el, syncField);
             Select2Adapter.initIn(this.$el, syncField);
             DateTimeAdapter.initIn(this.$el, syncField);
+            this.bindDataCalculInputs();
 
             window.addEventListener('gapp:open-create', (event) => {
                 if (this.matchesChannel(event.detail)) {
@@ -88,6 +94,84 @@ export function entityFormModal(config = {}) {
 
         isLocked(field) {
             return this.lockedFields.includes(field);
+        },
+
+        canEditField(field) {
+            if (!Array.isArray(this.editableFields) || this.editableFields.length === 0) {
+                return true;
+            }
+
+            return this.editableFields.includes(field);
+        },
+
+        bindDataCalculInputs() {
+            if (!this.urls.dataCalcul) return;
+
+            this.$el.querySelectorAll('[data-calcul="true"]').forEach((el) => {
+                const evt = el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio'
+                    ? 'change'
+                    : 'input';
+
+                el.addEventListener(evt, () => {
+                    clearTimeout(this._calculTimer);
+                    this._calculTimer = setTimeout(() => {
+                        this.runDataCalcul();
+                    }, 500);
+                });
+            });
+        },
+
+        async runDataCalcul() {
+            if (!this.urls.dataCalcul || this.mode === 'bulk') return;
+            this.calculating = true;
+            try {
+                const response = await HttpClient.post(this.urls.dataCalcul, {
+                    id: this.entityId,
+                    ...this.form,
+                });
+                const computed = response?.entity;
+                if (computed && typeof computed === 'object') {
+                    Object.keys(defaultFields).forEach((key) => {
+                        if (computed[key] !== undefined && computed[key] !== null) {
+                            this.form[key] = computed[key];
+                        }
+                    });
+                    this.$nextTick(() => {
+                        RichTextAdapter.syncFromForm(this.$el, this.form);
+                        Select2Adapter.syncFromForm(this.$el, this.form);
+                        DateTimeAdapter.syncFromForm(this.$el, this.form);
+                    });
+                }
+            } catch (_) {
+                // Erreur silencieuse sur recalcul temps réel
+            } finally {
+                this.calculating = false;
+            }
+        },
+
+        restoreLocalDefaults() {
+            if (!this.localStorageKey) return {};
+            try {
+                const raw = window.localStorage.getItem(this.localStorageKey);
+                return raw ? JSON.parse(raw) : {};
+            } catch (_) {
+                return {};
+            }
+        },
+
+        saveLocalDefaults() {
+            if (!this.localStorageKey || this.mode !== 'create') return;
+            try {
+                const snapshot = {};
+                Object.keys(this.form).forEach((key) => {
+                    if (!this.isLocked(key)) {
+                        snapshot[key] = this.form[key];
+                    }
+                });
+                window.localStorage.setItem(this.localStorageKey, JSON.stringify(snapshot));
+            } catch (_) {
+                // localStorage indisponible
+            }
         },
 
         markBulkField(field) {
@@ -153,13 +237,17 @@ export function entityFormModal(config = {}) {
             this.lockedFields = Array.isArray(detail.lockedFields)
                 ? [...detail.lockedFields]
                 : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
+            if (Array.isArray(detail.editableFields)) {
+                this.editableFields = [...detail.editableFields];
+            }
             this.resetValidation();
-            this.resetForm(detail.defaults || {});
+            this.resetForm({ ...this.restoreLocalDefaults(), ...(detail.defaults || {}) });
 
             IziModalAdapter.open(this.modalEl, {
                 title: this.createTitle,
                 headerColor: config.headerColor || '#17a2b8',
                 width: config.width || 900,
+                fullscreen: this.editOnFullScreen,
             });
         },
 
@@ -173,6 +261,9 @@ export function entityFormModal(config = {}) {
             this.lockedFields = Array.isArray(detail.lockedFields)
                 ? [...detail.lockedFields]
                 : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
+            if (Array.isArray(detail.editableFields)) {
+                this.editableFields = [...detail.editableFields];
+            }
             this.resetValidation();
 
             const itemLabel = detail.item?.label || detail.item?.code || detail.item?.nom || detail.item?.titre || `#${this.entityId}`;
@@ -180,6 +271,7 @@ export function entityFormModal(config = {}) {
                 title: `${this.editTitlePrefix} : ${itemLabel}`,
                 headerColor: config.headerColor || '#17a2b8',
                 width: config.width || 900,
+                fullscreen: this.editOnFullScreen,
             });
 
             this.notifyChildScopes(this.entityId);
@@ -219,6 +311,9 @@ export function entityFormModal(config = {}) {
             this.lockedFields = Array.isArray(detail.lockedFields)
                 ? [...detail.lockedFields]
                 : (Array.isArray(config.lockedFields) ? [...config.lockedFields] : []);
+            if (Array.isArray(detail.editableFields)) {
+                this.editableFields = [...detail.editableFields];
+            }
             this.resetValidation();
             this.resetForm();
 
@@ -230,6 +325,7 @@ export function entityFormModal(config = {}) {
                 title: `${this.bulkTitlePrefix} (${ids.length})`,
                 headerColor: config.headerColor || '#17a2b8',
                 width: config.width || 900,
+                fullscreen: this.editOnFullScreen,
             });
         },
 
@@ -288,6 +384,7 @@ export function entityFormModal(config = {}) {
                 }
 
                 Notifier.success(response.message || 'Enregistrement effectué avec succès.');
+                this.saveLocalDefaults();
 
                 window.dispatchEvent(new CustomEvent('gapp:saved', {
                     detail: {
@@ -295,6 +392,7 @@ export function entityFormModal(config = {}) {
                         channel: this.channel,
                         item: response.item || null,
                         mode: this.mode,
+                        traitement_token: response.traitement_token || null,
                     },
                 }));
 

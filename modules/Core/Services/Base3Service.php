@@ -6,9 +6,13 @@ namespace Modules\Core\Services;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
+use Modules\Core\App\Helpers\ValidationRuleConverter;
+use Modules\Core\App\Manager\JobManager;
 use Modules\Core\Services\Contracts\ServiceInterface;
 use Modules\Core\Services\Traits\ClassResolverTrait;
 use Modules\Core\Services\Traits\CrudCreateTrait;
@@ -26,6 +30,7 @@ use Modules\Core\Services\Traits\QueryBuilderTrait;
 use Modules\Core\Services\Traits\RelationTrait;
 use Modules\Core\Services\Traits\SortTrait;
 use Modules\Core\Services\Traits\StatelessQueryTrait;
+use Modules\Core\Services\Traits\StatsTrait;
 
 /**
  * Socle abstrait des services métier V3, indépendant de BaseService et sans couplage ViewStateService,
@@ -51,11 +56,13 @@ abstract class Base3Service implements ServiceInterface
     use RelationTrait;
     use SortTrait;
     use StatelessQueryTrait;
+    use StatsTrait;
 
     protected Model $model;
     public string $modelName;
     public ?string $moduleName = null;
     protected int $paginationLimit = 25;
+    protected int $totalFilteredCount = 0;
     protected string $title = '';
     protected ?string $ordreGroupColumn = null;
 
@@ -125,6 +132,20 @@ abstract class Base3Service implements ServiceInterface
      * Attribut utilisé comme libellé principal (`label`) de l'entité sérialisée.
      */
     protected string $labelAttribute = '';
+
+    /**
+     * Champs autorisés en édition inline dans le DataGrid V3.
+     *
+     * @var array<int, string>
+     */
+    protected array $inlineEditableFields = [];
+
+    /**
+     * Type d'éditeur inline par champ (`string`, `boolean`, `date`, `datetime`, `select`, `richtext`).
+     *
+     * @var array<string, string>
+     */
+    protected array $inlineFieldTypes = [];
 
     /**
      * Initialise le service stateless sans instancier ViewStateService.
@@ -390,6 +411,321 @@ abstract class Base3Service implements ServiceInterface
         $ver = optional($entity->updated_at)->timestamp ?? 0;
 
         return $this->modelName . '-' . $entity->id . '-' . $ver . '"';
+    }
+
+    /**
+     * Retourne les badges statistiques affichés dans l'en-tête DataGrid V3.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getIndexStats(): array
+    {
+        $total = $this->totalFilteredCount > 0 ? $this->totalFilteredCount : $this->count();
+
+        return [
+            [
+                'icon' => 'fas fa-database',
+                'label' => __('Total'),
+                'code' => 'total',
+                'value' => $total,
+            ],
+        ];
+    }
+
+    /**
+     * Retourne la liste des champs autorisés à l'édition inline selon les rôles.
+     *
+     * @return array<int, string>
+     */
+    public function getInlineFieldsEditable(): array
+    {
+        if (empty($this->inlineEditableFields)) {
+            return [];
+        }
+
+        return array_values(array_intersect(
+            $this->inlineEditableFields,
+            $this->getFieldsEditable()
+        ));
+    }
+
+    /**
+     * Formate la métadonnée d'un champ pour l'édition inline en fonction de son type.
+     *
+     * @param array<string, mixed> $baseMeta
+     * @param array<string, mixed> $extra
+     * @return array<string, mixed>
+     */
+    protected function computeFieldMeta($entity, string $field, array $baseMeta, string $type, array $extra = []): array
+    {
+        $rawValue = $entity->getAttribute($field);
+
+        $value = match ($type) {
+            'date' => $rawValue ? Carbon::parse($rawValue)->format('Y-m-d') : '',
+            'datetime' => $rawValue ? Carbon::parse($rawValue)->format('Y-m-d H:i') : '',
+            'boolean' => (bool) $rawValue,
+            'select' => $rawValue !== null && $rawValue !== '' ? (string) $rawValue : '',
+            default => $rawValue !== null ? (string) $rawValue : '',
+        };
+
+        return array_merge($baseMeta, [
+            'type' => $type,
+            'value' => $value,
+        ], $extra);
+    }
+
+    /**
+     * Construit les métadonnées complètes d'un champ pour l'éditeur inline DataGrid V3.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildFieldMeta(Model $entity, string $field, ?string $formRequestClass = null): array
+    {
+        $rules = $formRequestClass && class_exists($formRequestClass)
+            ? (new $formRequestClass())->rules()
+            : [];
+        $validationRules = $rules[$field] ?? [];
+        if (is_string($validationRules)) {
+            $validationRules = explode('|', $validationRules);
+        }
+
+        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $entity->toArray());
+
+        $baseMeta = [
+            'entity' => $this->modelName,
+            'id' => $entity->getKey(),
+            'field' => $field,
+            'writable' => in_array($field, $this->getInlineFieldsEditable(), true),
+            'etag' => $this->etag($entity),
+            'schema_version' => 'v3',
+            'html_attrs' => $htmlAttrs,
+            'validation' => $validationRules,
+        ];
+
+        $type = $this->resolveInlineFieldType($field);
+        $extra = [];
+
+        if ($type === 'select') {
+            $extra['options'] = $this->resolveInlineSelectOptions($entity, $field);
+        }
+
+        return $this->computeFieldMeta($entity, $field, $baseMeta, $type, $extra);
+    }
+
+    /**
+     * Déduit le type d'éditeur inline d'un champ à partir de la configuration du service.
+     */
+    protected function resolveInlineFieldType(string $field): string
+    {
+        if (isset($this->inlineFieldTypes[$field])) {
+            return $this->inlineFieldTypes[$field];
+        }
+
+        if (in_array($field, $this->booleanFields, true)) {
+            return 'boolean';
+        }
+
+        if (in_array($field, $this->dateTimeFields, true)) {
+            return 'datetime';
+        }
+
+        if (str_ends_with($field, '_id')) {
+            return 'select';
+        }
+
+        return 'string';
+    }
+
+    /**
+     * Résout les options `[{value, label}]` d'une relation BelongsTo pour l'éditeur inline `select`.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    protected function resolveInlineSelectOptions(Model $entity, string $field): array
+    {
+        $relationName = str_ends_with($field, '_id') ? substr($field, 0, -3) : $field;
+        if (!method_exists($entity, $relationName)) {
+            return [];
+        }
+
+        $relatedModel = $entity->{$relationName}()->getRelated();
+        $displayField = $this->manyToOneMeta[$relationName] ?? null;
+
+        return $relatedModel::query()
+            ->get()
+            ->map(static fn (Model $item) => [
+                'value' => (string) $item->getKey(),
+                'label' => $displayField
+                    ? (string) ($item->getAttribute($displayField) ?? (string) $item)
+                    : (string) $item,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Valide et applique un patch inline stateless puis retourne l'entité rafraîchie.
+     *
+     * @param array<string, mixed> $changes
+     */
+    public function applyInlinePatch(Model $entity, array $changes, ?string $formRequestClass = null): Model
+    {
+        $allowed = $this->getInlineFieldsEditable();
+        $filtered = Arr::only($changes, $allowed);
+
+        if (empty($filtered)) {
+            abort(422, 'Aucun champ autorisé pour l’édition inline.');
+        }
+
+        $formRules = $formRequestClass && class_exists($formRequestClass)
+            ? (new $formRequestClass())->rules()
+            : [];
+        $formMessages = $formRequestClass && class_exists($formRequestClass) && method_exists($formRequestClass, 'messages')
+            ? (new $formRequestClass())->messages()
+            : [];
+
+        $rules = [];
+        foreach ($filtered as $field => $value) {
+            $fieldRule = $formRules[$field] ?? ['nullable'];
+            if (is_string($fieldRule)) {
+                $fieldRule = explode('|', $fieldRule);
+            }
+            $rules[$field] = $fieldRule;
+
+            if (in_array($field, $this->booleanFields, true)) {
+                $filtered[$field] = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+            } elseif ($value === '' && in_array('nullable', $fieldRule, true)) {
+                $filtered[$field] = null;
+            }
+        }
+
+        Validator::make($filtered, $rules, $formMessages)->validate();
+
+        $updated = $this->updateOnlyExistanteAttribute($entity->getKey(), $filtered);
+        if (!$updated instanceof Model) {
+            return $entity->refresh();
+        }
+
+        $relations = array_values(array_unique(array_merge(
+            array_keys($this->manyToOneMeta),
+            array_keys($this->manyToManyMeta)
+        )));
+
+        if (!empty($relations)) {
+            $updated->loadMissing($relations);
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Formate les valeurs affichées après un patch inline pour les retours compatibles V1/V3.
+     *
+     * @param array<int, string> $fields
+     * @return array<string, array<string, mixed>>
+     */
+    public function formatDisplayValues(Model $entity, array $fields): array
+    {
+        $serialized = $this->serializeItem($entity);
+        $out = [];
+
+        foreach ($fields as $field) {
+            $value = $serialized[$field] ?? null;
+            if (str_ends_with($field, '_id')) {
+                $relation = substr($field, 0, -3);
+                $displayCol = $this->manyToOneMeta[$relation] ?? null;
+                $text = $displayCol ? ($serialized["{$relation}_{$displayCol}"] ?? '—') : (string) ($value ?? '—');
+            } elseif (in_array($field, $this->booleanFields, true)) {
+                $text = $value ? __('Publié') : __('Brouillon');
+            } else {
+                $text = $value !== null && $value !== '' ? (string) $value : '—';
+            }
+
+            $out[$field] = [
+                'text' => $text,
+                'value' => $value,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Recalcule les champs dérivés d'un formulaire sans enregistrer en base (`dataCalcul`).
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function dataCalcul(array $data): array
+    {
+        $entity = !empty($data['id'])
+            ? ($this->find((int) $data['id']) ?? $this->createInstance())
+            : $this->createInstance();
+
+        $fillableData = array_intersect_key($data, array_flip($entity->getFillable()));
+        $entity->fill($fillableData);
+
+        return array_intersect_key($entity->toArray(), array_flip($entity->getFillable()));
+    }
+
+    /**
+     * Retourne les types de vues supportés par l'écran index V3 (`table`, `widgets`, etc.).
+     *
+     * @return array<int, array{type: string, label: string, icon: string}>
+     */
+    public function getViewTypes(): array
+    {
+        return [
+            [
+                'type' => 'table',
+                'label' => __('Vue Tableau'),
+                'icon' => 'fas fa-table',
+            ],
+        ];
+    }
+
+    /**
+     * Retourne la vue partielle associée à un type d'affichage.
+     */
+    public function getPartialViewName(string $viewType): string
+    {
+        return '_table';
+    }
+
+    /**
+     * Exécute un job de mise à jour en masse via `JobManager` pour `BulkEditJob`.
+     *
+     * @param array<int, int|string> $ids
+     * @param array<int, string>     $champsCoches
+     * @param array<string, mixed>   $valeursChamps
+     */
+    public function bulkUpdateJob(string $token, array $ids, array $champsCoches, array $valeursChamps): string
+    {
+        $jobManager = new JobManager($token, count($ids));
+        $editableFields = $this->getFieldsEditable();
+        $allowedFields = array_values(array_intersect($editableFields, $champsCoches));
+
+        foreach ($ids as $id) {
+            $entity = $this->find((int) $id);
+            if ($entity) {
+                $this->authorize('update', $entity);
+
+                $data = [];
+                foreach ($allowedFields as $field) {
+                    if (array_key_exists($field, $valeursChamps)) {
+                        $data[$field] = $valeursChamps[$field];
+                    }
+                }
+
+                if (!empty($data)) {
+                    $this->updateOnlyExistanteAttribute($id, $data);
+                }
+            }
+
+            $jobManager->tick();
+        }
+
+        return 'done';
     }
 
     /**

@@ -71,7 +71,13 @@ trait StatelessQueryTrait
                 $query->withCount($withCount);
             }
 
-            return $query->paginate($perPage, $columns);
+            $paginator = $query->paginate($perPage, $columns);
+
+            if (property_exists($this, 'totalFilteredCount')) {
+                $this->totalFilteredCount = $paginator->total();
+            }
+
+            return $paginator;
         });
     }
 }
