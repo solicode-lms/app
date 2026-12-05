@@ -420,5 +420,23 @@ class CategorieAndArticleV3Test extends TestCase
         $this->assertFalse($router->has('articles.patchInline'));
         $this->assertFalse($router->has('articles.dataCalcul'));
         $this->assertFalse($router->has('articles.updateAttributes'));
+
+        // Vérification architecture Categorie (Base3Service, CrudController, Admin3Controller, CategorieRoute)
+        $categorieService = app(\Modules\PkgBlog\Services\CategorieService::class);
+        $categorieController = app(\Modules\PkgBlog\Controllers\CategorieController::class);
+        $this->assertInstanceOf(\Modules\Core\Services\Base3Service::class, $categorieService);
+        $this->assertNotInstanceOf(\Modules\Core\Services\BaseService::class, $categorieService);
+        $this->assertInstanceOf(\Modules\Core\Controllers\Base\CrudController::class, $categorieController);
+        $this->assertInstanceOf(\Modules\Core\Controllers\Base\Admin3Controller::class, $categorieController);
+        $this->assertNotInstanceOf(\Modules\Core\Controllers\Base\AdminController::class, $categorieController);
+
+        $this->assertTrue($router->has('categories.index'));
+        $this->assertTrue($router->has('categories.bulkUpdate'));
+        $this->assertTrue($router->has('categories.bulkDelete'));
+        $this->assertTrue($router->has('categories.getData'));
+        $this->assertFalse($router->has('categories.field.meta'));
+        $this->assertFalse($router->has('categories.patchInline'));
+        $this->assertFalse($router->has('categories.dataCalcul'));
+        $this->assertFalse($router->has('categories.updateAttributes'));
     }
 }
