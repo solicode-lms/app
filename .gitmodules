@@ -1,0 +1,6 @@
+[submodule ".agents"]
+	path = .agents
+	url = https://github.com/solicode-lms/ai-lms-workbench.git
+[submodule ".base-agents"]
+	path = .base-agents
+	url = https://github.com/essarraj-fouad/ai-base-workbench.git
