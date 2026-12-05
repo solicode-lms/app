@@ -1,77 +1,43 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
-
-
+// Gapp v3
 
 namespace Modules\PkgWidgets\App\Imports\Base;
 
-use Modules\PkgWidgets\Models\Widget;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Illuminate\Support\Facades\Log;
+use Modules\PkgWidgets\Models\Widget;
 
+/**
+ * Import Excel/CSV généré par Gapp pour l'entité Widget.
+ *
+ * @gapp-version V3
+ */
 class BaseWidgetImport implements ToModel, WithHeadingRow
 {
-    /**
-     * Vérifie si un enregistrement avec la même référence existe.
-     *
-     * @param string $reference Référence unique de l'enregistrement.
-     * @return Widget|null
-     */
-    private function findExistingRecord($reference): ?Widget
-    {
-        if($reference == null) return null;
-        return Widget::where('reference', $reference)->first();
-    }
-
-    /**
-     * TODO : Il faut importer ManyToOne et ManyToMany By reference
-     * Crée ou met à jour un enregistrement à partir des données importées.
-     *
-     * @param array $row Ligne de données importée.
-     * @return Widget|null
-     */
     public function model(array $row)
     {
-        // Convertir en tableau indexé pour gérer les colonnes par position
-        $values = array_values($row);
-        $reference = $values[5] ?? null; // La colonne "reference"
+        $reference = $row['reference'] ?? null;
+        $attributes = [
+            'ordre' => $row['ordre'] ?? 0,
+            'icon' => $row['icon'] ?? null,
+            'name' => $row['name'] ?? null,
+            'label' => $row['label'] ?? null,
+            'type' => $row['type'] ?? 'card',
+            'section' => $row['section'] ?? null,
+            'is_default_visible' => isset($row['is_default_visible']) ? (bool) $row['is_default_visible'] : true,
+        ];
 
-
-        // Vérifier si l'enregistrement existe
-        $existingRecord = $this->findExistingRecord($reference);
-
-        if ($existingRecord) {
-            // Mise à jour de l'enregistrement existant
-            $existingRecord->update([
-                'nom' => $values[0] ?? $existingRecord->nom,
-                'noteMin' => $values[1] ?? $existingRecord->noteMin,
-                'noteMax' => $values[2] ?? $existingRecord->noteMax,
-                'formateur_id' => $values[3] ?? $existingRecord->formateur_id,
-                'description' => $values[4] ?? $existingRecord->description,
-            ]);
-
-            Log::info("Mise à jour réussie pour la référence : {$reference}");
-            return null; // Retourner null pour éviter la création d'un doublon
+        if ($reference) {
+            $existing = Widget::where('reference', $reference)->first();
+            if ($existing) {
+                $existing->update($attributes);
+                Log::info("Widget mis à jour : {$reference}");
+                return null;
+            }
+            $attributes['reference'] = $reference;
         }
 
-        // Création d'un nouvel enregistrement
-        return new Widget([
-             'ordre' => $values[0] ?? null,
-             'icon' => $values[1] ?? null,
-             'name' => $values[2] ?? null,
-             'label' => $values[3] ?? null,
-             'type_id' => $values[4] ?? null,
-             'model_id' => $values[5] ?? null,
-             'operation_id' => $values[6] ?? null,
-             'color' => $values[7] ?? null,
-             'sys_color_id' => $values[8] ?? null,
-             'roles' => $values[9] ?? null,
-             'reference' => $reference,
-             'section_widget_id' => $values[11] ?? null,
-             'parameters' => $values[12] ?? null,
-        ]);
-
-
+        return new Widget($attributes);
     }
 }

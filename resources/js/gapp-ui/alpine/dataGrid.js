@@ -19,6 +19,8 @@ export function dataGrid(config = {}) {
         isMany,
         syncUrl: config.syncUrl ?? !isMany,
         syncFiltersInUrl: Boolean(config.syncFiltersInUrl),
+        reloadOnViewTypeChange: Boolean(config.reloadOnViewTypeChange),
+        dragItemKey: config.dragItemKey || 'id',
         urls: config.urls || {},
         defaultSort: config.defaultSort || 'updated_at',
         defaultDir: config.defaultDir || 'desc',
@@ -34,6 +36,7 @@ export function dataGrid(config = {}) {
             to: 0,
         },
         stats: Array.isArray(config.initialStats) ? config.initialStats : [],
+        hiddenWidgets: Array.isArray(config.initialHiddenWidgets) ? config.initialHiddenWidgets : [],
         maxVisibleStats: Number(config.maxVisibleStats || 4),
         viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1200,
         permissions: config.permissions || {},
@@ -357,6 +360,9 @@ export function dataGrid(config = {}) {
                 if (Array.isArray(payload.stats)) {
                     this.stats = payload.stats;
                 }
+                if (Array.isArray(payload.hiddenWidgets)) {
+                    this.hiddenWidgets = payload.hiddenWidgets;
+                }
                 if (payload.permissions) {
                     this.permissions = payload.permissions;
                 }
@@ -500,6 +506,10 @@ export function dataGrid(config = {}) {
             if (!nextType || this.viewType === nextType) return;
             this.viewType = nextType;
             this.cancelInlineEdit();
+            if (this.reloadOnViewTypeChange) {
+                this.page = 1;
+                this.fetchItems();
+            }
         },
 
         async updateItemAttributes(item, attributes = {}) {
@@ -520,14 +530,23 @@ export function dataGrid(config = {}) {
             }
         },
 
+        getDragKey(item) {
+            if (!item) return null;
+            return item[this.dragItemKey] ?? item.id ?? null;
+        },
+
         canDragOrdre(item) {
+            const key = this.getDragKey(item);
+            const allowedByItem = item?.id ? this.canItem('update', item.id) : true;
             return Boolean(
                 item &&
+                key !== null &&
+                key !== undefined &&
                 !this.dragOrdre.saving &&
-                !this.isInlineEditing(item.id, 'ordre') &&
+                (!item.id || !this.isInlineEditing(item.id, 'ordre')) &&
                 this.permissions.edit &&
-                this.canItem('update', item.id) &&
-                this.urls.updateAttributes
+                allowedByItem &&
+                (this.urls.reorder || this.urls.updateAttributes)
             );
         },
 
@@ -536,12 +555,13 @@ export function dataGrid(config = {}) {
                 event.preventDefault();
                 return;
             }
-            this.dragOrdre.draggedId = item.id;
-            this.dragOrdre.overId = item.id;
+            const key = this.getDragKey(item);
+            this.dragOrdre.draggedId = key;
+            this.dragOrdre.overId = key;
             if (event.dataTransfer) {
                 event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', String(item.id));
-                const rowEl = event.currentTarget?.closest('tr');
+                event.dataTransfer.setData('text/plain', String(key));
+                const rowEl = event.currentTarget?.closest('[data-gapp-drag-item], tr');
                 if (rowEl && typeof event.dataTransfer.setDragImage === 'function') {
                     event.dataTransfer.setDragImage(rowEl, 16, 16);
                 }
@@ -549,36 +569,62 @@ export function dataGrid(config = {}) {
         },
 
         dragOverOrdre(event, item) {
-            if (!this.dragOrdre.draggedId || !item?.id) return;
+            const key = this.getDragKey(item);
+            if (!this.dragOrdre.draggedId || key === null || key === undefined) return;
             event.preventDefault();
             if (event.dataTransfer) {
                 event.dataTransfer.dropEffect = 'move';
             }
-            if (this.dragOrdre.draggedId !== item.id) {
-                this.dragOrdre.overId = item.id;
+            if (this.dragOrdre.draggedId !== key) {
+                this.dragOrdre.overId = key;
             }
         },
 
         async dropOrdre(event, targetItem) {
             event.preventDefault();
-            const draggedId = this.dragOrdre.draggedId;
+            const draggedKey = this.dragOrdre.draggedId;
+            const targetKey = this.getDragKey(targetItem);
             this.dragOrdre.overId = null;
             this.dragOrdre.draggedId = null;
 
-            if (!draggedId || !targetItem?.id || draggedId === targetItem.id || this.dragOrdre.saving) {
+            if (!draggedKey || targetKey === null || targetKey === undefined || draggedKey === targetKey || this.dragOrdre.saving) {
                 return;
             }
 
-            const draggedItem = this.items.find((row) => row.id === draggedId);
+            const draggedItem = this.items.find((row) => this.getDragKey(row) === draggedKey);
             if (!draggedItem || !this.canDragOrdre(draggedItem)) {
                 return;
             }
 
-            const targetIndex = this.items.findIndex((row) => row.id === targetItem.id);
+            const draggedIndex = this.items.findIndex((row) => this.getDragKey(row) === draggedKey);
+            const targetIndex = this.items.findIndex((row) => this.getDragKey(row) === targetKey);
             const parsedTargetOrdre = Number(targetItem.ordre);
             const targetOrdre = Number.isFinite(parsedTargetOrdre) && parsedTargetOrdre > 0
                 ? parsedTargetOrdre
                 : ((this.meta.current_page || 1) - 1) * (this.meta.per_page || 25) + targetIndex + 1;
+
+            if (this.urls.reorder && draggedIndex !== -1 && targetIndex !== -1) {
+                const reordered = [...this.items];
+                const [moved] = reordered.splice(draggedIndex, 1);
+                reordered.splice(targetIndex, 0, moved);
+                const orderedKeys = reordered.map((row) => this.getDragKey(row)).filter((v) => v !== null && v !== undefined);
+
+                this.dragOrdre.saving = true;
+                try {
+                    const res = await HttpClient.post(this.urls.reorder, {
+                        ordered_keys: orderedKeys,
+                        dragged_key: draggedKey,
+                        target_ordre: targetOrdre,
+                    });
+                    Notifier.success(res.message || 'Ordre mis à jour.');
+                    await this.fetchItems(false);
+                } catch (error) {
+                    Notifier.error(error.message || 'Impossible de réordonner les éléments.');
+                } finally {
+                    this.dragOrdre.saving = false;
+                }
+                return;
+            }
 
             if (Number(draggedItem.ordre) === targetOrdre) {
                 return;
@@ -598,9 +644,10 @@ export function dataGrid(config = {}) {
         },
 
         dragRowClass(item) {
-            if (!this.dragOrdre.draggedId || !item?.id) return '';
-            if (this.dragOrdre.draggedId === item.id) return 'gapp-drag-source';
-            if (this.dragOrdre.overId === item.id) return 'gapp-drag-over';
+            const key = this.getDragKey(item);
+            if (!this.dragOrdre.draggedId || key === null || key === undefined) return '';
+            if (this.dragOrdre.draggedId === key) return 'gapp-drag-source';
+            if (this.dragOrdre.overId === key) return 'gapp-drag-over';
             return '';
         },
 

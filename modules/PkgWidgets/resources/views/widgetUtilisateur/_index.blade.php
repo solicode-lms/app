@@ -1,178 +1,329 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'widgetUtilisateur';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'false' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : false,
-        entity_name: 'widgetUtilisateur',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'widgetUtilisateur.index' }}', 
-        filterFormSelector: '#widgetUtilisateur-crud-filter-form',
-        crudSelector: '#widgetUtilisateur-crud',
-        tableSelector: '#widgetUtilisateur-data-container',
-        formSelector: '#widgetUtilisateurForm',
-        indexUrl: '{{ route('widgetUtilisateurs.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('widgetUtilisateurs.create') }}',
-        editUrl: '{{ route('widgetUtilisateurs.edit',  ['widgetUtilisateur' => ':id']) }}',
-        fieldMetaUrl: '{{ route('widgetUtilisateurs.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('widgetUtilisateurs.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('widgetUtilisateurs.show',  ['widgetUtilisateur' => ':id']) }}',
-        getEntityUrl: '{{ route("widgetUtilisateurs.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('widgetUtilisateurs.store') }}', 
-        updateAttributesUrl: '{{ route('widgetUtilisateurs.updateAttributes') }}', 
-        deleteUrl: '{{ route('widgetUtilisateurs.destroy',  ['widgetUtilisateur' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-widgetUtilisateur')),
-        calculationUrl:  '{{ route('widgetUtilisateurs.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgWidgets::widgetUtilisateur.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgWidgets::widgetUtilisateur.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $widgetUtilisateur_title }}'
+    $package = __('PkgWidgets::PkgWidgets.name');
+    $titre = __('PkgWidgets::widgetUtilisateur.plural');
+    $wuPermissions = $wuPermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['ordre', 'visible', 'titre'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'widgets');
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+        ...(!$isMany ? [
+            [
+                'field' => 'section',
+                'placeholder' => __('PkgWidgets::widgetUtilisateur.section'),
+                'options' => \Modules\PkgWidgets\Enums\WidgetSectionEnum::options(),
+            ],
+            [
+                'field' => 'type',
+                'placeholder' => __('PkgWidgets::widgetUtilisateur.type'),
+                'options' => \Modules\PkgWidgets\Enums\WidgetTypeEnum::options(),
+            ],
+            [
+                'field' => 'visible',
+                'placeholder' => __('PkgWidgets::widgetUtilisateur.visible'),
+                'options' => [
+                    ['id' => '1', 'label' => __('Oui')],
+                    ['id' => '0', 'label' => __('Non')],
+                ],
+            ],
+        ] : []),
+    ];
+
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
+    $gridConfig = [
+        'entity' => 'widgetUtilisateur',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => false,
+        'reloadOnViewTypeChange' => !$isMany,
+        'dragItemKey' => 'widget_id',
+        'urls' => [
+            'index' => route('widgetUtilisateurs.index'),
+            'show' => route('widgetUtilisateurs.show', ['widgetUtilisateur' => ':id']),
+            'destroy' => route('widgetUtilisateurs.destroy', ['widgetUtilisateur' => ':id']),
+            'bulkDelete' => route('widgetUtilisateurs.bulkDelete'),
+            'fieldMeta' => route('widgetUtilisateurs.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('widgetUtilisateurs.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('widgetUtilisateurs.dataCalcul'),
+            'updateAttributes' => route('widgetUtilisateurs.updateAttributes'),
+            'reorder' => route('widgetUtilisateurs.reorder'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'ordre',
+        'defaultDir' => 'asc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
+        'viewTypes' => $viewTypes ?? [
+            ['type' => 'widgets', 'label' => __('Vue Widgets'), 'icon' => 'fas fa-th-large'],
+            ['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table'],
+        ],
+        'viewType' => $defaultViewType,
+        'initialFilters' => $resolvedInitialFilters,
+        'permissions' => $wuPermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($widgetUtilisateur_scope)) {
+        $v1Scope = $scope ?? ($widgetUtilisateur_scope ?? []);
+        $channel = 'widgetUtilisateur-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($widgetUtilisateur_editableFields ?? []);
+        $widgets = $widgets ?? \Modules\PkgWidgets\Models\Widget::orderBy('ordre')->get();
+        $users = $users ?? \Modules\PkgAutorisation\Models\User::orderBy('name')->get(['id', 'name']);
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['viewType'] = 'table';
+        $gridConfig['reloadOnViewTypeChange'] = false;
+        $gridConfig['perPage'] = $widgetUtilisateurs_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($widgetUtilisateurs_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($widgetUtilisateurs_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($widgetUtilisateurs_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $widgetUtilisateur_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['permissions'] = $widgetUtilisateurs_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $widgetUtilisateurs_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="widgetUtilisateur-crud" class="crud">
-    @section('widgetUtilisateur-crud-header')
-    @php
-        $package = __("PkgWidgets::PkgWidgets.name");
-       $titre = __("PkgWidgets::widgetUtilisateur.singular");
-    @endphp
-    <x-crud-header 
-        id="widgetUtilisateur-crud-header" icon="fas fa-chart-pie"  
-        iconColor="text-info"
-        title="{{ $widgetUtilisateur_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('widgetUtilisateur-crud-table')
-    <section id="widgetUtilisateur-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('widgetUtilisateur-crud-stats-bar')
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
+@section('widgetUtilisateur-index')
+<script type="application/json" id="{{ $channelSlug }}-grid-config">@json($gridConfig)</script>
+
+<div id="{{ $channelSlug }}-crud" class="crud" x-data="dataGrid(JSON.parse(document.getElementById('{{ $channelSlug }}-grid-config').textContent))">
+    @if(!$isMany)
+        @section('widgetUtilisateur-crud-header')
+        <section class="content-header crud-header">
+            <div class="container-fluid">
+                <div class="row mb-2 align-items-center">
+                    <div class="col-sm-6 crud-title">
+                        <h1>
+                            <i class="nav-icon fas fa-chart-pie text-info mr-2"></i>
+                            {{ $widgetUtilisateur_title ?? __('PkgWidgets::widgetUtilisateur.plural') }}
+                        </h1>
+                    </div>
+                    <div class="col-sm-6">
+                        <ol class="breadcrumb float-sm-right">
+                            <li class="breadcrumb-item"><a href="{{ route('admin.home') }}"><i class="fas fa-home"></i></a></li>
+                            <li class="breadcrumb-item">{{ $package }}</li>
+                            <li class="breadcrumb-item active">{{ $titre }}</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+        @show
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="content crud-table">
+        <div class="{{ $isMany ? '' : 'container-fluid' }}">
+            <div class="card {{ $isMany ? 'card-default mb-0' : 'card-outline card-info' }}" id="{{ $channelSlug }}-card-crud">
                 <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
-                        <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$widgetUtilisateurs_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
-                        </div>
-                        <div class="col-sm-4">
-                            <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
-                                </div>
-                                <x-crud-actions
-                                    :instanceItem="$widgetUtilisateur_instance"
-                                    :createPermission="'create-widgetUtilisateur'"
-                                    :createRoute="route('widgetUtilisateurs.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-widgetUtilisateur'"
-                                    :importRoute="route('widgetUtilisateurs.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-widgetUtilisateur'"
-                                    :exportXlsxRoute="route('widgetUtilisateurs.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('widgetUtilisateurs.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$widgetUtilisateur_viewTypes"
-                                    :viewType="$widgetUtilisateur_viewType"
-                                    :total="$widgetUtilisateurs_total"
-                                />
+                    <div class="row align-items-center">
+                        <div class="col-sm-7">
+                            <div class="crud-stats d-flex flex-wrap align-items-center">
+                                <i class="fas fa-chart-bar text-info mr-2"></i>
+                                <template x-for="stat in visibleStats" :key="stat.code || stat.label">
+                                    <span class="badge mr-2 p-1 mb-1"
+                                          :class="stat.filterField ? (String(filters[stat.filterField] ?? '') === String(stat.filterValue) ? 'badge-primary' : 'badge-info') : 'badge-info'"
+                                          :style="stat.filterField ? 'cursor: pointer;' : ''"
+                                          @click="stat.filterField ? applyFilterStat(stat.filterField, String(filters[stat.filterField] ?? '') === String(stat.filterValue) ? '' : stat.filterValue) : null">
+                                        <i :class="(stat.icon || 'fas fa-chart-pie') + ' mr-1'"></i>
+                                        <span x-text="stat.label"></span> : <span x-text="stat.value ?? 0"></span>
+                                    </span>
+                                </template>
+
+                                <span x-show="hasActiveFilters" x-cloak class="badge badge-warning mr-2 p-1 mb-1">
+                                    <i class="fas fa-filter mr-1"></i>
+                                    {{ __('Filtre actif') }}
+                                    <a href="#" @click.prevent="resetFilters()" class="text-dark ml-1 font-weight-bold">&times;</a>
+                                </span>
+
+                                <span x-show="loading" x-cloak class="text-muted small ml-1">
+                                    <i class="fas fa-spinner fa-spin mr-1 text-info"></i>{{ __('Chargement...') }}
+                                </span>
                             </div>
+                        </div>
 
+                        <div class="col-sm-5">
+                            <div class="d-flex align-items-center justify-content-end flex-wrap">
+                                @if(!$isMany)
+                                    <template x-if="permissions.edit && hiddenWidgets.length > 0">
+                                        <div class="dropdown mr-2">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-success dropdown-toggle"
+                                                    data-toggle="dropdown"
+                                                    aria-haspopup="true"
+                                                    aria-expanded="false">
+                                                <i class="fas fa-plus-circle mr-1"></i>
+                                                {{ __('Widgets masqués') }} (<span x-text="hiddenWidgets.length"></span>)
+                                            </button>
+                                            <div class="dropdown-menu dropdown-menu-right">
+                                                <template x-for="hw in hiddenWidgets" :key="'hw-' + hw.widget_id">
+                                                    <button type="button"
+                                                            class="dropdown-item d-flex align-items-center justify-content-between small"
+                                                            @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.savePreference') }}', { widget_id: hw.widget_id, visible: true }).then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
+                                                        <span>
+                                                            <i :class="hw.icon + ' mr-2 text-info'"></i>
+                                                            <span x-text="hw.titre"></span>
+                                                        </span>
+                                                        <i class="fas fa-eye text-success ml-3"></i>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
 
-                        
+                                    <template x-if="permissions.edit">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary mr-2"
+                                                title="{{ __('Réinitialiser par défaut') }}"
+                                                @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.resetPreferences') }}').then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
+                                            <i class="fas fa-undo mr-1"></i>
+                                            {{ __('Réinitialiser') }}
+                                        </button>
+                                    </template>
+                                @endif
+
+                                <template x-if="viewTypes.length > 1">
+                                    <div class="btn-group btn-group-sm mr-2" role="group">
+                                        <template x-for="vt in viewTypes" :key="vt.type">
+                                            <button type="button"
+                                                    class="btn"
+                                                    :class="viewType === vt.type ? 'btn-info' : 'btn-outline-info'"
+                                                    :title="vt.label"
+                                                    @click="setViewType(vt.type)">
+                                                <i :class="vt.icon"></i>
+                                                <span class="d-none d-md-inline ml-1" x-text="vt.label"></span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </div>
-                @show
-                @section('widgetUtilisateur-crud-filters')
-                <div class="card-header">
-                    <form id="widgetUtilisateur-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($widgetUtilisateurs_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($widgetUtilisateurs_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
+
+                @if(count($resolvedFilters) > 0)
+                    <div class="card-header" x-show="viewType === 'table'" x-cloak>
+                        <div class="row align-items-center">
+                            <div class="col-md-3 mb-2 mb-md-0">
+                                <div class="input-group input-group-sm p-0">
+                                    <input type="text"
+                                           x-model="search"
+                                           @keydown.enter.prevent="fetchItems()"
+                                           @keydown.escape="clearSearch()"
+                                           class="form-control crud-search-input"
+                                           placeholder="{{ __('Core::msg.search') }} ..."
+                                           autocomplete="off">
+                                    <div class="input-group-append">
+                                        <button type="button" x-show="search && search.length > 0" x-cloak @click="clearSearch()" class="btn btn-default">
+                                            <i class="fas fa-times text-muted"></i>
+                                        </button>
+                                        <button type="button" @click="fetchItems()" class="btn btn-default">
+                                            <i class="fas fa-search"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @foreach($resolvedFilters as $filter)
+                                <div class="col-md-3 mb-2 mb-md-0">
+                                    <select class="form-control form-control-sm select2"
+                                            data-gapp-filter="{{ $filter['field'] }}"
+                                            data-placeholder="{{ $filter['placeholder'] ?? $filter['field'] }}">
+                                        <option value=""></option>
+                                        @foreach(($filter['options'] ?? []) as $opt)
+                                            <option value="{{ $opt['id'] }}">{{ $opt['label'] }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             @endforeach
-                        </x-filter-group>
-                        @section('widgetUtilisateur-crud-search-bar')
-                        <div id="widgetUtilisateur-crud-search-bar"
-                            class="{{ count($widgetUtilisateurs_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('widgetUtilisateurs_search')"
-                                name="widgetUtilisateurs_search"
-                                id="widgetUtilisateurs_search"
-                                placeholder="Recherche ..."
-                            />
                         </div>
-                        @show
-                    </form>
+                    </div>
+                @endif
+
+                <div x-show="viewType === 'table'" x-cloak>
+                    @include('PkgWidgets::widgetUtilisateur._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
-                @show
-                <div id="widgetUtilisateur-data-container" class="data-container">
-                    @if($widgetUtilisateur_viewType != "widgets")
-                    @include("PkgWidgets::widgetUtilisateur._$widgetUtilisateur_viewType")
-                    @endif
+
+                <div x-show="viewType === 'widgets'">
+                    @include('PkgWidgets::widgetUtilisateur._widgets', ['channelSlug' => $channelSlug])
                 </div>
-                @section('widgetUtilisateur-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
+
+                <div class="crud-bulk-action align-items-center justify-content-between"
+                     x-show="viewType === 'table'"
+                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>
                     <span>
-                    @can("edit-widgetUtilisateur")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('widgetUtilisateurs.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
-                    </button>
-                    @endcan
-                    @can('destroy-widgetUtilisateur')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('widgetUtilisateurs.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
-                    @endcan
+                        @can('edit-widgetUtilisateur')
+                            <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
+                                <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
+                            </button>
+                        @endcan
+                        @can('destroy-widgetUtilisateur')
+                            <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
+                                <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
+                            </button>
+                        @endcan
                     </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="widgetUtilisateur-data-container-out" >
-        @if($widgetUtilisateur_viewType == "widgets")
-        @include("PkgWidgets::widgetUtilisateur._$widgetUtilisateur_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('PkgWidgets::widgetUtilisateur._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'widgets' => $widgets ?? collect(),
+        'users' => $users ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgWidgets::widgetUtilisateur._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+@endif
+@show

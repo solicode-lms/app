@@ -1,17 +1,18 @@
 <?php
-
+// Gapp v3
 
 return [
     'singular' => 'Widget',
     'plural' => 'Widgets',
     'name' => 'Titre',
-    'label' => 'Sous titre',
-    'type_id' => 'Type',
+    'label' => 'Sous-titre',
+    'type' => 'Type',
+    'section' => 'Section',
+    'is_default_visible' => 'Visible par défaut',
     'model_id' => 'Modèle',
-    'operation_id' => 'Opération',
     'color' => 'Couleur',
     'icon' => 'Icône',
-    'parameters' => 'Paramètres',
     'package' => 'Package',
-    'ordre' => 'ordre',
+    'ordre' => 'Ordre',
+    'reference' => 'Clé handler',
 ];

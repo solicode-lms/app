@@ -1,27 +1,23 @@
-
-<div class="widget col-lg-6 col-6" data-id="{{$widgetUtilisateur->id}}">
-    <div class="card">
-        <div class="card-header  text-{{$widget?->sysColor?->textColor}}" style="background-color:  {{ $widget->sysColor?->hex}}">
-            <h3 class="card-title"> 
-                <i class="fas {{ $widget->icon }}"></i> {{ $widget->label }}
-            </h3>
-            <div class="card-tools ">
-                <span title="Nombre des éléménts" class="badge badge-primary">{{ $widget->count }}</span>
-                <button type="button" class="btn btn-tool text-white" data-card-widget="collapse">
-                  <i class="fas fa-minus"></i>
-                </button>
-                <button type="button" class="btn btn-tool text-white" data-card-widget="remove">
-                  <i class="fas fa-times"></i>
-                </button>
-            </div>
+<div class="card mb-0">
+    <div class="card-header" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
+        <h3 class="card-title mb-0">
+            <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
+            {{ $title }}
+        </h3>
+        <div class="card-tools d-flex align-items-center pr-4">
+            <span class="badge badge-light mr-1">{{ $payload['count'] ?? count($payload['items'] ?? []) }}</span>
+            <button type="button" class="btn btn-tool" style="color: {{ $textColor }};" data-card-widget="collapse">
+                <i class="fas fa-minus"></i>
+            </button>
         </div>
-        <div class="card-body">
-            <ul class="list-group list-group-flush">
-                @foreach ($widget->data ?? [] as $row)
-                <li class="list-group-item">{{$row}}</li>
-                @endforeach
-            </ul>
-        </div>
-     
+    </div>
+    <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+            @forelse($payload['items'] ?? [] as $row)
+                <li class="list-group-item">{{ $row }}</li>
+            @empty
+                <li class="list-group-item text-center text-muted">{{ __('Aucune donnée.') }}</li>
+            @endforelse
+        </ul>
     </div>
 </div>

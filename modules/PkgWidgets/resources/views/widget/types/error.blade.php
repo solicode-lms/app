@@ -1,14 +1,13 @@
-<div class="col-lg-3 col-6">
-    <div class="small-box bg-{{ $widget->color}}">
-        <div class="inner">
-            <h3>{{ $widget->name }}</h3>
-            <p class="card-title">{{ $widget->error }}</p>
-            <p class="card-text">{{ $widget->label }}</p>
-        </div>
-        <div class="icon">
-            <i class="fas {{ $widget->icon }}"></i>
-        </div>
-        <a href="#" class="small-box-footer">Voir les détails <i class="fas fa-arrow-circle-right"></i></a>
+<div class="card card-outline card-warning mb-0">
+    <div class="card-header pr-4">
+        <h3 class="card-title mb-0 text-warning">
+            <i class="fas fa-exclamation-triangle mr-1"></i>
+            {{ $title ?? ($widget->name ?? 'Widget') }}
+        </h3>
+    </div>
+    <div class="card-body py-2">
+        <p class="mb-0 small text-muted">
+            {{ $errorMessage ?? __('Ce widget ne possède pas encore de handler PHP enregistré.') }}
+        </p>
     </div>
 </div>
-

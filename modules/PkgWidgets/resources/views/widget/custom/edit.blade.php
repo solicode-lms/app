@@ -1,1 +1,0 @@
-@extends('PkgWidgets::widget.edit')

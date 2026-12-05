@@ -3,154 +3,359 @@
 namespace Modules\PkgWidgets\Services;
 
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgWidgets\Enums\WidgetSectionEnum;
+use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 use Modules\PkgWidgets\Services\Base\BaseWidgetUtilisateurService;
 
 /**
- * Service de gestion des widgets utilisateur.
+ * Service métier WidgetUtilisateur (Lecture directe de `widgets` + Surcharges paresseuses).
  */
 class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 {
-
-     protected array $index_with_relations = [
-        'widget',
-        'widget.operation',
-        'widget.model',
-        'widget.type',
-    ];
-
-
-    /**
-     * Pré-remplit les données lors de la création d'un widget utilisateur.
-     */
-    public function dataCalcul($data)
+    public function shouldScopeByOwnership(): bool
     {
-        $widgetUtilisateur = parent::dataCalcul($data);
-
-        if (!isset($widgetUtilisateur->id)) {
-            $widgetUtilisateur->titre = $widgetUtilisateur->widget->name;
-            $widgetUtilisateur->sous_titre = $widgetUtilisateur->widget->label;
-        }
-
-        return $widgetUtilisateur;
+        return Auth::check();
     }
 
-    /**
-     * Retourne les widgets visibles de l'utilisateur connecté,
-     * en créant ceux manquants à partir de ses rôles.
-     */
-    public function getWidgetUtilisateurOfCurrentUser()
-    {
-        $user = Auth::user();
-        $this->syncWidgetsFromRoles($user->id);
-
-        return $this->model
-            ->where('user_id', $user->id)
-            ->where('visible', true)
-            ->get();
-    }
-
-    /**
-     * Crée une nouvelle instance de WidgetUtilisateur avec des valeurs par défaut.
-     */
     public function createInstance(array $data = [])
     {
         $item = parent::createInstance($data);
-        $item->visible = true;
-        $item->ordre = 1;
+        $item->visible ??= true;
+        $item->ordre ??= 1;
+
         return $item;
     }
 
-    /**
-     * Paginer les widgets utilisateur de l'utilisateur connecté,
-     * après avoir synchronisé ceux liés à ses rôles.
-     */
-    public function paginate(array $params = [], int $perPage = 0, array $columns = ['*']): LengthAwarePaginator
+    public function initFieldsFilterable(): void
     {
-        $user = Auth::user();
-    
-        // Instancier le service une seule fois
-        $widgetService = new WidgetService();
-    
-        // Synchroniser les widgets de l’utilisateur
-        $this->syncWidgetsFromRoles($user->id);
-    
-        // Paginer normalement
-        $results = parent::paginate($params, $perPage, $columns);
-    
-        // Appliquer executeWidget sur chaque widgetUtilisateur
-        $results->getCollection()->transform(function ($widgetUtilisateur) use ($widgetService) {
-            if ($widgetUtilisateur->widget) {
-                $widgetUtilisateur->widget = $widgetService->executeWidget(
-                    $widgetUtilisateur->widget,
-                    $widgetUtilisateur
-                );
-            }
-            return $widgetUtilisateur;
-        });
-    
-        return $results;
-    }
-    
-    
-
-    /**
-     * Synchronise les widgets utilisateur à partir des rôles de l'utilisateur.
-     */
-    protected function syncWidgetsFromRoles(int $userId): void
-    {
-        $user = Auth::user();
-
-        $widgets = Widget::whereHas('roles', function ($query) use ($user) {
-            $query->whereIn('roles.id', $user->roles->pluck('id'));
-        })->get();
-
-        foreach ($widgets as $widget) {
-            WidgetUtilisateur::firstOrCreate(
-                [
-                    'user_id' => $userId,
-                    'widget_id' => $widget->id,
+        $this->fieldsFilterable = [
+            [
+                'label' => __('PkgWidgets::widgetUtilisateur.section'),
+                'field' => 'section',
+                'type' => 'Select',
+                'placeholder' => __('Toutes sections'),
+                'options' => WidgetSectionEnum::options(),
+            ],
+            [
+                'label' => __('PkgWidgets::widgetUtilisateur.type'),
+                'field' => 'type',
+                'type' => 'Select',
+                'placeholder' => __('Tous types'),
+                'options' => WidgetTypeEnum::options(),
+            ],
+            [
+                'label' => __('PkgWidgets::widgetUtilisateur.visible'),
+                'field' => 'visible',
+                'type' => 'Boolean',
+                'placeholder' => __('Visibilité'),
+                'options' => [
+                    ['id' => '1', 'label' => __('Oui')],
+                    ['id' => '0', 'label' => __('Non')],
                 ],
-                [
-                    'visible' => true,
-                    'ordre' => $widget->ordre,
-                    'titre' => $widget->name,
-                    'sous_titre' => $widget->label,
-                ]
-            );
-        }
+            ],
+        ];
     }
 
     /**
-     * Supprime tous les WidgetUtilisateur liés à un Widget donné.
-     *
-     * @param int $widgetId
-     * @return int Nombre d'éléments supprimés
+     * Retourne les widgets visibles d'un utilisateur par fusion lecture directe + surcharges.
      */
+    public function getWidgetUtilisateurOfCurrentUser(): Collection
+    {
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            return collect();
+        }
+
+        return $this->resolveEntriesForUser($user)
+            ->filter(static fn (array $entry) => $entry['visible'] === true)
+            ->values();
+    }
+
+    /**
+     * Fusionne les widgets autorisés pour les rôles de `$user` avec ses surcharges `widget_utilisateurs`
+     * sans effectuer aucune écriture en base de données.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function resolveEntriesForUser(User $user): Collection
+    {
+        $roleIds = $user->roles()->pluck('roles.id')->all();
+
+        $catalogQuery = Widget::query()
+            ->with(['model.sysModule', 'sysColor', 'roles:id,name']);
+
+        if (!empty($roleIds)) {
+            $catalogQuery->whereHas('roles', static fn ($q) => $q->whereIn('roles.id', $roleIds));
+        } else {
+            $catalogQuery->whereRaw('1 = 0');
+        }
+
+        $widgets = $catalogQuery->orderBy('ordre')->orderBy('id')->get();
+        $overrides = WidgetUtilisateur::query()
+            ->where('user_id', $user->id)
+            ->get()
+            ->keyBy('widget_id');
+
+        return $widgets->map(function (Widget $widget) use ($overrides, $user) {
+            /** @var WidgetUtilisateur|null $override */
+            $override = $overrides->get($widget->id);
+            $typeValue = $widget->type instanceof WidgetTypeEnum
+                ? $widget->type->value
+                : (string) ($widget->type ?? 'card');
+            $sectionValue = $widget->section instanceof WidgetSectionEnum
+                ? $widget->section->value
+                : (string) ($widget->section ?? '');
+
+            return [
+                'widget_model' => $widget,
+                'override_model' => $override,
+                'id' => $override?->id,
+                'widget_id' => $widget->id,
+                'user_id' => $user->id,
+                'widget_key' => (string) $widget->reference,
+                'widget_name' => (string) $widget->name,
+                'icon' => (string) ($widget->icon ?: 'fas fa-chart-pie'),
+                'titre' => (string) ($override?->titre ?: $widget->name),
+                'sous_titre' => (string) ($override?->sous_titre ?? $widget->label ?? ''),
+                'ordre' => $override !== null ? (int) $override->ordre : (int) ($widget->ordre ?? 100),
+                'visible' => $override !== null ? (bool) $override->visible : (bool) ($widget->is_default_visible ?? true),
+                'is_customized' => $override !== null,
+                'type' => $typeValue,
+                'section' => $sectionValue,
+                'package' => (string) ($widget->model?->sysModule?->name ?? 'PkgWidgets'),
+                'sysColor_hex' => (string) ($widget->sysColor?->hex ?? '#17a2b8'),
+                'widget_col_class' => (WidgetTypeEnum::tryFrom($typeValue) ?? WidgetTypeEnum::CARD)->colClass(),
+            ];
+        })->sortBy([
+            ['ordre', 'asc'],
+            ['widget_id', 'asc'],
+        ])->values();
+    }
+
+    /**
+     * Construit le payload complet (items, meta, stats, permissions, hiddenWidgets) pour `index()`.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function buildDashboardListing(array $params, int $perPage, string $viewType, ?User $targetUser = null): array
+    {
+        $user = $targetUser ?: Auth::user();
+        if (!$user instanceof User) {
+            return [
+                'items' => collect(),
+                'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => $perPage, 'total' => 0, 'from' => 0, 'to' => 0],
+                'stats' => [],
+                'hiddenWidgets' => [],
+                'permissionsByItem' => ['update' => [], 'delete' => [], 'view' => []],
+            ];
+        }
+
+        $allEntries = $this->resolveEntriesForUser($user);
+        $hiddenWidgets = $allEntries
+            ->filter(static fn (array $e) => !$e['visible'])
+            ->map(static fn (array $e) => [
+                'widget_id' => $e['widget_id'],
+                'titre' => $e['titre'],
+                'type' => $e['type'],
+                'icon' => $e['icon'],
+            ])
+            ->values()
+            ->all();
+
+        $totalCount = $allEntries->count();
+        $visibleCount = $allEntries->where('visible', true)->count();
+        $stats = [
+            ['icon' => 'fas fa-database', 'label' => __('Total'), 'code' => 'total', 'value' => $totalCount],
+            ['icon' => 'fas fa-eye', 'label' => __('Visibles'), 'code' => 'visible_yes', 'value' => $visibleCount, 'filterField' => 'visible', 'filterValue' => '1'],
+            ['icon' => 'fas fa-eye-slash', 'label' => __('Masqués'), 'code' => 'visible_no', 'value' => $totalCount - $visibleCount, 'filterField' => 'visible', 'filterValue' => '0'],
+        ];
+
+        $filters = is_array($params['filters'] ?? null) ? $params['filters'] : [];
+        $search = mb_strtolower(trim((string) ($params['search'] ?? '')));
+
+        $filtered = $allEntries->filter(function (array $entry) use ($filters, $search, $viewType) {
+            if ($viewType === 'widgets' && !array_key_exists('visible', $filters)) {
+                if (!$entry['visible']) {
+                    return false;
+                }
+            }
+
+            if (array_key_exists('visible', $filters) && $filters['visible'] !== '' && $filters['visible'] !== null) {
+                $expectedVisible = filter_var($filters['visible'], FILTER_VALIDATE_BOOLEAN);
+                if ($entry['visible'] !== $expectedVisible) {
+                    return false;
+                }
+            }
+
+            if (!empty($filters['section']) && $entry['section'] !== (string) $filters['section']) {
+                return false;
+            }
+
+            if (!empty($filters['type']) && $entry['type'] !== (string) $filters['type']) {
+                return false;
+            }
+
+            if ($search !== '') {
+                $haystack = mb_strtolower("{$entry['titre']} {$entry['sous_titre']} {$entry['widget_key']} {$entry['section']} {$entry['type']}");
+                if (!str_contains($haystack, $search)) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        $sortField = (string) ($params['sort'] ?? 'ordre');
+        $sortDir = strtolower((string) ($params['dir'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
+        $allowedSorts = ['ordre', 'titre', 'type', 'section', 'visible', 'widget_name'];
+        if (!in_array($sortField, $allowedSorts, true)) {
+            $sortField = 'ordre';
+        }
+        $filtered = $sortDir === 'desc'
+            ? $filtered->sortByDesc($sortField)->values()
+            : $filtered->sortBy($sortField)->values();
+
+        $effectivePerPage = $viewType === 'widgets' ? max($perPage, 50) : max(5, $perPage);
+        $page = max(1, (int) ($params['page'] ?? request()->query('page', 1)));
+        $sliced = $filtered->forPage($page, $effectivePerPage)->values();
+
+        $paginator = new LengthAwarePaginator(
+            $sliced,
+            $filtered->count(),
+            $effectivePerPage,
+            $page
+        );
+
+        $widgetService = app(WidgetService::class);
+        $permissionsByItem = ['update' => [], 'delete' => [], 'view' => []];
+        $canEditOwn = Auth::user()?->can('edit-widgetUtilisateur') ?? false;
+        $canShowOwn = Auth::user()?->can('show-widgetUtilisateur') ?? false;
+
+        $serialized = $sliced->map(function (array $entry) use ($viewType, $widgetService, $user, &$permissionsByItem, $canEditOwn, $canShowOwn) {
+            /** @var Widget $widgetModel */
+            $widgetModel = $entry['widget_model'];
+            /** @var WidgetUtilisateur|null $overrideModel */
+            $overrideModel = $entry['override_model'];
+
+            if ($overrideModel) {
+                $permissionsByItem['update'][$overrideModel->id] = Gate::check('update', $overrideModel);
+                $permissionsByItem['delete'][$overrideModel->id] = Gate::check('delete', $overrideModel);
+                $permissionsByItem['view'][$overrideModel->id] = Gate::check('view', $overrideModel);
+            } else {
+                $permissionsByItem['update']['w-' . $entry['widget_id']] = $canEditOwn;
+                $permissionsByItem['view']['w-' . $entry['widget_id']] = $canShowOwn;
+            }
+
+            $item = collect($entry)->except(['widget_model', 'override_model'])->all();
+            if ($viewType === 'widgets') {
+                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user);
+                $item['widget_type'] = $rendered['type'];
+                $item['widget_col_class'] = $rendered['col_class'];
+                $item['widget_html'] = $rendered['html'];
+            }
+
+            return $item;
+        });
+
+        return [
+            'items' => $serialized,
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem() ?? 0,
+                'to' => $paginator->lastItem() ?? 0,
+            ],
+            'stats' => $stats,
+            'hiddenWidgets' => $hiddenWidgets,
+            'permissionsByItem' => $permissionsByItem,
+        ];
+    }
+
+    /**
+     * Crée ou met à jour la préférence paresseuse d'un utilisateur pour un widget donné.
+     *
+     * @param array<string, mixed> $attributes
+     */
+    public function savePreference(User $user, int $widgetId, array $attributes = []): WidgetUtilisateur
+    {
+        $widget = Widget::findOrFail($widgetId);
+        $existing = WidgetUtilisateur::where('user_id', $user->id)
+            ->where('widget_id', $widget->id)
+            ->first();
+
+        $values = [
+            'ordre' => array_key_exists('ordre', $attributes)
+                ? (int) $attributes['ordre']
+                : ($existing?->ordre ?? (int) ($widget->ordre ?? 100)),
+            'visible' => array_key_exists('visible', $attributes)
+                ? (bool) $attributes['visible']
+                : ($existing?->visible ?? (bool) ($widget->is_default_visible ?? true)),
+            'titre' => array_key_exists('titre', $attributes)
+                ? $attributes['titre']
+                : ($existing?->titre ?? $widget->name),
+            'sous_titre' => array_key_exists('sous_titre', $attributes)
+                ? $attributes['sous_titre']
+                : ($existing?->sous_titre ?? $widget->label),
+        ];
+
+        return WidgetUtilisateur::updateOrCreate(
+            ['user_id' => $user->id, 'widget_id' => $widget->id],
+            $values
+        );
+    }
+
+    /**
+     * Persiste le nouvel ordre des widgets pour un utilisateur suite à un drag-and-drop.
+     *
+     * @param array<int, int|string> $orderedWidgetIds
+     */
+    public function reorderForUser(User $user, array $orderedWidgetIds): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $orderedWidgetIds))));
+        if (empty($ids)) {
+            return;
+        }
+
+        DB::transaction(function () use ($user, $ids) {
+            $widgets = Widget::whereIn('id', $ids)->get()->keyBy('id');
+            foreach ($ids as $index => $widgetId) {
+                $widget = $widgets->get($widgetId);
+                if (!$widget) {
+                    continue;
+                }
+                $this->savePreference($user, $widgetId, ['ordre' => $index + 1]);
+            }
+        });
+    }
+
+    public function resetForUser(int $userId): int
+    {
+        return WidgetUtilisateur::where('user_id', $userId)->delete();
+    }
+
     public function deleteAllWidgetUtilisateursByWidgetId(int $widgetId): int
     {
         return WidgetUtilisateur::where('widget_id', $widgetId)->delete();
     }
 
-    /**
-     * Supprime tous les WidgetUtilisateur d'un widget
-     * dont l'utilisateur n'a pas un des rôles autorisés.
-     *
-     * @param int   $widgetId
-     * @param array $roleIds  Liste des rôles autorisés pour ce widget
-     * @return int  Nombre d'éléments supprimés
-     */
     public function deleteWidgetUtilisateursNotInRoles(int $widgetId, array $roleIds): int
     {
         if (empty($roleIds)) {
-            // Aucun rôle défini → suppression de tous les widgets utilisateurs liés
             return WidgetUtilisateur::where('widget_id', $widgetId)->delete();
         }
 
         return WidgetUtilisateur::where('widget_id', $widgetId)
-            ->whereDoesntHave('user.roles', function ($query) use ($roleIds) {
+            ->whereDoesntHave('user.roles', static function ($query) use ($roleIds) {
                 $query->whereIn('roles.id', $roleIds);
             })
             ->delete();

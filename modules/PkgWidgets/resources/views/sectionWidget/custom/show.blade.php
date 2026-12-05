@@ -1,1 +1,0 @@
-@extends('PkgWidgets::sectionWidget.show')

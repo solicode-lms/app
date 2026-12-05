@@ -1,8 +1,0 @@
-"operation","description","reference"
-"count","Compter les enregistrements","count"
-"sum","Calculer la somme d'une colonne","sum"
-"parameters","Utilisation des paramètres","parameters"
-"average","Calculer la moyenne d'une colonne","average"
-"min","Trouver la valeur minimale d'une colonne","min"
-"max","Trouver la valeur maximale d'une colonne","max"
-"distinct","Compter les valeurs distinctes d'une colonne","distinct"

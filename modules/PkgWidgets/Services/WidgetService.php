@@ -2,129 +2,156 @@
 
 namespace Modules\PkgWidgets\Services;
 
-use Modules\PkgWidgets\Services\WidgetServiceTraits\WidgetDataSourceExecutor;
-use Modules\PkgWidgets\Services\WidgetServiceTraits\WidgetDefaultDesigner;
-use Modules\PkgWidgets\Services\WidgetServiceTraits\WidgetLinkGenerator;
-use Modules\PkgWidgets\Services\WidgetServiceTraits\WidgetQueryExecutor;
-use Modules\PkgWidgets\Services\WidgetServiceTraits\WidgetQueryHelper;
-use Modules\PkgWidgets\Services\WidgetServiceTraits\WidgetResultFormatter;
+use Illuminate\Support\Facades\DB;
+use Modules\Core\Models\SysColor;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgWidgets\Enums\WidgetSectionEnum;
+use Modules\PkgWidgets\Enums\WidgetTypeEnum;
+use Modules\PkgWidgets\Models\Widget;
+use Modules\PkgWidgets\Models\WidgetUtilisateur;
+use Modules\PkgWidgets\Services\Base\BaseWidgetService;
+use Modules\PkgWidgets\Widgets\WidgetRegistry;
 
-class WidgetService extends Base\BaseWidgetService
+/**
+ * Service métier Widget : rendu par classe PHP (WidgetRegistry) et synchronisation sans CSV.
+ */
+class WidgetService extends BaseWidgetService
 {
-    use WidgetQueryExecutor,
-    WidgetDataSourceExecutor,
-    WidgetResultFormatter,
-    WidgetDefaultDesigner,
-    WidgetLinkGenerator, 
-    WidgetQueryHelper;
-
-    public function executeWidget($widget, $widgetUtilisateur = null)
+    public function initFieldsFilterable(): void
     {
-        $query = [
-            'model' => $widget->model->model,
-            'operation' => $widget->operation->operation,
-            'conditions' => json_decode($widget->parameters, true) ?? [],
+        $this->fieldsFilterable = [
+            [
+                'label' => __('PkgWidgets::widget.section'),
+                'field' => 'section',
+                'type' => 'Select',
+                'placeholder' => __('Toutes sections'),
+                'options' => WidgetSectionEnum::options(),
+            ],
+            [
+                'label' => __('PkgWidgets::widget.type'),
+                'field' => 'type',
+                'type' => 'Select',
+                'placeholder' => __('Tous types'),
+                'options' => WidgetTypeEnum::options(),
+            ],
         ];
 
-        $this->extractSpecialConditions($query, $widget);
-
-        if(!empty($query['dataSource'])){
-            $result = $this->dataSourceExecutor($query, $widget);
-        }else{
-            $result = $this->queryExecutor($query, $widget);
-        }
-            
-        $this->CalculeTotal($query, $widget);
-       
-        $this->resultFormatter($result, $query, $widget);
-        $this->defaultDesigner($widget);
-        $this->linkGenerator($widget, $query);
-        return $widget;
+        $sysColorIds = $this->getAvailableFilterValues('sys_color_id');
+        $sysColors = SysColor::whereIn('id', $sysColorIds)->get();
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('Core::sysColor.plural'),
+            'sys_color_id',
+            SysColor::class,
+            'name',
+            $sysColors
+        );
     }
 
-    private function CalculeTotal($query,$widget){
-                // Calcule de Totla : c'est différent de count, le total c'est pour 
-        // calculer le pourcentage : count / total
-        if (!empty($query['total'])) {
-            // Exécuter une requête séparée pour obtenir le total selon les conditions "total"
-            $totalQuery = $query; // Copie de la requête originale
-            $totalQuery['conditions'] = $query['total']; // On remplace les conditions
+    public function getIndexStats(): array
+    {
+        $stats = parent::getIndexStats();
 
-            // Supprimer les éléments non nécessaires à la requête "total"
-            unset($totalQuery['dataSource'], $totalQuery['limit'], $totalQuery['group_by'], $totalQuery['order_by'], $totalQuery['link'], $totalQuery['tableUI']);
+        $countsByType = $this->model->newQuery()
+            ->select('type', DB::raw('COUNT(*) as aggregate'))
+            ->whereNotNull('type')
+            ->groupBy('type')
+            ->pluck('aggregate', 'type');
 
-            // Déterminer le modèle
-            $modelClass = $totalQuery['model'];
-
-            // Construire la requête
-            $queryBuilder = $modelClass::query();
-
-            // Gestion des valeurs dynamiques (comme #apprenant_id)
-            if (!empty($totalQuery['conditions'])) {
-                $totalQuery['conditions'] = $this->replaceDynamicValues($totalQuery['conditions']);
+        foreach (WidgetTypeEnum::cases() as $case) {
+            $count = (int) ($countsByType[$case->value] ?? 0);
+            if ($count > 0) {
+                $stats[] = [
+                    'icon' => 'fas fa-cubes',
+                    'label' => $case->label(),
+                    'code' => 'type_' . $case->value,
+                    'value' => $count,
+                    'filterField' => 'type',
+                    'filterValue' => $case->value,
+                ];
             }
-
-            $this->filter($queryBuilder, new $modelClass(), $totalQuery['conditions']);
-
-            // Exécution d'une opération count (total = nombre total d'éléments)
-            $widget->total = $queryBuilder->count();
-        }else{
-             // Exécuter une requête séparée pour obtenir le total selon les conditions "total"
-             $totalQuery = $query; // Copie de la requête originale
-             // Déterminer le modèle
-             $modelClass = $totalQuery['model'];
- 
-             // Construire la requête
-             $queryBuilder = $modelClass::query();
- 
-             // Exécution d'une opération count (total = nombre total d'éléments)
-             $widget->total = $queryBuilder->count();
         }
+
+        return $stats;
     }
 
     /**
-     * Met à jour un enregistrement.
+     * Charge automatiquement dans la table `widgets` tous les handlers enregistrés dans `WidgetRegistry`.
+     * Idempotent : conserve les personnalisations administrateur existantes.
      *
-     * - Récupère les anciens rôles de l'entité avant la mise à jour.
-     * - Appelle la méthode parent::update() pour appliquer la logique standard (ordre, update, relations).
-     * - Compare les anciens et nouveaux rôles après mise à jour.
-     * - Si les rôles ont changé, supprime tous les WidgetUtilisateurs liés à ce Widget.
-     *
-     * @param int $id L'identifiant de l'enregistrement à mettre à jour.
-     * @param array $data Les données à mettre à jour.
-     * @return \Illuminate\Database\Eloquent\Model|false L'enregistrement mis à jour ou false si non trouvé.
+     * @return array{created: int, existing: int, total: int}
      */
+    public function syncFromRegistry(): array
+    {
+        $handlers = WidgetRegistry::all();
+        $colorsByRef = SysColor::pluck('id', 'reference')->all();
+        $rolesByName = Role::pluck('id', 'name')->all();
 
-    // Remplacer par observer
-    // public function update($id, array $data)
-    // {
-    //     // 🔹 Récupérer l'entité avant mise à jour pour capturer les anciens rôles
-    //     $record = $this->find($id);
-    
-    //     if (!$record) {
-    //         return false;
-    //     }
-    
-    //     $originalRoles = collect();
-    //     if (method_exists($record, 'roles')) {
-    //         $originalRoles = $record->roles->pluck('id')->sort()->values();
-    //     }
-    
-    //     // 🔥 Appel normal à la logique de mise à jour existante
-    //     $record = parent::update($id, $data);
-    
-    //     // 🔹 Vérifier à nouveau les rôles après update
-    //     if ($record && method_exists($record, 'roles')) {
-    //         $newRoles = $record->roles->pluck('id')->sort()->values();
-    
-    //         if (! $originalRoles->diff($newRoles)->isEmpty() || !$newRoles->diff($originalRoles)->isEmpty()) {
-    //             // Les rôles ont changé => Supprimer les widgets utilisateurs
-    //             $widgetUtilisateurService = new WidgetUtilisateurService();
-    //             $widgetUtilisateurService->deleteAllWidgetUtilisateursByWidgetId($record->id);
-    //         }
-    //     }
-    
-    //     return $record;
-    // }
-    
+        $created = 0;
+        $existing = 0;
+
+        foreach ($handlers as $key => $handler) {
+            $widget = Widget::where('reference', $key)->first();
+            if ($widget) {
+                $existing++;
+                continue;
+            }
+
+            $colorRef = $handler->defaultColorReference();
+            $widget = Widget::create([
+                'reference' => $key,
+                'name' => $handler->defaultName(),
+                'label' => $handler->defaultLabel(),
+                'icon' => $handler->defaultIcon(),
+                'ordre' => $handler->defaultOrder(),
+                'type' => $handler->defaultType()->value,
+                'section' => $handler->defaultSection()->value,
+                'is_default_visible' => true,
+                'sys_color_id' => $colorRef ? ($colorsByRef[$colorRef] ?? null) : null,
+            ]);
+
+            $roleIds = array_values(array_filter(array_map(
+                static fn (string $roleName) => $rolesByName[$roleName] ?? null,
+                $handler->defaultRoles()
+            )));
+            if (!empty($roleIds)) {
+                $widget->roles()->sync($roleIds);
+            }
+
+            $created++;
+        }
+
+        return [
+            'created' => $created,
+            'existing' => $existing,
+            'total' => count($handlers),
+        ];
+    }
+
+    /**
+     * Rend un widget via sa classe PHP enregistrée dans `WidgetRegistry`.
+     *
+     * @return array{type: string, col_class: string, html: string}
+     */
+    public function renderWidget(Widget $widget, ?WidgetUtilisateur $preference, User $user): array
+    {
+        $handler = WidgetRegistry::find((string) $widget->reference);
+        if (!$handler) {
+            $resolvedType = $widget->type instanceof WidgetTypeEnum
+                ? $widget->type
+                : (WidgetTypeEnum::tryFrom((string) $widget->type) ?? WidgetTypeEnum::CARD);
+
+            return [
+                'type' => $resolvedType->value,
+                'col_class' => $resolvedType->colClass(),
+                'html' => view('PkgWidgets::widget.types.error', [
+                    'widget' => $widget,
+                    'title' => $preference?->titre ?: $widget->name,
+                    'errorMessage' => __('Aucun handler PHP trouvé pour la clé :key.', ['key' => $widget->reference]),
+                ])->render(),
+            ];
+        }
+
+        return $handler->render($widget, $preference, $user);
+    }
 }

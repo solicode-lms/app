@@ -1,1 +1,0 @@
-@extends('PkgWidgets::sectionWidget._index')

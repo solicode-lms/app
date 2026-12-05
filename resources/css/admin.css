@@ -517,7 +517,30 @@ ul.livrable li .text-muted {
 tr.gapp-drag-source {
     opacity: 0.45;
 }
-tr.gapp-drag-over {
+tr.gapp-drag-over,
+[data-gapp-drag-item].gapp-drag-over > .gapp-widget-card-shell {
     outline: 2px dashed var(--gapp-info);
     background-color: rgba(23, 162, 184, 0.08) !important;
+}
+[data-gapp-drag-item].gapp-drag-source {
+    opacity: 0.45;
+}
+[data-gapp-drag-item][draggable="true"] {
+    cursor: move;
+}
+.gapp-widget-card-shell {
+    border-radius: 0.25rem;
+}
+.gapp-widget-hide-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 20;
+    opacity: 0.35;
+    padding: 0 5px;
+    line-height: 1.3;
+    transition: opacity 0.15s ease;
+}
+.gapp-widget-card-shell:hover .gapp-widget-hide-btn {
+    opacity: 0.95;
 }

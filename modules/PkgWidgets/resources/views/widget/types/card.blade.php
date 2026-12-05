@@ -1,23 +1,22 @@
-<div class="widget col-lg-3 col-6 text-{{$widget?->sysColor?->textColor}}" data-id="{{$widgetUtilisateur->id}}">
-    <div class="small-box" style="background-color:  {{ $widget->sysColor?->hex}}">
-        <div class="inner">
-            <h3>
-                
-                {{ is_array($widget->data ?? null) ? ($widget->count ?? 'N/A') : ($widget->data ?? 'N/A') }}
-              
-                /
-                {{$widget->total}}
-                @if(!empty($widget->total))  @endif
-            </h3>
-            <p class="card-title">{{ $widget->name }}</p>
-            <p class="card-text">{{ $widget->label }}</p>
-        </div>
-        <div class="icon">
-            <i class="fas {{ $widget->icon }}"></i>
-        </div>
-        @if($widget->link )
-        <a href="{{ $widget->link }}" class="small-box-footer"> Voir les détails <i class="fas fa-arrow-circle-right"></i></a>
+<div class="small-box mb-0" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
+    <div class="inner">
+        <h3>
+            {{ $payload['count'] ?? 0 }}
+            @if(isset($payload['total']))
+                <small class="font-weight-normal" style="opacity: 0.85;">/ {{ $payload['total'] }}</small>
+            @endif
+        </h3>
+        <p class="font-weight-bold mb-1">{{ $title }}</p>
+        @if(!empty($subtitle))
+            <p class="small mb-0" style="opacity: 0.9;">{{ $subtitle }}</p>
         @endif
     </div>
+    <div class="icon">
+        <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }}"></i>
+    </div>
+    @if(!empty($payload['link']))
+        <a href="{{ $payload['link'] }}" class="small-box-footer" style="color: {{ $textColor }};">
+            {{ __('Voir les détails') }} <i class="fas fa-arrow-circle-right ml-1"></i>
+        </a>
+    @endif
 </div>
-

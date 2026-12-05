@@ -1,5 +1,5 @@
 <?php
-
+// Gapp v3
 
 return [
     'singular' => 'Widget',
@@ -10,7 +10,8 @@ return [
     'titre' => 'Titre',
     'sous_titre' => 'Sous-titre',
     'visible' => 'Visible',
-    'sys_module_id' => 'Package',
+    'section' => 'Section',
     'package' => 'Package',
-    'type' => 'Type'
+    'type' => 'Type',
+    'personnalise' => 'Statut',
 ];
