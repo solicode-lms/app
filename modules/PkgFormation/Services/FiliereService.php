@@ -1,11 +1,14 @@
 <?php
+
 namespace Modules\PkgFormation\Services;
+
 use Modules\PkgFormation\Services\Base\BaseFiliereService;
 
 /**
- * Classe FiliereService pour gérer la persistance de l'entité Filiere.
+ * Service métier Filiere — réservé aux personnalisations et règles du développeur.
+ *
+ * @gapp-version V3
  */
 class FiliereService extends BaseFiliereService
 {
-
 }

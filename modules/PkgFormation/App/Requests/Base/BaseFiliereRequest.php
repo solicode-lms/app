@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -43,11 +43,11 @@ class BaseFiliereRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => __('validation.required', ['attribute' => __('PkgFormation::Filiere.code')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgFormation::filiere.code')]),
             'code.max' => __('validation.codeMax'),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgFormation::Filiere.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgFormation::filiere.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgFormation::Filiere.description')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgFormation::filiere.description')])
         ];
     }
 

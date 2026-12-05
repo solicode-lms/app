@@ -1,1 +1,0 @@
-@extends('PkgFormation::filiere._edit')

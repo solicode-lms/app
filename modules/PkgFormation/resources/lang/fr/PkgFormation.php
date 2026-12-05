@@ -1,7 +1,8 @@
 <?php
+// Gapp v3
 
 
 return [
-    'name' => 'Formation Solicode',
-    'icon' => 'fas fa-box'
+    'name' => 'PkgFormation',
+    'icon' => 'fa-table'
 ];

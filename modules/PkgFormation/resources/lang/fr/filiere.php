@@ -1,8 +1,12 @@
 <?php
+// Gapp v3
+
+
 return [
-    'singular' => 'Filière',
-    'plural' => 'Filières',
-    'nom' => 'Nom',
-    'description' => 'Description',
-    'code' => 'code'
+    'singular' => 'Filiere',
+    'plural' => 'Filieres',
+    'code' => 'code',
+    'nom' => 'nom',
+    'description' => 'description',
+    'reference' => 'reference',
 ];

@@ -1,395 +1,156 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgFormation\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Modules\Core\Services\Base3Service;
 use Modules\PkgFormation\Models\Filiere;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
 
 /**
- * Classe FiliereService pour gérer la persistance de l'entité Filiere.
+ * Service de base généré par Gapp pour l'entité Filiere.
+ *
+ * @gapp-version V3
  */
-class BaseFiliereService extends BaseService
+class BaseFiliereService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour filieres.
+     * Colonnes recherchables et éditables par défaut pour Filiere.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'code',
         'nom',
         'description',
-        'reference'
+        'reference',
     ];
 
+    protected string $labelAttribute = 'code';
 
+    protected array $inlineEditableFields = [
+        'code',
+        'nom',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-        
-        ];
-    }
-
-
-    /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
+    protected array $inlineFieldTypes = [
+        'code' => 'string',
+        'nom' => 'string',
+    ];
 
     /**
-     * Constructeur de la classe FiliereService.
+     * Constructeur de BaseFiliereService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new Filiere());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgFormation::filiere.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
      *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * @return array<string, mixed>
      */
-    public function dataCalcul($data)
+    public function getRelationsSummary(Filiere $filiere, int $limit = 10): array
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $filiere = $this->find($data['id']);
-            $filiere->fill($data);
-        } else {
-            $filiere = $this->createInstance($data);
-        }
+        $groupesCount = $filiere->groupes()->toBase()->count();
+        $groupesPreview = $filiere->groupes()
+            ->with(['apprenants:id,nom', 'formateurs:id,nom'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'code', 'nom', 'description', 'filiere_id', 'annee_formation_id', 'reference'])
+            ->map(static fn ($groupe) => [
+                'id' => $groupe->id,
+                'code' => $groupe->code,
+                'nom' => $groupe->nom,
+                'description' => $groupe->description,
+                'reference' => $groupe->reference,
+                'apprenants' => $groupe->apprenants->pluck('nom')->values()->all(),
+                'formateurs' => $groupe->formateurs->pluck('nom')->values()->all(),
+            ])
+            ->values()
+            ->all();
 
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($filiere->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $filiere->hasManyInputsToUpdate = [
-            ];
+        $modulesCount = $filiere->modules()->toBase()->count();
+        $modulesPreview = $filiere->modules()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'code', 'nom', 'description', 'masse_horaire', 'filiere_id', 'isHaveUa', 'reference'])
+            ->map(static fn ($module) => [
+                'id' => $module->id,
+                'code' => $module->code,
+                'nom' => $module->nom,
+                'description' => $module->description,
+                'masse_horaire' => $module->masse_horaire,
+                'reference' => $module->reference,
+                'isHaveUa' => (bool) $module->isHaveUa,
+            ])
+            ->values()
+            ->all();
 
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($filiere->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($filiere->id, $data);
-            }
-        }
+        $projetsCount = $filiere->projets()->toBase()->count();
+        $projetsPreview = $filiere->projets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'filiere_id', 'ordre', 'groupe_id', 'session_formation_id', 'titre', 'travail_a_faire', 'critere_de_travail', 'formateur_id', 'description', 'reference', 'is_auto_insert_chapitres', 'is_auto_calcule_note_realisation', 'is_session_formation'])
+            ->map(static fn ($projet) => [
+                'id' => $projet->id,
+                'ordre' => $projet->ordre,
+                'titre' => $projet->titre,
+                'travail_a_faire' => $projet->travail_a_faire,
+                'critere_de_travail' => $projet->critere_de_travail,
+                'description' => $projet->description,
+                'reference' => $projet->reference,
+                'is_auto_insert_chapitres' => (bool) $projet->is_auto_insert_chapitres,
+                'is_auto_calcule_note_realisation' => (bool) $projet->is_auto_calcule_note_realisation,
+                'is_session_formation' => (bool) $projet->is_session_formation,
+            ])
+            ->values()
+            ->all();
 
-        return $filiere;
-    }
+        $sessionFormationsCount = $filiere->sessionFormations()->toBase()->count();
+        $sessionFormationsPreview = $filiere->sessionFormations()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'titre', 'code', 'thematique', 'filiere_id', 'objectifs_pedagogique', 'titre_prototype', 'description_prototype', 'contraintes_prototype', 'titre_projet', 'description_projet', 'contraintes_projet', 'remarques', 'date_debut', 'date_fin', 'jour_feries_vacances', 'reference', 'annee_formation_id'])
+            ->map(static fn ($sessionFormation) => [
+                'id' => $sessionFormation->id,
+                'ordre' => $sessionFormation->ordre,
+                'titre' => $sessionFormation->titre,
+                'code' => $sessionFormation->code,
+                'thematique' => $sessionFormation->thematique,
+                'objectifs_pedagogique' => $sessionFormation->objectifs_pedagogique,
+                'titre_prototype' => $sessionFormation->titre_prototype,
+                'description_prototype' => $sessionFormation->description_prototype,
+                'contraintes_prototype' => $sessionFormation->contraintes_prototype,
+                'titre_projet' => $sessionFormation->titre_projet,
+                'description_projet' => $sessionFormation->description_projet,
+                'contraintes_projet' => $sessionFormation->contraintes_projet,
+                'remarques' => $sessionFormation->remarques,
+                'jour_feries_vacances' => $sessionFormation->jour_feries_vacances,
+                'reference' => $sessionFormation->reference,
+                'date_debut' => $sessionFormation->date_debut
+                    ? Carbon::parse($sessionFormation->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $sessionFormation->date_fin
+                    ? Carbon::parse($sessionFormation->date_fin)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('filiere');
-        $this->fieldsFilterable = [];
-        
-
-
-
-    }
-
-
-    /**
-     * Crée une nouvelle instance de filiere.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
-
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getFiliereStats(): array
-    {
-
-        $stats = $this->initStats();
-
-        
-
-        return $stats;
-    }
-
-
-
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
         return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
+            'groupes_count' => $groupesCount,
+            'groupes_preview' => $groupesPreview,
+            'modules_count' => $modulesCount,
+            'modules_preview' => $modulesPreview,
+            'projets_count' => $projetsCount,
+            'projets_preview' => $projetsPreview,
+            'sessionFormations_count' => $sessionFormationsCount,
+            'sessionFormations_preview' => $sessionFormationsPreview,
         ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgFormation::filiere._table',
-            default => 'PkgFormation::filiere._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('filiere_view_type', $default_view_type);
-        $filiere_viewType = $this->viewState->get('filiere_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('filiere_view_type') === 'widgets') {
-            $this->viewState->set("scope.filiere.visible", 1);
-        }else{
-            $this->viewState->remove("scope.filiere.visible");
-        }
-        
-        // Récupération des données
-        $filieres_data = $this->paginate($params);
-        $filieres_stats = $this->getfiliereStats();
-        $filieres_total = $this->count();
-        $filieres_filters = $this->getFieldsFilterable();
-        $filiere_instance = $this->createInstance();
-        $filiere_viewTypes = $this->getViewTypes();
-        $filiere_partialViewName = $this->getPartialViewName($filiere_viewType);
-        $filiere_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.filiere.stats', $filieres_stats);
-    
-        $filieres_permissions = [
-
-            'edit-filiere' => Auth::user()->can('edit-filiere'),
-            'destroy-filiere' => Auth::user()->can('destroy-filiere'),
-            'show-filiere' => Auth::user()->can('show-filiere'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $filieres_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($filieres_data as $item) {
-                $filieres_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
-
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('filiere');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'filiere_viewTypes',
-            'filiere_viewType',
-            'filieres_data',
-            'filieres_stats',
-            'filieres_total',
-            'filieres_filters',
-            'filiere_instance',
-            'filiere_title',
-            'contextKey',
-            'filieres_permissions',
-            'filieres_permissionsByItem',
-            'scopeVariables'
-        );
-    
-        return [
-            'filieres_data' => $filieres_data,
-            'filieres_stats' => $filieres_stats,
-            'filieres_total' => $filieres_total,
-            'filieres_filters' => $filieres_filters,
-            'filiere_instance' => $filiere_instance,
-            'filiere_viewType' => $filiere_viewType,
-            'filiere_viewTypes' => $filiere_viewTypes,
-            'filiere_partialViewName' => $filiere_partialViewName,
-            'contextKey' => $contextKey,
-            'filiere_compact_value' => $compact_value,
-            'filieres_permissions' => $filieres_permissions,
-            'filieres_permissionsByItem' => $filieres_permissionsByItem
-        ];
-    }
-
-    public function bulkUpdateJob($token, $filiere_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $filiere_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($filiere_ids as $id) {
-            $filiere = $this->find($id);
-            $this->authorize('update', $filiere);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'code',
-            'nom'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(Filiere $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgFormation\App\Requests\FiliereRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'filiere',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'code':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'nom':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(Filiere $e, array $changes): Filiere
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(Filiere $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'code':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'nom':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }
