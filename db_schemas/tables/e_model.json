@@ -1141,18 +1141,6 @@
     },
     {
         "id": 96,
-        "reference": "section_widgets",
-        "name": "SectionWidget",
-        "table_name": "section_widgets",
-        "icon": "fa-table",
-        "description": "Automatically generated model for section_widgets",
-        "e_package_id": 4,
-        "is_pivot_table": 0,
-        "created_at": null,
-        "updated_at": null
-    },
-    {
-        "id": 97,
         "reference": "session_formations",
         "name": "SessionFormation",
         "table_name": "session_formations",
@@ -1164,7 +1152,7 @@
         "updated_at": null
     },
     {
-        "id": 98,
+        "id": 97,
         "reference": "sous_groupes",
         "name": "SousGroupe",
         "table_name": "sous_groupes",
@@ -1176,7 +1164,7 @@
         "updated_at": null
     },
     {
-        "id": 99,
+        "id": 98,
         "reference": "specialites",
         "name": "Specialite",
         "table_name": "specialites",
@@ -1188,7 +1176,7 @@
         "updated_at": null
     },
     {
-        "id": 100,
+        "id": 99,
         "reference": "sys_colors",
         "name": "SysColor",
         "table_name": "sys_colors",
@@ -1200,7 +1188,7 @@
         "updated_at": null
     },
     {
-        "id": 101,
+        "id": 100,
         "reference": "sys_controllers",
         "name": "SysController",
         "table_name": "sys_controllers",
@@ -1212,7 +1200,7 @@
         "updated_at": null
     },
     {
-        "id": 102,
+        "id": 101,
         "reference": "sys_models",
         "name": "SysModel",
         "table_name": "sys_models",
@@ -1224,7 +1212,7 @@
         "updated_at": null
     },
     {
-        "id": 103,
+        "id": 102,
         "reference": "sys_modules",
         "name": "SysModule",
         "table_name": "sys_modules",
@@ -1236,7 +1224,7 @@
         "updated_at": null
     },
     {
-        "id": 104,
+        "id": 103,
         "reference": "tache_affectations",
         "name": "TacheAffectation",
         "table_name": "tache_affectations",
@@ -1248,7 +1236,7 @@
         "updated_at": null
     },
     {
-        "id": 105,
+        "id": 104,
         "reference": "taches",
         "name": "Tache",
         "table_name": "taches",
@@ -1260,7 +1248,7 @@
         "updated_at": null
     },
     {
-        "id": 106,
+        "id": 105,
         "reference": "tags",
         "name": "Tag",
         "table_name": "tags",
@@ -1272,7 +1260,7 @@
         "updated_at": null
     },
     {
-        "id": 107,
+        "id": 106,
         "reference": "unite_apprentissages",
         "name": "UniteApprentissage",
         "table_name": "unite_apprentissages",
@@ -1284,7 +1272,7 @@
         "updated_at": null
     },
     {
-        "id": 108,
+        "id": 107,
         "reference": "user_model_filters",
         "name": "UserModelFilter",
         "table_name": "user_model_filters",
@@ -1296,7 +1284,7 @@
         "updated_at": null
     },
     {
-        "id": 109,
+        "id": 108,
         "reference": "users",
         "name": "User",
         "table_name": "users",
@@ -1308,31 +1296,7 @@
         "updated_at": null
     },
     {
-        "id": 110,
-        "reference": "widget_operations",
-        "name": "WidgetOperation",
-        "table_name": "widget_operations",
-        "icon": "fa-table",
-        "description": "Automatically generated model for widget_operations",
-        "e_package_id": 4,
-        "is_pivot_table": 0,
-        "created_at": null,
-        "updated_at": null
-    },
-    {
-        "id": 111,
-        "reference": "widget_types",
-        "name": "WidgetType",
-        "table_name": "widget_types",
-        "icon": "fa-table",
-        "description": "Automatically generated model for widget_types",
-        "e_package_id": 4,
-        "is_pivot_table": 0,
-        "created_at": null,
-        "updated_at": null
-    },
-    {
-        "id": 112,
+        "id": 109,
         "reference": "widget_utilisateurs",
         "name": "WidgetUtilisateur",
         "table_name": "widget_utilisateurs",
@@ -1344,7 +1308,7 @@
         "updated_at": null
     },
     {
-        "id": 113,
+        "id": 110,
         "reference": "widgets",
         "name": "Widget",
         "table_name": "widgets",
@@ -1356,7 +1320,7 @@
         "updated_at": null
     },
     {
-        "id": 114,
+        "id": 111,
         "reference": "workflow_taches",
         "name": "WorkflowTache",
         "table_name": "workflow_taches",
