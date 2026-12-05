@@ -1,1 +1,0 @@
-@extends('PkgCreationProjet::resource.edit')

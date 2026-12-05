@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -44,12 +44,12 @@ class BaseResourceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nom.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Resource.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::resource.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'lien.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Resource.lien')]),
+            'lien.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::resource.lien')]),
             'lien.max' => __('validation.lienMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Resource.description')]),
-            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Resource.projet_id')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::resource.description')]),
+            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::resource.projet_id')])
         ];
     }
 
