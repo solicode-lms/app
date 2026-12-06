@@ -4,3 +4,6 @@
 [submodule ".base-agents"]
 	path = .base-agents
 	url = https://github.com/essarraj-fouad/ai-base-workbench.git
+[submodule "data-pkg-context"]
+	path = data-pkg-context
+	url = https://github.com/solicode-lms/data-pkg-context.git
