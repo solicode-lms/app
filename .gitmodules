@@ -7,3 +7,6 @@
 [submodule "data-pkg-context"]
 	path = data-pkg-context
 	url = https://github.com/solicode-lms/data-pkg-context.git
+[submodule "data-modelisation"]
+	path = data-modelisation
+	url = https://github.com/solicode-lms/data-modelisation.git
