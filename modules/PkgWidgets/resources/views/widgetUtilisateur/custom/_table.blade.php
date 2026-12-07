@@ -13,7 +13,11 @@
                 <tr>
                     <th class="text-center" style="width: 40px;">
                         <template x-if="permissions.edit || permissions.destroy">
-                            <input type="checkbox" class="check-all" :checked="isAllSelected" @change="toggleAll()">
+                            <input type="checkbox"
+                                   class="check-all"
+                                   :checked="items.length > 0 && items.every(i => selectedIds.includes(i.id || (-1 * i.widget_id)))"
+                                   @change="(items.length > 0 && items.every(i => selectedIds.includes(i.id || (-1 * i.widget_id)))) ? (selectedIds = []) : (selectedIds = items.map(i => i.id || (-1 * i.widget_id)))"
+                                   title="{{ __('Tout sélectionner') }}">
                         </template>
                     </th>
                     <th style="width: 75px;" :class="sortClass('ordre')" @click="toggleSort('ordre')">
@@ -53,8 +57,8 @@
                         @dragover="dragOverOrdre($event, item)"
                         @drop="dropOrdre($event, item)">
                         <td class="text-center">
-                            <template x-if="(permissions.edit || permissions.destroy) && item.id">
-                                <input type="checkbox" class="row-checkbox" :value="item.id" x-model.number="selectedIds">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input type="checkbox" class="row-checkbox" :value="item.id || (-1 * item.widget_id)" x-model.number="selectedIds">
                             </template>
                         </td>
 

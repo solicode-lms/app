@@ -521,4 +521,62 @@ class WidgetUtilisateurV3Test extends TestCase
         $this->assertSame($groupeA->code, $adminRowsByName[(string) $apprenantA][1]);
         $this->assertSame($groupeB->code, $adminRowsByName[(string) $apprenantB][1]);
     }
+
+    public function test_vue_table_renders_bulk_checkboxes_and_supports_lazy_bulk_update_and_delete(): void
+    {
+        app(WidgetService::class)->syncFromRegistry();
+
+        $formateur = $this->createWidgetUser(User::FORMATEUR);
+        $widgets = Widget::whereHas('roles', fn ($q) => $q->where('name', User::FORMATEUR))->take(2)->get();
+        $this->assertCount(2, $widgets);
+
+        $html = $this->actingAs($formateur)
+            ->get('/admin/PkgWidgets/widgetUtilisateurs?view_type=table')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('class="check-all"', $html);
+        $this->assertStringContainsString('class="row-checkbox"', $html);
+        $this->assertStringContainsString(':value="item.id || (-1 * item.widget_id)"', $html);
+
+        // Édition en masse sur une ligne déjà personnalisée (id > 0) + une ligne paresseuse (id null -> -widget_id)
+        $pref1 = app(WidgetUtilisateurService::class)->savePreference($formateur, $widgets[0]->id, ['visible' => true]);
+
+        $this->actingAs($formateur)
+            ->postJson(route('widgetUtilisateurs.bulkUpdate'), [
+                'widgetUtilisateur_ids' => [$pref1->id, -1 * $widgets[1]->id],
+                'fields_modifiables' => ['visible'],
+                'visible' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertFalse((bool) $pref1->fresh()->visible);
+        $pref2 = WidgetUtilisateur::where('user_id', $formateur->id)->where('widget_id', $widgets[1]->id)->first();
+        $this->assertNotNull($pref2);
+        $this->assertFalse((bool) $pref2->visible);
+
+        // Suppression en masse (tolère ID positif + ID négatif paresseux)
+        $this->actingAs($formateur)
+            ->postJson(route('widgetUtilisateurs.bulkDelete'), [
+                'ids' => [$pref1->id, -1 * $widgets[1]->id],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertNull(WidgetUtilisateur::find($pref1->id));
+        $this->assertNotNull(WidgetUtilisateur::find($pref2->id));
+
+        // Stats par section exposées et filtrables sur Index (WidgetUtilisateur + Widget)
+        $jsonStats = $this->actingAs($formateur)
+            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->assertOk()
+            ->json('stats');
+        $sectionCodes = collect($jsonStats)->pluck('code')->all();
+        $this->assertContains('section_suivi_taches', $sectionCodes);
+
+        $widgetStats = app(WidgetService::class)->getIndexStats();
+        $widgetSectionCodes = collect($widgetStats)->pluck('code')->all();
+        $this->assertContains('section_suivi_taches', $widgetSectionCodes);
+    }
 }

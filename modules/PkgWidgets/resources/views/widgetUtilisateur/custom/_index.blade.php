@@ -74,7 +74,7 @@
             : ($initialMeta ?? []),
         'initialStats' => $isMany ? [] : ($initialStats ?? []),
         'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
-        'maxVisibleStats' => 4,
+        'maxVisibleStats' => 9,
         'inlineFields' => $resolvedInlineFields,
         'editableFields' => $editableFields ?? [],
         'ownedDefaults' => $ownedDefaults ?? [],
@@ -166,6 +166,32 @@
                                     </span>
                                 </template>
 
+                                <template x-if="overflowStats.length > 0">
+                                    <div class="dropdown d-inline-block mr-2 mb-1">
+                                        <button type="button"
+                                                class="btn btn-xs btn-outline-info dropdown-toggle py-0 px-2"
+                                                data-toggle="dropdown"
+                                                aria-haspopup="true"
+                                                aria-expanded="false"
+                                                title="{{ __('Autres statistiques') }}">
+                                            ...
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-left">
+                                            <template x-for="extraStat in overflowStats" :key="extraStat.code || extraStat.label">
+                                                <a href="#"
+                                                   class="dropdown-item d-flex justify-content-between align-items-center small"
+                                                   @click.prevent="extraStat.filterField ? applyFilterStat(extraStat.filterField, String(filters[extraStat.filterField] ?? '') === String(extraStat.filterValue) ? '' : extraStat.filterValue) : null">
+                                                    <span>
+                                                        <i :class="(extraStat.icon || 'fas fa-folder') + ' mr-1 text-info'"></i>
+                                                        <span x-text="extraStat.label"></span>
+                                                    </span>
+                                                    <span class="badge badge-info ml-3" x-text="extraStat.value ?? 0"></span>
+                                                </a>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+
                                 <span x-show="hasActiveFilters" x-cloak class="badge badge-warning mr-2 p-1 mb-1">
                                     <i class="fas fa-filter mr-1"></i>
                                     {{ __('Filtre actif') }}
@@ -225,7 +251,7 @@
                                                     class="btn"
                                                     :class="viewType === vt.type ? 'btn-info' : 'btn-outline-info'"
                                                     :title="vt.label"
-                                                    @click="setViewType(vt.type)">
+                                                    @click="if (vt.type === 'widgets') selectedIds = []; setViewType(vt.type)">
                                                 <i :class="vt.icon"></i>
                                                 <span class="d-none d-md-inline ml-1" x-text="vt.label"></span>
                                             </button>
@@ -286,7 +312,7 @@
 
                 <div class="crud-bulk-action align-items-center justify-content-between"
                      x-show="viewType === 'table'"
-                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
+                     :class="(viewType === 'table' && selectedIds.length > 0) ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
                         <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>

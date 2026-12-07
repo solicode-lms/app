@@ -161,6 +161,111 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         ]);
     }
 
+    /**
+     * Édition en masse compatible avec les lignes paresseuses (widget_id négatif si `id` null).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $this->authorizeAction('update');
+
+        $validated = $request->validate([
+            'widgetUtilisateur_ids' => 'required|array|min:1',
+            'widgetUtilisateur_ids.*' => 'integer',
+            'fields_modifiables' => 'required|array|min:1',
+        ]);
+
+        $allowedFields = array_values(array_intersect(
+            $validated['fields_modifiables'],
+            ['ordre', 'visible', 'titre', 'sous_titre']
+        ));
+
+        if (empty($allowedFields)) {
+            return response()->json(['success' => false, 'message' => __('Aucun champ valide sélectionné.')], 422);
+        }
+
+        $attributes = [];
+        foreach ($allowedFields as $field) {
+            $val = $request->input($field);
+            if ($field === 'visible') {
+                $val = filter_var($val, FILTER_VALIDATE_BOOLEAN);
+            } elseif ($field === 'ordre') {
+                $val = $val !== null && $val !== '' ? (int) $val : null;
+            } elseif (in_array($field, $this->nullableFields, true) && $val === '') {
+                $val = null;
+            }
+            $attributes[$field] = $val;
+        }
+
+        /** @var User $user */
+        $user = Auth::user();
+        $updated = 0;
+
+        foreach ($validated['widgetUtilisateur_ids'] as $rawId) {
+            $rawId = (int) $rawId;
+            if ($rawId > 0) {
+                $entity = $this->service->find($rawId);
+                if (!$entity) {
+                    continue;
+                }
+                $this->authorize('update', $entity);
+                $this->service->update($rawId, $attributes);
+                $updated++;
+            } elseif ($rawId < 0) {
+                $widget = Widget::find(abs($rawId));
+                if ($widget) {
+                    $isAdmin = $user->hasAnyRole([\Modules\PkgAutorisation\Models\Role::ADMIN_ROLE, 'root']);
+                    $hasRoleAccess = $isAdmin || $widget->roles()->whereIn('roles.id', $user->roles()->pluck('roles.id'))->exists();
+                    if (!$hasRoleAccess) {
+                        continue;
+                    }
+                    $this->widgetUtilisateurService->savePreference($user, $widget->id, $attributes);
+                    $updated++;
+                }
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Mise à jour effectuée sur :count widget(s).', ['count' => $updated]),
+        ]);
+    }
+
+    /**
+     * Suppression en masse (réinitialisation aux réglages par défaut) compatible avec les lignes paresseuses.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function bulkDelete(Request $request)
+    {
+        $this->authorizeAction('destroy');
+        $ids = $request->input('ids', []);
+        if (!is_array($ids) || empty($ids)) {
+            return response()->json(['success' => false, 'message' => __('Aucun élément sélectionné.')], 422);
+        }
+
+        $deleted = 0;
+        foreach ($ids as $rawId) {
+            $id = (int) $rawId;
+            if ($id <= 0) {
+                continue;
+            }
+            $entity = $this->service->find($id);
+            if (!$entity) {
+                continue;
+            }
+            $this->authorize('delete', $entity);
+            $this->service->destroy($id);
+            $deleted++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __(':count personnalisation(s) supprimée(s).', ['count' => $deleted]),
+        ]);
+    }
+
     protected function indexViewData(): array
     {
         return [

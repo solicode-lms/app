@@ -77,6 +77,27 @@ class WidgetService extends BaseWidgetService
             }
         }
 
+        $countsBySection = $this->model->newQuery()
+            ->withoutGlobalScope('dynamicAttributes')
+            ->select('section', DB::raw('COUNT(*) as aggregate'))
+            ->whereNotNull('section')
+            ->groupBy('section')
+            ->pluck('aggregate', 'section');
+
+        foreach (WidgetSectionEnum::cases() as $sectionCase) {
+            $sectionCount = (int) ($countsBySection[$sectionCase->value] ?? 0);
+            if ($sectionCount > 0) {
+                $stats[] = [
+                    'icon' => $sectionCase->icon(),
+                    'label' => $sectionCase->label(),
+                    'code' => 'section_' . $sectionCase->value,
+                    'value' => $sectionCount,
+                    'filterField' => 'section',
+                    'filterValue' => $sectionCase->value,
+                ];
+            }
+        }
+
         return $stats;
     }
 

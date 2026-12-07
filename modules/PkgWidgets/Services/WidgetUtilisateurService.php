@@ -216,6 +216,21 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             ['icon' => 'fas fa-eye-slash', 'label' => __('Masqués'), 'code' => 'visible_no', 'value' => $totalCount - $visibleCount, 'filterField' => 'visible', 'filterValue' => '0'],
         ];
 
+        $countsBySection = $allEntries->groupBy('section')->map->count();
+        foreach (WidgetSectionEnum::cases() as $sectionCase) {
+            $sectionCount = (int) ($countsBySection[$sectionCase->value] ?? 0);
+            if ($sectionCount > 0) {
+                $stats[] = [
+                    'icon' => $sectionCase->icon(),
+                    'label' => $sectionCase->label(),
+                    'code' => 'section_' . $sectionCase->value,
+                    'value' => $sectionCount,
+                    'filterField' => 'section',
+                    'filterValue' => $sectionCase->value,
+                ];
+            }
+        }
+
         $filters = is_array($params['filters'] ?? null) ? $params['filters'] : [];
         $search = mb_strtolower(trim((string) ($params['search'] ?? '')));
 
