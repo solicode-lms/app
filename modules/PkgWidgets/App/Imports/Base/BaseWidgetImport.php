@@ -32,7 +32,7 @@ class BaseWidgetImport implements ToModel, WithHeadingRow
     public function model(array $row): ?Widget
     {
         $values = array_values($row);
-        $reference = $values[11] ?? null;
+        $reference = $values[13] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
@@ -41,12 +41,14 @@ class BaseWidgetImport implements ToModel, WithHeadingRow
                 'icon' => $values[1] ?? $existingRecord->icon,
                 'name' => $values[2] ?? $existingRecord->name,
                 'label' => $values[3] ?? $existingRecord->label,
-                'type' => $values[4] ?? $existingRecord->type,
-                'model_id' => $values[5] ?? $existingRecord->model_id,
-                'section' => $values[6] ?? $existingRecord->section,
-                'is_default_visible' => $values[7] ?? $existingRecord->is_default_visible,
-                'color' => $values[8] ?? $existingRecord->color,
-                'sys_color_id' => $values[9] ?? $existingRecord->sys_color_id,
+                'definition_metier' => $values[4] ?? $existingRecord->definition_metier,
+                'type' => $values[5] ?? $existingRecord->type,
+                'model_id' => $values[6] ?? $existingRecord->model_id,
+                'formule_label' => $values[7] ?? $existingRecord->formule_label,
+                'section' => $values[8] ?? $existingRecord->section,
+                'is_default_visible' => $values[9] ?? $existingRecord->is_default_visible,
+                'color' => $values[10] ?? $existingRecord->color,
+                'sys_color_id' => $values[11] ?? $existingRecord->sys_color_id,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
@@ -59,12 +61,14 @@ class BaseWidgetImport implements ToModel, WithHeadingRow
             'icon' => $values[1] ?? null,
             'name' => $values[2] ?? null,
             'label' => $values[3] ?? null,
-            'type' => $values[4] ?? null,
-            'model_id' => $values[5] ?? null,
-            'section' => $values[6] ?? null,
-            'is_default_visible' => $values[7] ?? null,
-            'color' => $values[8] ?? null,
-            'sys_color_id' => $values[9] ?? null,
+            'definition_metier' => $values[4] ?? null,
+            'type' => $values[5] ?? null,
+            'model_id' => $values[6] ?? null,
+            'formule_label' => $values[7] ?? null,
+            'section' => $values[8] ?? null,
+            'is_default_visible' => $values[9] ?? null,
+            'color' => $values[10] ?? null,
+            'sys_color_id' => $values[11] ?? null,
             'reference' => $reference,
         ]);
     }

@@ -816,5 +816,77 @@
         "value_boolean": 1,
         "e_data_field_reference": "Widget_is_default_visible",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Widget_definition_metier_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "Widget_definition_metier",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Widget_definition_metier_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_definition_metier",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Widget_definition_metier_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "Widget_definition_metier",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Widget_definition_metier_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_definition_metier",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "Widget_definition_metier_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_definition_metier",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Widget_definition_metier_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_definition_metier",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Widget_formule_label_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "Widget_formule_label",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Widget_formule_label_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_formule_label",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Widget_formule_label_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Widget_formule_label",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Widget_formule_label_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_formule_label",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Widget_formule_label_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_formule_label",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Widget_formule_label_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_formule_label",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

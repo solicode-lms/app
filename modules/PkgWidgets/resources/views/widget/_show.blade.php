@@ -53,6 +53,14 @@
                 </div>
 
 
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgWidgets::widget.definition_metier')) }}</small>
+                        <div class="richtext-preview" x-html="item.definition_metier ? item.definition_metier : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.type')) }}</small>
@@ -66,6 +74,14 @@
                         <small class="text-muted d-block">{{ ucfirst(__('Core::sysModel.singular')) }}</small>
                         <span :style="item.model_color ? ('border-left: 4px solid ' + item.model_color + '; padding-left: 8px; display: inline-block;') : ''"
                               x-text="item.model_name || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.formule_label')) }}</small>
+                        <span x-text="item.formule_label || '—'"></span>
                     </div>
                 </div>
 

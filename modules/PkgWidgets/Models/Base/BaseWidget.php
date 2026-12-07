@@ -53,7 +53,7 @@ class BaseWidget extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'ordre', 'icon', 'name', 'label', 'type', 'model_id', 'section', 'is_default_visible', 'color', 'sys_color_id', 'reference'
+        'ordre', 'icon', 'name', 'label', 'definition_metier', 'type', 'model_id', 'formule_label', 'section', 'is_default_visible', 'color', 'sys_color_id', 'reference'
     ];
     public $manyToMany = [
         'Role' => ['relation' => 'roles' , "foreign_key" => "role_id" ]

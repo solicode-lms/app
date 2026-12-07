@@ -22,8 +22,10 @@
             'icon' => '',
             'name' => '',
             'label' => '',
+            'definition_metier' => '',
             'type' => '',
             'model_id' => '',
+            'formule_label' => '',
             'section' => '',
             'is_default_visible' => false,
             'sys_color_id' => '',
@@ -173,6 +175,34 @@
 
 
 
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('definition_metier')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="definition_metier"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_definition_metier"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_definition_metier">
+                            {{ ucfirst(__('PkgWidgets::widget.definition_metier')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_definition_metier"
+                            name="definition_metier"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.definition_metier }"
+                            x-model="form.definition_metier"
+                            @input="markBulkField('definition_metier')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.definition_metier" x-text="errors.definition_metier?.[0]"></div>
+                    </div>
+
+
+
                     <div class="form-group col-12 col-md-6" x-show="canEditField('type')">
                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
                             <input
@@ -235,6 +265,35 @@
                             @endforeach
                         </select>
                         <div class="invalid-feedback d-block" x-show="errors.model_id" x-text="errors.model_id?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('formule_label')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="formule_label"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_formule_label"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_formule_label">
+                            {{ ucfirst(__('PkgWidgets::widget.formule_label')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_formule_label"
+                            name="formule_label"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.formule_label }"
+                            placeholder="{{ __('PkgWidgets::widget.formule_label') }}"
+                            x-model="form.formule_label"
+                            @input="markBulkField('formule_label')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.formule_label" x-text="errors.formule_label?.[0]"></div>
                     </div>
 
 

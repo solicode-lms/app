@@ -31,15 +31,17 @@ class BaseWidgetController extends CrudController
     protected string $pluralTranslationKey = 'PkgWidgets::widget.plural';
 
     protected array $filterableFields = ['role_id', 'model_id', 'sys_color_id'];
-    protected array $nullableFields = ['ordre', 'icon', 'label', 'model_id', 'section', 'sys_color_id'];
+    protected array $nullableFields = ['ordre', 'icon', 'label', 'definition_metier', 'model_id', 'formule_label', 'section', 'sys_color_id'];
     protected array $booleanFields = ['is_default_visible'];
     protected array $defaultFormValues = [
         'ordre' => '',
         'icon' => '',
         'name' => '',
         'label' => '',
+        'definition_metier' => '',
         'type' => '',
         'model_id' => '',
+        'formule_label' => '',
         'section' => '',
         'is_default_visible' => false,
         'sys_color_id' => '',
