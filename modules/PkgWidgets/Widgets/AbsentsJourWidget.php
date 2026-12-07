@@ -15,11 +15,6 @@ use Throwable;
  */
 class AbsentsJourWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return 'absents-jour';
-    }
-
     public function defaultName(): string
     {
         return 'Absents du jour';

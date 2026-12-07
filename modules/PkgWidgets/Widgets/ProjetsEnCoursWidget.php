@@ -14,11 +14,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class ProjetsEnCoursWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return 'Projet en cours';
-    }
-
     public function defaultName(): string
     {
         return 'Projet en cours';

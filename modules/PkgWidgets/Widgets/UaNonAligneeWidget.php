@@ -12,11 +12,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class UaNonAligneeWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return "Unité d'apprentissage non aligné";
-    }
-
     public function defaultName(): string
     {
         return "Unité d'apprentissage non aligné";

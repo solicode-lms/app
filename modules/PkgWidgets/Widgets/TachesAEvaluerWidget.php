@@ -15,11 +15,6 @@ use Throwable;
  */
 class TachesAEvaluerWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return 'taches-a-evaluer';
-    }
-
     public function defaultName(): string
     {
         return 'File d’évaluation (TO_APPROVE / EN_EVALUATION)';

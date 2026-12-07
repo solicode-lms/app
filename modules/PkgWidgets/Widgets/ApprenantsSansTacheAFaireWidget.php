@@ -10,11 +10,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class ApprenantsSansTacheAFaireWidget extends AbstractApprenantWidget
 {
-    public function key(): string
-    {
-        return "Apprenants qui n'ont pas des tâches à faire";
-    }
-
     public function defaultName(): string
     {
         return "Apprenants qui n'ont pas des tâches à faire";

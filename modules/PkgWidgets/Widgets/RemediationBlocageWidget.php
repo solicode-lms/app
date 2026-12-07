@@ -16,11 +16,6 @@ use Throwable;
  */
 class RemediationBlocageWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return 'remediation-blocages';
-    }
-
     public function defaultName(): string
     {
         return 'Remédiation & Blocages';

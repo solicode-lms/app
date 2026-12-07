@@ -17,7 +17,10 @@ use Throwable;
  */
 abstract class AbstractWidget
 {
-    abstract public function key(): string;
+    public function key(): string
+    {
+        return class_basename(static::class);
+    }
 
     abstract public function defaultName(): string;
 

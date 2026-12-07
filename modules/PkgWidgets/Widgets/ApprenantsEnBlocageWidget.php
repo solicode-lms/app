@@ -13,11 +13,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class ApprenantsEnBlocageWidget extends AbstractRealisationTacheWidget
 {
-    public function key(): string
-    {
-        return 'Apprenants en blocage';
-    }
-
     public function defaultName(): string
     {
         return 'Apprenants en blocage';

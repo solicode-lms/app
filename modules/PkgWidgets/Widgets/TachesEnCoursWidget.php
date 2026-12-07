@@ -12,11 +12,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class TachesEnCoursWidget extends AbstractRealisationTacheWidget
 {
-    public function key(): string
-    {
-        return 'Tâches en cours';
-    }
-
     public function defaultName(): string
     {
         return 'Tâches en cours';

@@ -10,11 +10,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class TachesEnValidationEnCoursWidget extends AbstractRealisationTacheWidget
 {
-    public function key(): string
-    {
-        return 'Tâches en Validation / En Cours';
-    }
-
     public function defaultName(): string
     {
         return 'Tâches en Validation / En Cours';

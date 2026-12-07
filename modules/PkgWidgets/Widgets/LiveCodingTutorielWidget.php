@@ -15,11 +15,6 @@ use Throwable;
  */
 class LiveCodingTutorielWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return 'live-coding-tutoriel';
-    }
-
     public function defaultName(): string
     {
         return 'Live Coding & Tutoriel';

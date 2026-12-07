@@ -6,11 +6,6 @@ use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 
 class NotificationsUaNonAligneeWidget extends UaNonAligneeWidget
 {
-    public function key(): string
-    {
-        return 'Notifications';
-    }
-
     public function defaultName(): string
     {
         return 'Notifications';

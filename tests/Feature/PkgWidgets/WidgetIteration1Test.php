@@ -266,12 +266,12 @@ class WidgetIteration1Test extends TestCase
         $this->assertArrayHasKey('created', $sync);
 
         foreach ([
-            'absents-jour',
-            'seances-non-fermees',
-            'debut-seance-taches-actives',
-            'taches-a-evaluer',
-            'live-coding-tutoriel',
-            'remediation-blocages',
+            'AbsentsJourWidget',
+            'SeancesNonFermeesWidget',
+            'DebutSeanceTachesActivesWidget',
+            'TachesAEvaluerWidget',
+            'LiveCodingTutorielWidget',
+            'RemediationBlocageWidget',
         ] as $key) {
             $this->assertNotNull(WidgetRegistry::find($key), "Widget manquant dans WidgetRegistry: {$key}");
             $model = Widget::where('reference', $key)->first();
@@ -337,8 +337,8 @@ class WidgetIteration1Test extends TestCase
         $this->assertTrue($resSg->canRenderData());
 
         // HTML Data Literacy (bouton ? et box définition)
-        $widgetModel = Widget::where('reference', 'absents-jour')->first() ?? new Widget([
-            'reference' => 'absents-jour',
+        $widgetModel = Widget::where('reference', 'AbsentsJourWidget')->first() ?? new Widget([
+            'reference' => 'AbsentsJourWidget',
             'name' => $w01->defaultName(),
             'label' => $w01->defaultLabel(),
             'type' => 'table',

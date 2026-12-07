@@ -15,11 +15,6 @@ use Throwable;
  */
 class DebutSeanceTachesActivesWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return 'debut-seance-taches-actives';
-    }
-
     public function defaultName(): string
     {
         return 'Tâches actives (Début de séance)';

@@ -13,11 +13,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class SuiviCompetencesWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return 'Suivi des compétences';
-    }
-
     public function defaultName(): string
     {
         return 'Suivi des compétences';

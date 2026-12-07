@@ -40,7 +40,7 @@ class WidgetRegistry
     private static ?array $instances = null;
 
     /**
-     * Retourne tous les handlers indexés par leur clé unique (`widget->reference`).
+     * Retourne tous les handlers indexés par leur clé unique (`class_basename`, stockée dans `widgets.reference`).
      *
      * @return array<string, AbstractWidget>
      */
@@ -64,7 +64,7 @@ class WidgetRegistry
     {
         $all = self::all();
 
-        return $all[$key] ?? null;
+        return $all[$key] ?? ($all[class_basename($key)] ?? null);
     }
 
     public static function flush(): void

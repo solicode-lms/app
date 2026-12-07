@@ -10,11 +10,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class ApprenantsAucuneProgressionSemaineWidget extends AbstractApprenantWidget
 {
-    public function key(): string
-    {
-        return 'Aucune progression cette semaine';
-    }
-
     public function defaultName(): string
     {
         return 'Aucune progression cette semaine';

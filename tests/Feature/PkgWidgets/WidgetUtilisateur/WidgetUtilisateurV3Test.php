@@ -308,7 +308,7 @@ class WidgetUtilisateurV3Test extends TestCase
             ->postJson('/admin/PkgWidgets/widgets/sync-from-code')
             ->assertOk();
 
-        $widget = Widget::with('roles')->where('reference', 'Apprenants en blocage')->firstOrFail();
+        $widget = Widget::with('roles')->where('reference', 'ApprenantsEnBlocageWidget')->firstOrFail();
         $this->assertSame(WidgetTypeEnum::TABLE, $widget->type);
         $this->assertSame(WidgetSectionEnum::SUIVI_TACHES, $widget->section);
         $roleNames = $widget->roles->pluck('name')->all();
@@ -475,7 +475,7 @@ class WidgetUtilisateurV3Test extends TestCase
         $createRealisationTache($formateurB, $groupeB, $apprenantB, $etatLateB, 'Retard B ' . $suffix, 3);
 
         // 3. Formateur A ne voit que son apprenant bloqué (dédupliqué sur la tâche la plus récente, sans colonne Groupe)
-        $handler = WidgetRegistry::find('Apprenants en blocage');
+        $handler = WidgetRegistry::find('ApprenantsEnBlocageWidget');
         $this->assertNotNull($handler);
 
         $resolveMethod = new \ReflectionMethod($handler, 'resolve');
@@ -578,5 +578,13 @@ class WidgetUtilisateurV3Test extends TestCase
         $widgetStats = app(WidgetService::class)->getIndexStats();
         $widgetSectionCodes = collect($widgetStats)->pluck('code')->all();
         $this->assertContains('section_suivi_taches', $widgetSectionCodes);
+
+        // Formulaire Widget affiche le champ reference
+        $widgetHtml = $this->actingAs($formateur)
+            ->get('/admin/PkgWidgets/widgets')
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('name="reference"', $widgetHtml);
+        $this->assertStringContainsString('Clé handler', $widgetHtml);
     }
 }

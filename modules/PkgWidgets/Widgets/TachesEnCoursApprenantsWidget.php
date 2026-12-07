@@ -10,11 +10,6 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 class TachesEnCoursApprenantsWidget extends AbstractApprenantWidget
 {
-    public function key(): string
-    {
-        return 'Tâches en cours / Apprenants';
-    }
-
     public function defaultName(): string
     {
         return 'Tâches en cours / Apprenants';

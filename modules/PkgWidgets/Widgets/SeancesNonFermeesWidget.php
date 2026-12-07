@@ -15,11 +15,6 @@ use Throwable;
  */
 class SeancesNonFermeesWidget extends AbstractWidget
 {
-    public function key(): string
-    {
-        return 'seances-non-fermees';
-    }
-
     public function defaultName(): string
     {
         return 'Séances non fermées';
