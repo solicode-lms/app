@@ -245,7 +245,10 @@ input[type="checkbox"] {
     font-size: 0.875rem;
 }
 
+.text-sm .select2-container--default .select2-selection--single .select2-selection__rendered,
+select.form-control-sm ~ .select2-container--default .select2-selection--single .select2-selection__rendered,
 .crud .card-header .select2-container--default .select2-selection--single .select2-selection__rendered {
+    margin-top: 0 !important;
     line-height: 1.5rem;
     padding-left: 0;
 }
