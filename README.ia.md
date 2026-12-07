@@ -12,7 +12,7 @@ Développe, maintient et fait évoluer l'application **Solicode LMS** (architect
 ---
 
 ## 2. Synchronisation du Poste (`agent-dev`)
-Cet espace est connecté au Hub projet `ai-lms-workbench` (`.agents/`), au socle `ai-base-workbench` (`.base-agents/`) et au Data-Hub partagé (`data-pkg-context/`).
+Cet espace est connecté au Hub projet `ai-lms-workbench` (`.agents/`), au socle `ai-base-workbench` (`.base-agents/`) et aux Data-Hubs partagés (`data-pkg-context/` et `data-modelisation/`).
 
 ```powershell
 # Synchroniser les règles, ressources, skills et data-pkg-context :
@@ -32,11 +32,12 @@ node .base-agents/skills/skills-dev/scripts/validate-skills.cjs
 - `02-interaction.md` : Dialogue, transparence des skills et interdiction de commit automatique
 - `04-standards-qualite.md` : Standards qualité, encodage UTF-8 sans BOM et DoD
 - `05-langue-style-a2.md` : Français niveau A2 technique
-- `10-gouvernance-app-solicode-lms.md` : Contexte `data-pkg-context/`, migrations, sécurité Spatie et `issues/`
+- `10-gouvernance-app-solicode-lms.md` : Contexte `data-pkg-context/`, lecture `data-modelisation/`, migrations, sécurité Spatie et `issues/`
 
 ---
 
 ## 4. Compétences Activées
 - **Socle (`.base-agents/skills/`) :** `agent-dev`, `skills-dev` (chargés via `.agents/skills.json`)
 - **Projet (`.agents/skills/`) :** `ia-context-dev`, `plan-dev`, `dev`, `db-migration`, `back-end`, `front-end`, `gapp-crud-v1`, `gapp-ui-core`, `gapp-v1-to-v3`, `test`, `gapp-prototype`
-- **Data-Hub partagé (`data-pkg-context/`) :** Monté en mode complet direct (`Pkg*/IA_Context.md`, `database.md`, `use-cases.md`, `cadres/`, `resources/`).
+- **Data-Hub (`data-pkg-context/`) :** Monté en mode complet direct (`Pkg*/IA_Context.md`, `database.md`, `use-cases.md`, `cadres/`, `resources/`).
+- **Data-Hub (`data-modelisation/`) :** Monté en mode complet direct en lecture (`<Domaine>/packages/<Pkg>/todo.md`, UML, maquettes AdminLTE v4, `INDEX.md`, `manifeste-developpement.md`).
