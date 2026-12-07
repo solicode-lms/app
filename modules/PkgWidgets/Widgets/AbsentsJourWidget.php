@@ -60,6 +60,11 @@ class AbsentsJourWidget extends AbstractWidget
         return WidgetSectionEnum::PLANNING;
     }
 
+    public function defaultCrudRoute(): ?string
+    {
+        return $this->safeRoute('presences.index');
+    }
+
     public function defaultOrder(): int
     {
         return 1;

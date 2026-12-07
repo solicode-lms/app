@@ -60,6 +60,11 @@ class LiveCodingTutorielWidget extends AbstractWidget
         return WidgetSectionEnum::SUIVI_TACHES;
     }
 
+    public function defaultCrudRoute(): ?string
+    {
+        return $this->safeRoute('tacheAffectations.index');
+    }
+
     public function defaultOrder(): int
     {
         return 5;

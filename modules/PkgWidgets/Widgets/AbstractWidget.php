@@ -17,6 +17,8 @@ use Throwable;
  */
 abstract class AbstractWidget
 {
+    public const MAX_WIDGET_ITEMS = 50;
+
     public function key(): string
     {
         return class_basename(static::class);
@@ -62,6 +64,11 @@ abstract class AbstractWidget
     public function defaultSection(): WidgetSectionEnum
     {
         return WidgetSectionEnum::KPI;
+    }
+
+    public function defaultCrudRoute(): ?string
+    {
+        return null;
     }
 
     public function defaultOrder(): int
@@ -168,6 +175,8 @@ abstract class AbstractWidget
             $result = WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
+        $displayPayload = $this->prepareDisplayPayload($result->payload);
+
         try {
             $html = view($this->view($resolvedType), [
                 'widget' => $widget,
@@ -177,7 +186,7 @@ abstract class AbstractWidget
                 'icon' => $icon,
                 'bgColor' => $bgColor,
                 'textColor' => $textColor,
-                'payload' => $result->payload,
+                'payload' => $displayPayload,
                 'result' => $result,
                 'etat' => $result->etat,
                 'definitionMetier' => $definitionMetier,
@@ -197,6 +206,43 @@ abstract class AbstractWidget
             'col_class' => $resolvedType->colClass(),
             'html' => $html,
         ];
+    }
+
+    /**
+     * Plafonne les listes/tableaux très longs à `MAX_WIDGET_ITEMS` pour préserver le DOM et l'auto-refresh.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    protected function prepareDisplayPayload(array $payload): array
+    {
+        $limit = self::MAX_WIDGET_ITEMS;
+
+        foreach (['rows', 'items'] as $key) {
+            if (!isset($payload[$key]) || !is_array($payload[$key])) {
+                continue;
+            }
+
+            $total = count($payload[$key]);
+            if ($total <= $limit) {
+                continue;
+            }
+
+            $payload[$key] = array_slice($payload[$key], 0, $limit);
+            if ($key === 'rows' && isset($payload['row_classes']) && is_array($payload['row_classes'])) {
+                $payload['row_classes'] = array_slice($payload['row_classes'], 0, $limit);
+            }
+            $payload['is_truncated'] = true;
+            $payload['total_items_count'] = $payload['count'] ?? $total;
+            $payload['display_limit'] = $limit;
+            $payload['link'] = $payload['link'] ?? $this->defaultCrudRoute();
+        }
+
+        if (empty($payload['link'])) {
+            $payload['link'] = $this->defaultCrudRoute();
+        }
+
+        return $payload;
     }
 
     /**

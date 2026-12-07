@@ -333,6 +333,12 @@ export function dataGrid(config = {}) {
             if (this.$el?.querySelector('[data-widget-literacy-box="1"]:not([style*="display: none"])')) {
                 return true;
             }
+            if (document.activeElement?.closest('[data-widget-filter-input]')) {
+                return true;
+            }
+            if (this.$el && Array.from(this.$el.querySelectorAll('[data-widget-filter-input]')).some((el) => el.value.trim() !== '')) {
+                return true;
+            }
             return false;
         },
 

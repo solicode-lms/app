@@ -60,6 +60,11 @@ class TachesAEvaluerWidget extends AbstractWidget
         return WidgetSectionEnum::SUIVI_TACHES;
     }
 
+    public function defaultCrudRoute(): ?string
+    {
+        return $this->safeRoute('realisationTaches.index');
+    }
+
     public function defaultOrder(): int
     {
         return 4;

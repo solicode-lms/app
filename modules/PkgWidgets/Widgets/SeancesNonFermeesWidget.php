@@ -60,6 +60,11 @@ class SeancesNonFermeesWidget extends AbstractWidget
         return WidgetSectionEnum::PLANNING;
     }
 
+    public function defaultCrudRoute(): ?string
+    {
+        return $this->safeRoute('seanceFormations.index');
+    }
+
     public function defaultOrder(): int
     {
         return 2;

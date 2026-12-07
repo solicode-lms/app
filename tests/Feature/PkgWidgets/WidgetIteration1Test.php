@@ -579,4 +579,39 @@ class WidgetIteration1Test extends TestCase
         $this->assertContains('Auto post-Validation Live Coding', $sources);
         $this->assertContains('Demande Apprenant', $sources);
     }
+
+    public function test_widget_table_scroll_filter_and_server_cap_at_50_items(): void
+    {
+        $ctx = $this->seedContext();
+        $rows = [];
+        for ($i = 1; $i <= 60; $i++) {
+            $rows[] = ["Ligne {$i}", 'Detail'];
+        }
+
+        $fakeWidget = new class($rows) extends \Modules\PkgWidgets\Widgets\AbstractWidget {
+            public function __construct(private array $fakeRows) {}
+            public function defaultName(): string { return 'Test Long Widget'; }
+            public function defaultType(): \Modules\PkgWidgets\Enums\WidgetTypeEnum { return \Modules\PkgWidgets\Enums\WidgetTypeEnum::TABLE; }
+            public function defaultCrudRoute(): ?string { return '/admin/PkgRealisationTache/realisationTaches'; }
+            public function getData(User $user, ?\Modules\PkgWidgets\Models\WidgetUtilisateur $preference = null): WidgetDataResult
+            {
+                return WidgetDataResult::disponible([
+                    'count' => count($this->fakeRows),
+                    'columns' => ['Nom', 'Info'],
+                    'rows' => $this->fakeRows,
+                ]);
+            }
+        };
+
+        $widgetModel = new Widget(['reference' => 'FakeLong', 'name' => 'Test Long Widget', 'type' => 'table']);
+        $rendered = $fakeWidget->render($widgetModel, null, $ctx['userFormateur1']);
+        $html = $rendered['html'];
+
+        $this->assertStringContainsString('gapp-widget-scroll-body', $html);
+        $this->assertStringContainsString('data-widget-filter-input="1"', $html);
+        $this->assertStringContainsString('Ligne 50', $html);
+        $this->assertStringNotContainsString('Ligne 51', $html);
+        $this->assertStringContainsString('/admin/PkgRealisationTache/realisationTaches', $html);
+        $this->assertStringContainsString('>60<', $html);
+    }
 }
