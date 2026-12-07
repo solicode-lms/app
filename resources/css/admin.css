@@ -84,7 +84,12 @@
 }
 
 .crud .card-header {
-    padding: 0.30rem 1.25rem;
+    padding: 0.45rem 1.25rem;
+}
+
+.crud .card-header > .row:has(.crud-search-input),
+.crud .card-header > .row:has([data-gapp-filter]) {
+    row-gap: 0.5rem;
 }
 
 .filter-icon {

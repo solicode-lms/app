@@ -264,8 +264,8 @@
                 </div>
 
                 @if(count($resolvedFilters) > 0)
-                    <div class="card-header" x-show="viewType === 'table'" x-cloak>
-                        <div class="row align-items-center">
+                    <div class="card-header py-2" x-show="viewType === 'table'" x-cloak>
+                        <div class="row align-items-center" style="row-gap: 0.5rem;">
                             <div class="col-md-3 mb-2 mb-md-0">
                                 <div class="input-group input-group-sm p-0">
                                     <input type="text"
