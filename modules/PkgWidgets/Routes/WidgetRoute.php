@@ -1,9 +1,12 @@
 <?php
 // Gapp v3
 
+
+
 use Illuminate\Support\Facades\Route;
 use Modules\PkgWidgets\Controllers\WidgetController;
 
+// Routes de gestion de l'entité Widget (@gapp-version V3)
 Route::middleware('auth')->group(function () {
     Route::prefix('/admin/PkgWidgets')->group(function () {
         Route::get('widgets/{id}/field/{field}/meta', [WidgetController::class, 'fieldMeta'])
@@ -13,8 +16,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('widgets/getData', [WidgetController::class, 'getData'])
             ->name('widgets.getData');
-        Route::post('widgets/sync-from-code', [WidgetController::class, 'syncFromCode'])
-            ->name('widgets.syncFromCode');
+
         Route::post('widgets/bulk-delete', [WidgetController::class, 'bulkDelete'])
             ->name('widgets.bulkDelete');
         Route::post('widgets/bulk-update', [WidgetController::class, 'bulkUpdate'])
@@ -24,6 +26,9 @@ Route::middleware('auth')->group(function () {
         Route::post('widgets/update-attributes', [WidgetController::class, 'updateAttributes'])
             ->name('widgets.updateAttributes');
 
+        Route::resource('widgets', WidgetController::class)
+            ->parameters(['widgets' => 'widget']);
+
         Route::prefix('data')->group(function () {
             Route::post('widgets/import', [WidgetController::class, 'import'])
                 ->name('widgets.import');
@@ -31,8 +36,5 @@ Route::middleware('auth')->group(function () {
                 ->where('format', 'csv|xlsx')
                 ->name('widgets.export');
         });
-
-        Route::resource('widgets', WidgetController::class)
-            ->parameters(['widgets' => 'widget']);
     });
 });

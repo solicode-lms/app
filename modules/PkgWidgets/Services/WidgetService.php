@@ -20,7 +20,9 @@ class WidgetService extends BaseWidgetService
 {
     public function initFieldsFilterable(): void
     {
-        $this->fieldsFilterable = [
+        parent::initFieldsFilterable();
+
+        $this->fieldsFilterable = array_merge([
             [
                 'label' => __('PkgWidgets::widget.section'),
                 'field' => 'section',
@@ -35,7 +37,7 @@ class WidgetService extends BaseWidgetService
                 'placeholder' => __('Tous types'),
                 'options' => WidgetTypeEnum::options(),
             ],
-        ];
+        ], $this->fieldsFilterable);
 
         $sysColorIds = $this->getAvailableFilterValues('sys_color_id');
         $sysColors = SysColor::whereIn('id', $sysColorIds)->get();
@@ -53,6 +55,7 @@ class WidgetService extends BaseWidgetService
         $stats = parent::getIndexStats();
 
         $countsByType = $this->model->newQuery()
+            ->withoutGlobalScope('dynamicAttributes')
             ->select('type', DB::raw('COUNT(*) as aggregate'))
             ->whereNotNull('type')
             ->groupBy('type')

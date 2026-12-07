@@ -1,18 +1,18 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgWidgets\Controllers\Base;
 
-use Illuminate\Http\Request;
 use Modules\Core\Controllers\Base\CrudController;
-use Modules\Core\Models\SysColor;
 use Modules\Core\Models\SysModel;
-use Modules\PkgAutorisation\Models\Role;
+use Modules\Core\Services\SysColorService;
+use Modules\Core\Services\SysModelService;
+use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgWidgets\App\Exports\WidgetExport;
 use Modules\PkgWidgets\App\Imports\WidgetImport;
 use Modules\PkgWidgets\App\Requests\WidgetRequest;
-use Modules\PkgWidgets\Enums\WidgetSectionEnum;
-use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Services\WidgetService;
 
 /**
@@ -30,20 +30,19 @@ class BaseWidgetController extends CrudController
     protected string $singularTranslationKey = 'PkgWidgets::widget.singular';
     protected string $pluralTranslationKey = 'PkgWidgets::widget.plural';
 
-    protected array $filterableFields = ['section', 'type', 'sys_color_id', 'model_id'];
-    protected array $nullableFields = ['label', 'section', 'icon', 'model_id', 'sys_color_id', 'color', 'reference'];
+    protected array $filterableFields = ['role_id', 'model_id', 'sys_color_id'];
+    protected array $nullableFields = ['ordre', 'icon', 'label', 'model_id', 'section', 'sys_color_id'];
     protected array $booleanFields = ['is_default_visible'];
     protected array $defaultFormValues = [
-        'ordre' => 10,
-        'icon' => 'fas fa-chart-pie',
+        'ordre' => '',
+        'icon' => '',
         'name' => '',
         'label' => '',
-        'type' => 'card',
-        'section' => 'kpi',
-        'is_default_visible' => true,
+        'type' => '',
         'model_id' => '',
+        'section' => '',
+        'is_default_visible' => false,
         'sys_color_id' => '',
-        'reference' => '',
         'roles' => [],
     ];
 
@@ -51,59 +50,64 @@ class BaseWidgetController extends CrudController
     protected ?string $importClass = WidgetImport::class;
 
     protected WidgetService $widgetService;
+    protected SysModelService $sysModelService;
+    protected SysColorService $sysColorService;
+    protected RoleService $roleService;
 
-    public function __construct(WidgetService $widgetService)
-    {
+    /**
+     * Initialise les services nécessaires à l'entité Widget et à ses sélecteurs relationnels.
+     */
+    public function __construct(
+        WidgetService $widgetService,
+        SysModelService $sysModelService,
+        SysColorService $sysColorService,
+        RoleService $roleService
+    ) {
         parent::__construct();
         $this->service = $widgetService;
         $this->widgetService = $widgetService;
+        $this->sysModelService = $sysModelService;
+        $this->sysColorService = $sysColorService;
+        $this->roleService = $roleService;
     }
 
+    /**
+     * Crée un(e) widget validé(e) par `WidgetRequest` via `CrudController::handleStore()`.
+     */
     public function store(WidgetRequest $request)
     {
         return $this->handleStore($request->validated());
     }
 
+    /**
+     * Met à jour un(e) widget validé(e) par `WidgetRequest` via `CrudController::handleUpdate()`.
+     */
     public function update(WidgetRequest $request, string $id)
     {
         return $this->handleUpdate($request->validated(), $id);
     }
 
     /**
-     * Synchronise les widgets manquants depuis les classes PHP de `WidgetRegistry` sans CSV manuel.
+     * Fournit les collections relationnelles nécessaires aux filtres Select2 et modales.
      *
-     * @DynamicPermissionIgnore
+     * @return array<string, mixed>
      */
-    public function syncFromCode(Request $request)
-    {
-        $this->authorizeAction('create');
-        $result = $this->widgetService->syncFromRegistry();
-
-        return response()->json([
-            'success' => true,
-            'message' => __('Synchronisation terminée : :created créé(s), :existing déjà présent(s).', [
-                'created' => $result['created'],
-                'existing' => $result['existing'],
-            ]),
-            'summary' => $result,
-        ]);
-    }
-
     protected function indexViewData(): array
     {
         return [
-            'typeOptions' => WidgetTypeEnum::options(),
-            'sectionOptions' => WidgetSectionEnum::options(),
-            'sysColors' => SysColor::orderBy('name')->get(),
-            'sysModels' => SysModel::orderBy('name')->get(),
-            'roles' => Role::orderBy('name')->get(),
+            'models' => SysModel::with('sysColor')->get(),
+            'sysColors' => $this->sysColorService->all(),
+            'roles' => $this->roleService->all(),
         ];
     }
 
+    /**
+     * Retourne le résumé des relations HasMany pour la modale Détail.
+     *
+     * @return array<string, mixed>
+     */
     protected function showRelations($item): array
     {
-        return [
-            'widgetUtilisateurs_count' => $item->widgetUtilisateurs()->count(),
-        ];
+        return $this->widgetService->getRelationsSummary($item);
     }
 }

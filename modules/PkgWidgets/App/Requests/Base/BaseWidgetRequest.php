@@ -1,27 +1,30 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgWidgets\App\Requests\Base;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Modules\PkgWidgets\Enums\WidgetSectionEnum;
-use Modules\PkgWidgets\Enums\WidgetTypeEnum;
+use Illuminate\Support\Facades\Auth;
+use Modules\PkgWidgets\Models\Widget;
 
-/**
- * FormRequest de base généré par Gapp pour l'entité Widget.
- *
- * @gapp-version V3
- */
 class BaseWidgetRequest extends FormRequest
 {
+    /**
+     * Détermine si l'utilisateur est autorisé à effectuer cette requête.
+     *
+     * @return bool
+     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * @return array<string, mixed>
+     * Retourne les règles de validation appliquées aux champs de la requête.
+     *
+     * @return array
      */
     public function rules(): array
     {
@@ -30,22 +33,57 @@ class BaseWidgetRequest extends FormRequest
             'icon' => 'nullable|string|max:255',
             'name' => 'required|string|max:255',
             'label' => 'nullable|string|max:255',
-            'type' => ['required', 'string', Rule::in(array_map(static fn ($c) => $c->value, WidgetTypeEnum::cases()))],
-            'section' => ['nullable', 'string', Rule::in(array_map(static fn ($c) => $c->value, WidgetSectionEnum::cases()))],
-            'is_default_visible' => 'nullable|boolean',
-            'model_id' => 'nullable|integer',
+            'type' => 'required|string|max:255',
+            'model_id' => 'required',
+            'section' => 'nullable|string|max:255',
+            'is_default_visible' => 'required|boolean',
             'color' => 'nullable|string|max:255',
-            'sys_color_id' => 'nullable|integer',
-            'roles' => 'nullable|array',
-            'reference' => 'nullable|string|max:255',
+            'sys_color_id' => 'nullable',
+            'roles' => 'nullable|array'
         ];
     }
 
-    protected function prepareForValidation(): void
+    /**
+     * Retourne les messages de validation associés aux règles.
+     *
+     * @return array
+     */
+    public function messages(): array
+    {
+        return [
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.ordre')]),
+            'icon.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.icon')]),
+            'icon.max' => __('validation.iconMax'),
+            'name.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.name')]),
+            'name.max' => __('validation.nameMax'),
+            'label.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.label')]),
+            'label.max' => __('validation.labelMax'),
+            'type.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.type')]),
+            'type.max' => __('validation.typeMax'),
+            'model_id.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.model_id')]),
+            'section.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.section')]),
+            'section.max' => __('validation.sectionMax'),
+            'is_default_visible.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.is_default_visible')]),
+            'color.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.color')]),
+            'color.max' => __('validation.colorMax'),
+            'sys_color_id.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.sys_color_id')]),
+            'roles.required' => __('validation.required', ['attribute' => __('PkgAutorisation::role.plural')]),
+            'roles.array' => __('validation.array', ['attribute' => __('PkgAutorisation::role.plural')])
+        ];
+    }
+
+    /**
+     * Prépare et sanitize les données avant la validation.
+     *
+     * - Pour les relations ManyToMany, on s'assure que le champ est toujours un tableau (vide si non fourni).
+     * - Pour les champs éditables par rôles, on délègue au service la sanitation en fonction de l'utilisateur.
+     *
+     * @return void
+     */
+    protected function prepareForValidation()
     {
         $this->merge([
-            'roles' => $this->input('roles', []),
-            'is_default_visible' => $this->boolean('is_default_visible', true),
+            'roles' => $this->has('roles') ? $this->roles : []
         ]);
     }
 }

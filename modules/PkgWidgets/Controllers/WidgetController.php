@@ -1,11 +1,42 @@
 <?php
+
 namespace Modules\PkgWidgets\Controllers;
 
-
+use Illuminate\Http\Request;
 use Modules\PkgWidgets\Controllers\Base\BaseWidgetController;
+use Modules\PkgWidgets\Enums\WidgetSectionEnum;
+use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 
 class WidgetController extends BaseWidgetController
 {
-    
+    protected array $filterableFields = ['section', 'type', 'sys_color_id', 'role_id', 'model_id'];
+    protected array $nullableFields = ['ordre', 'icon', 'label', 'model_id', 'section', 'sys_color_id', 'color', 'reference'];
 
+    /**
+     * Synchronise les widgets manquants depuis les classes PHP de `WidgetRegistry` sans CSV manuel.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function syncFromCode(Request $request)
+    {
+        $this->authorizeAction('create');
+        $result = $this->widgetService->syncFromRegistry();
+
+        return response()->json([
+            'success' => true,
+            'message' => __('Synchronisation terminée : :created créé(s), :existing déjà présent(s).', [
+                'created' => $result['created'],
+                'existing' => $result['existing'],
+            ]),
+            'summary' => $result,
+        ]);
+    }
+
+    protected function indexViewData(): array
+    {
+        return array_merge(parent::indexViewData(), [
+            'typeOptions' => WidgetTypeEnum::options(),
+            'sectionOptions' => WidgetSectionEnum::options(),
+        ]);
+    }
 }

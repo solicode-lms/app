@@ -162,6 +162,15 @@ class WidgetUtilisateurV3Test extends TestCase
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString('widgets/sync-from-code', $widgetsHtml);
+
+        $widgetsJson = $this->actingAs($admin)
+            ->getJson('/admin/PkgWidgets/widgets')
+            ->assertOk();
+        $statsByCode = collect($widgetsJson->json('stats'))->keyBy('code');
+        $this->assertTrue($statsByCode->has('type_table'));
+        $this->assertGreaterThanOrEqual(1, (int) $statsByCode['type_table']['value']);
+        $this->assertTrue($statsByCode->has('type_card'));
+        $this->assertGreaterThanOrEqual(1, (int) $statsByCode['type_card']['value']);
     }
 
     public function test_dashboard_reads_widgets_without_writing_and_persists_lazy_preferences(): void
