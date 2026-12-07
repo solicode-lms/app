@@ -89,6 +89,8 @@
         'initialPermissionsByItem' => $isMany
             ? ['update' => [], 'delete' => [], 'view' => []]
             : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+        'refreshInterval' => $isMany ? null : ($refreshInterval ?? null),
+        'initialVersion' => $isMany ? null : ($initialVersion ?? null),
     ];
 
     if (!empty($contextKey) || isset($widgetUtilisateur_scope)) {

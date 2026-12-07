@@ -19,6 +19,7 @@ use Modules\PkgWidgets\Services\Base\BaseWidgetUtilisateurService;
  */
 class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 {
+    protected ?int $tableRefreshInterval = 3000;
     protected array $index_with_relations = ['user', 'widget.sysColor', 'widget.roles'];
 
     protected array $inlineEditableFields = [
@@ -332,6 +333,66 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             'hiddenWidgets' => $hiddenWidgets,
             'permissionsByItem' => $permissionsByItem,
         ];
+    }
+
+    /**
+     * Empreinte légère multi-tables pour court-circuiter les polls `3 s` lorsque rien n'a changé.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function getRefreshVersionHash(array $params = [], ?User $targetUser = null): ?string
+    {
+        $user = $targetUser ?: Auth::user();
+        if (!$user instanceof User) {
+            return null;
+        }
+
+        try {
+            $tables = [
+                ['name' => 'widgets', 'userCol' => null],
+                ['name' => 'widget_utilisateurs', 'userCol' => 'user_id'],
+                ['name' => 'presences', 'userCol' => null],
+                ['name' => 'seance_formations', 'userCol' => null],
+                ['name' => 'realisation_taches', 'userCol' => null],
+                ['name' => 'tache_affectations', 'userCol' => null],
+                ['name' => 'affectation_projets', 'userCol' => null],
+            ];
+
+            $sources = [];
+            foreach ($tables as $entry) {
+                $table = $entry['name'];
+                if (!\Illuminate\Support\Facades\Schema::hasTable($table)) {
+                    continue;
+                }
+                $query = DB::table($table);
+                if ($entry['userCol'] !== null) {
+                    $query->where($entry['userCol'], $user->id);
+                }
+                $row = $query->selectRaw('COUNT(*) as c, MAX(updated_at) as m')->first();
+                $sources[$table] = [(int) ($row->c ?? 0), (string) ($row->m ?? '')];
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('role_widget')) {
+                $sources['role_widget'] = DB::table('role_widget')->count();
+            }
+
+            return md5((string) json_encode([
+                'user_id' => $user->id,
+                'minute_bucket' => (int) floor(now()->timestamp / 60),
+                'sources' => $sources,
+                'params' => [
+                    'search' => (string) ($params['search'] ?? ''),
+                    'sort' => (string) ($params['sort'] ?? ''),
+                    'dir' => (string) ($params['dir'] ?? ''),
+                    'page' => (int) ($params['page'] ?? 1),
+                    'per_page' => (int) ($params['per_page'] ?? $this->paginationLimit),
+                    'filters' => $params['filters'] ?? [],
+                    'view_type' => (string) ($params['view_type'] ?? 'widgets'),
+                ],
+            ]));
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

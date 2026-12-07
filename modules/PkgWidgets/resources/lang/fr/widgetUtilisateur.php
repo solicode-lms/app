@@ -1,5 +1,5 @@
 <?php
-// Gapp v3
+
 
 return [
     'singular' => 'Widget',

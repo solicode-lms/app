@@ -72,8 +72,26 @@ class CrudController extends Admin3Controller
             'search' => trim((string) $request->query('search', '')),
             'sort' => (string) $request->query('sort', $defaultSort),
             'dir' => strtolower((string) $request->query('dir', $defaultDir)) === 'asc' ? 'asc' : 'desc',
+            'page' => max(1, (int) $request->query('page', 1)),
+            'per_page' => $perPage,
             'filters' => $this->extractIndexFilters($request),
         ];
+
+        $refreshInterval = method_exists($this->service, 'getTableRefreshInterval')
+            ? $this->service->getTableRefreshInterval()
+            : null;
+        $versionHash = method_exists($this->service, 'getRefreshVersionHash')
+            ? $this->service->getRefreshVersionHash($params)
+            : null;
+
+        $knownVersion = (string) $request->query('_known_version', '');
+        if (($request->wantsJson() || $request->ajax()) && $knownVersion !== '' && $versionHash !== null && hash_equals($versionHash, $knownVersion)) {
+            return response()->json([
+                'unchanged' => true,
+                'version' => $versionHash,
+                'refreshInterval' => $refreshInterval,
+            ]);
+        }
 
         $paginator = $this->service->paginateStateless($params, $perPage);
         $items = $paginator->getCollection()
@@ -109,6 +127,8 @@ class CrudController extends Admin3Controller
                 'viewType' => $viewType,
                 'ownedDefaults' => $owned['defaults'],
                 'lockedFields' => $owned['lockedFields'],
+                'refreshInterval' => $refreshInterval,
+                'version' => $versionHash,
             ]);
         }
 
@@ -137,6 +157,8 @@ class CrudController extends Admin3Controller
             'viewType' => $viewType,
             'ownedDefaults' => $owned['defaults'],
             'lockedFields' => $owned['lockedFields'],
+            'refreshInterval' => $refreshInterval,
+            'initialVersion' => $versionHash,
         ], $this->indexViewData());
 
         return view("{$this->viewPrefix}.index", $viewData);

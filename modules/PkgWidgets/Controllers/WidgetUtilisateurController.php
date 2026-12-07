@@ -37,9 +37,22 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'search' => trim((string) $request->query('search', '')),
             'sort' => (string) $request->query('sort', 'ordre'),
             'dir' => strtolower((string) $request->query('dir', 'asc')) === 'desc' ? 'desc' : 'asc',
-            'page' => (int) $request->query('page', 1),
+            'page' => max(1, (int) $request->query('page', 1)),
+            'per_page' => $perPage,
+            'view_type' => $viewType,
             'filters' => $filters,
         ];
+
+        $refreshInterval = $this->service->getTableRefreshInterval();
+        $versionHash = $this->widgetUtilisateurService->getRefreshVersionHash($params, $targetUser);
+        $knownVersion = (string) $request->query('_known_version', '');
+        if (($request->wantsJson() || $request->ajax()) && $knownVersion !== '' && $versionHash !== null && hash_equals($versionHash, $knownVersion)) {
+            return response()->json([
+                'unchanged' => true,
+                'version' => $versionHash,
+                'refreshInterval' => $refreshInterval,
+            ]);
+        }
 
         $dashboard = $this->widgetUtilisateurService->buildDashboardListing($params, $perPage, $viewType, $targetUser);
         $permissions = $this->buildEntityPermissions($this->entitySlug);
@@ -62,6 +75,8 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
                 'viewType' => $viewType,
                 'ownedDefaults' => $owned['defaults'],
                 'lockedFields' => $owned['lockedFields'],
+                'refreshInterval' => $refreshInterval,
+                'version' => $versionHash,
             ]);
         }
 
@@ -87,6 +102,8 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'viewType' => $viewType,
             'ownedDefaults' => $owned['defaults'],
             'lockedFields' => $owned['lockedFields'],
+            'refreshInterval' => $refreshInterval,
+            'initialVersion' => $versionHash,
         ], $this->indexViewData()));
     }
 

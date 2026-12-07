@@ -72,6 +72,7 @@ abstract class Base3Service implements ServiceInterface
     public string $modelName;
     public ?string $moduleName = null;
     protected int $paginationLimit = 25;
+    protected ?int $tableRefreshInterval = 30000;
     protected int $totalFilteredCount = 0;
     protected string $title = '';
     protected ?string $ordreGroupColumn = null;
@@ -952,5 +953,51 @@ abstract class Base3Service implements ServiceInterface
                 return $default;
             }
         };
+    }
+
+    /**
+     * Retourne l'intervalle d'auto-rafraîchissement (en ms) du tableau V3, ou null pour le désactiver.
+     */
+    public function getTableRefreshInterval(): ?int
+    {
+        return $this->tableRefreshInterval;
+    }
+
+    /**
+     * Calcule une empreinte légère (`COUNT(*)` + `MAX(updated_at)`) pour court-circuiter les polls sans changement.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function getRefreshVersionHash(array $params = []): ?string
+    {
+        try {
+            $table = $this->model->getTable();
+            $hasUpdatedAt = $this->model->usesTimestamps()
+                && \Illuminate\Support\Facades\Schema::hasColumn($table, 'updated_at');
+
+            $query = $this->model->newQuery()->withoutGlobalScopes();
+            $row = $hasUpdatedAt
+                ? $query->selectRaw('COUNT(*) as aggregate_count, MAX(updated_at) as max_updated_at')->first()
+                : $query->selectRaw('COUNT(*) as aggregate_count')->first();
+
+            $signature = [
+                'count' => (int) ($row->aggregate_count ?? 0),
+                'max_updated_at' => (string) ($row->max_updated_at ?? ''),
+                'params' => [
+                    'search' => (string) ($params['search'] ?? ''),
+                    'sort' => (string) ($params['sort'] ?? ''),
+                    'dir' => (string) ($params['dir'] ?? ''),
+                    'page' => (int) ($params['page'] ?? 1),
+                    'per_page' => (int) ($params['per_page'] ?? $this->paginationLimit),
+                    'filters' => $params['filters'] ?? [],
+                    'view_type' => (string) ($params['view_type'] ?? ''),
+                ],
+                'user_id' => Auth::id(),
+            ];
+
+            return md5((string) json_encode($signature));
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

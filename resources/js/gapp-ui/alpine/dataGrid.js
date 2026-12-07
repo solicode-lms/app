@@ -1,3 +1,4 @@
+import { AutoRefreshController } from '../core/AutoRefreshController';
 import { HttpClient } from '../core/HttpClient';
 import { InlineCellEditor } from '../core/InlineCellEditor';
 import { Notifier } from '../core/Notifier';
@@ -12,6 +13,25 @@ import { UrlQuerySync } from '../core/UrlQuerySync';
  */
 export function dataGrid(config = {}) {
     const isMany = Boolean(config.isMany);
+    let uiContext = {};
+    if (typeof document !== 'undefined') {
+        try {
+            const ctxEl = document.getElementById('gapp-ui-context');
+            if (ctxEl && ctxEl.textContent) {
+                uiContext = JSON.parse(ctxEl.textContent);
+            }
+        } catch (_) {
+            uiContext = {};
+        }
+    }
+
+    const resolvedRefreshInterval = config.refreshInterval !== undefined
+        ? config.refreshInterval
+        : (!isMany && uiContext.refreshInterval !== undefined ? uiContext.refreshInterval : null);
+
+    const resolvedInitialVersion = config.initialVersion !== undefined
+        ? config.initialVersion
+        : (!isMany && uiContext.initialVersion !== undefined ? uiContext.initialVersion : null);
 
     return {
         entity: config.entity || 'entity',
@@ -62,6 +82,9 @@ export function dataGrid(config = {}) {
         selectedIds: [],
         loading: false,
         showFilters: true,
+        refreshInterval: resolvedRefreshInterval ? Number(resolvedRefreshInterval) : null,
+        lastVersion: resolvedInitialVersion || null,
+        _autoRefresh: null,
         jobProgress: { active: false, label: '', progress: 0 },
         inlineEdit: {
             itemId: null,
@@ -262,7 +285,55 @@ export function dataGrid(config = {}) {
                 if (this.syncUrl) {
                     this.handleInitialModalIntent(urlState);
                 }
+
+                this.initAutoRefresh();
             });
+        },
+
+        destroy() {
+            if (this._autoRefresh) {
+                this._autoRefresh.destroy();
+                this._autoRefresh = null;
+            }
+        },
+
+        initAutoRefresh() {
+            if (this._autoRefresh) {
+                this._autoRefresh.destroy();
+                this._autoRefresh = null;
+            }
+            if (!this.refreshInterval || Number(this.refreshInterval) <= 0) {
+                return;
+            }
+
+            this._autoRefresh = new AutoRefreshController({
+                intervalMs: Number(this.refreshInterval),
+                shouldPause: () => this.shouldPauseAutoRefresh(),
+                onTick: () => this.fetchItems(false, { silent: true }),
+            });
+            this._autoRefresh.start();
+        },
+
+        shouldPauseAutoRefresh() {
+            if (this.loading || this.inlineEdit?.itemId !== null) {
+                return true;
+            }
+            if (this.dragOrdre?.draggedId !== null || this.dragOrdre?.saving) {
+                return true;
+            }
+            if (this.$el && this.$el.offsetParent === null) {
+                return true;
+            }
+            if (document.querySelector('.iziModal.isOpen, .iziModal[style*="display: block"]')) {
+                return true;
+            }
+            if (document.querySelector('.select2-container--open') || this.$el?.querySelector('.dropdown-menu.show')) {
+                return true;
+            }
+            if (this.$el?.querySelector('[data-widget-literacy-box="1"]:not([style*="display: none"])')) {
+                return true;
+            }
+            return false;
         },
 
         async handleFilterCascade(filterKey, value) {
@@ -332,7 +403,8 @@ export function dataGrid(config = {}) {
             return state;
         },
 
-        async fetchItems(syncUrl = this.syncUrl) {
+        async fetchItems(syncUrl = this.syncUrl, options = {}) {
+            const silent = Boolean(options?.silent);
             if (this.isMany) {
                 const hasScope = Object.values(this.scope || {}).some(
                     (v) => v !== null && v !== undefined && v !== ''
@@ -343,9 +415,11 @@ export function dataGrid(config = {}) {
                 }
             }
 
-            this.loading = true;
+            if (!silent) {
+                this.loading = true;
+            }
             try {
-                const payload = await HttpClient.get(this.urls.index, {
+                const queryParams = {
                     search: this.search.trim(),
                     sort: this.sort,
                     dir: this.dir,
@@ -353,9 +427,44 @@ export function dataGrid(config = {}) {
                     per_page: this.perPage,
                     view_type: this.viewType !== 'table' ? this.viewType : '',
                     ...this.filters,
-                });
+                };
+                if (silent && this.lastVersion) {
+                    queryParams._known_version = this.lastVersion;
+                }
 
-                this.items = payload.data || [];
+                const payload = await HttpClient.get(this.urls.index, queryParams);
+
+                if (payload?.version !== undefined && payload.version !== null) {
+                    this.lastVersion = payload.version;
+                }
+                if (payload?.refreshInterval !== undefined) {
+                    this.refreshInterval = payload.refreshInterval ? Number(payload.refreshInterval) : null;
+                    this._autoRefresh?.setIntervalMs(this.refreshInterval || 0);
+                }
+                if (payload?.unchanged) {
+                    return;
+                }
+
+                const incoming = payload.data || [];
+                if (silent && this.viewType === 'widgets' && this.items.length > 0 && this.items.length === incoming.length) {
+                    this.items = incoming.map((nextItem, idx) => {
+                        const prev = this.items[idx];
+                        if (
+                            prev &&
+                            prev.widget_id === nextItem.widget_id &&
+                            prev.widget_html === nextItem.widget_html &&
+                            prev.ordre === nextItem.ordre &&
+                            prev.visible === nextItem.visible &&
+                            prev.titre === nextItem.titre
+                        ) {
+                            return prev;
+                        }
+                        return nextItem;
+                    });
+                } else {
+                    this.items = incoming;
+                }
+
                 this.meta = payload.meta || this.meta;
                 if (Array.isArray(payload.stats)) {
                     this.stats = payload.stats;
@@ -382,7 +491,7 @@ export function dataGrid(config = {}) {
                     this.lockedFields = payload.lockedFields;
                 }
 
-                const visibleIds = new Set(this.items.map((item) => item.id));
+                const visibleIds = new Set(this.items.map((item) => item.id ?? (item.widget_id ? -1 * item.widget_id : item.id)));
                 this.selectedIds = this.selectedIds.filter((id) => visibleIds.has(id));
 
                 if (syncUrl && this.syncUrl) {
@@ -392,10 +501,19 @@ export function dataGrid(config = {}) {
                         per_page: config.perPage || 25,
                     });
                 }
+
+                if (!silent) {
+                    this._autoRefresh?.markSynced();
+                }
             } catch (error) {
+                if (silent) {
+                    throw error;
+                }
                 Notifier.error(error.message || 'Impossible de charger les données.');
             } finally {
-                this.loading = false;
+                if (!silent) {
+                    this.loading = false;
+                }
             }
         },
 

@@ -587,4 +587,60 @@ class WidgetUtilisateurV3Test extends TestCase
         $this->assertStringContainsString('name="reference"', $widgetHtml);
         $this->assertStringContainsString('Clé handler', $widgetHtml);
     }
+
+    public function test_auto_refresh_interval_and_version_short_circuit(): void
+    {
+        app(WidgetService::class)->syncFromRegistry();
+
+        $formateur = $this->createWidgetUser(User::FORMATEUR);
+        $widgetService = app(WidgetService::class);
+        $wuService = app(WidgetUtilisateurService::class);
+
+        // 1. Défaut Base3Service = 30000 ms ; surcharge WidgetUtilisateurService = 3000 ms
+        $this->assertSame(30000, $widgetService->getTableRefreshInterval());
+        $this->assertSame(3000, $wuService->getTableRefreshInterval());
+
+        // 2. Premier appel JSON retourne refreshInterval + version + data complète
+        $first = $this->actingAs($formateur)
+            ->getJson('/admin/PkgWidgets/widgetUtilisateurs')
+            ->assertOk()
+            ->assertJsonPath('refreshInterval', 3000);
+
+        $version1 = $first->json('version');
+        $this->assertNotEmpty($version1);
+        $this->assertNotEmpty($first->json('data'));
+
+        // 3. Appel avec _known_version identique court-circuite (unchanged: true, sans recalculer data)
+        $this->actingAs($formateur)
+            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?_known_version=' . urlencode($version1))
+            ->assertOk()
+            ->assertJsonPath('unchanged', true)
+            ->assertJsonPath('version', $version1)
+            ->assertJsonMissingPath('data');
+
+        // 4. Après modification d'une préférence, _known_version obsolète renvoie les nouvelles données
+        $firstWidgetId = (int) $first->json('data.0.widget_id');
+        $wuService->savePreference($formateur, $firstWidgetId, ['visible' => false]);
+
+        $afterChange = $this->actingAs($formateur)
+            ->getJson('/admin/PkgWidgets/widgetUtilisateurs?_known_version=' . urlencode($version1))
+            ->assertOk();
+
+        $this->assertNotSame($version1, $afterChange->json('version'));
+        $this->assertNull($afterChange->json('unchanged'));
+        $this->assertNotEmpty($afterChange->json('data'));
+
+        // 5. Même court-circuit vérifié sur CrudController standard (PkgWidgets::Widget -> 30s)
+        $widgetsRes = $this->actingAs($formateur)
+            ->getJson('/admin/PkgWidgets/widgets')
+            ->assertOk()
+            ->assertJsonPath('refreshInterval', 30000);
+        $widgetVersion = $widgetsRes->json('version');
+        $this->assertNotEmpty($widgetVersion);
+
+        $this->actingAs($formateur)
+            ->getJson('/admin/PkgWidgets/widgets?_known_version=' . urlencode($widgetVersion))
+            ->assertOk()
+            ->assertJsonPath('unchanged', true);
+    }
 }

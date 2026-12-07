@@ -21,7 +21,13 @@
         .note-modal { z-index: 9999995 !important; }
     </style>
 
-    <script id="gapp-ui-context" type="application/json">@json($uiContext ?? [])</script>
+    @php
+        $resolvedUiContext = array_merge($uiContext ?? [], array_filter([
+            'refreshInterval' => $refreshInterval ?? null,
+            'initialVersion' => $initialVersion ?? null,
+        ], static fn ($value) => $value !== null));
+    @endphp
+    <script id="gapp-ui-context" type="application/json">@json($resolvedUiContext)</script>
     @vite(['resources/css/admin.css', 'resources/js/admin-v3.js'])
 </head>
 
