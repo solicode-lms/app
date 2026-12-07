@@ -75,11 +75,6 @@ class BaseWidgetSeeder extends Seeder
             if ($row) {
 
 
-                $model_id = null;
-                if (!empty($row["model_reference"])) {
-                    $model_id = \Modules\Core\Models\SysModel::where('reference', $row["sys_model_reference"])
-                        ->value('id');
-                }
                 $sys_color_id = null;
                 if (!empty($row["sys_color_reference"])) {
                     $sys_color_id = \Modules\Core\Models\SysColor::where('reference', $row["sys_color_reference"])
@@ -94,7 +89,6 @@ class BaseWidgetSeeder extends Seeder
                         'label' => isset($row['label']) && $row['label'] !== '' ? $row['label'] : null,
                         'definition_metier' => isset($row['definition_metier']) && $row['definition_metier'] !== '' ? $row['definition_metier'] : null,
                         'type' => isset($row['type']) && $row['type'] !== '' ? $row['type'] : null,
-                        'model_id' => $model_id,
                         'formule_label' => isset($row['formule_label']) && $row['formule_label'] !== '' ? $row['formule_label'] : null,
                         'section' => isset($row['section']) && $row['section'] !== '' ? $row['section'] : null,
                         'is_default_visible' => isset($row['is_default_visible']) && $row['is_default_visible'] !== '' ? (bool) $row['is_default_visible'] : false,

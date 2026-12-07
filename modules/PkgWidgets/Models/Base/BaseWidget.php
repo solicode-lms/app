@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Traits\OwnedByUser;
 use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
-use Modules\Core\Models\SysModel;
 use Modules\Core\Models\SysColor;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
@@ -30,7 +29,6 @@ class BaseWidget extends BaseModel
      * @var array
      */
     protected $with = [
-      //  'model',
       //  'sysColor'
     ];
 
@@ -53,17 +51,12 @@ class BaseWidget extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'ordre', 'icon', 'name', 'label', 'definition_metier', 'type', 'model_id', 'formule_label', 'section', 'is_default_visible', 'color', 'sys_color_id', 'reference'
+        'ordre', 'icon', 'name', 'label', 'definition_metier', 'type', 'formule_label', 'section', 'is_default_visible', 'color', 'sys_color_id', 'reference'
     ];
     public $manyToMany = [
         'Role' => ['relation' => 'roles' , "foreign_key" => "role_id" ]
     ];
     public $manyToOne = [
-        'model' => [
-            'model' => "Modules\\Core\\Models\\SysModel",
-            'relation' => 'model' , 
-            "foreign_key" => "model_id", 
-            ],
         'sysColor' => [
             'model' => "Modules\\Core\\Models\\SysColor",
             'relation' => 'sysColor' , 
@@ -72,15 +65,6 @@ class BaseWidget extends BaseModel
     ];
 
 
-    /**
-     * Relation BelongsTo pour SysModel.
-     *
-     * @return BelongsTo
-     */
-    public function model(): BelongsTo
-    {
-        return $this->belongsTo(SysModel::class, 'model_id', 'id');
-    }
     /**
      * Relation BelongsTo pour SysColor.
      *

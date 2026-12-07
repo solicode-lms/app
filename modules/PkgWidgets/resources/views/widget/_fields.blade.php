@@ -24,7 +24,6 @@
             'label' => '',
             'definition_metier' => '',
             'type' => '',
-            'model_id' => '',
             'formule_label' => '',
             'section' => '',
             'is_default_visible' => false,
@@ -230,41 +229,6 @@
                             @input="markBulkField('type')"
                         >
                         <div class="invalid-feedback d-block" x-show="errors.type" x-text="errors.type?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('model_id')">
-                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('model_id')" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="model_id"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_model_id"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_model_id">
-                            {{ ucfirst(__('Core::sysModel.singular')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                        <select
-                            id="{{ $modalIdPrefix }}_model_id"
-                            name="model_id"
-                            class="form-control select2 select2Color"
-                            :class="{ 'is-invalid': errors.model_id }"
-                            :required="mode !== 'bulk'"
-                            :disabled="isLocked('model_id')"
-                        >
-                            <option value="">{{ __('Sélectionnez une option') }}</option>
-                            @foreach(($models ?? collect()) as $sysModel)
-                                <option value="{{ $sysModel->id }}" data-color="{{ $sysModel->sysColor?->hex }}">
-                                    {{ $sysModel }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="invalid-feedback d-block" x-show="errors.model_id" x-text="errors.model_id?.[0]"></div>
                     </div>
 
 

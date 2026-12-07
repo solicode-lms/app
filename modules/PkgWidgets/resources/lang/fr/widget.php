@@ -6,6 +6,8 @@ return [
     'plural' => 'Widgets',
     'name' => 'Titre',
     'label' => 'Sous-titre',
+    'definition_metier' => 'Définition métier',
+    'formule_label' => 'Formule de calcul',
     'type' => 'Type',
     'section' => 'Section',
     'is_default_visible' => 'Visible par défaut',

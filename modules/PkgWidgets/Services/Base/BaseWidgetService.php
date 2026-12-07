@@ -29,7 +29,6 @@ class BaseWidgetService extends Base3Service
         'label',
         'definition_metier',
         'type',
-        'model_id',
         'formule_label',
         'section',
         'is_default_visible',
@@ -38,10 +37,10 @@ class BaseWidgetService extends Base3Service
         'reference',
     ];
 
-    protected array $index_with_relations = ['model.sysColor', 'sysColor', 'roles'];
+    protected array $index_with_relations = ['sysColor', 'roles'];
     protected array $manyToManyFields = ['roles'];
     protected array $booleanFields = ['is_default_visible'];
-    protected array $manyToOneMeta = ['model' => 'name', 'sysColor' => 'name'];
+    protected array $manyToOneMeta = ['sysColor' => 'name'];
     protected array $manyToManyMeta = ['roles' => 'name'];
     protected string $labelAttribute = 'name';
 

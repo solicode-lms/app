@@ -84,7 +84,6 @@
             $includeModals = true;
         }
         $editableFields = $editableFields ?? ($widget_editableFields ?? []);
-        $models = $models ?? ($widget_relationData['models'] ?? collect());
         $sysColors = $sysColors ?? ($widget_relationData['sysColors'] ?? collect());
         $roles = $roles ?? ($widget_relationData['roles'] ?? collect());
 
@@ -355,7 +354,6 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
         'lockedFields' => $lockedFields,
-        'models' => $models ?? collect(),
         'sysColors' => $sysColors ?? collect(),
         'roles' => $roles ?? collect(),
         'editableFields' => $editableFields ?? [],

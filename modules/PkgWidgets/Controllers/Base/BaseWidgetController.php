@@ -6,9 +6,7 @@
 namespace Modules\PkgWidgets\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
-use Modules\Core\Models\SysModel;
 use Modules\Core\Services\SysColorService;
-use Modules\Core\Services\SysModelService;
 use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgWidgets\App\Exports\WidgetExport;
 use Modules\PkgWidgets\App\Imports\WidgetImport;
@@ -30,8 +28,8 @@ class BaseWidgetController extends CrudController
     protected string $singularTranslationKey = 'PkgWidgets::widget.singular';
     protected string $pluralTranslationKey = 'PkgWidgets::widget.plural';
 
-    protected array $filterableFields = ['role_id', 'model_id', 'sys_color_id'];
-    protected array $nullableFields = ['ordre', 'icon', 'label', 'definition_metier', 'model_id', 'formule_label', 'section', 'sys_color_id'];
+    protected array $filterableFields = ['role_id', 'sys_color_id'];
+    protected array $nullableFields = ['ordre', 'icon', 'label', 'definition_metier', 'formule_label', 'section', 'sys_color_id'];
     protected array $booleanFields = ['is_default_visible'];
     protected array $defaultFormValues = [
         'ordre' => '',
@@ -40,7 +38,6 @@ class BaseWidgetController extends CrudController
         'label' => '',
         'definition_metier' => '',
         'type' => '',
-        'model_id' => '',
         'formule_label' => '',
         'section' => '',
         'is_default_visible' => false,
@@ -52,7 +49,6 @@ class BaseWidgetController extends CrudController
     protected ?string $importClass = WidgetImport::class;
 
     protected WidgetService $widgetService;
-    protected SysModelService $sysModelService;
     protected SysColorService $sysColorService;
     protected RoleService $roleService;
 
@@ -61,14 +57,12 @@ class BaseWidgetController extends CrudController
      */
     public function __construct(
         WidgetService $widgetService,
-        SysModelService $sysModelService,
         SysColorService $sysColorService,
         RoleService $roleService
     ) {
         parent::__construct();
         $this->service = $widgetService;
         $this->widgetService = $widgetService;
-        $this->sysModelService = $sysModelService;
         $this->sysColorService = $sysColorService;
         $this->roleService = $roleService;
     }
@@ -97,7 +91,6 @@ class BaseWidgetController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'models' => SysModel::with('sysColor')->get(),
             'sysColors' => $this->sysColorService->all(),
             'roles' => $this->roleService->all(),
         ];
