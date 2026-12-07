@@ -533,8 +533,13 @@ tr.gapp-drag-over,
 [data-gapp-drag-item].gapp-drag-source {
     opacity: 0.45;
 }
-[data-gapp-drag-item][draggable="true"] {
+[data-gapp-drag-item][draggable="true"]:not(.gapp-drag-header-only),
+[data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .card-header {
     cursor: move;
+}
+[data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .card-header .card-tools button,
+[data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .card-header .card-tools a {
+    cursor: pointer;
 }
 .gapp-widget-card-shell {
     border-radius: 0.25rem;
