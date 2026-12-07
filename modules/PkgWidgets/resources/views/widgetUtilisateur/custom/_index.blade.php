@@ -74,7 +74,7 @@
             : ($initialMeta ?? []),
         'initialStats' => $isMany ? [] : ($initialStats ?? []),
         'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
-        'maxVisibleStats' => 9,
+        'maxVisibleStats' => 4,
         'inlineFields' => $resolvedInlineFields,
         'editableFields' => $editableFields ?? [],
         'ownedDefaults' => $ownedDefaults ?? [],

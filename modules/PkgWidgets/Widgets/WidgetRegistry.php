@@ -24,7 +24,6 @@ class WidgetRegistry
         UaNonAligneeWidget::class,
         ApprenantsSansTacheEnCoursWidget::class,
         NotificationsUaNonAligneeWidget::class,
-        TachesAFaireApprenantsWidget::class,
         TachesEnCoursAFaireWidget::class,
         TachesEnValidationEnCoursWidget::class,
         ProjetsEnCoursWidget::class,
