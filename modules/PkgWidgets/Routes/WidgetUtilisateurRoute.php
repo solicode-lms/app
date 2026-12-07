@@ -1,9 +1,12 @@
 <?php
 // Gapp v3
 
+
+
 use Illuminate\Support\Facades\Route;
 use Modules\PkgWidgets\Controllers\WidgetUtilisateurController;
 
+// Routes de gestion de l'entité WidgetUtilisateur (@gapp-version V3)
 Route::middleware('auth')->group(function () {
     Route::prefix('/admin/PkgWidgets')->group(function () {
         Route::get('widgetUtilisateurs/{id}/field/{field}/meta', [WidgetUtilisateurController::class, 'fieldMeta'])
@@ -13,12 +16,6 @@ Route::middleware('auth')->group(function () {
 
         Route::get('widgetUtilisateurs/getData', [WidgetUtilisateurController::class, 'getData'])
             ->name('widgetUtilisateurs.getData');
-        Route::post('widgetUtilisateurs/save-preference', [WidgetUtilisateurController::class, 'savePreference'])
-            ->name('widgetUtilisateurs.savePreference');
-        Route::post('widgetUtilisateurs/reorder', [WidgetUtilisateurController::class, 'reorderPreferences'])
-            ->name('widgetUtilisateurs.reorder');
-        Route::post('widgetUtilisateurs/reset-preferences', [WidgetUtilisateurController::class, 'resetPreferences'])
-            ->name('widgetUtilisateurs.resetPreferences');
 
         Route::post('widgetUtilisateurs/bulk-delete', [WidgetUtilisateurController::class, 'bulkDelete'])
             ->name('widgetUtilisateurs.bulkDelete');
@@ -29,6 +26,9 @@ Route::middleware('auth')->group(function () {
         Route::post('widgetUtilisateurs/update-attributes', [WidgetUtilisateurController::class, 'updateAttributes'])
             ->name('widgetUtilisateurs.updateAttributes');
 
+        Route::resource('widgetUtilisateurs', WidgetUtilisateurController::class)
+            ->parameters(['widgetUtilisateurs' => 'widgetUtilisateur']);
+
         Route::prefix('data')->group(function () {
             Route::post('widgetUtilisateurs/import', [WidgetUtilisateurController::class, 'import'])
                 ->name('widgetUtilisateurs.import');
@@ -36,8 +36,5 @@ Route::middleware('auth')->group(function () {
                 ->where('format', 'csv|xlsx')
                 ->name('widgetUtilisateurs.export');
         });
-
-        Route::resource('widgetUtilisateurs', WidgetUtilisateurController::class)
-            ->parameters(['widgetUtilisateurs' => 'widgetUtilisateur']);
     });
 });

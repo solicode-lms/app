@@ -1,28 +1,62 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgWidgets\App\Imports\Base;
 
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
-/**
- * Import Excel/CSV généré par Gapp pour l'entité WidgetUtilisateur.
- *
- * @gapp-version V3
- */
 class BaseWidgetUtilisateurImport implements ToModel, WithHeadingRow
 {
-    public function model(array $row)
+    /**
+     * Vérifie si un enregistrement avec la même référence existe.
+     */
+    private function findExistingRecord(?string $reference): ?WidgetUtilisateur
     {
+        if ($reference === null || $reference === '') {
+            return null;
+        }
+
+        return WidgetUtilisateur::where('reference', $reference)->first();
+    }
+
+    /**
+     * Crée ou met à jour un enregistrement à partir d'une ligne importée.
+     *
+     * @param array<string, mixed> $row
+     */
+    public function model(array $row): ?WidgetUtilisateur
+    {
+        $values = array_values($row);
+        $reference = $values[6] ?? null;
+        $existingRecord = $this->findExistingRecord($reference);
+
+        if ($existingRecord) {
+            $existingRecord->update([
+                'ordre' => $values[0] ?? $existingRecord->ordre,
+                'user_id' => $values[1] ?? $existingRecord->user_id,
+                'widget_id' => $values[2] ?? $existingRecord->widget_id,
+                'titre' => $values[3] ?? $existingRecord->titre,
+                'sous_titre' => $values[4] ?? $existingRecord->sous_titre,
+                'visible' => $values[5] ?? $existingRecord->visible,
+            ]);
+
+            Log::info("Mise à jour réussie pour la référence : {$reference}");
+
+            return null;
+        }
+
         return new WidgetUtilisateur([
-            'ordre' => $row['ordre'] ?? 0,
-            'user_id' => $row['user_id'] ?? null,
-            'widget_id' => $row['widget_id'] ?? null,
-            'titre' => $row['titre'] ?? null,
-            'sous_titre' => $row['sous_titre'] ?? null,
-            'visible' => isset($row['visible']) ? (bool) $row['visible'] : true,
+            'ordre' => $values[0] ?? null,
+            'user_id' => $values[1] ?? null,
+            'widget_id' => $values[2] ?? null,
+            'titre' => $values[3] ?? null,
+            'sous_titre' => $values[4] ?? null,
+            'visible' => $values[5] ?? null,
         ]);
     }
 }

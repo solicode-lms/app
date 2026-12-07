@@ -19,6 +19,44 @@ use Modules\PkgWidgets\Services\Base\BaseWidgetUtilisateurService;
  */
 class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 {
+    protected array $index_with_relations = ['user', 'widget.model.sysModule', 'widget.sysColor', 'widget.roles'];
+
+    protected array $inlineEditableFields = [
+        'ordre',
+        'visible',
+        'titre',
+    ];
+
+    protected array $inlineFieldTypes = [
+        'ordre' => 'string',
+        'visible' => 'boolean',
+        'titre' => 'string',
+    ];
+
+    public function editableFieldsByRoles(): array
+    {
+        return [
+            'user_id' => ['root'],
+            'widget_id' => ['root'],
+        ];
+    }
+
+    public function getViewTypes(): array
+    {
+        return [
+            [
+                'type' => 'widgets',
+                'label' => __('Vue Widgets'),
+                'icon' => 'fas fa-th-large',
+            ],
+            [
+                'type' => 'table',
+                'label' => __('Vue Tableau'),
+                'icon' => 'fas fa-table',
+            ],
+        ];
+    }
+
     public function shouldScopeByOwnership(): bool
     {
         return Auth::check();

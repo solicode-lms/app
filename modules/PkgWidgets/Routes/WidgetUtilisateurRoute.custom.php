@@ -1,0 +1,15 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\PkgWidgets\Controllers\WidgetUtilisateurController;
+
+Route::middleware('auth')
+    ->prefix('/admin/PkgWidgets')
+    ->group(function () {
+        Route::post('widgetUtilisateurs/save-preference', [WidgetUtilisateurController::class, 'savePreference'])
+            ->name('widgetUtilisateurs.savePreference');
+        Route::post('widgetUtilisateurs/reorder', [WidgetUtilisateurController::class, 'reorderPreferences'])
+            ->name('widgetUtilisateurs.reorder');
+        Route::post('widgetUtilisateurs/reset-preferences', [WidgetUtilisateurController::class, 'resetPreferences'])
+            ->name('widgetUtilisateurs.resetPreferences');
+    });

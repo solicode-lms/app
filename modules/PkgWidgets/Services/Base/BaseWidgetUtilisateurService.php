@@ -1,9 +1,13 @@
 <?php
 // Gapp v3
 
+
+
 namespace Modules\PkgWidgets\Services\Base;
 
 use Modules\Core\Services\Base3Service;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 /**
@@ -14,6 +18,8 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 class BaseWidgetUtilisateurService extends Base3Service
 {
     /**
+     * Colonnes recherchables et éditables par défaut pour WidgetUtilisateur.
+     *
      * @var array<int, string>
      */
     protected array $fieldsSearchable = [
@@ -25,42 +31,77 @@ class BaseWidgetUtilisateurService extends Base3Service
         'visible',
     ];
 
-    protected array $index_with_relations = ['user', 'widget.model.sysModule', 'widget.sysColor', 'widget.roles'];
+    protected array $index_with_relations = ['user', 'widget.sysColor'];
     protected array $booleanFields = ['visible'];
-    protected array $manyToOneMeta = [
-        'user' => 'name',
-        'widget' => 'name',
-    ];
+    protected array $manyToOneMeta = ['user' => 'name', 'widget' => 'name'];
     protected string $labelAttribute = 'titre';
 
     protected array $inlineEditableFields = [
         'ordre',
         'visible',
-        'titre',
     ];
 
     protected array $inlineFieldTypes = [
-        'ordre' => 'string',
+        'ordre' => 'number',
         'visible' => 'boolean',
-        'titre' => 'string',
     ];
 
+    /**
+     * Constructeur de BaseWidgetUtilisateurService (mode stateless sans ViewStateService).
+     */
     public function __construct()
     {
         parent::__construct(new WidgetUtilisateur());
         $this->title = __('PkgWidgets::widgetUtilisateur.plural');
     }
 
+    /**
+     * Définit la matrice des champs éditables restreints par rôle.
+     *
+     * @return array<string, array<int, string>>
+     */
     public function editableFieldsByRoles(): array
     {
         return [
-            'user_id' => ['root'],
             'widget_id' => ['root'],
         ];
     }
 
     /**
-     * Déclare les deux vues supportées : Vue Widgets (par défaut) et Vue Tableau.
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
+     */
+    public function initFieldsFilterable(): void
+    {
+        $this->fieldsFilterable = [];
+
+        if (!$this->shouldScopeByOwnership()) {
+            $userService = new UserService();
+            $userIds = $this->getAvailableFilterValues('user_id');
+            $users = $userService->getByIds($userIds);
+
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgAutorisation::user.plural'),
+                'user_id',
+                User::class,
+                'name',
+                $users
+            );
+        }
+
+        $this->fieldsFilterable[] = [
+            'label' => ucfirst(__('PkgWidgets::widgetUtilisateur.visible')),
+            'field' => 'visible',
+            'type' => 'Boolean',
+            'placeholder' => __('Tous statuts'),
+            'options' => [
+                ['id' => '1', 'label' => __('Oui')],
+                ['id' => '0', 'label' => __('Non')],
+            ],
+        ];
+    }
+
+    /**
+     * Retourne les types de vues supportés par l'écran index V3.
      *
      * @return array<int, array{type: string, label: string, icon: string}>
      */
@@ -68,14 +109,14 @@ class BaseWidgetUtilisateurService extends Base3Service
     {
         return [
             [
-                'type' => 'widgets',
-                'label' => __('Vue Widgets'),
-                'icon' => 'fas fa-th-large',
+                'type' => 'table',
+                'label' => 'Vue Tableau',
+                'icon' => 'fas fa-table',
             ],
             [
-                'type' => 'table',
-                'label' => __('Vue Tableau'),
-                'icon' => 'fas fa-table',
+                'type' => 'widgets',
+                'label' => 'Vue Widgets',
+                'icon' => 'fas fa-th-large',
             ],
         ];
     }
