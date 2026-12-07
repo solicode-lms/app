@@ -19,7 +19,7 @@ use Modules\PkgWidgets\Services\Base\BaseWidgetUtilisateurService;
  */
 class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 {
-    protected array $index_with_relations = ['user', 'widget.model.sysModule', 'widget.sysColor', 'widget.roles'];
+    protected array $index_with_relations = ['user', 'widget.sysColor', 'widget.roles'];
 
     protected array $inlineEditableFields = [
         'ordre',
@@ -127,7 +127,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         $roleIds = $user->roles()->pluck('roles.id')->all();
 
         $catalogQuery = Widget::query()
-            ->with(['model.sysModule', 'sysColor', 'roles:id,name']);
+            ->with(['sysColor', 'roles:id,name']);
 
         if (!empty($roleIds)) {
             $catalogQuery->whereHas('roles', static fn ($q) => $q->whereIn('roles.id', $roleIds));
@@ -167,7 +167,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 'is_customized' => $override !== null,
                 'type' => $typeValue,
                 'section' => $sectionValue,
-                'package' => (string) ($widget->model?->sysModule?->name ?? 'PkgWidgets'),
+                'package' => 'PkgWidgets',
                 'sysColor_hex' => (string) ($widget->sysColor?->hex ?? '#17a2b8'),
                 'widget_col_class' => (WidgetTypeEnum::tryFrom($typeValue) ?? WidgetTypeEnum::CARD)->colClass(),
             ];

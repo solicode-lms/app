@@ -3,7 +3,9 @@
 namespace Modules\PkgWidgets\Widgets;
 
 use Modules\Core\Services\SysColorService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgWidgets\Enums\WidgetEtatEnum;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
@@ -22,6 +24,16 @@ abstract class AbstractWidget
     public function defaultLabel(): string
     {
         return $this->defaultName();
+    }
+
+    public function defaultDefinitionMetier(): ?string
+    {
+        return null;
+    }
+
+    public function defaultFormuleLabel(): ?string
+    {
+        return null;
     }
 
     public function defaultIcon(): string
@@ -73,11 +85,58 @@ abstract class AbstractWidget
     }
 
     /**
-     * Calcule les données simples consommées par la vue Blade du widget.
+     * Calcule les données simples consommées par la vue Blade du widget (legacy pré-Itération 1).
      *
      * @return array<string, mixed>
      */
-    abstract protected function resolve(User $user, ?WidgetUtilisateur $preference = null): array;
+    protected function resolve(User $user, ?WidgetUtilisateur $preference = null): array
+    {
+        return [];
+    }
+
+    /**
+     * Contrat officiel de fiabilité : retourne un `WidgetDataResult` portant l'un des 7 états.
+     */
+    public function getData(User $user, ?WidgetUtilisateur $preference = null): WidgetDataResult
+    {
+        if (!$this->userCanAccess($user)) {
+            return WidgetDataResult::accesInterdit();
+        }
+
+        try {
+            $payload = $this->resolve($user, $preference);
+        } catch (Throwable $e) {
+            return WidgetDataResult::sourceEnErreur($e->getMessage());
+        }
+
+        $type = $this->defaultType();
+        if ($type === WidgetTypeEnum::TABLE && empty($payload['rows'])) {
+            return WidgetDataResult::aucunEnregistrement(__('Aucune donnée à afficher.'), $payload);
+        }
+        if ($type === WidgetTypeEnum::LISTE && empty($payload['items'])) {
+            return WidgetDataResult::aucunEnregistrement(__('Aucune donnée à afficher.'), $payload);
+        }
+
+        return WidgetDataResult::disponible($payload);
+    }
+
+    protected function userCanAccess(User $user, ?Widget $widget = null): bool
+    {
+        if ($user->hasAnyRole([Role::ADMIN_ROLE, 'root'])) {
+            return true;
+        }
+
+        if ($widget && $widget->relationLoaded('roles') && $widget->roles->isNotEmpty()) {
+            return $user->hasAnyRole($widget->roles->pluck('name')->all());
+        }
+
+        $allowedRoles = $this->defaultRoles();
+        if (empty($allowedRoles)) {
+            return true;
+        }
+
+        return $user->hasAnyRole($allowedRoles);
+    }
 
     /**
      * Résout le type final, les couleurs et rend le fragment HTML du widget.
@@ -95,9 +154,18 @@ abstract class AbstractWidget
         $icon = $widget->icon ?: $this->defaultIcon();
         $bgColor = $widget->sysColor?->hex ?: $this->defaultColorHex();
         $textColor = app(SysColorService::class)->getTextColorForBackground($bgColor);
+        $definitionMetier = $widget->definition_metier ?: $this->defaultDefinitionMetier();
+        $formuleLabel = $widget->formule_label ?: $this->defaultFormuleLabel();
 
         try {
-            $payload = $this->resolve($user, $preference);
+            $result = $this->userCanAccess($user, $widget)
+                ? $this->getData($user, $preference)
+                : WidgetDataResult::accesInterdit();
+        } catch (Throwable $e) {
+            $result = WidgetDataResult::sourceEnErreur($e->getMessage());
+        }
+
+        try {
             $html = view($this->view($resolvedType), [
                 'widget' => $widget,
                 'widgetUtilisateur' => $preference,
@@ -106,7 +174,12 @@ abstract class AbstractWidget
                 'icon' => $icon,
                 'bgColor' => $bgColor,
                 'textColor' => $textColor,
-                'payload' => $payload,
+                'payload' => $result->payload,
+                'result' => $result,
+                'etat' => $result->etat,
+                'definitionMetier' => $definitionMetier,
+                'formuleLabel' => $formuleLabel,
+                'derniereMaj' => $result->derniereMaj,
             ])->render();
         } catch (Throwable $e) {
             $html = view('PkgWidgets::widget.types.error', [

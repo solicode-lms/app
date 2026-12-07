@@ -123,7 +123,7 @@
 @section('widgetUtilisateur-index')
 <script type="application/json" id="{{ $channelSlug }}-grid-config">@json($gridConfig)</script>
 
-<div id="{{ $channelSlug }}-crud" class="crud" x-data="dataGrid(JSON.parse(document.getElementById('{{ $channelSlug }}-grid-config').textContent))">
+<div id="{{ $channelSlug }}-crud" class="crud" x-data="dataGrid(JSON.parse(document.getElementById('{{ $channelSlug }}-grid-config').textContent))" @gapp-widget-refresh.window="fetchItems(false)">
     @if(!$isMany)
         @section('widgetUtilisateur-crud-header')
         <section class="content-header crud-header">

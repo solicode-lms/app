@@ -1,0 +1,153 @@
+<?php
+
+namespace Modules\PkgWidgets\Widgets;
+
+use Modules\PkgAbsences\Services\SeanceFormationService;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgWidgets\Enums\WidgetSectionEnum;
+use Modules\PkgWidgets\Enums\WidgetTypeEnum;
+use Modules\PkgWidgets\Models\WidgetUtilisateur;
+use Throwable;
+
+/**
+ * Widget W-02 : Séances de formation non clôturées et actions directes de clôture.
+ */
+class SeancesNonFermeesWidget extends AbstractWidget
+{
+    public function key(): string
+    {
+        return 'seances-non-fermees';
+    }
+
+    public function defaultName(): string
+    {
+        return 'Séances non fermées';
+    }
+
+    public function defaultLabel(): string
+    {
+        return 'Séances à vérifier et clôturer';
+    }
+
+    public function defaultDefinitionMetier(): ?string
+    {
+        return 'Recense les séances passées ou du jour non clôturées (est_cloturee = 0) et signale les retards supérieurs à 24h.';
+    }
+
+    public function defaultFormuleLabel(): ?string
+    {
+        return 'Séances où date_seance <= aujourd\'hui et est_cloturee = 0 (alerte > 24h après fin de créneau)';
+    }
+
+    public function defaultIcon(): string
+    {
+        return 'fas fa-door-open';
+    }
+
+    public function defaultColorHex(): string
+    {
+        return '#ffc107';
+    }
+
+    public function defaultColorReference(): ?string
+    {
+        return 'warning';
+    }
+
+    public function defaultType(): WidgetTypeEnum
+    {
+        return WidgetTypeEnum::TABLE;
+    }
+
+    public function defaultSection(): WidgetSectionEnum
+    {
+        return WidgetSectionEnum::PLANNING;
+    }
+
+    public function defaultOrder(): int
+    {
+        return 2;
+    }
+
+    public function defaultRoles(): array
+    {
+        return [
+            Role::SURVEILLANT_GENERAL_ROLE,
+            Role::FORMATEUR_ROLE,
+            Role::ADMIN_FORMATEUR_ROLE,
+            Role::ADMIN_ROLE,
+            'root',
+        ];
+    }
+
+    public function getData(User $user, ?WidgetUtilisateur $preference = null): WidgetDataResult
+    {
+        if (!$this->userCanAccess($user)) {
+            return WidgetDataResult::accesInterdit();
+        }
+
+        $isGlobal = $user->hasAnyRole([Role::SURVEILLANT_GENERAL_ROLE, Role::ADMIN_ROLE, 'root']);
+        $formateurId = $isGlobal ? null : $user->formateur?->id;
+
+        if (!$isGlobal && !$formateurId) {
+            return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour afficher vos séances ouvertes.'));
+        }
+
+        try {
+            $stats = app(SeanceFormationService::class)->getSeancesNonFermees($formateurId);
+        } catch (Throwable $e) {
+            return WidgetDataResult::sourceEnErreur($e->getMessage());
+        }
+
+        if ($stats['total_non_fermees'] === 0) {
+            return WidgetDataResult::aucunEnregistrement(__('Toutes les séances jusqu\'à aujourd\'hui sont clôturées.'));
+        }
+
+        $rows = [];
+        $rowClasses = [];
+
+        foreach ($stats['items'] as $index => $item) {
+            $rowClasses[$index] = $item['is_over_24h'] ? 'table-danger' : '';
+
+            $statutBadge = $item['is_over_24h']
+                ? ['type' => 'badge', 'value' => __('Retard > 24h (:h h)', ['h' => $item['hours_elapsed']]), 'bg' => '#dc3545', 'color' => '#ffffff']
+                : ($item['is_passee']
+                    ? ['type' => 'badge', 'value' => __('Terminée — à clôturer'), 'bg' => '#ffc107', 'color' => '#212529']
+                    : ['type' => 'badge', 'value' => __('En cours'), 'bg' => '#17a2b8', 'color' => '#ffffff']);
+
+            $actions = [];
+            if ($item['a_verifier_count'] > 0) {
+                $actions[] = [
+                    'type' => 'action',
+                    'label' => __('Valider confirmés'),
+                    'icon' => 'fas fa-check',
+                    'class' => 'btn btn-xs btn-outline-info',
+                    'url' => route('seanceFormations.validerConfirmes', ['id' => $item['id']]),
+                ];
+            }
+            $actions[] = [
+                'type' => 'action',
+                'label' => __('Clôturer'),
+                'icon' => 'fas fa-lock',
+                'class' => 'btn btn-xs btn-danger',
+                'url' => route('seanceFormations.cloturer', ['id' => $item['id']]),
+            ];
+
+            $rows[] = [
+                $item['date_seance'] . ' · ' . $item['code_seance'],
+                $item['groupe_nom'],
+                (string) $item['a_verifier_count'],
+                $statutBadge,
+                ['type' => 'actions', 'items' => $actions],
+            ];
+        }
+
+        return WidgetDataResult::disponible([
+            'count' => $stats['total_non_fermees'],
+            'columns' => [__('Date / Séance'), __('Groupe'), __('À vérifier'), __('Statut'), __('Actions')],
+            'rows' => $rows,
+            'row_classes' => $rowClasses,
+        ]);
+    }
+}

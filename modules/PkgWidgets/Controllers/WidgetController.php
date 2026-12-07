@@ -9,8 +9,8 @@ use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 
 class WidgetController extends BaseWidgetController
 {
-    protected array $filterableFields = ['section', 'type', 'sys_color_id', 'role_id', 'model_id'];
-    protected array $nullableFields = ['ordre', 'icon', 'label', 'model_id', 'section', 'sys_color_id', 'color', 'reference'];
+    protected array $filterableFields = ['section', 'type', 'sys_color_id', 'role_id'];
+    protected array $nullableFields = ['ordre', 'icon', 'label', 'definition_metier', 'formule_label', 'section', 'sys_color_id', 'color', 'reference'];
 
     /**
      * Synchronise les widgets manquants depuis les classes PHP de `WidgetRegistry` sans CSV manuel.
@@ -34,9 +34,12 @@ class WidgetController extends BaseWidgetController
 
     protected function indexViewData(): array
     {
-        return array_merge(parent::indexViewData(), [
+        return [
+            'models' => collect(),
+            'sysColors' => $this->sysColorService->all(),
+            'roles' => $this->roleService->all(),
             'typeOptions' => WidgetTypeEnum::options(),
             'sectionOptions' => WidgetSectionEnum::options(),
-        ]);
+        ];
     }
 }

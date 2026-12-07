@@ -175,4 +175,113 @@ class TacheAffectationService extends BaseTacheAffectationService
         return $tacheAffectation;
     }
 
+    /**
+     * Retourne l'état du Live Coding collectif / tutoriel pour le widget W-05.
+     * Calcule la progression en excluant PAUSED, NOT_VALIDATED et ABSENT du dénominateur.
+     */
+    public function getLiveCodingTutorielActif(?int $formateurId = null, ?int $apprenantId = null): array
+    {
+        $query = $this->model->newQuery()
+            ->with([
+                'tache',
+                'affectationProjet.projet.formateur',
+                'affectationProjet.groupe',
+                'realisationTaches.etatRealisationTache.workflowTache',
+                'realisationTaches.realisationProjet.apprenant',
+            ])
+            ->whereHas('tache', fn ($q) => $q->where('is_live_coding_task', true))
+            ->whereHas('affectationProjet', function ($q) {
+                $q->whereNull('date_fin')->orWhereDate('date_fin', '>=', now()->toDateString());
+            });
+
+        if ($formateurId !== null) {
+            $query->whereHas('affectationProjet.projet', fn ($q) => $q->where('formateur_id', $formateurId));
+        }
+
+        if ($apprenantId !== null) {
+            $query->whereHas('realisationTaches.realisationProjet', fn ($q) => $q->where('apprenant_id', $apprenantId));
+        }
+
+        $tacheAffectations = $query->orderByDesc('id')->get();
+        if ($tacheAffectations->isEmpty()) {
+            return [
+                'has_live_coding_tasks' => false,
+                'active_count' => 0,
+                'seuil_atteint_count' => 0,
+                'items' => [],
+            ];
+        }
+
+        $etatsExclus = ['PAUSED', 'NOT_VALIDATED', 'ABSENT'];
+        $etatsRealises = ['TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'VALIDE_INTERMEDIAIRE'];
+        $items = [];
+        $activeCount = 0;
+        $seuilAtteintCount = 0;
+
+        foreach ($tacheAffectations as $ta) {
+            $realisationTaches = $ta->realisationTaches;
+            $actives = $realisationTaches->filter(
+                fn ($rt) => !in_array(optional($rt->etatRealisationTache?->workflowTache)->code, $etatsExclus, true)
+            );
+            $realisees = $actives->filter(
+                fn ($rt) => in_array(optional($rt->etatRealisationTache?->workflowTache)->code, $etatsRealises, true)
+            );
+
+            $activesCount = $actives->count();
+            $realiseesCount = $realisees->count();
+            $progression = $activesCount > 0 ? round(($realiseesCount / $activesCount) * 100, 1) : 0.0;
+            $seuil = $ta->getSeuilLiveCoding();
+            $seuilAtteint = $activesCount > 0 && $progression >= $seuil;
+
+            $selectedRt = $realisationTaches->first(function ($rt) {
+                $code = optional($rt->etatRealisationTache?->workflowTache)->code;
+                return in_array($code, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
+            }) ?? $realisationTaches->first(fn ($rt) => (bool) $rt->is_live_coding);
+
+            $selectedCode = optional($selectedRt?->etatRealisationTache?->workflowTache)->code;
+            $isRunning = in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
+            $isCollectifValide = (bool) ($ta->affectationProjet?->date_fin_live_coding_collectif);
+
+            if (!$isRunning && !$isCollectifValide && $progression <= 0.0) {
+                continue;
+            }
+
+            if ($isRunning || ($seuilAtteint && !$isCollectifValide)) {
+                $activeCount++;
+            }
+            if ($seuilAtteint) {
+                $seuilAtteintCount++;
+            }
+
+            $selectedApprenant = $selectedRt?->realisationProjet?->apprenant;
+            $selectedNom = $selectedApprenant
+                ? (trim(($selectedApprenant->nom ?? '') . ' ' . ($selectedApprenant->prenom ?? '')) ?: (string) $selectedApprenant)
+                : ($ta->apprenant_live_coding_cache['apprenant'] ?? null);
+
+            $items[] = [
+                'tache_affectation_id' => $ta->id,
+                'tache_titre' => $ta->tache?->titre ?? 'Tâche Live Coding',
+                'projet_titre' => $ta->affectationProjet?->projet?->titre ?? '-',
+                'groupe_nom' => $ta->affectationProjet?->groupe?->nom ?? '-',
+                'actives_count' => $activesCount,
+                'realisees_count' => $realiseesCount,
+                'progression' => $progression,
+                'seuil' => $seuil,
+                'seuil_atteint' => $seuilAtteint,
+                'is_running' => $isRunning,
+                'is_collectif_valide' => $isCollectifValide,
+                'selected_realisation_tache_id' => $selectedRt?->id,
+                'selected_apprenant_nom' => $selectedNom,
+                'selected_statut_code' => $selectedCode,
+            ];
+        }
+
+        return [
+            'has_live_coding_tasks' => true,
+            'active_count' => $activeCount,
+            'seuil_atteint_count' => $seuilAtteintCount,
+            'items' => $items,
+        ];
+    }
+
 }

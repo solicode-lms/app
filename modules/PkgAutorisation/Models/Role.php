@@ -34,6 +34,7 @@ class Role extends ModelsRole
     public const ADMIN_FORMATEUR_ROLE = "admin-formateur";
     public const FORMATEUR_ROLE = "formateur";
      public const EVALUATEUR_ROLE = "evaluateur";
+    public const SURVEILLANT_GENERAL_ROLE = "surveillant-general";
     
     public const GAPP_ROLE = "gapp";
 

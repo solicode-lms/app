@@ -25,6 +25,7 @@ class EtatRealisationTacheService extends BaseEtatRealisationTacheService
         'PAUSED',
         'IN_LIVE_CODING',
         'TO_APPROVE',
+        'EN_REMEDIATION',
     ];
 
     /**

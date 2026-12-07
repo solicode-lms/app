@@ -15,6 +15,8 @@ class WidgetRequest extends BaseWidgetRequest
             'type' => ['required', 'string', Rule::in(array_map(static fn ($c) => $c->value, WidgetTypeEnum::cases()))],
             'section' => ['nullable', 'string', Rule::in(array_map(static fn ($c) => $c->value, WidgetSectionEnum::cases()))],
             'model_id' => 'nullable|integer',
+            'definition_metier' => 'nullable|string',
+            'formule_label' => 'nullable|string|max:255',
             'is_default_visible' => 'nullable|boolean',
             'sys_color_id' => 'nullable|integer',
             'reference' => 'nullable|string|max:255',

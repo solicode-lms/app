@@ -150,4 +150,85 @@ trait PresenceStateTrait
 
         return $counts;
     }
+
+    /**
+     * Retourne les absents du jour regroupés par groupe et créneau (S1/S2/S3), sans découpage par sous-groupe.
+     */
+    public function getAbsentsDuJourParGroupeEtSeance(?int $formateurId = null, ?string $date = null): array
+    {
+        $targetDate = $date ? Carbon::parse($date)->toDateString() : Carbon::today()->toDateString();
+
+        $query = \Modules\PkgAbsences\Models\SeanceFormation::query()
+            ->with([
+                'seancePlanning.groupe',
+                'seancePlanning.emploiTemps.formateur',
+                'presences.apprenant',
+            ])
+            ->whereDate('date_seance', $targetDate);
+
+        if ($formateurId !== null) {
+            $query->whereHas('seancePlanning.emploiTemps', function ($q) use ($formateurId) {
+                $q->where('formateur_id', $formateurId);
+            });
+        }
+
+        $seances = $query->orderBy('id')->get();
+        $openSeancesCount = $seances->filter(fn ($seance) => !$seance->est_cloturee)->count();
+        $closedSeancesCount = $seances->count() - $openSeancesCount;
+
+        $items = [];
+        $totalAbsents = 0;
+
+        foreach ($seances as $seance) {
+            $planning = $seance->seancePlanning;
+            $groupe = $planning?->groupe;
+            $absents = [];
+
+            foreach ($seance->presences as $presence) {
+                $presence->setRelation('seanceFormation', $seance);
+                if ($this->getStatut($presence)['code'] !== self::STATUT_ABSENT) {
+                    continue;
+                }
+
+                $apprenant = $presence->apprenant;
+                $absents[] = [
+                    'presence_id' => $presence->id,
+                    'apprenant_id' => $presence->apprenant_id,
+                    'apprenant_nom' => $apprenant
+                        ? trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? '')) ?: (string) $apprenant
+                        : 'Apprenant #' . $presence->apprenant_id,
+                ];
+            }
+
+            if (empty($absents)) {
+                continue;
+            }
+
+            $totalAbsents += count($absents);
+            $items[] = [
+                'seance_formation_id' => $seance->id,
+                'groupe_id' => $groupe?->id,
+                'groupe_nom' => $groupe?->nom ?? ($groupe?->code ?? 'Groupe non défini'),
+                'code_seance' => $planning?->code_seance ?? '-',
+                'formateur_nom' => (string) ($planning?->emploiTemps?->formateur ?? '-'),
+                'est_cloturee' => (bool) $seance->est_cloturee,
+                'absents_count' => count($absents),
+                'absents' => $absents,
+                'absents_labels' => array_map(fn ($item) => $item['apprenant_nom'], $absents),
+            ];
+        }
+
+        usort($items, function (array $a, array $b) {
+            return [$a['groupe_nom'], $a['code_seance']] <=> [$b['groupe_nom'], $b['code_seance']];
+        });
+
+        return [
+            'date' => $targetDate,
+            'total_seances' => $seances->count(),
+            'open_seances_count' => $openSeancesCount,
+            'closed_seances_count' => $closedSeancesCount,
+            'total_absents' => $totalAbsents,
+            'items' => $items,
+        ];
+    }
 }

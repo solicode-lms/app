@@ -15,6 +15,8 @@ use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTach
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheFilterTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheJobTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheMassCrudTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetPilotageTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetQueryTrait;
 
 /**
  * Classe RealisationTacheService pour gérer la persistance de l'entité RealisationTache.
@@ -31,6 +33,8 @@ use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTach
  * @uses RealisationTacheFilterTrait Configuration de la barre de filtres TableUI.
  * @uses RealisationTacheJobTrait Gestion des Jobs asynchrones.
  * @uses RealisationTacheMassCrudTrait Opérations de masse.
+ * @uses RealisationTacheWidgetPilotageTrait Actions directes des widgets W-03..W-06.
+ * @uses RealisationTacheWidgetQueryTrait Requêtes des widgets W-03, W-04 et W-06.
  */
 class RealisationTacheService extends BaseRealisationTacheService
 {
@@ -44,7 +48,9 @@ class RealisationTacheService extends BaseRealisationTacheService
         RealisationTacheNoteTrait,
         RealisationTacheGetterTrait,
         RealisationTacheFilterTrait,
-        RealisationTacheMassCrudTrait;
+        RealisationTacheMassCrudTrait,
+        RealisationTacheWidgetPilotageTrait,
+        RealisationTacheWidgetQueryTrait;
 
     protected $paginationLimit = 25;
     protected array $index_with_relations = [

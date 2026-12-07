@@ -1,0 +1,582 @@
+<?php
+
+namespace Tests\Feature\PkgWidgets;
+
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\Core\Models\SysColor;
+use Modules\PkgAbsences\Models\Presence;
+use Modules\PkgAbsences\Services\SeanceFormationService;
+use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCreationProjet\Models\Projet;
+use Modules\PkgCreationTache\Models\Tache;
+use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgFormation\Services\AnneeFormationService;
+use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Models\RealisationTache;
+use Modules\PkgRealisationTache\Models\TacheAffectation;
+use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgWidgets\Enums\WidgetEtatEnum;
+use Modules\PkgWidgets\Models\Widget;
+use Modules\PkgWidgets\Services\WidgetService;
+use Modules\PkgWidgets\Widgets\AbsentsJourWidget;
+use Modules\PkgWidgets\Widgets\DebutSeanceTachesActivesWidget;
+use Modules\PkgWidgets\Widgets\LiveCodingTutorielWidget;
+use Modules\PkgWidgets\Widgets\RemediationBlocageWidget;
+use Modules\PkgWidgets\Widgets\SeancesNonFermeesWidget;
+use Modules\PkgWidgets\Widgets\TachesAEvaluerWidget;
+use Modules\PkgWidgets\Widgets\WidgetDataResult;
+use Modules\PkgWidgets\Widgets\WidgetRegistry;
+use Tests\TestCase;
+
+class WidgetIteration1Test extends TestCase
+{
+    use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        $this->afterApplicationCreated(function () {
+            if (!Schema::hasTable('widgets')) {
+                config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
+                DB::purge('mysql');
+            }
+        });
+
+        parent::setUp();
+
+        if (!Schema::hasTable('widgets') || !Schema::hasTable('workflow_taches')) {
+            $this->markTestSkipped('Base de test non migrée pour PkgWidgets Itération 1.');
+        }
+
+        if (!Schema::hasColumn('widgets', 'definition_metier')) {
+            $this->markTestSkipped('Colonnes Data Literacy absentes de widgets.');
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function seedContext(): array
+    {
+        $uid = Str::upper(Str::random(6));
+        $annee = app(AnneeFormationService::class)->getCurrentAnneeFormation();
+        $filiere = Filiere::first() ?? Filiere::create(['code' => 'FIL-' . $uid, 'nom' => 'Filière ' . $uid, 'reference' => 'FIL-' . $uid]);
+        $sysColor = SysColor::first() ?? SysColor::create(['name' => 'info', 'hex' => '#17a2b8', 'reference' => 'info-' . $uid]);
+
+        $roles = [];
+        foreach ([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::SURVEILLANT_GENERAL_ROLE, Role::ADMIN_ROLE] as $roleName) {
+            $roles[$roleName] = Role::firstOrCreate(
+                ['name' => $roleName, 'guard_name' => 'web'],
+                ['reference' => $roleName]
+            );
+        }
+
+        $userSurveillant = User::create([
+            'name' => 'SG ' . $uid,
+            'email' => 'sg.' . strtolower($uid) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-SG-' . $uid,
+            'must_change_password' => false,
+        ]);
+        $userSurveillant->assignRole($roles[Role::SURVEILLANT_GENERAL_ROLE]);
+
+        $userFormateur1 = User::create([
+            'name' => 'Formateur1 ' . $uid,
+            'email' => 'f1.' . strtolower($uid) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-F1-' . $uid,
+            'must_change_password' => false,
+        ]);
+        $userFormateur1->assignRole($roles[Role::FORMATEUR_ROLE]);
+        $formateur1 = Formateur::create([
+            'matricule' => 'MAT-F1-' . $uid,
+            'nom' => 'Formateur',
+            'prenom' => 'Un ' . $uid,
+            'user_id' => $userFormateur1->id,
+            'reference' => 'REF-F1-' . $uid,
+        ]);
+
+        $userFormateur2 = User::create([
+            'name' => 'Formateur2 ' . $uid,
+            'email' => 'f2.' . strtolower($uid) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-F2-' . $uid,
+            'must_change_password' => false,
+        ]);
+        $userFormateur2->assignRole($roles[Role::FORMATEUR_ROLE]);
+        $formateur2 = Formateur::create([
+            'matricule' => 'MAT-F2-' . $uid,
+            'nom' => 'Formateur',
+            'prenom' => 'Deux ' . $uid,
+            'user_id' => $userFormateur2->id,
+            'reference' => 'REF-F2-' . $uid,
+        ]);
+
+        $groupe1 = Groupe::create([
+            'code' => 'GRP1-' . $uid,
+            'nom' => 'Groupe Alpha ' . $uid,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'REF-G1-' . $uid,
+        ]);
+        $groupe2 = Groupe::create([
+            'code' => 'GRP2-' . $uid,
+            'nom' => 'Groupe Beta ' . $uid,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'REF-G2-' . $uid,
+        ]);
+        $formateur1->groupes()->attach($groupe1->id);
+        $formateur2->groupes()->attach($groupe2->id);
+
+        $apprenants = [];
+        foreach ([1, 2, 3] as $i) {
+            $u = User::create([
+                'name' => "App{$i} {$uid}",
+                'email' => "app{$i}." . strtolower($uid) . '@example.test',
+                'password' => Hash::make('password'),
+                'reference' => "USR-A{$i}-" . $uid,
+                'must_change_password' => false,
+            ]);
+            $u->assignRole($roles[Role::APPRENANT_ROLE]);
+
+            $a = Apprenant::create([
+                'nom' => 'Apprenant',
+                'prenom' => "N{$i} " . $uid,
+                'prenom_arab' => 'اسم',
+                'nom_arab' => 'نسب',
+                'tele_num' => '060000001' . $i,
+                'matricule' => "MAT-A{$i}-" . $uid,
+                'sexe' => 'M',
+                'actif' => true,
+                'user_id' => $u->id,
+                'reference' => "REF-A{$i}-" . $uid,
+            ]);
+
+            $apprenants[$i] = ['user' => $u, 'model' => $a];
+        }
+
+        $groupe1->apprenants()->attach([$apprenants[1]['model']->id, $apprenants[2]['model']->id]);
+        $groupe2->apprenants()->attach([$apprenants[3]['model']->id]);
+
+        $workflowCodes = [
+            'TODO', 'IN_PROGRESS', 'PAUSED', 'REVISION_NECESSAIRE',
+            'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'TO_APPROVE',
+            'EN_EVALUATION', 'VALIDE_INTERMEDIAIRE', 'APPROVED',
+            'NOT_VALIDATED', 'EN_REMEDIATION', 'ABSENT',
+        ];
+        $etats = [];
+        foreach ($workflowCodes as $idx => $code) {
+            $wf = WorkflowTache::firstOrCreate(
+                ['code' => $code],
+                ['titre' => $code, 'ordre' => $idx + 1, 'reference' => $code]
+            );
+            $etats[$code] = EtatRealisationTache::firstOrCreate(
+                ['workflow_tache_id' => $wf->id, 'formateur_id' => $formateur1->id],
+                [
+                    'nom' => $code,
+                    'sys_color_id' => $sysColor->id,
+                    'is_editable_by_formateur' => true,
+                    'is_editable_only_by_formateur' => in_array($code, ['APPROVED', 'VALIDE_INTERMEDIAIRE', 'EN_EVALUATION', 'ABSENT'], true),
+                    'ordre' => $idx + 1,
+                    'reference' => 'ERT-' . $code . '-' . $formateur1->id . '-' . $uid,
+                ]
+            );
+        }
+
+        Auth::login($userFormateur1);
+
+        $projet = Projet::create([
+            'titre' => 'Projet Pilotage ' . $uid,
+            'travail_a_faire' => 'Travail test',
+            'critere_de_travail' => 'Critères test',
+            'nombre_jour' => 5,
+            'formateur_id' => $formateur1->id,
+            'groupe_id' => $groupe1->id,
+            'filiere_id' => $filiere->id,
+            'reference' => 'PRJ-' . $uid,
+        ]);
+
+        $affectation = AffectationProjet::create([
+            'projet_id' => $projet->id,
+            'groupe_id' => $groupe1->id,
+            'annee_formation_id' => $annee->id,
+            'date_debut' => Carbon::today()->toDateString(),
+            'date_fin' => Carbon::today()->addDays(7)->toDateString(),
+            'seuil_live_coding' => 50,
+            'seuil_blocage_minutes' => 30,
+            'reference' => 'AFF-' . $uid,
+        ]);
+
+        $rp1 = RealisationProjet::create([
+            'date_debut' => Carbon::today()->toDateString(),
+            'affectation_projet_id' => $affectation->id,
+            'apprenant_id' => $apprenants[1]['model']->id,
+            'reference' => 'RP1-' . $uid,
+        ]);
+        $rp2 = RealisationProjet::create([
+            'date_debut' => Carbon::today()->toDateString(),
+            'affectation_projet_id' => $affectation->id,
+            'apprenant_id' => $apprenants[2]['model']->id,
+            'reference' => 'RP2-' . $uid,
+        ]);
+
+        Auth::logout();
+
+        return compact(
+            'uid', 'annee', 'sysColor', 'userSurveillant',
+            'userFormateur1', 'formateur1', 'userFormateur2', 'formateur2',
+            'groupe1', 'groupe2', 'apprenants', 'etats',
+            'projet', 'affectation', 'rp1', 'rp2'
+        );
+    }
+
+    public function test_widget_data_result_states_and_sync_from_registry(): void
+    {
+        $r1 = WidgetDataResult::disponible(['count' => 1]);
+        $r2 = WidgetDataResult::aucunEnregistrement('Vide');
+        $r3 = WidgetDataResult::donneeIncomplete('Partiel', ['rows' => [['a']]]);
+        $r4 = WidgetDataResult::nonCalculable('Manquant');
+        $r5 = WidgetDataResult::sourceEnErreur('Crash');
+        $r6 = WidgetDataResult::donneeAncienne(['count' => 2], 'Cache');
+        $r7 = WidgetDataResult::accesInterdit();
+
+        $this->assertTrue($r1->canRenderData());
+        $this->assertFalse($r2->canRenderData());
+        $this->assertTrue($r3->canRenderData());
+        $this->assertFalse($r4->canRenderData());
+        $this->assertFalse($r5->canRenderData());
+        $this->assertTrue($r6->canRenderData());
+        $this->assertFalse($r7->canRenderData());
+        $this->assertTrue($r6->isCacheAncien);
+
+        $sync = app(WidgetService::class)->syncFromRegistry();
+        $this->assertArrayHasKey('created', $sync);
+
+        foreach ([
+            'absents-jour',
+            'seances-non-fermees',
+            'debut-seance-taches-actives',
+            'taches-a-evaluer',
+            'live-coding-tutoriel',
+            'remediation-blocages',
+        ] as $key) {
+            $this->assertNotNull(WidgetRegistry::find($key), "Widget manquant dans WidgetRegistry: {$key}");
+            $model = Widget::where('reference', $key)->first();
+            $this->assertNotNull($model, "Widget absent en BDD: {$key}");
+            $this->assertNotEmpty($model->definition_metier);
+            $this->assertNotEmpty($model->formule_label);
+        }
+    }
+
+    public function test_w01_absents_jour_and_w02_seances_non_fermees_with_surveillant_general(): void
+    {
+        $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-07 10:30:00'));
+
+        $w01 = app(AbsentsJourWidget::class);
+        $w02 = app(SeancesNonFermeesWidget::class);
+
+        $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w01->getData($ctx['apprenants'][1]['user'])->etat);
+
+        $seanceService = app(SeanceFormationService::class);
+        $seanceAujourdHuiF1 = $seanceService->create([
+            'formateur_id' => $ctx['formateur1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-07',
+        ]);
+        $seanceAujourdHuiF2 = $seanceService->create([
+            'formateur_id' => $ctx['formateur2']->id,
+            'groupe_id' => $ctx['groupe2']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-07',
+        ]);
+
+        // Une séance ouverte sans absent validé -> DONNEE_INCOMPLETE
+        $resInit = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $resInit->etat);
+
+        // Marquer apprenant 1 absent et clôturer F1 uniquement
+        $p1 = Presence::where('seance_formation_id', $seanceAujourdHuiF1->id)
+            ->where('apprenant_id', $ctx['apprenants'][1]['model']->id)
+            ->firstOrFail();
+        $p2 = Presence::where('seance_formation_id', $seanceAujourdHuiF1->id)
+            ->where('apprenant_id', $ctx['apprenants'][2]['model']->id)
+            ->firstOrFail();
+        $p2->update(['est_present' => true]);
+        $p1->update(['est_present' => false]);
+
+        // Surveillant général peut clôturer via route HTTP
+        $this->actingAs($ctx['userSurveillant'])
+            ->postJson(route('seanceFormations.cloturer', ['id' => $seanceAujourdHuiF1->id]))
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertTrue((bool) $seanceAujourdHuiF1->fresh()->est_cloturee);
+
+        // Formateur 1 ne voit QUE ses séances (toutes clôturées) -> DISPONIBLE
+        $resF1 = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resF1->etat);
+        $this->assertSame(1, $resF1->payload['count']);
+
+        // Surveillant général voit F1 (clôturée, 1 absent) + F2 (ouverte) -> DONNEE_INCOMPLETE avec données partielles
+        $resSg = $w01->getData($ctx['userSurveillant']);
+        $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $resSg->etat);
+        $this->assertTrue($resSg->canRenderData());
+
+        // HTML Data Literacy (bouton ? et box définition)
+        $widgetModel = Widget::where('reference', 'absents-jour')->first() ?? new Widget([
+            'reference' => 'absents-jour',
+            'name' => $w01->defaultName(),
+            'label' => $w01->defaultLabel(),
+            'type' => 'table',
+        ]);
+        $rendered = $w01->render($widgetModel, null, $ctx['userFormateur1']);
+        $this->assertStringContainsString('data-widget-literacy-btn="1"', $rendered['html']);
+        $this->assertStringContainsString('data-widget-literacy-box="1"', $rendered['html']);
+
+        // W-02 : une séance d'hier non clôturée -> retard > 24h en table-danger
+        $seanceService->create([
+            'formateur_id' => $ctx['formateur1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-05',
+        ]);
+        $resW02 = $w02->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW02->etat);
+        $this->assertContains('table-danger', $resW02->payload['row_classes']);
+    }
+
+    public function test_w03_taches_actives_and_reprise_depuis_absent(): void
+    {
+        $ctx = $this->seedContext();
+
+        $tache = Tache::create([
+            'titre' => 'Maquetter Dashboard',
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 1,
+            'reference' => 'TCH-W03-' . $ctx['uid'],
+        ]);
+        $ta1 = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'reference' => 'TA1-W03-' . $ctx['uid'],
+        ]);
+        $tache2 = Tache::create([
+            'titre' => 'Coder Contrôleur',
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 2,
+            'reference' => 'TCH2-W03-' . $ctx['uid'],
+        ]);
+        $ta2 = TacheAffectation::create([
+            'tache_id' => $tache2->id,
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'reference' => 'TA2-W03-' . $ctx['uid'],
+        ]);
+
+        // Apprenant 1 = ABSENT (0 IN_PROGRESS), Apprenant 2 = 2 IN_PROGRESS (doublon)
+        $rtAbs = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['ABSENT']->id,
+            'reference' => 'RT-A1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-A2-1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache2->id,
+            'tache_affectation_id' => $ta2->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-A2-2-' . $ctx['uid'],
+        ]);
+
+        $w03 = app(DebutSeanceTachesActivesWidget::class);
+        $res = $w03->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame(2, $res->payload['count']);
+
+        // Reprise directe ABSENT -> IN_PROGRESS par l'apprenant
+        $this->actingAs($ctx['apprenants'][1]['user'])
+            ->postJson(route('realisationTaches.reprendreDepuisAbsent', ['id' => $rtAbs->id]))
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'IN_PROGRESS');
+
+        $this->assertSame($ctx['etats']['IN_PROGRESS']->id, $rtAbs->fresh()->etat_realisation_tache_id);
+    }
+
+    public function test_w04_taches_a_evaluer_excludes_valide_intermediaire_and_passes_en_evaluation(): void
+    {
+        $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-07 12:00:00'));
+
+        $t1 = Tache::create(['titre' => 'Tâche Soumise', 'projet_id' => $ctx['projet']->id, 'ordre' => 1, 'reference' => 'T1-' . $ctx['uid']]);
+        $ta1 = TacheAffectation::create(['tache_id' => $t1->id, 'affectation_projet_id' => $ctx['affectation']->id, 'reference' => 'TA1-W04-' . $ctx['uid']]);
+        $t2 = Tache::create(['titre' => 'Tâche Pair Intermédiaire', 'projet_id' => $ctx['projet']->id, 'ordre' => 2, 'reference' => 'T2-' . $ctx['uid']]);
+        $ta2 = TacheAffectation::create(['tache_id' => $t2->id, 'affectation_projet_id' => $ctx['affectation']->id, 'reference' => 'TA2-W04-' . $ctx['uid']]);
+
+        $rtToApprove = RealisationTache::create([
+            'tache_id' => $t1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'reference' => 'RT-TOAPP-' . $ctx['uid'],
+        ]);
+        DB::table('realisation_taches')->where('id', $rtToApprove->id)->update(['updated_at' => Carbon::now()->subHours(52)]);
+
+        // Cette tâche VALIDE_INTERMEDIAIRE doit être STRICTEMENT exclue de W-04
+        RealisationTache::create([
+            'tache_id' => $t2->id,
+            'tache_affectation_id' => $ta2->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['VALIDE_INTERMEDIAIRE']->id,
+            'reference' => 'RT-VALINT-' . $ctx['uid'],
+        ]);
+
+        $w04 = app(TachesAEvaluerWidget::class);
+        $res = $w04->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame(1, $res->payload['count']);
+        $this->assertSame(['table-danger'], $res->payload['row_classes']);
+
+        // Un apprenant ne peut pas appeler passerEnEvaluation
+        $this->actingAs($ctx['apprenants'][1]['user'])
+            ->postJson(route('realisationTaches.passerEnEvaluation', ['id' => $rtToApprove->id]))
+            ->assertStatus(403);
+
+        // Formateur passe TO_APPROVE -> EN_EVALUATION, la tâche reste dans la file W-04
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('realisationTaches.passerEnEvaluation', ['id' => $rtToApprove->id]))
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'EN_EVALUATION');
+
+        $resAfter = $w04->getData($ctx['userFormateur1']);
+        $this->assertSame(1, $resAfter->payload['count']);
+        $this->assertSame('En évaluation', $resAfter->payload['rows'][0][2]['value']);
+    }
+
+    public function test_w05_live_coding_validation_and_w06_remediation_without_reverting_voluntary_help(): void
+    {
+        $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-07 09:00:00'));
+
+        $tacheLc = Tache::create([
+            'titre' => 'Prototype API',
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'seuil_live_coding' => 50,
+            'reference' => 'TLC-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tacheLc->id,
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-LC-' . $ctx['uid'],
+        ]);
+
+        // 3ème apprenant rattaché pour simuler : A1 choisi Live Coding, A2 soumis (TO_APPROVE), A3 non soumis (IN_PROGRESS)
+        $rp3 = RealisationProjet::create([
+            'date_debut' => Carbon::today()->toDateString(),
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'apprenant_id' => $ctx['apprenants'][3]['model']->id,
+            'reference' => 'RP3-' . $ctx['uid'],
+        ]);
+
+        $rtChoisi = RealisationTache::create([
+            'tache_id' => $tacheLc->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['READY_FOR_LIVE_CODING']->id,
+            'is_live_coding' => true,
+            'reference' => 'RT-LC1-' . $ctx['uid'],
+        ]);
+        $rtPairSoumis = RealisationTache::create([
+            'tache_id' => $tacheLc->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'reference' => 'RT-LC2-' . $ctx['uid'],
+        ]);
+        $rtRetardataire = RealisationTache::create([
+            'tache_id' => $tacheLc->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $rp3->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-LC3-' . $ctx['uid'],
+        ]);
+
+        // Tâche volontaire en remédiation par demande apprenant (sur une autre tâche non live-coding)
+        $tacheAutre = Tache::create([
+            'titre' => 'Tests Unitaires',
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 2,
+            'is_live_coding_task' => false,
+            'reference' => 'TAUTRE-' . $ctx['uid'],
+        ]);
+        $taAutre = TacheAffectation::create([
+            'tache_id' => $tacheAutre->id,
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'reference' => 'TA-AUTRE-' . $ctx['uid'],
+        ]);
+        $rtVolontaire = RealisationTache::create([
+            'tache_id' => $tacheAutre->id,
+            'tache_affectation_id' => $taAutre->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-VOL-' . $ctx['uid'],
+        ]);
+
+        // Apprenant 2 demande volontairement l'aide EN_REMEDIATION
+        $this->actingAs($ctx['apprenants'][2]['user'])
+            ->postJson(route('realisationTaches.demanderAideRemediation', ['id' => $rtVolontaire->id]))
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'EN_REMEDIATION');
+
+        // W-05 montre le Live Coding prêt à valider pour le formateur
+        $w05 = app(LiveCodingTutorielWidget::class);
+        $resW05 = $w05->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW05->etat);
+
+        // Formateur valide Live Coding -> rtChoisi APPROVED, rtPairSoumis VALIDE_INTERMEDIAIRE, timer démarré
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('realisationTaches.validerLiveCodingTutoriel', ['id' => $rtChoisi->id]))
+            ->assertOk()
+            ->assertJsonPath('valides_intermediaires_count', 1);
+
+        $this->assertSame($ctx['etats']['APPROVED']->id, $rtChoisi->fresh()->etat_realisation_tache_id);
+        $this->assertSame($ctx['etats']['VALIDE_INTERMEDIAIRE']->id, $rtPairSoumis->fresh()->etat_realisation_tache_id);
+        $this->assertNotNull($ctx['affectation']->fresh()->date_fin_live_coding_collectif);
+
+        // Après 35 min (> 30 min), W-06 promeut rtRetardataire en EN_REMEDIATION sans jamais annuler rtVolontaire
+        Carbon::setTestNow(Carbon::parse('2026-12-07 09:35:00'));
+
+        $w06 = app(RemediationBlocageWidget::class);
+        $resW06 = $w06->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW06->etat);
+        $this->assertSame($ctx['etats']['EN_REMEDIATION']->id, $rtRetardataire->fresh()->etat_realisation_tache_id);
+        $this->assertSame($ctx['etats']['EN_REMEDIATION']->id, $rtVolontaire->fresh()->etat_realisation_tache_id);
+
+        $sources = array_map(fn ($row) => $row[2]['value'], $resW06->payload['rows']);
+        $this->assertContains('Auto post-Validation Live Coding', $sources);
+        $this->assertContains('Demande Apprenant', $sources);
+    }
+}

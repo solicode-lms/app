@@ -1,9 +1,9 @@
 # Mise à jour `update_27` — `PkgWidgets` Itération 1 (`W-01` à `W-06` & Socle Fiabilité)
 
 ## Résumé des changements BDD
-- `widgets` : ajout des colonnes `definition_metier` (`text`, nullable) et `formule_label` (`string`, nullable).
-- `workflow_taches` & `etat_realisation_taches` : ajout du statut `EN_EVALUATION` et synchronisation pour les formateurs.
-- `roles` & `role_has_permissions` : ajout du rôle `surveillant-general` (également ajouté dans `modules/PkgAutorisation/Database/data/roles.csv`) avec les permissions `PkgAbsences` et `PkgWidgets`.
+- `widgets` : ajout des colonnes `definition_metier` (`text`, nullable) et `formule_label` (`string`, nullable), puis suppression de `model_id` (`sys_models`).
+- `workflow_taches` & `etat_realisation_taches` : ajout du statut `EN_EVALUATION` (également dans `modules/PkgRealisationTache/Database/data/workflowTaches.csv`) et synchronisation pour les formateurs.
+- `roles` & `role_has_permissions` : ajout du rôle `surveillant-general` (également dans `modules/PkgAutorisation/Database/data/roles.csv`) avec les permissions `PkgAbsences` et `PkgWidgets`.
 
 ## Commandes de déploiement (Serveur / Local)
 

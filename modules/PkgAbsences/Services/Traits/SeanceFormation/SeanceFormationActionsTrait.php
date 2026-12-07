@@ -120,4 +120,93 @@ trait SeanceFormationActionsTrait
 
         return $seanceFormation;
     }
+
+    /**
+     * Retourne les séances non encore clôturées (jusqu'à aujourd'hui) avec compteurs et indicateur de retard > 24h.
+     */
+    public function getSeancesNonFermees(?int $formateurId = null, ?Carbon $now = null): array
+    {
+        $now = $now ? $now->copy() : Carbon::now();
+
+        $query = $this->model->newQuery()
+            ->with([
+                'seancePlanning.groupe',
+                'seancePlanning.emploiTemps.formateur',
+                'presences',
+            ])
+            ->where('est_cloturee', false)
+            ->whereDate('date_seance', '<=', $now->toDateString())
+            ->orderBy('date_seance')
+            ->orderBy('id');
+
+        if ($formateurId !== null) {
+            $query->whereHas('seancePlanning.emploiTemps', function ($q) use ($formateurId) {
+                $q->where('formateur_id', $formateurId);
+            });
+        }
+
+        $presenceService = app(PresenceService::class);
+        $seanceService = app(SeanceService::class);
+
+        $items = [];
+        $over24hCount = 0;
+        $totalAVerifier = 0;
+
+        foreach ($query->get() as $seance) {
+            $planning = $seance->seancePlanning;
+            $codeSeance = $planning?->code_seance ?? '-';
+            $groupe = $planning?->groupe;
+            $dateSeance = $seance->date_seance ? Carbon::parse($seance->date_seance) : $now->copy();
+
+            if ($codeSeance !== '-' && $seance->date_seance) {
+                [, $end] = $seanceService->getSeanceTimeRange($codeSeance, $dateSeance);
+            } else {
+                $end = $dateSeance->copy()->endOfDay();
+            }
+
+            $isPassee = $now->gt($end);
+            $hoursElapsed = $isPassee ? (int) floor($end->diffInMinutes($now) / 60) : 0;
+            $isOver24h = $isPassee && $hoursElapsed >= 24;
+            if ($isOver24h) {
+                $over24hCount++;
+            }
+
+            $aVerifierCount = 0;
+            $enAttenteCount = 0;
+            foreach ($seance->presences as $presence) {
+                $presence->setRelation('seanceFormation', $seance);
+                $code = $presenceService->getStatut($presence)['code'];
+                if ($code === PresenceService::STATUT_A_VERIFIER) {
+                    $aVerifierCount++;
+                } elseif ($code === PresenceService::STATUT_EN_ATTENTE) {
+                    $enAttenteCount++;
+                }
+            }
+
+            $totalAVerifier += $aVerifierCount;
+
+            $items[] = [
+                'id' => $seance->id,
+                'date_seance' => $dateSeance->format('d/m/Y'),
+                'date_seance_iso' => $dateSeance->toDateString(),
+                'code_seance' => $codeSeance,
+                'groupe_id' => $groupe?->id,
+                'groupe_nom' => $groupe?->nom ?? ($groupe?->code ?? 'Groupe non défini'),
+                'formateur_nom' => (string) ($planning?->emploiTemps?->formateur ?? '-'),
+                'a_verifier_count' => $aVerifierCount,
+                'en_attente_count' => $enAttenteCount,
+                'presences_count' => $seance->presences->count(),
+                'is_passee' => $isPassee,
+                'is_over_24h' => $isOver24h,
+                'hours_elapsed' => $hoursElapsed,
+            ];
+        }
+
+        return [
+            'total_non_fermees' => count($items),
+            'over_24h_count' => $over24hCount,
+            'total_a_verifier' => $totalAVerifier,
+            'items' => $items,
+        ];
+    }
 }

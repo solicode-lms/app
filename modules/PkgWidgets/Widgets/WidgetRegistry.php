@@ -13,6 +13,12 @@ class WidgetRegistry
      * @var array<int, class-string<AbstractWidget>>
      */
     private const WIDGET_CLASSES = [
+        AbsentsJourWidget::class,
+        SeancesNonFermeesWidget::class,
+        DebutSeanceTachesActivesWidget::class,
+        TachesAEvaluerWidget::class,
+        LiveCodingTutorielWidget::class,
+        RemediationBlocageWidget::class,
         TachesEnCoursApprenantsWidget::class,
         ApprenantsEnBlocageWidget::class,
         UaNonAligneeWidget::class,

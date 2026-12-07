@@ -124,17 +124,16 @@ trait RealisationTacheCrudTrait
         if (!$isFormateur && !empty($data["etat_realisation_tache_id"])) {
             $etatFinalCible = \Modules\PkgRealisationTache\Models\EtatRealisationTache::find($data["etat_realisation_tache_id"]);
             $codeFinalCible = optional($etatFinalCible?->workflowTache)->code;
+            $isDemandeRemediationVolontaire = ($codeFinalCible === 'EN_REMEDIATION');
 
-            // Interdiction : Un apprenant ne peut pas affecter manuellement l'état EN_REMEDIATION
-            if ($codeFinalCible === 'EN_REMEDIATION' && !$isAutoRedirectionVersRemediation) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'etat_realisation_tache_id' => "Seul un formateur peut affecter cet état de tâche."
-                ]);
-            }
-
-            // Vérifier les permissions formateur de l'état cible
+            // Vérifier les permissions formateur de l'état cible (hors demande volontaire EN_REMEDIATION)
             if ($etatFinalCible) {
-                if ($etatFinalCible->is_editable_only_by_formateur && !$isFormateur && !$isAutoRedirectionVersRemediation) {
+                if (
+                    $etatFinalCible->is_editable_only_by_formateur
+                    && !$isFormateur
+                    && !$isAutoRedirectionVersRemediation
+                    && !$isDemandeRemediationVolontaire
+                ) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'etat_realisation_tache_id' => "Seul un formateur peut affecter cet état de tâche."
                     ]);
@@ -231,12 +230,12 @@ trait RealisationTacheCrudTrait
         // 🔄 Synchronisation automatique de la remédiation dans la table remediations (délégué au trait)
         $this->synchroniserRemediationApresUpdate($realisationTache);
 
-        // 🔄 Synchronisation automatique des remédiations post-Live Coding si l'état ou le Live Coding a changé
+        // 🔄 Synchronisation des remédiations post-Live Coding (sans jamais annuler les demandes volontaires EN_REMEDIATION)
         if ($realisationTache->wasChanged('etat_realisation_tache_id') || $realisationTache->wasChanged('is_live_coding')) {
-            $affectation = $realisationTache->realisationProjet?->affectationProjet;
-            if ($affectation && class_exists(\Modules\PkgTableauBord\Services\TableauBordService::class)) {
+            $formateurId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur_id;
+            if (method_exists($this, 'synchroniserRemediationPostLiveCoding')) {
                 try {
-                    app(\Modules\PkgTableauBord\Services\TableauBordService::class)->synchroniserApprenantsEnRemediation($affectation);
+                    $this->synchroniserRemediationPostLiveCoding($formateurId);
                 } catch (\Throwable $e) {
                     // Éviter de bloquer l'enregistrement
                 }

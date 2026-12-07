@@ -18,6 +18,8 @@ use Modules\PkgWidgets\Widgets\WidgetRegistry;
  */
 class WidgetService extends BaseWidgetService
 {
+    protected array $index_with_relations = ['sysColor', 'roles'];
+
     public function initFieldsFilterable(): void
     {
         parent::initFieldsFilterable();
@@ -96,6 +98,16 @@ class WidgetService extends BaseWidgetService
         foreach ($handlers as $key => $handler) {
             $widget = Widget::where('reference', $key)->first();
             if ($widget) {
+                $updates = [];
+                if (empty($widget->definition_metier) && $handler->defaultDefinitionMetier()) {
+                    $updates['definition_metier'] = $handler->defaultDefinitionMetier();
+                }
+                if (empty($widget->formule_label) && $handler->defaultFormuleLabel()) {
+                    $updates['formule_label'] = $handler->defaultFormuleLabel();
+                }
+                if (!empty($updates)) {
+                    $widget->forceFill($updates)->save();
+                }
                 $existing++;
                 continue;
             }
@@ -105,6 +117,8 @@ class WidgetService extends BaseWidgetService
                 'reference' => $key,
                 'name' => $handler->defaultName(),
                 'label' => $handler->defaultLabel(),
+                'definition_metier' => $handler->defaultDefinitionMetier(),
+                'formule_label' => $handler->defaultFormuleLabel(),
                 'icon' => $handler->defaultIcon(),
                 'ordre' => $handler->defaultOrder(),
                 'type' => $handler->defaultType()->value,

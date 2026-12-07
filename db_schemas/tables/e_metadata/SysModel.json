@@ -36,12 +36,6 @@
         "e_metadata_definition_reference": "required"
     },
     {
-        "reference": "sys_models_hasMany_widgets_model_id_editHasMany",
-        "value_boolean": 1,
-        "e_data_field_reference": "sys_models_hasMany_widgets_model_id",
-        "e_metadata_definition_reference": "editHasMany"
-    },
-    {
         "reference": "SysModel_reference_required",
         "value_boolean": 0,
         "e_data_field_reference": "SysModel_reference",
@@ -131,12 +125,6 @@
         "reference": "SysModel_updated_at_displayOrder",
         "value_integer": 9,
         "e_data_field_reference": "SysModel_updated_at",
-        "e_metadata_definition_reference": "displayOrder"
-    },
-    {
-        "reference": "sys_models_hasMany_widgets_model_id_displayOrder",
-        "value_integer": 10,
-        "e_data_field_reference": "sys_models_hasMany_widgets_model_id",
         "e_metadata_definition_reference": "displayOrder"
     },
     {
@@ -261,12 +249,6 @@
         "e_metadata_definition_reference": "inputMdWidth"
     },
     {
-        "reference": "sys_models_hasMany_widgets_model_id_inputMdWidth",
-        "value_integer": 6,
-        "e_data_field_reference": "sys_models_hasMany_widgets_model_id",
-        "e_metadata_definition_reference": "inputMdWidth"
-    },
-    {
         "reference": "SysModel_description_isRichText",
         "value_boolean": 1,
         "e_data_field_reference": "SysModel_description",
@@ -328,12 +310,6 @@
         "reference": "SysModel_sys_color_id_sortable",
         "value_boolean": 1,
         "e_data_field_reference": "SysModel_sys_color_id",
-        "e_metadata_definition_reference": "sortable"
-    },
-    {
-        "reference": "sys_models_hasMany_widgets_model_id_sortable",
-        "value_boolean": 1,
-        "e_data_field_reference": "sys_models_hasMany_widgets_model_id",
         "e_metadata_definition_reference": "sortable"
     },
     {
@@ -496,12 +472,6 @@
         "reference": "SysModel_updated_at_viewShowFieldVisible",
         "value_boolean": 1,
         "e_data_field_reference": "SysModel_updated_at",
-        "e_metadata_definition_reference": "viewShowFieldVisible"
-    },
-    {
-        "reference": "sys_models_hasMany_widgets_model_id_viewShowFieldVisible",
-        "value_boolean": 1,
-        "e_data_field_reference": "sys_models_hasMany_widgets_model_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

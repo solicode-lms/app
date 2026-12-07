@@ -3,24 +3,128 @@
 
 namespace Modules\PkgRealisationTache\Controllers;
 
-
-use Modules\PkgRealisationTache\Controllers\Base\BaseRealisationTacheController;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\App\Helpers\JsonResponseHelper;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Models\RealisationTache;
+use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgRealisationTache\Controllers\Base\BaseRealisationTacheController;
 
 class RealisationTacheController extends BaseRealisationTacheController
 {
-    public function index(Request $request){
-
+    public function index(Request $request)
+    {
         $this->viewState->setContextKeyIfEmpty('realisationTache.index');
-        
-        if(Auth::user()->hasRole('evaluateur') && !Auth::user()->hasRole('formateur')){
+
+        if (Auth::user()->hasRole('evaluateur') && !Auth::user()->hasRole('formateur')) {
             $this->viewState->init('realisationTache_view_type', "table-evaluation");
         }
+
         return parent::index($request);
     }
 
+    /**
+     * Demande volontaire d'aide / passage en EN_REMEDIATION depuis le tableau de bord.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function demanderAideRemediation(int $id): JsonResponse
+    {
+        // TODO : il faut ajouter des autorisations pour cette méthode
+        try {
+            $rt = $this->realisationTacheService->demanderAideRemediation($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La tâche a été passée en remédiation (demande d’aide enregistrée).'),
+                'realisation_tache_id' => $rt->id,
+                'workflow_code' => optional($rt->etatRealisationTache?->workflowTache)->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Reprise directe d'une tâche marquée ABSENT vers IN_PROGRESS.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function reprendreDepuisAbsent(int $id): JsonResponse
+    {
+
+        // TODO : il faut ajouter des autorisations pour cette méthode
+
+        try {
+            $rt = $this->realisationTacheService->reprendreDepuisAbsent($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La tâche a été reprise en cours.'),
+                'realisation_tache_id' => $rt->id,
+                'workflow_code' => optional($rt->etatRealisationTache?->workflowTache)->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Passage d'une tâche TO_APPROVE en cours d'évaluation (EN_EVALUATION).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function passerEnEvaluation(int $id): JsonResponse
+    {
+
+        // TODO : il faut ajouter des autorisations pour cette méthode
+
+        try {
+            $rt = $this->realisationTacheService->passerEnEvaluation($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La tâche est maintenant en cours d’évaluation.'),
+                'realisation_tache_id' => $rt->id,
+                'workflow_code' => optional($rt->etatRealisationTache?->workflowTache)->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Valide le Live Coding collectif et propage VALIDE_INTERMEDIAIRE aux pairs soumis.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function validerLiveCodingTutoriel(int $id): JsonResponse
+    {
+
+        // TODO : il faut ajouter des autorisations pour cette méthode
+
+        try {
+            $result = $this->realisationTacheService->validerLiveCodingTutoriel($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Live Coding validé : :count paire(s) passé(s) en validation intermédiaire.', [
+                    'count' => $result['valides_intermediaires_count'],
+                ]),
+                'realisation_tache_id' => $result['realisation_tache']->id,
+                'valides_intermediaires_count' => $result['valides_intermediaires_count'],
+                'date_fin_live_coding_collectif' => $result['date_fin_live_coding_collectif'],
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
 }
