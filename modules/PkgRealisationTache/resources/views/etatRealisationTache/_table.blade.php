@@ -65,7 +65,7 @@
                 </template>
 
                 <template x-for="item in items" :key="item.id">
-                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id" :class="dragRowClass(item)" @dragover="dragOverOrdre($event, item)" @drop="dropOrdre($event, item)">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" data-gapp-drag-item :data-id="item.id" :class="dragRowClass(item)" @dragover="dragOverOrdre($event, item)" @drop="dropOrdre($event, item)">
                         <td class="text-center">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input

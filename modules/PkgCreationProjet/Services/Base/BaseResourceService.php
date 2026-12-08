@@ -60,16 +60,18 @@ class BaseResourceService extends Base3Service
     {
         $this->fieldsFilterable = [];
 
-        $projetService = new ProjetService();
-        $projetIds = $this->getAvailableFilterValues('projet_id');
-        $projets = $projetService->getByIds($projetIds);
+        if (!$this->shouldScopeByOwnership()) {
+            $projetService = new ProjetService();
+            $projetIds = $this->getAvailableFilterValues('projet_id');
+            $projets = $projetService->getByIds($projetIds);
 
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgCreationProjet::projet.plural'),
-            'projet_id',
-            Projet::class,
-            'titre',
-            $projets
-        );
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgCreationProjet::projet.plural'),
+                'projet_id',
+                Projet::class,
+                'titre',
+                $projets
+            );
+        }
     }
 }

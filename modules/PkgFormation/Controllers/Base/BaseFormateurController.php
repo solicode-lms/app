@@ -8,6 +8,7 @@ namespace Modules\PkgFormation\Controllers\Base;
 use Illuminate\Http\Request;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\Core\Services\SysColorService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgFormation\App\Exports\FormateurExport;
@@ -15,6 +16,7 @@ use Modules\PkgFormation\App\Imports\FormateurImport;
 use Modules\PkgFormation\App\Requests\FormateurRequest;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
+use Modules\PkgRealisationTache\Models\WorkflowTache;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité Formateur.
@@ -51,6 +53,7 @@ class BaseFormateurController extends CrudController
     protected SpecialiteService $specialiteService;
     protected GroupeService $groupeService;
     protected UserService $userService;
+    protected SysColorService $sysColorService;
 
     /**
      * Initialise les services nécessaires à l'entité Formateur et à ses sélecteurs relationnels.
@@ -59,7 +62,8 @@ class BaseFormateurController extends CrudController
         FormateurService $formateurService,
         SpecialiteService $specialiteService,
         GroupeService $groupeService,
-        UserService $userService
+        UserService $userService,
+        SysColorService $sysColorService
     ) {
         parent::__construct();
         $this->service = $formateurService;
@@ -67,6 +71,7 @@ class BaseFormateurController extends CrudController
         $this->specialiteService = $specialiteService;
         $this->groupeService = $groupeService;
         $this->userService = $userService;
+        $this->sysColorService = $sysColorService;
     }
 
     /**
@@ -96,6 +101,10 @@ class BaseFormateurController extends CrudController
             'users' => $this->userService->all(),
             'specialites' => $this->specialiteService->all(),
             'groupes' => $this->groupeService->all(),
+            'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
+            'sysColors' => $this->sysColorService->all(),
+            'formateurs' => $this->formateurService->all(),
+            'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
         ];
     }
 

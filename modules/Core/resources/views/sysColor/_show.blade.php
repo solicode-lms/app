@@ -24,7 +24,9 @@
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('Core::sysColor.name')) }}</small>
-                        <strong x-text="item.name || '—'"></strong>
+                        <span class="badge"
+                              :style="'background-color: ' + (item.hex || '#6c757d') + '; color: #fff;'"
+                              x-text="item.name || '—'"></span>
                     </div>
                 </div>
 
@@ -391,6 +393,9 @@
                                                 <span class="badge badge-light border ml-1" x-text="relLabel"></span>
                                             </template>
                                         </div>
+                                        <span class="badge"
+                                              :class="widget.is_default_visible ? 'badge-success' : 'badge-secondary'"
+                                              x-text="widget.is_default_visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
                                     </li>
                                 </template>
                             </ul>

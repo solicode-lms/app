@@ -254,17 +254,20 @@ class BaseSysColorService extends Base3Service
             ->with(['roles:id,name'])
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'ordre', 'icon', 'name', 'label', 'type', 'section', 'is_default_visible', 'model_id', 'color', 'sys_color_id', 'reference'])
+            ->get(['id', 'ordre', 'icon', 'name', 'label', 'definition_metier', 'type', 'formule_label', 'section', 'is_default_visible', 'color', 'sys_color_id', 'reference'])
             ->map(static fn ($widget) => [
                 'id' => $widget->id,
                 'ordre' => $widget->ordre,
                 'icon' => $widget->icon,
                 'name' => $widget->name,
                 'label' => $widget->label,
-                'type' => $widget->type?->value ?? $widget->type,
-                'section' => $widget->section?->value ?? $widget->section,
+                'definition_metier' => $widget->definition_metier,
+                'type' => $widget->type,
+                'formule_label' => $widget->formule_label,
+                'section' => $widget->section,
                 'color' => $widget->color,
                 'reference' => $widget->reference,
+                'is_default_visible' => (bool) $widget->is_default_visible,
                 'roles' => $widget->roles->pluck('name')->values()->all(),
             ])
             ->values()

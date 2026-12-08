@@ -9,7 +9,21 @@
     $formModalConfig = [
         'entity' => 'sysColor',
         'channel' => $channel,
-        'afterCreateAction' => 'close',
+        'afterCreateAction' => 'edit',
+        'editHasMany' => true,
+        'hasMany' => [
+            [
+                'channel' => 'sysColor.etatRealisationTaches',
+                'foreignKey' => 'sys_color_id',
+                'tab' => 'etatRealisationTaches',
+            ],
+            [
+                'channel' => 'sysColor.widgets',
+                'foreignKey' => 'sys_color_id',
+                'tab' => 'widgets',
+            ],
+        ],
+        'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('Core::sysColor.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('Core::sysColor.singular'),
         'bulkTitlePrefix' => __('Core::sysColor.singular') . ' : ' . __('Core::msg.edition_en_masse'),
@@ -34,6 +48,35 @@
 @section('sysColor-form')
 <div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
+        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'main' }"
+                   @click.prevent="activeTab = 'main'">
+                    <i class="fas fa-palette mr-1"></i> {{ __('Core::sysColor.singular') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'etatRealisationTaches' }"
+                   @click.prevent="activeTab = 'etatRealisationTaches'">
+                    <i class="fas fa-check mr-1"></i> {{ __('PkgRealisationTache::etatRealisationTache.plural') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'widgets' }"
+                   @click.prevent="activeTab = 'widgets'">
+                    <i class="fas fa-chart-bar mr-1"></i> {{ __('PkgWidgets::widget.plural') }}
+                </a>
+            </li>
+        </ul>
+
+        <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form"
               @submit.prevent="submit()"
@@ -124,6 +167,47 @@
                 </button>
             </div>
         </form>
+        </div>
+
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'etatRealisationTaches'" x-cloak>
+            @include('PkgRealisationTache::etatRealisationTache._index', [
+                'isMany' => true,
+                'channel' => 'sysColor.etatRealisationTaches',
+                'modalIdPrefix' => 'sysColor-etatRealisationTaches',
+                'includeModals' => false,
+                'lockedFields' => ['sys_color_id'],
+                'workflowTaches' => $workflowTaches ?? collect(),
+                'sysColors' => $sysColors ?? collect(),
+                'formateurs' => $formateurs ?? collect(),
+                'etatRealisationTachePermissions' => $etatRealisationTachePermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'widgets'" x-cloak>
+            @include('PkgWidgets::widget._index', [
+                'isMany' => true,
+                'channel' => 'sysColor.widgets',
+                'modalIdPrefix' => 'sysColor-widgets',
+                'includeModals' => false,
+                'lockedFields' => ['sys_color_id'],
+                'sysColors' => $sysColors ?? collect(),
+                'roles' => $roles ?? collect(),
+                'widgetPermissions' => $widgetPermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 @show

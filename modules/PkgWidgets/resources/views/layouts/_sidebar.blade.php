@@ -3,14 +3,38 @@
 
 @accessiblePermissions(['index-widget'])
 @if($accessiblePermissions->isNotEmpty())
-    @can('index-widget')
-    <li class="nav-item" id="menu-widgets">
-        <a href="{{ route('widgets.index') }}" 
-           class="nav-link {{ Request::is('admin/PkgWidgets/widgets') ? 'active' : '' }}">
-            <i class="nav-icon fas fa-chart-bar"></i>
-            <p>{{__('PkgWidgets::widget.plural')}}</p>
+    @if($accessiblePermissions->count() === 1)
+        {{-- Cas d’un seul élément accessible --}}
+            @can('index-widget')
+            <li class="nav-item" id="menu-widgets">
+                <a href="{{ route('widgets.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgWidgets/widgets') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-chart-bar"></i>
+                    <p>{{__('PkgWidgets::widget.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+
+    @else
+    <li id="menu-PkgWidgets" class="nav-item has-treeview  {{ Request::is('admin/PkgWidgets*') ? 'menu-open' : '' }}">
+        <a href="#" class="nav-link nav-link {{ Request::is('admin/PkgWidgets*') ? 'active' : '' }}">
+            <i class="nav-icon {{__('PkgWidgets::PkgWidgets.icon')}}"></i>
+            <p>
+                {{__('PkgWidgets::PkgWidgets.name')}}
+                <i class="fas fa-angle-left right"></i>
+            </p>
         </a>
+        <ul class="nav nav-treeview">
+            @can('index-widget') 
+            <li class="nav-item" id="menu-widgets">
+                <a href="{{ route('widgets.index') }}" class="nav-link {{ Request::is('admin/PkgWidgets/widgets') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-chart-bar"></i>
+                    <p>{{__('PkgWidgets::widget.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+        </ul>
     </li>
-    @endcan
+  @endif
 @endif
 
