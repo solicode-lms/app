@@ -262,7 +262,6 @@
                     @include('PkgBlog::article._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
 
-
                 <!-- Barre d'actions groupées -->
                 <div class="crud-bulk-action align-items-center justify-content-between"
                      :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
