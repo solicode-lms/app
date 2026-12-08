@@ -140,7 +140,7 @@ class WidgetService extends BaseWidgetService
             ]);
 
             $roleIds = array_values(array_filter(array_map(
-                static fn (string $roleName) => $rolesByName[$roleName] ?? null,
+                static fn(string $roleName) => $rolesByName[$roleName] ?? null,
                 $handler->defaultRoles()
             )));
             if (!empty($roleIds)) {
@@ -182,5 +182,21 @@ class WidgetService extends BaseWidgetService
         }
 
         return $handler->render($widget, $preference, $user, $context);
+    }
+
+    public function getViewTypes(): array
+    {
+        return [
+            [
+                'type' => 'table',
+                'label' => 'Vue Tableau',
+                'icon' => 'fas fa-table',
+            ],
+            [
+                'type' => 'widgets',
+                'label' => 'Vue Widgets',
+                'icon' => 'fas fa-th-large',
+            ],
+        ];
     }
 }

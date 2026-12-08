@@ -260,6 +260,9 @@
                     @include('PkgWidgets::widget._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
 
+                <div x-show="viewType === 'widgets'" x-cloak>
+                    @include('PkgWidgets::widget._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                </div>
 
                 <!-- Barre d'actions groupées -->
                 <div class="crud-bulk-action align-items-center justify-content-between"
