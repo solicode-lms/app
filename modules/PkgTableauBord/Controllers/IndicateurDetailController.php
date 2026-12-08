@@ -5,12 +5,19 @@ namespace Modules\PkgTableauBord\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Controllers\Base\AdminController;
-use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgApprenants\Models\Groupe;
-use Modules\PkgFormation\Models\Formateur;
-use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgApprentissage\Services\RealisationMicroCompetenceService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgCreationProjet\Models\Projet;
+use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgRealisationProjets\Services\RealisationProjetService;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
+use Modules\PkgSessions\Services\AlignementUaService;
+use Modules\PkgTableauBord\Services\LogActiviteFormateurService;
+use Modules\PkgTableauBord\Services\RemediationService;
 use Modules\PkgTableauBord\Services\TableauBordService;
+use Modules\PkgWidgets\Services\SnapshotIndicateurRechercheService;
 
 class IndicateurDetailController extends AdminController
 {
@@ -23,56 +30,59 @@ class IndicateurDetailController extends AdminController
     }
 
     /**
-     * Résout le contexte de filtrage commun (formateurs, filières, groupes, projets).
+     * Résout le contexte de filtrage commun, le mode anonymisé (`chercheur`) et la route de retour.
      *
-     * @param Request $request
-     * @return array
+     * @return array<string, mixed>
      */
     protected function resolveFilterContext(Request $request, ?string $indicateurKey = null): array
     {
         $user = Auth::user();
         if (!$user) {
-            abort(403, "Accès refusé. Veuillez vous connecter.");
+            abort(403, 'Accès refusé. Veuillez vous connecter.');
         }
 
         if ($indicateurKey && !$this->tableauBordService->isIndicateurDetailAccessible($indicateurKey, $user)) {
             abort(403, "Accès refusé. L'analyse détaillée de cet indicateur n'est pas activée pour votre profil.");
         }
 
-        $isFormateur = $user->hasRole(Role::FORMATEUR_ROLE);
         $isAdminOrRoot = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable']);
+        $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
+        $isFormateur = $user->hasRole(Role::FORMATEUR_ROLE);
 
-        if (!$isFormateur && !$isAdminOrRoot) {
-            abort(403, "Accès refusé. Cette interface d'analyse détaillée est réservée aux formateurs et administrateurs.");
+        if (!$isFormateur && !$isAdminOrRoot && !$isChercheur) {
+            abort(403, "Accès refusé. Cette interface d'analyse détaillée est réservée aux formateurs, chercheurs et administrateurs.");
         }
+
+        $isAnonymized = $isChercheur && !$isAdminOrRoot;
 
         $selectedFormateurId = $request->filled('formateur_id') ? (int) $request->get('formateur_id') : null;
         $selectedFiliereId = $request->filled('filiere_id') ? (int) $request->get('filiere_id') : null;
         $selectedGroupeId = $request->filled('groupe_id') ? (int) $request->get('groupe_id') : null;
-        $selectedProjetId = $request->filled('projet_id') 
-            ? (int) $request->get('projet_id') 
+        $selectedProjetId = $request->filled('projet_id')
+            ? (int) $request->get('projet_id')
             : ($request->filled('session_formation_id') ? (int) $request->get('session_formation_id') : null);
         $filterType = $request->get('type_projet', $request->get('filter_type', 'sessions'));
 
-        // Si formateur strict (sans rôle admin/root/responsable), verrouiller sur son profil
-        if ($isFormateur && !$isAdminOrRoot) {
+        if ($isFormateur && !$isAdminOrRoot && !$isChercheur) {
             $formateur = Formateur::where('user_id', $user->id)->first();
             if ($formateur) {
                 $selectedFormateurId = $formateur->id;
             }
         }
 
-        // Collections de référence
-        $formateurs = Formateur::orderBy('nom')->get();
+        if ($isAnonymized) {
+            $selectedFormateurId = null;
+        }
+
+        $formateurs = $isAnonymized ? collect() : Formateur::orderBy('nom')->get();
         $filieres = Filiere::orderBy('nom')->get();
 
-        // Groupes selon filière et/ou formateur
         $groupesQuery = Groupe::query();
         if ($selectedFiliereId) {
             $groupesQuery->where('filiere_id', $selectedFiliereId);
         }
         if ($selectedFormateurId) {
-            $groupesQuery->whereHas('formateurs', fn($q) => $q->where('formateurs.id', $selectedFormateurId));
+            $groupesQuery->whereHas('formateurs', fn ($q) => $q->where('formateurs.id', $selectedFormateurId));
         }
         $groupes = $groupesQuery->orderBy('nom')->get();
 
@@ -80,7 +90,6 @@ class IndicateurDetailController extends AdminController
             $selectedGroupeId = null;
         }
 
-        // Projets
         $projetsQuery = Projet::query()
             ->with(['formateur', 'filiere'])
             ->whereHas('affectationProjets')
@@ -90,24 +99,25 @@ class IndicateurDetailController extends AdminController
             $projetsQuery->sessionsFormation();
         }
         if ($selectedFiliereId) {
-            $projetsQuery->where('filiere_id', $selectedFiliereId);
+            $projetsQuery->where(function ($q) use ($selectedFiliereId) {
+                $q->where('filiere_id', $selectedFiliereId)
+                    ->orWhereHas('affectationProjets.groupe', fn ($sub) => $sub->where('filiere_id', $selectedFiliereId));
+            });
         }
         if ($selectedFormateurId) {
             $projetsQuery->where('formateur_id', $selectedFormateurId);
         }
         if ($selectedGroupeId) {
-            $projetsQuery->whereHas('affectationProjets', fn($q) => $q->where('groupe_id', $selectedGroupeId));
+            $projetsQuery->whereHas('affectationProjets', fn ($q) => $q->where('groupe_id', $selectedGroupeId));
         }
         $projets = $projetsQuery->get();
 
-        $projetActif = null;
-        if ($selectedProjetId) {
-            $projetActif = $projets->firstWhere('id', $selectedProjetId) ?? Projet::with(['formateur', 'filiere'])->find($selectedProjetId);
-        }
+        $projetActif = $selectedProjetId
+            ? ($projets->firstWhere('id', $selectedProjetId) ?? Projet::with(['formateur', 'filiere'])->find($selectedProjetId))
+            : null;
 
         $isVisionGlobale = empty($selectedFormateurId) && empty($selectedFiliereId) && empty($selectedGroupeId) && empty($selectedProjetId);
 
-        // Détermination des IDs de groupes cibles
         if ($selectedGroupeId) {
             $targetGroupeIds = [$selectedGroupeId];
         } elseif ($selectedFiliereId || $selectedFormateurId) {
@@ -119,17 +129,28 @@ class IndicateurDetailController extends AdminController
             $targetGroupeIds = [];
         }
 
-        if ($request->get('from') === 'formateur' || ($isFormateur && !$isAdminOrRoot)) {
+        $from = (string) $request->get('from', '');
+        if ($from === 'chercheur' || $from === 'widgets' || $isChercheur) {
+            $dashboardRoute = 'widgetUtilisateurs.index';
+            $dashboardUrl = route('widgetUtilisateurs.index', array_filter([
+                'filiere_id' => $selectedFiliereId,
+                'groupe_id' => $selectedGroupeId,
+                'projet_id' => $selectedProjetId,
+            ], static fn ($v) => $v !== null));
+        } elseif ($from === 'formateur' || ($isFormateur && !$isAdminOrRoot)) {
             $dashboardRoute = 'admin.PkgTableauBord.formateur';
-        } elseif ($request->get('from') === 'responsable' || $isAdminOrRoot) {
-            $dashboardRoute = 'admin.PkgTableauBord.responsable';
+            $dashboardUrl = route($dashboardRoute, $request->except('from'));
         } else {
-            $dashboardRoute = $isFormateur ? 'admin.PkgTableauBord.formateur' : 'admin.PkgTableauBord.responsable';
+            $dashboardRoute = 'admin.PkgTableauBord.responsable';
+            $dashboardUrl = route($dashboardRoute, $request->except('from'));
         }
 
         return [
             'user' => $user,
+            'from' => $from,
+            'isAnonymized' => $isAnonymized,
             'dashboardRoute' => $dashboardRoute,
+            'dashboardUrl' => $dashboardUrl,
             'isVisionGlobale' => $isVisionGlobale,
             'formateurs' => $formateurs,
             'selectedFormateurId' => $selectedFormateurId,
@@ -147,294 +168,186 @@ class IndicateurDetailController extends AdminController
     }
 
     /**
-     * Page de détail pour l'Indicateur 01 : Temps d'Amorçage & Mise au Travail.
-     *
-     * @DynamicPermissionIgnore
+     * @param array<string, mixed> $ctx
+     * @return array<string, mixed>
      */
+    protected function buildServiceFilters(array $ctx, array $extra = []): array
+    {
+        return array_merge([
+            'groupe_ids' => $ctx['targetGroupeIds'],
+            'groupe_id' => $ctx['selectedGroupeId'],
+            'projet_id' => $ctx['targetProjetId'],
+            'filiere_id' => $ctx['selectedFiliereId'],
+            'formateur_id' => $ctx['selectedFormateurId'],
+            'selected_groupe_id' => $ctx['selectedGroupeId'],
+            'filter_type' => $ctx['filterType'],
+        ], $extra);
+    }
+
+    /**
+     * @param array<string, mixed> $ctx
+     * @param array<string, mixed> $detail
+     * @return array<string, mixed>
+     */
+    protected function buildViewPayload(array $ctx, string $codeIndicateur, array $detail): array
+    {
+        $snapshots = app(SnapshotIndicateurRechercheService::class)->getHistoriqueSerie(
+            $codeIndicateur,
+            $ctx['selectedFiliereId'],
+            $ctx['selectedGroupeId'],
+            $ctx['targetProjetId']
+        );
+
+        return [
+            'user' => $ctx['user'],
+            'from' => $ctx['from'],
+            'isAnonymized' => $ctx['isAnonymized'],
+            'dashboardRoute' => $ctx['dashboardRoute'],
+            'dashboardUrl' => $ctx['dashboardUrl'],
+            'isVisionGlobale' => $ctx['isVisionGlobale'],
+            'formateurs' => $ctx['formateurs'],
+            'selectedFormateurId' => $ctx['selectedFormateurId'],
+            'filieres' => $ctx['filieres'],
+            'selectedFiliereId' => $ctx['selectedFiliereId'],
+            'groupes' => $ctx['groupes'],
+            'selectedGroupeId' => $ctx['selectedGroupeId'],
+            'projets' => $ctx['projets'],
+            'selectedProjetId' => $ctx['selectedProjetId'],
+            'projetActif' => $ctx['projetActif'],
+            'filterType' => $ctx['filterType'],
+            'codeIndicateur' => $codeIndicateur,
+            'snapshots' => $snapshots,
+            'detail' => $detail,
+        ];
+    }
+
+    protected function denyMutationForReadOnlyChercheur(): void
+    {
+        $user = Auth::user();
+        if (
+            $user
+            && $user->hasRole(Role::CHERCHEUR_ROLE)
+            && !$user->hasAnyRole([Role::ADMIN_ROLE, 'root', Role::FORMATEUR_ROLE])
+        ) {
+            abort(403, 'Accès refusé. Le profil chercheur est strictement en lecture seule.');
+        }
+    }
+
+    /** @DynamicPermissionIgnore */
     public function amorcage(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'amorcage');
+        $detail = app(RealisationProjetService::class)->getWidgetAmorcageDetail(
+            $this->buildServiceFilters($ctx),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'filter_type' => $ctx['filterType'],
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurAmorcageDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.amorcage', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.amorcage', $this->buildViewPayload($ctx, 'IND-100', $detail));
     }
 
-    /**
-     * Page de détail pour l'Indicateur 02 : Validation du Prototype & Gating (R_gating).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function gating(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'gating');
+        $detail = app(RealisationProjetService::class)->getWidgetGatingDetail(
+            $this->buildServiceFilters($ctx),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'filter_type' => $ctx['filterType'],
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurGatingDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.gating', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.gating', $this->buildViewPayload($ctx, 'IND-101', $detail));
     }
 
-    /**
-     * Page de détail pour l'Indicateur 03 : Fréquence de Révision & Stabilité du Premier Jet (F_révision).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function revisions(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'revision');
+        $detail = app(RealisationTacheService::class)->getWidgetRevisionDetail(
+            $this->buildServiceFilters($ctx),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'filter_type' => $ctx['filterType'],
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurRevisionDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.revisions', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.revisions', $this->buildViewPayload($ctx, 'IND-102', $detail));
     }
 
-    /**
-     * Page de détail pour l'Indicateur 04 : Charge Logistique Hebdomadaire du Formateur (C_logistique).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function chargeLogistique(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'charge_logistique');
+        $detail = app(LogActiviteFormateurService::class)->getWidgetChargeLogistiqueDetail(
+            $this->buildServiceFilters($ctx, ['semaine' => $request->get('semaine')]),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'filter_type' => $ctx['filterType'],
-            'semaine' => $request->get('semaine'),
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurChargeLogistiqueDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.charge-logistique', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.charge-logistique', $this->buildViewPayload($ctx, 'IND-103', $detail));
     }
 
-    /**
-     * Page de détail pour l'Indicateur 05 : Délai Moyen de File d'Attente Live Coding (T_file).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function fileAttente(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'file_attente');
+        $detail = app(RealisationTacheService::class)->getWidgetFileAttenteDetail(
+            $this->buildServiceFilters($ctx),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'filter_type' => $ctx['filterType'],
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurFileAttenteDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.file-attente', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.file-attente', $this->buildViewPayload($ctx, 'IND-104', $detail));
     }
 
-    /**
-     * Action : Appeler un apprenant en Live Coding Solo.
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function appelerApprenant(Request $request, int $id)
     {
+        $this->denyMutationForReadOnlyChercheur();
         $result = $this->tableauBordService->demarrerLiveCodingSolo($id);
 
-        if ($request->wantsJson()) {
-            return response()->json($result);
-        }
-
-        return back()->with('success', $result['message']);
+        return $request->wantsJson() ? response()->json($result) : back()->with('success', $result['message']);
     }
 
-    /**
-     * Action : Lancer une session mutualisée 4x4.
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function lancerSessionMutualisee(Request $request)
     {
+        $this->denyMutationForReadOnlyChercheur();
         $ids = $request->input('tache_ids', []);
         if (is_string($ids)) {
             $ids = explode(',', $ids);
         }
         $ids = array_filter(array_map('intval', (array) $ids));
-
         $result = $this->tableauBordService->demarrerLiveCodingGroupe($ids);
 
-        if ($request->wantsJson()) {
-            return response()->json($result);
-        }
-
-        return back()->with($result['success'] ? 'success' : 'error', $result['message']);
+        return $request->wantsJson()
+            ? response()->json($result)
+            : back()->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
-    /**
-     * Action : Terminer une soutenance Live Coding (Validation ou Révision).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function terminerLiveCoding(Request $request, int $id)
     {
+        $this->denyMutationForReadOnlyChercheur();
         $decision = $request->input('decision', 'APPROVED');
         $note = $request->filled('note') ? (float) $request->input('note') : null;
         $remarques = $request->input('remarques');
-
         $result = $this->tableauBordService->terminerLiveCoding($id, $decision, $note, $remarques);
 
-        if ($request->wantsJson()) {
-            return response()->json($result);
-        }
-
-        return back()->with($result['success'] ? 'success' : 'error', $result['message']);
+        return $request->wantsJson()
+            ? response()->json($result)
+            : back()->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
-    /**
-     * Page de détail pour l'Indicateur 06 : Taux d'Intervention et de Remédiation Ciblée (T_intervention).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function intervention(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'intervention');
+        $detail = app(RemediationService::class)->getWidgetInterventionDetail(
+            $this->buildServiceFilters($ctx, ['affectation_id' => $request->get('affectation_id')]),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'affectation_id' => $request->get('affectation_id'),
-            'filter_type' => $ctx['filterType'],
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurInterventionDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.intervention', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.intervention', $this->buildViewPayload($ctx, 'IND-105', $detail));
     }
 
-    /**
-     * Action : Enregistrer une intervention d'étayage didactique (Indicateur 06).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function enregistrerRemediation(Request $request)
     {
+        $this->denyMutationForReadOnlyChercheur();
         $request->validate([
             'realisation_tache_id' => 'required|integer',
             'type_remediation' => 'required|string',
@@ -455,149 +368,65 @@ class IndicateurDetailController extends AdminController
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => $remediation !== null,
-                'message' => 'Intervention d\'étayage enregistrée avec succès.',
+                'message' => "Intervention d'étayage enregistrée avec succès.",
                 'remediation' => $remediation,
             ]);
         }
 
-        return back()->with('success', 'Intervention d\'étayage enregistrée avec succès.');
+        return back()->with('success', "Intervention d'étayage enregistrée avec succès.");
     }
 
-    /**
-     * Action : Clôturer le Live Coding collectif au tableau (Indicateur 06).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function cloturerLiveCodingCollectif(Request $request)
     {
-        $request->validate([
-            'affectation_projet_id' => 'required|integer',
-        ]);
+        $this->denyMutationForReadOnlyChercheur();
+        $request->validate(['affectation_projet_id' => 'required|integer']);
 
         $success = $this->tableauBordService->cloturerLiveCodingCollectif((int) $request->input('affectation_projet_id'));
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => $success,
-                'message' => 'Séance collective clôturée. Le chronomètre d\'autonomie (30 min) est démarré.',
+                'message' => "Séance collective clôturée. Le chronomètre d'autonomie (30 min) est démarré.",
             ]);
         }
 
-        return back()->with('success', 'Séance collective clôturée. Le chronomètre d\'autonomie (30 min) est démarré.');
+        return back()->with('success', "Séance collective clôturée. Le chronomètre d'autonomie (30 min) est démarré.");
     }
 
-    /**
-     * Page de détail pour l'Indicateur 08 : Couverture Pédagogique du Référentiel National (ICP).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function couverture(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'couverture');
+        $detail = app(RealisationMicroCompetenceService::class)->getWidgetCouvertureDetail(
+            $this->buildServiceFilters($ctx),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'selected_groupe_id' => $ctx['selectedGroupeId'],
-            'filter_type' => $ctx['filterType'],
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurCouvertureDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.couverture', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.couverture', $this->buildViewPayload($ctx, 'IND-107', $detail));
     }
 
-    /**
-     * Page de détail pour l'Indicateur 07 : Taux de Réalisation Validée par Sprint (TRVS).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function trvs(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'trvs');
+        $detail = app(RealisationProjetService::class)->getWidgetTrvsDetail(
+            $this->buildServiceFilters($ctx),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'selected_groupe_id' => $ctx['selectedGroupeId'],
-            'filter_type' => $ctx['filterType'],
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurTrvsDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.trvs', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.trvs', $this->buildViewPayload($ctx, 'IND-106', $detail));
     }
 
-    /**
-     * Page de détail pour l'Indicateur 09 : Taux de Couverture de Planification des UA (TCP-UA).
-     *
-     * @DynamicPermissionIgnore
-     */
+    /** @DynamicPermissionIgnore */
     public function tcpUa(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'planification_ua');
+        $detail = app(AlignementUaService::class)->getWidgetPlanificationUaDetail(
+            $this->buildServiceFilters($ctx),
+            $ctx['isAnonymized']
+        );
 
-        $filters = [
-            'groupe_ids' => $ctx['targetGroupeIds'],
-            'projet_id' => $ctx['targetProjetId'],
-            'filiere_id' => $ctx['selectedFiliereId'],
-            'formateur_id' => $ctx['selectedFormateurId'],
-            'selected_groupe_id' => $ctx['selectedGroupeId'],
-            'filter_type' => $ctx['filterType'],
-        ];
-
-        $detail = $this->tableauBordService->getIndicateurDocimologieDetail($filters);
-
-        return view('PkgTableauBord::indicateurs.tcp-ua', [
-            'user' => $ctx['user'],
-            'dashboardRoute' => $ctx['dashboardRoute'],
-            'isVisionGlobale' => $ctx['isVisionGlobale'],
-            'formateurs' => $ctx['formateurs'],
-            'selectedFormateurId' => $ctx['selectedFormateurId'],
-            'filieres' => $ctx['filieres'],
-            'selectedFiliereId' => $ctx['selectedFiliereId'],
-            'groupes' => $ctx['groupes'],
-            'selectedGroupeId' => $ctx['selectedGroupeId'],
-            'projets' => $ctx['projets'],
-            'selectedProjetId' => $ctx['selectedProjetId'],
-            'projetActif' => $ctx['projetActif'],
-            'filterType' => $ctx['filterType'],
-            'detail' => $detail,
-        ]);
+        return view('PkgTableauBord::indicateurs.tcp-ua', $this->buildViewPayload($ctx, 'IND-108', $detail));
     }
 }
-

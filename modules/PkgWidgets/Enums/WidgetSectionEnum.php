@@ -10,6 +10,7 @@ enum WidgetSectionEnum: string
     case NOTIFICATIONS = 'notifications';
     case PLANNING = 'planning';
     case KPI = 'kpi';
+    case RECHERCHE = 'recherche';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum WidgetSectionEnum: string
             self::NOTIFICATIONS => 'Notifications et Feedback',
             self::PLANNING => 'Planning et Deadlines',
             self::KPI => 'Résumé Global / KPI',
+            self::RECHERCHE => 'Recherche-Action & Pilotage',
         };
     }
 
@@ -32,6 +34,7 @@ enum WidgetSectionEnum: string
             self::NOTIFICATIONS => 'fas fa-bell',
             self::PLANNING => 'fas fa-calendar',
             self::KPI => 'fas fa-user-check',
+            self::RECHERCHE => 'fas fa-microscope',
         };
     }
 

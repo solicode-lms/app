@@ -27,6 +27,9 @@ trait DashboardConfigTrait
             if ($user->hasAnyRole(['admin', 'responsable', Role::ADMIN_ROLE ?? 'admin'])) {
                 return 'admin';
             }
+            if ($user->hasRole(Role::CHERCHEUR_ROLE ?? 'chercheur')) {
+                return 'chercheur';
+            }
             if ($user->hasRole(Role::FORMATEUR_ROLE ?? 'formateur')) {
                 return 'formateur';
             }

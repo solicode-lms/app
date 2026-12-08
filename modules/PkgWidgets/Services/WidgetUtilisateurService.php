@@ -13,6 +13,7 @@ use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 use Modules\PkgWidgets\Services\Base\BaseWidgetUtilisateurService;
+use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 
 /**
  * Service métier WidgetUtilisateur (Lecture directe de `widgets` + Surcharges paresseuses).
@@ -289,11 +290,14 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         );
 
         $widgetService = app(WidgetService::class);
+        $filterContext = $viewType === 'widgets'
+            ? WidgetFilterContext::fromRequest($user, $filters)
+            : null;
         $permissionsByItem = ['update' => [], 'delete' => [], 'view' => []];
         $canEditOwn = Auth::user()?->can('edit-widgetUtilisateur') ?? false;
         $canShowOwn = Auth::user()?->can('show-widgetUtilisateur') ?? false;
 
-        $serialized = $sliced->map(function (array $entry) use ($viewType, $widgetService, $user, &$permissionsByItem, $canEditOwn, $canShowOwn) {
+        $serialized = $sliced->map(function (array $entry) use ($viewType, $widgetService, $user, $filterContext, &$permissionsByItem, $canEditOwn, $canShowOwn) {
             /** @var Widget $widgetModel */
             $widgetModel = $entry['widget_model'];
             /** @var WidgetUtilisateur|null $overrideModel */
@@ -310,7 +314,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 
             $item = collect($entry)->except(['widget_model', 'override_model'])->all();
             if ($viewType === 'widgets') {
-                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user);
+                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user, $filterContext);
                 $item['widget_type'] = $rendered['type'];
                 $item['widget_col_class'] = $rendered['col_class'];
                 $item['widget_html'] = $rendered['html'];
@@ -356,6 +360,13 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 ['name' => 'realisation_taches', 'userCol' => null],
                 ['name' => 'tache_affectations', 'userCol' => null],
                 ['name' => 'affectation_projets', 'userCol' => null],
+                ['name' => 'realisation_projets', 'userCol' => null],
+                ['name' => 'live_codings', 'userCol' => null],
+                ['name' => 'revision_taches', 'userCol' => null],
+                ['name' => 'remediations', 'userCol' => null],
+                ['name' => 'realisation_micro_competences', 'userCol' => null],
+                ['name' => 'alignement_uas', 'userCol' => null],
+                ['name' => 'snapshot_indicateur_recherches', 'userCol' => null],
             ];
 
             $sources = [];

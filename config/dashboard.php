@@ -367,6 +367,25 @@ return [
 
         /*
         |----------------------------------------------------------------------
+        | Espace Chercheur (Recherche-Action & Pilotage Anonymisé)
+        |----------------------------------------------------------------------
+        */
+        'chercheur' => [
+            'indicateurs' => [
+                'amorcage'          => ['enabled' => true, 'ordre' => 1, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+                'gating'            => ['enabled' => true, 'ordre' => 2, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+                'revision'          => ['enabled' => true, 'ordre' => 3, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+                'charge_logistique' => ['enabled' => true, 'ordre' => 4, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+                'file_attente'      => ['enabled' => true, 'ordre' => 5, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+                'intervention'      => ['enabled' => true, 'ordre' => 6, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+                'trvs'              => ['enabled' => true, 'ordre' => 7, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+                'couverture'        => ['enabled' => true, 'ordre' => 8, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+                'planification_ua'  => ['enabled' => true, 'ordre' => 9, 'show_card' => true, 'show_panel' => false, 'show_detail' => true],
+            ],
+        ],
+
+        /*
+        |----------------------------------------------------------------------
         | Rôle Root (Super-Administrateur Système)
         |----------------------------------------------------------------------
         | 'display_all' => true : Visibilité absolue et inconditionnelle

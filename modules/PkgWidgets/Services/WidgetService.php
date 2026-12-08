@@ -11,6 +11,7 @@ use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 use Modules\PkgWidgets\Services\Base\BaseWidgetService;
+use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Modules\PkgWidgets\Widgets\WidgetRegistry;
 
 /**
@@ -129,6 +130,15 @@ class WidgetService extends BaseWidgetService
                 if (!empty($updates)) {
                     $widget->forceFill($updates)->save();
                 }
+                if ($widget->roles()->count() === 0) {
+                    $roleIds = array_values(array_filter(array_map(
+                        static fn (string $roleName) => $rolesByName[$roleName] ?? null,
+                        $handler->defaultRoles()
+                    )));
+                    if (!empty($roleIds)) {
+                        $widget->roles()->sync($roleIds);
+                    }
+                }
                 $existing++;
                 continue;
             }
@@ -171,7 +181,7 @@ class WidgetService extends BaseWidgetService
      *
      * @return array{type: string, col_class: string, html: string}
      */
-    public function renderWidget(Widget $widget, ?WidgetUtilisateur $preference, User $user): array
+    public function renderWidget(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null): array
     {
         $handler = WidgetRegistry::find((string) $widget->reference);
         if (!$handler) {
@@ -190,6 +200,6 @@ class WidgetService extends BaseWidgetService
             ];
         }
 
-        return $handler->render($widget, $preference, $user);
+        return $handler->render($widget, $preference, $user, $context);
     }
 }

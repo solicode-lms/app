@@ -2,6 +2,35 @@
 
 namespace Modules\PkgWidgets\Widgets;
 
+use Modules\PkgWidgets\Widgets\AutoFormation\UaNonAligneeWidget;
+use Modules\PkgWidgets\Widgets\Kpi\TachesAFaireApprenantsWidget;
+use Modules\PkgWidgets\Widgets\Kpi\TachesEnCoursApprenantsWidget;
+use Modules\PkgWidgets\Widgets\Notifications\NotificationsUaNonAligneeWidget;
+use Modules\PkgWidgets\Widgets\Planning\AbsentsJourWidget;
+use Modules\PkgWidgets\Widgets\Planning\SeancesNonFermeesWidget;
+use Modules\PkgWidgets\Widgets\Progression\ApprenantsAucuneProgressionSemaineWidget;
+use Modules\PkgWidgets\Widgets\Progression\SuiviCompetencesWidget;
+use Modules\PkgWidgets\Widgets\Recherche\AmorcageRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\ChargeLogistiqueRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\CouvertureCompetencesRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\FileAttenteRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\GatingRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\InterventionRemediationRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\PlanificationUaRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsEnBlocageWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsSansTacheAFaireWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsSansTacheEnCoursWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\DebutSeanceTachesActivesWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\LiveCodingTutorielWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsEnCoursWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\TachesAEvaluerWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\TachesEnCoursAFaireWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\TachesEnCoursWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\TachesEnValidationEnCoursWidget;
+
 /**
  * Registre central reliant chaque clé `widgets.reference` à sa classe PHP dédiée.
  */
@@ -20,6 +49,7 @@ class WidgetRegistry
         LiveCodingTutorielWidget::class,
         RemediationBlocageWidget::class,
         TachesEnCoursApprenantsWidget::class,
+        TachesAFaireApprenantsWidget::class,
         ApprenantsEnBlocageWidget::class,
         UaNonAligneeWidget::class,
         ApprenantsSansTacheEnCoursWidget::class,
@@ -31,6 +61,15 @@ class WidgetRegistry
         SuiviCompetencesWidget::class,
         ApprenantsAucuneProgressionSemaineWidget::class,
         ApprenantsSansTacheAFaireWidget::class,
+        AmorcageRechercheWidget::class,
+        GatingRechercheWidget::class,
+        RevisionRechercheWidget::class,
+        ChargeLogistiqueRechercheWidget::class,
+        FileAttenteRechercheWidget::class,
+        InterventionRemediationRechercheWidget::class,
+        TrvsRechercheWidget::class,
+        CouvertureCompetencesRechercheWidget::class,
+        PlanificationUaRechercheWidget::class,
     ];
 
     /**

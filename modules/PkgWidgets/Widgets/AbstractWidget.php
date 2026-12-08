@@ -19,6 +19,20 @@ abstract class AbstractWidget
 {
     public const MAX_WIDGET_ITEMS = 50;
 
+    protected ?WidgetFilterContext $filterContext = null;
+
+    public function setFilterContext(?WidgetFilterContext $context): static
+    {
+        $this->filterContext = $context;
+
+        return $this;
+    }
+
+    protected function resolveFilterContext(User $user): WidgetFilterContext
+    {
+        return $this->filterContext ?? WidgetFilterContext::fromRequest($user);
+    }
+
     public function key(): string
     {
         return class_basename(static::class);
@@ -67,6 +81,11 @@ abstract class AbstractWidget
     }
 
     public function defaultCrudRoute(): ?string
+    {
+        return null;
+    }
+
+    public function defaultDetailRoute(User $user, ?WidgetFilterContext $context = null): ?string
     {
         return null;
     }
@@ -153,7 +172,7 @@ abstract class AbstractWidget
      *
      * @return array{type: string, col_class: string, html: string}
      */
-    public function render(Widget $widget, ?WidgetUtilisateur $preference, User $user): array
+    public function render(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null): array
     {
         $resolvedType = $widget->type instanceof WidgetTypeEnum
             ? $widget->type
@@ -167,15 +186,18 @@ abstract class AbstractWidget
         $definitionMetier = $widget->definition_metier ?: $this->defaultDefinitionMetier();
         $formuleLabel = $widget->formule_label ?: $this->defaultFormuleLabel();
 
+        $this->setFilterContext($context);
         try {
             $result = $this->userCanAccess($user, $widget)
                 ? $this->getData($user, $preference)
                 : WidgetDataResult::accesInterdit();
         } catch (Throwable $e) {
             $result = WidgetDataResult::sourceEnErreur($e->getMessage());
+        } finally {
+            $this->setFilterContext(null);
         }
 
-        $displayPayload = $this->prepareDisplayPayload($result->payload);
+        $displayPayload = $this->prepareDisplayPayload($result->payload, $user, $context);
 
         try {
             $html = view($this->view($resolvedType), [
@@ -214,9 +236,10 @@ abstract class AbstractWidget
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
      */
-    protected function prepareDisplayPayload(array $payload): array
+    protected function prepareDisplayPayload(array $payload, ?User $user = null, ?WidgetFilterContext $context = null): array
     {
         $limit = self::MAX_WIDGET_ITEMS;
+        $fallbackLink = ($user ? $this->defaultDetailRoute($user, $context) : null) ?? $this->defaultCrudRoute();
 
         foreach (['rows', 'items'] as $key) {
             if (!isset($payload[$key]) || !is_array($payload[$key])) {
@@ -235,11 +258,11 @@ abstract class AbstractWidget
             $payload['is_truncated'] = true;
             $payload['total_items_count'] = $payload['count'] ?? $total;
             $payload['display_limit'] = $limit;
-            $payload['link'] = $payload['link'] ?? $this->defaultCrudRoute();
+            $payload['link'] = $payload['link'] ?? $fallbackLink;
         }
 
         if (empty($payload['link'])) {
-            $payload['link'] = $this->defaultCrudRoute();
+            $payload['link'] = $fallbackLink;
         }
 
         return $payload;

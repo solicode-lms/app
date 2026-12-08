@@ -39,11 +39,18 @@
 
     $resolvedInitialFilters = $isMany
         ? []
-        : collect($resolvedFilters)
-            ->pluck('field')
-            ->filter()
-            ->mapWithKeys(fn ($field) => [$field => ''])
-            ->all();
+        : array_merge(
+            collect($resolvedFilters)
+                ->pluck('field')
+                ->filter()
+                ->mapWithKeys(fn ($field) => [$field => ''])
+                ->all(),
+            [
+                'filiere_id' => (string) ($initialFilterValues['filiere_id'] ?? request()->query('filiere_id', '')),
+                'groupe_id' => (string) ($initialFilterValues['groupe_id'] ?? request()->query('groupe_id', '')),
+                'projet_id' => (string) ($initialFilterValues['projet_id'] ?? request()->query('projet_id', '')),
+            ]
+        );
 
     $gridConfig = [
         'entity' => 'widgetUtilisateur',
@@ -307,6 +314,15 @@
                 <div x-show="viewType === 'table'" x-cloak>
                     @include('PkgWidgets::widgetUtilisateur._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
+
+                @if(!$isMany && !empty($filterContextConfig) && (($filterContextConfig['canFilterFiliere'] ?? false) || ($filterContextConfig['canFilterGroupe'] ?? false) || ($filterContextConfig['canFilterProjet'] ?? false) || ($filterContextConfig['canCaptureSnapshot'] ?? false)))
+                    <div x-show="viewType === 'widgets'">
+                        @include('PkgWidgets::widgetUtilisateur.custom._filter_context_bar', [
+                            'filterContextConfig' => $filterContextConfig,
+                            'channelSlug' => $channelSlug,
+                        ])
+                    </div>
+                @endif
 
                 <div x-show="viewType === 'widgets'">
                     @include('PkgWidgets::widgetUtilisateur._widgets', ['channelSlug' => $channelSlug])

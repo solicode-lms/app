@@ -28,6 +28,7 @@ class DefaultChercheurPermission extends Seeder
             'notification' => 'Lecture',
             'widget' => 'Afficher',
             'widgetUtilisateur' => 'Édition sans Ajouter',
+            'snapshotIndicateurRecherche' => 'Lecture',
         ];
 
         $featurePermissions = [

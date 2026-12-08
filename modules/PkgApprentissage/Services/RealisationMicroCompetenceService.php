@@ -9,12 +9,14 @@ use Modules\PkgApprentissage\Services\Base\BaseRealisationMicroCompetenceService
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgApprentissage\Services\RealisationCompetenceService;
 use Modules\PkgCompetences\Models\MicroCompetence;
+use Modules\PkgApprentissage\Services\Traits\RealisationMicroCompetence\RealisationMicroCompetenceWidgetCouvertureTrait;
 
 /**
  * Classe RealisationMicroCompetenceService pour gérer la persistance de l'entité RealisationMicroCompetence.
  */
 class RealisationMicroCompetenceService extends BaseRealisationMicroCompetenceService
 {
+    use RealisationMicroCompetenceWidgetCouvertureTrait;
     
 
     public function create(array|object $data)

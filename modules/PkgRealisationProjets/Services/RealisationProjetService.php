@@ -8,6 +8,9 @@ use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationP
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetActionsTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetCalculTrait;
 use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetJobTrait;
+use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetAmorcageTrait;
+use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetGatingTrait;
+use Modules\PkgRealisationProjets\Services\Traits\RealisationProjet\RealisationProjetWidgetTrvsTrait;
 
 
 /**
@@ -20,7 +23,10 @@ class RealisationProjetService extends BaseRealisationProjetService
         RealisationProjetCrudTrait,
         RealisationProjetJobTrait,
         RealisationProjetActionsTrait,
-        RealisationProjetCalculTrait;
+        RealisationProjetCalculTrait,
+        RealisationProjetWidgetAmorcageTrait,
+        RealisationProjetWidgetGatingTrait,
+        RealisationProjetWidgetTrvsTrait;
 
 
     protected array $index_with_relations = [
