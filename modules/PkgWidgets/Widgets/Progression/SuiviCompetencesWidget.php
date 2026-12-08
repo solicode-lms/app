@@ -70,6 +70,14 @@ class SuiviCompetencesWidget extends AbstractWidget
             $query->whereHas('apprenant.groupes.formateurs', fn (Builder $q) => $q->where('id', $formateurId));
         }
 
+        $scope = $this->activeFilterContext()?->toScopeFilters() ?? [];
+        if (!empty($scope['groupe_ids'])) {
+            $query->whereHas('apprenant.groupes', fn (Builder $q) => $q->whereIn('groupes.id', $scope['groupe_ids']));
+        }
+        if (!empty($scope['projet_ids'])) {
+            $query->whereHas('apprenant.realisationProjets.affectationProjet', fn (Builder $q) => $q->whereIn('projet_id', $scope['projet_ids']));
+        }
+
         $totalCount = (clone $query)->toBase()->getCountForPagination();
         $items = $query->limit(10)->get();
         $colorService = app(SysColorService::class);

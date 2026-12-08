@@ -8,9 +8,10 @@
 <script type="application/json" id="{{ $channelSlug }}-filter-context-config">@json($ctxCfg)</script>
 
 <div class="px-3 py-2 border-bottom bg-light"
+     @gapp:context-filters-reset.window="if ($event.detail?.channel === '{{ $channel }}') refreshOptions(false, false)"
      x-data="{
         ctxConfig: JSON.parse(document.getElementById('{{ $channelSlug }}-filter-context-config').textContent || '{}'),
-        async refreshOptions(resetChildren = false) {
+        async refreshOptions(resetChildren = false, triggerApply = true) {
             if (resetChildren) {
                 this.filters.groupe_id = '';
                 this.filters.projet_id = '';
@@ -30,7 +31,9 @@
                     }
                 }
             } catch (_) {}
-            this.applyFilters();
+            if (triggerApply) {
+                this.applyFilters();
+            }
         },
         async onFiliereChange() {
             await this.refreshOptions(true);

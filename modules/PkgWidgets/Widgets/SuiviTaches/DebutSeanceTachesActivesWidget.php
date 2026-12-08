@@ -98,7 +98,8 @@ class DebutSeanceTachesActivesWidget extends AbstractWidget
         }
 
         try {
-            $stats = app(RealisationTacheService::class)->getDebutSeanceTachesActives($formateurId);
+            $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
+            $stats = app(RealisationTacheService::class)->getDebutSeanceTachesActives($formateurId, $scopeFilters);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }

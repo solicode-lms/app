@@ -17,13 +17,19 @@ trait RealisationTacheWidgetQueryTrait
     /**
      * W-03 : Vérifie que chaque apprenant sur un projet actif a exactement 1 tâche IN_PROGRESS (signale 0 et > 1).
      */
-    public function getDebutSeanceTachesActives(?int $formateurId = null): array
+    public function getDebutSeanceTachesActives(?int $formateurId = null, array $scopeFilters = []): array
     {
         $affectationsQuery = AffectationProjet::query()
             ->where(fn ($q) => $q->whereNull('date_fin')->orWhereDate('date_fin', '>=', Carbon::today()->toDateString()));
 
         if ($formateurId !== null) {
             $affectationsQuery->whereHas('projet', fn ($q) => $q->where('formateur_id', $formateurId));
+        }
+        if (!empty($scopeFilters['groupe_ids'])) {
+            $affectationsQuery->whereIn('groupe_id', $scopeFilters['groupe_ids']);
+        }
+        if (!empty($scopeFilters['projet_ids'])) {
+            $affectationsQuery->whereIn('projet_id', $scopeFilters['projet_ids']);
         }
 
         $affectationIds = $affectationsQuery->pluck('id');
@@ -100,7 +106,7 @@ trait RealisationTacheWidgetQueryTrait
     /**
      * W-04 : Retourne la file d'évaluation réelle (TO_APPROVE + EN_EVALUATION), en excluant strictement VALIDE_INTERMEDIAIRE.
      */
-    public function getTachesAEvaluer(?int $formateurId = null): array
+    public function getTachesAEvaluer(?int $formateurId = null, array $scopeFilters = []): array
     {
         $query = RealisationTache::query()
             ->with([
@@ -117,6 +123,12 @@ trait RealisationTacheWidgetQueryTrait
             $query->whereHas('realisationProjet.affectationProjet.projet', function ($q) use ($formateurId) {
                 $q->where('formateur_id', $formateurId);
             });
+        }
+        if (!empty($scopeFilters['groupe_ids'])) {
+            $query->whereHas('realisationProjet.affectationProjet', fn ($q) => $q->whereIn('groupe_id', $scopeFilters['groupe_ids']));
+        }
+        if (!empty($scopeFilters['projet_ids'])) {
+            $query->whereHas('realisationProjet.affectationProjet', fn ($q) => $q->whereIn('projet_id', $scopeFilters['projet_ids']));
         }
 
         $items = [];
@@ -169,7 +181,7 @@ trait RealisationTacheWidgetQueryTrait
     /**
      * W-06 : Unifie les tâches EN_REMEDIATION (auto post-Live Coding + demande volontaire) et l'inactivité séance.
      */
-    public function getRemediationEtBlocages(?int $formateurId = null): array
+    public function getRemediationEtBlocages(?int $formateurId = null, array $scopeFilters = []): array
     {
         $this->synchroniserRemediationPostLiveCoding($formateurId);
 
@@ -187,6 +199,12 @@ trait RealisationTacheWidgetQueryTrait
 
         if ($formateurId !== null) {
             $remediationQuery->whereHas('realisationProjet.affectationProjet.projet', fn ($q) => $q->where('formateur_id', $formateurId));
+        }
+        if (!empty($scopeFilters['groupe_ids'])) {
+            $remediationQuery->whereHas('realisationProjet.affectationProjet', fn ($q) => $q->whereIn('groupe_id', $scopeFilters['groupe_ids']));
+        }
+        if (!empty($scopeFilters['projet_ids'])) {
+            $remediationQuery->whereHas('realisationProjet.affectationProjet', fn ($q) => $q->whereIn('projet_id', $scopeFilters['projet_ids']));
         }
 
         $items = [];
@@ -244,6 +262,12 @@ trait RealisationTacheWidgetQueryTrait
                 continue;
             }
             if ($formateurId !== null && (int) $rt->realisationProjet?->affectationProjet?->projet?->formateur_id !== $formateurId) {
+                continue;
+            }
+            if (!empty($scopeFilters['groupe_ids']) && !in_array((int) $rt->realisationProjet?->affectationProjet?->groupe_id, $scopeFilters['groupe_ids'], true)) {
+                continue;
+            }
+            if (!empty($scopeFilters['projet_ids']) && !in_array((int) $rt->realisationProjet?->affectationProjet?->projet_id, $scopeFilters['projet_ids'], true)) {
                 continue;
             }
 

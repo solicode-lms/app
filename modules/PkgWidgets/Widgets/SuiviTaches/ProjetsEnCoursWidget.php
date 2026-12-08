@@ -63,19 +63,25 @@ class ProjetsEnCoursWidget extends AbstractWidget
                 'affectationProjet.projet',
                 'affectationProjet.groupe',
                 'apprenant',
-                'etatsRealisationProjet.workflowProjet.sysColor',
                 'etatsRealisationProjet.sysColor',
             ])
             ->leftJoin('etats_realisation_projets as erp', 'realisation_projets.etats_realisation_projet_id', '=', 'erp.id')
-            ->leftJoin('workflow_projets as wp', 'erp.workflow_projet_id', '=', 'wp.id')
             ->select('realisation_projets.*')
-            ->orderByDesc('wp.ordre');
+            ->orderByDesc('erp.ordre');
 
         if ($user->hasRole(Role::APPRENANT_ROLE)) {
             $query->where('realisation_projets.apprenant_id', $user->apprenant?->id ?? -1);
         } elseif ($user->hasRole(Role::FORMATEUR_ROLE) && !$user->hasRole(Role::ADMIN_ROLE)) {
             $formateurId = $user->formateur?->id ?? -1;
             $query->whereHas('affectationProjet.projet', fn (Builder $q) => $q->where('formateur_id', $formateurId));
+        }
+
+        $scope = $this->activeFilterContext()?->toScopeFilters() ?? [];
+        if (!empty($scope['groupe_ids'])) {
+            $query->whereHas('affectationProjet', fn (Builder $q) => $q->whereIn('groupe_id', $scope['groupe_ids']));
+        }
+        if (!empty($scope['projet_ids'])) {
+            $query->whereHas('affectationProjet', fn (Builder $q) => $q->whereIn('projet_id', $scope['projet_ids']));
         }
 
         $totalCount = (clone $query)->toBase()->getCountForPagination();
@@ -89,10 +95,10 @@ class ProjetsEnCoursWidget extends AbstractWidget
 
         $rows = $items->map(function (RealisationProjet $rp) use ($colorService, $isApprenant) {
             $etat = $rp->etatsRealisationProjet;
-            $bgHex = $etat?->workflowProjet?->sysColor?->hex ?? $etat?->sysColor?->hex ?? '#6c757d';
+            $bgHex = $etat?->sysColor?->hex ?? '#6c757d';
             $etatCell = [
                 'type' => 'badge',
-                'value' => $etat?->workflowProjet?->titre ?? $etat?->titre ?? '—',
+                'value' => $etat?->titre ?? '—',
                 'bg' => $bgHex,
                 'color' => $colorService->getTextColorForBackground($bgHex),
             ];

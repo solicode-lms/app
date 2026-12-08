@@ -29,7 +29,20 @@ abstract class AbstractRealisationTacheWidget extends AbstractWidget
             $query->whereHas('realisationProjet.affectationProjet.projet', fn (Builder $q) => $q->where('formateur_id', $formateurId ?? -1));
         }
 
+        $this->applyFilterContextToQuery($query);
+
         return $query;
+    }
+
+    protected function applyFilterContextToQuery(Builder $query): void
+    {
+        $scope = $this->activeFilterContext()?->toScopeFilters() ?? [];
+        if (!empty($scope['groupe_ids'])) {
+            $query->whereHas('realisationProjet.affectationProjet', fn (Builder $q) => $q->whereIn('groupe_id', $scope['groupe_ids']));
+        }
+        if (!empty($scope['projet_ids'])) {
+            $query->whereHas('realisationProjet.affectationProjet', fn (Builder $q) => $q->whereIn('projet_id', $scope['projet_ids']));
+        }
     }
 
     /**

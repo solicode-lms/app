@@ -1,12 +1,14 @@
 <?php
-// Gapp v3
+
 
 namespace Modules\Core\Controllers\Base;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Core\Controllers\Traits\JsonCrudControllerTrait;
+use Modules\Core\Services\UserModelFilterService;
 
 /**
  * Contrôleur CRUD générique V3 (`gapp-ui` / Alpine.js / `iziModal`),
@@ -68,13 +70,34 @@ class CrudController extends Admin3Controller
         $defaultSort = $hasOrdre ? 'ordre' : 'updated_at';
         $defaultDir = $hasOrdre ? 'asc' : 'desc';
 
+        $search = trim((string) $request->query('search', ''));
+        $urlFilters = $this->extractIndexFilters($request);
+        $isAjax = $request->wantsJson() || $request->ajax();
+        $isFilterPinned = false;
+        $modelKey = $this->entitySlug ?: class_basename($this->service);
+        $contextKey = (string) $request->query('channel', $modelKey ?: 'default');
+
+        if (!$isAjax && Auth::check() && empty($urlFilters) && $search === '' && !$request->boolean('reset')) {
+            $saved = app(UserModelFilterService::class)->getLastSavedFilter($contextKey, $modelKey);
+            if (!empty($saved)) {
+                if (isset($saved['__search']) && is_string($saved['__search'])) {
+                    $search = trim($saved['__search']);
+                    unset($saved['__search']);
+                }
+                $urlFilters = $saved;
+                $isFilterPinned = true;
+            }
+        } elseif (Auth::check() && (!empty($urlFilters) || $search !== '')) {
+            $isFilterPinned = app(UserModelFilterService::class)->getLastSavedFilter($contextKey, $modelKey) !== null;
+        }
+
         $params = [
-            'search' => trim((string) $request->query('search', '')),
+            'search' => $search,
             'sort' => (string) $request->query('sort', $defaultSort),
             'dir' => strtolower((string) $request->query('dir', $defaultDir)) === 'asc' ? 'asc' : 'desc',
             'page' => max(1, (int) $request->query('page', 1)),
             'per_page' => $perPage,
-            'filters' => $this->extractIndexFilters($request),
+            'filters' => $urlFilters,
         ];
 
         $refreshInterval = method_exists($this->service, 'getTableRefreshInterval')
@@ -159,6 +182,9 @@ class CrudController extends Admin3Controller
             'lockedFields' => $owned['lockedFields'],
             'refreshInterval' => $refreshInterval,
             'initialVersion' => $versionHash,
+            'initialFilterValues' => $params['filters'],
+            'initialSearch' => $params['search'],
+            'isFilterPinned' => $isFilterPinned,
         ], $this->indexViewData());
 
         return view("{$this->viewPrefix}.index", $viewData);
@@ -567,10 +593,14 @@ class CrudController extends Admin3Controller
         $serviceFilterFields = method_exists($this->service, 'getFieldsFilterable')
             ? array_filter(array_column($this->service->getFieldsFilterable(), 'field'))
             : [];
+        $statsFields = method_exists($this->service, 'getIndexStats')
+            ? array_filter(array_column($this->service->getIndexStats(), 'filterField'))
+            : [];
 
         $allowedFields = array_values(array_unique(array_merge(
             $this->filterableFields,
-            $serviceFilterFields
+            $serviceFilterFields,
+            $statsFields
         )));
 
         foreach ($allowedFields as $field) {

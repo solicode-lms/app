@@ -99,7 +99,9 @@ class AbsentsJourWidget extends AbstractWidget
         }
 
         try {
-            $stats = app(PresenceService::class)->getAbsentsDuJourParGroupeEtSeance($formateurId);
+            $ctx = $this->activeFilterContext($context);
+            $groupeIds = $ctx ? $ctx->resolveGroupeIdsIncludingProjet() : null;
+            $stats = app(PresenceService::class)->getAbsentsDuJourParGroupeEtSeance($formateurId, null, $groupeIds);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }

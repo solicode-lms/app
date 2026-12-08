@@ -99,7 +99,9 @@ class SeancesNonFermeesWidget extends AbstractWidget
         }
 
         try {
-            $stats = app(SeanceFormationService::class)->getSeancesNonFermees($formateurId);
+            $ctx = $this->activeFilterContext($context);
+            $groupeIds = $ctx ? $ctx->resolveGroupeIdsIncludingProjet() : null;
+            $stats = app(SeanceFormationService::class)->getSeancesNonFermees($formateurId, null, $groupeIds);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }

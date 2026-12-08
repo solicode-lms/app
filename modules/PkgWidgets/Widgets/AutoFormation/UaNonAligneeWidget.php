@@ -5,9 +5,11 @@ namespace Modules\PkgWidgets\Widgets\AutoFormation;
 
 use Modules\PkgWidgets\Widgets\AbstractWidget;
 use Illuminate\Support\Facades\DB;
+use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCompetences\Models\UniteApprentissage;
+use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
@@ -76,6 +78,47 @@ class UaNonAligneeWidget extends AbstractWidget
                     ->join('micro_competences', 'micro_competences.competence_id', '=', 'competences.id')
                     ->whereColumn('micro_competences.id', 'unite_apprentissages.micro_competence_id')
                     ->where('formateur_groupe.formateur_id', $formateurId);
+            });
+        }
+
+        $ctx = $this->activeFilterContext();
+        if ($ctx) {
+            $targetFiliereIds = [];
+            if ($ctx->filiereId !== null) {
+                $targetFiliereIds = [$ctx->filiereId];
+            } elseif (!empty($ctx->resolvedGroupeIds)) {
+                $targetFiliereIds = Groupe::query()
+                    ->whereIn('id', $ctx->resolvedGroupeIds)
+                    ->whereNotNull('filiere_id')
+                    ->pluck('filiere_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->all();
+            }
+
+            if ($ctx->projetId !== null && !empty($ctx->resolvedProjetIds)) {
+                $projetFiliereIds = Projet::query()
+                    ->whereIn('id', $ctx->resolvedProjetIds)
+                    ->whereNotNull('filiere_id')
+                    ->pluck('filiere_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+                $affGroupFilieres = Groupe::query()
+                    ->whereHas('affectationProjets', fn ($q) => $q->whereIn('projet_id', $ctx->resolvedProjetIds))
+                    ->whereNotNull('filiere_id')
+                    ->pluck('filiere_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+                $fromProjet = array_values(array_unique(array_merge($projetFiliereIds, $affGroupFilieres)));
+                $targetFiliereIds = empty($targetFiliereIds)
+                    ? $fromProjet
+                    : array_values(array_intersect($targetFiliereIds, $fromProjet));
+            }
+
+            $targetFiliereIds = !empty($targetFiliereIds) ? $targetFiliereIds : [-1];
+            $query->whereHas('microCompetence.competence.module', function ($q) use ($targetFiliereIds) {
+                $q->whereIn('filiere_id', $targetFiliereIds);
             });
         }
 

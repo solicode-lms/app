@@ -25,6 +25,11 @@
         $resolvedUiContext = array_merge($uiContext ?? [], array_filter([
             'refreshInterval' => $refreshInterval ?? null,
             'initialVersion' => $initialVersion ?? null,
+            'initialFilters' => $initialFilterValues ?? null,
+            'initialSearch' => $initialSearch ?? null,
+            'isFilterPinned' => $isFilterPinned ?? null,
+            'pinFilterUrl' => app('router')->has('userModelFilters.pin') ? route('userModelFilters.pin') : null,
+            'unpinFilterUrl' => app('router')->has('userModelFilters.unpin') ? route('userModelFilters.unpin') : null,
         ], static fn ($value) => $value !== null));
     @endphp
     <script id="gapp-ui-context" type="application/json">@json($resolvedUiContext)</script>

@@ -290,8 +290,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         );
 
         $widgetService = app(WidgetService::class);
-        $hasRechercheWidgets = $this->userHasRechercheWidgets($user, $allEntries);
-        $filterContext = ($viewType === 'widgets' && $hasRechercheWidgets)
+        $filterContext = $viewType === 'widgets'
             ? WidgetFilterContext::fromRequest($user, $filters)
             : null;
         $permissionsByItem = ['update' => [], 'delete' => [], 'view' => []];
@@ -315,10 +314,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 
             $item = collect($entry)->except(['widget_model', 'override_model'])->all();
             if ($viewType === 'widgets') {
-                $entryContext = ($entry['section'] ?? '') === WidgetSectionEnum::RECHERCHE->value
-                    ? $filterContext
-                    : null;
-                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user, $entryContext);
+                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user, $filterContext);
                 $item['widget_type'] = $rendered['type'];
                 $item['widget_col_class'] = $rendered['col_class'];
                 $item['widget_html'] = $rendered['html'];

@@ -33,12 +33,20 @@ export function dataGrid(config = {}) {
         ? config.initialVersion
         : (!isMany && uiContext.initialVersion !== undefined ? uiContext.initialVersion : null);
 
+    const resolvedPinFilterUrl = config.pinFilterUrl ?? (!isMany ? (uiContext.pinFilterUrl ?? null) : null);
+    const resolvedUnpinFilterUrl = config.unpinFilterUrl ?? (!isMany ? (uiContext.unpinFilterUrl ?? null) : null);
+    const resolvedIsFilterPinned = !isMany && Boolean(config.isFilterPinned ?? uiContext.isFilterPinned);
+
     return {
         entity: config.entity || 'entity',
         channel: config.channel || config.entity || 'entity',
         isMany,
         syncUrl: config.syncUrl ?? !isMany,
         syncFiltersInUrl: Boolean(config.syncFiltersInUrl),
+        pinFilterUrl: resolvedPinFilterUrl,
+        unpinFilterUrl: resolvedUnpinFilterUrl,
+        isFilterPinned: resolvedIsFilterPinned,
+        autoPinFilters: !isMany && Boolean(resolvedPinFilterUrl),
         reloadOnViewTypeChange: Boolean(config.reloadOnViewTypeChange),
         dragItemKey: config.dragItemKey || 'id',
         urls: config.urls || {},
@@ -166,29 +174,45 @@ export function dataGrid(config = {}) {
             });
 
             if (this.syncUrl) {
-                const filterKeys = this.syncFiltersInUrl ? Object.keys(this.initialFilters || {}) : [];
+                const serverFilters = !this.isMany && uiContext.initialFilters && typeof uiContext.initialFilters === 'object'
+                    ? uiContext.initialFilters
+                    : {};
+                const serverSearch = !this.isMany && typeof uiContext.initialSearch === 'string'
+                    ? uiContext.initialSearch
+                    : '';
+                const statFilterKeys = (Array.isArray(this.stats) ? this.stats : [])
+                    .map((stat) => stat?.filterField)
+                    .filter(Boolean);
+                const filterKeys = this.syncFiltersInUrl
+                    ? [...new Set([
+                        ...Object.keys(this.initialFilters || {}),
+                        ...statFilterKeys,
+                        ...Object.keys(serverFilters),
+                    ])]
+                    : [];
                 urlState = UrlQuerySync.read({
                     sort: this.defaultSort,
                     dir: this.defaultDir,
                     per_page: this.perPage,
                 }, filterKeys);
 
-                this.search = urlState.search;
+                this.search = urlState.search || serverSearch;
                 this.sort = urlState.sort || this.defaultSort;
                 this.dir = urlState.dir || this.defaultDir;
                 this.page = urlState.page;
                 this.perPage = urlState.per_page;
 
-                if (this.syncFiltersInUrl && urlState.filters) {
+                if (this.syncFiltersInUrl) {
                     this.filters = {
                         ...this.initialFilters,
-                        ...urlState.filters,
+                        ...serverFilters,
+                        ...(urlState.filters || {}),
                         ...this.scope,
                     };
                 }
 
                 const needsInitialFetch =
-                    Boolean(this.search) ||
+                    Boolean(urlState.search && urlState.search !== serverSearch) ||
                     this.page > 1 ||
                     this.sort !== this.defaultSort ||
                     this.dir !== this.defaultDir ||
@@ -215,7 +239,10 @@ export function dataGrid(config = {}) {
                 clearTimeout(this._searchTimer);
                 this._searchTimer = setTimeout(() => {
                     this.page = 1;
-                    this.fetchItems();
+                    this.fetchItems(this.syncUrl);
+                    if (!this.isMany && this.autoPinFilters) {
+                        this.syncPinnedFilters();
+                    }
                 }, 350);
             });
 
@@ -279,7 +306,7 @@ export function dataGrid(config = {}) {
                     },
                     'select.select2[data-gapp-filter]'
                 );
-                if (this.syncUrl && this.syncFiltersInUrl) {
+                if (!this.isMany) {
                     Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
                 }
                 if (this.syncUrl) {
@@ -820,9 +847,86 @@ export function dataGrid(config = {}) {
             this.applyFilters();
         },
 
-        applyFilters() {
+        persistedFiltersPayload() {
+            const scopeKeys = new Set(Object.keys(this.scope || {}));
+            const payload = {};
+            Object.entries(this.filters || {}).forEach(([key, value]) => {
+                if (!scopeKeys.has(key) && value !== null && value !== undefined && value !== '') {
+                    payload[key] = value;
+                }
+            });
+            if (this.search && this.search.trim() !== '') {
+                payload.__search = this.search.trim();
+            }
+            return payload;
+        },
+
+        async syncPinnedFilters() {
+            if (this.isMany || !this.pinFilterUrl) return;
+            const payload = this.persistedFiltersPayload();
+            if (Object.keys(payload).length === 0) {
+                await this.unpinFilters();
+                return;
+            }
+            await this.pinFilters(payload, { silent: true });
+        },
+
+        async pinFilters(customPayload = null, options = {}) {
+            if (this.isMany || !this.pinFilterUrl) return;
+            const payload = customPayload ?? this.persistedFiltersPayload();
+            if (Object.keys(payload).length === 0) {
+                await this.unpinFilters(options);
+                return;
+            }
+            try {
+                const res = await HttpClient.post(this.pinFilterUrl, {
+                    model_name: this.entity,
+                    context_key: this.channel,
+                    filters: payload,
+                });
+                this.isFilterPinned = Boolean(res?.pinned ?? true);
+                this.autoPinFilters = true;
+                if (!options.silent) {
+                    Notifier.success('Filtre fixé pour vos prochaines visites.');
+                }
+            } catch (_) {
+                // Persistence best-effort
+            }
+        },
+
+        async unpinFilters(options = {}) {
+            if (this.isMany || !this.unpinFilterUrl) return;
+            try {
+                await HttpClient.delete(this.unpinFilterUrl, {
+                    model_name: this.entity,
+                    context_key: this.channel,
+                });
+                this.isFilterPinned = false;
+                if (options.disableAutoPin) {
+                    this.autoPinFilters = false;
+                }
+                if (!options.silent) {
+                    Notifier.info('Filtre détaché.');
+                }
+            } catch (_) {
+                // Persistence best-effort
+            }
+        },
+
+        async togglePinFilters() {
+            if (this.isFilterPinned) {
+                await this.unpinFilters({ disableAutoPin: true });
+            } else {
+                await this.pinFilters();
+            }
+        },
+
+        applyFilters(options = {}) {
             this.page = 1;
-            this.fetchItems();
+            this.fetchItems(this.syncUrl);
+            if (!this.isMany && this.autoPinFilters && options.pin !== false) {
+                this.syncPinnedFilters();
+            }
         },
 
         clearSearch() {
@@ -830,7 +934,10 @@ export function dataGrid(config = {}) {
             clearTimeout(this._searchTimer);
             this.search = '';
             this.page = 1;
-            this.fetchItems();
+            this.fetchItems(this.syncUrl);
+            if (!this.isMany && this.autoPinFilters) {
+                this.syncPinnedFilters();
+            }
         },
 
         resetFilters() {
@@ -846,7 +953,11 @@ export function dataGrid(config = {}) {
             this.sort = this.defaultSort;
             this.dir = this.defaultDir;
             this.page = 1;
-            this.fetchItems();
+            this.unpinFilters({ silent: true });
+            this.fetchItems(this.syncUrl);
+            window.dispatchEvent(new CustomEvent('gapp:context-filters-reset', {
+                detail: { channel: this.channel },
+            }));
         },
 
         toggleSort(field) {

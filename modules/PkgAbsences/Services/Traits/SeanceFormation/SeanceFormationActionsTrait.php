@@ -124,7 +124,7 @@ trait SeanceFormationActionsTrait
     /**
      * Retourne les séances non encore clôturées (jusqu'à aujourd'hui) avec compteurs et indicateur de retard > 24h.
      */
-    public function getSeancesNonFermees(?int $formateurId = null, ?Carbon $now = null): array
+    public function getSeancesNonFermees(?int $formateurId = null, ?Carbon $now = null, ?array $groupeIds = null): array
     {
         $now = $now ? $now->copy() : Carbon::now();
 
@@ -142,6 +142,12 @@ trait SeanceFormationActionsTrait
         if ($formateurId !== null) {
             $query->whereHas('seancePlanning.emploiTemps', function ($q) use ($formateurId) {
                 $q->where('formateur_id', $formateurId);
+            });
+        }
+
+        if ($groupeIds !== null) {
+            $query->whereHas('seancePlanning', function ($q) use ($groupeIds) {
+                $q->whereIn('groupe_id', !empty($groupeIds) ? $groupeIds : [-1]);
             });
         }
 

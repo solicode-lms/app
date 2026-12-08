@@ -33,6 +33,13 @@ abstract class AbstractWidget
         return $this->filterContext ?? WidgetFilterContext::fromRequest($user);
     }
 
+    protected function activeFilterContext(?WidgetFilterContext $context = null): ?WidgetFilterContext
+    {
+        $resolved = $context ?? $this->filterContext;
+
+        return ($resolved && $resolved->hasActiveFilter) ? $resolved : null;
+    }
+
     public function key(): string
     {
         return class_basename(static::class);

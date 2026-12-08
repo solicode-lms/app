@@ -96,7 +96,7 @@ class RemediationBlocageWidget extends AbstractWidget
         $isFormateur = $isAdmin || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
         if (!$isFormateur && $user->hasRole(Role::APPRENANT_ROLE)) {
-            return $this->buildApprenantResult($user);
+            return $this->buildApprenantResult($user, $context);
         }
 
         $formateurId = $isAdmin ? null : $user->formateur?->id;
@@ -105,7 +105,8 @@ class RemediationBlocageWidget extends AbstractWidget
         }
 
         try {
-            $stats = app(RealisationTacheService::class)->getRemediationEtBlocages($formateurId);
+            $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
+            $stats = app(RealisationTacheService::class)->getRemediationEtBlocages($formateurId, $scopeFilters);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
@@ -140,7 +141,7 @@ class RemediationBlocageWidget extends AbstractWidget
         ]);
     }
 
-    private function buildApprenantResult(User $user): WidgetDataResult
+    private function buildApprenantResult(User $user, ?WidgetFilterContext $context = null): WidgetDataResult
     {
         $apprenantId = $user->apprenant?->id;
         if (!$apprenantId) {
@@ -148,12 +149,19 @@ class RemediationBlocageWidget extends AbstractWidget
         }
 
         try {
-            $taches = RealisationTache::query()
+            $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
+            $tachesQuery = RealisationTache::query()
                 ->with(['tache', 'etatRealisationTache.workflowTache', 'realisationProjet.affectationProjet.projet'])
                 ->whereHas('realisationProjet', fn ($q) => $q->where('apprenant_id', $apprenantId))
                 ->whereHas('etatRealisationTache.workflowTache', function ($q) {
                     $q->whereIn('code', ['TODO', 'IN_PROGRESS', 'PAUSED', 'REVISION_NECESSAIRE', 'ABSENT', 'EN_REMEDIATION']);
-                })
+                });
+
+            if (!empty($scopeFilters['projet_ids'])) {
+                $tachesQuery->whereHas('realisationProjet.affectationProjet', fn ($q) => $q->whereIn('projet_id', $scopeFilters['projet_ids']));
+            }
+
+            $taches = $tachesQuery
                 ->orderBy('id')
                 ->limit(10)
                 ->get();

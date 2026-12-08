@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\Models\SysColor;
+use Modules\Core\Models\UserModelFilter;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprentissage\Models\EtatRealisationMicroCompetence;
@@ -41,6 +42,7 @@ use Modules\PkgSessions\Models\SessionFormation;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Services\WidgetService;
+use Modules\PkgWidgets\Widgets\Kpi\TachesAFaireApprenantsWidget;
 use Modules\PkgWidgets\Widgets\Recherche\AmorcageRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\ChargeLogistiqueRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\CouvertureCompetencesRechercheWidget;
@@ -50,6 +52,10 @@ use Modules\PkgWidgets\Widgets\Recherche\InterventionRemediationRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\PlanificationUaRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\LiveCodingTutorielWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsEnCoursWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\TachesAEvaluerWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\TachesEnCoursWidget;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Modules\PkgWidgets\Widgets\WidgetRegistry;
 use Tests\TestCase;
@@ -524,19 +530,175 @@ class WidgetIteration2RechercheTest extends TestCase
         $this->assertTrue(app(GatingRechercheWidget::class)->canAccessDetail($ctx['userChercheur']));
     }
 
-    public function test_filter_context_bar_hidden_when_user_has_no_recherche_widgets(): void
+    public function test_filter_context_bar_enabled_for_all_users_and_formateur_groupe_threshold(): void
     {
         $ctx = $this->seedCompleteScenario();
         WidgetRegistry::flush();
         app(WidgetService::class)->syncFromRegistry();
 
-        // L'apprenant n'a aucun widget de section recherche configuré en BDD
-        $options = WidgetFilterContext::optionsForUser($ctx['userAppr']);
-        $this->assertFalse($options['enabled']);
+        // 1. Apprenant voit toujours le bandeau avec uniquement le filtre Projet
+        $apprenantOptions = WidgetFilterContext::optionsForUser($ctx['userAppr']);
+        $this->assertTrue($apprenantOptions['enabled']);
+        $this->assertFalse($apprenantOptions['canFilterFiliere']);
+        $this->assertFalse($apprenantOptions['canFilterGroupe']);
+        $this->assertTrue($apprenantOptions['canFilterProjet']);
 
-        $response = $this->actingAs($ctx['userAppr'])
+        $responseAppr = $this->actingAs($ctx['userAppr'])
             ->get(route('widgetUtilisateurs.index'));
-        $response->assertOk();
-        $this->assertStringNotContainsString("Périmètre d&#039;analyse", $response->getContent());
+        $responseAppr->assertOk();
+        $this->assertStringContainsString("Périmètre d&#039;analyse", $responseAppr->getContent());
+
+        // 2. Formateur avec 1 groupe : Filière + Projet visibles, Groupe masqué
+        $formateurOptSingle = WidgetFilterContext::optionsForUser($ctx['userFormateur']);
+        $this->assertTrue($formateurOptSingle['enabled']);
+        $this->assertTrue($formateurOptSingle['canFilterFiliere']);
+        $this->assertFalse($formateurOptSingle['canFilterGroupe']);
+        $this->assertTrue($formateurOptSingle['canFilterProjet']);
+        $this->assertContains((string) $ctx['filiere1']->id, array_column($formateurOptSingle['filieres'], 'id'));
+
+        // 3. Formateur avec 2 groupes : Filière + Groupe + Projet visibles
+        $ctx['groupe2']->formateurs()->attach($ctx['formateur']->id);
+        $formateurOptMulti = WidgetFilterContext::optionsForUser($ctx['userFormateur']);
+        $this->assertTrue($formateurOptMulti['canFilterFiliere']);
+        $this->assertTrue($formateurOptMulti['canFilterGroupe']);
+        $this->assertTrue($formateurOptMulti['canFilterProjet']);
+
+        // 4. Formateur filtre par filiere1 : ne reçoit que groupe1/projet1
+        $filiereContext = WidgetFilterContext::fromRequest($ctx['userFormateur'], ['filiere_id' => $ctx['filiere1']->id]);
+        $this->assertSame($ctx['filiere1']->id, $filiereContext->filiereId);
+        $this->assertContains($ctx['groupe1']->id, $filiereContext->resolvedGroupeIds);
+        $this->assertNotContains($ctx['groupe2']->id, $filiereContext->resolvedGroupeIds);
+    }
+
+    public function test_existing_operational_widgets_adapt_to_widget_filter_context(): void
+    {
+        $ctx = $this->seedCompleteScenario();
+        WidgetRegistry::flush();
+        app(WidgetService::class)->syncFromRegistry();
+
+        $rp1 = RealisationProjet::where('reference', 'RP1-' . $ctx['uid'])->firstOrFail();
+        $ta1 = TacheAffectation::where('reference', 'TA1-' . $ctx['uid'])->firstOrFail();
+        $sysColor = SysColor::firstOrFail();
+
+        $wfTodo = WorkflowTache::firstOrCreate(['code' => 'TODO'], ['titre' => 'À faire', 'reference' => 'TODO']);
+        $etatTodo = EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfTodo->id, 'formateur_id' => $ctx['formateur']->id],
+            ['nom' => 'À faire', 'sys_color_id' => $sysColor->id, 'reference' => 'ERT-TD-' . $ctx['uid']]
+        );
+        $wfApprove = WorkflowTache::firstOrCreate(['code' => 'TO_APPROVE'], ['titre' => 'À valider', 'reference' => 'TO_APPROVE']);
+        $etatApprove = EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfApprove->id, 'formateur_id' => $ctx['formateur']->id],
+            ['nom' => 'À valider', 'sys_color_id' => $sysColor->id, 'reference' => 'ERT-AP-' . $ctx['uid']]
+        );
+        $wfInProgress = WorkflowTache::firstOrCreate(['code' => 'IN_PROGRESS'], ['titre' => 'En cours', 'reference' => 'IN_PROGRESS']);
+        $etatInProgress = EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfInProgress->id, 'formateur_id' => $ctx['formateur']->id],
+            ['nom' => 'En cours', 'sys_color_id' => $sysColor->id, 'reference' => 'ERT-IP-' . $ctx['uid']]
+        );
+
+        foreach ([$etatTodo, $etatApprove, $etatInProgress] as $idx => $etat) {
+            RealisationTache::create([
+                'realisation_projet_id' => $rp1->id,
+                'tache_id' => $ta1->tache_id,
+                'tache_affectation_id' => $ta1->id,
+                'etat_realisation_tache_id' => $etat->id,
+                'reference' => 'RT-EX-' . $idx . '-' . $ctx['uid'],
+            ]);
+        }
+
+        // Côté Apprenant (filtré par projet_id)
+        $apprMatch = WidgetFilterContext::fromRequest($ctx['userAppr'], ['projet_id' => $ctx['projet1']->id]);
+        $apprEmpty = WidgetFilterContext::fromRequest($ctx['userAppr'], ['projet_id' => $ctx['projet2']->id]);
+        foreach ([ProjetsEnCoursWidget::class, TachesEnCoursWidget::class] as $widgetClass) {
+            /** @var \Modules\PkgWidgets\Widgets\AbstractWidget $w */
+            $w = app($widgetClass);
+            $w->setFilterContext($apprMatch);
+            $matched = $w->getData($ctx['userAppr']);
+            $w->setFilterContext($apprEmpty);
+            $empty = $w->getData($ctx['userAppr']);
+            $w->setFilterContext(null);
+
+            $this->assertGreaterThan(
+                (int) ($empty->payload['count'] ?? 0),
+                (int) ($matched->payload['count'] ?? 0),
+                "{$widgetClass} doit adapter son compteur au filtre Projet de l'apprenant."
+            );
+        }
+
+        // Côté Formateur (filtré par filiere_id / groupe_id / projet_id)
+        $formMatch = WidgetFilterContext::fromRequest($ctx['userFormateur'], [
+            'filiere_id' => $ctx['filiere1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'projet_id' => $ctx['projet1']->id,
+        ]);
+        $formEmpty = WidgetFilterContext::fromRequest($ctx['userFormateur'], [
+            'filiere_id' => $ctx['filiere2']->id,
+            'projet_id' => $ctx['projet2']->id,
+        ]);
+        foreach ([
+            LiveCodingTutorielWidget::class,
+            TachesAEvaluerWidget::class,
+            TachesAFaireApprenantsWidget::class,
+        ] as $widgetClass) {
+            /** @var \Modules\PkgWidgets\Widgets\AbstractWidget $w */
+            $w = app($widgetClass);
+            $w->setFilterContext($formMatch);
+            $matched = $w->getData($ctx['userFormateur']);
+            $w->setFilterContext($formEmpty);
+            $empty = $w->getData($ctx['userFormateur']);
+            $w->setFilterContext(null);
+
+            $this->assertGreaterThan(
+                (int) ($empty->payload['count'] ?? 0),
+                (int) ($matched->payload['count'] ?? 0),
+                "{$widgetClass} doit adapter son compteur au filtre du formateur."
+            );
+        }
+    }
+
+    public function test_user_model_filter_auto_pin_and_unpin_across_crud_and_dashboard(): void
+    {
+        $ctx = $this->seedCompleteScenario();
+        WidgetRegistry::flush();
+        app(WidgetService::class)->syncFromRegistry();
+
+        // Enregistre (attache) le filtre pour widgetUtilisateur
+        $this->actingAs($ctx['userChercheur'])
+            ->postJson(route('userModelFilters.pin'), [
+                'model_name' => 'widgetUtilisateur',
+                'context_key' => 'widgetUtilisateur',
+                'filters' => [
+                    'section' => 'recherche',
+                    'filiere_id' => (string) $ctx['filiere1']->id,
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('pinned', true);
+
+        $this->assertDatabaseHas('user_model_filters', [
+            'user_id' => $ctx['userChercheur']->id,
+            'model_name' => 'widgetUtilisateur',
+            'context_key' => 'widgetUtilisateur',
+        ]);
+
+        // Au chargement suivant sans query string, le serveur pré-applique le filtre fixé
+        $pageResponse = $this->actingAs($ctx['userChercheur'])
+            ->get(route('widgetUtilisateurs.index'));
+        $pageResponse->assertOk();
+        $html = $pageResponse->getContent();
+        $this->assertStringContainsString('"isFilterPinned":true', $html);
+        $this->assertStringContainsString('"section":"recherche"', $html);
+        $this->assertStringContainsString('cliquer pour supprimer le filtre', strtolower($html));
+
+        // Détache le filtre (équivalent au clic sur "Filtre actif ×")
+        $this->actingAs($ctx['userChercheur'])
+            ->deleteJson(route('userModelFilters.unpin'), [
+                'model_name' => 'widgetUtilisateur',
+                'context_key' => 'widgetUtilisateur',
+            ])
+            ->assertOk()
+            ->assertJsonPath('pinned', false);
+
+        $this->assertNull(UserModelFilter::where('user_id', $ctx['userChercheur']->id)->where('model_name', 'widgetUtilisateur')->first());
     }
 }

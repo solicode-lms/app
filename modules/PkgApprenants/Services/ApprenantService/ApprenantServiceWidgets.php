@@ -17,7 +17,7 @@ trait ApprenantServiceWidgets
 // Widgets - DataSource 
 
 
-    public function apprenantSansTacheTermineeDepuis7JoursQuery(): Builder
+    public function apprenantSansTacheTermineeDepuis7JoursQuery(array $scopeFilters = []): Builder
     {
         $user = Auth::user();
 
@@ -54,12 +54,14 @@ trait ApprenantServiceWidgets
             });
         }
 
+        $this->applyWidgetScopeFilters($query, $scopeFilters);
+
         return $query;
     }
 
-    public function apprenantSansTacheTermineeDepuis7Jours()
+    public function apprenantSansTacheTermineeDepuis7Jours(array $scopeFilters = [])
     {
-        $query = $this->apprenantSansTacheTermineeDepuis7JoursQuery();
+        $query = $this->apprenantSansTacheTermineeDepuis7JoursQuery($scopeFilters);
 
         return $query->get()->map(function ($apprenant) {
 
@@ -83,7 +85,7 @@ trait ApprenantServiceWidgets
         })->toArray(); // ✅ Conversion finale en tableau associatif
     }
 
-    public function getApprenantSansTacheAFaireQuery(): Builder
+    public function getApprenantSansTacheAFaireQuery(array $scopeFilters = []): Builder
     {
         $user = Auth::user();
 
@@ -103,14 +105,16 @@ trait ApprenantServiceWidgets
             });
         }
 
+        $this->applyWidgetScopeFilters($query, $scopeFilters);
+
         // return $query->get();
 
         return $query;
     }
 
-    public function getApprenantSansTacheAFaire()
+    public function getApprenantSansTacheAFaire(array $scopeFilters = [])
     {
-        $query = $this->getApprenantSansTacheAFaireQuery();
+        $query = $this->getApprenantSansTacheAFaireQuery($scopeFilters);
 
         return $query->get()->map(function ($apprenant) {
 
@@ -135,7 +139,7 @@ trait ApprenantServiceWidgets
     }
 
 
-    public function apprenantSansTacheEnCoursQuery(): Builder
+    public function apprenantSansTacheEnCoursQuery(array $scopeFilters = []): Builder
     {
         $user = Auth::user();
 
@@ -155,14 +159,16 @@ trait ApprenantServiceWidgets
             });
         }
 
+        $this->applyWidgetScopeFilters($query, $scopeFilters);
+
         // return $query->get();
 
         return $query;
     }
 
-    public function getApprenantSansTacheEnCours()
+    public function getApprenantSansTacheEnCours(array $scopeFilters = [])
     {
-        $query = $this->apprenantSansTacheEnCoursQuery();
+        $query = $this->apprenantSansTacheEnCoursQuery($scopeFilters);
 
         return $query->get()->map(function ($apprenant) {
 
@@ -297,5 +303,24 @@ trait ApprenantServiceWidgets
                 'duree' => $duree,
             ];
         })->toArray(); // <-- Conversion finale en tableau associatif
+    }
+
+    /**
+     * Applique les filtres contextuels du tableau de bord (`groupe_ids`, `projet_ids`) à la requête Apprenant.
+     *
+     * @param array{groupe_ids?: array<int, int>, projet_ids?: array<int, int>} $scopeFilters
+     */
+    private function applyWidgetScopeFilters(Builder $query, array $scopeFilters): void
+    {
+        if (!empty($scopeFilters['groupe_ids'])) {
+            $query->whereHas('groupes', function (Builder $q) use ($scopeFilters) {
+                $q->whereIn('groupes.id', $scopeFilters['groupe_ids']);
+            });
+        }
+        if (!empty($scopeFilters['projet_ids'])) {
+            $query->whereHas('realisationProjets.affectationProjet', function (Builder $q) use ($scopeFilters) {
+                $q->whereIn('projet_id', $scopeFilters['projet_ids']);
+            });
+        }
     }
 }

@@ -99,7 +99,8 @@ class TachesAEvaluerWidget extends AbstractWidget
         }
 
         try {
-            $stats = app(RealisationTacheService::class)->getTachesAEvaluer($formateurId);
+            $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
+            $stats = app(RealisationTacheService::class)->getTachesAEvaluer($formateurId, $scopeFilters);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }

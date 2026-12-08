@@ -57,7 +57,7 @@
         'channel' => $channel,
         'isMany' => $isMany,
         'syncUrl' => !$isMany,
-        'syncFiltersInUrl' => false,
+        'syncFiltersInUrl' => !$isMany,
         'reloadOnViewTypeChange' => !$isMany,
         'dragItemKey' => 'widget_id',
         'urls' => [
@@ -201,11 +201,27 @@
                                     </div>
                                 </template>
 
-                                <span x-show="hasActiveFilters" x-cloak class="badge badge-warning mr-2 p-1 mb-1">
+                                <button type="button"
+                                        x-show="hasActiveFilters"
+                                        x-cloak
+                                        @click="resetFilters()"
+                                        class="btn btn-xs btn-warning mr-2 mb-1 px-2 py-1 font-weight-bold d-inline-flex align-items-center"
+                                        title="{{ __('Cliquer pour supprimer le filtre') }}">
                                     <i class="fas fa-filter mr-1"></i>
-                                    {{ __('Filtre actif') }}
-                                    <a href="#" @click.prevent="resetFilters()" class="text-dark ml-1 font-weight-bold">&times;</a>
-                                </span>
+                                    <span>{{ __('Filtre actif') }}</span>
+                                    <i class="fas fa-times ml-2"></i>
+                                </button>
+
+                                <button type="button"
+                                        x-show="hasActiveFilters && pinFilterUrl"
+                                        x-cloak
+                                        @click="togglePinFilters()"
+                                        class="btn btn-xs mr-2 mb-1 px-2 py-1 d-inline-flex align-items-center"
+                                        :class="isFilterPinned ? 'btn-info' : 'btn-outline-info'"
+                                        :title="isFilterPinned ? '{{ __('Filtre fixé automatiquement (cliquer pour détacher)') }}' : '{{ __('Fixer ce filtre') }}'">
+                                    <i class="fas fa-thumbtack mr-1"></i>
+                                    <span x-text="isFilterPinned ? '{{ __('Fixé') }}' : '{{ __('Fixer') }}'"></span>
+                                </button>
 
                                 <span x-show="loading" x-cloak class="text-muted small ml-1">
                                     <i class="fas fa-spinner fa-spin mr-1 text-info"></i>{{ __('Chargement...') }}
@@ -315,7 +331,7 @@
                     @include('PkgWidgets::widgetUtilisateur._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
 
-                @if(!$isMany && !empty($filterContextConfig['enabled']) && (($filterContextConfig['canFilterFiliere'] ?? false) || ($filterContextConfig['canFilterGroupe'] ?? false) || ($filterContextConfig['canFilterProjet'] ?? false)))
+                @if(!$isMany && !empty($filterContextConfig['enabled']))
                     <div x-show="viewType === 'widgets'">
                         @include('PkgWidgets::widgetUtilisateur.custom._filter_context_bar', [
                             'filterContextConfig' => $filterContextConfig,

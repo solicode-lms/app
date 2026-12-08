@@ -51,6 +51,14 @@ abstract class AbstractApprenantWidget extends AbstractWidget
             $query->whereHas('groupes.formateurs', fn (Builder $q) => $q->where('id', $formateurId));
         }
 
+        $scope = $this->activeFilterContext()?->toScopeFilters() ?? [];
+        if (!empty($scope['groupe_ids'])) {
+            $query->whereHas('groupes', fn (Builder $q) => $q->whereIn('groupes.id', $scope['groupe_ids']));
+        }
+        if (!empty($scope['projet_ids'])) {
+            $query->whereHas('realisationProjets.affectationProjet', fn (Builder $q) => $q->whereIn('projet_id', $scope['projet_ids']));
+        }
+
         return $query->count();
     }
 
@@ -64,8 +72,9 @@ abstract class AbstractApprenantWidget extends AbstractWidget
         string $thirdLabel,
         int $limit = 5
     ): array {
+        $scope = $this->activeFilterContext()?->toScopeFilters() ?? [];
         /** @var array<int, array<string, mixed>> $all */
-        $all = $this->withUserContext($user, static fn (ApprenantService $service) => $service->{$serviceMethod}());
+        $all = $this->withUserContext($user, static fn (ApprenantService $service) => $service->{$serviceMethod}($scope));
         $isAdmin = $user->hasRole(Role::ADMIN_ROLE);
 
         $columns = $isAdmin

@@ -179,7 +179,7 @@ class TacheAffectationService extends BaseTacheAffectationService
      * Retourne l'état du Live Coding collectif / tutoriel pour le widget W-05.
      * Calcule la progression en excluant PAUSED, NOT_VALIDATED et ABSENT du dénominateur.
      */
-    public function getLiveCodingTutorielActif(?int $formateurId = null, ?int $apprenantId = null): array
+    public function getLiveCodingTutorielActif(?int $formateurId = null, ?int $apprenantId = null, array $scopeFilters = []): array
     {
         $query = $this->model->newQuery()
             ->with([
@@ -200,6 +200,13 @@ class TacheAffectationService extends BaseTacheAffectationService
 
         if ($apprenantId !== null) {
             $query->whereHas('realisationTaches.realisationProjet', fn ($q) => $q->where('apprenant_id', $apprenantId));
+        }
+
+        if (!empty($scopeFilters['groupe_ids'])) {
+            $query->whereHas('affectationProjet', fn ($q) => $q->whereIn('groupe_id', $scopeFilters['groupe_ids']));
+        }
+        if (!empty($scopeFilters['projet_ids'])) {
+            $query->whereHas('affectationProjet', fn ($q) => $q->whereIn('projet_id', $scopeFilters['projet_ids']));
         }
 
         $tacheAffectations = $query->orderByDesc('id')->get();

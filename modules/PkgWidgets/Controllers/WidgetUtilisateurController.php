@@ -4,6 +4,7 @@ namespace Modules\PkgWidgets\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Core\Services\UserModelFilterService;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgWidgets\Controllers\Base\BaseWidgetUtilisateurController;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
@@ -31,11 +32,31 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             ? ((string) $request->query('view_type') === 'widgets' ? 'widgets' : 'table')
             : 'widgets';
 
+        $search = trim((string) $request->query('search', ''));
         $filters = $this->extractIndexFilters($request);
+        $isAjax = $request->wantsJson() || $request->ajax();
+        $isFilterPinned = false;
+        $modelKey = $this->entitySlug ?: 'widgetUtilisateur';
+        $contextKey = (string) $request->query('channel', $modelKey);
+
+        if (!$isAjax && Auth::check() && empty($filters) && $search === '' && !$request->boolean('reset')) {
+            $saved = app(UserModelFilterService::class)->getLastSavedFilter($contextKey, $modelKey);
+            if (!empty($saved)) {
+                if (isset($saved['__search']) && is_string($saved['__search'])) {
+                    $search = trim($saved['__search']);
+                    unset($saved['__search']);
+                }
+                $filters = $saved;
+                $isFilterPinned = true;
+            }
+        } elseif (Auth::check()) {
+            $isFilterPinned = app(UserModelFilterService::class)->getLastSavedFilter($contextKey, $modelKey) !== null;
+        }
+
         $targetUser = $this->resolveTargetUser($filters);
 
         $params = [
-            'search' => trim((string) $request->query('search', '')),
+            'search' => $search,
             'sort' => (string) $request->query('sort', 'ordre'),
             'dir' => strtolower((string) $request->query('dir', 'asc')) === 'desc' ? 'desc' : 'asc',
             'page' => max(1, (int) $request->query('page', 1)),
@@ -112,11 +133,13 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
                     !empty($filters['groupe_id']) ? (int) $filters['groupe_id'] : null
                 )
                 : [],
-            'initialFilterValues' => [
+            'initialFilterValues' => array_merge($filters, [
                 'filiere_id' => (string) ($filters['filiere_id'] ?? ''),
                 'groupe_id' => (string) ($filters['groupe_id'] ?? ''),
                 'projet_id' => (string) ($filters['projet_id'] ?? ''),
-            ],
+            ]),
+            'initialSearch' => $search,
+            'isFilterPinned' => $isFilterPinned,
         ], $this->indexViewData()));
     }
 

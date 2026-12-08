@@ -101,7 +101,8 @@ class LiveCodingTutorielWidget extends AbstractWidget
         }
 
         try {
-            $stats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, $apprenantId);
+            $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
+            $stats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, $apprenantId, $scopeFilters);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }

@@ -27,6 +27,7 @@ class WidgetFilterContext
         public readonly array $resolvedProjetIds = [],
         public readonly bool $isAnonymized = false,
         public readonly string $roleScope = 'apprenant',
+        public readonly bool $hasActiveFilter = false,
     ) {
     }
 
@@ -40,25 +41,26 @@ class WidgetFilterContext
         $rawFiliere = !empty($filters['filiere_id']) ? (int) $filters['filiere_id'] : null;
         $rawGroupe = !empty($filters['groupe_id']) ? (int) $filters['groupe_id'] : null;
         $rawProjet = !empty($filters['projet_id']) ? (int) $filters['projet_id'] : null;
+        $hasActiveFilter = $rawFiliere !== null || $rawGroupe !== null || $rawProjet !== null;
 
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
         $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
         $isGlobal = $isAdmin || $isChercheur;
         $isFormateur = !$isGlobal && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
         $isAnonymized = $isChercheur && !$isAdmin;
 
         if ($isGlobal) {
-            return self::resolveGlobal($rawFiliere, $rawGroupe, $rawProjet, $isAnonymized);
+            return self::resolveGlobal($rawFiliere, $rawGroupe, $rawProjet, $isAnonymized, $hasActiveFilter);
         }
 
         if ($isFormateur) {
-            return self::resolveFormateur($user, $rawGroupe, $rawProjet);
+            return self::resolveFormateur($user, $rawFiliere, $rawGroupe, $rawProjet, $hasActiveFilter);
         }
 
-        return self::resolveApprenant($user, $rawProjet);
+        return self::resolveApprenant($user, $rawProjet, $hasActiveFilter);
     }
 
-    private static function resolveGlobal(?int $filiereId, ?int $groupeId, ?int $projetId, bool $isAnonymized): self
+    private static function resolveGlobal(?int $filiereId, ?int $groupeId, ?int $projetId, bool $isAnonymized, bool $hasActiveFilter = false): self
     {
         $resolvedGroupeIds = [];
         $resolvedProjetIds = [];
@@ -92,20 +94,33 @@ class WidgetFilterContext
             resolvedProjetIds: $resolvedProjetIds,
             isAnonymized: $isAnonymized,
             roleScope: 'global',
+            hasActiveFilter: $hasActiveFilter,
         );
     }
 
-    private static function resolveFormateur(User $user, ?int $groupeId, ?int $projetId): self
+    private static function resolveFormateur(User $user, ?int $filiereId, ?int $groupeId, ?int $projetId, bool $hasActiveFilter = false): self
     {
         $formateurId = $user->formateur?->id;
         if (!$formateurId) {
-            return new self(null, null, null, [-1], [-1], false, 'formateur');
+            return new self(null, null, null, [-1], [-1], false, 'formateur', $hasActiveFilter);
         }
 
         $allowedGroupeIds = Groupe::query()
             ->whereHas('formateurs', fn ($q) => $q->where('formateurs.id', $formateurId))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $allowedFiliereIds = Groupe::query()
+            ->whereIn('id', !empty($allowedGroupeIds) ? $allowedGroupeIds : [-1])
+            ->whereNotNull('filiere_id')
+            ->pluck('filiere_id')
+            ->merge(
+                Projet::query()->where('formateur_id', $formateurId)->whereNotNull('filiere_id')->pluck('filiere_id')
+            )
+            ->unique()
+            ->map(fn ($id) => (int) $id)
+            ->values()
             ->all();
 
         $allowedProjetIds = Projet::query()
@@ -119,33 +134,62 @@ class WidgetFilterContext
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        $effectiveFiliereId = $filiereId !== null && in_array($filiereId, $allowedFiliereIds, true) ? $filiereId : null;
         $effectiveGroupeId = $groupeId !== null && in_array($groupeId, $allowedGroupeIds, true) ? $groupeId : null;
         $effectiveProjetId = $projetId !== null && in_array($projetId, $allowedProjetIds, true) ? $projetId : null;
 
-        $resolvedGroupeIds = $effectiveGroupeId !== null
-            ? [$effectiveGroupeId]
-            : ($groupeId !== null ? [-1] : $allowedGroupeIds);
+        if ($effectiveGroupeId !== null) {
+            $resolvedGroupeIds = [$effectiveGroupeId];
+        } elseif ($effectiveFiliereId !== null) {
+            $filteredGroupes = Groupe::query()
+                ->whereIn('id', !empty($allowedGroupeIds) ? $allowedGroupeIds : [-1])
+                ->where('filiere_id', $effectiveFiliereId)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $resolvedGroupeIds = !empty($filteredGroupes) ? $filteredGroupes : [-1];
+        } elseif ($groupeId !== null || $filiereId !== null) {
+            $resolvedGroupeIds = [-1];
+        } else {
+            $resolvedGroupeIds = $allowedGroupeIds;
+        }
 
-        $resolvedProjetIds = $effectiveProjetId !== null
-            ? [$effectiveProjetId]
-            : ($projetId !== null ? [-1] : $allowedProjetIds);
+        if ($effectiveProjetId !== null) {
+            $resolvedProjetIds = [$effectiveProjetId];
+        } elseif ($projetId !== null) {
+            $resolvedProjetIds = [-1];
+        } elseif ($effectiveFiliereId !== null) {
+            $filteredProjets = Projet::query()
+                ->whereIn('id', !empty($allowedProjetIds) ? $allowedProjetIds : [-1])
+                ->where(function ($q) use ($effectiveFiliereId) {
+                    $q->where('filiere_id', $effectiveFiliereId)
+                        ->orWhereHas('affectationProjets.groupe', fn ($sub) => $sub->where('filiere_id', $effectiveFiliereId));
+                })
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $resolvedProjetIds = !empty($filteredProjets) ? $filteredProjets : [-1];
+        } else {
+            $resolvedProjetIds = $allowedProjetIds;
+        }
 
         return new self(
-            filiereId: null,
+            filiereId: $effectiveFiliereId,
             groupeId: $effectiveGroupeId,
             projetId: $effectiveProjetId,
             resolvedGroupeIds: !empty($resolvedGroupeIds) ? $resolvedGroupeIds : [-1],
             resolvedProjetIds: !empty($resolvedProjetIds) ? $resolvedProjetIds : [-1],
             isAnonymized: false,
             roleScope: 'formateur',
+            hasActiveFilter: $hasActiveFilter,
         );
     }
 
-    private static function resolveApprenant(User $user, ?int $projetId): self
+    private static function resolveApprenant(User $user, ?int $projetId, bool $hasActiveFilter = false): self
     {
         $apprenantId = $user->apprenant?->id;
         if (!$apprenantId) {
-            return new self(null, null, null, [], [-1], false, 'apprenant');
+            return new self(null, null, null, [], [-1], false, 'apprenant', $hasActiveFilter);
         }
 
         $allowedProjetIds = AffectationProjet::query()
@@ -169,6 +213,7 @@ class WidgetFilterContext
             resolvedProjetIds: !empty($resolvedProjetIds) ? $resolvedProjetIds : [-1],
             isAnonymized: false,
             roleScope: 'apprenant',
+            hasActiveFilter: $hasActiveFilter,
         );
     }
 
@@ -179,21 +224,7 @@ class WidgetFilterContext
      */
     public static function optionsForUser(User $user, ?int $filiereId = null, ?int $groupeId = null): array
     {
-        if (!app(\Modules\PkgWidgets\Services\WidgetUtilisateurService::class)->userHasRechercheWidgets($user)) {
-            return [
-                'enabled' => false,
-                'roleScope' => 'none',
-                'canFilterFiliere' => false,
-                'canFilterGroupe' => false,
-                'canFilterProjet' => false,
-                'isAnonymized' => false,
-                'filieres' => [],
-                'groupes' => [],
-                'projets' => [],
-            ];
-        }
-
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable']);
+        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
         $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
         $isGlobal = $isAdmin || $isChercheur;
         $isFormateur = !$isGlobal && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
@@ -240,16 +271,32 @@ class WidgetFilterContext
 
         if ($isFormateur) {
             $formateurId = $user->formateur?->id;
-            $groupes = $formateurId
+            $allGroupes = $formateurId
                 ? Groupe::query()
                     ->whereHas('formateurs', fn ($q) => $q->where('formateurs.id', $formateurId))
                     ->orderBy('code')
-                    ->get(['id', 'code', 'nom'])
-                    ->map(fn (Groupe $g) => ['id' => (string) $g->id, 'label' => $g->code ?: $g->nom])
+                    ->get(['id', 'code', 'nom', 'filiere_id'])
+                : collect();
+
+            $allowedGroupeIds = $allGroupes->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $allowedFiliereIds = $allGroupes->pluck('filiere_id')->filter()
+                ->merge(
+                    $formateurId
+                        ? Projet::query()->where('formateur_id', $formateurId)->whereNotNull('filiere_id')->pluck('filiere_id')
+                        : collect()
+                )
+                ->unique()->values()->all();
+
+            $filieres = !empty($allowedFiliereIds)
+                ? Filiere::query()->whereIn('id', $allowedFiliereIds)->orderBy('nom')->get(['id', 'code', 'nom'])
+                    ->map(fn (Filiere $f) => ['id' => (string) $f->id, 'label' => trim(($f->code ? $f->code . ' — ' : '') . $f->nom)])
                     ->values()->all()
                 : [];
 
-            $allowedGroupeIds = array_map(fn ($g) => (int) $g['id'], $groupes);
+            $filteredGroupes = ($filiereId ? $allGroupes->where('filiere_id', $filiereId) : $allGroupes)
+                ->map(fn (Groupe $g) => ['id' => (string) $g->id, 'label' => $g->code ?: $g->nom])
+                ->values()->all();
+
             $projetsQuery = Projet::query()->orderBy('titre');
             if ($formateurId) {
                 $projetsQuery->where(function ($q) use ($formateurId, $allowedGroupeIds) {
@@ -261,6 +308,12 @@ class WidgetFilterContext
             } else {
                 $projetsQuery->whereRaw('1 = 0');
             }
+            if ($filiereId) {
+                $projetsQuery->where(function ($q) use ($filiereId) {
+                    $q->where('filiere_id', $filiereId)
+                        ->orWhereHas('affectationProjets.groupe', fn ($sub) => $sub->where('filiere_id', $filiereId));
+                });
+            }
             if ($groupeId && in_array($groupeId, $allowedGroupeIds, true)) {
                 $projetsQuery->whereHas('affectationProjets', fn ($q) => $q->where('groupe_id', $groupeId));
             }
@@ -271,12 +324,12 @@ class WidgetFilterContext
             return [
                 'enabled' => true,
                 'roleScope' => 'formateur',
-                'canFilterFiliere' => false,
-                'canFilterGroupe' => true,
+                'canFilterFiliere' => true,
+                'canFilterGroupe' => $allGroupes->count() > 1,
                 'canFilterProjet' => true,
                 'isAnonymized' => false,
-                'filieres' => [],
-                'groupes' => $groupes,
+                'filieres' => $filieres,
+                'groupes' => $filteredGroupes,
                 'projets' => $projets,
             ];
         }
@@ -296,7 +349,7 @@ class WidgetFilterContext
             'roleScope' => 'apprenant',
             'canFilterFiliere' => false,
             'canFilterGroupe' => false,
-            'canFilterProjet' => count($projets) > 0,
+            'canFilterProjet' => true,
             'isAnonymized' => false,
             'filieres' => [],
             'groupes' => [],
@@ -324,5 +377,62 @@ class WidgetFilterContext
     public function hasExplicitSelection(): bool
     {
         return $this->filiereId !== null || $this->groupeId !== null || $this->projetId !== null;
+    }
+
+    /**
+     * Retourne les IDs de groupes pertinents pour les widgets planning (`seances` / `presences`).
+     * Si seul `projet_id` est sélectionné, déduit les groupes via `affectation_projets`.
+     *
+     * @return array<int, int>
+     */
+    public function resolveGroupeIdsIncludingProjet(): array
+    {
+        if (!$this->hasActiveFilter) {
+            return [];
+        }
+
+        $groupeIds = $this->resolvedGroupeIds;
+        if ($this->projetId !== null && !empty($this->resolvedProjetIds)) {
+            $projetGroupes = AffectationProjet::query()
+                ->whereIn('projet_id', $this->resolvedProjetIds)
+                ->pluck('groupe_id')
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $groupeIds = empty($groupeIds)
+                ? $projetGroupes
+                : array_values(array_intersect($groupeIds, $projetGroupes));
+
+            if (empty($groupeIds)) {
+                $groupeIds = [-1];
+            }
+        }
+
+        return $groupeIds;
+    }
+
+    /**
+     * Filtre normalisé transmis aux services opérationnels W-01..W-06 et widgets existants.
+     *
+     * @return array{groupe_ids?: array<int, int>, projet_ids?: array<int, int>}
+     */
+    public function toScopeFilters(): array
+    {
+        if (!$this->hasActiveFilter) {
+            return [];
+        }
+
+        $filters = [];
+        if (!empty($this->resolvedGroupeIds)) {
+            $filters['groupe_ids'] = $this->resolvedGroupeIds;
+        }
+        if (!empty($this->resolvedProjetIds)) {
+            $filters['projet_ids'] = $this->resolvedProjetIds;
+        }
+
+        return $filters;
     }
 }

@@ -154,7 +154,7 @@ trait PresenceStateTrait
     /**
      * Retourne les absents du jour regroupés par groupe et créneau (S1/S2/S3), sans découpage par sous-groupe.
      */
-    public function getAbsentsDuJourParGroupeEtSeance(?int $formateurId = null, ?string $date = null): array
+    public function getAbsentsDuJourParGroupeEtSeance(?int $formateurId = null, ?string $date = null, ?array $groupeIds = null): array
     {
         $targetDate = $date ? Carbon::parse($date)->toDateString() : Carbon::today()->toDateString();
 
@@ -169,6 +169,12 @@ trait PresenceStateTrait
         if ($formateurId !== null) {
             $query->whereHas('seancePlanning.emploiTemps', function ($q) use ($formateurId) {
                 $q->where('formateur_id', $formateurId);
+            });
+        }
+
+        if ($groupeIds !== null) {
+            $query->whereHas('seancePlanning', function ($q) use ($groupeIds) {
+                $q->whereIn('groupe_id', !empty($groupeIds) ? $groupeIds : [-1]);
             });
         }
 
