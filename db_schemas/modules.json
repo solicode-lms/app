@@ -39,7 +39,8 @@
     "tables": [
         "widgets",
         "widget_utilisateurs",
-        "role_widget"
+        "role_widget",
+        "snapshot_indicateur_recherches"
 ]
 },
 

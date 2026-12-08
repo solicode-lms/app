@@ -40,6 +40,8 @@ class Role extends ModelsRole
 
     public const APPRENANT_ROLE = "apprenant";
 
+    public const CHERCHEUR_ROLE = "chercheur";
+
     public function __toString()
     {
         return $this->name;
