@@ -1207,29 +1207,5 @@
         "value_boolean": 1,
         "e_data_field_reference": "Projet_ordre",
         "e_metadata_definition_reference": "viewShowFieldVisible"
-    },
-    {
-        "reference": "projets_hasMany_snapshot_indicateur_recherches_projet_id_editHasMany",
-        "value_boolean": 1,
-        "e_data_field_reference": "projets_hasMany_snapshot_indicateur_recherches_projet_id",
-        "e_metadata_definition_reference": "editHasMany"
-    },
-    {
-        "reference": "projets_hasMany_snapshot_indicateur_recherches_projet_id_displayOrder",
-        "value_integer": 23,
-        "e_data_field_reference": "projets_hasMany_snapshot_indicateur_recherches_projet_id",
-        "e_metadata_definition_reference": "displayOrder"
-    },
-    {
-        "reference": "projets_hasMany_snapshot_indicateur_recherches_projet_id_inputMdWidth",
-        "value_integer": 12,
-        "e_data_field_reference": "projets_hasMany_snapshot_indicateur_recherches_projet_id",
-        "e_metadata_definition_reference": "inputMdWidth"
-    },
-    {
-        "reference": "projets_hasMany_snapshot_indicateur_recherches_projet_id_viewShowFieldVisible",
-        "value_boolean": 1,
-        "e_data_field_reference": "projets_hasMany_snapshot_indicateur_recherches_projet_id",
-        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]
