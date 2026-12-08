@@ -4,9 +4,12 @@
 [submodule ".base-agents"]
 	path = .base-agents
 	url = https://github.com/essarraj-fouad/ai-base-workbench.git
-[submodule "data-pkg-context"]
-	path = data-pkg-context
-	url = https://github.com/solicode-lms/data-pkg-context.git
-[submodule "data-modelisation"]
-	path = data-modelisation
-	url = https://github.com/solicode-lms/data-modelisation.git
+[submodule "data-ia-context"]
+	path = data-ia-context
+	url = https://github.com/solicode-lms/data-ia-context.git
+[submodule "data-realisation"]
+	path = data-realisation
+	url = https://github.com/solicode-lms/data-realisation.git
+[submodule "data-projets"]
+	path = data-projets
+	url = https://github.com/solicode-lms/data-projets.git
