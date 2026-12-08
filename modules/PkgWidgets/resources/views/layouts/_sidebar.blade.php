@@ -1,10 +1,19 @@
 {{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-widget'])
+@accessiblePermissions(['index-snapshotIndicateurRecherche', 'index-widget'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
+            @can('index-snapshotIndicateurRecherche')
+            <li class="nav-item" id="menu-snapshotIndicateurRecherches">
+                <a href="{{ route('snapshotIndicateurRecherches.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgWidgets/snapshotIndicateurRecherches') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('PkgWidgets::snapshotIndicateurRecherche.plural')}}</p>
+                </a>
+            </li>
+            @endcan
             @can('index-widget')
             <li class="nav-item" id="menu-widgets">
                 <a href="{{ route('widgets.index') }}" 
@@ -25,6 +34,14 @@
             </p>
         </a>
         <ul class="nav nav-treeview">
+            @can('index-snapshotIndicateurRecherche') 
+            <li class="nav-item" id="menu-snapshotIndicateurRecherches">
+                <a href="{{ route('snapshotIndicateurRecherches.index') }}" class="nav-link {{ Request::is('admin/PkgWidgets/snapshotIndicateurRecherches') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('PkgWidgets::snapshotIndicateurRecherche.plural')}}</p>
+                </a>
+            </li>
+            @endcan
             @can('index-widget') 
             <li class="nav-item" id="menu-widgets">
                 <a href="{{ route('widgets.index') }}" class="nav-link {{ Request::is('admin/PkgWidgets/widgets') ? 'active' : '' }}">
