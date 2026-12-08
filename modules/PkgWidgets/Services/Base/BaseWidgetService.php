@@ -114,21 +114,4 @@ class BaseWidgetService extends Base3Service
             'widgetUtilisateurs_preview' => $widgetUtilisateursPreview,
         ];
     }
-
-
-    public function getViewTypes(): array
-    {
-        return [
-            [
-                'type' => 'table',
-                'label' => 'Vue Tableau',
-                'icon' => 'fas fa-table',
-            ],
-            [
-                'type' => 'widgets',
-                'label' => 'Vue Widgets',
-                'icon' => 'fas fa-th-large',
-            ],
-        ];
-    }
 }

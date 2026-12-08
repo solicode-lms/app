@@ -264,6 +264,9 @@
                     @include('PkgFormation::formateur._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
 
+                <div x-show="viewType === 'widgets'" x-cloak>
+                    @include('PkgFormation::formateur._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                </div>
 
                 <!-- Barre d'actions groupées -->
                 <div class="crud-bulk-action align-items-center justify-content-between"

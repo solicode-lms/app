@@ -271,47 +271,12 @@
                     @include('PkgWidgets::widgetUtilisateur._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
 
-                @if(!$isMany)
-                    <div x-show="viewType === 'widgets'" x-cloak class="card-body">
-                        <div class="row">
-                            <template x-for="item in items" :key="'widget-' + item.id">
-                                <div class="col-12 col-md-6 col-lg-4 mb-3" data-gapp-drag-item :data-id="item.id" :class="dragRowClass(item)" :draggable="canDragOrdre(item)" @dragstart="dragStartOrdre($event, item)" @dragover="dragOverOrdre($event, item)" @drop="dropOrdre($event, item)" @dragend="dragEndOrdre()">
-                                    <div class="card h-100 border shadow-sm gapp-widget-card-shell">
-                                        <div class="card-body">
-                                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                                <h6 class="font-weight-bold mb-0" x-text="item.titre"></h6>
-                                                <span class="badge"
-                                                      :class="item.visible ? 'badge-success' : 'badge-secondary'"
-                                                      x-text="item.visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                            </div>
-                                            <p class="text-muted small mb-2" x-text="item.user_name || '—'"></p>
-                                        </div>
-                                        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
-                                            <button type="button"
-                                                    class="btn btn-xs btn-outline-info"
-                                                    x-show="permissions.edit && canItem('update', item.id)"
-                                                    @click="updateItemAttributes(item, { visible: item.visible ? 0 : 1 })">
-                                                <span x-text="item.visible ? '{{ __('Désactiver') }}' : '{{ __('Activer') }}'"></span>
-                                            </button>
-                                            <div>
-                                                <button type="button" class="btn btn-xs btn-default" x-show="permissions.show && canItem('view', item.id)" @click="openShow(item)">
-                                                    <i class="fas fa-info-circle"></i>
-                                                </button>
-                                                <button type="button" class="btn btn-xs btn-info ml-1" x-show="permissions.edit && canItem('update', item.id)" @click="openEdit(item)">
-                                                    <i class="fas fa-pen-square"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-                    </div>
-                @endif
+                <div x-show="viewType === 'widgets'" x-cloak>
+                    @include('PkgWidgets::widgetUtilisateur._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                </div>
 
                 <!-- Barre d'actions groupées -->
                 <div class="crud-bulk-action align-items-center justify-content-between"
-                     x-show="viewType === 'table'"
                      :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
                         <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
