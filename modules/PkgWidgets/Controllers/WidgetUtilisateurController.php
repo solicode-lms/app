@@ -4,13 +4,11 @@ namespace Modules\PkgWidgets\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgWidgets\Controllers\Base\BaseWidgetUtilisateurController;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
-use Modules\PkgWidgets\Services\SnapshotIndicateurRechercheService;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 
 class WidgetUtilisateurController extends BaseWidgetUtilisateurController
@@ -312,74 +310,6 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'success' => true,
             'message' => __(':count personnalisation(s) supprimée(s).', ['count' => $deleted]),
         ]);
-    }
-
-    /**
-     * Capture manuellement un instantané daté `Hist-N3`/`Hist-N4` sur le périmètre courant.
-     *
-     * @DynamicPermissionIgnore
-     */
-    public function captureSnapshot(Request $request)
-    {
-        /** @var User|null $user */
-        $user = Auth::user();
-        if (!$user || !$user->hasAnyRole([Role::CHERCHEUR_ROLE, Role::ADMIN_ROLE, 'root'])) {
-            abort(403, __('Action réservée aux rôles chercheur et administrateur.'));
-        }
-
-        $validated = $request->validate([
-            'periode_label' => 'nullable|string|max:120',
-            'code_indicateur' => 'nullable|string|max:20',
-            'filiere_id' => 'nullable|integer|exists:filieres,id',
-            'groupe_id' => 'nullable|integer|exists:groupes,id',
-            'projet_id' => 'nullable|integer|exists:projets,id',
-        ]);
-
-        $context = WidgetFilterContext::fromRequest($user, $validated);
-        $periode = trim((string) ($validated['periode_label'] ?? '')) ?: now()->format('Y-m');
-        $captured = app(SnapshotIndicateurRechercheService::class)->capturerPourContexte(
-            $context,
-            $periode,
-            $user,
-            $validated['code_indicateur'] ?? null
-        );
-
-        return response()->json([
-            'success' => true,
-            'count' => $captured->count(),
-            'message' => __(':count instantané(s) enregistré(s) pour la période :periode.', [
-                'count' => $captured->count(),
-                'periode' => $periode,
-            ]),
-        ]);
-    }
-
-    /**
-     * Retourne les séries historisées `Hist-N3`/`Hist-N4` pour un indicateur et un périmètre.
-     *
-     * @DynamicPermissionIgnore
-     */
-    public function snapshotHistorique(Request $request)
-    {
-        /** @var User|null $user */
-        $user = Auth::user();
-        if (!$user || !$user->hasAnyRole([Role::CHERCHEUR_ROLE, Role::ADMIN_ROLE, 'root'])) {
-            abort(403, __('Action réservée aux rôles chercheur et administrateur.'));
-        }
-
-        $code = trim((string) $request->query('code_indicateur', ''));
-        if ($code === '') {
-            return response()->json(['items' => []]);
-        }
-
-        $items = app(SnapshotIndicateurRechercheService::class)->getHistoriqueSerie(
-            $code,
-            $request->filled('filiere_id') ? (int) $request->query('filiere_id') : null,
-            $request->filled('groupe_id') ? (int) $request->query('groupe_id') : null,
-            $request->filled('projet_id') ? (int) $request->query('projet_id') : null
-        );
-
-        return response()->json(['items' => $items]);
     }
 
     protected function indexViewData(): array

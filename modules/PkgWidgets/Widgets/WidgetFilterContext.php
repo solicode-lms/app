@@ -179,7 +179,21 @@ class WidgetFilterContext
      */
     public static function optionsForUser(User $user, ?int $filiereId = null, ?int $groupeId = null): array
     {
-        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        if (!app(\Modules\PkgWidgets\Services\WidgetUtilisateurService::class)->userHasRechercheWidgets($user)) {
+            return [
+                'enabled' => false,
+                'roleScope' => 'none',
+                'canFilterFiliere' => false,
+                'canFilterGroupe' => false,
+                'canFilterProjet' => false,
+                'isAnonymized' => false,
+                'filieres' => [],
+                'groupes' => [],
+                'projets' => [],
+            ];
+        }
+
+        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable']);
         $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
         $isGlobal = $isAdmin || $isChercheur;
         $isFormateur = !$isGlobal && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
@@ -212,11 +226,11 @@ class WidgetFilterContext
                 ->values()->all();
 
             return [
+                'enabled' => true,
                 'roleScope' => 'global',
                 'canFilterFiliere' => true,
                 'canFilterGroupe' => true,
                 'canFilterProjet' => true,
-                'canCaptureSnapshot' => true,
                 'isAnonymized' => $isChercheur && !$isAdmin,
                 'filieres' => $filieres,
                 'groupes' => $groupes,
@@ -255,11 +269,11 @@ class WidgetFilterContext
                 ->values()->all();
 
             return [
+                'enabled' => true,
                 'roleScope' => 'formateur',
                 'canFilterFiliere' => false,
                 'canFilterGroupe' => true,
                 'canFilterProjet' => true,
-                'canCaptureSnapshot' => false,
                 'isAnonymized' => false,
                 'filieres' => [],
                 'groupes' => $groupes,
@@ -278,11 +292,11 @@ class WidgetFilterContext
             : [];
 
         return [
+            'enabled' => true,
             'roleScope' => 'apprenant',
             'canFilterFiliere' => false,
             'canFilterGroupe' => false,
             'canFilterProjet' => count($projets) > 0,
-            'canCaptureSnapshot' => false,
             'isAnonymized' => false,
             'filieres' => [],
             'groupes' => [],

@@ -151,12 +151,20 @@ abstract class AbstractWidget
 
     protected function userCanAccess(User $user, ?Widget $widget = null): bool
     {
-        if ($user->hasAnyRole([Role::ADMIN_ROLE, 'root'])) {
+        if ($user->hasRole('root')) {
             return true;
         }
 
-        if ($widget && $widget->relationLoaded('roles') && $widget->roles->isNotEmpty()) {
-            return $user->hasAnyRole($widget->roles->pluck('name')->all());
+        $widgetModel = $widget ?? $this->resolveWidgetModel();
+        if ($widgetModel && $widgetModel->exists) {
+            $widgetModel->loadMissing('roles:id,name');
+            $dbRoles = $widgetModel->roles->pluck('name')->all();
+
+            return !empty($dbRoles) && $user->hasAnyRole($dbRoles);
+        }
+
+        if ($user->hasRole(Role::ADMIN_ROLE)) {
+            return true;
         }
 
         $allowedRoles = $this->defaultRoles();
@@ -165,6 +173,19 @@ abstract class AbstractWidget
         }
 
         return $user->hasAnyRole($allowedRoles);
+    }
+
+    public function canAccessDetail(User $user): bool
+    {
+        return $this->userCanAccess($user, $this->resolveWidgetModel());
+    }
+
+    protected function resolveWidgetModel(): ?Widget
+    {
+        return Widget::query()
+            ->with('roles:id,name')
+            ->where('reference', $this->key())
+            ->first();
     }
 
     /**

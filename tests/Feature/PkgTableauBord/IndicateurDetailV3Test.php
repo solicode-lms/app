@@ -6,8 +6,12 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Modules\PkgWidgets\Models\Widget;
+use Modules\PkgWidgets\Services\WidgetService;
+use Modules\PkgWidgets\Widgets\WidgetRegistry;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Role;
@@ -36,7 +40,7 @@ class IndicateurDetailV3Test extends TestCase
 
         parent::setUp();
 
-        if (!Schema::hasTable('snapshot_indicateur_recherches') || !Schema::hasTable('affectation_projets')) {
+        if (!Schema::hasTable('widgets') || !Schema::hasTable('affectation_projets')) {
             $this->markTestSkipped('Base de test non migrée pour PkgTableauBord V3.');
         }
     }
@@ -123,6 +127,17 @@ class IndicateurDetailV3Test extends TestCase
             'reference' => 'RPD-' . $uid,
         ]);
 
+        WidgetRegistry::flush();
+        app(WidgetService::class)->syncFromRegistry();
+        Widget::where('section', 'recherche')->get()->each(
+            static fn (Widget $widget) => $widget->roles()->syncWithoutDetaching([$roleChercheur->id])
+        );
+
+        $this->assertFalse(Route::has('admin.PkgTableauBord.apprenant'));
+        $this->assertFalse(Route::has('admin.PkgTableauBord.formateur'));
+        $this->assertFalse(Route::has('admin.PkgTableauBord.responsable'));
+        $this->assertFalse(Route::has('admin.PkgTableauBord.recherche'));
+
         $routes = [
             'admin.PkgTableauBord.indicateurs.amorcage',
             'admin.PkgTableauBord.indicateurs.gating',
@@ -154,6 +169,13 @@ class IndicateurDetailV3Test extends TestCase
         // Lecture seule stricte : action formateur interdite pour chercheur
         $this->actingAs($userChercheur)
             ->post(route('admin.PkgTableauBord.indicateurs.file-attente.appeler', ['id' => 1]))
+            ->assertForbidden();
+
+        // Contrôle d'accès dynamique via BDD role_widget : retirer chercheur bloque l'accès détail
+        $amorcageWidget = Widget::where('reference', 'AmorcageRechercheWidget')->firstOrFail();
+        $amorcageWidget->roles()->detach($roleChercheur->id);
+        $this->actingAs($userChercheur)
+            ->get(route('admin.PkgTableauBord.indicateurs.amorcage'))
             ->assertForbidden();
     }
 }

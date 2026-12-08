@@ -2,7 +2,8 @@
 
 ## Résumé des changements BDD
 - `roles` & `role_has_permissions` : ajout du rôle `chercheur` (également dans `modules/PkgAutorisation/Database/data/roles.csv` et `DefaultChercheurPermission.php`) avec les permissions de consultation du tableau de bord `PkgWidgets`.
-- `snapshot_indicateur_recherches` : nouvelle table `Hist-N3` / `Hist-N4` pour l'archivage daté des 9 indicateurs de recherche avec colonne `reference` unique et clés étrangères (`annee_formations`, `filieres`, `groupes`, `projets`).
+- `snapshot_indicateur_recherches` : suppression de la table via la nouvelle migration `2026_12_08_000002_drop_snapshot_indicateur_recherches_table.php` (aucune modification des migrations déjà exécutées).
+- Suppression complète du Tableau de bord V2 (`config/dashboard.php`, contrôleurs `TableauBord*Controller`, vues V2, layouts `admin-v2` / `sidebar-v2`).
 
 ## Commandes de déploiement (Serveur / Local)
 
@@ -23,15 +24,11 @@ php artisan view:clear
 php artisan permission:cache-reset
 ```
 
-### 4. Synchroniser le catalogue des widgets (après déploiement du code)
-- Se connecter en `root` (`Admin Technique`), ouvrir `/admin/PkgWidgets/widgets` et cliquer sur **Synchroniser depuis le code** (`POST /admin/PkgWidgets/widgets/sync-from-code`).
+### 4. Initialiser les nouveaux widgets (après déploiement du code)
+- Se connecter en `root` (`Admin Technique`), ouvrir `/admin/PkgWidgets/widgets` et cliquer sur **Initialiser les nouveaux widgets** (`POST /admin/PkgWidgets/widgets/sync-from-code`). Les widgets déjà présents en BDD ne sont pas modifiés.
+- Si les `9` widgets `recherche` existaient déjà avant la création du rôle `chercheur`, cocher `chercheur` (et `admin` si besoin) sur ces widgets dans `/admin/PkgWidgets/widgets`.
 
-### 5. Vérifier la planification mensuelle des instantanés (`Hist-N3`/`Hist-N4`)
-```bash
-php artisan schedule:list
-```
-
-### 6. Commandes PowerShell (Windows local)
+### 5. Commandes PowerShell (Windows local)
 ```powershell
 php artisan migrate; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultChercheurPermission"; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

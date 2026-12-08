@@ -120,25 +120,6 @@ class WidgetService extends BaseWidgetService
         foreach ($handlers as $key => $handler) {
             $widget = Widget::where('reference', $key)->first();
             if ($widget) {
-                $updates = [];
-                if (empty($widget->definition_metier) && $handler->defaultDefinitionMetier()) {
-                    $updates['definition_metier'] = $handler->defaultDefinitionMetier();
-                }
-                if (empty($widget->formule_label) && $handler->defaultFormuleLabel()) {
-                    $updates['formule_label'] = $handler->defaultFormuleLabel();
-                }
-                if (!empty($updates)) {
-                    $widget->forceFill($updates)->save();
-                }
-                if ($widget->roles()->count() === 0) {
-                    $roleIds = array_values(array_filter(array_map(
-                        static fn (string $roleName) => $rolesByName[$roleName] ?? null,
-                        $handler->defaultRoles()
-                    )));
-                    if (!empty($roleIds)) {
-                        $widget->roles()->sync($roleIds);
-                    }
-                }
                 $existing++;
                 continue;
             }

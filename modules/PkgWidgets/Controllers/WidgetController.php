@@ -24,7 +24,7 @@ class WidgetController extends BaseWidgetController
 
         return response()->json([
             'success' => true,
-            'message' => __('Synchronisation terminée : :created créé(s), :existing déjà présent(s).', [
+            'message' => __('Initialisation terminée : :created nouveau(x) widget(s) ajouté(s), :existing déjà enregistré(s).', [
                 'created' => $result['created'],
                 'existing' => $result['existing'],
             ]),

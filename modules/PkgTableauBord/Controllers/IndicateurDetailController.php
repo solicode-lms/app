@@ -17,10 +17,31 @@ use Modules\PkgSessions\Services\AlignementUaService;
 use Modules\PkgTableauBord\Services\LogActiviteFormateurService;
 use Modules\PkgTableauBord\Services\RemediationService;
 use Modules\PkgTableauBord\Services\TableauBordService;
-use Modules\PkgWidgets\Services\SnapshotIndicateurRechercheService;
+use Modules\PkgWidgets\Widgets\Recherche\AmorcageRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\ChargeLogistiqueRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\CouvertureCompetencesRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\FileAttenteRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\GatingRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\InterventionRemediationRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\PlanificationUaRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
+use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
 
 class IndicateurDetailController extends AdminController
 {
+    /** @var array<string, class-string<\Modules\PkgWidgets\Widgets\AbstractWidget>> */
+    private const INDICATEUR_WIDGET_MAP = [
+        'amorcage' => AmorcageRechercheWidget::class,
+        'gating' => GatingRechercheWidget::class,
+        'revision' => RevisionRechercheWidget::class,
+        'charge_logistique' => ChargeLogistiqueRechercheWidget::class,
+        'file_attente' => FileAttenteRechercheWidget::class,
+        'intervention' => InterventionRemediationRechercheWidget::class,
+        'trvs' => TrvsRechercheWidget::class,
+        'couverture' => CouvertureCompetencesRechercheWidget::class,
+        'planification_ua' => PlanificationUaRechercheWidget::class,
+    ];
+
     protected TableauBordService $tableauBordService;
 
     public function __construct(TableauBordService $tableauBordService)
@@ -41,19 +62,18 @@ class IndicateurDetailController extends AdminController
             abort(403, 'Accès refusé. Veuillez vous connecter.');
         }
 
-        if ($indicateurKey && !$this->tableauBordService->isIndicateurDetailAccessible($indicateurKey, $user)) {
-            abort(403, "Accès refusé. L'analyse détaillée de cet indicateur n'est pas activée pour votre profil.");
+        if ($indicateurKey !== null) {
+            $widgetClass = self::INDICATEUR_WIDGET_MAP[$indicateurKey] ?? null;
+            if (!$widgetClass || !app($widgetClass)->canAccessDetail($user)) {
+                abort(403, "Accès refusé. L'analyse détaillée de cet indicateur n'est pas activée pour votre profil.");
+            }
         }
 
         $isAdminOrRoot = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable']);
         $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
-        $isFormateur = $user->hasRole(Role::FORMATEUR_ROLE);
+        $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
-        if (!$isFormateur && !$isAdminOrRoot && !$isChercheur) {
-            abort(403, "Accès refusé. Cette interface d'analyse détaillée est réservée aux formateurs, chercheurs et administrateurs.");
-        }
-
-        $isAnonymized = $isChercheur && !$isAdminOrRoot;
+        $isAnonymized = $isChercheur && !$isAdminOrRoot && !$isFormateur;
 
         $selectedFormateurId = $request->filled('formateur_id') ? (int) $request->get('formateur_id') : null;
         $selectedFiliereId = $request->filled('filiere_id') ? (int) $request->get('filiere_id') : null;
@@ -130,20 +150,12 @@ class IndicateurDetailController extends AdminController
         }
 
         $from = (string) $request->get('from', '');
-        if ($from === 'chercheur' || $from === 'widgets' || $isChercheur) {
-            $dashboardRoute = 'widgetUtilisateurs.index';
-            $dashboardUrl = route('widgetUtilisateurs.index', array_filter([
-                'filiere_id' => $selectedFiliereId,
-                'groupe_id' => $selectedGroupeId,
-                'projet_id' => $selectedProjetId,
-            ], static fn ($v) => $v !== null));
-        } elseif ($from === 'formateur' || ($isFormateur && !$isAdminOrRoot)) {
-            $dashboardRoute = 'admin.PkgTableauBord.formateur';
-            $dashboardUrl = route($dashboardRoute, $request->except('from'));
-        } else {
-            $dashboardRoute = 'admin.PkgTableauBord.responsable';
-            $dashboardUrl = route($dashboardRoute, $request->except('from'));
-        }
+        $dashboardRoute = 'widgetUtilisateurs.index';
+        $dashboardUrl = route('widgetUtilisateurs.index', array_filter([
+            'filiere_id' => $selectedFiliereId,
+            'groupe_id' => $selectedGroupeId,
+            'projet_id' => $selectedProjetId,
+        ], static fn ($v) => $v !== null));
 
         return [
             'user' => $user,
@@ -191,13 +203,6 @@ class IndicateurDetailController extends AdminController
      */
     protected function buildViewPayload(array $ctx, string $codeIndicateur, array $detail): array
     {
-        $snapshots = app(SnapshotIndicateurRechercheService::class)->getHistoriqueSerie(
-            $codeIndicateur,
-            $ctx['selectedFiliereId'],
-            $ctx['selectedGroupeId'],
-            $ctx['targetProjetId']
-        );
-
         return [
             'user' => $ctx['user'],
             'from' => $ctx['from'],
@@ -216,7 +221,6 @@ class IndicateurDetailController extends AdminController
             'projetActif' => $ctx['projetActif'],
             'filterType' => $ctx['filterType'],
             'codeIndicateur' => $codeIndicateur,
-            'snapshots' => $snapshots,
             'detail' => $detail,
         ];
     }

@@ -315,7 +315,7 @@
                     @include('PkgWidgets::widgetUtilisateur._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
 
-                @if(!$isMany && !empty($filterContextConfig) && (($filterContextConfig['canFilterFiliere'] ?? false) || ($filterContextConfig['canFilterGroupe'] ?? false) || ($filterContextConfig['canFilterProjet'] ?? false) || ($filterContextConfig['canCaptureSnapshot'] ?? false)))
+                @if(!$isMany && !empty($filterContextConfig['enabled']) && (($filterContextConfig['canFilterFiliere'] ?? false) || ($filterContextConfig['canFilterGroupe'] ?? false) || ($filterContextConfig['canFilterProjet'] ?? false)))
                     <div x-show="viewType === 'widgets'">
                         @include('PkgWidgets::widgetUtilisateur.custom._filter_context_bar', [
                             'filterContextConfig' => $filterContextConfig,

@@ -14,8 +14,4 @@ Route::middleware('auth')
             ->name('widgetUtilisateurs.resetPreferences');
         Route::get('widgetUtilisateurs/filter-context-options', [WidgetUtilisateurController::class, 'filterContextOptions'])
             ->name('widgetUtilisateurs.filterContextOptions');
-        Route::post('snapshots/capturer', [WidgetUtilisateurController::class, 'captureSnapshot'])
-            ->name('widgetUtilisateurs.captureSnapshot');
-        Route::get('snapshots/historique', [WidgetUtilisateurController::class, 'snapshotHistorique'])
-            ->name('widgetUtilisateurs.snapshotHistorique');
     });

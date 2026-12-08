@@ -7,8 +7,8 @@
         <script>
         (function () {
             const syncUrl = @json(route('widgets.syncFromCode'), JSON_UNESCAPED_SLASHES);
-            const buttonLabel = @json(__('Synchroniser depuis le code'));
-            const syncingLabel = @json(__('Synchronisation...'));
+            const buttonLabel = @json(__('Initialiser les nouveaux widgets'));
+            const syncingLabel = @json(__('Initialisation...'));
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
             function injectWidgetSyncButton() {

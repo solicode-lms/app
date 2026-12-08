@@ -1,1 +1,0 @@
-@extends('PkgWidgets::snapshotIndicateurRecherche._show')

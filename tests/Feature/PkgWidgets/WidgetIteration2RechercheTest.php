@@ -38,11 +38,8 @@ use Modules\PkgRealisationTache\Models\TacheAffectation;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgSessions\Models\AlignementUa;
 use Modules\PkgSessions\Models\SessionFormation;
-use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
-use Modules\PkgWidgets\Models\SnapshotIndicateurRecherche;
 use Modules\PkgWidgets\Models\Widget;
-use Modules\PkgWidgets\Services\SnapshotIndicateurRechercheService;
 use Modules\PkgWidgets\Services\WidgetService;
 use Modules\PkgWidgets\Widgets\Recherche\AmorcageRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\ChargeLogistiqueRechercheWidget;
@@ -72,7 +69,7 @@ class WidgetIteration2RechercheTest extends TestCase
 
         parent::setUp();
 
-        if (!Schema::hasTable('snapshot_indicateur_recherches') || !Schema::hasTable('widgets')) {
+        if (!Schema::hasTable('widgets')) {
             $this->markTestSkipped('Base de test non migrée pour PkgWidgets Itération 2.');
         }
     }
@@ -98,6 +95,15 @@ class WidgetIteration2RechercheTest extends TestCase
         }
 
         return $role;
+    }
+
+    private function grantChercheurRoleToRechercheWidgets(Role $roleChercheur): void
+    {
+        WidgetRegistry::flush();
+        app(WidgetService::class)->syncFromRegistry();
+        Widget::where('section', 'recherche')->get()->each(
+            static fn (Widget $widget) => $widget->roles()->syncWithoutDetaching([$roleChercheur->id])
+        );
     }
 
     private function seedCompleteScenario(): array
@@ -380,6 +386,8 @@ class WidgetIteration2RechercheTest extends TestCase
     public function test_no_fake_fallbacks_when_scope_has_no_data(): void
     {
         $ctx = $this->seedCompleteScenario();
+        $roleChercheur = Role::where('name', Role::CHERCHEUR_ROLE)->firstOrFail();
+        $this->grantChercheurRoleToRechercheWidgets($roleChercheur);
         $emptyScopeContext = WidgetFilterContext::fromRequest($ctx['userChercheur'], [
             'filiere_id' => $ctx['filiere2']->id,
             'groupe_id' => $ctx['groupe2']->id,
@@ -417,8 +425,9 @@ class WidgetIteration2RechercheTest extends TestCase
     public function test_sync_from_registry_and_role_filtering_and_anonymization(): void
     {
         $ctx = $this->seedCompleteScenario();
+        $roleChercheur = Role::where('name', Role::CHERCHEUR_ROLE)->firstOrFail();
         Widget::where('reference', 'AmorcageRechercheWidget')->delete();
-        WidgetRegistry::flush();
+        $this->grantChercheurRoleToRechercheWidgets($roleChercheur);
         $sync = app(WidgetService::class)->syncFromRegistry();
         $this->assertGreaterThanOrEqual(28, $sync['total']);
 
@@ -478,34 +487,56 @@ class WidgetIteration2RechercheTest extends TestCase
         }
     }
 
-    public function test_snapshots_hist_n3_hist_n4_and_monthly_command(): void
+    public function test_sync_from_registry_initializes_only_missing_widgets_and_preserves_db_config(): void
+    {
+        $ctx = $this->seedCompleteScenario();
+        WidgetRegistry::flush();
+        $widgetService = app(WidgetService::class);
+        $widgetService->syncFromRegistry();
+
+        /** @var Widget $amorcage */
+        $amorcage = Widget::where('reference', 'AmorcageRechercheWidget')->firstOrFail();
+        $amorcage->update([
+            'name' => 'Titre Personnalisé BDD',
+            'definition_metier' => 'Définition BDD prioritaire',
+            'formule_label' => 'Formule BDD prioritaire',
+        ]);
+        // Retire le rôle chercheur en BDD : role_widget doit primer sur defaultRoles()
+        $roleChercheur = Role::where('name', Role::CHERCHEUR_ROLE)->firstOrFail();
+        $amorcage->roles()->detach($roleChercheur->id);
+
+        // Supprime un widget pour vérifier que l'initialisation ne recrée que les absents
+        Widget::where('reference', 'GatingRechercheWidget')->delete();
+
+        $resync = $widgetService->syncFromRegistry();
+        $this->assertSame(1, $resync['created']);
+        $this->assertGreaterThanOrEqual(27, $resync['existing']);
+        $this->assertNotNull(Widget::where('reference', 'GatingRechercheWidget')->first());
+
+        $amorcageFresh = $amorcage->fresh('roles');
+        $this->assertSame('Titre Personnalisé BDD', $amorcageFresh->name);
+        $this->assertSame('Définition BDD prioritaire', $amorcageFresh->definition_metier);
+        $this->assertSame('Formule BDD prioritaire', $amorcageFresh->formule_label);
+        $this->assertFalse($amorcageFresh->roles->contains('id', $roleChercheur->id));
+
+        // Accès au détail piloté dynamiquement par role_widget en BDD
+        $this->assertFalse(app(AmorcageRechercheWidget::class)->canAccessDetail($ctx['userChercheur']));
+        $this->assertTrue(app(GatingRechercheWidget::class)->canAccessDetail($ctx['userChercheur']));
+    }
+
+    public function test_filter_context_bar_hidden_when_user_has_no_recherche_widgets(): void
     {
         $ctx = $this->seedCompleteScenario();
         WidgetRegistry::flush();
         app(WidgetService::class)->syncFromRegistry();
 
-        $paramService = app(ParametrePedagogiqueService::class);
-        $paramService->set('amorcage_seuil_optimal_groupe_minutes', 120);
+        // L'apprenant n'a aucun widget de section recherche configuré en BDD
+        $options = WidgetFilterContext::optionsForUser($ctx['userAppr']);
+        $this->assertFalse($options['enabled']);
 
-        $filterContext = WidgetFilterContext::fromRequest($ctx['userChercheur'], ['filiere_id' => $ctx['filiere1']->id]);
-        $snapService = app(SnapshotIndicateurRechercheService::class);
-        $captured = $snapService->capturerPourContexte($filterContext, '2026-12', $ctx['userChercheur'], 'IND-100');
-
-        $this->assertCount(1, $captured);
-        /** @var SnapshotIndicateurRecherche $snapshot */
-        $snapshot = $captured->first();
-        $this->assertStringContainsString('"seuil_optimal_groupe_min":120', $snapshot->regle_appliquee);
-
-        // Même si le seuil change plus tard, Hist-N4 sur le snapshot existant reste figé à 120
-        $paramService->set('amorcage_seuil_optimal_groupe_minutes', 240);
-        $reloaded = SnapshotIndicateurRecherche::find($snapshot->id);
-        $this->assertStringContainsString('"seuil_optimal_groupe_min":120', $reloaded->regle_appliquee);
-
-        // Capture mensuelle via commande Artisan
-        $this->artisan('widgets:snapshot-recherche', ['--periode' => '2026-11'])->assertExitCode(0);
-        $this->assertDatabaseHas('snapshot_indicateur_recherches', [
-            'code_indicateur' => 'IND-100',
-            'periode_label' => '2026-11',
-        ]);
+        $response = $this->actingAs($ctx['userAppr'])
+            ->get(route('widgetUtilisateurs.index'));
+        $response->assertOk();
+        $this->assertStringNotContainsString("Périmètre d&#039;analyse", $response->getContent());
     }
 }

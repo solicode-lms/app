@@ -290,7 +290,8 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         );
 
         $widgetService = app(WidgetService::class);
-        $filterContext = $viewType === 'widgets'
+        $hasRechercheWidgets = $this->userHasRechercheWidgets($user, $allEntries);
+        $filterContext = ($viewType === 'widgets' && $hasRechercheWidgets)
             ? WidgetFilterContext::fromRequest($user, $filters)
             : null;
         $permissionsByItem = ['update' => [], 'delete' => [], 'view' => []];
@@ -314,7 +315,10 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 
             $item = collect($entry)->except(['widget_model', 'override_model'])->all();
             if ($viewType === 'widgets') {
-                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user, $filterContext);
+                $entryContext = ($entry['section'] ?? '') === WidgetSectionEnum::RECHERCHE->value
+                    ? $filterContext
+                    : null;
+                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user, $entryContext);
                 $item['widget_type'] = $rendered['type'];
                 $item['widget_col_class'] = $rendered['col_class'];
                 $item['widget_html'] = $rendered['html'];
@@ -337,6 +341,18 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             'hiddenWidgets' => $hiddenWidgets,
             'permissionsByItem' => $permissionsByItem,
         ];
+    }
+
+    /**
+     * Vérifie si l'utilisateur dispose d'au moins un widget de la section `recherche` dans sa configuration BDD.
+     */
+    public function userHasRechercheWidgets(User $user, ?Collection $entries = null): bool
+    {
+        $resolved = $entries ?? $this->resolveEntriesForUser($user);
+
+        return $resolved->contains(
+            static fn (array $entry) => ($entry['section'] ?? '') === WidgetSectionEnum::RECHERCHE->value
+        );
     }
 
     /**
@@ -366,7 +382,6 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 ['name' => 'remediations', 'userCol' => null],
                 ['name' => 'realisation_micro_competences', 'userCol' => null],
                 ['name' => 'alignement_uas', 'userCol' => null],
-                ['name' => 'snapshot_indicateur_recherches', 'userCol' => null],
             ];
 
             $sources = [];

@@ -53,8 +53,6 @@
         @else
             @yield('indicateur-content')
         @endif
-
-        @include('PkgTableauBord::indicateurs.partials._snapshots_history')
     </div>
 </section>
 @endsection

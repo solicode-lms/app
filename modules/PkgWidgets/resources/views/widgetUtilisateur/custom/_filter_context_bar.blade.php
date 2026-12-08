@@ -3,8 +3,6 @@
     $canFiliere = (bool) ($ctxCfg['canFilterFiliere'] ?? false);
     $canGroupe = (bool) ($ctxCfg['canFilterGroupe'] ?? false);
     $canProjet = (bool) ($ctxCfg['canFilterProjet'] ?? false);
-    $canCapture = (bool) ($ctxCfg['canCaptureSnapshot'] ?? false);
-    $defaultPeriodeLabel = now()->format('Y-m');
 @endphp
 
 <script type="application/json" id="{{ $channelSlug }}-filter-context-config">@json($ctxCfg)</script>
@@ -12,8 +10,6 @@
 <div class="px-3 py-2 border-bottom bg-light"
      x-data="{
         ctxConfig: JSON.parse(document.getElementById('{{ $channelSlug }}-filter-context-config').textContent || '{}'),
-        periodeLabel: '{{ $defaultPeriodeLabel }}',
-        capturing: false,
         async refreshOptions(resetChildren = false) {
             if (resetChildren) {
                 this.filters.groupe_id = '';
@@ -51,24 +47,6 @@
             this.filters.groupe_id = '';
             this.filters.projet_id = '';
             await this.refreshOptions(false);
-        },
-        async captureSnapshots() {
-            if (this.capturing) return;
-            this.capturing = true;
-            try {
-                const res = await window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.captureSnapshot') }}', {
-                    periode_label: this.periodeLabel || '{{ $defaultPeriodeLabel }}',
-                    filiere_id: this.filters.filiere_id || null,
-                    groupe_id: this.filters.groupe_id || null,
-                    projet_id: this.filters.projet_id || null
-                });
-                window.GappUI.Notifier.success(res.message || '{{ __('Instantanés capturés avec succès.') }}');
-                this.fetchItems(false);
-            } catch (e) {
-                window.GappUI.Notifier.error(e.message || '{{ __('Erreur lors de la capture des instantanés.') }}');
-            } finally {
-                this.capturing = false;
-            }
         }
      }">
     <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.75rem;">
@@ -133,24 +111,5 @@
                 </button>
             </template>
         </div>
-
-        @if($canCapture)
-            <div class="d-flex align-items-center" style="gap: 0.4rem;">
-                <input type="text"
-                       class="form-control form-control-sm"
-                       style="width: 120px;"
-                       x-model="periodeLabel"
-                       placeholder="AAAA-MM"
-                       title="{{ __('Libellé de période pour la capture Hist-N3 / Hist-N4') }}">
-                <button type="button"
-                        class="btn btn-sm btn-outline-primary"
-                        :disabled="capturing"
-                        @click="captureSnapshots()"
-                        title="{{ __('Capturer un instantané daté (Hist-N3) et figer les seuils actifs (Hist-N4)') }}">
-                    <i class="fas" :class="capturing ? 'fa-spinner fa-spin' : 'fa-camera'"></i>
-                    <span class="ml-1 d-none d-md-inline">{{ __('Capturer instantané') }}</span>
-                </button>
-            </div>
-        @endif
     </div>
 </div>
