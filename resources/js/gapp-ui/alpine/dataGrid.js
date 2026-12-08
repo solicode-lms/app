@@ -74,7 +74,9 @@ export function dataGrid(config = {}) {
         viewTypes: Array.isArray(config.viewTypes) && config.viewTypes.length > 0
             ? config.viewTypes
             : [{ type: 'table', label: 'Vue Tableau', icon: 'fas fa-table' }],
+        defaultViewType: (Array.isArray(config.viewTypes) && config.viewTypes[0]?.type) ? config.viewTypes[0].type : 'table',
         viewType: config.viewType || 'table',
+        widgetViewConfig: config.widgetViewConfig ?? (!isMany ? (uiContext.widgetViewConfig ?? null) : null),
 
         search: '',
         sort: config.defaultSort || 'updated_at',
@@ -194,6 +196,7 @@ export function dataGrid(config = {}) {
                     sort: this.defaultSort,
                     dir: this.defaultDir,
                     per_page: this.perPage,
+                    view_type: this.defaultViewType,
                 }, filterKeys);
 
                 this.search = urlState.search || serverSearch;
@@ -201,6 +204,9 @@ export function dataGrid(config = {}) {
                 this.dir = urlState.dir || this.defaultDir;
                 this.page = urlState.page;
                 this.perPage = urlState.per_page;
+                if (urlState.view_type && this.viewTypes.some((vt) => vt.type === urlState.view_type)) {
+                    this.viewType = urlState.view_type;
+                }
 
                 if (this.syncFiltersInUrl) {
                     this.filters = {
@@ -430,6 +436,9 @@ export function dataGrid(config = {}) {
                 page: this.page,
                 per_page: this.perPage,
             };
+            if (this.viewTypes.length > 1) {
+                state.view_type = this.viewType;
+            }
             if (this.syncFiltersInUrl) {
                 state.filters = this.filters;
             }
@@ -502,6 +511,9 @@ export function dataGrid(config = {}) {
                 if (Array.isArray(payload.stats)) {
                     this.stats = payload.stats;
                 }
+                if (payload.widgetViewConfig && typeof payload.widgetViewConfig === 'object') {
+                    this.widgetViewConfig = payload.widgetViewConfig;
+                }
                 if (Array.isArray(payload.hiddenWidgets)) {
                     this.hiddenWidgets = payload.hiddenWidgets;
                 }
@@ -532,6 +544,7 @@ export function dataGrid(config = {}) {
                         sort: this.defaultSort,
                         dir: this.defaultDir,
                         per_page: config.perPage || 25,
+                        view_type: this.defaultViewType,
                     });
                 }
 
@@ -660,7 +673,92 @@ export function dataGrid(config = {}) {
             if (this.reloadOnViewTypeChange) {
                 this.page = 1;
                 this.fetchItems();
+            } else if (this.syncUrl) {
+                UrlQuerySync.write(this.currentUrlState(), {
+                    sort: this.defaultSort,
+                    dir: this.defaultDir,
+                    per_page: config.perPage || 25,
+                    view_type: this.defaultViewType,
+                });
             }
+        },
+
+        widgetCardMeta(item) {
+            if (!item || typeof item !== 'object') {
+                return { title: '—', toString: '—', subtitle: '', accentColor: '#17a2b8', icon: 'fas fa-layer-group', badges: [], meta: [] };
+            }
+
+            const cfg = this.widgetViewConfig || {};
+            const titleKey = cfg.title_field || 'label';
+            const title = String(item[titleKey] ?? item.toString ?? item.name ?? item.titre ?? item.nom ?? item.code ?? `#${item.id ?? ''}`);
+            const toString = String((item.toString !== undefined && item.toString !== null && String(item.toString).trim() !== '') ? item.toString : title);
+
+            const stripHtml = (raw) => {
+                if (raw === null || raw === undefined) return '';
+                return String(raw).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+            };
+
+            let subtitle = '';
+            const subtitleCandidates = [cfg.subtitle_field, 'label', 'sous_titre', 'description', 'contenu', 'reference'].filter(Boolean);
+            for (const key of subtitleCandidates) {
+                if (key === titleKey) continue;
+                const txt = stripHtml(item[key]);
+                if (txt && txt !== title) {
+                    subtitle = txt.length > 120 ? `${txt.slice(0, 117)}...` : txt;
+                    break;
+                }
+            }
+
+            const colorCandidates = [cfg.color_field, 'sysColor_color', 'sysColor_hex', 'hex'].filter(Boolean);
+            let accentColor = '#17a2b8';
+            for (const cKey of colorCandidates) {
+                if (item[cKey]) {
+                    accentColor = String(item[cKey]);
+                    break;
+                }
+            }
+
+            const icon = (cfg.icon_field && item[cfg.icon_field]) ? String(item[cfg.icon_field]) : (cfg.default_icon || 'fas fa-layer-group');
+            const badges = [];
+
+            if (Array.isArray(cfg.badges) && cfg.badges.length > 0) {
+                cfg.badges.forEach((b) => {
+                    if (b.kind === 'relation' && item[b.key]) {
+                        badges.push({ text: String(item[b.key]), color: b.color_key ? item[b.color_key] : null, style: 'badge-info' });
+                    } else if (b.kind === 'items' && Array.isArray(item[b.key])) {
+                        item[b.key].slice(0, 4).forEach((rel) => {
+                            const relLabel = rel?.[b.display || 'nom'] || rel?.label || rel?.titre;
+                            if (relLabel) badges.push({ text: String(relLabel), color: null, style: 'badge-light border' });
+                        });
+                    } else if (b.kind === 'boolean' && item[b.key] !== undefined && item[b.key] !== null) {
+                        const val = Boolean(item[b.key]);
+                        badges.push({ text: val ? (b.label || 'Oui') : `Non ${b.label || ''}`.trim(), color: null, style: val ? 'badge-success' : 'badge-secondary' });
+                    } else if (b.kind === 'enum' && item[b.key]) {
+                        badges.push({ text: String(item[b.key]), color: null, style: 'badge-secondary' });
+                    }
+                });
+            } else {
+                Object.entries(item).forEach(([k, v]) => {
+                    if (k.endsWith('_items') && Array.isArray(v)) {
+                        v.slice(0, 4).forEach((rel) => {
+                            const relLabel = rel?.nom || rel?.titre || rel?.name || rel?.label;
+                            if (relLabel) badges.push({ text: String(relLabel), color: null, style: 'badge-light border' });
+                        });
+                    } else if ((k.endsWith('_nom') || k.endsWith('_name') || k.endsWith('_titre')) && v) {
+                        badges.push({ text: String(v), color: null, style: 'badge-info' });
+                    }
+                });
+            }
+
+            const meta = [];
+            const metaKeys = Array.isArray(cfg.meta_fields) ? cfg.meta_fields : ['ordre', 'date_publication', 'reference'];
+            metaKeys.forEach((mKey) => {
+                if (item[mKey] !== null && item[mKey] !== undefined && item[mKey] !== '') {
+                    meta.push(String(item[mKey]));
+                }
+            });
+
+            return { title, toString, subtitle, accentColor, icon, badges, meta };
         },
 
         async updateItemAttributes(item, attributes = {}) {

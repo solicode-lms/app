@@ -119,4 +119,25 @@ class ArticleService extends BaseArticleService
             ->values()
             ->all();
     }
+
+    /**
+     * Active la Vue Tableau et la Vue Widgets générique V3 sur Article.
+     *
+     * @return array<int, array{type: string, label: string, icon: string}>
+     */
+    public function getViewTypes(): array
+    {
+        return [
+            [
+                'type' => 'table',
+                'label' => __('Vue Tableau'),
+                'icon' => 'fas fa-table',
+            ],
+            [
+                'type' => 'widgets',
+                'label' => __('Vue Widgets'),
+                'icon' => 'fas fa-th-large',
+            ],
+        ];
+    }
 }

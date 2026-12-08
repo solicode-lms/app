@@ -548,4 +548,34 @@ class ArticleV3Test extends TestCase
             ->assertOk()
             ->assertJsonPath('pinned', false);
     }
+
+    public function test_article_v3_renders_generic_widgets_view_and_persists_view_type_in_url(): void
+    {
+        $user = $this->createRootUser();
+        $suffix = Str::lower(Str::random(6));
+        $cat = Categorie::create(['nom' => 'WidgetCat ' . $suffix, 'reference' => 'w-cat-' . $suffix]);
+        Article::create([
+            'titre' => 'Article Carte ' . $suffix,
+            'contenu' => '<p>Contenu extrait carte</p>',
+            'est_publie' => true,
+            'categorie_id' => $cat->id,
+            'reference' => 'w-art-' . $suffix,
+        ]);
+
+        // 1. HTML inclut la vue générique _widgets / crud-widgets-grid + viewTypes + widgetViewConfig
+        $html = $this->actingAs($user)->get('/admin/PkgBlog/articles?view_type=widgets')->assertOk()->getContent();
+        $this->assertStringContainsString('crud-widgets-grid', $html);
+        $this->assertStringContainsString('"type":"widgets"', $html);
+        $this->assertStringContainsString('"widgetViewConfig":', $html);
+        $this->assertStringContainsString('"viewType":"widgets"', $html);
+
+        // 2. Endpoint JSON retourne widgetViewConfig avec les badges déduits automatiquement et toString
+        $this->actingAs($user)
+            ->getJson('/admin/PkgBlog/articles?view_type=widgets')
+            ->assertOk()
+            ->assertJsonPath('viewType', 'widgets')
+            ->assertJsonPath('widgetViewConfig.title_field', 'label')
+            ->assertJsonPath('widgetViewConfig.subtitle_field', 'contenu')
+            ->assertJsonStructure(['data' => [['id', 'label', 'toString']]]);
+    }
 }

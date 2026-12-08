@@ -502,7 +502,9 @@ abstract class Base3Service implements ServiceInterface
         $labelSource = $this->labelAttribute !== ''
             ? $item->getAttribute($this->labelAttribute)
             : (string) $item;
-        $data['label'] = $labelSource !== null && $labelSource !== '' ? (string) $labelSource : (string) $item;
+        $toString = trim((string) $item);
+        $data['label'] = $labelSource !== null && $labelSource !== '' ? (string) $labelSource : $toString;
+        $data['toString'] = $toString !== '' ? $toString : $data['label'];
 
         foreach ($this->manyToOneMeta as $relation => $displayField) {
             $related = $item->getRelationValue($relation);
@@ -863,6 +865,85 @@ abstract class Base3Service implements ServiceInterface
                 'label' => __('Vue Tableau'),
                 'icon' => 'fas fa-table',
             ],
+        ];
+    }
+
+    /**
+     * Déduit automatiquement la configuration générique d'affichage en Vue Widgets (`<x-crud-widgets-v3 />`).
+     * Surchargeable dans les services enfants sans être obligatoire.
+     *
+     * @return array<string, mixed>
+     */
+    public function getWidgetViewConfig(): array
+    {
+        $fillable = $this->model->getFillable();
+        $subtitleField = null;
+        foreach (['sous_titre', 'label', 'description', 'contenu', 'resume', 'reference'] as $candidate) {
+            if (in_array($candidate, $fillable, true) && $candidate !== $this->labelAttribute) {
+                $subtitleField = $candidate;
+                break;
+            }
+        }
+
+        $colorField = null;
+        foreach (array_keys($this->manyToOneMeta) as $relation) {
+            if (stripos($relation, 'color') !== false) {
+                $colorField = "{$relation}_color";
+                break;
+            }
+        }
+
+        $badges = [];
+        foreach ($this->manyToOneMeta as $relation => $displayField) {
+            $badges[] = [
+                'kind' => 'relation',
+                'key' => "{$relation}_{$displayField}",
+                'color_key' => "{$relation}_color",
+            ];
+        }
+        foreach ($this->manyToManyMeta as $relation => $displayField) {
+            $badges[] = [
+                'kind' => 'items',
+                'key' => "{$relation}_items",
+                'display' => $displayField,
+            ];
+        }
+        foreach ($this->booleanFields as $boolField) {
+            $transKey = $this->moduleName ? "{$this->moduleName}::{$this->modelName}.{$boolField}" : $boolField;
+            $label = __($transKey);
+            if ($label === $transKey) {
+                $label = ucfirst(str_replace('_', ' ', $boolField));
+            }
+            $badges[] = [
+                'kind' => 'boolean',
+                'key' => $boolField,
+                'label' => $label,
+            ];
+        }
+        foreach (['section', 'type'] as $tagField) {
+            if (in_array($tagField, $fillable, true)) {
+                $badges[] = [
+                    'kind' => 'enum',
+                    'key' => $tagField,
+                ];
+            }
+        }
+
+        $metaFields = [];
+        foreach (array_unique(array_merge(['ordre', 'reference'], $this->dateTimeFields)) as $metaKey) {
+            if (in_array($metaKey, $fillable, true) && $metaKey !== $subtitleField && $metaKey !== $this->labelAttribute) {
+                $metaFields[] = $metaKey;
+            }
+        }
+
+        return [
+            'title_field' => 'label',
+            'subtitle_field' => $subtitleField,
+            'color_field' => $colorField,
+            'icon_field' => in_array('icon', $fillable, true) ? 'icon' : null,
+            'default_icon' => 'fas fa-layer-group',
+            'badges' => $badges,
+            'meta_fields' => $metaFields,
         ];
     }
 

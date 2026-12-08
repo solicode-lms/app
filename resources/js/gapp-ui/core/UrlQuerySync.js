@@ -29,6 +29,7 @@ export class UrlQuerySync {
             dir: params.get('dir') ?? defaults.dir ?? 'desc',
             page: Math.max(1, parseInt(params.get('page') || defaults.page || 1, 10) || 1),
             per_page: Math.max(1, parseInt(params.get('per_page') || defaults.per_page || 25, 10) || 25),
+            view_type: params.get('view_type') || defaults.view_type || '',
             modal: params.get('modal') || null,
             modalId: params.get('id') || null,
             filters,
@@ -61,6 +62,9 @@ export class UrlQuerySync {
         syncParam('dir', state.sort ? state.dir : '', defaults.dir || 'desc');
         syncParam('page', state.page, 1);
         syncParam('per_page', state.per_page, defaults.per_page || 25);
+        if (state.view_type !== undefined) {
+            syncParam('view_type', state.view_type, defaults.view_type || '');
+        }
 
         if (state.filters && typeof state.filters === 'object') {
             Object.entries(state.filters).forEach(([key, value]) => {

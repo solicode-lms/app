@@ -135,6 +135,10 @@ class CrudController extends Admin3Controller
             ? $this->service->getViewTypes()
             : [];
         $viewType = (string) $request->query('view_type', $viewTypes[0]['type'] ?? 'table');
+        $hasWidgetsView = collect($viewTypes)->contains(static fn ($vt) => ($vt['type'] ?? '') === 'widgets');
+        $widgetViewConfig = $hasWidgetsView && method_exists($this->service, 'getWidgetViewConfig')
+            ? $this->service->getWidgetViewConfig()
+            : null;
         $owned = $this->resolveOwnedFormConfig();
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -148,6 +152,7 @@ class CrudController extends Admin3Controller
                 'editableFields' => $editableFields,
                 'viewTypes' => $viewTypes,
                 'viewType' => $viewType,
+                'widgetViewConfig' => $widgetViewConfig,
                 'ownedDefaults' => $owned['defaults'],
                 'lockedFields' => $owned['lockedFields'],
                 'refreshInterval' => $refreshInterval,
@@ -178,6 +183,7 @@ class CrudController extends Admin3Controller
             'editableFields' => $editableFields,
             'viewTypes' => $viewTypes,
             'viewType' => $viewType,
+            'widgetViewConfig' => $widgetViewConfig,
             'ownedDefaults' => $owned['defaults'],
             'lockedFields' => $owned['lockedFields'],
             'refreshInterval' => $refreshInterval,

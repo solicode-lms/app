@@ -28,6 +28,7 @@
             'initialFilters' => $initialFilterValues ?? null,
             'initialSearch' => $initialSearch ?? null,
             'isFilterPinned' => $isFilterPinned ?? null,
+            'widgetViewConfig' => $widgetViewConfig ?? null,
             'pinFilterUrl' => app('router')->has('userModelFilters.pin') ? route('userModelFilters.pin') : null,
             'unpinFilterUrl' => app('router')->has('userModelFilters.unpin') ? route('userModelFilters.unpin') : null,
         ], static fn ($value) => $value !== null));
