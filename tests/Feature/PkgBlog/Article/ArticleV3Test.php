@@ -497,4 +497,55 @@ class ArticleV3Test extends TestCase
         $ids = collect($jsonRes->json('data'))->pluck('id')->all();
         $this->assertSame([$artZulu->id, $artAlpha->id], $ids);
     }
+
+    public function test_article_uses_crud_stats_v3_component_and_persists_pinned_filters(): void
+    {
+        $user = $this->createRootUser();
+        $suffix = Str::lower(Str::random(6));
+
+        $cat = Categorie::create(['nom' => 'StatCat ' . $suffix, 'reference' => 'stat-cat-' . $suffix]);
+        $artPub = Article::create([
+            'titre' => 'Publie ' . $suffix,
+            'est_publie' => true,
+            'categorie_id' => $cat->id,
+            'reference' => 'stat-pub-' . $suffix,
+        ]);
+        $artDraft = Article::create([
+            'titre' => 'Brouillon ' . $suffix,
+            'est_publie' => false,
+            'categorie_id' => $cat->id,
+            'reference' => 'stat-drf-' . $suffix,
+        ]);
+
+        // Rendu du composant générique <x-crud-stats-v3 /> avec <template x-if> et texte "Supprimer filtre"
+        $html = $this->actingAs($user)->get('/admin/PkgBlog/articles')->assertOk()->getContent();
+        $this->assertStringContainsString('Supprimer filtre', $html);
+        $this->assertStringContainsString('<template x-if="hasActiveFilters">', $html);
+        $this->assertStringContainsString('Cliquer pour supprimer le filtre', $html);
+
+        // Épinglage d'un filtre statistique (est_publie=0) puis rechargement sans paramètres URL
+        $this->actingAs($user)
+            ->postJson(route('userModelFilters.pin'), [
+                'model_name' => 'article',
+                'context_key' => 'article',
+                'filters' => ['est_publie' => '0'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('pinned', true);
+
+        $pinnedHtml = $this->actingAs($user)->get('/admin/PkgBlog/articles')->assertOk()->getContent();
+        $this->assertStringContainsString('"isFilterPinned":true', $pinnedHtml);
+        $this->assertStringContainsString('"est_publie":"0"', $pinnedHtml);
+        $this->assertStringContainsString($artDraft->titre, $pinnedHtml);
+        $this->assertStringNotContainsString($artPub->titre, $pinnedHtml);
+
+        // Détachement (équivalent clic "Supprimer filtre")
+        $this->actingAs($user)
+            ->deleteJson(route('userModelFilters.unpin'), [
+                'model_name' => 'article',
+                'context_key' => 'article',
+            ])
+            ->assertOk()
+            ->assertJsonPath('pinned', false);
+    }
 }

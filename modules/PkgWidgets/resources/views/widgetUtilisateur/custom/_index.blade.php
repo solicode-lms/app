@@ -201,27 +201,27 @@
                                     </div>
                                 </template>
 
-                                <button type="button"
-                                        x-show="hasActiveFilters"
-                                        x-cloak
-                                        @click="resetFilters()"
-                                        class="btn btn-xs btn-warning mr-2 mb-1 px-2 py-1 font-weight-bold d-inline-flex align-items-center"
-                                        title="{{ __('Cliquer pour supprimer le filtre') }}">
-                                    <i class="fas fa-filter mr-1"></i>
-                                    <span>{{ __('Filtre actif') }}</span>
-                                    <i class="fas fa-times ml-2"></i>
-                                </button>
+                                <template x-if="hasActiveFilters">
+                                    <button type="button"
+                                            @click="resetFilters()"
+                                            class="btn btn-xs btn-warning mr-2 mb-1 px-2 py-1 font-weight-bold d-inline-flex align-items-center"
+                                            title="{{ __('Cliquer pour supprimer le filtre') }}">
+                                        <i class="fas fa-filter mr-1"></i>
+                                        <span>{{ __('Supprimer filtre') }}</span>
+                                        <i class="fas fa-times ml-2"></i>
+                                    </button>
+                                </template>
 
-                                <button type="button"
-                                        x-show="hasActiveFilters && pinFilterUrl"
-                                        x-cloak
-                                        @click="togglePinFilters()"
-                                        class="btn btn-xs mr-2 mb-1 px-2 py-1 d-inline-flex align-items-center"
-                                        :class="isFilterPinned ? 'btn-info' : 'btn-outline-info'"
-                                        :title="isFilterPinned ? '{{ __('Filtre fixé automatiquement (cliquer pour détacher)') }}' : '{{ __('Fixer ce filtre') }}'">
-                                    <i class="fas fa-thumbtack mr-1"></i>
-                                    <span x-text="isFilterPinned ? '{{ __('Fixé') }}' : '{{ __('Fixer') }}'"></span>
-                                </button>
+                                <template x-if="hasActiveFilters && pinFilterUrl">
+                                    <button type="button"
+                                            @click="togglePinFilters()"
+                                            class="btn btn-xs mr-2 mb-1 px-2 py-1 d-inline-flex align-items-center"
+                                            :class="isFilterPinned ? 'btn-info' : 'btn-outline-info'"
+                                            :title="isFilterPinned ? '{{ __('Filtre fixé automatiquement (cliquer pour détacher)') }}' : '{{ __('Fixer ce filtre') }}'">
+                                        <i class="fas fa-thumbtack mr-1"></i>
+                                        <span x-text="isFilterPinned ? '{{ __('Fixé') }}' : '{{ __('Fixer') }}'"></span>
+                                    </button>
+                                </template>
 
                                 <span x-show="loading" x-cloak class="text-muted small ml-1">
                                     <i class="fas fa-spinner fa-spin mr-1 text-info"></i>{{ __('Chargement...') }}
