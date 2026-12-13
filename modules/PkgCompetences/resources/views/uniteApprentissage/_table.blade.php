@@ -10,7 +10,8 @@
                 @endphp
                 <x-checkbox-header :bulkEdit="$bulkEdit" />
                 <x-sortable-column :sortable="true" width="4"  field="ordre" modelname="uniteApprentissage" label="{!!ucfirst(__('PkgCompetences::uniteApprentissage.ordre'))!!}" />
-                <x-sortable-column :sortable="true" width="20"  field="nom" modelname="uniteApprentissage" label="{!!ucfirst(__('PkgCompetences::uniteApprentissage.nom'))!!}" />
+                <x-sortable-column :sortable="true" width="18"  field="nom" modelname="uniteApprentissage" label="{!!ucfirst(__('PkgCompetences::uniteApprentissage.nom'))!!}" />
+                <x-sortable-column :sortable="true" width="10" field="type_ua" modelname="uniteApprentissage" label="{!!ucfirst(__('PkgCompetences::uniteApprentissage.type_ua'))!!}" />
                 <x-sortable-column :sortable="true" width="20" field="micro_competence_id" modelname="uniteApprentissage" label="{!!ucfirst(__('PkgCompetences::microCompetence.singular'))!!}" />
                 <x-sortable-column :sortable="true" width="5"  field="lien" modelname="uniteApprentissage" label="{!!ucfirst(__('PkgCompetences::uniteApprentissage.lien'))!!}" />
                 <x-sortable-column :sortable="false" width="33"  field="Chapitre" modelname="uniteApprentissage" label="{!!ucfirst(__('PkgCompetences::chapitre.plural'))!!}" />
@@ -31,8 +32,16 @@
                         </div>
 
                     </td>
-                    <td style="max-width: 20%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$uniteApprentissage->id}}" data-field="nom" >
+                    <td style="max-width: 18%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$uniteApprentissage->id}}" data-field="nom" >
                         @include('PkgCompetences::uniteApprentissage.custom.fields.nom', ['entity' => $uniteApprentissage])
+                    </td>
+                    <td style="max-width: 10%;white-space: normal;" class="text-truncate" data-id="{{$uniteApprentissage->id}}" data-field="type_ua">
+                        @php $typeUaEnum = \Modules\PkgCompetences\App\Enums\TypeUaEnum::tryFrom((string) $uniteApprentissage->type_ua); @endphp
+                        @if($typeUaEnum)
+                            <span class="badge {{ $typeUaEnum->badgeClass() }}">{{ $typeUaEnum->value }}</span>
+                        @else
+                            <span class="text-muted">{{ $uniteApprentissage->type_ua ?? '—' }}</span>
+                        @endif
                     </td>
                     <td style="max-width: 20%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$uniteApprentissage->id}}" data-field="micro_competence_id" >
                         @include('PkgCompetences::uniteApprentissage.custom.fields.microCompetence', ['entity' => $uniteApprentissage])

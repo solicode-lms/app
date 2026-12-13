@@ -16,6 +16,7 @@ use Modules\Core\Models\SysModule;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCompetences\App\Enums\TypeUaEnum;
 use Modules\PkgCompetences\Models\UniteApprentissage;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 
@@ -85,6 +86,7 @@ class BaseUniteApprentissageSeeder extends Seeder
                 $uniteApprentissageData =[
                         "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
                         "code" => isset($row["code"]) && $row["code"] !== "" ? $row["code"] : null,
+                        "type_ua" => isset($row["type_ua"]) && $row["type_ua"] !== "" ? $row["type_ua"] : TypeUaEnum::DEFAULT,
                         "nom" => isset($row["nom"]) && $row["nom"] !== "" ? $row["nom"] : null,
                         "micro_competence_id" => $micro_competence_id,
                         "lien" => isset($row["lien"]) && $row["lien"] !== "" ? $row["lien"] : null,

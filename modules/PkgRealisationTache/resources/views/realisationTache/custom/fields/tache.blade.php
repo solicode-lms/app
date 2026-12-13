@@ -5,6 +5,14 @@
     $apprenantId   = $entity->realisationProjet?->apprenant_id;
     $chapitre      = $tacheRef?->chapitre ?? $realisationChapitre?->chapitre;
     $chapitreUrl   = $chapitre?->lien;
+    $typeChapitreEnum = $chapitre
+        ? (\Modules\PkgCompetences\App\Enums\TypeChapitreEnum::tryFrom((string) ($chapitre->type_chapitre ?? \Modules\PkgCompetences\App\Enums\TypeChapitreEnum::DEFAULT))
+            ?? \Modules\PkgCompetences\App\Enums\TypeChapitreEnum::TUTO_ISOLE)
+        : null;
+    $tacheDisplayTitle = (string) $entity->tache;
+    if ($typeChapitreEnum && str_contains($tacheDisplayTitle, 'Tutoriel : ')) {
+        $tacheDisplayTitle = str_replace('Tutoriel : ', $typeChapitreEnum->label() . ' : ', $tacheDisplayTitle);
+    }
 
     // Lien filtre Projet seul
     $projetFilterUrl = $affectationId
@@ -69,10 +77,10 @@
             {{-- Titre = lien filtre projet+tâche --}}
             @if($tacheFilterUrl)
                 <a href="{{ $tacheFilterUrl }}" class="context-state" data-toggle="tooltip" title="Filtrer par cette tâche">
-                    {{ $entity->tache }}
+                    {{ $tacheDisplayTitle }}
                 </a>
             @else
-                {{ $entity->tache }}
+                {{ $tacheDisplayTitle }}
             @endif
 
 <!-- 
@@ -107,6 +115,11 @@
     @endif
 
     <section class="tache-infos mt-2 mb-2">
+        @if($typeChapitreEnum)
+            <span class="badge {{ $typeChapitreEnum->badgeClass() }} mr-1" data-toggle="tooltip" title="{{ __('PkgCompetences::chapitre.type_chapitre') }}">
+                <i class="fas fa-tag mr-1"></i>{{ $typeChapitreEnum->label() }}
+            </span>
+        @endif
         {{-- Indicateur Live Coding de la Tâche / Tuto & Seuil de Déclenchement --}}
         @php
             $isLiveEligible = $entity->isLiveCodingEligible();

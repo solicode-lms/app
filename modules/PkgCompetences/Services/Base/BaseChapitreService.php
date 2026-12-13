@@ -34,6 +34,7 @@ class BaseChapitreService extends BaseService
         'lien',
         'description',
         'etape',
+        'type_chapitre',
         'formateur_id',
         'reference',
         'is_imitation_ua'

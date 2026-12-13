@@ -100,6 +100,28 @@
   
 </x-form-field>
 
+<x-form-field :defined_vars="get_defined_vars()" :entity="$itemChapitre" field="type_chapitre" :bulkEdit="$bulkEdit">
+      <div class="form-group col-12 col-md-6">
+          @if ($bulkEdit)
+          <div class="bulk-check">
+              <input type="checkbox" class="check-input" name="fields_modifiables[]" value="type_chapitre" id="bulk_field_type_chapitre" title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+          </div>
+          @endif
+          <label for="type_chapitre">{{ ucfirst(__('PkgCompetences::chapitre.type_chapitre')) }}</label>
+          @php $selectedTypeChapitre = old('type_chapitre', $itemChapitre->type_chapitre ?? \Modules\PkgCompetences\App\Enums\TypeChapitreEnum::DEFAULT); @endphp
+          <select name="type_chapitre" id="type_chapitre" class="form-control">
+              @foreach(\Modules\PkgCompetences\App\Enums\TypeChapitreEnum::cases() as $case)
+                  <option value="{{ $case->value }}" {{ $selectedTypeChapitre === $case->value ? 'selected' : '' }}>
+                      {{ $case->label() }} ({{ $case->value }})
+                  </option>
+              @endforeach
+          </select>
+          @error('type_chapitre')
+            <div class="text-danger">{{ $message }}</div>
+          @enderror
+      </div>
+</x-form-field>
+
 <x-form-field :defined_vars="get_defined_vars()" :entity="$itemChapitre" field="nom" :bulkEdit="$bulkEdit">
 
       <div class="form-group col-12 col-md-6">

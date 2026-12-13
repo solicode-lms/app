@@ -100,6 +100,28 @@
   
 </x-form-field>
 
+<x-form-field :defined_vars="get_defined_vars()" :entity="$itemUniteApprentissage" field="type_ua" :bulkEdit="$bulkEdit">
+      <div class="form-group col-12 col-md-6">
+          @if ($bulkEdit)
+          <div class="bulk-check">
+              <input type="checkbox" class="check-input" name="fields_modifiables[]" value="type_ua" id="bulk_field_type_ua" title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
+          </div>
+          @endif
+          <label for="type_ua">{{ ucfirst(__('PkgCompetences::uniteApprentissage.type_ua')) }}</label>
+          @php $selectedTypeUa = old('type_ua', $itemUniteApprentissage->type_ua ?? \Modules\PkgCompetences\App\Enums\TypeUaEnum::DEFAULT); @endphp
+          <select name="type_ua" id="type_ua" class="form-control">
+              @foreach(\Modules\PkgCompetences\App\Enums\TypeUaEnum::cases() as $case)
+                  <option value="{{ $case->value }}" {{ $selectedTypeUa === $case->value ? 'selected' : '' }}>
+                      {{ $case->label() }} ({{ $case->value }})
+                  </option>
+              @endforeach
+          </select>
+          @error('type_ua')
+            <div class="text-danger">{{ $message }}</div>
+          @enderror
+      </div>
+</x-form-field>
+
 <x-form-field :defined_vars="get_defined_vars()" :entity="$itemUniteApprentissage" field="nom" :bulkEdit="$bulkEdit">
 
       <div class="form-group col-12 col-md-6">

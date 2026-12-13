@@ -27,6 +27,7 @@ class BaseUniteApprentissageService extends BaseService
     protected $fieldsSearchable = [
         'ordre',
         'code',
+        'type_ua',
         'nom',
         'micro_competence_id',
         'lien',

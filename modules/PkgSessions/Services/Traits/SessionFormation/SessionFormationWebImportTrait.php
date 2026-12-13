@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgCompetences\App\Enums\TypeChapitreEnum;
+use Modules\PkgCompetences\App\Enums\TypeUaEnum;
 use Modules\PkgCompetences\Models\Chapitre;
 use Modules\PkgCompetences\Models\Competence;
 use Modules\PkgCompetences\Models\MicroCompetence;
@@ -218,7 +220,10 @@ trait SessionFormationWebImportTrait
         $errors = [];
         foreach ($schema['fields'] as $field) {
             $val = $row[$field] ?? null;
-            $payload[$field] = ($val !== null && $val !== '') ? $val : null;
+            $payload[$field] = ($val !== null && $val !== '') ? $val : ($schema['defaults'][$field] ?? null);
+            if ($payload[$field] !== null && isset($schema['enums'][$field]) && !in_array($payload[$field], $schema['enums'][$field], true)) {
+                $errors[] = ['file' => $schema['file'], 'line' => $line, 'reference' => $ref, 'message' => "Valeur invalide '{$payload[$field]}' pour '{$field}'."];
+            }
         }
         foreach ($schema['relations'] as $csvCol => [$targetCol, $relModel]) {
             $relRef = trim((string) ($row[$csvCol] ?? ''));
@@ -307,8 +312,8 @@ trait SessionFormationWebImportTrait
         return [
             'competence' => ['file' => 'competences.csv', 'label' => 'Compétence', 'model' => Competence::class, 'fields' => ['code', 'mini_code', 'nom', 'description', 'reference'], 'relations' => ['module_reference' => ['module_id', Module::class]]],
             'microCompetence' => ['file' => 'microCompetences.csv', 'label' => 'Micro-compétence', 'model' => MicroCompetence::class, 'fields' => ['ordre', 'code', 'titre', 'sous_titre', 'lien', 'description', 'reference'], 'relations' => ['competence_reference' => ['competence_id', Competence::class]]],
-            'uniteApprentissage' => ['file' => 'uniteApprentissages.csv', 'label' => "Unité d'apprentissage", 'model' => UniteApprentissage::class, 'fields' => ['ordre', 'code', 'nom', 'domaine', 'lien', 'description', 'reference'], 'relations' => ['micro_competence_reference' => ['micro_competence_id', MicroCompetence::class]]],
-            'chapitre' => ['file' => 'chapitres.csv', 'label' => 'Chapitre', 'model' => Chapitre::class, 'fields' => ['ordre', 'code', 'nom', 'duree_en_heure', 'isOfficiel', 'lien', 'description', 'reference', 'is_imitation_ua', 'etape'], 'relations' => ['unite_apprentissage_reference' => ['unite_apprentissage_id', UniteApprentissage::class], 'formateur_reference' => ['formateur_id', Formateur::class]]],
+            'uniteApprentissage' => ['file' => 'uniteApprentissages.csv', 'label' => "Unité d'apprentissage", 'model' => UniteApprentissage::class, 'fields' => ['ordre', 'code', 'type_ua', 'nom', 'domaine', 'lien', 'description', 'reference'], 'defaults' => ['type_ua' => TypeUaEnum::DEFAULT], 'enums' => ['type_ua' => TypeUaEnum::values()], 'relations' => ['micro_competence_reference' => ['micro_competence_id', MicroCompetence::class]]],
+            'chapitre' => ['file' => 'chapitres.csv', 'label' => 'Chapitre', 'model' => Chapitre::class, 'fields' => ['ordre', 'code', 'nom', 'duree_en_heure', 'isOfficiel', 'lien', 'description', 'reference', 'is_imitation_ua', 'etape', 'type_chapitre'], 'defaults' => ['type_chapitre' => TypeChapitreEnum::DEFAULT], 'enums' => ['type_chapitre' => TypeChapitreEnum::values()], 'relations' => ['unite_apprentissage_reference' => ['unite_apprentissage_id', UniteApprentissage::class], 'formateur_reference' => ['formateur_id', Formateur::class]]],
             'sessionFormation' => ['file' => 'sessionFormation.csv', 'label' => 'Session de formation', 'model' => SessionFormation::class, 'fields' => ['ordre', 'titre', 'code', 'thematique', 'objectifs_pedagogique', 'titre_prototype', 'description_prototype', 'contraintes_prototype', 'titre_projet', 'description_projet', 'contraintes_projet', 'remarques', 'date_debut', 'date_fin', 'jour_feries_vacances', 'reference'], 'relations' => ['filiere_reference' => ['filiere_id', Filiere::class], 'annee_formation_reference' => ['annee_formation_id', AnneeFormation::class]]],
             'alignementUa' => ['file' => 'alignementUa.csv', 'label' => 'Alignement UA', 'model' => AlignementUa::class, 'fields' => ['ordre', 'description', 'reference'], 'relations' => ['unite_apprentissage_reference' => ['unite_apprentissage_id', UniteApprentissage::class], 'session_formation_reference' => ['session_formation_id', SessionFormation::class]]],
         ];

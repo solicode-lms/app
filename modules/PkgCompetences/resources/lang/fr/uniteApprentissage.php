@@ -10,5 +10,12 @@ return [
     'description' => 'Description',
     'micro_competence_id' => 'Autoformation',
     'code' => 'Code',
+    'type_ua' => "Type d'UA",
+    'types' => [
+        'ua-tache' => 'UA-Tâches',
+        'ua-lab-non-guide' => 'UA-Lab(Non Guidé)',
+        'ua-lab-guide' => 'UA-Lab',
+        'ua-tuto' => 'UA-Tuto',
+    ],
     'nom_filiere' => 'Filière'
 ];

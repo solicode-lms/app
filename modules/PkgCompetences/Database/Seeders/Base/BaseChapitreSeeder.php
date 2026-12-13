@@ -16,6 +16,7 @@ use Modules\Core\Models\SysModule;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCompetences\App\Enums\TypeChapitreEnum;
 use Modules\PkgCompetences\Models\Chapitre;
 use Modules\PkgCompetences\Services\ChapitreService;
 
@@ -97,6 +98,7 @@ class BaseChapitreSeeder extends Seeder
                         "lien" => isset($row["lien"]) && $row["lien"] !== "" ? $row["lien"] : null,
                         "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
                         "etape" => isset($row["etape"]) && $row["etape"] !== "" ? $row["etape"] : null,
+                        "type_chapitre" => isset($row["type_chapitre"]) && $row["type_chapitre"] !== "" ? $row["type_chapitre"] : TypeChapitreEnum::DEFAULT,
                         "formateur_id" => $formateur_id,
                         "is_imitation_ua" => isset($row["is_imitation_ua"]) && $row["is_imitation_ua"] !== "" ? $row["is_imitation_ua"] : null,
                     "reference" => $row["reference"] ?? null ,

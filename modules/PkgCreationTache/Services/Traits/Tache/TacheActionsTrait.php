@@ -2,6 +2,7 @@
 
 namespace Modules\PkgCreationTache\Services\Traits\Tache;
 
+use Modules\PkgCompetences\App\Enums\TypeChapitreEnum;
 use Modules\PkgCreationTache\Models\PhaseProjet;
 use Modules\PkgCreationTache\Models\Tache;
 
@@ -68,13 +69,22 @@ trait TacheActionsTrait
             if ($chapitre->is_imitation_ua) {
                 continue;
             }
+            $typeEnum = TypeChapitreEnum::tryFrom((string) ($chapitre->type_chapitre ?? TypeChapitreEnum::DEFAULT))
+                ?? TypeChapitreEnum::TUTO_ISOLE;
+            $titreTache = $typeEnum->label() . ' : ' . $chapitre->nom;
+
             $exists = Tache::where('projet_id', $projetId)
-                ->where('titre', 'Tutoriel : ' . $chapitre->nom)->exists();
+                ->where(function ($q) use ($chapitre, $titreTache) {
+                    $q->where('chapitre_id', $chapitre->id)
+                      ->orWhere('titre', $titreTache)
+                      ->orWhere('titre', 'Tutoriel : ' . $chapitre->nom);
+                })
+                ->exists();
 
             if (!$exists) {
                 $this->create([
                     'projet_id' => $projetId,
-                    'titre' => 'Tutoriel : ' . $chapitre->nom,
+                    'titre' => $titreTache,
                     'description' => "",
                     'phase_evaluation_id' => $phaseN1Id,
                     'priorite' => $ordre,

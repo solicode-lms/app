@@ -17,6 +17,17 @@
             </div>
             <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
                 <div class="border rounded p-2 h-100">
+                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::uniteApprentissage.type_ua')) }}</small>
+                  @php $typeUaEnum = \Modules\PkgCompetences\App\Enums\TypeUaEnum::tryFrom((string) $itemUniteApprentissage->type_ua); @endphp
+                  @if($typeUaEnum)
+                      <span class="badge {{ $typeUaEnum->badgeClass() }}">{{ $typeUaEnum->label() }} ({{ $typeUaEnum->value }})</span>
+                  @else
+                      <span class="text-muted">{{ $itemUniteApprentissage->type_ua ?? '—' }}</span>
+                  @endif
+                </div>
+            </div>
+            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
+                <div class="border rounded p-2 h-100">
                   <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::uniteApprentissage.nom')) }}</small>
 @include('PkgCompetences::uniteApprentissage.custom.fields.nom',['entity' => $itemUniteApprentissage])
                 </div>

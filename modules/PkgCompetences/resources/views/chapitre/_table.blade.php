@@ -11,7 +11,8 @@
                 <x-checkbox-header :bulkEdit="$bulkEdit" />
                 <x-sortable-column :sortable="true" width="4"  field="ordre" modelname="chapitre" label="{!!ucfirst(__('PkgCompetences::chapitre.ordre'))!!}" />
                 <x-sortable-column :sortable="true" width="6"  field="code" modelname="chapitre" label="{!!ucfirst(__('PkgCompetences::chapitre.code'))!!}" />
-                <x-sortable-column :sortable="true" width="30"  field="nom" modelname="chapitre" label="{!!ucfirst(__('PkgCompetences::chapitre.nom'))!!}" />
+                <x-sortable-column :sortable="true" width="10" field="type_chapitre" modelname="chapitre" label="{!!ucfirst(__('PkgCompetences::chapitre.type_chapitre'))!!}" />
+                <x-sortable-column :sortable="true" width="24"  field="nom" modelname="chapitre" label="{!!ucfirst(__('PkgCompetences::chapitre.nom'))!!}" />
                 <x-sortable-column :sortable="true" width="25" field="unite_apprentissage_id" modelname="chapitre" label="{!!ucfirst(__('PkgCompetences::uniteApprentissage.singular'))!!}" />
                 <x-sortable-column :sortable="true" width="7"  field="lien" modelname="chapitre" label="{!!ucfirst(__('PkgCompetences::chapitre.lien'))!!}" />
                 <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
@@ -35,7 +36,15 @@
                         {{ $chapitre->code }}
 
                     </td>
-                    <td style="max-width: 30%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$chapitre->id}}" data-field="nom">
+                    <td style="max-width: 10%;white-space: normal;" class="text-truncate" data-id="{{$chapitre->id}}" data-field="type_chapitre">
+                        @php $typeChapitreEnum = \Modules\PkgCompetences\App\Enums\TypeChapitreEnum::tryFrom((string) $chapitre->type_chapitre); @endphp
+                        @if($typeChapitreEnum)
+                            <span class="badge {{ $typeChapitreEnum->badgeClass() }}">{{ $typeChapitreEnum->value }}</span>
+                        @else
+                            <span class="text-muted">{{ $chapitre->type_chapitre ?? '—' }}</span>
+                        @endif
+                    </td>
+                    <td style="max-width: 24%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$chapitre->id}}" data-field="nom">
                         {{ $chapitre->nom }}
 
                     </td>

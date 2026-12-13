@@ -58,7 +58,7 @@ class BaseUniteApprentissage extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'ordre', 'code', 'nom', 'micro_competence_id', 'lien', 'description', 'reference'
+        'ordre', 'code', 'type_ua', 'nom', 'micro_competence_id', 'lien', 'description', 'reference'
     ];
     public $manyToOne = [
         'microCompetence' => [
