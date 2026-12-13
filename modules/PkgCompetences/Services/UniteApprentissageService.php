@@ -50,9 +50,9 @@ class UniteApprentissageService extends BaseUniteApprentissageService
                     ->whereColumn('alignement_uas.unite_apprentissage_id', 'unite_apprentissages.id');
             });
 
-        if (Auth::user()->hasRole('formateur')) {
+        if (Auth::user()?->hasRole('formateur')) {
 
-            $formateurId = $this->sessionState->get('formateur_id');
+            $formateurId = Auth::user()->formateur?->id ?? $this->sessionState->get('formateur_id');
 
             $query->whereExists(function ($sub) use ($formateurId) {
                 $sub->selectRaw(1)

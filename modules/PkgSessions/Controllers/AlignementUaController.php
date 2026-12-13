@@ -3,39 +3,33 @@
 
 namespace Modules\PkgSessions\Controllers;
 
-use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgSessions\Controllers\Base\BaseAlignementUaController;
 
 class AlignementUaController extends BaseAlignementUaController
 {
-    public function create() {
+    /**
+     * Retourne les valeurs par défaut et les unités d'apprentissage non alignées pour `entityFormModal`.
+     */
+    public function create()
+    {
+        $this->authorizeAction('create');
+        $owned = $this->resolveOwnedFormConfig();
 
+        $uaNonAlignees = $this->uniteApprentissageService
+            ->uniteApprentissageNonAligneeQuery()
+            ->get()
+            ->map(fn ($ua) => [
+                'id' => $ua->id,
+                'toString' => (string) $ua,
+            ])
+            ->values();
 
-        $this->viewState->setContextKey('alignementUa.create');
-
-        $itemAlignementUa = $this->alignementUaService->createInstance();
-        
-
-        $uniteApprentissages = $this->uniteApprentissageService->all();
-        $sessionFormations = $this->sessionFormationService->all();
-
-        $bulkEdit = false;
-
-
-        // Ajouter dataSource 
-        $this->viewState->set("dataSource.uniteApprentissage.code","uaNonAlignee");
-
-
-
-        $uniteApprentissageService =  new UniteApprentissageService();
-        $uniteApprentissages_view_data = $uniteApprentissageService->prepareDataForIndexView();
-        extract($uniteApprentissages_view_data);
-
-
-        if (request()->ajax()) {
-            return view('PkgSessions::alignementUa._fields', array_merge( compact('bulkEdit' ,'itemAlignementUa', 'sessionFormations', 'uniteApprentissages'),$uniteApprentissage_compact_value));
-        }
-        return view('PkgSessions::alignementUa.create', array_merge( compact('bulkEdit' ,'itemAlignementUa', 'sessionFormations', 'uniteApprentissages'),$uniteApprentissage_compact_value));
+        return response()->json([
+            'item' => array_merge($this->defaultFormFields(), $owned['defaults']),
+            'lockedFields' => $owned['lockedFields'],
+            'options' => [
+                'unite_apprentissage_id' => $uaNonAlignees,
+            ],
+        ]);
     }
-
 }
