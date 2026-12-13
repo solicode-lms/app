@@ -830,5 +830,53 @@
         "value_boolean": 1,
         "e_data_field_reference": "Widget_formule_label",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Widget_is_active_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_is_active",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Widget_is_active_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_is_active",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Widget_is_active_displayOrder",
+        "value_integer": 11,
+        "e_data_field_reference": "Widget_is_active",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Widget_is_active_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_is_active",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Widget_is_active_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Widget_is_active",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Widget_is_active_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_is_active",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Widget_is_active_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_is_active",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Widget_is_active_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Widget_is_active",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

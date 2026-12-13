@@ -820,5 +820,47 @@
         "value_boolean": 1,
         "e_data_field_reference": "Chapitre_etape",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Chapitre_type_chapitre_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Chapitre_type_chapitre",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Chapitre_type_chapitre_displayOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "Chapitre_type_chapitre",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Chapitre_type_chapitre_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Chapitre_type_chapitre",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Chapitre_type_chapitre_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Chapitre_type_chapitre",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Chapitre_type_chapitre_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Chapitre_type_chapitre",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Chapitre_type_chapitre_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Chapitre_type_chapitre",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Chapitre_type_chapitre_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Chapitre_type_chapitre",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

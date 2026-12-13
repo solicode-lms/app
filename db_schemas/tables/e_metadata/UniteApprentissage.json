@@ -721,5 +721,47 @@
         "value_boolean": 1,
         "e_data_field_reference": "unite_apprentissages_hasMany_questions_unite_apprentissage_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "UniteApprentissage_type_ua_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "UniteApprentissage_type_ua",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "UniteApprentissage_type_ua_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "UniteApprentissage_type_ua",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "UniteApprentissage_type_ua_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "UniteApprentissage_type_ua",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "UniteApprentissage_type_ua_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "UniteApprentissage_type_ua",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "UniteApprentissage_type_ua_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "UniteApprentissage_type_ua",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "UniteApprentissage_type_ua_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "UniteApprentissage_type_ua",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "UniteApprentissage_type_ua_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "UniteApprentissage_type_ua",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]
