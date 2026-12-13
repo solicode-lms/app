@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseAlignementUaSeeder extends Seeder
 {
     public static int $order = 88;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,12 +87,12 @@ class BaseAlignementUaSeeder extends Seeder
                 }
 
 
-                $alignementUaData =[
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "unite_apprentissage_id" => $unite_apprentissage_id,
-                        "session_formation_id" => $session_formation_id,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $alignementUaData = [
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'unite_apprentissage_id' => $unite_apprentissage_id,
+                        'session_formation_id' => $session_formation_id,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $alignementUa = null;

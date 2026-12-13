@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -44,10 +44,10 @@ class BaseAlignementUaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgSessions::AlignementUa.ordre')]),
-            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgSessions::AlignementUa.unite_apprentissage_id')]),
-            'session_formation_id.required' => __('validation.required', ['attribute' => __('PkgSessions::AlignementUa.session_formation_id')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgSessions::AlignementUa.description')])
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgSessions::alignementUa.ordre')]),
+            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgSessions::alignementUa.unite_apprentissage_id')]),
+            'session_formation_id.required' => __('validation.required', ['attribute' => __('PkgSessions::alignementUa.session_formation_id')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgSessions::alignementUa.description')])
         ];
     }
 
