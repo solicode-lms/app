@@ -30,7 +30,7 @@ class BaseWidgetController extends CrudController
 
     protected array $filterableFields = ['role_id', 'sys_color_id'];
     protected array $nullableFields = ['ordre', 'icon', 'label', 'definition_metier', 'formule_label', 'section', 'sys_color_id'];
-    protected array $booleanFields = ['is_default_visible'];
+    protected array $booleanFields = ['is_default_visible', 'is_active'];
     protected array $defaultFormValues = [
         'ordre' => '',
         'icon' => '',
@@ -41,6 +41,7 @@ class BaseWidgetController extends CrudController
         'formule_label' => '',
         'section' => '',
         'is_default_visible' => false,
+        'is_active' => false,
         'sys_color_id' => '',
         'roles' => [],
     ];

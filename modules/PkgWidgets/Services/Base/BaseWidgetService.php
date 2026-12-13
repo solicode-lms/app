@@ -33,13 +33,14 @@ class BaseWidgetService extends Base3Service
         'section',
         'is_default_visible',
         'color',
+        'is_active',
         'sys_color_id',
         'reference',
     ];
 
     protected array $index_with_relations = ['sysColor', 'roles'];
     protected array $manyToManyFields = ['roles'];
-    protected array $booleanFields = ['is_default_visible'];
+    protected array $booleanFields = ['is_default_visible', 'is_active'];
     protected array $manyToOneMeta = ['sysColor' => 'name'];
     protected array $manyToManyMeta = ['roles' => 'name'];
     protected string $labelAttribute = 'name';
@@ -49,6 +50,7 @@ class BaseWidgetService extends Base3Service
         'icon',
         'name',
         'label',
+        'is_active',
     ];
 
     protected array $inlineFieldTypes = [
@@ -56,6 +58,7 @@ class BaseWidgetService extends Base3Service
         'icon' => 'string',
         'name' => 'string',
         'label' => 'string',
+        'is_active' => 'boolean',
     ];
 
     /**

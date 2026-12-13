@@ -93,6 +93,7 @@ class BaseWidgetSeeder extends Seeder
                         'section' => isset($row['section']) && $row['section'] !== '' ? $row['section'] : null,
                         'is_default_visible' => isset($row['is_default_visible']) && $row['is_default_visible'] !== '' ? (bool) $row['is_default_visible'] : false,
                         'color' => isset($row['color']) && $row['color'] !== '' ? $row['color'] : null,
+                        'is_active' => isset($row['is_active']) && $row['is_active'] !== '' ? (bool) $row['is_active'] : false,
                         'sys_color_id' => $sys_color_id,
                     'reference' => $row['reference'] ?? null,
                 ];

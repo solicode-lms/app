@@ -34,6 +34,9 @@
                     <th :class="sortClass('label')" @click="toggleSort('label')">
                         {{ ucfirst(__('PkgWidgets::widget.label')) }}
                     </th>
+                    <th class="text-center" :class="sortClass('is_active')" @click="toggleSort('is_active')">
+                        {{ ucfirst(__('PkgWidgets::widget.is_active')) }}
+                    </th>
                     <th>
                         {{ ucfirst(__('PkgAutorisation::role.plural')) }}
                     </th>
@@ -44,7 +47,7 @@
                 @section('widget-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 7 : 7 }}" class="text-center py-4 text-muted">
+                        <td colspan="{{ $isMany ? 8 : 8 }}" class="text-center py-4 text-muted">
                             <i class="fas fa-inbox fa-lg d-block mb-2"></i>
                             <span>{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -192,6 +195,34 @@
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'label')">
                                 <span x-text="item.label || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td class="text-center"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'is_active') }"
+                            data-gapp-inline-field="is_active"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'is_active')">
+                            <template x-if="isInlineEditing(item.id, 'is_active')">
+                                <div class="d-inline-flex align-items-center">
+                                    <select class="form-control form-control-sm"
+                                            :data-gapp-inline-input="item.id + '-is_active'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <option :value="true">{{ __('Oui') }}</option>
+                                        <option :value="false">{{ __('Non') }}</option>
+                                    </select>
+                                    <button type="button" class="btn btn-xs btn-default ml-1" @click="cancelInlineEdit()">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'is_active')">
+                                <span class="badge"
+                                      :class="item.is_active ? 'badge-success' : 'badge-secondary'"
+                                      x-text="item.is_active ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
                             </template>
                         </td>
 

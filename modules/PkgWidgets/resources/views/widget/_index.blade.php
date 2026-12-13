@@ -11,7 +11,7 @@
     $package = __('PkgWidgets::PkgWidgets.name');
     $titre = __('PkgWidgets::widget.singular');
     $widgetPermissions = $widgetPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['ordre', 'icon', 'name', 'label'];
+    $resolvedInlineFields = $inlineFields ?? ['ordre', 'icon', 'name', 'label', 'is_active'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [

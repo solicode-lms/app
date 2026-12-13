@@ -39,6 +39,7 @@ class BaseWidgetRequest extends FormRequest
             'section' => 'nullable|string|max:255',
             'is_default_visible' => 'required|boolean',
             'color' => 'nullable|string|max:255',
+            'is_active' => 'required|boolean',
             'sys_color_id' => 'nullable',
             'roles' => 'nullable|array'
         ];
@@ -69,6 +70,7 @@ class BaseWidgetRequest extends FormRequest
             'is_default_visible.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.is_default_visible')]),
             'color.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.color')]),
             'color.max' => __('validation.colorMax'),
+            'is_active.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.is_active')]),
             'sys_color_id.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.sys_color_id')]),
             'roles.required' => __('validation.required', ['attribute' => __('PkgAutorisation::role.plural')]),
             'roles.array' => __('validation.array', ['attribute' => __('PkgAutorisation::role.plural')])

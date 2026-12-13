@@ -32,7 +32,7 @@ class BaseWidgetImport implements ToModel, WithHeadingRow
     public function model(array $row): ?Widget
     {
         $values = array_values($row);
-        $reference = $values[12] ?? null;
+        $reference = $values[13] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
@@ -47,7 +47,8 @@ class BaseWidgetImport implements ToModel, WithHeadingRow
                 'section' => $values[7] ?? $existingRecord->section,
                 'is_default_visible' => $values[8] ?? $existingRecord->is_default_visible,
                 'color' => $values[9] ?? $existingRecord->color,
-                'sys_color_id' => $values[10] ?? $existingRecord->sys_color_id,
+                'is_active' => $values[10] ?? $existingRecord->is_active,
+                'sys_color_id' => $values[11] ?? $existingRecord->sys_color_id,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
@@ -66,7 +67,8 @@ class BaseWidgetImport implements ToModel, WithHeadingRow
             'section' => $values[7] ?? null,
             'is_default_visible' => $values[8] ?? null,
             'color' => $values[9] ?? null,
-            'sys_color_id' => $values[10] ?? null,
+            'is_active' => $values[10] ?? null,
+            'sys_color_id' => $values[11] ?? null,
             'reference' => $reference,
         ]);
     }
