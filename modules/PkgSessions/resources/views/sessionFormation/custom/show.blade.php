@@ -1,1 +1,0 @@
-@extends('PkgSessions::sessionFormation.show')

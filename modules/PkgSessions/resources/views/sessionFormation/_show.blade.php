@@ -1,180 +1,231 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'sessionFormation';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'sessionFormation',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgSessions::sessionFormation.singular'),
+        'urls' => [
+            'show' => route('sessionFormations.show', ['sessionFormation' => ':id']),
+            'destroy' => route('sessionFormations.destroy', ['sessionFormation' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('sessionFormation-show')
-<div id="sessionFormation-crud-show">
-        <div class="card-body">
+<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
+        <div class="px-1 pt-1 pb-2">
             <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('Informations générales') }}
+                <i class="fas fa-info-circle mr-1"></i>{{ __('Informations générales') }}
             </h6>
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-10 col-lg-10 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre')) }}</small>
-@include('PkgSessions::sessionFormation.custom.fields.titre',['entity' => $itemSessionFormation])
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-10 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre')) }}</small>
+                        <span x-text="item.titre || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.remarques')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemSessionFormation->remarques) && $itemSessionFormation->remarques !== '')
-                    {!! $itemSessionFormation->remarques !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            </div>
-            <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('Prototype') }}
-            </h6>
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre_prototype')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemSessionFormation->titre_prototype) && $itemSessionFormation->titre_prototype !== '')
-        {{ $itemSessionFormation->titre_prototype }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.remarques')) }}</small>
+                        <div class="richtext-preview" x-html="item.remarques ? item.remarques : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.description_prototype')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemSessionFormation->description_prototype) && $itemSessionFormation->description_prototype !== '')
-                    {!! $itemSessionFormation->description_prototype !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.contraintes_prototype')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemSessionFormation->contraintes_prototype) && $itemSessionFormation->contraintes_prototype !== '')
-                    {!! $itemSessionFormation->contraintes_prototype !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            </div>
-            <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('Projet') }}
-            </h6>
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre_projet')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemSessionFormation->titre_projet) && $itemSessionFormation->titre_projet !== '')
-        {{ $itemSessionFormation->titre_projet }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.description_projet')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemSessionFormation->description_projet) && $itemSessionFormation->description_projet !== '')
-                    {!! $itemSessionFormation->description_projet !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.contraintes_projet')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemSessionFormation->contraintes_projet) && $itemSessionFormation->contraintes_projet !== '')
-                    {!! $itemSessionFormation->contraintes_projet !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            </div>
-            <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('Objectifs pédagogiques') }}
-            </h6>
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.objectifs_pedagogique')) }}</small>
-@include('PkgSessions::sessionFormation.custom.fields.objectifs_pedagogique',['entity' => $itemSessionFormation])
-                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-alignementUa') && $itemSessionFormation->alignementUas->isNotEmpty())  
-                  || auth()->user()?->can('create-alignementUa')
-                  || (auth()->user()?->can('edit-alignementUa')  && $itemSessionFormation->alignementUas->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgSessions::alignementUa.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgSessions::alignementUa._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sessionFormation.show_' . $itemSessionFormation->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+
 
             </div>
-            <div class="row no-gutters mb-4">
-            @if(
-                  (auth()->user()?->can('show-livrableSession') && $itemSessionFormation->livrableSessions->isNotEmpty())  
-                  || auth()->user()?->can('create-livrableSession')
-                  || (auth()->user()?->can('edit-livrableSession')  && $itemSessionFormation->livrableSessions->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgSessions::livrableSession.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgSessions::livrableSession._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sessionFormation.show_' . $itemSessionFormation->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+            <h6 class="text-muted mb-2">
+                <i class="fas fa-info-circle mr-1"></i>{{ __('Prototype') }}
+            </h6>
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre_prototype')) }}</small>
+                        <span x-text="item.titre_prototype || '—'"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-projet') && $itemSessionFormation->projets->isNotEmpty())  
-                  || auth()->user()?->can('create-projet')
-                  || (auth()->user()?->can('edit-projet')  && $itemSessionFormation->projets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCreationProjet::projet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCreationProjet::projet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'sessionFormation.show_' . $itemSessionFormation->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.description_prototype')) }}</small>
+                        <div class="richtext-preview" x-html="item.description_prototype ? item.description_prototype : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.contraintes_prototype')) }}</small>
+                        <div class="richtext-preview" x-html="item.contraintes_prototype ? item.contraintes_prototype : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+            </div>
+            <h6 class="text-muted mb-2">
+                <i class="fas fa-info-circle mr-1"></i>{{ __('Projet') }}
+            </h6>
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre_projet')) }}</small>
+                        <span x-text="item.titre_projet || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.description_projet')) }}</small>
+                        <div class="richtext-preview" x-html="item.description_projet ? item.description_projet : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.contraintes_projet')) }}</small>
+                        <div class="richtext-preview" x-html="item.contraintes_projet ? item.contraintes_projet : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+            </div>
+            <h6 class="text-muted mb-2">
+                <i class="fas fa-info-circle mr-1"></i>{{ __('Objectifs pédagogiques') }}
+            </h6>
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.objectifs_pedagogique')) }}</small>
+                        <div class="richtext-preview" x-html="item.objectifs_pedagogique ? item.objectifs_pedagogique : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+            </div>
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::alignementUa.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.alignementUas_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.alignementUas_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgSessions::alignementUa.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="alignementUa in relations.alignementUas_preview" :key="alignementUa.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="alignementUa.id || ('#' + alignementUa.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::livrableSession.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.livrableSessions_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.livrableSessions_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgSessions::livrableSession.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="livrableSession in relations.livrableSessions_preview" :key="livrableSession.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="livrableSession.titre || ('#' + livrableSession.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::projet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.projets_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.projets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgCreationProjet::projet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="projet in relations.projets_preview" :key="projet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="projet.titre || ('#' + projet.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="projet.is_auto_insert_chapitres ? 'badge-success' : 'badge-secondary'"
+                                              x-text="projet.is_auto_insert_chapitres ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('sessionFormations.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-sessionFormation')
-          <x-action-button :entity="$itemSessionFormation" actionName="edit">
-          @can('update', $itemSessionFormation)
-              <a href="{{ route('sessionFormations.edit', ['sessionFormation' => $itemSessionFormation->id]) }}" data-id="{{$itemSessionFormation->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+            <div>
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                </button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="button"
+                        class="btn btn-info ml-2"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                </button>
+            </div>
         </div>
+    </div>
 </div>
-<script>
-    window.modalTitle   = '{{ __("PkgSessions::sessionFormation.singular") }} : {{ $itemSessionFormation }}';
-    window.showUIId = 'sessionFormation-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
 @show

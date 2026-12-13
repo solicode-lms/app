@@ -1,115 +1,255 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'sessionFormation';
+@endphp
 
 @section('sessionFormation-table')
-<div class="card-body p-0 crud-card-body" id="sessionFormations-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $sessionFormations_permissions['edit-sessionFormation'] || $sessionFormations_permissions['destroy-sessionFormation'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="4"  field="ordre" modelname="sessionFormation" label="{!!ucfirst(__('PkgSessions::sessionFormation.ordre'))!!}" />
-                <x-sortable-column :sortable="true" width="26"  field="titre" modelname="sessionFormation" label="{!!ucfirst(__('PkgSessions::sessionFormation.titre'))!!}" />
-                <x-sortable-column :sortable="false" width="26"  field="objectifs_pedagogique" modelname="sessionFormation" label="{!!ucfirst(__('PkgSessions::sessionFormation.objectifs_pedagogique'))!!}" />
-                <x-sortable-column :sortable="false" width="26"  field="AlignementUa" modelname="sessionFormation" label="{!!ucfirst(__('PkgSessions::alignementUa.plural'))!!}" />
-                <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('sessionFormation-table-tbody')
-            @foreach ($sessionFormations_data as $sessionFormation)
-                @php
-                    $isEditable = $sessionFormations_permissions['edit-sessionFormation'] && $sessionFormations_permissionsByItem['update'][$sessionFormation->id];
-                @endphp
-                <tr id="sessionFormation-row-{{$sessionFormation->id}}" data-id="{{$sessionFormation->id}}">
-                    <x-checkbox-row :item="$sessionFormation" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 4%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$sessionFormation->id}}" data-field="ordre">
-                            <div class="sortable-button d-flex justify-content-left align-items-center" style="height: 100%;  min-height: 26px;">
-                            <i class="fas fa-th-list" title="{{ $sessionFormation->ordre }}"  data-toggle="tooltip" ></i>  
-                        </div>
-
-                    </td>
-                    <td style="max-width: 26%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$sessionFormation->id}}" data-field="titre" >
-                        @include('PkgSessions::sessionFormation.custom.fields.titre', ['entity' => $sessionFormation])
-                    </td>
-                    <td style="max-width: 26%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$sessionFormation->id}}" data-field="objectifs_pedagogique" >
-                        @include('PkgSessions::sessionFormation.custom.fields.objectifs_pedagogique', ['entity' => $sessionFormation])
-                    </td>
-                    <td style="max-width: 26%;white-space: normal;" class=" text-truncate" data-id="{{$sessionFormation->id}}" data-field="AlignementUa" >
-                        @include('PkgSessions::sessionFormation.custom.fields.alignementUas', ['entity' => $sessionFormation])
-                    </td>
-                    <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
-                        <div class="crud-actions-wrapper">
-                        <div class="actions-secondary-group">
-                        @if($sessionFormations_permissions['add_projet-sessionFormation'])
-                        <x-action-button :entity="$sessionFormation" actionName="add_projet">
-                            <a 
-                            data-toggle="tooltip" 
-                            title="Ajouter le projet" 
-                            href="{{ route('sessionFormations.add_projet', ['id' => $sessionFormation->id]) }}" 
-                            data-id="{{$sessionFormation->id}}" 
-                            data-url="{{ route('sessionFormations.add_projet', ['id' => $sessionFormation->id]) }}" 
-                            data-action-type="confirm"
-                            class="btn btn-default btn-sm context-state actionEntity btn-action-secondary">
-                                <i class="fas fa-folder-plus"></i>
-                            </a>
-                        </x-action-button>
-                        @endif
-                        
-                        </div>
-
-                        <div class="actions-main-group">
-                        @if($sessionFormations_permissions['edit-sessionFormation'])
-                        <x-action-button :entity="$sessionFormation" actionName="edit">
-                        @if($sessionFormations_permissionsByItem['update'][$sessionFormation->id])
-                            <a href="{{ route('sessionFormations.edit', ['sessionFormation' => $sessionFormation->id]) }}" data-id="{{$sessionFormation->id}}" class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($sessionFormations_permissions['show-sessionFormation'])
-                        <x-action-button :entity="$sessionFormation" actionName="show">
-                        @if($sessionFormations_permissionsByItem['view'][$sessionFormation->id])
-                            <a href="{{ route('sessionFormations.show', ['sessionFormation' => $sessionFormation->id]) }}" data-id="{{$sessionFormation->id}}" class="btn btn-default btn-sm context-state showEntity btn-action-main">
-                                <i class="fas fa-info-circle"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-
-                        <x-action-button :entity="$sessionFormation" actionName="delete">
-                        @if($sessionFormations_permissions['destroy-sessionFormation'])
-                        @if($sessionFormations_permissionsByItem['delete'][$sessionFormation->id])
-                            <form class="context-state" action="{{ route('sessionFormations.destroy',['sessionFormation' => $sessionFormation->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$sessionFormation->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                        </div>
-                        </div>
-                    </td>
+<div id="{{ $channelSlug }}-data-container" class="data-container">
+    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
+        <table class="table table-striped text-nowrap" style="width: 100%;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 40px;">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    <th style="width: 70px;" :class="sortClass('ordre')" @click="toggleSort('ordre')">
+                        {{ ucfirst(__('PkgSessions::sessionFormation.ordre')) }}
+                    </th>
+                    <th :class="sortClass('titre')" @click="toggleSort('titre')">
+                        {{ ucfirst(__('PkgSessions::sessionFormation.titre')) }}
+                    </th>
+                    <th>
+                        {{ ucfirst(__('PkgSessions::sessionFormation.objectifs_pedagogique')) }}
+                    </th>
+                    <th>
+                        {{ ucfirst(__('PkgSessions::sessionFormation.plural')) }}
+                    </th>
+                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @section('sessionFormation-table-tbody')
+                <template x-if="!loading && items.length === 0">
+                    <tr>
+                        <td colspan="{{ $isMany ? 6 : 6 }}" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                            <span>{{ __('Aucun enregistrement trouvé.') }}</span>
+                            <template x-if="hasActiveFilters">
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-xs btn-outline-info" @click="resetFilters()">
+                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
+                                    </button>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template x-for="item in items" :key="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" data-gapp-drag-item :data-id="item.id" :class="dragRowClass(item)" @dragover="dragOverOrdre($event, item)" @drop="dropOrdre($event, item)">
+                        <td class="text-center">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input
+                                    type="checkbox"
+                                    class="row-checkbox"
+                                    :value="item.id"
+                                    x-model.number="selectedIds"
+                                >
+                            </template>
+                        </td>
+
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'ordre') }"
+                            data-gapp-inline-field="ordre"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'ordre')">
+                            <template x-if="isInlineEditing(item.id, 'ordre')">
+                                <div class="input-group input-group-sm">
+                                    <input type="number"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-ordre'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'ordre')">
+                                <div class="sortable-button d-flex justify-content-left align-items-center"
+                                     :class="{ 'is-draggable': canDragOrdre(item) }"
+                                     :draggable="canDragOrdre(item)"
+                                     @dragstart="dragStartOrdre($event, item)"
+                                     @dragend="dragEndOrdre()"
+                                     style="height: 100%; min-height: 26px;">
+                                    <i class="fas fa-th-list mr-2 text-muted" :title="item.ordre" data-toggle="tooltip"></i>
+                                    <span x-text="item.ordre ?? '—'"></span>
+                                </div>
+                            </template>
+                        </td>
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'titre') }"
+                            data-gapp-inline-field="titre"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'titre')">
+                            <template x-if="isInlineEditing(item.id, 'titre')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-titre'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'titre')">
+                                <span x-text="item.titre || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'objectifs_pedagogique') }"
+                            data-gapp-inline-field="objectifs_pedagogique"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'objectifs_pedagogique')">
+                            <template x-if="isInlineEditing(item.id, 'objectifs_pedagogique')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-objectifs_pedagogique'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'objectifs_pedagogique')">
+                                <span x-text="item.objectifs_pedagogique || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td>
+                                <span x-text="item.AlignementUa || '—'"></span>
+                        </td>
+
+                        <td class="text-right wrappable crud-actions-cell">
+                            <div class="crud-actions-wrapper">
+                                <div class="actions-secondary-group">
+                                    <template x-if="permissions.edit">
+                                        <a :href="'{{ route('sessionFormations.add_projet', ['id' => ':id']) }}'.replace(':id', item.id)"
+                                           data-toggle="tooltip"
+                                           title="Ajouter le projet"
+                                           class="btn btn-default btn-sm btn-action-secondary">
+                                            <i class="fas fa-folder-plus"></i>
+                                        </a>
+                                    </template>
+                                </div>
+                                <div class="actions-main-group">
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                           @click.prevent="openEdit(item)"
+                                           class="btn btn-sm btn-default btn-action-main"
+                                           title="{{ __('Core::msg.edit') }}">
+                                            <i class="fas fa-pen-square"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="openShow(item)"
+                                           class="btn btn-default btn-sm btn-action-main"
+                                           title="{{ __('Core::msg.show') }}">
+                                            <i class="fas fa-info-circle"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="deleteItem(item)"
+                                                class="btn btn-sm btn-danger btn-action-delete"
+                                                title="{{ __('Core::msg.delete') }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+                @show
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
+        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
+            <span class="mr-2">{{ __('Afficher') }}</span>
+            <select class="form-control form-control-sm w-auto mr-2"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span>
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
+                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    </li>
+                </template>
+
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
 @show
-
-<div class="card-footer">
-    @section('sessionFormation-crud-pagination')
-    <ul class="pagination m-0 d-flex justify-content-center">
-        {{ $sessionFormations_data->onEachSide(1)->links() }}
-    </ul>
-    @show
-</div>
-<script>
-    window.viewState = @json($viewState);
-</script>

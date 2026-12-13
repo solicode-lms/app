@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseSessionFormationSeeder extends Seeder
 {
     public static int $order = 87;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -88,25 +88,25 @@ class BaseSessionFormationSeeder extends Seeder
                 }
 
 
-                $sessionFormationData =[
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "code" => isset($row["code"]) && $row["code"] !== "" ? $row["code"] : null,
-                        "thematique" => isset($row["thematique"]) && $row["thematique"] !== "" ? $row["thematique"] : null,
-                        "filiere_id" => $filiere_id,
-                        "objectifs_pedagogique" => isset($row["objectifs_pedagogique"]) && $row["objectifs_pedagogique"] !== "" ? $row["objectifs_pedagogique"] : null,
-                        "titre_prototype" => isset($row["titre_prototype"]) && $row["titre_prototype"] !== "" ? $row["titre_prototype"] : null,
-                        "description_prototype" => isset($row["description_prototype"]) && $row["description_prototype"] !== "" ? $row["description_prototype"] : null,
-                        "contraintes_prototype" => isset($row["contraintes_prototype"]) && $row["contraintes_prototype"] !== "" ? $row["contraintes_prototype"] : null,
-                        "titre_projet" => isset($row["titre_projet"]) && $row["titre_projet"] !== "" ? $row["titre_projet"] : null,
-                        "description_projet" => isset($row["description_projet"]) && $row["description_projet"] !== "" ? $row["description_projet"] : null,
-                        "contraintes_projet" => isset($row["contraintes_projet"]) && $row["contraintes_projet"] !== "" ? $row["contraintes_projet"] : null,
-                        "remarques" => isset($row["remarques"]) && $row["remarques"] !== "" ? $row["remarques"] : null,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                        "jour_feries_vacances" => isset($row["jour_feries_vacances"]) && $row["jour_feries_vacances"] !== "" ? $row["jour_feries_vacances"] : null,
-                        "annee_formation_id" => $annee_formation_id,
-                    "reference" => $row["reference"] ?? null ,
+                $sessionFormationData = [
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'code' => isset($row['code']) && $row['code'] !== '' ? $row['code'] : null,
+                        'thematique' => isset($row['thematique']) && $row['thematique'] !== '' ? $row['thematique'] : null,
+                        'filiere_id' => $filiere_id,
+                        'objectifs_pedagogique' => isset($row['objectifs_pedagogique']) && $row['objectifs_pedagogique'] !== '' ? $row['objectifs_pedagogique'] : null,
+                        'titre_prototype' => isset($row['titre_prototype']) && $row['titre_prototype'] !== '' ? $row['titre_prototype'] : null,
+                        'description_prototype' => isset($row['description_prototype']) && $row['description_prototype'] !== '' ? $row['description_prototype'] : null,
+                        'contraintes_prototype' => isset($row['contraintes_prototype']) && $row['contraintes_prototype'] !== '' ? $row['contraintes_prototype'] : null,
+                        'titre_projet' => isset($row['titre_projet']) && $row['titre_projet'] !== '' ? $row['titre_projet'] : null,
+                        'description_projet' => isset($row['description_projet']) && $row['description_projet'] !== '' ? $row['description_projet'] : null,
+                        'contraintes_projet' => isset($row['contraintes_projet']) && $row['contraintes_projet'] !== '' ? $row['contraintes_projet'] : null,
+                        'remarques' => isset($row['remarques']) && $row['remarques'] !== '' ? $row['remarques'] : null,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                        'jour_feries_vacances' => isset($row['jour_feries_vacances']) && $row['jour_feries_vacances'] !== '' ? $row['jour_feries_vacances'] : null,
+                        'annee_formation_id' => $annee_formation_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $sessionFormation = null;

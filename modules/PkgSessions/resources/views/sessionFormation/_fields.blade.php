@@ -1,701 +1,661 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'sessionFormation';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'sessionFormation',
+        'channel' => $channel,
+        'afterCreateAction' => 'edit',
+        'editHasMany' => true,
+        'hasMany' => [
+            [
+                'channel' => 'sessionFormation.alignementUas',
+                'foreignKey' => 'session_formation_id',
+                'tab' => 'alignementUas',
+            ],
+        ],
+        'width' => 1050,
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgSessions::sessionFormation.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgSessions::sessionFormation.singular'),
+        'bulkTitlePrefix' => __('PkgSessions::sessionFormation.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'sessionFormation_ids',
+        'lockedFields' => $lockedFields,
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => true,
+        'defaultFields' => [
+            'ordre' => '',
+            'titre' => '',
+            'code' => '',
+            'thematique' => '',
+            'filiere_id' => '',
+            'objectifs_pedagogique' => '',
+            'titre_prototype' => '',
+            'description_prototype' => '',
+            'contraintes_prototype' => '',
+            'titre_projet' => '',
+            'description_projet' => '',
+            'contraintes_projet' => '',
+            'remarques' => '',
+            'date_debut' => '',
+            'date_fin' => '',
+            'jour_feries_vacances' => '',
+            'annee_formation_id' => '',
+        ],
+        'urls' => [
+            'store' => route('sessionFormations.store'),
+            'update' => route('sessionFormations.update', ['sessionFormation' => ':id']),
+            'show' => route('sessionFormations.show', ['sessionFormation' => ':id']),
+            'bulkUpdate' => route('sessionFormations.bulkUpdate'),
+            'dataCalcul' => route('sessionFormations.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('sessionFormation-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="sessionFormationForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('sessionFormations.bulkUpdate') : ($itemSessionFormation->id ? route('sessionFormations.update', $itemSessionFormation->id) : route('sessionFormations.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
+        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'main' }"
+                   @click.prevent="activeTab = 'main'">
+                    <i class="fas fa-map mr-1"></i> {{ __('PkgSessions::sessionFormation.singular') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'alignementUas' }"
+                   @click.prevent="activeTab = 'alignementUas'">
+                    <i class="fas fa-road mr-1"></i> {{ __('PkgSessions::alignementUa.plural') }}
+                </a>
+            </li>
+        </ul>
 
-    @if ($itemSessionFormation->id)
-        <input type="hidden" name="id" value="{{ $itemSessionFormation->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($sessionFormation_ids))
-        @foreach ($sessionFormation_ids as $id)
-            <input type="hidden" name="sessionFormation_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+        <div x-show="activeTab === 'main'">
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form"
+              @submit.prevent="submit()"
+              novalidate>
+            <div class="px-1 pt-1 pb-2">
+                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
-    <div class="card-body">
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
 
-
-  
-
-  
-    
-
-    
-      <h5 class="debut-groupe-title text-info">{{ __('Informations générales') }}</h5>
-      <hr class="debut-groupe-hr">
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="titre" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-10">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="titre" 
-              id="bulk_field_titre" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="titre">
-            {{ ucfirst(__('PkgSessions::sessionFormation.titre')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="titre"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="titre"
-                placeholder="{{ __('PkgSessions::sessionFormation.titre') }}"
-                value="{{ $itemSessionFormation ? $itemSessionFormation->titre : old('titre') }}">
-          @error('titre')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="remarques" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="remarques" 
-              id="bulk_field_remarques" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="remarques">
-            {{ ucfirst(__('PkgSessions::sessionFormation.remarques')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="remarques"
-                class="form-control richText"
-                
-                
-                
-                id="remarques">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('remarques', $itemSessionFormation->remarques ?? '')) !!}
-                </textarea>
-          @error('remarques')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                <h6 class="debut-groupe-title text-info">{{ __('Informations générales') }}</h6>
+                <hr class="debut-groupe-hr">
+                <div class="row">
+                    <div class="form-group col-12 col-md-10" x-show="canEditField('titre')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="titre"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_titre"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_titre">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.titre')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_titre"
+                            name="titre"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.titre }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgSessions::sessionFormation.titre') }}"
+                            x-model="form.titre"
+                            @input="markBulkField('titre')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.titre" x-text="errors.titre?.[0]"></div>
+                    </div>
 
 
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('remarques')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="remarques"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_remarques"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_remarques">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.remarques')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_remarques"
+                            name="remarques"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.remarques }"
+                            x-model="form.remarques"
+                            @input="markBulkField('remarques')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.remarques" x-text="errors.remarques?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+                <h6 class="debut-groupe-title text-info">{{ __('Prototype') }}</h6>
+                <hr class="debut-groupe-hr">
+                <div class="row">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('titre_prototype')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="titre_prototype"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_titre_prototype"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_titre_prototype">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.titre_prototype')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_titre_prototype"
+                            name="titre_prototype"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.titre_prototype }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgSessions::sessionFormation.titre_prototype') }}"
+                            x-model="form.titre_prototype"
+                            @input="markBulkField('titre_prototype')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.titre_prototype" x-text="errors.titre_prototype?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('description_prototype')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="description_prototype"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_description_prototype"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_description_prototype">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.description_prototype')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_description_prototype"
+                            name="description_prototype"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.description_prototype }"
+                            :required="mode !== 'bulk'"
+                            x-model="form.description_prototype"
+                            @input="markBulkField('description_prototype')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.description_prototype" x-text="errors.description_prototype?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('contraintes_prototype')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="contraintes_prototype"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_contraintes_prototype"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_contraintes_prototype">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.contraintes_prototype')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_contraintes_prototype"
+                            name="contraintes_prototype"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.contraintes_prototype }"
+                            x-model="form.contraintes_prototype"
+                            @input="markBulkField('contraintes_prototype')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.contraintes_prototype" x-text="errors.contraintes_prototype?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+                <h6 class="debut-groupe-title text-info">{{ __('Projet') }}</h6>
+                <hr class="debut-groupe-hr">
+                <div class="row">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('titre_projet')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="titre_projet"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_titre_projet"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_titre_projet">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.titre_projet')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_titre_projet"
+                            name="titre_projet"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.titre_projet }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgSessions::sessionFormation.titre_projet') }}"
+                            x-model="form.titre_projet"
+                            @input="markBulkField('titre_projet')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.titre_projet" x-text="errors.titre_projet?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('description_projet')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="description_projet"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_description_projet"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_description_projet">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.description_projet')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_description_projet"
+                            name="description_projet"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.description_projet }"
+                            :required="mode !== 'bulk'"
+                            x-model="form.description_projet"
+                            @input="markBulkField('description_projet')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.description_projet" x-text="errors.description_projet?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('contraintes_projet')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="contraintes_projet"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_contraintes_projet"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_contraintes_projet">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.contraintes_projet')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_contraintes_projet"
+                            name="contraintes_projet"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.contraintes_projet }"
+                            x-model="form.contraintes_projet"
+                            @input="markBulkField('contraintes_projet')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.contraintes_projet" x-text="errors.contraintes_projet?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+                <h6 class="debut-groupe-title text-info">{{ __('Objectifs pédagogiques') }}</h6>
+                <hr class="debut-groupe-hr">
+                <div class="row">
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('objectifs_pedagogique')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="objectifs_pedagogique"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_objectifs_pedagogique"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_objectifs_pedagogique">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.objectifs_pedagogique')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_objectifs_pedagogique"
+                            name="objectifs_pedagogique"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.objectifs_pedagogique }"
+                            :required="mode !== 'bulk'"
+                            x-model="form.objectifs_pedagogique"
+                            @input="markBulkField('objectifs_pedagogique')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.objectifs_pedagogique" x-text="errors.objectifs_pedagogique?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+                <div class="row">
+                    <div class="form-group col-12 col-md-2" x-show="canEditField('ordre')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="ordre"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_ordre"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_ordre">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.ordre')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_ordre"
+                            name="ordre"
+                            type="number"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.ordre }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgSessions::sessionFormation.ordre') }}"
+                            x-model="form.ordre"
+                            @input="markBulkField('ordre')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.ordre" x-text="errors.ordre?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('code')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="code"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_code"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_code">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.code')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_code"
+                            name="code"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.code }"
+                            placeholder="{{ __('PkgSessions::sessionFormation.code') }}"
+                            x-model="form.code"
+                            @input="markBulkField('code')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.code" x-text="errors.code?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('thematique')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="thematique"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_thematique"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_thematique">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.thematique')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_thematique"
+                            name="thematique"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.thematique }"
+                            placeholder="{{ __('PkgSessions::sessionFormation.thematique') }}"
+                            x-model="form.thematique"
+                            @input="markBulkField('thematique')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.thematique" x-text="errors.thematique?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('filiere_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('filiere_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="filiere_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_filiere_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_filiere_id">
+                            {{ ucfirst(__('PkgFormation::filiere.singular')) }}
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_filiere_id"
+                            name="filiere_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.filiere_id }"
+                            :disabled="isLocked('filiere_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($filieres ?? collect()) as $filiere)
+                                <option value="{{ $filiere->id }}">
+                                    {{ $filiere }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.filiere_id" x-text="errors.filiere_id?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('date_debut')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="date_debut"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_date_debut"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_date_debut">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.date_debut')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_date_debut"
+                            name="date_debut"
+                            type="text"
+                            class="form-control datetimepicker"
+                            :class="{ 'is-invalid': errors.date_debut }"
+                            placeholder="YYYY-MM-DD HH:mm"
+                            x-model="form.date_debut"
+                            @input="markBulkField('date_debut')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.date_debut" x-text="errors.date_debut?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('date_fin')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="date_fin"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_date_fin"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_date_fin">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.date_fin')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_date_fin"
+                            name="date_fin"
+                            type="text"
+                            class="form-control datetimepicker"
+                            :class="{ 'is-invalid': errors.date_fin }"
+                            placeholder="YYYY-MM-DD HH:mm"
+                            x-model="form.date_fin"
+                            @input="markBulkField('date_fin')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.date_fin" x-text="errors.date_fin?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('jour_feries_vacances')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="jour_feries_vacances"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_jour_feries_vacances"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_jour_feries_vacances">
+                            {{ ucfirst(__('PkgSessions::sessionFormation.jour_feries_vacances')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_jour_feries_vacances"
+                            name="jour_feries_vacances"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.jour_feries_vacances }"
+                            x-model="form.jour_feries_vacances"
+                            @input="markBulkField('jour_feries_vacances')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.jour_feries_vacances" x-text="errors.jour_feries_vacances?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('annee_formation_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('annee_formation_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="annee_formation_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_annee_formation_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_annee_formation_id">
+                            {{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_annee_formation_id"
+                            name="annee_formation_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.annee_formation_id }"
+                            :disabled="isLocked('annee_formation_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($anneeFormations ?? collect()) as $anneeFormation)
+                                <option value="{{ $anneeFormation->id }}">
+                                    {{ $anneeFormation }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.annee_formation_id" x-text="errors.annee_formation_id?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
+                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </form>
+        </div>
+
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'alignementUas'" x-cloak>
+            @include('PkgSessions::alignementUa._index', [
+                'isMany' => true,
+                'channel' => 'sessionFormation.alignementUas',
+                'modalIdPrefix' => 'sessionFormation-alignementUas',
+                'includeModals' => false,
+                'lockedFields' => ['session_formation_id'],
+                'uniteApprentissages' => $uniteApprentissages ?? collect(),
+                'sessionFormations' => $sessionFormations ?? collect(),
+                'alignementUaPermissions' => $alignementUaPermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
     </div>
-  
-    
-
-    
-      <h5 class="debut-groupe-title text-info">{{ __('Prototype') }}</h5>
-      <hr class="debut-groupe-hr">
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="titre_prototype" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="titre_prototype" 
-              id="bulk_field_titre_prototype" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="titre_prototype">
-            {{ ucfirst(__('PkgSessions::sessionFormation.titre_prototype')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="titre_prototype"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="titre_prototype"
-                placeholder="{{ __('PkgSessions::sessionFormation.titre_prototype') }}"
-                value="{{ $itemSessionFormation ? $itemSessionFormation->titre_prototype : old('titre_prototype') }}">
-          @error('titre_prototype')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="description_prototype" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="description_prototype" 
-              id="bulk_field_description_prototype" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="description_prototype">
-            {{ ucfirst(__('PkgSessions::sessionFormation.description_prototype')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <textarea rows="" cols=""
-                name="description_prototype"
-                class="form-control richText"
-                required
-                
-                
-                id="description_prototype">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('description_prototype', $itemSessionFormation->description_prototype ?? '')) !!}
-                </textarea>
-          @error('description_prototype')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="contraintes_prototype" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="contraintes_prototype" 
-              id="bulk_field_contraintes_prototype" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="contraintes_prototype">
-            {{ ucfirst(__('PkgSessions::sessionFormation.contraintes_prototype')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="contraintes_prototype"
-                class="form-control richText"
-                
-                
-                
-                id="contraintes_prototype">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('contraintes_prototype', $itemSessionFormation->contraintes_prototype ?? '')) !!}
-                </textarea>
-          @error('contraintes_prototype')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
-    </div>
-  
-    
-
-    
-      <h5 class="debut-groupe-title text-info">{{ __('Projet') }}</h5>
-      <hr class="debut-groupe-hr">
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="titre_projet" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="titre_projet" 
-              id="bulk_field_titre_projet" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="titre_projet">
-            {{ ucfirst(__('PkgSessions::sessionFormation.titre_projet')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="titre_projet"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="titre_projet"
-                placeholder="{{ __('PkgSessions::sessionFormation.titre_projet') }}"
-                value="{{ $itemSessionFormation ? $itemSessionFormation->titre_projet : old('titre_projet') }}">
-          @error('titre_projet')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="description_projet" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="description_projet" 
-              id="bulk_field_description_projet" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="description_projet">
-            {{ ucfirst(__('PkgSessions::sessionFormation.description_projet')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <textarea rows="" cols=""
-                name="description_projet"
-                class="form-control richText"
-                required
-                
-                
-                id="description_projet">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('description_projet', $itemSessionFormation->description_projet ?? '')) !!}
-                </textarea>
-          @error('description_projet')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="contraintes_projet" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="contraintes_projet" 
-              id="bulk_field_contraintes_projet" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="contraintes_projet">
-            {{ ucfirst(__('PkgSessions::sessionFormation.contraintes_projet')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="contraintes_projet"
-                class="form-control richText"
-                
-                
-                
-                id="contraintes_projet">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('contraintes_projet', $itemSessionFormation->contraintes_projet ?? '')) !!}
-                </textarea>
-          @error('contraintes_projet')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
-    </div>
-  
-    
-
-    
-      <h5 class="debut-groupe-title text-info">{{ __('Objectifs pédagogiques') }}</h5>
-      <hr class="debut-groupe-hr">
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="objectifs_pedagogique" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="objectifs_pedagogique" 
-              id="bulk_field_objectifs_pedagogique" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="objectifs_pedagogique">
-            {{ ucfirst(__('PkgSessions::sessionFormation.objectifs_pedagogique')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <textarea rows="" cols=""
-                name="objectifs_pedagogique"
-                class="form-control richText"
-                required
-                
-                
-                id="objectifs_pedagogique">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('objectifs_pedagogique', $itemSessionFormation->objectifs_pedagogique ?? '')) !!}
-                </textarea>
-          @error('objectifs_pedagogique')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
-    </div>
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="ordre" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-2">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="ordre" 
-              id="bulk_field_ordre" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="ordre">
-            {{ ucfirst(__('PkgSessions::sessionFormation.ordre')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <input
-                name="ordre"
-                type="number"
-                class="form-control"
-                required
-                
-                
-                id="ordre"
-                placeholder="{{ __('PkgSessions::sessionFormation.ordre') }}"
-                value="{{ $itemSessionFormation ? $itemSessionFormation->ordre : old('ordre') }}">
-          @error('ordre')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="code" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="code" 
-              id="bulk_field_code" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="code">
-            {{ ucfirst(__('PkgSessions::sessionFormation.code')) }}
-            
-          </label>
-           <input
-                name="code"
-                type="input"
-                class="form-control"
-                
-                
-                
-                id="code"
-                placeholder="{{ __('PkgSessions::sessionFormation.code') }}"
-                value="{{ $itemSessionFormation ? $itemSessionFormation->code : old('code') }}">
-          @error('code')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="thematique" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="thematique" 
-              id="bulk_field_thematique" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="thematique">
-            {{ ucfirst(__('PkgSessions::sessionFormation.thematique')) }}
-            
-          </label>
-           <input
-                name="thematique"
-                type="input"
-                class="form-control"
-                
-                
-                
-                id="thematique"
-                placeholder="{{ __('PkgSessions::sessionFormation.thematique') }}"
-                value="{{ $itemSessionFormation ? $itemSessionFormation->thematique : old('thematique') }}">
-          @error('thematique')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="filiere_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="filiere_id" 
-              id="bulk_field_filiere_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="filiere_id">
-            {{ ucfirst(__('PkgFormation::filiere.singular')) }}
-            
-          </label>
-                      <select 
-            id="filiere_id" 
-            
-            
-            
-            name="filiere_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($filieres as $filiere)
-                    <option value="{{ $filiere->id }}" 
-                        {{ (isset($itemSessionFormation) && $itemSessionFormation->filiere_id == $filiere->id) || (old('filiere_id>') == $filiere->id) ? 'selected' : '' }}>
-                        {{ $filiere }}
-                    </option>
-                @endforeach
-            </select>
-          @error('filiere_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="date_debut" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_debut" 
-              id="bulk_field_date_debut" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_debut">
-            {{ ucfirst(__('PkgSessions::sessionFormation.date_debut')) }}
-            
-          </label>
-                      <input
-                name="date_debut"
-                type="text"
-                class="form-control datetimepicker"
-                
-                
-                
-                id="date_debut"
-                placeholder="{{ __('PkgSessions::sessionFormation.date_debut') }}"
-                value="{{ $itemSessionFormation ? $itemSessionFormation->date_debut : old('date_debut') }}">
-
-          @error('date_debut')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="date_fin" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_fin" 
-              id="bulk_field_date_fin" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_fin">
-            {{ ucfirst(__('PkgSessions::sessionFormation.date_fin')) }}
-            
-          </label>
-                      <input
-                name="date_fin"
-                type="text"
-                class="form-control datetimepicker"
-                
-                
-                
-                id="date_fin"
-                placeholder="{{ __('PkgSessions::sessionFormation.date_fin') }}"
-                value="{{ $itemSessionFormation ? $itemSessionFormation->date_fin : old('date_fin') }}">
-
-          @error('date_fin')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="jour_feries_vacances" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="jour_feries_vacances" 
-              id="bulk_field_jour_feries_vacances" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="jour_feries_vacances">
-            {{ ucfirst(__('PkgSessions::sessionFormation.jour_feries_vacances')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="jour_feries_vacances"
-                class="form-control richText"
-                
-                
-                
-                id="jour_feries_vacances">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('jour_feries_vacances', $itemSessionFormation->jour_feries_vacances ?? '')) !!}
-                </textarea>
-          @error('jour_feries_vacances')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemSessionFormation" field="annee_formation_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="annee_formation_id" 
-              id="bulk_field_annee_formation_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="annee_formation_id">
-            {{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}
-            
-          </label>
-                      <select 
-            id="annee_formation_id" 
-            
-            
-            
-            name="annee_formation_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($anneeFormations as $anneeFormation)
-                    <option value="{{ $anneeFormation->id }}" 
-                        {{ (isset($itemSessionFormation) && $itemSessionFormation->annee_formation_id == $anneeFormation->id) || (old('annee_formation_id>') == $anneeFormation->id) ? 'selected' : '' }}>
-                        {{ $anneeFormation }}
-                    </option>
-                @endforeach
-            </select>
-          @error('annee_formation_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
-    </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('sessionFormations.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemSessionFormation->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</div>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgSessions::sessionFormation.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgSessions::sessionFormation.singular") }} : {{$itemSessionFormation}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>

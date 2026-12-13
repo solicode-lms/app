@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -57,28 +57,28 @@ class BaseSessionFormationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.ordre')]),
-            'titre.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.titre')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.ordre')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'code.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.code')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.code')]),
             'code.max' => __('validation.codeMax'),
-            'thematique.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.thematique')]),
+            'thematique.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.thematique')]),
             'thematique.max' => __('validation.thematiqueMax'),
-            'filiere_id.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.filiere_id')]),
-            'objectifs_pedagogique.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.objectifs_pedagogique')]),
-            'titre_prototype.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.titre_prototype')]),
+            'filiere_id.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.filiere_id')]),
+            'objectifs_pedagogique.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.objectifs_pedagogique')]),
+            'titre_prototype.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.titre_prototype')]),
             'titre_prototype.max' => __('validation.titre_prototypeMax'),
-            'description_prototype.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.description_prototype')]),
-            'contraintes_prototype.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.contraintes_prototype')]),
-            'titre_projet.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.titre_projet')]),
+            'description_prototype.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.description_prototype')]),
+            'contraintes_prototype.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.contraintes_prototype')]),
+            'titre_projet.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.titre_projet')]),
             'titre_projet.max' => __('validation.titre_projetMax'),
-            'description_projet.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.description_projet')]),
-            'contraintes_projet.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.contraintes_projet')]),
-            'remarques.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.remarques')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.date_fin')]),
-            'jour_feries_vacances.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.jour_feries_vacances')]),
-            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgSessions::SessionFormation.annee_formation_id')])
+            'description_projet.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.description_projet')]),
+            'contraintes_projet.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.contraintes_projet')]),
+            'remarques.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.remarques')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.date_fin')]),
+            'jour_feries_vacances.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.jour_feries_vacances')]),
+            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.annee_formation_id')])
         ];
     }
 
