@@ -282,7 +282,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
                 $this->service->update($rawId, $attributes);
                 $updated++;
             } elseif ($rawId < 0) {
-                $widget = Widget::find(abs($rawId));
+                $widget = Widget::where('is_active', true)->find(abs($rawId));
                 if ($widget) {
                     $isAdmin = $user->hasAnyRole([\Modules\PkgAutorisation\Models\Role::ADMIN_ROLE, 'root']);
                     $hasRoleAccess = $isAdmin || $widget->roles()->whereIn('roles.id', $user->roles()->pluck('roles.id'))->exists();
@@ -340,7 +340,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         return [
             'sectionOptions' => WidgetSectionEnum::options(),
             'typeOptions' => WidgetTypeEnum::options(),
-            'widgets' => Widget::orderBy('ordre')->get(),
+            'widgets' => Widget::where('is_active', true)->orderBy('ordre')->get(),
             'users' => User::orderBy('name')->get(['id', 'name']),
         ];
     }
