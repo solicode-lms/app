@@ -57,16 +57,9 @@ php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\ArticleSeeder"
 php artisan db:seed --class="Modules\PkgWidgets\Database\Seeders\WidgetSeeder"
 php artisan db:seed --class="Modules\PkgWidgets\Database\Seeders\WidgetUtilisateurSeeder"
 php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultChercheurPermission"
-
-
 php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission"
-php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission"
+php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultApprenantPermission"
 php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultAdminPermission"
-
- 
-
-
-
 ```
 
 ### En production (Serveur Linux)
@@ -78,6 +71,9 @@ sudo php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\ArticleSeeder
 sudo php artisan db:seed --class="Modules\PkgWidgets\Database\Seeders\WidgetSeeder"
 sudo php artisan db:seed --class="Modules\PkgWidgets\Database\Seeders\WidgetUtilisateurSeeder"
 sudo php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultChercheurPermission"
+sudo php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission"
+sudo php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultApprenantPermission"
+sudo php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultAdminPermission"
 ```
 
 ---

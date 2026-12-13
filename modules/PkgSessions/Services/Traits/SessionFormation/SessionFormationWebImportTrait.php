@@ -46,7 +46,11 @@ trait SessionFormationWebImportTrait
                     $errors[] = ['file' => $schema['file'], 'line' => $line, 'reference' => '-', 'message' => "La colonne 'reference' est vide."];
                     continue;
                 }
-                $refs[$ref] = true;
+                if (isset($refs[$ref])) {
+                    $errors[] = ['file' => $schema['file'], 'line' => $line, 'reference' => $ref, 'message' => "Doublon de référence '{$ref}' (déjà présent à la ligne {$refs[$ref]})."];
+                    continue;
+                }
+                $refs[$ref] = $line;
                 $plannedRefs[$schema['model']][$ref] = true;
                 [$payload, $rowErrors] = $this->buildValidatedPayload($row, $schema, $requiredCols, $plannedRefs, $line, $ref);
                 array_push($errors, ...$rowErrors);
@@ -312,7 +316,7 @@ trait SessionFormationWebImportTrait
         return [
             'competence' => ['file' => 'competences.csv', 'label' => 'Compétence', 'model' => Competence::class, 'fields' => ['code', 'mini_code', 'nom', 'description', 'reference'], 'relations' => ['module_reference' => ['module_id', Module::class]]],
             'microCompetence' => ['file' => 'microCompetences.csv', 'label' => 'Micro-compétence', 'model' => MicroCompetence::class, 'fields' => ['ordre', 'code', 'titre', 'sous_titre', 'lien', 'description', 'reference'], 'relations' => ['competence_reference' => ['competence_id', Competence::class]]],
-            'uniteApprentissage' => ['file' => 'uniteApprentissages.csv', 'label' => "Unité d'apprentissage", 'model' => UniteApprentissage::class, 'fields' => ['ordre', 'code', 'type_ua', 'nom', 'domaine', 'lien', 'description', 'reference'], 'defaults' => ['type_ua' => TypeUaEnum::DEFAULT], 'enums' => ['type_ua' => TypeUaEnum::values()], 'relations' => ['micro_competence_reference' => ['micro_competence_id', MicroCompetence::class]]],
+            'uniteApprentissage' => ['file' => 'uniteApprentissages.csv', 'label' => "Unité d'apprentissage", 'model' => UniteApprentissage::class, 'fields' => ['ordre', 'code', 'type_ua', 'nom', 'lien', 'description', 'reference'], 'defaults' => ['type_ua' => TypeUaEnum::DEFAULT], 'enums' => ['type_ua' => TypeUaEnum::values()], 'relations' => ['micro_competence_reference' => ['micro_competence_id', MicroCompetence::class]]],
             'chapitre' => ['file' => 'chapitres.csv', 'label' => 'Chapitre', 'model' => Chapitre::class, 'fields' => ['ordre', 'code', 'nom', 'duree_en_heure', 'isOfficiel', 'lien', 'description', 'reference', 'is_imitation_ua', 'etape', 'type_chapitre'], 'defaults' => ['type_chapitre' => TypeChapitreEnum::DEFAULT], 'enums' => ['type_chapitre' => TypeChapitreEnum::values()], 'relations' => ['unite_apprentissage_reference' => ['unite_apprentissage_id', UniteApprentissage::class], 'formateur_reference' => ['formateur_id', Formateur::class]]],
             'sessionFormation' => ['file' => 'sessionFormation.csv', 'label' => 'Session de formation', 'model' => SessionFormation::class, 'fields' => ['ordre', 'titre', 'code', 'thematique', 'objectifs_pedagogique', 'titre_prototype', 'description_prototype', 'contraintes_prototype', 'titre_projet', 'description_projet', 'contraintes_projet', 'remarques', 'date_debut', 'date_fin', 'jour_feries_vacances', 'reference'], 'relations' => ['filiere_reference' => ['filiere_id', Filiere::class], 'annee_formation_reference' => ['annee_formation_id', AnneeFormation::class]]],
             'alignementUa' => ['file' => 'alignementUa.csv', 'label' => 'Alignement UA', 'model' => AlignementUa::class, 'fields' => ['ordre', 'description', 'reference'], 'relations' => ['unite_apprentissage_reference' => ['unite_apprentissage_id', UniteApprentissage::class], 'session_formation_reference' => ['session_formation_id', SessionFormation::class]]],
