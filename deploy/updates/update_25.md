@@ -34,7 +34,7 @@ npm run build
 
 ### En local (Windows PowerShell)
 ```powershell
-php artisan migrate; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+php artisan migrate
 ```
 
 ### En production (Serveur Linux)
@@ -57,6 +57,16 @@ php artisan db:seed --class="Modules\PkgBlog\Database\Seeders\ArticleSeeder"
 php artisan db:seed --class="Modules\PkgWidgets\Database\Seeders\WidgetSeeder"
 php artisan db:seed --class="Modules\PkgWidgets\Database\Seeders\WidgetUtilisateurSeeder"
 php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultChercheurPermission"
+
+
+php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission"
+php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission"
+php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultAdminPermission"
+
+ 
+
+
+
 ```
 
 ### En production (Serveur Linux)
@@ -93,3 +103,6 @@ sudo php artisan permission:cache-reset
 ## 6. Actions Post-Déploiement dans l'Interface Web
 - **Widgets (`PkgWidgets`) :** Se connecter en `root` (`Admin Technique`), ouvrir `/admin/PkgWidgets/widgets` et cliquer sur **Synchroniser depuis le code** / **Initialiser les nouveaux widgets** (`POST /admin/PkgWidgets/widgets/sync-from-code`). Si les 9 widgets `recherche` existaient déjà avant la création du rôle `chercheur`, cocher `chercheur` (et `admin` si besoin) sur ces widgets.
 - **Sessions & Compétences (`PkgSessions`) :** Ouvrir `/admin/PkgSessions/sessionFormations` et utiliser **Import Web** (`N1`, `N2` ou `N3`) si une synchronisation avec les dépôts GitHub Pages est nécessaire.
+
+
+

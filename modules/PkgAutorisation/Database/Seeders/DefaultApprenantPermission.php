@@ -71,6 +71,7 @@ class DefaultApprenantPermission extends Seeder
             'realisationUa' => 'Lecture',
             'alignementUa' => 'Lecture',
             'livrableSession' => 'Lecture',
+            'presence' => 'Lecture',
         ];
 
         // Actions par type d'accès

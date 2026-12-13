@@ -36,17 +36,13 @@ Je vias revenire en Solution inital, j'ausaue de traboue une solution permanente
 php artisan db:wipe
 ```
 
-### Étape 2 : Importer le dump SQL en UTF-8 (sans BOM)
+### Étape 2 : Importer le dump SQL en UTF-8 (sans BOM + `utf8mb4`)
 ```powershell
-[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
-$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
-Get-Content .\solicode-2026_20_11_26.sql -Raw -Encoding UTF8 | mysql -u root -p solicode_2026
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = $utf8NoBom
+$OutputEncoding = $utf8NoBom
+cmd /c "mysql --default-character-set=utf8mb4 -u root -p solicode_2026 < .\solicode-2026_20_11_26.sql"
 ```
-
-> **Alternative recommandée (plus rapide et sans surcharge mémoire) :**
-> ```powershell
-> cmd /c "mysql -u root -p solicode_2026 < .\solicode-2026_20_11_26.sql"
-> ```
 
 ---
 

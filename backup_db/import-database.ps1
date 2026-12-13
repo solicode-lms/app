@@ -212,17 +212,19 @@ if (-not (Ask-Confirm "`nConfirmez-vous l'importation de ce fichier dans la base
 # -----------------------------------------------------------------------------
 Show-StepHeader 3 "Importation SQL vers MySQL"
 
-Write-Host "Commande executee (selon backup_db/backup.md) :" -ForegroundColor DarkGray
-Write-Host "  Get-Content .\$($targetSqlFile.Name) -Raw -Encoding UTF8 | mysql -u root -p $Database`n" -ForegroundColor Cyan
+Write-Host "Commande executee (UTF-8 sans BOM + utf8mb4) :" -ForegroundColor DarkGray
+Write-Host "  cmd /c `"mysql --default-character-set=utf8mb4 -u root -p $Database < .\$($targetSqlFile.Name)`"`n" -ForegroundColor Cyan
 
-# Configuration de l'encodage (selon la procédure validée dans backup_db/backup.md)
-try { [Console]::OutputEncoding = [System.Text.Encoding]::Default } catch {}
-$OutputEncoding = [System.Text.Encoding]::UTF8
+# Configuration UTF-8 sans BOM + redirection directe pour eviter l'erreur BOM ligne 1 et les caracteres corrompus
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+try { [Console]::OutputEncoding = $utf8NoBom } catch {}
+$OutputEncoding = $utf8NoBom
 
 Write-Host "Veuillez saisir votre mot de passe MySQL si demande :" -ForegroundColor Yellow
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
-Get-Content -Path $targetSqlFile.FullName -Raw -Encoding UTF8 | mysql -u root -p $Database
+$sqlPath = $targetSqlFile.FullName
+cmd /c "mysql --default-character-set=utf8mb4 -u root -p $Database < `"$sqlPath`""
 $exitCode = $LASTEXITCODE
 $stopwatch.Stop()
 

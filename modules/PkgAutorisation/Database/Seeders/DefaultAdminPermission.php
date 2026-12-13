@@ -7,7 +7,7 @@ use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\Permission;
 
 
-// php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission"
+// php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultAdminPermission"
 class DefaultAdminPermission extends Seeder
 {
     public static int $order = 1000;
@@ -72,6 +72,10 @@ class DefaultAdminPermission extends Seeder
             'realisationUa' => 'Lecture',
             'alignementUa' => 'Lecture',
             'livrableSession' => 'Lecture',
+            'emploiTemp' => 'Lecture',
+            'seancePlanning' => 'Lecture',
+            'seanceFormation' => 'Lecture',
+            'presence' => 'Lecture',
         ];
 
         // Actions par type d'accès

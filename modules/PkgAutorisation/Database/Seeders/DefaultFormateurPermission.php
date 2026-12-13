@@ -73,6 +73,10 @@ class DefaultFormateurPermission extends Seeder
             'realisationUa' => 'Lecture',
             'alignementUa' => 'Lecture',
             'livrableSession' => 'Lecture',
+            'emploiTemp' => 'Édition',
+            'seancePlanning' => 'Édition',
+            'seanceFormation' => 'Édition',
+            'presence' => 'Lecture',
         ];
 
         // Actions par type d'accès
@@ -82,6 +86,7 @@ class DefaultFormateurPermission extends Seeder
             'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
             'Édition' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
             'Extraction' => ['import', 'export'],
+            'Export' => ['export'],
             'clonerProjet' => ['clonerProjet'],
             'initPassword' => ['initPassword'],
         ];
