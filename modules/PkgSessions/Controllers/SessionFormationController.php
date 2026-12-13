@@ -2,7 +2,7 @@
 
 namespace Modules\PkgSessions\Controllers;
 
-use Modules\Core\Exceptions\BlException;
+use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgSessions\Controllers\Base\BaseSessionFormationController;
 
 class SessionFormationController extends BaseSessionFormationController

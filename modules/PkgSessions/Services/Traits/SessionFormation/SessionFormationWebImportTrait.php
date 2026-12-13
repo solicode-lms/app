@@ -5,7 +5,7 @@ namespace Modules\PkgSessions\Services\Traits\SessionFormation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Modules\Core\Exceptions\BlException;
+use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgCompetences\Models\Chapitre;
 use Modules\PkgCompetences\Models\Competence;
 use Modules\PkgCompetences\Models\MicroCompetence;
