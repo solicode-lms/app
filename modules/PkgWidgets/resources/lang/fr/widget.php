@@ -1,5 +1,5 @@
 <?php
-// Gapp v3
+
 
 return [
     'singular' => 'Widget',
@@ -11,6 +11,7 @@ return [
     'type' => 'Type',
     'section' => 'Section',
     'is_default_visible' => 'Visible par défaut',
+    'is_active' => 'Actif',
     'model_id' => 'Modèle',
     'color' => 'Couleur',
     'icon' => 'Icône',

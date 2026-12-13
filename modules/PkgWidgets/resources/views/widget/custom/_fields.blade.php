@@ -28,6 +28,7 @@
             'formule_label' => '',
             'section' => '',
             'is_default_visible' => false,
+            'is_active' => false,
             'sys_color_id' => '',
             'roles' => [],
         ],
@@ -157,6 +158,21 @@
                             <label class="custom-control-label" for="{{ $modalIdPrefix }}_is_default_visible" x-text="form.is_default_visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></label>
                         </div>
                         <div class="invalid-feedback d-block" x-show="errors.is_default_visible" x-text="errors.is_default_visible?.[0]"></div>
+                    </div>
+
+                    <div class="form-group col-12 col-md-3" x-show="canEditField('is_active')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input type="checkbox" class="check-input" value="is_active" x-model="bulkFields" id="{{ $modalIdPrefix }}_bulk_field_is_active" title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}">
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_is_active">
+                            {{ ucfirst(__('PkgWidgets::widget.is_active')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <div class="custom-control custom-switch mt-2">
+                            <input type="checkbox" class="custom-control-input" id="{{ $modalIdPrefix }}_is_active" name="is_active" x-model="form.is_active" @change="markBulkField('is_active')">
+                            <label class="custom-control-label" for="{{ $modalIdPrefix }}_is_active" x-text="form.is_active ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></label>
+                        </div>
+                        <div class="invalid-feedback d-block" x-show="errors.is_active" x-text="errors.is_active?.[0]"></div>
                     </div>
 
                     <div class="form-group col-12 col-md-3" x-show="canEditField('sys_color_id')">

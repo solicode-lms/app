@@ -129,6 +129,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         $roleIds = $user->roles()->pluck('roles.id')->all();
 
         $catalogQuery = Widget::query()
+            ->where('is_active', true)
             ->with(['sysColor', 'roles:id,name']);
 
         if (!empty($roleIds)) {
@@ -424,7 +425,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
      */
     public function savePreference(User $user, int $widgetId, array $attributes = []): WidgetUtilisateur
     {
-        $widget = Widget::findOrFail($widgetId);
+        $widget = Widget::where('is_active', true)->findOrFail($widgetId);
         $existing = WidgetUtilisateur::where('user_id', $user->id)
             ->where('widget_id', $widget->id)
             ->first();
@@ -463,7 +464,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         }
 
         DB::transaction(function () use ($user, $ids) {
-            $widgets = Widget::whereIn('id', $ids)->get()->keyBy('id');
+            $widgets = Widget::where('is_active', true)->whereIn('id', $ids)->get()->keyBy('id');
             foreach ($ids as $index => $widgetId) {
                 $widget = $widgets->get($widgetId);
                 if (!$widget) {

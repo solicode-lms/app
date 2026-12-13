@@ -9,7 +9,7 @@ use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 
 class WidgetController extends BaseWidgetController
 {
-    protected array $filterableFields = ['section', 'type', 'sys_color_id', 'role_id'];
+    protected array $filterableFields = ['section', 'type', 'sys_color_id', 'role_id', 'is_active'];
     protected array $nullableFields = ['ordre', 'icon', 'label', 'definition_metier', 'formule_label', 'section', 'sys_color_id', 'color', 'reference'];
 
     /**

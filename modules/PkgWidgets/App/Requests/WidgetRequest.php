@@ -18,6 +18,7 @@ class WidgetRequest extends BaseWidgetRequest
             'definition_metier' => 'nullable|string',
             'formule_label' => 'nullable|string|max:255',
             'is_default_visible' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
             'sys_color_id' => 'nullable|integer',
             'reference' => 'nullable|string|max:255',
         ]);
@@ -29,6 +30,7 @@ class WidgetRequest extends BaseWidgetRequest
 
         $this->merge([
             'is_default_visible' => $this->boolean('is_default_visible', true),
+            'is_active' => $this->boolean('is_active', false),
         ]);
     }
 }

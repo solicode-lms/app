@@ -40,6 +40,16 @@ class WidgetService extends BaseWidgetService
                 'placeholder' => __('Tous types'),
                 'options' => WidgetTypeEnum::options(),
             ],
+            [
+                'label' => __('PkgWidgets::widget.is_active'),
+                'field' => 'is_active',
+                'type' => 'Select',
+                'placeholder' => __('Tous statuts'),
+                'options' => [
+                    ['id' => '1', 'label' => __('Actifs')],
+                    ['id' => '0', 'label' => __('Inactifs')],
+                ],
+            ],
         ], $this->fieldsFilterable);
 
         $sysColorIds = $this->getAvailableFilterValues('sys_color_id');
@@ -136,6 +146,7 @@ class WidgetService extends BaseWidgetService
                 'type' => $handler->defaultType()->value,
                 'section' => $handler->defaultSection()->value,
                 'is_default_visible' => true,
+                'is_active' => false,
                 'sys_color_id' => $colorRef ? ($colorsByRef[$colorRef] ?? null) : null,
             ]);
 
