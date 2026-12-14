@@ -25,6 +25,7 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
@@ -363,6 +364,7 @@ class WidgetIteration1Test extends TestCase
     public function test_w03_taches_actives_and_reprise_depuis_absent(): void
     {
         $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-07 10:30:00'));
 
         $tache = Tache::create([
             'titre' => 'Maquetter Dashboard',
@@ -387,7 +389,7 @@ class WidgetIteration1Test extends TestCase
             'reference' => 'TA2-W03-' . $ctx['uid'],
         ]);
 
-        // Apprenant 1 = ABSENT (0 IN_PROGRESS), Apprenant 2 = 2 IN_PROGRESS (doublon)
+        // Apprenant 1 = ABSENT (0 IN_PROGRESS) : dernière action apprenant il y a 25 min, modif formateur il y a 1 min (ignorée)
         $rtAbs = RealisationTache::create([
             'tache_id' => $tache->id,
             'tache_affectation_id' => $ta1->id,
@@ -395,6 +397,24 @@ class WidgetIteration1Test extends TestCase
             'etat_realisation_tache_id' => $ctx['etats']['ABSENT']->id,
             'reference' => 'RT-A1-' . $ctx['uid'],
         ]);
+        HistoriqueRealisationTache::create([
+            'realisation_tache_id' => $rtAbs->id,
+            'dateModification' => Carbon::now()->subMinutes(25),
+            'changement' => 'Modification par apprenant',
+            'user_id' => $ctx['apprenants'][1]['user']->id,
+            'isFeedback' => false,
+            'reference' => 'HIST-A1-APP-' . $ctx['uid'],
+        ]);
+        HistoriqueRealisationTache::create([
+            'realisation_tache_id' => $rtAbs->id,
+            'dateModification' => Carbon::now()->subMinutes(1),
+            'changement' => 'Modification récente par formateur (doit être ignorée)',
+            'user_id' => $ctx['userFormateur1']->id,
+            'isFeedback' => false,
+            'reference' => 'HIST-A1-FORM-' . $ctx['uid'],
+        ]);
+
+        // Apprenant 2 = 2 IN_PROGRESS (doublon)
         RealisationTache::create([
             'tache_id' => $tache->id,
             'tache_affectation_id' => $ta1->id,
@@ -410,10 +430,86 @@ class WidgetIteration1Test extends TestCase
             'reference' => 'RT-A2-2-' . $ctx['uid'],
         ]);
 
+        // Apprenant 3 = TODO (0 IN_PROGRESS) : dernière action apprenant il y a 5 min (<= 10 min)
+        $rp3 = RealisationProjet::create([
+            'date_debut' => '2026-12-01',
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'apprenant_id' => $ctx['apprenants'][3]['model']->id,
+            'reference' => 'RP3-W03-' . $ctx['uid'],
+        ]);
+        $rtTodo = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $rp3->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TODO']->id,
+            'reference' => 'RT-A3-' . $ctx['uid'],
+        ]);
+        HistoriqueRealisationTache::create([
+            'realisation_tache_id' => $rtTodo->id,
+            'dateModification' => Carbon::now()->subMinutes(5),
+            'changement' => 'Modification récente par apprenant',
+            'user_id' => $ctx['apprenants'][3]['user']->id,
+            'isFeedback' => false,
+            'reference' => 'HIST-A3-APP-' . $ctx['uid'],
+        ]);
+
         $w03 = app(DebutSeanceTachesActivesWidget::class);
+
+        // Contrôle strict des rôles : Admin et Formateur uniquement
+        $this->assertSame([Role::ADMIN_ROLE, Role::FORMATEUR_ROLE], $w03->defaultRoles());
+        $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w03->getData($ctx['apprenants'][1]['user'])->etat);
+        $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w03->getData($ctx['userSurveillant'])->etat);
+
+        // Vue Formateur : 3 colonnes, tri prioritaire (>10min -> MULTIPLE -> <=10min)
         $res = $w03->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
-        $this->assertSame(2, $res->payload['count']);
+        $this->assertSame(3, $res->payload['count']);
+        $this->assertCount(3, $res->payload['columns']);
+        $this->assertCount(3, $res->payload['rows']);
+
+        // Ligne 0 : Apprenant 1 (> 10 min, modif formateur 1 min ignorée -> 25min, table-danger, rouge)
+        $rowOver10 = $res->payload['rows'][0];
+        $this->assertSame('stack', $rowOver10[0]['type']);
+        $this->assertArrayNotHasKey('subtitle', $rowOver10[0]);
+        $this->assertSame('table-danger', $res->payload['row_classes'][0]);
+        $this->assertSame('0 tâche en cours', $rowOver10[1]['badges'][0]['value']);
+        $this->assertSame('#dc3545', $rowOver10[1]['badges'][0]['bg']);
+        $this->assertSame('Sans tâche : 25min', $rowOver10[1]['badges'][1]['value']);
+        $this->assertSame('#dc3545', $rowOver10[1]['badges'][1]['bg']);
+        $this->assertSame('Reprendre en cours', $rowOver10[2]['label']);
+
+        // Ligne 1 : Apprenant 2 (MULTIPLE -> table-warning, orange, titres tâches, Voir tâche)
+        $rowMulti = $res->payload['rows'][1];
+        $this->assertSame('table-warning', $res->payload['row_classes'][1]);
+        $this->assertSame('2 tâches en cours', $rowMulti[1]['badges'][0]['value']);
+        $this->assertStringContainsString('Maquetter Dashboard', $rowMulti[1]['subtitle']);
+        $this->assertSame('Voir tâche', $rowMulti[2]['label']);
+
+        // Ligne 2 : Apprenant 3 (<= 10 min -> 5min, ligne neutre, badge bleu info)
+        $rowUnder10 = $res->payload['rows'][2];
+        $this->assertSame('', $res->payload['row_classes'][2]);
+        $this->assertSame('Sans tâche : 5min', $rowUnder10[1]['badges'][1]['value']);
+        $this->assertSame('#17a2b8', $rowUnder10[1]['badges'][1]['bg']);
+        $this->assertSame('Voir tâche', $rowUnder10[2]['label']);
+
+        // Vue Admin : accès autorisé + badge Groupe affiché dans la colonne Apprenant
+        $adminRole = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
+        $userAdmin = User::create([
+            'name' => 'Admin W03 ' . $ctx['uid'],
+            'email' => 'admin.w03.' . strtolower($ctx['uid']) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-ADM-W03-' . $ctx['uid'],
+            'must_change_password' => false,
+        ]);
+        $userAdmin->assignRole($adminRole);
+
+        $resAdmin = $w03->getData($userAdmin);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resAdmin->etat);
+        $adminRowA1 = collect($resAdmin->payload['rows'])->first(
+            fn ($row) => str_contains((string) ($row[0]['title'] ?? ''), 'N1 ' . $ctx['uid'])
+        );
+        $this->assertNotNull($adminRowA1);
+        $this->assertSame($ctx['groupe1']->code, $adminRowA1[0]['badges'][0]['value']);
 
         // Reprise directe ABSENT -> IN_PROGRESS par l'apprenant
         $this->actingAs($ctx['apprenants'][1]['user'])

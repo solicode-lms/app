@@ -4,105 +4,14 @@ namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Carbon\Carbon;
 use Illuminate\Support\Str;
-use Modules\PkgRealisationProjets\Models\AffectationProjet;
-use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\InactivitePedagogiqueService;
 
 /**
- * Trait dédié aux requêtes de lecture des widgets W-03, W-04 et W-06.
+ * Trait dédié aux requêtes de lecture des widgets W-04 et W-06.
  */
 trait RealisationTacheWidgetQueryTrait
 {
-    /**
-     * W-03 : Vérifie que chaque apprenant sur un projet actif a exactement 1 tâche IN_PROGRESS (signale 0 et > 1).
-     */
-    public function getDebutSeanceTachesActives(?int $formateurId = null, array $scopeFilters = []): array
-    {
-        $affectationsQuery = AffectationProjet::query()
-            ->where(fn ($q) => $q->whereNull('date_fin')->orWhereDate('date_fin', '>=', Carbon::today()->toDateString()));
-
-        if ($formateurId !== null) {
-            $affectationsQuery->whereHas('projet', fn ($q) => $q->where('formateur_id', $formateurId));
-        }
-        if (!empty($scopeFilters['groupe_ids'])) {
-            $affectationsQuery->whereIn('groupe_id', $scopeFilters['groupe_ids']);
-        }
-        if (!empty($scopeFilters['projet_ids'])) {
-            $affectationsQuery->whereIn('projet_id', $scopeFilters['projet_ids']);
-        }
-
-        $affectationIds = $affectationsQuery->pluck('id');
-        if ($affectationIds->isEmpty()) {
-            return ['has_active_projects' => false, 'total_apprenants' => 0, 'zero_count' => 0, 'multi_count' => 0, 'anomalies_count' => 0, 'items' => []];
-        }
-
-        $realisationProjets = RealisationProjet::query()
-            ->with(['apprenant', 'affectationProjet.projet', 'realisationTaches.tache', 'realisationTaches.etatRealisationTache.workflowTache'])
-            ->whereIn('affectation_projet_id', $affectationIds)
-            ->get();
-
-        $parApprenant = [];
-        foreach ($realisationProjets as $rp) {
-            $apprenant = $rp->apprenant;
-            if (!$apprenant) {
-                continue;
-            }
-            $aid = $apprenant->id;
-            $parApprenant[$aid] ??= [
-                'apprenant_id' => $aid,
-                'apprenant_nom' => $this->formatApprenantNom($apprenant),
-                'in_progress' => [],
-                'fallback_tache_id' => null,
-                'fallback_statut' => null,
-                'projet_titre' => $rp->affectationProjet?->projet?->titre ?? '-',
-            ];
-
-            foreach ($rp->realisationTaches as $rt) {
-                $code = optional($rt->etatRealisationTache?->workflowTache)->code;
-                if ($code === 'IN_PROGRESS') {
-                    $parApprenant[$aid]['in_progress'][] = ['id' => $rt->id, 'titre' => $rt->tache?->titre ?? 'Tâche'];
-                } elseif (!$parApprenant[$aid]['fallback_tache_id']) {
-                    $parApprenant[$aid]['fallback_tache_id'] = $rt->id;
-                    $parApprenant[$aid]['fallback_statut'] = $code;
-                }
-            }
-        }
-
-        $items = [];
-        $zeroCount = 0;
-        $multiCount = 0;
-
-        foreach ($parApprenant as $entry) {
-            $count = count($entry['in_progress']);
-            if ($count === 1) {
-                continue;
-            }
-            $count === 0 ? $zeroCount++ : $multiCount++;
-            $items[] = [
-                'apprenant_id' => $entry['apprenant_id'],
-                'apprenant_nom' => $entry['apprenant_nom'],
-                'projet_titre' => $entry['projet_titre'],
-                'in_progress_count' => $count,
-                'anomalie_type' => $count === 0 ? 'ZERO' : 'MULTIPLE',
-                'taches_titles' => array_map(fn ($t) => $t['titre'], $entry['in_progress']),
-                'fallback_tache_id' => $entry['fallback_tache_id'],
-                'fallback_statut' => $entry['fallback_statut'],
-            ];
-        }
-
-        usort($items, fn (array $a, array $b) => [$b['in_progress_count'], $a['apprenant_nom']] <=> [$a['in_progress_count'], $b['apprenant_nom']]);
-
-        return [
-            'has_active_projects' => true,
-            'total_apprenants' => count($parApprenant),
-            'zero_count' => $zeroCount,
-            'multi_count' => $multiCount,
-            'anomalies_count' => $zeroCount + $multiCount,
-            'items' => $items,
-        ];
-    }
-
     /**
      * W-04 : Retourne la file d'évaluation réelle (TO_APPROVE + EN_EVALUATION), en excluant strictement VALIDE_INTERMEDIAIRE.
      */

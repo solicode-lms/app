@@ -16,6 +16,7 @@ use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTach
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheJobTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheMassCrudTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetPilotageTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetDebutSeanceTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetQueryTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetRevisionTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetFileAttenteTrait;
@@ -52,6 +53,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         RealisationTacheFilterTrait,
         RealisationTacheMassCrudTrait,
         RealisationTacheWidgetPilotageTrait,
+        RealisationTacheWidgetDebutSeanceTrait,
         RealisationTacheWidgetQueryTrait,
         RealisationTacheWidgetRevisionTrait,
         RealisationTacheWidgetFileAttenteTrait;
