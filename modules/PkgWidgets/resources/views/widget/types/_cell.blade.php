@@ -1,8 +1,17 @@
 @if(is_array($cell))
     @if(($cell['type'] ?? '') === 'badge')
-        <span class="badge" style="background-color: {{ $cell['bg'] ?? '#6c757d' }}; color: {{ $cell['color'] ?? '#ffffff' }};">
-            {{ $cell['value'] ?? '—' }}
-        </span>
+        @if(!empty($cell['url']))
+            <a href="{{ $cell['url'] }}"
+               class="badge"
+               style="background-color: {{ $cell['bg'] ?? '#6c757d' }}; color: {{ $cell['color'] ?? '#ffffff' }}; text-decoration: none;"
+               @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
+                {{ $cell['value'] ?? '—' }}
+            </a>
+        @else
+            <span class="badge" style="background-color: {{ $cell['bg'] ?? '#6c757d' }}; color: {{ $cell['color'] ?? '#ffffff' }};">
+                {{ $cell['value'] ?? '—' }}
+            </span>
+        @endif
     @elseif(($cell['type'] ?? '') === 'progress')
         @php $pct = max(0, min(100, (int) ($cell['value'] ?? 0))); @endphp
         <div class="progress progress-xs mb-1">

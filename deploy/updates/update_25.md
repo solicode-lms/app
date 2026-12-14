@@ -23,9 +23,9 @@
 > **Note :** `public/build/` est versionné dans Git. En production, aucun `npm ci` ni `npm run build` n'est nécessaire si le build a été poussé depuis le poste local.
 
 ### En local (Windows — avant commit si `alpinejs` n'est pas encore installé)
+
 ```powershell
 npm install
-npm run build
 ```
 
 ---

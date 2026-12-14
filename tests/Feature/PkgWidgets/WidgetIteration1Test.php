@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\Models\SysColor;
 use Modules\PkgAbsences\Models\Presence;
+use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAbsences\Services\SeanceFormationService;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
@@ -613,5 +614,94 @@ class WidgetIteration1Test extends TestCase
         $this->assertStringNotContainsString('Ligne 51', $html);
         $this->assertStringContainsString('/admin/PkgRealisationTache/realisationTaches', $html);
         $this->assertStringContainsString('>60<', $html);
+    }
+
+    public function test_w01_absents_jour_affiche_suivi_presences_seance_ouverte(): void
+    {
+        $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-07 09:30:00'));
+
+        $seanceService = app(SeanceFormationService::class);
+        $presenceService = app(PresenceService::class);
+        $w01 = app(AbsentsJourWidget::class);
+
+        $seance = $seanceService->create([
+            'formateur_id' => $ctx['formateur1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-07',
+        ]);
+
+        $app1 = $ctx['apprenants'][1]['model'];
+        $app2 = $ctx['apprenants'][2]['model'];
+        $nom1 = trim($app1->nom . ' ' . $app1->prenom);
+        $nom2 = trim($app2->nom . ' ' . $app2->prenom);
+
+        $p1 = Presence::where('seance_formation_id', $seance->id)->where('apprenant_id', $app1->id)->firstOrFail();
+        $p2 = Presence::where('seance_formation_id', $seance->id)->where('apprenant_id', $app2->id)->firstOrFail();
+
+        // 1. Séance ouverte : 0 validé, 2 non validés listés
+        $res0 = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $res0->etat);
+        $this->assertTrue($res0->canRenderData());
+        $this->assertSame(2, $res0->payload['count']);
+        $this->assertCount(1, $res0->payload['rows']);
+        $row0 = $res0->payload['rows'][0];
+        $this->assertSame('S1 · Ouverte', $row0[1]['value']);
+        $this->assertStringContainsString((string) $seance->id, (string) ($row0[1]['url'] ?? ''));
+        $this->assertSame('0 / 2', $row0[2]['value']);
+        $this->assertStringContainsString($nom1, (string) $row0[3]);
+        $this->assertStringContainsString($nom2, (string) $row0[3]);
+        $this->assertSame('2', $row0[4]['value']);
+        $this->assertSame('table-warning', $res0->payload['row_classes'][0]);
+
+        // Rendu HTML : lien cliquable + noms des non validés + compteur 0 / 2
+        $widgetModel = Widget::where('reference', 'AbsentsJourWidget')->first() ?? new Widget([
+            'reference' => 'AbsentsJourWidget',
+            'name' => $w01->defaultName(),
+            'label' => $w01->defaultLabel(),
+            'type' => 'table',
+        ]);
+        $html0 = $w01->render($widgetModel, null, $ctx['userFormateur1'])['html'];
+        $this->assertStringContainsString('S1 · Ouverte', $html0);
+        $this->assertStringContainsString('0 / 2', $html0);
+        $this->assertStringContainsString($nom1, $html0);
+        $this->assertStringContainsString($nom2, $html0);
+        $this->assertStringContainsString(route('seanceFormations.show', ['seanceFormation' => $seance->id]), $html0);
+
+        // 2. Apprenant 1 valide sa présence (A_VERIFIER) -> Validés = 1 / 2, seul Apprenant 2 reste dans la liste
+        $presenceService->confirmerPresenceApprenant($p1->id, $app1->id);
+        $res1 = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $res1->etat);
+        $this->assertTrue($res1->canRenderData());
+        $this->assertSame(1, $res1->payload['count']);
+        $row1 = $res1->payload['rows'][0];
+        $this->assertSame('1 / 2', $row1[2]['value']);
+        $this->assertStringNotContainsString($nom1, (string) $row1[3]);
+        $this->assertStringContainsString($nom2, (string) $row1[3]);
+        $this->assertSame('1', $row1[4]['value']);
+
+        // 3. Apprenant 2 marqué ABSENT pendant séance ouverte -> signalé avec mention (Absent)
+        $presenceService->validerPresence($p2->id, false, $ctx['formateur1']->id);
+        $resAbs = $w01->getData($ctx['userFormateur1']);
+        $rowAbs = $resAbs->payload['rows'][0];
+        $this->assertSame('1 / 2', $rowAbs[2]['value']);
+        $this->assertStringContainsString($nom2 . ' (Absent)', (string) $rowAbs[3]);
+        $this->assertSame('1', $rowAbs[4]['value']);
+
+        // 4. Apprenant 2 corrigé en PRESENT -> 2 / 2 validés + badge "Tous validés" + Nb = 0
+        $presenceService->validerPresence($p2->id, true, $ctx['formateur1']->id);
+        $resAll = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $resAll->etat);
+        $this->assertTrue($resAll->canRenderData());
+        $rowAll = $resAll->payload['rows'][0];
+        $this->assertSame('2 / 2', $rowAll[2]['value']);
+        $this->assertSame('Tous validés', $rowAll[3]['value']);
+        $this->assertSame('0', $rowAll[4]['value']);
+
+        // 5. Après clôture sans aucun absent -> AUCUN_ENREGISTREMENT
+        $seanceService->cloturerSeance($seance->id);
+        $resClosed = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $resClosed->etat);
     }
 }

@@ -31,12 +31,12 @@ class AbsentsJourWidget extends AbstractWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Liste les apprenants absents sur les séances du jour, regroupés par groupe et créneau (S1/S2/S3).';
+        return 'Affiche en direct l\'état de présence des séances ouvertes (validés vs non validés) et liste les absents définitifs des séances clôturées du jour, par groupe et créneau (S1–S3, S1_V–S2_V).';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Présences du jour où est_present = 0 ou séance clôturée sans confirmation (regroupement Groupe × Séance)';
+        return 'Séances ouvertes : Validés (PRESENT + A_VERIFIER) vs Non validés (EN_ATTENTE) ; Séances clôturées : Absents (est_present = 0 ou non confirmé)';
     }
 
     public function defaultIcon(): string
@@ -111,44 +111,102 @@ class AbsentsJourWidget extends AbstractWidget
         }
 
         $openCount = $stats['open_seances_count'];
-        if ($stats['total_absents'] === 0) {
-            if ($openCount > 0) {
-                return WidgetDataResult::donneeIncomplete(
-                    __(':count séance(s) du jour encore ouverte(s) : aucun absent confirmé pour le moment.', ['count' => $openCount])
-                );
-            }
-
+        if ($openCount === 0 && $stats['total_absents'] === 0) {
             return WidgetDataResult::aucunEnregistrement(__('Aucun absent aujourd\'hui — toutes les séances du jour sont clôturées.'));
         }
 
-        $rows = array_map(static function (array $item): array {
-            return [
-                $item['groupe_nom'],
-                [
+        $rows = [];
+        $rowClasses = [];
+
+        foreach ($stats['items'] as $index => $item) {
+            $estCloturee = (bool) $item['est_cloturee'];
+            $totalApprenants = (int) ($item['total_apprenants'] ?? 0);
+            $validesCount = (int) ($item['valides_count'] ?? 0);
+            $nonValidesCount = (int) ($item['non_valides_count'] ?? 0);
+            $absentsCount = (int) ($item['absents_count'] ?? 0);
+
+            $seanceUrl = $this->safeRoute('seanceFormations.show', ['seanceFormation' => $item['seance_formation_id']]);
+            $seanceBadge = [
+                'type' => 'badge',
+                'value' => $item['code_seance'] . ' · ' . ($estCloturee ? __('Clôturée') : __('Ouverte')),
+                'bg' => $estCloturee ? '#6c757d' : '#ffc107',
+                'color' => $estCloturee ? '#ffffff' : '#212529',
+                'url' => $seanceUrl,
+                'title' => $estCloturee ? __('Voir la feuille d\'appel') : __('Ouvrir la feuille d\'appel'),
+            ];
+
+            $validesBadge = [
+                'type' => 'badge',
+                'value' => "{$validesCount} / {$totalApprenants}",
+                'bg' => $validesCount > 0 ? '#28a745' : '#6c757d',
+                'color' => '#ffffff',
+            ];
+
+            if (!$estCloturee) {
+                $absentsAnnot = array_map(
+                    static fn (string $nom): string => $nom . ' (' . __('Absent') . ')',
+                    $item['absents_labels'] ?? []
+                );
+                $manquantsLabels = array_merge($item['non_valides_labels'] ?? [], $absentsAnnot);
+                $manquantsCount = $nonValidesCount + $absentsCount;
+
+                if ($totalApprenants === 0) {
+                    $listeCell = __('Aucun apprenant');
+                    $nbBg = '#6c757d';
+                } elseif ($manquantsCount === 0) {
+                    $listeCell = [
+                        'type' => 'badge',
+                        'value' => __('Tous validés'),
+                        'bg' => '#28a745',
+                        'color' => '#ffffff',
+                    ];
+                    $nbBg = '#28a745';
+                } else {
+                    $listeCell = implode(', ', $manquantsLabels);
+                    $nbBg = ($nonValidesCount === 0 && $absentsCount > 0) ? '#dc3545' : '#fd7e14';
+                }
+
+                $nbCell = [
                     'type' => 'badge',
-                    'value' => $item['code_seance'] . ($item['est_cloturee'] ? '' : ' (Ouverte)'),
-                    'bg' => $item['est_cloturee'] ? '#6c757d' : '#ffc107',
-                    'color' => $item['est_cloturee'] ? '#ffffff' : '#212529',
-                ],
-                implode(', ', $item['absents_labels']),
-                [
+                    'value' => (string) $manquantsCount,
+                    'bg' => $nbBg,
+                    'color' => '#ffffff',
+                ];
+                $rowClasses[$index] = $nonValidesCount > 0 ? 'table-warning' : '';
+            } else {
+                $listeCell = implode(', ', $item['absents_labels'] ?? []);
+                $nbCell = [
                     'type' => 'badge',
-                    'value' => (string) $item['absents_count'],
+                    'value' => (string) $absentsCount,
                     'bg' => '#dc3545',
                     'color' => '#ffffff',
-                ],
+                ];
+                $rowClasses[$index] = '';
+            }
+
+            $rows[] = [
+                $item['groupe_nom'],
+                $seanceBadge,
+                $validesBadge,
+                $listeCell,
+                $nbCell,
             ];
-        }, $stats['items']);
+        }
 
         $payload = [
-            'count' => $stats['total_absents'],
-            'columns' => [__('Groupe'), __('Séance'), __('Apprenants absents'), __('Nb')],
+            'count' => (int) $stats['total_absents'] + (int) ($stats['total_non_valides'] ?? 0),
+            'columns' => [__('Groupe'), __('Séance / État'), __('Validés'), __('Non validés / Absents'), __('Nb')],
             'rows' => $rows,
+            'row_classes' => $rowClasses,
         ];
 
         if ($openCount > 0) {
             return WidgetDataResult::donneeIncomplete(
-                __(':count séance(s) du jour encore ouverte(s) : décompte des absences partiel.', ['count' => $openCount]),
+                __(':open séance(s) ouverte(s) : :valides présence(s) validée(s), :non_valides non validée(s).', [
+                    'open' => $openCount,
+                    'valides' => (int) ($stats['open_valides_count'] ?? 0),
+                    'non_valides' => (int) ($stats['open_non_valides_count'] ?? 0),
+                ]),
                 $payload
             );
         }

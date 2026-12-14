@@ -9,6 +9,7 @@ use Modules\PkgAbsences\Services\Traits\Presence\PresenceActionsTrait;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceFilterTrait;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceStateTrait;
 use Modules\PkgAbsences\Services\Traits\Presence\PresenceTacheSyncTrait;
+use Modules\PkgAbsences\Services\Traits\Presence\PresenceWidgetStatsTrait;
 use Modules\PkgApprenants\Models\Apprenant;
 
 /**
@@ -24,6 +25,7 @@ class PresenceService extends BasePresenceService
     use PresenceStateTrait;
     use PresenceFilterTrait;
     use PresenceTacheSyncTrait;
+    use PresenceWidgetStatsTrait;
 
     protected ?int $tableRefreshInterval = 3000;
 

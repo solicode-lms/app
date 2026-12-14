@@ -766,6 +766,7 @@ class PresenceUiAndPermissionsTest extends TestCase
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceActionsTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceFilterTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceTacheSyncTrait.php'),
+            base_path('modules/PkgAbsences/Services/Traits/Presence/PresenceWidgetStatsTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/SeanceFormation/SeanceFormationActionsTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/SeanceFormation/SeanceFormationAutoTrait.php'),
             base_path('modules/PkgAbsences/Services/Traits/SeanceFormation/SeanceFormationFilterTrait.php'),
