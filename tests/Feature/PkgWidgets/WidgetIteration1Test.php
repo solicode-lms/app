@@ -640,22 +640,33 @@ class WidgetIteration1Test extends TestCase
         $p1 = Presence::where('seance_formation_id', $seance->id)->where('apprenant_id', $app1->id)->firstOrFail();
         $p2 = Presence::where('seance_formation_id', $seance->id)->where('apprenant_id', $app2->id)->firstOrFail();
 
-        // 1. Séance ouverte : 0 validé, 2 non validés listés
+        // 1. Séance ouverte : 3 colonnes (Séance | Non validés / Absents | Action), 0 validé, 2 non validés groupés
         $res0 = $w01->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $res0->etat);
         $this->assertTrue($res0->canRenderData());
         $this->assertSame(2, $res0->payload['count']);
+        $this->assertCount(3, $res0->payload['columns']);
         $this->assertCount(1, $res0->payload['rows']);
+
         $row0 = $res0->payload['rows'][0];
-        $this->assertSame('S1 · Ouverte', $row0[1]['value']);
-        $this->assertStringContainsString((string) $seance->id, (string) ($row0[1]['url'] ?? ''));
-        $this->assertSame('0 / 2', $row0[2]['value']);
-        $this->assertStringContainsString($nom1, (string) $row0[3]);
-        $this->assertStringContainsString($nom2, (string) $row0[3]);
-        $this->assertSame('2', $row0[4]['value']);
+        $this->assertCount(3, $row0);
+        $this->assertSame('stack', $row0[0]['type']);
+        $this->assertSame('S1 · Ouverte', $row0[0]['badges'][0]['value']);
+        $this->assertStringContainsString((string) $seance->id, (string) ($row0[0]['badges'][0]['url'] ?? ''));
+        $this->assertSame('Validés : 0 / 2', $row0[0]['badges'][1]['value']);
+
+        $this->assertSame('stack', $row0[1]['type']);
+        $this->assertCount(1, $row0[1]['sections']);
+        $this->assertSame('Non validés : 2', $row0[1]['sections'][0]['badge']['value']);
+        $this->assertStringContainsString($nom1, $row0[1]['sections'][0]['text']);
+        $this->assertStringContainsString($nom2, $row0[1]['sections'][0]['text']);
+
+        $this->assertSame('actions', $row0[2]['type']);
+        $actionLabels0 = array_column($row0[2]['items'], 'label');
+        $this->assertSame(['Appel', 'Clôturer'], $actionLabels0);
         $this->assertSame('table-warning', $res0->payload['row_classes'][0]);
 
-        // Rendu HTML : lien cliquable + noms des non validés + compteur 0 / 2
+        // Rendu HTML : lien Appel + bouton Clôturer + noms des non validés + compteur Validés : 0 / 2
         $widgetModel = Widget::where('reference', 'AbsentsJourWidget')->first() ?? new Widget([
             'reference' => 'AbsentsJourWidget',
             'name' => $w01->defaultName(),
@@ -664,43 +675,59 @@ class WidgetIteration1Test extends TestCase
         ]);
         $html0 = $w01->render($widgetModel, null, $ctx['userFormateur1'])['html'];
         $this->assertStringContainsString('S1 · Ouverte', $html0);
-        $this->assertStringContainsString('0 / 2', $html0);
+        $this->assertStringContainsString('Validés : 0 / 2', $html0);
+        $this->assertStringContainsString('Non validés : 2', $html0);
         $this->assertStringContainsString($nom1, $html0);
         $this->assertStringContainsString($nom2, $html0);
         $this->assertStringContainsString(route('seanceFormations.show', ['seanceFormation' => $seance->id]), $html0);
+        $this->assertStringContainsString(route('seanceFormations.cloturer', ['id' => $seance->id]), $html0);
 
-        // 2. Apprenant 1 valide sa présence (A_VERIFIER) -> Validés = 1 / 2, seul Apprenant 2 reste dans la liste
+        // 2. Apprenant 1 valide sa présence (A_VERIFIER) -> Validés : 1 / 2, action "Valider confirmés" apparaît
         $presenceService->confirmerPresenceApprenant($p1->id, $app1->id);
         $res1 = $w01->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $res1->etat);
         $this->assertTrue($res1->canRenderData());
         $this->assertSame(1, $res1->payload['count']);
         $row1 = $res1->payload['rows'][0];
-        $this->assertSame('1 / 2', $row1[2]['value']);
-        $this->assertStringNotContainsString($nom1, (string) $row1[3]);
-        $this->assertStringContainsString($nom2, (string) $row1[3]);
-        $this->assertSame('1', $row1[4]['value']);
+        $this->assertSame('Validés : 1 / 2', $row1[0]['badges'][1]['value']);
+        $this->assertSame('Non validés : 1', $row1[1]['sections'][0]['badge']['value']);
+        $this->assertStringNotContainsString($nom1, $row1[1]['sections'][0]['text']);
+        $this->assertStringContainsString($nom2, $row1[1]['sections'][0]['text']);
+        $this->assertSame(['Appel', 'Valider confirmés', 'Clôturer'], array_column($row1[2]['items'], 'label'));
 
-        // 3. Apprenant 2 marqué ABSENT pendant séance ouverte -> signalé avec mention (Absent)
+        // 3. Apprenant 2 marqué ABSENT pendant séance ouverte -> bloc "Absents : 1" sans répéter "(Absent)"
         $presenceService->validerPresence($p2->id, false, $ctx['formateur1']->id);
         $resAbs = $w01->getData($ctx['userFormateur1']);
         $rowAbs = $resAbs->payload['rows'][0];
-        $this->assertSame('1 / 2', $rowAbs[2]['value']);
-        $this->assertStringContainsString($nom2 . ' (Absent)', (string) $rowAbs[3]);
-        $this->assertSame('1', $rowAbs[4]['value']);
+        $this->assertSame('Validés : 1 / 2', $rowAbs[0]['badges'][1]['value']);
+        $this->assertCount(1, $rowAbs[1]['sections']);
+        $this->assertSame('Absents : 1', $rowAbs[1]['sections'][0]['badge']['value']);
+        $this->assertSame($nom2, $rowAbs[1]['sections'][0]['text']);
+        $this->assertStringNotContainsString('(Absent)', $rowAbs[1]['sections'][0]['text']);
 
-        // 4. Apprenant 2 corrigé en PRESENT -> 2 / 2 validés + badge "Tous validés" + Nb = 0
+        // 4. Apprenant 2 corrigé en PRESENT -> Validés : 2 / 2 + badge "Tous validés (0)"
         $presenceService->validerPresence($p2->id, true, $ctx['formateur1']->id);
         $resAll = $w01->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $resAll->etat);
         $this->assertTrue($resAll->canRenderData());
         $rowAll = $resAll->payload['rows'][0];
-        $this->assertSame('2 / 2', $rowAll[2]['value']);
-        $this->assertSame('Tous validés', $rowAll[3]['value']);
-        $this->assertSame('0', $rowAll[4]['value']);
+        $this->assertSame('Validés : 2 / 2', $rowAll[0]['badges'][1]['value']);
+        $this->assertSame('Tous validés (0)', $rowAll[1]['badges'][0]['value']);
 
-        // 5. Après clôture sans aucun absent -> AUCUN_ENREGISTREMENT
+        // 5. Après clôture avec 1 absent -> état DISPONIBLE, section "Absents : 1", action "Appel" uniquement
+        $presenceService->validerPresence($p2->id, false, $ctx['formateur1']->id);
         $seanceService->cloturerSeance($seance->id);
+        $resClosedAbs = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resClosedAbs->etat);
+        $rowClosed = $resClosedAbs->payload['rows'][0];
+        $this->assertSame('S1 · Clôturée', $rowClosed[0]['badges'][0]['value']);
+        $this->assertSame('Présents : 1 / 2', $rowClosed[0]['badges'][1]['value']);
+        $this->assertSame('Absents : 1', $rowClosed[1]['sections'][0]['badge']['value']);
+        $this->assertSame($nom2, $rowClosed[1]['sections'][0]['text']);
+        $this->assertSame(['Appel'], array_column($rowClosed[2]['items'], 'label'));
+
+        // 6. Correction en PRESENT sur séance clôturée -> AUCUN_ENREGISTREMENT
+        $presenceService->validerPresence($p2->id, true, $ctx['formateur1']->id);
         $resClosed = $w01->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $resClosed->etat);
     }

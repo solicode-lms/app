@@ -122,80 +122,140 @@ class AbsentsJourWidget extends AbstractWidget
             $estCloturee = (bool) $item['est_cloturee'];
             $totalApprenants = (int) ($item['total_apprenants'] ?? 0);
             $validesCount = (int) ($item['valides_count'] ?? 0);
+            $aVerifierCount = (int) ($item['a_verifier_count'] ?? 0);
             $nonValidesCount = (int) ($item['non_valides_count'] ?? 0);
             $absentsCount = (int) ($item['absents_count'] ?? 0);
+            $seanceId = (int) $item['seance_formation_id'];
 
-            $seanceUrl = $this->safeRoute('seanceFormations.show', ['seanceFormation' => $item['seance_formation_id']]);
-            $seanceBadge = [
-                'type' => 'badge',
-                'value' => $item['code_seance'] . ' · ' . ($estCloturee ? __('Clôturée') : __('Ouverte')),
-                'bg' => $estCloturee ? '#6c757d' : '#ffc107',
-                'color' => $estCloturee ? '#ffffff' : '#212529',
-                'url' => $seanceUrl,
-                'title' => $estCloturee ? __('Voir la feuille d\'appel') : __('Ouvrir la feuille d\'appel'),
-            ];
-
-            $validesBadge = [
-                'type' => 'badge',
-                'value' => "{$validesCount} / {$totalApprenants}",
-                'bg' => $validesCount > 0 ? '#28a745' : '#6c757d',
-                'color' => '#ffffff',
+            $seanceUrl = $this->safeRoute('seanceFormations.show', ['seanceFormation' => $seanceId]);
+            $seanceCell = [
+                'type' => 'stack',
+                'title' => $item['groupe_nom'],
+                'badges' => [
+                    [
+                        'type' => 'badge',
+                        'value' => $item['code_seance'] . ' · ' . ($estCloturee ? __('Clôturée') : __('Ouverte')),
+                        'bg' => $estCloturee ? '#6c757d' : '#ffc107',
+                        'color' => $estCloturee ? '#ffffff' : '#212529',
+                        'url' => $seanceUrl,
+                        'title' => $estCloturee ? __('Voir la feuille d\'appel') : __('Ouvrir la feuille d\'appel'),
+                    ],
+                    [
+                        'type' => 'badge',
+                        'value' => ($estCloturee ? __('Présents') : __('Validés')) . " : {$validesCount} / {$totalApprenants}",
+                        'bg' => $validesCount > 0 ? '#28a745' : '#6c757d',
+                        'color' => '#ffffff',
+                    ],
+                ],
             ];
 
             if (!$estCloturee) {
-                $absentsAnnot = array_map(
-                    static fn (string $nom): string => $nom . ' (' . __('Absent') . ')',
-                    $item['absents_labels'] ?? []
-                );
-                $manquantsLabels = array_merge($item['non_valides_labels'] ?? [], $absentsAnnot);
-                $manquantsCount = $nonValidesCount + $absentsCount;
-
-                if ($totalApprenants === 0) {
-                    $listeCell = __('Aucun apprenant');
-                    $nbBg = '#6c757d';
-                } elseif ($manquantsCount === 0) {
-                    $listeCell = [
-                        'type' => 'badge',
-                        'value' => __('Tous validés'),
-                        'bg' => '#28a745',
-                        'color' => '#ffffff',
+                $sections = [];
+                if ($nonValidesCount > 0) {
+                    $sections[] = [
+                        'badge' => [
+                            'type' => 'badge',
+                            'value' => __('Non validés : :n', ['n' => $nonValidesCount]),
+                            'bg' => '#fd7e14',
+                            'color' => '#ffffff',
+                        ],
+                        'text' => implode(', ', $item['non_valides_labels'] ?? []),
                     ];
-                    $nbBg = '#28a745';
-                } else {
-                    $listeCell = implode(', ', $manquantsLabels);
-                    $nbBg = ($nonValidesCount === 0 && $absentsCount > 0) ? '#dc3545' : '#fd7e14';
+                }
+                if ($absentsCount > 0) {
+                    $sections[] = [
+                        'badge' => [
+                            'type' => 'badge',
+                            'value' => __('Absents : :n', ['n' => $absentsCount]),
+                            'bg' => '#dc3545',
+                            'color' => '#ffffff',
+                        ],
+                        'text' => implode(', ', $item['absents_labels'] ?? []),
+                    ];
                 }
 
-                $nbCell = [
-                    'type' => 'badge',
-                    'value' => (string) $manquantsCount,
-                    'bg' => $nbBg,
-                    'color' => '#ffffff',
-                ];
+                if ($totalApprenants === 0) {
+                    $suiviCell = [
+                        'type' => 'stack',
+                        'badges' => [
+                            ['type' => 'badge', 'value' => __('Aucun apprenant'), 'bg' => '#6c757d', 'color' => '#ffffff'],
+                        ],
+                    ];
+                } elseif (empty($sections)) {
+                    $suiviCell = [
+                        'type' => 'stack',
+                        'badges' => [
+                            ['type' => 'badge', 'value' => __('Tous validés (0)'), 'bg' => '#28a745', 'color' => '#ffffff'],
+                        ],
+                    ];
+                } else {
+                    $suiviCell = [
+                        'type' => 'stack',
+                        'sections' => $sections,
+                    ];
+                }
+
                 $rowClasses[$index] = $nonValidesCount > 0 ? 'table-warning' : '';
             } else {
-                $listeCell = implode(', ', $item['absents_labels'] ?? []);
-                $nbCell = [
-                    'type' => 'badge',
-                    'value' => (string) $absentsCount,
-                    'bg' => '#dc3545',
-                    'color' => '#ffffff',
+                $suiviCell = [
+                    'type' => 'stack',
+                    'sections' => [
+                        [
+                            'badge' => [
+                                'type' => 'badge',
+                                'value' => __('Absents : :n', ['n' => $absentsCount]),
+                                'bg' => '#dc3545',
+                                'color' => '#ffffff',
+                            ],
+                            'text' => implode(', ', $item['absents_labels'] ?? []),
+                        ],
+                    ],
                 ];
                 $rowClasses[$index] = '';
             }
 
+            $actions = [];
+            if ($seanceUrl) {
+                $actions[] = [
+                    'type' => 'link',
+                    'label' => __('Appel'),
+                    'icon' => 'fas fa-clipboard-check',
+                    'class' => 'btn btn-xs btn-outline-secondary',
+                    'url' => $seanceUrl,
+                    'title' => __('Ouvrir la feuille d\'appel'),
+                ];
+            }
+            if (!$estCloturee) {
+                if ($aVerifierCount > 0 && ($validerUrl = $this->safeRoute('seanceFormations.validerConfirmes', ['id' => $seanceId]))) {
+                    $actions[] = [
+                        'type' => 'action',
+                        'label' => __('Valider confirmés'),
+                        'icon' => 'fas fa-check',
+                        'class' => 'btn btn-xs btn-outline-info',
+                        'url' => $validerUrl,
+                    ];
+                }
+                if ($cloturerUrl = $this->safeRoute('seanceFormations.cloturer', ['id' => $seanceId])) {
+                    $actions[] = [
+                        'type' => 'action',
+                        'label' => __('Clôturer'),
+                        'icon' => 'fas fa-lock',
+                        'class' => 'btn btn-xs btn-outline-danger',
+                        'url' => $cloturerUrl,
+                    ];
+                }
+            }
+
             $rows[] = [
-                $item['groupe_nom'],
-                $seanceBadge,
-                $validesBadge,
-                $listeCell,
-                $nbCell,
+                $seanceCell,
+                $suiviCell,
+                ['type' => 'actions', 'items' => $actions],
             ];
         }
 
         $payload = [
             'count' => (int) $stats['total_absents'] + (int) ($stats['total_non_valides'] ?? 0),
-            'columns' => [__('Groupe'), __('Séance / État'), __('Validés'), __('Non validés / Absents'), __('Nb')],
+            'columns' => [__('Séance'), __('Non validés / Absents'), __('Action')],
             'rows' => $rows,
             'row_classes' => $rowClasses,
         ];

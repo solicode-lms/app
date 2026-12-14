@@ -52,15 +52,61 @@
             {{ $cell['label'] ?? __('Action') }}
         </button>
     @elseif(($cell['type'] ?? '') === 'actions')
-        <div class="btn-group btn-group-sm">
+        <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
             @foreach(($cell['items'] ?? []) as $subAction)
                 @include('PkgWidgets::widget.types._cell', ['cell' => $subAction])
             @endforeach
         </div>
     @elseif(($cell['type'] ?? '') === 'link')
-        <a href="{{ $cell['url'] ?? '#' }}" class="{{ $cell['class'] ?? 'text-primary font-weight-bold' }}">
+        <a href="{{ $cell['url'] ?? '#' }}"
+           class="{{ $cell['class'] ?? 'text-primary font-weight-bold' }}"
+           @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
+            @if(!empty($cell['icon']))
+                <i class="{{ $cell['icon'] }} mr-1"></i>
+            @endif
             {{ $cell['label'] ?? '—' }}
         </a>
+    @elseif(($cell['type'] ?? '') === 'stack')
+        <div class="d-flex flex-column" style="gap: 4px;">
+            @if(!empty($cell['title']))
+                <div class="{{ $cell['title_class'] ?? 'font-weight-bold text-dark' }}">
+                    {{ $cell['title'] }}
+                </div>
+            @endif
+            @if(!empty($cell['badges']) && is_array($cell['badges']))
+                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
+                    @foreach($cell['badges'] as $subBadge)
+                        @include('PkgWidgets::widget.types._cell', ['cell' => $subBadge])
+                    @endforeach
+                </div>
+            @endif
+            @if(!empty($cell['subtitle']))
+                <div class="{{ $cell['subtitle_class'] ?? 'small text-muted' }}" style="white-space: normal;">
+                    {{ $cell['subtitle'] }}
+                </div>
+            @endif
+            @if(!empty($cell['sections']) && is_array($cell['sections']))
+                @foreach($cell['sections'] as $sectionIndex => $section)
+                    <div class="{{ $sectionIndex > 0 ? 'mt-1 pt-1 border-top' : '' }}">
+                        @if(!empty($section['badge']))
+                            <div class="mb-1">
+                                @include('PkgWidgets::widget.types._cell', ['cell' => $section['badge']])
+                            </div>
+                        @endif
+                        @if(!empty($section['text']))
+                            <div class="{{ $section['text_class'] ?? 'small text-dark' }}" style="white-space: normal;">
+                                {{ $section['text'] }}
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            @endif
+            @if(!empty($cell['meta']))
+                <div class="small text-muted" style="white-space: normal;">
+                    {{ $cell['meta'] }}
+                </div>
+            @endif
+        </div>
     @else
         {{ $cell['value'] ?? '—' }}
     @endif
