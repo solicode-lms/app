@@ -3,7 +3,8 @@
     $canRenderData = $currentResult ? $currentResult->canRenderData() : true;
     $itemsList = $payload['items'] ?? [];
     $itemsCount = count($itemsList);
-    $hasScrollTools = $canRenderData && $itemsCount > 6;
+    $canExpand = $canRenderData && $itemsCount > 0;
+    $hasFilterInput = $canRenderData && $itemsCount > 6;
 @endphp
 <div class="card mb-0" x-data="{ showHelp: false, expanded: false, widgetQuery: '' }">
     <div class="card-header" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
@@ -15,7 +16,7 @@
             @if($canRenderData)
                 <span class="badge badge-light mr-1">{{ $payload['count'] ?? $itemsCount }}</span>
             @endif
-            @if($hasScrollTools)
+            @if($canExpand)
                 <button type="button"
                         class="btn btn-tool"
                         style="color: {{ $textColor }};"
@@ -32,7 +33,7 @@
     </div>
     @include('PkgWidgets::widget.types._etat_notice')
     @if($canRenderData)
-        @if($hasScrollTools)
+        @if($hasFilterInput)
             <div class="px-2 py-1 border-bottom bg-light">
                 <div class="input-group input-group-xs">
                     <input type="text"
