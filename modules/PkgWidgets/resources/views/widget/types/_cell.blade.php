@@ -22,29 +22,31 @@
         <button type="button"
                 class="{{ $cell['class'] ?? 'btn btn-xs btn-outline-primary' }}"
                 data-widget-action-url="{{ $cell['url'] ?? '' }}"
+                data-widget-action-method="{{ strtoupper($cell['method'] ?? 'POST') }}"
+                data-widget-action-payload="{{ json_encode($cell['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
                 @click.stop.prevent="
                     const b = $el;
                     if (b.disabled) return;
                     b.disabled = true;
-                    fetch(@json($cell['url'] ?? '', JSON_UNESCAPED_SLASHES), {
-                        method: @json(strtoupper($cell['method'] ?? 'POST')),
+                    fetch(b.dataset.widgetActionUrl || '', {
+                        method: b.dataset.widgetActionMethod || 'POST',
                         headers: {
                             'Accept': 'application/json',
                             'Content-Type': 'application/json',
                             'X-Requested-With': 'XMLHttpRequest',
                             'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
                         },
-                        body: JSON.stringify(@json($cell['payload'] ?? []))
+                        body: b.dataset.widgetActionPayload || '[]'
                     })
-                    .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
-                    .then(d => {
+                    .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                    .then(function (d) {
                         if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                         window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
                     })
-                    .catch(e => {
+                    .catch(function (e) {
                         if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
                     })
-                    .finally(() => { b.disabled = false; });
+                    .finally(function () { b.disabled = false; });
                 ">
             @if(!empty($cell['icon']))
                 <i class="{{ $cell['icon'] }} mr-1"></i>
