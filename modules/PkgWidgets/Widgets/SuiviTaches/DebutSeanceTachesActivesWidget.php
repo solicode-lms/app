@@ -15,28 +15,28 @@ use Modules\PkgWidgets\Models\WidgetUtilisateur;
 use Throwable;
 
 /**
- * Widget W-03 : Contrôle début de séance des tâches actives (0 ou >1 tâche IN_PROGRESS).
+ * Widget W-03 : Tâches actives par apprenant sur projets actifs (En cours, 0 ou >1 tâche IN_PROGRESS + badge Absent).
  */
 class DebutSeanceTachesActivesWidget extends AbstractWidget
 {
     public function defaultName(): string
     {
-        return 'Tâches actives (Début de séance)';
+        return 'Tâches actives';
     }
 
     public function defaultLabel(): string
     {
-        return 'Cohérence des tâches en cours (0 ou >1)';
+        return 'Tâches actives par apprenant';
     }
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Contrôle en début de séance que chaque apprenant sur projet actif possède exactement 1 tâche IN_PROGRESS (signale 0 ou >1) et affiche la durée sans tâche en cours basée sur la dernière modification de l\'apprenant (alerte > 10 min).';
+        return 'Affiche une ligne par apprenant sur projet actif avec sa tâche en cours, signale les anomalies (0 ou >1 tâche IN_PROGRESS), mesure la durée sans tâche basée sur la dernière modification de l\'apprenant (alerte > 10 min) et signale les apprenants absents depuis la gestion d\'absence.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Apprenants sur projets actifs avec count(workflow = IN_PROGRESS) != 1 ; durée = now - MAX(historique apprenant), alerte couleur si > 10 min';
+        return '1 ligne / apprenant sur projet actif ; badge Absent si absent du jour (PkgAbsences) ; durée sans tâche = now - MAX(historique apprenant), alerte rouge si > 10 min';
     }
 
     public function defaultIcon(): string
@@ -66,7 +66,9 @@ class DebutSeanceTachesActivesWidget extends AbstractWidget
 
     public function defaultCrudRoute(): ?string
     {
-        return $this->safeRoute('realisationTaches.index');
+        return $this->safeRoute('realisationTaches.index', [
+            'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => 'IN_PROGRESS',
+        ]);
     }
 
     public function defaultOrder(): int
@@ -102,115 +104,147 @@ class DebutSeanceTachesActivesWidget extends AbstractWidget
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
-        if (!$stats['has_active_projects']) {
-            return WidgetDataResult::aucunEnregistrement(__('Aucun projet actif sur ce périmètre.'));
-        }
-
-        if ($stats['anomalies_count'] === 0) {
-            return WidgetDataResult::aucunEnregistrement(__('Tous les apprenants ont exactement 1 tâche IN_PROGRESS.'));
+        if (!$stats['has_active_projects'] || empty($stats['items'])) {
+            return WidgetDataResult::aucunEnregistrement(__('Aucun apprenant sur projet actif sur ce périmètre.'));
         }
 
         $rows = [];
         $rowClasses = [];
 
         foreach ($stats['items'] as $index => $item) {
-            $isMulti = $item['anomalie_type'] === 'MULTIPLE';
-            $isOver10Min = (bool) ($item['is_over_10min'] ?? false);
+            [$etatCell, $rowClass] = $this->buildEtatCellAndRowClass($item);
+            $rowClasses[$index] = $rowClass;
 
             $apprenantCell = [
                 'type' => 'stack',
                 'title' => $item['apprenant_nom'],
             ];
             if ($isAdmin && !empty($item['groupe_nom'])) {
-                $apprenantCell['badges'] = [
-                    [
-                        'type' => 'badge',
-                        'value' => $item['groupe_nom'],
-                        'bg' => '#6c757d',
-                        'color' => '#ffffff',
-                    ],
-                ];
-            }
-
-            if ($isMulti) {
-                $rowClasses[$index] = 'table-warning';
-                $etatCell = [
-                    'type' => 'stack',
-                    'badges' => [
-                        [
-                            'type' => 'badge',
-                            'value' => $item['in_progress_count'] . ' tâches en cours',
-                            'bg' => '#fd7e14',
-                            'color' => '#ffffff',
-                        ],
-                    ],
-                    'subtitle' => implode(', ', array_slice($item['taches_titles'] ?? [], 0, 2)),
-                    'subtitle_class' => 'small text-dark',
-                ];
-            } else {
-                $rowClasses[$index] = $isOver10Min ? 'table-danger' : '';
-                $dureeLabel = $item['sans_tache_label'] ?? '< 1min';
-                $etatCell = [
-                    'type' => 'stack',
-                    'badges' => [
-                        [
-                            'type' => 'badge',
-                            'value' => '0 tâche en cours',
-                            'bg' => $isOver10Min ? '#dc3545' : '#6c757d',
-                            'color' => '#ffffff',
-                        ],
-                        [
-                            'type' => 'badge',
-                            'value' => __('Sans tâche : :duree', ['duree' => $dureeLabel]),
-                            'bg' => $isOver10Min ? '#dc3545' : '#17a2b8',
-                            'color' => '#ffffff',
-                        ],
-                    ],
-                ];
-            }
-
-            if (!$isMulti && $item['fallback_statut'] === 'ABSENT' && !empty($item['fallback_tache_id'])) {
-                $actionCell = [
-                    'type' => 'action',
-                    'label' => __('Reprendre en cours'),
-                    'icon' => 'fas fa-play',
-                    'class' => 'btn btn-xs btn-outline-primary',
-                    'url' => route('realisationTaches.reprendreDepuisAbsent', ['id' => $item['fallback_tache_id']]),
-                ];
-            } else {
-                $targetTacheId = $isMulti
-                    ? ($item['first_in_progress_id'] ?? null)
-                    : ($item['fallback_tache_id'] ?? null);
-
-                $actionCell = $targetTacheId
-                    ? [
-                        'type' => 'link',
-                        'label' => __('Voir tâche'),
-                        'icon' => 'fas fa-external-link-alt',
-                        'class' => 'btn btn-xs btn-outline-secondary',
-                        'url' => route('realisationTaches.index', ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $targetTacheId]),
-                    ]
-                    : [
-                        'type' => 'link',
-                        'label' => __('Tâches'),
-                        'icon' => 'fas fa-tasks',
-                        'class' => 'btn btn-xs btn-outline-secondary',
-                        'url' => $this->safeRoute('realisationTaches.index') ?? '#',
-                    ];
+                $apprenantCell['badges'] = [[
+                    'type' => 'badge',
+                    'value' => $item['groupe_nom'],
+                    'bg' => '#6c757d',
+                    'color' => '#ffffff',
+                ]];
             }
 
             $rows[] = [
                 $apprenantCell,
                 $etatCell,
-                $actionCell,
+                [
+                    'type' => 'link',
+                    'label' => __('Tâches en cours'),
+                    'icon' => 'fas fa-tasks',
+                    'class' => 'btn btn-xs btn-outline-secondary',
+                    'url' => $this->safeRoute('realisationTaches.index', [
+                        'filter.realisationTache.RealisationProjet.Apprenant_id' => $item['apprenant_id'],
+                        'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => 'IN_PROGRESS',
+                    ]) ?? '#',
+                ],
             ];
         }
 
         return WidgetDataResult::disponible([
-            'count' => $stats['anomalies_count'],
-            'columns' => [__('Apprenant'), __('État / Durée'), __('Action')],
+            'count' => $stats['total_apprenants'],
+            'columns' => [__('Apprenant'), __('État / Tâche en cours'), __('Action')],
             'rows' => $rows,
             'row_classes' => $rowClasses,
         ]);
+    }
+
+    private function buildEtatCellAndRowClass(array $item): array
+    {
+        $type = $item['anomalie_type'] ?? 'ZERO';
+        $isAbsent = (bool) ($item['est_absent_aujourdhui'] ?? false);
+        $absentBadge = [
+            'type' => 'badge',
+            'value' => __('Absent'),
+            'bg' => '#343a40',
+            'color' => '#ffffff',
+        ];
+
+        if ($type === 'ZERO' && $isAbsent) {
+            $dureeLabel = $item['sans_tache_label'] ?? '< 1min';
+
+            return [[
+                'type' => 'stack',
+                'badges' => [
+                    $absentBadge,
+                    ['type' => 'badge', 'value' => __('0 tâche en cours'), 'bg' => '#6c757d', 'color' => '#ffffff'],
+                    ['type' => 'badge', 'value' => __('Sans tâche : :duree', ['duree' => $dureeLabel]), 'bg' => '#6c757d', 'color' => '#ffffff'],
+                ],
+            ], 'table-light'];
+        }
+
+        if ($type === 'OK') {
+            $badges = [['type' => 'badge', 'value' => __('En cours'), 'bg' => '#28a745', 'color' => '#ffffff']];
+            if ($isAbsent) {
+                $badges[] = $absentBadge;
+            }
+            $firstTask = $item['in_progress_taches'][0] ?? [
+                'titre' => $item['taches_titles'][0] ?? '',
+                'projet_titre' => $item['projet_titre'] ?? '',
+            ];
+
+            return [[
+                'type' => 'stack',
+                'badges' => $badges,
+                'subtitle' => $firstTask['titre'] ?? '',
+                'subtitle_class' => 'small font-weight-bold text-dark',
+                'meta' => $firstTask['projet_titre'] ?? '',
+            ], ''];
+        }
+
+        if ($type === 'MULTIPLE') {
+            $badges = [['type' => 'badge', 'value' => $item['in_progress_count'] . ' ' . __('tâches en cours'), 'bg' => '#fd7e14', 'color' => '#ffffff']];
+            if ($isAbsent) {
+                $badges[] = $absentBadge;
+            }
+
+            $inProgressTaches = $item['in_progress_taches'] ?? array_map(
+                static fn (string $titre) => ['titre' => $titre, 'projet_titre' => $item['projet_titre'] ?? ''],
+                $item['taches_titles'] ?? []
+            );
+            $sections = [];
+            foreach (array_slice($inProgressTaches, 0, 3) as $task) {
+                $section = ['text' => $task['titre'] ?? ''];
+                if (!empty($task['projet_titre']) && $task['projet_titre'] !== '-') {
+                    $section['badge'] = [
+                        'type' => 'badge',
+                        'value' => $task['projet_titre'],
+                        'bg' => '#e9ecef',
+                        'color' => '#495057',
+                    ];
+                }
+                $sections[] = $section;
+            }
+
+            return [[
+                'type' => 'stack',
+                'badges' => $badges,
+                'sections' => $sections,
+            ], 'table-warning'];
+        }
+
+        $isOver10Min = (bool) ($item['is_over_10min'] ?? false);
+        $dureeLabel = $item['sans_tache_label'] ?? '< 1min';
+
+        return [[
+            'type' => 'stack',
+            'badges' => [
+                [
+                    'type' => 'badge',
+                    'value' => __('0 tâche en cours'),
+                    'bg' => $isOver10Min ? '#dc3545' : '#6c757d',
+                    'color' => '#ffffff',
+                ],
+                [
+                    'type' => 'badge',
+                    'value' => __('Sans tâche : :duree', ['duree' => $dureeLabel]),
+                    'bg' => $isOver10Min ? '#dc3545' : '#17a2b8',
+                    'color' => '#ffffff',
+                ],
+            ],
+        ], $isOver10Min ? 'table-danger' : ''];
     }
 }

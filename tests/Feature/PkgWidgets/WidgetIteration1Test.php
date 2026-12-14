@@ -453,21 +453,104 @@ class WidgetIteration1Test extends TestCase
             'reference' => 'HIST-A3-APP-' . $ctx['uid'],
         ]);
 
+        // Apprenant 4 = OK (1 tâche IN_PROGRESS)
+        $u4 = User::create([
+            'name' => 'App4 ' . $ctx['uid'],
+            'email' => 'app4.' . strtolower($ctx['uid']) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-A4-' . $ctx['uid'],
+            'must_change_password' => false,
+        ]);
+        $a4 = Apprenant::create([
+            'nom' => 'Apprenant',
+            'prenom' => 'N4 ' . $ctx['uid'],
+            'prenom_arab' => 'اسم',
+            'nom_arab' => 'نسب',
+            'tele_num' => '0600000014',
+            'matricule' => 'MAT-A4-' . $ctx['uid'],
+            'sexe' => 'M',
+            'actif' => true,
+            'user_id' => $u4->id,
+            'reference' => 'REF-A4-' . $ctx['uid'],
+        ]);
+        $ctx['groupe1']->apprenants()->attach($a4->id);
+        $rp4 = RealisationProjet::create([
+            'date_debut' => '2026-12-01',
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'apprenant_id' => $a4->id,
+            'reference' => 'RP4-W03-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache2->id,
+            'tache_affectation_id' => $ta2->id,
+            'realisation_projet_id' => $rp4->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-A4-' . $ctx['uid'],
+        ]);
+
+        // Apprenant 5 = ZERO + ABSENT depuis gestion d'absence (PkgAbsences) aujourd'hui
+        $u5 = User::create([
+            'name' => 'App5 ' . $ctx['uid'],
+            'email' => 'app5.' . strtolower($ctx['uid']) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-A5-' . $ctx['uid'],
+            'must_change_password' => false,
+        ]);
+        $a5 = Apprenant::create([
+            'nom' => 'Apprenant',
+            'prenom' => 'N5 ' . $ctx['uid'],
+            'prenom_arab' => 'اسم',
+            'nom_arab' => 'نسب',
+            'tele_num' => '0600000015',
+            'matricule' => 'MAT-A5-' . $ctx['uid'],
+            'sexe' => 'M',
+            'actif' => true,
+            'user_id' => $u5->id,
+            'reference' => 'REF-A5-' . $ctx['uid'],
+        ]);
+        $ctx['groupe1']->apprenants()->attach($a5->id);
+        $rp5 = RealisationProjet::create([
+            'date_debut' => '2026-12-01',
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'apprenant_id' => $a5->id,
+            'reference' => 'RP5-W03-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $rp5->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TODO']->id,
+            'reference' => 'RT-A5-' . $ctx['uid'],
+        ]);
+
+        $seanceJour = app(SeanceFormationService::class)->create([
+            'formateur_id' => $ctx['formateur1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-07',
+        ]);
+        $presenceA5 = Presence::where('seance_formation_id', $seanceJour->id)
+            ->where('apprenant_id', $a5->id)
+            ->firstOrFail();
+        app(PresenceService::class)->validerPresence($presenceA5->id, false, $ctx['formateur1']->id);
+
         $w03 = app(DebutSeanceTachesActivesWidget::class);
 
-        // Contrôle strict des rôles : Admin et Formateur uniquement
+        // Titre sans "Début de séance", route globale filtrée sur IN_PROGRESS, rôles stricts Admin/Formateur
+        $this->assertSame('Tâches actives', $w03->defaultName());
+        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', (string) $w03->defaultCrudRoute());
         $this->assertSame([Role::ADMIN_ROLE, Role::FORMATEUR_ROLE], $w03->defaultRoles());
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w03->getData($ctx['apprenants'][1]['user'])->etat);
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w03->getData($ctx['userSurveillant'])->etat);
 
-        // Vue Formateur : 3 colonnes, tri prioritaire (>10min -> MULTIPLE -> <=10min)
+        // Vue Formateur : 1 ligne par apprenant (5 lignes), tri prioritaire (>10min -> MULTIPLE -> <=10min -> OK -> ABSENT)
         $res = $w03->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
-        $this->assertSame(3, $res->payload['count']);
+        $this->assertSame(5, $res->payload['count']);
         $this->assertCount(3, $res->payload['columns']);
-        $this->assertCount(3, $res->payload['rows']);
+        $this->assertCount(5, $res->payload['rows']);
 
-        // Ligne 0 : Apprenant 1 (> 10 min, modif formateur 1 min ignorée -> 25min, table-danger, rouge)
+        // Ligne 0 : Apprenant 1 (> 10 min présent, modif formateur 1 min ignorée -> 25min rouge, action Tâches en cours)
         $rowOver10 = $res->payload['rows'][0];
         $this->assertSame('stack', $rowOver10[0]['type']);
         $this->assertArrayNotHasKey('subtitle', $rowOver10[0]);
@@ -476,21 +559,62 @@ class WidgetIteration1Test extends TestCase
         $this->assertSame('#dc3545', $rowOver10[1]['badges'][0]['bg']);
         $this->assertSame('Sans tâche : 25min', $rowOver10[1]['badges'][1]['value']);
         $this->assertSame('#dc3545', $rowOver10[1]['badges'][1]['bg']);
-        $this->assertSame('Reprendre en cours', $rowOver10[2]['label']);
+        $this->assertSame('link', $rowOver10[2]['type']);
+        $this->assertSame('Tâches en cours', $rowOver10[2]['label']);
+        $this->assertStringContainsString('Apprenant_id=' . $ctx['apprenants'][1]['model']->id, $rowOver10[2]['url']);
+        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $rowOver10[2]['url']);
+        $this->assertStringNotContainsString('action=edit', $rowOver10[2]['url']);
 
-        // Ligne 1 : Apprenant 2 (MULTIPLE -> table-warning, orange, titres tâches, Voir tâche)
+        // Ligne 1 : Apprenant 2 (MULTIPLE -> table-warning, orange, sections Projet + titre tâche, action Tâches en cours)
         $rowMulti = $res->payload['rows'][1];
         $this->assertSame('table-warning', $res->payload['row_classes'][1]);
         $this->assertSame('2 tâches en cours', $rowMulti[1]['badges'][0]['value']);
-        $this->assertStringContainsString('Maquetter Dashboard', $rowMulti[1]['subtitle']);
-        $this->assertSame('Voir tâche', $rowMulti[2]['label']);
+        $this->assertCount(2, $rowMulti[1]['sections']);
+        $this->assertSame($ctx['projet']->titre, $rowMulti[1]['sections'][0]['badge']['value']);
+        $this->assertSame('Maquetter Dashboard', $rowMulti[1]['sections'][0]['text']);
+        $this->assertSame('Coder Contrôleur', $rowMulti[1]['sections'][1]['text']);
+        $this->assertSame('Tâches en cours', $rowMulti[2]['label']);
+        $this->assertStringContainsString('Apprenant_id=' . $ctx['apprenants'][2]['model']->id, $rowMulti[2]['url']);
+        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $rowMulti[2]['url']);
 
-        // Ligne 2 : Apprenant 3 (<= 10 min -> 5min, ligne neutre, badge bleu info)
+        // Ligne 2 : Apprenant 3 (<= 10 min présent -> 5min, ligne neutre, badge bleu info)
         $rowUnder10 = $res->payload['rows'][2];
         $this->assertSame('', $res->payload['row_classes'][2]);
         $this->assertSame('Sans tâche : 5min', $rowUnder10[1]['badges'][1]['value']);
         $this->assertSame('#17a2b8', $rowUnder10[1]['badges'][1]['bg']);
-        $this->assertSame('Voir tâche', $rowUnder10[2]['label']);
+        $this->assertSame('Tâches en cours', $rowUnder10[2]['label']);
+
+        // Ligne 3 : Apprenant 4 (OK -> 1 tâche IN_PROGRESS affichée en vert + titre + nom du projet en meta)
+        $rowOk = $res->payload['rows'][3];
+        $this->assertSame('', $res->payload['row_classes'][3]);
+        $this->assertSame('En cours', $rowOk[1]['badges'][0]['value']);
+        $this->assertSame('#28a745', $rowOk[1]['badges'][0]['bg']);
+        $this->assertSame('Coder Contrôleur', $rowOk[1]['subtitle']);
+        $this->assertSame($ctx['projet']->titre, $rowOk[1]['meta']);
+        $this->assertSame('Tâches en cours', $rowOk[2]['label']);
+        $this->assertStringContainsString('Apprenant_id=' . $a4->id, $rowOk[2]['url']);
+        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $rowOk[2]['url']);
+
+        // Ligne 4 : Apprenant 5 (ZERO + ABSENT gestion d'absence -> badge Absent + 0 tâche en cours + Sans tâche conservé)
+        $rowAbsent = $res->payload['rows'][4];
+        $this->assertSame('table-light', $res->payload['row_classes'][4]);
+        $this->assertSame('Absent', $rowAbsent[1]['badges'][0]['value']);
+        $this->assertSame('#343a40', $rowAbsent[1]['badges'][0]['bg']);
+        $this->assertSame('0 tâche en cours', $rowAbsent[1]['badges'][1]['value']);
+        $this->assertStringStartsWith('Sans tâche : ', $rowAbsent[1]['badges'][2]['value']);
+        $this->assertSame('#6c757d', $rowAbsent[1]['badges'][2]['bg']);
+        $this->assertSame('Tâches en cours', $rowAbsent[2]['label']);
+
+        // Vérification HTTP réelle des liens filtrés vers realisationTaches.index (OK affiche sa tâche, ZERO liste vide)
+        $this->actingAs($ctx['userFormateur1'])
+            ->get($rowOk[2]['url'])
+            ->assertOk()
+            ->assertViewHas('realisationTaches_data', fn ($items) => $items->count() === 1 && $items->first()->tache?->titre === 'Coder Contrôleur');
+
+        $this->actingAs($ctx['userFormateur1'])
+            ->get($rowOver10[2]['url'])
+            ->assertOk()
+            ->assertViewHas('realisationTaches_data', fn ($items) => $items->count() === 0);
 
         // Vue Admin : accès autorisé + badge Groupe affiché dans la colonne Apprenant
         $adminRole = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
@@ -511,7 +635,7 @@ class WidgetIteration1Test extends TestCase
         $this->assertNotNull($adminRowA1);
         $this->assertSame($ctx['groupe1']->code, $adminRowA1[0]['badges'][0]['value']);
 
-        // Reprise directe ABSENT -> IN_PROGRESS par l'apprenant
+        // Non-régression : reprise directe ABSENT -> IN_PROGRESS par l'apprenant lui-même
         $this->actingAs($ctx['apprenants'][1]['user'])
             ->postJson(route('realisationTaches.reprendreDepuisAbsent', ['id' => $rtAbs->id]))
             ->assertOk()

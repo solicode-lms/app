@@ -3,9 +3,12 @@
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Carbon\Carbon;
+use Modules\PkgAbsences\Models\Presence;
+use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
+use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
  * Trait dédié au widget W-03 : contrôle début de séance des tâches actives (0 ou >1 IN_PROGRESS)
@@ -41,6 +44,8 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'total_apprenants' => 0,
                 'zero_count' => 0,
                 'multi_count' => 0,
+                'ok_count' => 0,
+                'absents_count' => 0,
                 'over_10min_count' => 0,
                 'anomalies_count' => 0,
                 'items' => [],
@@ -101,7 +106,11 @@ trait RealisationTacheWidgetDebutSeanceTrait
             foreach ($rp->realisationTaches as $rt) {
                 $code = optional($rt->etatRealisationTache?->workflowTache)->code;
                 if ($code === 'IN_PROGRESS') {
-                    $parApprenant[$aid]['in_progress'][] = ['id' => $rt->id, 'titre' => $rt->tache?->titre ?? 'Tâche'];
+                    $parApprenant[$aid]['in_progress'][] = [
+                        'id' => $rt->id,
+                        'titre' => $rt->tache?->titre ?? 'Tâche',
+                        'projet_titre' => $rp->affectationProjet?->projet?->titre ?? '-',
+                    ];
                 } elseif (!$parApprenant[$aid]['fallback_tache_id'] || ($code === 'ABSENT' && $parApprenant[$aid]['fallback_statut'] !== 'ABSENT')) {
                     $parApprenant[$aid]['fallback_tache_id'] = $rt->id;
                     $parApprenant[$aid]['fallback_statut'] = $code;
@@ -110,19 +119,30 @@ trait RealisationTacheWidgetDebutSeanceTrait
         }
 
         $now = Carbon::now();
+        $absentsAujourdhui = $this->resolveApprenantsAbsentsAujourdhui(array_keys($parApprenant));
         $items = [];
         $zeroCount = 0;
         $multiCount = 0;
+        $okCount = 0;
+        $absentsCount = 0;
         $over10MinCount = 0;
 
         foreach ($parApprenant as $entry) {
             $count = count($entry['in_progress']);
-            if ($count === 1) {
-                continue;
-            }
-
             $isZero = $count === 0;
-            $isZero ? $zeroCount++ : $multiCount++;
+            $isMulti = $count > 1;
+            $isAbsent = !empty($absentsAujourdhui[$entry['apprenant_id']]);
+
+            if ($isZero) {
+                $zeroCount++;
+            } elseif ($isMulti) {
+                $multiCount++;
+            } else {
+                $okCount++;
+            }
+            if ($isAbsent) {
+                $absentsCount++;
+            }
 
             $sansTacheMinutes = 0;
             $isOver10Min = false;
@@ -137,7 +157,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     : ($entry['rp_created_at'] ? Carbon::parse($entry['rp_created_at']) : $now->copy());
 
                 $sansTacheMinutes = $referenceAt->lte($now) ? (int) $referenceAt->diffInMinutes($now) : 0;
-                $isOver10Min = $sansTacheMinutes > self::SEUIL_SANS_TACHE_MINUTES;
+                $isOver10Min = !$isAbsent && $sansTacheMinutes > self::SEUIL_SANS_TACHE_MINUTES;
                 if ($isOver10Min) {
                     $over10MinCount++;
                 }
@@ -150,7 +170,9 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'groupe_nom' => $entry['groupe_nom'],
                 'projet_titre' => $entry['projet_titre'],
                 'in_progress_count' => $count,
-                'anomalie_type' => $isZero ? 'ZERO' : 'MULTIPLE',
+                'anomalie_type' => $isZero ? 'ZERO' : ($isMulti ? 'MULTIPLE' : 'OK'),
+                'est_absent_aujourdhui' => $isAbsent,
+                'in_progress_taches' => $entry['in_progress'],
                 'taches_titles' => array_map(fn ($t) => $t['titre'], $entry['in_progress']),
                 'first_in_progress_id' => $entry['in_progress'][0]['id'] ?? null,
                 'fallback_tache_id' => $entry['fallback_tache_id'],
@@ -163,11 +185,18 @@ trait RealisationTacheWidgetDebutSeanceTrait
         }
 
         usort($items, static function (array $a, array $b): int {
-            $prioA = $a['anomalie_type'] === 'ZERO' ? ($a['is_over_10min'] ? 0 : 2) : 1;
-            $prioB = $b['anomalie_type'] === 'ZERO' ? ($b['is_over_10min'] ? 0 : 2) : 1;
+            $priority = static function (array $item): int {
+                if ($item['anomalie_type'] === 'ZERO') {
+                    if ($item['est_absent_aujourdhui']) {
+                        return 4;
+                    }
+                    return $item['is_over_10min'] ? 0 : 2;
+                }
+                return $item['anomalie_type'] === 'MULTIPLE' ? 1 : 3;
+            };
 
-            return [$prioA, -$a['sans_tache_minutes'], -$a['in_progress_count'], $a['apprenant_nom']]
-                <=> [$prioB, -$b['sans_tache_minutes'], -$b['in_progress_count'], $b['apprenant_nom']];
+            return [$priority($a), -$a['sans_tache_minutes'], -$a['in_progress_count'], mb_strtolower($a['apprenant_nom'])]
+                <=> [$priority($b), -$b['sans_tache_minutes'], -$b['in_progress_count'], mb_strtolower($b['apprenant_nom'])];
         });
 
         return [
@@ -175,10 +204,52 @@ trait RealisationTacheWidgetDebutSeanceTrait
             'total_apprenants' => count($parApprenant),
             'zero_count' => $zeroCount,
             'multi_count' => $multiCount,
+            'ok_count' => $okCount,
+            'absents_count' => $absentsCount,
             'over_10min_count' => $over10MinCount,
             'anomalies_count' => $zeroCount + $multiCount,
             'items' => $items,
         ];
+    }
+
+    /**
+     * Retourne les apprenants absents aujourd'hui selon la gestion d'absence (PkgAbsences),
+     * en levant l'état absent si l'apprenant a validé sa présence sur une séance ultérieure du même jour.
+     *
+     * @param int[] $apprenantIds
+     * @return array<int, bool>
+     */
+    private function resolveApprenantsAbsentsAujourdhui(array $apprenantIds): array
+    {
+        if (empty($apprenantIds)) {
+            return [];
+        }
+
+        $slotOrder = array_flip(array_values(array_filter(array_column(app(SeanceService::class)->getSeances(), 'id'))));
+        $presenceService = app(PresenceService::class);
+        $today = Carbon::today()->toDateString();
+
+        $presences = Presence::query()
+            ->with(['seanceFormation.seancePlanning'])
+            ->whereIn('apprenant_id', $apprenantIds)
+            ->whereHas('seanceFormation', fn ($q) => $q->whereDate('date_seance', $today))
+            ->get()
+            ->sortBy(function (Presence $p) use ($slotOrder) {
+                $code = $p->seanceFormation?->seancePlanning?->code_seance ?? '';
+                return [$slotOrder[$code] ?? PHP_INT_MAX, (int) $p->seance_formation_id, (int) $p->id];
+            });
+
+        $absents = [];
+        foreach ($presences as $presence) {
+            $code = $presenceService->getStatut($presence)['code'];
+            if ($code === PresenceService::STATUT_ABSENT) {
+                $absents[$presence->apprenant_id] = true;
+            } elseif (in_array($code, [PresenceService::STATUT_PRESENT, PresenceService::STATUT_A_VERIFIER], true)) {
+                unset($absents[$presence->apprenant_id]);
+            }
+        }
+
+        return $absents;
     }
 
     private function formatDureeSansTache(int $minutes): string

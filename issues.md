@@ -10,3 +10,9 @@
 
 
 - l'état 'EN_EVALUATION' : doit fait partie des état de tâche en validation par le foramteur et état finale, pour être compter dans le calcule de Taux de réalisation de classe et le live cofing
+
+
+---
+
+
+Widget - Absence de jour : l'ordre d'affichage : de dernier séance au premiere éance 
