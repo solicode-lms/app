@@ -595,14 +595,14 @@ class WidgetIteration1Test extends TestCase
         $this->assertStringContainsString('Apprenant_id=' . $a4->id, $rowOk[2]['url']);
         $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $rowOk[2]['url']);
 
-        // Ligne 4 : Apprenant 5 (ZERO + ABSENT gestion d'absence -> badge Absent + 0 tâche en cours + Sans tâche conservé)
+        // Ligne 4 : Apprenant 5 (ZERO + ABSENT gestion d'absence -> badge Absent + 0 tâche en cours + Sans tâche coloré)
         $rowAbsent = $res->payload['rows'][4];
         $this->assertSame('table-light', $res->payload['row_classes'][4]);
         $this->assertSame('Absent', $rowAbsent[1]['badges'][0]['value']);
         $this->assertSame('#343a40', $rowAbsent[1]['badges'][0]['bg']);
         $this->assertSame('0 tâche en cours', $rowAbsent[1]['badges'][1]['value']);
         $this->assertStringStartsWith('Sans tâche : ', $rowAbsent[1]['badges'][2]['value']);
-        $this->assertSame('#6c757d', $rowAbsent[1]['badges'][2]['bg']);
+        $this->assertContains($rowAbsent[1]['badges'][2]['bg'], ['#17a2b8', '#dc3545']);
         $this->assertSame('Tâches en cours', $rowAbsent[2]['label']);
 
         // Vérification HTTP réelle des liens filtrés vers realisationTaches.index (OK affiche sa tâche, ZERO liste vide)

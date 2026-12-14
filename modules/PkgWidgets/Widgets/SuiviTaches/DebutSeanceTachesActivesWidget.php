@@ -165,13 +165,24 @@ class DebutSeanceTachesActivesWidget extends AbstractWidget
 
         if ($type === 'ZERO' && $isAbsent) {
             $dureeLabel = $item['sans_tache_label'] ?? '< 1min';
+            $isDureeOver10Min = ((int) ($item['sans_tache_minutes'] ?? 0)) > 10;
 
             return [[
                 'type' => 'stack',
                 'badges' => [
                     $absentBadge,
-                    ['type' => 'badge', 'value' => __('0 tâche en cours'), 'bg' => '#6c757d', 'color' => '#ffffff'],
-                    ['type' => 'badge', 'value' => __('Sans tâche : :duree', ['duree' => $dureeLabel]), 'bg' => '#6c757d', 'color' => '#ffffff'],
+                    [
+                        'type' => 'badge',
+                        'value' => __('0 tâche en cours'),
+                        'bg' => $isDureeOver10Min ? '#dc3545' : '#6c757d',
+                        'color' => '#ffffff',
+                    ],
+                    [
+                        'type' => 'badge',
+                        'value' => __('Sans tâche : :duree', ['duree' => $dureeLabel]),
+                        'bg' => $isDureeOver10Min ? '#dc3545' : '#17a2b8',
+                        'color' => '#ffffff',
+                    ],
                 ],
             ], 'table-light'];
         }
