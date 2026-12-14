@@ -1105,11 +1105,13 @@ class WidgetIteration1Test extends TestCase
             ->firstOrFail();
         $this->assertTrue((bool) $pref->is_expanded);
 
-        // Le rendu suivant démarre directement agrandi (expanded: true + classe is-expanded)
+        // Le rendu suivant démarre directement agrandi (expanded: true + classe is-expanded + lecture via $root.dataset)
         $htmlExpanded = $w03->render($widgetModel, $pref, $ctx['userFormateur1'])['html'];
         $this->assertStringContainsString('expanded: true', $htmlExpanded);
         $this->assertStringContainsString('gapp-widget-scroll-body is-expanded', $htmlExpanded);
         $this->assertStringContainsString('data-expand-widget-id="' . $widgetModel->id . '"', $htmlExpanded);
+        $this->assertStringContainsString('this.$root.dataset', $htmlExpanded);
+        $this->assertStringNotContainsString('this.$el.dataset', $htmlExpanded);
 
         // Réduction is_expanded = false -> le rendu suivant démarre réduit
         $this->actingAs($ctx['userFormateur1'])

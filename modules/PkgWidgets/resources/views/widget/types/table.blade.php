@@ -23,11 +23,12 @@
          widgetQuery: '',
          toggleExpand() {
              this.expanded = !this.expanded;
-             const d = this.$el.dataset;
+             const d = this.$root.dataset;
              try { localStorage.setItem(d.expandKey, this.expanded ? '1' : '0'); } catch (e) {}
              if (d.expandSaveUrl && d.expandWidgetId) {
                  fetch(d.expandSaveUrl, {
                      method: 'POST',
+                     credentials: 'same-origin',
                      headers: {
                          'Accept': 'application/json',
                          'Content-Type': 'application/json',
@@ -39,7 +40,7 @@
              }
          }
      }"
-     x-init="if (!$el.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($el.dataset.expandKey) === '1'; } catch (e) {} }">
+     x-init="if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
     <div class="card-header" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
         <h3 class="card-title mb-0">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
