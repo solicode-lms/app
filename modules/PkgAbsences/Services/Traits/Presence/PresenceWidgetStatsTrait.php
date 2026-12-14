@@ -3,8 +3,10 @@
 namespace Modules\PkgAbsences\Services\Traits\Presence;
 
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Models\SeanceFormation;
+use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
  * Trait dédié aux statistiques journalières de présence/absence pour les widgets (ex: AbsentsJourWidget).
@@ -43,6 +45,7 @@ trait PresenceWidgetStatsTrait
         $seances = $query->orderBy('id')->get();
         $openSeancesCount = $seances->filter(fn ($seance) => !$seance->est_cloturee)->count();
         $closedSeancesCount = $seances->count() - $openSeancesCount;
+        $precedentsParSeance = $this->resolvePrecedentAbsentsParSeance($seances, $targetDate, $formateurId);
 
         $items = [];
         $totalAbsents = 0;
@@ -111,6 +114,29 @@ trait PresenceWidgetStatsTrait
                 continue;
             }
 
+            $precedent = !$estCloturee
+                ? ($precedentsParSeance[$seance->id] ?? ['source' => null, 'codes' => [], 'absent_codes_by_apprenant' => []])
+                : ['source' => null, 'codes' => [], 'absent_codes_by_apprenant' => []];
+
+            $nonValidesNouveaux = [];
+            $nonValidesDejaAbsents = [];
+            $codesDejaAbsents = [];
+            foreach ($nonValides as $entry) {
+                $appCodes = $precedent['absent_codes_by_apprenant'][$entry['apprenant_id']] ?? null;
+                if (!$estCloturee && !empty($appCodes)) {
+                    $nonValidesDejaAbsents[] = $entry;
+                    foreach ($appCodes as $c) {
+                        $codesDejaAbsents[$c] = $c;
+                    }
+                } else {
+                    $nonValidesNouveaux[] = $entry;
+                }
+            }
+
+            $precedentCodes = !empty($codesDejaAbsents)
+                ? array_values(array_intersect($precedent['codes'], $codesDejaAbsents))
+                : [];
+
             $items[] = [
                 'seance_formation_id' => $seance->id,
                 'groupe_id' => $groupe?->id,
@@ -125,6 +151,14 @@ trait PresenceWidgetStatsTrait
                 'non_valides_count' => count($nonValides),
                 'non_valides' => $nonValides,
                 'non_valides_labels' => array_map(fn ($item) => $item['apprenant_nom'], $nonValides),
+                'non_valides_nouveaux_count' => count($nonValidesNouveaux),
+                'non_valides_nouveaux' => $nonValidesNouveaux,
+                'non_valides_nouveaux_labels' => array_map(fn ($item) => $item['apprenant_nom'], $nonValidesNouveaux),
+                'non_valides_deja_absents_count' => count($nonValidesDejaAbsents),
+                'non_valides_deja_absents' => $nonValidesDejaAbsents,
+                'non_valides_deja_absents_labels' => array_map(fn ($item) => $item['apprenant_nom'], $nonValidesDejaAbsents),
+                'precedent_source' => !empty($nonValidesDejaAbsents) ? $precedent['source'] : null,
+                'precedent_codes' => $precedentCodes,
                 'absents_count' => count($absents),
                 'absents' => $absents,
                 'absents_labels' => array_map(fn ($item) => $item['apprenant_nom'], $absents),
@@ -149,6 +183,96 @@ trait PresenceWidgetStatsTrait
             'open_total_apprenants' => $openTotalApprenants,
             'items' => $items,
         ];
+    }
+
+    protected function resolvePrecedentAbsentsParSeance(Collection $seancesDuJour, string $targetDate, ?int $formateurId): array
+    {
+        $slotOrder = array_flip(array_values(array_filter(array_column(app(SeanceService::class)->getSeances(), 'id'))));
+        $todayByGroup = $seancesDuJour->filter(fn ($s) => (bool) $s->seancePlanning?->groupe_id)
+            ->groupBy(fn ($s) => $s->seancePlanning->groupe_id);
+
+        $result = [];
+        $needYesterday = [];
+
+        foreach ($seancesDuJour as $seance) {
+            $gid = $seance->seancePlanning?->groupe_id;
+            if ($seance->est_cloturee || !$gid) {
+                continue;
+            }
+
+            $currentOrder = $slotOrder[$seance->seancePlanning?->code_seance ?? ''] ?? PHP_INT_MAX;
+            $bestEarlier = ($todayByGroup->get($gid) ?? collect())
+                ->filter(function (SeanceFormation $other) use ($seance, $slotOrder, $currentOrder) {
+                    if ($other->id === $seance->id) {
+                        return false;
+                    }
+                    $order = $slotOrder[$other->seancePlanning?->code_seance ?? ''] ?? PHP_INT_MAX;
+                    return $order < $currentOrder || ($other->est_cloturee && $order <= $currentOrder);
+                })
+                ->sortByDesc(fn (SeanceFormation $s) => [($slotOrder[$s->seancePlanning?->code_seance ?? ''] ?? PHP_INT_MAX), $s->id])
+                ->first();
+
+            if ($bestEarlier !== null) {
+                $code = $bestEarlier->seancePlanning?->code_seance ?? '-';
+                $absentByApp = array_fill_keys($this->extractAbsentApprenantIds($bestEarlier), [$code]);
+                $result[$seance->id] = ['source' => 'seance_passee', 'codes' => [$code], 'absent_codes_by_apprenant' => $absentByApp];
+            } else {
+                $needYesterday[$seance->id] = $gid;
+            }
+        }
+
+        if (empty($needYesterday)) {
+            return $result;
+        }
+
+        $yQuery = SeanceFormation::query()
+            ->with(['seancePlanning', 'presences'])
+            ->whereDate('date_seance', Carbon::parse($targetDate)->subDay()->toDateString())
+            ->whereHas('seancePlanning', fn ($q) => $q->whereIn('groupe_id', array_values(array_unique($needYesterday))));
+
+        if ($formateurId !== null) {
+            $yQuery->whereHas('seancePlanning.emploiTemps', fn ($q) => $q->where('formateur_id', $formateurId));
+        }
+
+        $yesterdayByGroup = $yQuery->orderBy('id')->get()
+            ->filter(fn ($s) => (bool) $s->seancePlanning?->groupe_id)
+            ->groupBy(fn ($s) => $s->seancePlanning->groupe_id);
+
+        foreach ($needYesterday as $seanceId => $gid) {
+            $ySeances = ($yesterdayByGroup->get($gid) ?? collect())
+                ->sortBy(fn (SeanceFormation $s) => [($slotOrder[$s->seancePlanning?->code_seance ?? ''] ?? PHP_INT_MAX), $s->id]);
+
+            $codes = [];
+            $absentByApp = [];
+            foreach ($ySeances as $ySeance) {
+                $code = $ySeance->seancePlanning?->code_seance ?? '-';
+                foreach ($this->extractAbsentApprenantIds($ySeance) as $appId) {
+                    $codes[$code] = $code;
+                    $absentByApp[$appId][$code] = $code;
+                }
+            }
+
+            $result[$seanceId] = [
+                'source' => !empty($absentByApp) ? 'hier' : null,
+                'codes' => array_values($codes),
+                'absent_codes_by_apprenant' => array_map('array_values', $absentByApp),
+            ];
+        }
+
+        return $result;
+    }
+
+    protected function extractAbsentApprenantIds(SeanceFormation $seance): array
+    {
+        $ids = [];
+        foreach ($seance->presences as $presence) {
+            $presence->setRelation('seanceFormation', $seance);
+            if ($this->getStatut($presence)['code'] === self::STATUT_ABSENT) {
+                $ids[$presence->apprenant_id] = $presence->apprenant_id;
+            }
+        }
+
+        return array_values($ids);
     }
 
     protected function formatPresenceApprenantNom(Presence $presence): string

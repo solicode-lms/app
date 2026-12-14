@@ -830,4 +830,80 @@ class WidgetIteration1Test extends TestCase
         $resClosed = $w01->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $resClosed->etat);
     }
+
+    public function test_w01_absents_jour_separe_non_valides_deja_absents_seance_passee_ou_hier(): void
+    {
+        $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-07 09:30:00'));
+
+        $seanceService = app(SeanceFormationService::class);
+        $presenceService = app(PresenceService::class);
+        $w01 = app(AbsentsJourWidget::class);
+
+        $app1 = $ctx['apprenants'][1]['model'];
+        $app2 = $ctx['apprenants'][2]['model'];
+        $nom1 = trim($app1->nom . ' ' . $app1->prenom);
+        $nom2 = trim($app2->nom . ' ' . $app2->prenom);
+
+        // Séance d'hier (2026-12-06 S3) clôturée : A1 absent, A2 présent
+        $seanceHier = $seanceService->create([
+            'formateur_id' => $ctx['formateur1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'code_seance' => 'S3',
+            'date_seance' => '2026-12-06',
+        ]);
+        $pHier1 = Presence::where('seance_formation_id', $seanceHier->id)->where('apprenant_id', $app1->id)->firstOrFail();
+        $pHier2 = Presence::where('seance_formation_id', $seanceHier->id)->where('apprenant_id', $app2->id)->firstOrFail();
+        $presenceService->validerPresence($pHier1->id, false, $ctx['formateur1']->id);
+        $presenceService->validerPresence($pHier2->id, true, $ctx['formateur1']->id);
+        $seanceService->cloturerSeance($seanceHier->id);
+
+        // Cas 1 : Matin en S1 ouverte — A1 et A2 sont EN_ATTENTE -> 2 groupes séparés (A2 en haut, A1 déjà absent hier en bas)
+        $seanceS1 = $seanceService->create([
+            'formateur_id' => $ctx['formateur1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'code_seance' => 'S1',
+            'date_seance' => '2026-12-07',
+        ]);
+        $pS1App1 = Presence::where('seance_formation_id', $seanceS1->id)->where('apprenant_id', $app1->id)->firstOrFail();
+
+        $res1 = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DONNEE_INCOMPLETE, $res1->etat);
+        $this->assertSame(2, $res1->payload['count']);
+        $sections1 = $res1->payload['rows'][0][1]['sections'];
+        $this->assertCount(2, $sections1);
+        $this->assertSame('Non validés : 1', $sections1[0]['badge']['value']);
+        $this->assertSame($nom2, $sections1[0]['text']);
+        $this->assertSame('Non validés · Absents hier (S3) : 1', $sections1[1]['badge']['value']);
+        $this->assertSame('#6c757d', $sections1[1]['badge']['bg']);
+        $this->assertSame($nom1, $sections1[1]['text']);
+
+        // Cas 2 : A1 valide sa présence aujourd'hui en S1 -> A1 disparaît totalement du groupe du bas
+        $presenceService->confirmerPresenceApprenant($pS1App1->id, $app1->id);
+        $res2 = $w01->getData($ctx['userFormateur1']);
+        $this->assertSame(1, $res2->payload['count']);
+        $sections2 = $res2->payload['rows'][0][1]['sections'];
+        $this->assertCount(1, $sections2);
+        $this->assertSame('Non validés : 1', $sections2[0]['badge']['value']);
+        $this->assertSame($nom2, $sections2[0]['text']);
+
+        // Cas 3 : Clôture de S1 (A1 présent, A2 absent), puis ouverture de S2 -> S2 privilégie S1 (A2 en bas) plutôt qu'hier (A1)
+        $seanceService->cloturerSeance($seanceS1->id);
+        $seanceService->create([
+            'formateur_id' => $ctx['formateur1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'code_seance' => 'S2',
+            'date_seance' => '2026-12-07',
+        ]);
+
+        $res3 = $w01->getData($ctx['userFormateur1']);
+        $rowS2 = $res3->payload['rows'][0];
+        $this->assertSame('S2 · Ouverte', $rowS2[0]['badges'][0]['value']);
+        $sections3 = $rowS2[1]['sections'];
+        $this->assertCount(2, $sections3);
+        $this->assertSame('Non validés : 1', $sections3[0]['badge']['value']);
+        $this->assertSame($nom1, $sections3[0]['text']);
+        $this->assertSame('Non validés · Absents séance passée (S1) : 1', $sections3[1]['badge']['value']);
+        $this->assertSame($nom2, $sections3[1]['text']);
+    }
 }
