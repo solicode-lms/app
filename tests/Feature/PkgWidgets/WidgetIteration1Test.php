@@ -48,7 +48,7 @@ class WidgetIteration1Test extends TestCase
     protected function setUp(): void
     {
         $this->afterApplicationCreated(function () {
-            if (!Schema::hasTable('widgets')) {
+            if (!Schema::hasTable('widgets') || !Schema::hasColumn('widgets', 'definition_metier')) {
                 config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
                 DB::purge('mysql');
             }
