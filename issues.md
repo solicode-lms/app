@@ -14,5 +14,3 @@
 
 ---
 
-
-Widget - Absence de jour : l'ordre d'affichage : de dernier séance au premiere éance 

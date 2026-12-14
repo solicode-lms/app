@@ -115,38 +115,41 @@ class DebutSeanceTachesActivesWidget extends AbstractWidget
             [$etatCell, $rowClass] = $this->buildEtatCellAndRowClass($item);
             $rowClasses[$index] = $rowClass;
 
-            $apprenantCell = [
-                'type' => 'stack',
-                'title' => $item['apprenant_nom'],
-            ];
+            $apprenantBadges = [];
             if ($isAdmin && !empty($item['groupe_nom'])) {
-                $apprenantCell['badges'] = [[
+                $apprenantBadges[] = [
                     'type' => 'badge',
                     'value' => $item['groupe_nom'],
                     'bg' => '#6c757d',
                     'color' => '#ffffff',
-                ]];
+                ];
             }
+            $apprenantBadges[] = [
+                'type' => 'link',
+                'label' => __('Tâches en cours'),
+                'icon' => 'fas fa-tasks',
+                'class' => 'btn btn-xs btn-outline-secondary',
+                'url' => $this->safeRoute('realisationTaches.index', [
+                    'filter.realisationTache.RealisationProjet.Apprenant_id' => $item['apprenant_id'],
+                    'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => 'IN_PROGRESS',
+                ]) ?? '#',
+            ];
+
+            $apprenantCell = [
+                'type' => 'stack',
+                'title' => $item['apprenant_nom'],
+                'badges' => $apprenantBadges,
+            ];
 
             $rows[] = [
                 $apprenantCell,
                 $etatCell,
-                [
-                    'type' => 'link',
-                    'label' => __('Tâches en cours'),
-                    'icon' => 'fas fa-tasks',
-                    'class' => 'btn btn-xs btn-outline-secondary',
-                    'url' => $this->safeRoute('realisationTaches.index', [
-                        'filter.realisationTache.RealisationProjet.Apprenant_id' => $item['apprenant_id'],
-                        'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => 'IN_PROGRESS',
-                    ]) ?? '#',
-                ],
             ];
         }
 
         return WidgetDataResult::disponible([
             'count' => $stats['total_apprenants'],
-            'columns' => [__('Apprenant'), __('État / Tâche en cours'), __('Action')],
+            'columns' => [__('Apprenant'), __('État / Tâche en cours')],
             'rows' => $rows,
             'row_classes' => $rowClasses,
         ]);
