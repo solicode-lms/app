@@ -1034,5 +1034,95 @@ class WidgetIteration1Test extends TestCase
         $this->assertSame($nom1, $sections3[0]['text']);
         $this->assertSame('Non validés · Absents séance passée (S1) : 1', $sections3[1]['badge']['value']);
         $this->assertSame($nom2, $sections3[1]['text']);
+
+        // Cas 4 : Ordre d'affichage de la dernière séance vers la première (S3 -> S2 -> S1)
+        $seanceS2Model = \Modules\PkgAbsences\Models\SeanceFormation::whereDate('date_seance', '2026-12-07')
+            ->whereHas('seancePlanning', fn ($q) => $q->where('code_seance', 'S2')->where('groupe_id', $ctx['groupe1']->id))
+            ->firstOrFail();
+        $seanceService->cloturerSeance($seanceS2Model->id);
+        $seanceService->create([
+            'formateur_id' => $ctx['formateur1']->id,
+            'groupe_id' => $ctx['groupe1']->id,
+            'code_seance' => 'S3',
+            'date_seance' => '2026-12-07',
+        ]);
+
+        $resOrder = $w01->getData($ctx['userFormateur1']);
+        $codesOrder = array_map(fn ($r) => $r[0]['badges'][0]['value'], $resOrder->payload['rows']);
+        $this->assertSame(['S3 · Ouverte', 'S2 · Clôturée', 'S1 · Clôturée'], $codesOrder);
+    }
+
+    public function test_widget_expanded_state_is_persisted_per_user(): void
+    {
+        $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-07 09:30:00'));
+
+        $tache = Tache::create([
+            'titre' => 'Tâche Test Expand',
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 1,
+            'reference' => 'TCH-EXP-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affectation']->id,
+            'reference' => 'TA-EXP-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-EXP-' . $ctx['uid'],
+        ]);
+
+        $w03 = app(DebutSeanceTachesActivesWidget::class);
+        $widgetModel = Widget::firstOrCreate(
+            ['reference' => 'DebutSeanceTachesActivesWidget'],
+            [
+                'name' => $w03->defaultName(),
+                'label' => $w03->defaultLabel(),
+                'type' => 'table',
+                'section' => 'suivi_taches',
+                'is_active' => true,
+            ]
+        );
+        if (!$widgetModel->is_active) {
+            $widgetModel->update(['is_active' => true]);
+        }
+
+        // Enregistrement is_expanded = true via la route savePreference
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.savePreference'), [
+                'widget_id' => $widgetModel->id,
+                'is_expanded' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $pref = \Modules\PkgWidgets\Models\WidgetUtilisateur::where('user_id', $ctx['userFormateur1']->id)
+            ->where('widget_id', $widgetModel->id)
+            ->firstOrFail();
+        $this->assertTrue((bool) $pref->is_expanded);
+
+        // Le rendu suivant démarre directement agrandi (expanded: true + classe is-expanded)
+        $htmlExpanded = $w03->render($widgetModel, $pref, $ctx['userFormateur1'])['html'];
+        $this->assertStringContainsString('expanded: true', $htmlExpanded);
+        $this->assertStringContainsString('gapp-widget-scroll-body is-expanded', $htmlExpanded);
+        $this->assertStringContainsString('data-expand-widget-id="' . $widgetModel->id . '"', $htmlExpanded);
+
+        // Réduction is_expanded = false -> le rendu suivant démarre réduit
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.savePreference'), [
+                'widget_id' => $widgetModel->id,
+                'is_expanded' => false,
+            ])
+            ->assertOk();
+
+        $pref->refresh();
+        $this->assertFalse((bool) $pref->is_expanded);
+        $htmlCollapsed = $w03->render($widgetModel, $pref, $ctx['userFormateur1'])['html'];
+        $this->assertStringContainsString('expanded: false', $htmlCollapsed);
+        $this->assertStringNotContainsString('gapp-widget-scroll-body is-expanded', $htmlCollapsed);
     }
 }

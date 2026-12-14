@@ -43,9 +43,10 @@ trait PresenceWidgetStatsTrait
         }
 
         $seances = $query->orderBy('id')->get();
+        $slotOrder = array_flip(array_values(array_filter(array_column(app(SeanceService::class)->getSeances(), 'id'))));
         $openSeancesCount = $seances->filter(fn ($seance) => !$seance->est_cloturee)->count();
         $closedSeancesCount = $seances->count() - $openSeancesCount;
-        $precedentsParSeance = $this->resolvePrecedentAbsentsParSeance($seances, $targetDate, $formateurId);
+        $precedentsParSeance = $this->resolvePrecedentAbsentsParSeance($seances, $targetDate, $formateurId, $slotOrder);
 
         $items = [];
         $totalAbsents = 0;
@@ -165,9 +166,12 @@ trait PresenceWidgetStatsTrait
             ];
         }
 
-        usort($items, function (array $a, array $b) {
-            return [(int) $a['est_cloturee'], $a['groupe_nom'], $a['code_seance']]
-                <=> [(int) $b['est_cloturee'], $b['groupe_nom'], $b['code_seance']];
+        usort($items, function (array $a, array $b) use ($slotOrder) {
+            $orderA = $slotOrder[$a['code_seance']] ?? -1;
+            $orderB = $slotOrder[$b['code_seance']] ?? -1;
+
+            return [-$orderA, (int) $a['est_cloturee'], $a['groupe_nom'], -(int) $a['seance_formation_id']]
+                <=> [-$orderB, (int) $b['est_cloturee'], $b['groupe_nom'], -(int) $b['seance_formation_id']];
         });
 
         return [
@@ -185,9 +189,8 @@ trait PresenceWidgetStatsTrait
         ];
     }
 
-    protected function resolvePrecedentAbsentsParSeance(Collection $seancesDuJour, string $targetDate, ?int $formateurId): array
+    protected function resolvePrecedentAbsentsParSeance(Collection $seancesDuJour, string $targetDate, ?int $formateurId, array $slotOrder): array
     {
-        $slotOrder = array_flip(array_values(array_filter(array_column(app(SeanceService::class)->getSeances(), 'id'))));
         $todayByGroup = $seancesDuJour->filter(fn ($s) => (bool) $s->seancePlanning?->groupe_id)
             ->groupBy(fn ($s) => $s->seancePlanning->groupe_id);
 

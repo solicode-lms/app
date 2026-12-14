@@ -166,10 +166,12 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
      */
     public function savePreference(Request $request)
     {
-        $this->authorizeAction('update');
+        $hasStructuralFields = $request->hasAny(['visible', 'ordre', 'titre', 'sous_titre']);
+        $this->authorizeAction($hasStructuralFields ? 'update' : 'index');
         $validated = $request->validate([
             'widget_id' => 'required|integer|exists:widgets,id',
             'visible' => 'nullable|boolean',
+            'is_expanded' => 'nullable|boolean',
             'ordre' => 'nullable|integer',
             'titre' => 'nullable|string|max:255',
             'sous_titre' => 'nullable|string|max:255',
@@ -180,6 +182,9 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $attributes = collect($validated)->except('widget_id')->all();
         if (array_key_exists('visible', $attributes)) {
             $attributes['visible'] = (bool) $validated['visible'];
+        }
+        if (array_key_exists('is_expanded', $attributes)) {
+            $attributes['is_expanded'] = (bool) $validated['is_expanded'];
         }
 
         $preference = $this->widgetUtilisateurService->savePreference($user, (int) $validated['widget_id'], $attributes);

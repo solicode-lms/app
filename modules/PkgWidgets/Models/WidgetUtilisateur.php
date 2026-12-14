@@ -12,12 +12,16 @@ class WidgetUtilisateur extends BaseWidgetUtilisateur
 
     protected $casts = [
         'visible' => 'boolean',
+        'is_expanded' => 'boolean',
         'ordre' => 'integer',
     ];
 
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
+        if (!in_array('is_expanded', $this->fillable, true)) {
+            $this->fillable[] = 'is_expanded';
+        }
         $this->isOwnedByUser = true;
         $this->ownerRelationPath = 'user';
     }

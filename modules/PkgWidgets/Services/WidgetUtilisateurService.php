@@ -167,6 +167,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 'sous_titre' => (string) ($override?->sous_titre ?? $widget->label ?? ''),
                 'ordre' => $override !== null ? (int) $override->ordre : (int) ($widget->ordre ?? 100),
                 'visible' => $override !== null ? (bool) $override->visible : (bool) ($widget->is_default_visible ?? true),
+                'is_expanded' => $override !== null ? (bool) ($override->is_expanded ?? false) : false,
                 'is_customized' => $override !== null,
                 'type' => $typeValue,
                 'section' => $sectionValue,
@@ -437,6 +438,9 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             'visible' => array_key_exists('visible', $attributes)
                 ? (bool) $attributes['visible']
                 : ($existing?->visible ?? (bool) ($widget->is_default_visible ?? true)),
+            'is_expanded' => array_key_exists('is_expanded', $attributes)
+                ? (bool) $attributes['is_expanded']
+                : (bool) ($existing?->is_expanded ?? false),
             'titre' => array_key_exists('titre', $attributes)
                 ? $attributes['titre']
                 : ($existing?->titre ?? $widget->name),

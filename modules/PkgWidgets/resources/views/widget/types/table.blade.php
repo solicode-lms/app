@@ -5,8 +5,41 @@
     $rowsCount = count($rowsList);
     $canExpand = $canRenderData && $rowsCount > 0;
     $hasFilterInput = $canRenderData && $rowsCount > 6;
+    $widgetId = $widget->id ?? null;
+    $widgetRef = $widget->reference ?? 'widget';
+    $expandStorageKey = 'gapp_widget_expanded_' . (auth()->id() ?? 'guest') . '_' . $widgetRef;
+    $initialExpanded = (bool) ($widgetUtilisateur?->is_expanded ?? false);
+    $expandSaveUrl = ($widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
+        ? route('widgetUtilisateurs.savePreference')
+        : '';
 @endphp
-<div class="card mb-0" x-data="{ showHelp: false, expanded: false, widgetQuery: '' }">
+<div class="card mb-0"
+     data-expand-key="{{ $expandStorageKey }}"
+     data-expand-widget-id="{{ $widgetId ?? '' }}"
+     data-expand-save-url="{{ $expandSaveUrl }}"
+     x-data="{
+         showHelp: false,
+         expanded: {{ $initialExpanded ? 'true' : 'false' }},
+         widgetQuery: '',
+         toggleExpand() {
+             this.expanded = !this.expanded;
+             const d = this.$el.dataset;
+             try { localStorage.setItem(d.expandKey, this.expanded ? '1' : '0'); } catch (e) {}
+             if (d.expandSaveUrl && d.expandWidgetId) {
+                 fetch(d.expandSaveUrl, {
+                     method: 'POST',
+                     headers: {
+                         'Accept': 'application/json',
+                         'Content-Type': 'application/json',
+                         'X-Requested-With': 'XMLHttpRequest',
+                         'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                     },
+                     body: JSON.stringify({ widget_id: Number(d.expandWidgetId), is_expanded: this.expanded })
+                 }).catch(function () {});
+             }
+         }
+     }"
+     x-init="if (!$el.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($el.dataset.expandKey) === '1'; } catch (e) {} }">
     <div class="card-header" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
         <h3 class="card-title mb-0">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
@@ -21,7 +54,7 @@
                         class="btn btn-tool"
                         style="color: {{ $textColor }};"
                         :title="expanded ? '{{ __('Réduire') }}' : '{{ __('Agrandir') }}'"
-                        @click.stop="expanded = !expanded">
+                        @click.stop="toggleExpand()">
                     <i class="fas" :class="expanded ? 'fa-compress-alt' : 'fa-expand-alt'"></i>
                 </button>
             @endif
@@ -54,7 +87,7 @@
                 </div>
             </div>
         @endif
-        <div class="card-body p-0 table-responsive gapp-widget-scroll-body" :class="{ 'is-expanded': expanded }">
+        <div class="card-body p-0 table-responsive gapp-widget-scroll-body {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
             <table class="table table-sm table-bordered mb-0">
                 @if(!empty($payload['columns']))
                     <thead>
