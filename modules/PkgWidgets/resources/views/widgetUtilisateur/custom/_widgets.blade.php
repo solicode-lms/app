@@ -7,6 +7,9 @@
 @section('widgetUtilisateur-widgets')
 <div id="{{ $channelSlug }}-widgets-container"
      class="card-body"
+     x-data="{ uiScale: {{ (float) ($initialUiScale ?? 1.0) }} }"
+     :style="'--gapp-widget-scale: ' + uiScale"
+     @gapp-dashboard-scale-change.window="uiScale = Number($event.detail.uiScale || 1.0)"
      @gapp-widget-col-span.window="
          const target = items.find(i => Number(i.widget_id) === Number($event.detail.widgetId));
          if (target) {

@@ -258,11 +258,50 @@
                                         </div>
                                     </template>
 
+                                    <template x-if="viewType === 'widgets'">
+                                        <div class="btn-group btn-group-sm mr-2"
+                                             role="group"
+                                             aria-label="{{ __('Taille du tableau de bord') }}"
+                                             x-data="{
+                                                 uiScale: {{ (float) ($initialUiScale ?? 1.0) }},
+                                                 setScale(next) {
+                                                     const clamped = Math.max(0.8, Math.min(1.3, Math.round(next * 10) / 10));
+                                                     if (clamped === this.uiScale) return;
+                                                     this.uiScale = clamped;
+                                                     window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-change', { detail: { uiScale: this.uiScale } }));
+                                                     window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.saveDashboardSettings') }}', { ui_scale: this.uiScale })
+                                                         .catch((e) => window.GappUI?.Notifier?.error(e.message));
+                                                 }
+                                             }"
+                                             @gapp-dashboard-scale-reset.window="uiScale = 1.0; window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-change', { detail: { uiScale: 1.0 } }));">
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary"
+                                                    :disabled="uiScale <= 0.8"
+                                                    title="{{ __('Diminuer la taille du texte et des boutons (min 80 %)') }}"
+                                                    @click="setScale(uiScale - 0.1)">
+                                                A-
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary"
+                                                    title="{{ __('Réinitialiser la taille à 100 %') }}"
+                                                    @click="setScale(1.0)"
+                                                    x-text="Math.round(uiScale * 100) + ' %'">
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary"
+                                                    :disabled="uiScale >= 1.3"
+                                                    title="{{ __('Agrandir la taille du texte et des boutons (max 130 %)') }}"
+                                                    @click="setScale(uiScale + 0.1)">
+                                                A+
+                                            </button>
+                                        </div>
+                                    </template>
+
                                     <template x-if="permissions.edit">
                                         <button type="button"
                                                 class="btn btn-sm btn-outline-secondary mr-2"
                                                 title="{{ __('Réinitialiser par défaut') }}"
-                                                @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.resetPreferences') }}').then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
+                                                @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.resetPreferences') }}').then((res) => { window.GappUI.Notifier.success(res.message); window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-reset')); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
                                             <i class="fas fa-undo mr-1"></i>
                                             {{ __('Réinitialiser') }}
                                         </button>
@@ -382,4 +421,37 @@
         'modalIdPrefix' => $modalIdPrefix,
     ])
 @endif
+<style>
+    #{{ $channelSlug }}-widgets-container {
+        font-size: calc(0.9rem * var(--gapp-widget-scale, 1));
+    }
+    #{{ $channelSlug }}-widgets-container .card-title {
+        font-size: calc(1rem * var(--gapp-widget-scale, 1));
+    }
+    #{{ $channelSlug }}-widgets-container table th,
+    #{{ $channelSlug }}-widgets-container table td {
+        font-size: calc(0.875rem * var(--gapp-widget-scale, 1));
+    }
+    #{{ $channelSlug }}-widgets-container .small,
+    #{{ $channelSlug }}-widgets-container small {
+        font-size: calc(0.8rem * var(--gapp-widget-scale, 1));
+    }
+    #{{ $channelSlug }}-widgets-container .badge {
+        font-size: calc(0.75rem * var(--gapp-widget-scale, 1));
+    }
+    #{{ $channelSlug }}-widgets-container .btn-xs {
+        font-size: calc(0.75rem * var(--gapp-widget-scale, 1));
+        padding: calc(0.15rem * var(--gapp-widget-scale, 1)) calc(0.4rem * var(--gapp-widget-scale, 1));
+    }
+    #{{ $channelSlug }}-widgets-container .btn-sm,
+    #{{ $channelSlug }}-widgets-container .btn-tool {
+        font-size: calc(0.85rem * var(--gapp-widget-scale, 1));
+    }
+    #{{ $channelSlug }}-widgets-container .small-box h3 {
+        font-size: calc(2rem * var(--gapp-widget-scale, 1));
+    }
+    #{{ $channelSlug }}-widgets-container .small-box p {
+        font-size: calc(0.9rem * var(--gapp-widget-scale, 1));
+    }
+</style>
 @endsection

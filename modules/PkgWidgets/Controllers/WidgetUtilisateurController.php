@@ -5,6 +5,7 @@ namespace Modules\PkgWidgets\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Services\UserModelFilterService;
+use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgWidgets\Controllers\Base\BaseWidgetUtilisateurController;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
@@ -126,6 +127,9 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'lockedFields' => $owned['lockedFields'],
             'refreshInterval' => $refreshInterval,
             'initialVersion' => $versionHash,
+            'initialUiScale' => Auth::check()
+                ? max(0.8, min(1.3, round((float) app(UserPackageParametreService::class)->getParametre((int) Auth::id(), 'PkgWidgets', 'ui_scale', 1.0), 2)))
+                : 1.0,
             'filterContextConfig' => $targetUser
                 ? WidgetFilterContext::optionsForUser(
                     $targetUser,
@@ -231,10 +235,36 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
     {
         $this->authorizeAction('update');
         $deleted = $this->widgetUtilisateurService->resetForUser((int) Auth::id());
+        app(UserPackageParametreService::class)->setParametres((int) Auth::id(), 'PkgWidgets', ['ui_scale' => 1.0]);
 
         return response()->json([
             'success' => true,
+            'ui_scale' => 1.0,
             'message' => __('Tableau de bord réinitialisé (:count préférence(s) supprimée(s)).', ['count' => $deleted]),
+        ]);
+    }
+
+    /**
+     * Enregistre les paramètres globaux du tableau de bord pour l'utilisateur (ex. ui_scale).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function saveDashboardSettings(Request $request)
+    {
+        $this->authorizeAction('index');
+        $validated = $request->validate([
+            'ui_scale' => ['required', 'numeric', 'min:0.8', 'max:1.3'],
+        ]);
+
+        $scale = round((float) $validated['ui_scale'], 2);
+        app(UserPackageParametreService::class)->setParametres((int) Auth::id(), 'PkgWidgets', [
+            'ui_scale' => $scale,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'ui_scale' => $scale,
+            'message' => __('Taille du tableau de bord enregistrée (:pct %).', ['pct' => (int) round($scale * 100)]),
         ]);
     }
 

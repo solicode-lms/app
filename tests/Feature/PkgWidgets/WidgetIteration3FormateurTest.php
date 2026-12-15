@@ -714,4 +714,38 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertStringContainsString('collapsed-card', $rendered['html']);
         $this->assertStringNotContainsString('fa-search-plus', $rendered['html']);
     }
+
+    public function test_dashboard_ui_scale_persiste_dans_user_package_parametres_avec_bornes(): void
+    {
+        $ctx = $this->seedContext();
+
+        // Rejet hors bornes (< 0.8 ou > 1.3)
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.saveDashboardSettings'), ['ui_scale' => 0.5])
+            ->assertStatus(422);
+
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.saveDashboardSettings'), ['ui_scale' => 1.5])
+            ->assertStatus(422);
+
+        // Enregistrement valide dans user_package_parametres (package = PkgWidgets)
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.saveDashboardSettings'), ['ui_scale' => 1.2])
+            ->assertOk()
+            ->assertJsonPath('ui_scale', 1.2);
+
+        $stored = app(\Modules\Core\Services\UserPackageParametreService::class)
+            ->getParametre($ctx['userFormateur1']->id, 'PkgWidgets', 'ui_scale');
+        $this->assertSame(1.2, (float) $stored);
+
+        // Reset remet ui_scale à 1.0
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.resetPreferences'))
+            ->assertOk()
+            ->assertJsonPath('ui_scale', 1);
+
+        $resetVal = app(\Modules\Core\Services\UserPackageParametreService::class)
+            ->getParametre($ctx['userFormateur1']->id, 'PkgWidgets', 'ui_scale');
+        $this->assertSame(1.0, (float) $resetVal);
+    }
 }

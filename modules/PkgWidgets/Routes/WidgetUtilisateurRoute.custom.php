@@ -12,6 +12,8 @@ Route::middleware('auth')
             ->name('widgetUtilisateurs.reorder');
         Route::post('widgetUtilisateurs/reset-preferences', [WidgetUtilisateurController::class, 'resetPreferences'])
             ->name('widgetUtilisateurs.resetPreferences');
+        Route::post('widgetUtilisateurs/save-dashboard-settings', [WidgetUtilisateurController::class, 'saveDashboardSettings'])
+            ->name('widgetUtilisateurs.saveDashboardSettings');
         Route::get('widgetUtilisateurs/filter-context-options', [WidgetUtilisateurController::class, 'filterContextOptions'])
             ->name('widgetUtilisateurs.filterContextOptions');
     });
