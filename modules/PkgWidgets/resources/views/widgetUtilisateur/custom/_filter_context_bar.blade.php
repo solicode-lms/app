@@ -7,7 +7,7 @@
 
 <script type="application/json" id="{{ $channelSlug }}-filter-context-config">@json($ctxCfg)</script>
 
-<div class="px-3 py-2 border-bottom bg-light"
+<div class="px-3 py-1 border-bottom bg-light"
      @gapp:context-filters-reset.window="if ($event.detail?.channel === '{{ $channel }}') refreshOptions(false, false)"
      x-data="{
         ctxConfig: JSON.parse(document.getElementById('{{ $channelSlug }}-filter-context-config').textContent || '{}'),
@@ -52,14 +52,14 @@
             await this.refreshOptions(false);
         }
      }">
-    <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.75rem;">
-        <div class="d-flex flex-wrap align-items-center flex-grow-1" style="gap: 0.5rem;">
+    <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.4rem;">
+        <div class="d-flex flex-wrap align-items-center flex-grow-1" style="gap: 0.4rem;">
             <span class="text-xs font-weight-bold text-uppercase text-info mr-1">
-                <i class="fas fa-sliders-h mr-1"></i>{{ __('Périmètre d\'analyse') }}
+                <i class="fas fa-sliders-h mr-1"></i>{{ __('Périmètre :') }}
             </span>
 
             @if($canFiliere)
-                <div style="min-width: 190px;">
+                <div style="min-width: 145px;">
                     <select class="form-control form-control-sm"
                             x-model="filters.filiere_id"
                             @change="onFiliereChange()"
@@ -73,7 +73,7 @@
             @endif
 
             @if($canGroupe)
-                <div style="min-width: 170px;">
+                <div style="min-width: 145px;">
                     <select class="form-control form-control-sm"
                             x-model="filters.groupe_id"
                             @change="onGroupeChange()"
@@ -87,7 +87,7 @@
             @endif
 
             @if($canProjet)
-                <div style="min-width: 210px;">
+                <div style="min-width: 175px;">
                     <select class="form-control form-control-sm"
                             x-model="filters.projet_id"
                             @change="onProjetChange()"

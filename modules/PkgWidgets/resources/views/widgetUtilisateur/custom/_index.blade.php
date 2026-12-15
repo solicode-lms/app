@@ -135,9 +135,9 @@
 <div id="{{ $channelSlug }}-crud" class="crud" x-data="dataGrid(JSON.parse(document.getElementById('{{ $channelSlug }}-grid-config').textContent))" @gapp-widget-refresh.window="fetchItems(false)">
     @if(!$isMany)
         @section('widgetUtilisateur-crud-header')
-        <section class="content-header crud-header">
+        <section class="content-header crud-header py-2" x-show="viewType === 'table'" x-cloak>
             <div class="container-fluid">
-                <div class="row mb-2 align-items-center">
+                <div class="row mb-1 align-items-center">
                     <div class="col-sm-6 crud-title">
                         <h1>
                             <i class="nav-icon fas fa-chart-pie text-info mr-2"></i>
@@ -160,10 +160,14 @@
     <section id="{{ $channelSlug }}-crud-table" class="content crud-table">
         <div class="{{ $isMany ? '' : 'container-fluid' }}">
             <div class="card {{ $isMany ? 'card-default mb-0' : 'card-outline card-info' }}" id="{{ $channelSlug }}-card-crud">
-                <div class="card-header">
-                    <div class="row align-items-center">
-                        <div class="col-sm-7">
-                            <div class="crud-stats d-flex flex-wrap align-items-center">
+                <div class="card-header py-1 px-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
+                        <div class="d-flex flex-wrap align-items-center">
+                            <span class="font-weight-bold text-dark mr-2" x-show="viewType === 'widgets'">
+                                <i class="fas fa-chart-pie text-info mr-1"></i>
+                                {{ $widgetUtilisateur_title ?? __('PkgWidgets::widgetUtilisateur.plural') }}
+                            </span>
+                            <div class="crud-stats d-flex flex-wrap align-items-center" x-show="viewType === 'table'" x-cloak>
                                 <i class="fas fa-chart-bar text-info mr-2"></i>
                                 <template x-for="stat in visibleStats" :key="stat.code || stat.label">
                                     <span class="badge mr-2 p-1 mb-1"
@@ -229,18 +233,17 @@
                             </div>
                         </div>
 
-                        <div class="col-sm-5">
-                            <div class="d-flex align-items-center justify-content-end flex-wrap">
+                        <div class="d-flex align-items-center justify-content-end flex-wrap" style="gap: 0.35rem;">
                                 @if(!$isMany)
                                     <template x-if="permissions.edit && hiddenWidgets.length > 0">
-                                        <div class="dropdown mr-2">
+                                        <div class="dropdown">
                                             <button type="button"
-                                                    class="btn btn-sm btn-outline-success dropdown-toggle"
+                                                    class="btn btn-xs btn-outline-success dropdown-toggle"
                                                     data-toggle="dropdown"
                                                     aria-haspopup="true"
                                                     aria-expanded="false">
                                                 <i class="fas fa-plus-circle mr-1"></i>
-                                                {{ __('Widgets masqués') }} (<span x-text="hiddenWidgets.length"></span>)
+                                                {{ __('Masqués') }} (<span x-text="hiddenWidgets.length"></span>)
                                             </button>
                                             <div class="dropdown-menu dropdown-menu-right">
                                                 <template x-for="hw in hiddenWidgets" :key="'hw-' + hw.widget_id">
@@ -259,7 +262,7 @@
                                     </template>
 
                                     <template x-if="viewType === 'widgets'">
-                                        <div class="btn-group btn-group-sm mr-2"
+                                        <div class="btn-group btn-group-xs"
                                              role="group"
                                              aria-label="{{ __('Taille du tableau de bord') }}"
                                              x-data="{
@@ -299,7 +302,7 @@
 
                                     <template x-if="permissions.edit">
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-secondary mr-2"
+                                                class="btn btn-xs btn-outline-secondary"
                                                 title="{{ __('Réinitialiser par défaut') }}"
                                                 @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.resetPreferences') }}').then((res) => { window.GappUI.Notifier.success(res.message); window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-reset')); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
                                             <i class="fas fa-undo mr-1"></i>
@@ -309,7 +312,7 @@
                                 @endif
 
                                 <template x-if="viewTypes.length > 1">
-                                    <div class="btn-group btn-group-sm mr-2" role="group">
+                                    <div class="btn-group btn-group-xs" role="group">
                                         <template x-for="vt in viewTypes" :key="vt.type">
                                             <button type="button"
                                                     class="btn"
@@ -322,7 +325,6 @@
                                         </template>
                                     </div>
                                 </template>
-                            </div>
                         </div>
                     </div>
                 </div>
