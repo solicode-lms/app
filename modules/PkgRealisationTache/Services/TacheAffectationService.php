@@ -183,7 +183,7 @@ class TacheAffectationService extends BaseTacheAffectationService
      * Calcule la progression en excluant PAUSED, NOT_VALIDATED et ABSENT du dénominateur,
      * inclut les tâches en cours d'encadrement même à 0%, et liste les apprenants IN_PROGRESS triés par début.
      */
-    public function getLiveCodingTutorielActif(?int $formateurId = null, ?int $apprenantId = null, array $scopeFilters = []): array
+    public function getLiveCodingTutorielActif(?int $formateurId = null, ?int $apprenantId = null, array $scopeFilters = [], bool $includeRunning = true): array
     {
         $query = $this->model->newQuery()
             ->with([
@@ -288,7 +288,7 @@ class TacheAffectationService extends BaseTacheAffectationService
             $hasLiveCoding = $realisationTaches->contains(fn ($rt) => (bool) $rt->is_live_coding);
             $estTerminee = $activesCount === 0 || $realiseesCount >= $activesCount;
 
-            if (!$isRunning && ($hasLiveCoding || $estTerminee || $isCollectifValide)) {
+            if ((!$includeRunning && $isRunning) || (!$isRunning && ($hasLiveCoding || $estTerminee || $isCollectifValide))) {
                 continue;
             }
 

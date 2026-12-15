@@ -443,11 +443,44 @@ class WidgetIteration3FormateurTest extends TestCase
             'reference' => 'RT-TODO-2-' . $ctx['uid'],
         ]);
 
+        // Tâche 4 : En cours de Live Coding (IN_LIVE_CODING) -> ne doit pas apparaître dans EncadrementTacheEnCoursWidget
+        $tacheRunning = Tache::create([
+            'titre' => 'Tâche En Live Coding ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 0,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-RUN-' . $ctx['uid'],
+        ]);
+        $taRunning = TacheAffectation::create([
+            'tache_id' => $tacheRunning->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-RUN-' . $ctx['uid'],
+        ]);
+        $wfRunning = WorkflowTache::firstOrCreate(
+            ['code' => 'IN_LIVE_CODING'],
+            ['titre' => 'IN_LIVE_CODING', 'ordre' => 5, 'reference' => 'IN_LIVE_CODING', 'sys_color_id' => $ctx['etats']['IN_PROGRESS']->sys_color_id]
+        );
+        $etatRunning = EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfRunning->id, 'formateur_id' => $ctx['formateur1']->id],
+            ['nom' => 'IN_LIVE_CODING', 'sys_color_id' => $wfRunning->sys_color_id, 'reference' => 'IN_LC-' . $ctx['uid']]
+        );
+        RealisationTache::create([
+            'tache_id' => $tacheRunning->id,
+            'tache_affectation_id' => $taRunning->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $etatRunning->id,
+            'is_live_coding' => true,
+            'reference' => 'RT-RUN-' . $ctx['uid'],
+        ]);
+
         $res = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
         $this->assertCount(1, $res->payload['live_coding_summaries']);
         $this->assertSame($tacheTodo->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
         $this->assertSame(2, $res->payload['count']); // Tous les apprenants de la tâche (TODO + APPROVED)
+        $this->assertArrayNotHasKey('subtitle', $res->payload['rows'][0][0]);
+        $this->assertStringContainsString('Tâches :', $res->payload['rows'][0][0]['badges'][1]['value']);
     }
 
     public function test_encadrement_retourne_une_seule_tache_par_projet_selon_priorite(): void

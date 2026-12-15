@@ -105,13 +105,14 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
-            $lcStats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, null, $scopeFilters);
+            $lcStats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, null, $scopeFilters, false);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
         $rows = [];
         $liveCodingSummaries = [];
+        $isMultiProjets = count($lcStats['items'] ?? []) > 1;
 
         foreach (($lcStats['items'] ?? []) as $lcItem) {
             $liveCodingSummaries[] = [
@@ -146,10 +147,10 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 ];
                 if ($etatCode === 'IN_PROGRESS') {
                     $badges[] = ['type' => 'badge', 'value' => __('Début : :d', ['d' => $appRow['date_debut_label']]), 'bg' => '#17a2b8', 'color' => '#ffffff'];
-                    $badges[] = ['type' => 'badge', 'value' => __('Tâches : :t', ['t' => $appRow['taches_validees_projet']]), 'bg' => '#6c757d', 'color' => '#ffffff'];
-                    if ($appRow['progression_competence_pct'] !== null) {
-                        $badges[] = ['type' => 'badge', 'value' => __('Compétence : :p%', ['p' => $appRow['progression_competence_pct']]), 'bg' => '#28a745', 'color' => '#ffffff'];
-                    }
+                }
+                $badges[] = ['type' => 'badge', 'value' => __('Tâches : :t', ['t' => $appRow['taches_validees_projet']]), 'bg' => '#6c757d', 'color' => '#ffffff'];
+                if ($appRow['progression_competence_pct'] !== null) {
+                    $badges[] = ['type' => 'badge', 'value' => __('Compétence : :p%', ['p' => $appRow['progression_competence_pct']]), 'bg' => '#28a745', 'color' => '#ffffff'];
                 }
 
                 $actions = [
@@ -185,13 +186,17 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     ];
                 }
 
+                $stackCell = [
+                    'type' => 'stack',
+                    'title' => $appRow['apprenant_nom'],
+                    'badges' => $badges,
+                ];
+                if ($isMultiProjets) {
+                    $stackCell['subtitle'] = $lcItem['tache_titre'] . ' (' . $lcItem['projet_titre'] . ' · ' . $lcItem['groupe_nom'] . ')';
+                }
+
                 $rows[] = [
-                    [
-                        'type' => 'stack',
-                        'title' => $appRow['apprenant_nom'],
-                        'badges' => $badges,
-                        'subtitle' => $lcItem['tache_titre'] . ' (' . $lcItem['projet_titre'] . ')',
-                    ],
+                    $stackCell,
                     [
                         'type' => 'actions',
                         'items' => $actions,
