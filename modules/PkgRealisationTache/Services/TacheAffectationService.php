@@ -259,6 +259,8 @@ class TacheAffectationService extends BaseTacheAffectationService
         $activeCount = 0;
         $seuilAtteintCount = 0;
 
+        $candidatesByAffectation = [];
+
         foreach ($tacheAffectations as $ta) {
             $realisationTaches = $ta->realisationTaches;
             $actives = $realisationTaches->filter(
@@ -287,10 +289,50 @@ class TacheAffectationService extends BaseTacheAffectationService
             );
 
             // Exclure les tâches sans aucun apprenant IN_PROGRESS (ex: 0% non démarrées ou 100% état final)
-            // tout en gardant les tâches avant Live Coding et celles post-Live Coding non encore à 100%
             if (($isCollectifValide && !$isRunning) || (!$hasInProgress && !$isRunning)) {
                 continue;
             }
+
+            // Garder une seule tâche à encadrer par projet (AffectationProjet) selon la priorité de tâche
+            $prioVal = $ta->tache?->priorite;
+            $rank = [
+                $isRunning ? 0 : 1,
+                !$seuilAtteint ? 0 : 1,
+                is_numeric($prioVal) ? (int) $prioVal : PHP_INT_MAX,
+                (int) ($ta->tache?->ordre ?? PHP_INT_MAX),
+                (int) $ta->id,
+            ];
+
+            $affId = (int) $ta->affectation_projet_id;
+            if (!isset($candidatesByAffectation[$affId]) || $rank < $candidatesByAffectation[$affId]['rank']) {
+                $candidatesByAffectation[$affId] = [
+                    'rank' => $rank,
+                    'ta' => $ta,
+                    'activesCount' => $activesCount,
+                    'realiseesCount' => $realiseesCount,
+                    'progression' => $progression,
+                    'seuil' => $seuil,
+                    'seuilAtteint' => $seuilAtteint,
+                    'selectedRt' => $selectedRt,
+                    'selectedCode' => $selectedCode,
+                    'isRunning' => $isRunning,
+                    'isCollectifValide' => $isCollectifValide,
+                ];
+            }
+        }
+
+        foreach ($candidatesByAffectation as $entry) {
+            $ta = $entry['ta'];
+            $realisationTaches = $ta->realisationTaches;
+            $activesCount = $entry['activesCount'];
+            $realiseesCount = $entry['realiseesCount'];
+            $progression = $entry['progression'];
+            $seuil = $entry['seuil'];
+            $seuilAtteint = $entry['seuilAtteint'];
+            $selectedRt = $entry['selectedRt'];
+            $selectedCode = $entry['selectedCode'];
+            $isRunning = $entry['isRunning'];
+            $isCollectifValide = $entry['isCollectifValide'];
 
             if ($isRunning || ($seuilAtteint && !$isCollectifValide)) {
                 $activeCount++;

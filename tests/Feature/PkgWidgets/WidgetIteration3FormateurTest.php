@@ -419,6 +419,59 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertSame($tachePostLc->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
     }
 
+    public function test_encadrement_retourne_une_seule_tache_par_projet_selon_priorite(): void
+    {
+        $ctx = $this->seedContext();
+
+        $tacheOrdre2 = Tache::create([
+            'titre' => 'Tâche Ordre 2 ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 2,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-ORD2-' . $ctx['uid'],
+        ]);
+        $ta2 = TacheAffectation::create([
+            'tache_id' => $tacheOrdre2->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-ORD2-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tacheOrdre2->id,
+            'tache_affectation_id' => $ta2->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-ORD2-' . $ctx['uid'],
+        ]);
+
+        $tacheOrdre1 = Tache::create([
+            'titre' => 'Tâche Ordre 1 ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-ORD1-' . $ctx['uid'],
+        ]);
+        $ta1 = TacheAffectation::create([
+            'tache_id' => $tacheOrdre1->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-ORD1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tacheOrdre1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-ORD1-' . $ctx['uid'],
+        ]);
+
+        $res = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertCount(1, $res->payload['live_coding_summaries']);
+        $this->assertSame($tacheOrdre1->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
+        $this->assertSame(1, $res->payload['count']);
+    }
+
     public function test_taches_a_evaluer_p1_p2_et_valide_intermediaire_meme_tache_groupe(): void
     {
         $ctx = $this->seedContext();
