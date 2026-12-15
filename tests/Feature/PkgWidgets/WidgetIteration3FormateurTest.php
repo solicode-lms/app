@@ -257,9 +257,9 @@ class WidgetIteration3FormateurTest extends TestCase
         $all = WidgetRegistry::all();
 
         $this->assertArrayHasKey('ProjetsActifsFormateurWidget', $all);
+        $this->assertArrayHasKey('DebutSeanceTachesActivesWidget', $all);
         $this->assertArrayHasKey('EncadrementTacheKpiWidget', $all);
         $this->assertArrayHasKey('EncadrementTacheEnCoursWidget', $all);
-        $this->assertArrayNotHasKey('DebutSeanceTachesActivesWidget', $all);
         $this->assertArrayNotHasKey('LiveCodingTutorielWidget', $all);
     }
 
@@ -382,7 +382,7 @@ class WidgetIteration3FormateurTest extends TestCase
             'reference' => 'RT-TODO-' . $ctx['uid'],
         ]);
 
-        // Tâche 2 : Live Coding déjà passé (is_live_coding=true & APPROVED) -> doit être exclue même si un apprenant reste IN_PROGRESS
+        // Tâche 2 : Live Coding déjà passé (is_live_coding=true & APPROVED) mais un apprenant reste IN_PROGRESS -> doit rester incluse !
         $tachePostLc = Tache::create([
             'titre' => 'Tâche Post LC ' . $ctx['uid'],
             'projet_id' => $ctx['projet1']->id,
@@ -413,7 +413,10 @@ class WidgetIteration3FormateurTest extends TestCase
         ]);
 
         $res = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
-        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $res->etat);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame(1, $res->payload['count']);
+        $this->assertCount(1, $res->payload['live_coding_summaries']);
+        $this->assertSame($tachePostLc->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
     }
 
     public function test_taches_a_evaluer_p1_p2_et_valide_intermediaire_meme_tache_groupe(): void

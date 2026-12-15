@@ -282,15 +282,13 @@ class TacheAffectationService extends BaseTacheAffectationService
             $selectedCode = optional($selectedRt?->etatRealisationTache?->workflowTache)->code;
             $isRunning = in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
             $isCollectifValide = (bool) ($ta->affectationProjet?->date_fin_live_coding_collectif);
-            $liveCodingDejaPasse = $realisationTaches->contains(
-                fn ($rt) => (bool) $rt->is_live_coding && optional($rt->etatRealisationTache?->workflowTache)->code === 'APPROVED'
-            );
             $hasInProgress = $realisationTaches->contains(
                 fn ($rt) => optional($rt->etatRealisationTache?->workflowTache)->code === 'IN_PROGRESS'
             );
 
-            // Exclure les tâches déjà passées au Live Coding tutoriel et celles sans aucun apprenant IN_PROGRESS (ex: 0/22 TODO ou 22/22 terminées)
-            if ((($isCollectifValide || $liveCodingDejaPasse) && !$isRunning) || (!$hasInProgress && !$isRunning)) {
+            // Exclure les tâches sans aucun apprenant IN_PROGRESS (ex: 0% non démarrées ou 100% état final)
+            // tout en gardant les tâches avant Live Coding et celles post-Live Coding non encore à 100%
+            if (($isCollectifValide && !$isRunning) || (!$hasInProgress && !$isRunning)) {
                 continue;
             }
 

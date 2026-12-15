@@ -4,7 +4,6 @@ namespace Modules\PkgWidgets\Widgets\SuiviTaches;
 
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
@@ -15,7 +14,7 @@ use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Throwable;
 
 /**
- * Widget unifié Formateur (fusion W-03 + W-05) : Encadrement de la tâche en cours (2 colonnes).
+ * Widget Formateur : Encadrement des tâches en cours vers le Live Coding (2 colonnes, sans doublon W-03).
  */
 class EncadrementTacheEnCoursWidget extends AbstractWidget
 {
@@ -31,12 +30,12 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Fusionne le contrôle de début de séance (anomalies 0 ou >1 IN_PROGRESS, absents) et l\'encadrement Live Coding (jauge seuil, apprenants IN_PROGRESS triés par début, mise en pause).';
+        return 'Suit les tâches en encadrement (avant Live Coding tutoriel ou post-Live Coding non encore à 100 %) avec jauge vers le seuil et apprenants IN_PROGRESS triés par début.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Apprenants IN_PROGRESS (hors ABSENT/PAUSED) triés par début croissant + anomalies W-03';
+        return 'Apprenants IN_PROGRESS (hors ABSENT/PAUSED) sur tâches en encadrement, triés par début croissant';
     }
 
     public function defaultIcon(): string
@@ -107,20 +106,11 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
             $lcStats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, null, $scopeFilters);
-            $seanceStats = app(RealisationTacheService::class)->getDebutSeanceTachesActives($formateurId, $scopeFilters);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
-        $seanceByApprenant = [];
-        foreach (($seanceStats['items'] ?? []) as $sItem) {
-            if (!empty($sItem['apprenant_id'])) {
-                $seanceByApprenant[$sItem['apprenant_id']] = $sItem;
-            }
-        }
-
         $rows = [];
-        $rowClasses = [];
         $liveCodingSummaries = [];
 
         foreach (($lcStats['items'] ?? []) as $lcItem) {
@@ -139,19 +129,12 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             ];
 
             foreach (($lcItem['apprenants_en_cours'] ?? []) as $appRow) {
-                $aid = $appRow['apprenant_id'];
-                $sInfo = $aid ? ($seanceByApprenant[$aid] ?? null) : null;
-                $anomalie = $sInfo['anomalie'] ?? null;
-
                 $badges = [
                     ['type' => 'badge', 'value' => __('Début : :d', ['d' => $appRow['date_debut_label']]), 'bg' => '#17a2b8', 'color' => '#ffffff'],
                     ['type' => 'badge', 'value' => __('Tâches : :t', ['t' => $appRow['taches_validees_projet']]), 'bg' => '#6c757d', 'color' => '#ffffff'],
                 ];
                 if ($appRow['progression_competence_pct'] !== null) {
                     $badges[] = ['type' => 'badge', 'value' => __('Compétence : :p%', ['p' => $appRow['progression_competence_pct']]), 'bg' => '#28a745', 'color' => '#ffffff'];
-                }
-                if ($anomalie === 'multi') {
-                    $badges[] = ['type' => 'badge', 'value' => __('> 1 tâche IN_PROGRESS'), 'bg' => '#dc3545', 'color' => '#ffffff'];
                 }
 
                 $actions = [
@@ -181,8 +164,6 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     ];
                 }
 
-                $idx = count($rows);
-                $rowClasses[$idx] = ($anomalie === 'multi') ? 'table-danger' : '';
                 $rows[] = [
                     [
                         'type' => 'stack',
@@ -198,39 +179,6 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             }
         }
 
-        // Ajouter les anomalies W-03 (0 tâche IN_PROGRESS ou absents) non déjà listées
-        foreach (($seanceStats['items'] ?? []) as $sItem) {
-            if (!in_array($sItem['anomalie'] ?? null, ['zero', 'absent'], true)) {
-                continue;
-            }
-            $badgeAnomalie = ($sItem['anomalie'] === 'absent')
-                ? ['type' => 'badge', 'value' => __('Absent'), 'bg' => '#6c757d', 'color' => '#ffffff']
-                : ['type' => 'badge', 'value' => __('0 tâche IN_PROGRESS'), 'bg' => '#ffc107', 'color' => '#212529'];
-
-            $idx = count($rows);
-            $rowClasses[$idx] = ($sItem['anomalie'] === 'zero' && !empty($sItem['is_over_10min'])) ? 'table-warning' : '';
-            $rows[] = [
-                [
-                    'type' => 'stack',
-                    'title' => $sItem['apprenant_nom'],
-                    'badges' => [$badgeAnomalie],
-                    'subtitle' => $sItem['projet_titre'] ?? '-',
-                ],
-                [
-                    'type' => 'actions',
-                    'items' => [
-                        [
-                            'type' => 'link',
-                            'label' => __('Voir tâches en cours'),
-                            'icon' => 'fas fa-eye',
-                            'class' => 'btn btn-xs btn-outline-secondary',
-                            'url' => $this->defaultCrudRoute() ?? '#',
-                        ],
-                    ],
-                ],
-            ];
-        }
-
         if (empty($rows) && empty($liveCodingSummaries)) {
             return WidgetDataResult::aucunEnregistrement(__('Aucune tâche en cours d’encadrement sur ce périmètre.'));
         }
@@ -239,7 +187,6 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             'count' => count($rows),
             'columns' => [__('Apprenant & Indicateurs'), __('Actions')],
             'rows' => $rows,
-            'row_classes' => $rowClasses,
             'live_coding_summaries' => $liveCodingSummaries,
             'body_top_view' => 'PkgWidgets::widget.types._encadrement_summaries',
             'link' => $this->defaultCrudRoute(),
