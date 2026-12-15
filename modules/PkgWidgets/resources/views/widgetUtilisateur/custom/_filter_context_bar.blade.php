@@ -7,7 +7,8 @@
 
 <script type="application/json" id="{{ $channelSlug }}-filter-context-config">@json($ctxCfg)</script>
 
-<div class="px-3 py-1 border-bottom bg-light"
+<div class="d-flex flex-wrap align-items-center"
+     style="gap: 0.35rem;"
      @gapp:context-filters-reset.window="if ($event.detail?.channel === '{{ $channel }}') refreshOptions(false, false)"
      x-data="{
         ctxConfig: JSON.parse(document.getElementById('{{ $channelSlug }}-filter-context-config').textContent || '{}'),
@@ -52,67 +53,64 @@
             await this.refreshOptions(false);
         }
      }">
-    <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.4rem;">
-        <div class="d-flex flex-wrap align-items-center flex-grow-1" style="gap: 0.4rem;">
-            <span class="text-xs font-weight-bold text-uppercase text-info mr-1">
-                <i class="fas fa-sliders-h mr-1"></i>{{ __('Périmètre :') }}
+    <div class="d-flex flex-wrap align-items-center" style="gap: 0.4rem;">
+        <span class="text-info small font-weight-bold d-inline-flex align-items-center" style="height: 30px;" title="{{ __('Périmètre d\'analyse') }}">
+            <i class="fas fa-sliders-h"></i>
+        </span>
+
+        @if($canFiliere)
+            <select class="form-control form-control-sm bg-light border rounded py-0 px-2"
+                    style="width: auto; min-width: 140px; height: 30px; font-size: 0.82rem;"
+                    x-model="filters.filiere_id"
+                    @change="onFiliereChange()"
+                    aria-label="{{ __('Filière') }}">
+                <option value="">{{ __('Toutes filières') }}</option>
+                <template x-for="opt in (ctxConfig.filieres || [])" :key="'fil-' + opt.id">
+                    <option :value="opt.id" x-text="opt.label"></option>
+                </template>
+            </select>
+        @endif
+
+        @if($canGroupe)
+            <select class="form-control form-control-sm bg-light border rounded py-0 px-2"
+                    style="width: auto; min-width: 135px; height: 30px; font-size: 0.82rem;"
+                    x-model="filters.groupe_id"
+                    @change="onGroupeChange()"
+                    aria-label="{{ __('Cohorte (Groupe)') }}">
+                <option value="">{{ __('Tous groupes') }}</option>
+                <template x-for="opt in (ctxConfig.groupes || [])" :key="'grp-' + opt.id">
+                    <option :value="opt.id" x-text="opt.label"></option>
+                </template>
+            </select>
+        @endif
+
+        @if($canProjet)
+            <select class="form-control form-control-sm bg-light border rounded py-0 px-2"
+                    style="width: auto; min-width: 170px; max-width: 240px; height: 30px; font-size: 0.82rem;"
+                    x-model="filters.projet_id"
+                    @change="onProjetChange()"
+                    aria-label="{{ __('Session (Projet)') }}">
+                <option value="">{{ __('Tous projets') }}</option>
+                <template x-for="opt in (ctxConfig.projets || [])" :key="'prj-' + opt.id">
+                    <option :value="opt.id" x-text="opt.label"></option>
+                </template>
+            </select>
+        @endif
+
+        <template x-if="filters.filiere_id && !filters.groupe_id && !filters.projet_id">
+            <span class="badge badge-info d-inline-flex align-items-center px-2" style="height: 30px; font-size: 0.78rem;">
+                <i class="fas fa-layer-group mr-1"></i>{{ __('Filière') }}
             </span>
+        </template>
 
-            @if($canFiliere)
-                <div style="min-width: 145px;">
-                    <select class="form-control form-control-sm"
-                            x-model="filters.filiere_id"
-                            @change="onFiliereChange()"
-                            aria-label="{{ __('Filière') }}">
-                        <option value="">{{ __('Toutes les filières') }}</option>
-                        <template x-for="opt in (ctxConfig.filieres || [])" :key="'fil-' + opt.id">
-                            <option :value="opt.id" x-text="opt.label"></option>
-                        </template>
-                    </select>
-                </div>
-            @endif
-
-            @if($canGroupe)
-                <div style="min-width: 145px;">
-                    <select class="form-control form-control-sm"
-                            x-model="filters.groupe_id"
-                            @change="onGroupeChange()"
-                            aria-label="{{ __('Cohorte (Groupe)') }}">
-                        <option value="">{{ __('Tous les groupes') }}</option>
-                        <template x-for="opt in (ctxConfig.groupes || [])" :key="'grp-' + opt.id">
-                            <option :value="opt.id" x-text="opt.label"></option>
-                        </template>
-                    </select>
-                </div>
-            @endif
-
-            @if($canProjet)
-                <div style="min-width: 175px;">
-                    <select class="form-control form-control-sm"
-                            x-model="filters.projet_id"
-                            @change="onProjetChange()"
-                            aria-label="{{ __('Session (Projet)') }}">
-                        <option value="">{{ __('Tous les projets') }}</option>
-                        <template x-for="opt in (ctxConfig.projets || [])" :key="'prj-' + opt.id">
-                            <option :value="opt.id" x-text="opt.label"></option>
-                        </template>
-                    </select>
-                </div>
-            @endif
-
-            <template x-if="filters.filiere_id && !filters.groupe_id && !filters.projet_id">
-                <span class="badge badge-info py-1 px-2">
-                    <i class="fas fa-layer-group mr-1"></i>{{ __('Agrégation Filière (tous groupes & projets)') }}
-                </span>
-            </template>
-
-            <template x-if="filters.filiere_id || filters.groupe_id || filters.projet_id">
-                <button type="button"
-                        class="btn btn-xs btn-outline-secondary"
-                        @click="resetContext()">
-                    <i class="fas fa-times mr-1"></i>{{ __('Réinitialiser périmètre') }}
-                </button>
-            </template>
-        </div>
+        <template x-if="filters.filiere_id || filters.groupe_id || filters.projet_id">
+            <button type="button"
+                    class="btn btn-sm btn-outline-warning d-inline-flex align-items-center justify-content-center"
+                    style="height: 30px; width: 30px;"
+                    title="{{ __('Réinitialiser le périmètre') }}"
+                    @click="resetContext()">
+                <i class="fas fa-times"></i>
+            </button>
+        </template>
     </div>
 </div>

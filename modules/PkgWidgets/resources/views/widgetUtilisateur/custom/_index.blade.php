@@ -159,14 +159,18 @@
 
     <section id="{{ $channelSlug }}-crud-table" class="content crud-table">
         <div class="{{ $isMany ? '' : 'container-fluid' }}">
-            <div class="card {{ $isMany ? 'card-default mb-0' : 'card-outline card-info' }}" id="{{ $channelSlug }}-card-crud">
-                <div class="card-header py-1 px-3">
+            <div :class="{{ $isMany ? "'card card-default mb-0'" : "(viewType === 'widgets' ? 'bg-transparent border-0 shadow-none' : 'card card-outline card-info')" }}" id="{{ $channelSlug }}-card-crud">
+                <div :class="viewType === 'widgets' ? 'bg-white rounded shadow-sm border px-3 py-2 mb-3' : 'card-header py-2 px-3 bg-white'">
                     <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
-                        <div class="d-flex flex-wrap align-items-center">
-                            <span class="font-weight-bold text-dark mr-2" x-show="viewType === 'widgets'">
-                                <i class="fas fa-chart-pie text-info mr-1"></i>
-                                {{ $widgetUtilisateur_title ?? __('PkgWidgets::widgetUtilisateur.plural') }}
-                            </span>
+                        <div class="d-flex flex-wrap align-items-center flex-grow-1" style="gap: 0.4rem;">
+                            @if(!$isMany && !empty($filterContextConfig['enabled']))
+                                <div x-show="viewType === 'widgets'">
+                                    @include('PkgWidgets::widgetUtilisateur.custom._filter_context_bar', [
+                                        'filterContextConfig' => $filterContextConfig,
+                                        'channelSlug' => $channelSlug,
+                                    ])
+                                </div>
+                            @endif
                             <div class="crud-stats d-flex flex-wrap align-items-center" x-show="viewType === 'table'" x-cloak>
                                 <i class="fas fa-chart-bar text-info mr-2"></i>
                                 <template x-for="stat in visibleStats" :key="stat.code || stat.label">
@@ -233,94 +237,108 @@
                             </div>
                         </div>
 
-                        <div class="d-flex align-items-center justify-content-end flex-wrap" style="gap: 0.35rem;">
+                        <div class="d-flex align-items-center justify-content-end flex-wrap" style="gap: 0.4rem;">
                                 @if(!$isMany)
-                                    <template x-if="permissions.edit && hiddenWidgets.length > 0">
-                                        <div class="dropdown">
-                                            <button type="button"
-                                                    class="btn btn-xs btn-outline-success dropdown-toggle"
-                                                    data-toggle="dropdown"
-                                                    aria-haspopup="true"
-                                                    aria-expanded="false">
-                                                <i class="fas fa-plus-circle mr-1"></i>
-                                                {{ __('Masqués') }} (<span x-text="hiddenWidgets.length"></span>)
-                                            </button>
-                                            <div class="dropdown-menu dropdown-menu-right">
-                                                <template x-for="hw in hiddenWidgets" :key="'hw-' + hw.widget_id">
-                                                    <button type="button"
-                                                            class="dropdown-item d-flex align-items-center justify-content-between small"
-                                                            @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.savePreference') }}', { widget_id: hw.widget_id, visible: true }).then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
-                                                        <span>
-                                                            <i :class="hw.icon + ' mr-2 text-info'"></i>
-                                                            <span x-text="hw.titre"></span>
-                                                        </span>
-                                                        <i class="fas fa-eye text-success ml-3"></i>
-                                                    </button>
-                                                </template>
-                                            </div>
-                                        </div>
-                                    </template>
-
-                                    <template x-if="viewType === 'widgets'">
-                                        <div class="btn-group btn-group-xs"
-                                             role="group"
-                                             aria-label="{{ __('Taille du tableau de bord') }}"
-                                             x-data="{
-                                                 uiScale: {{ (float) ($initialUiScale ?? 1.0) }},
-                                                 setScale(next) {
-                                                     const clamped = Math.max(0.8, Math.min(1.3, Math.round(next * 10) / 10));
-                                                     if (clamped === this.uiScale) return;
-                                                     this.uiScale = clamped;
-                                                     window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-change', { detail: { uiScale: this.uiScale } }));
-                                                     window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.saveDashboardSettings') }}', { ui_scale: this.uiScale })
-                                                         .catch((e) => window.GappUI?.Notifier?.error(e.message));
-                                                 }
-                                             }"
-                                             @gapp-dashboard-scale-reset.window="uiScale = 1.0; window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-change', { detail: { uiScale: 1.0 } }));">
-                                            <button type="button"
-                                                    class="btn btn-outline-secondary"
-                                                    :disabled="uiScale <= 0.8"
-                                                    title="{{ __('Diminuer la taille du texte et des boutons (min 80 %)') }}"
-                                                    @click="setScale(uiScale - 0.1)">
-                                                A-
-                                            </button>
-                                            <button type="button"
-                                                    class="btn btn-outline-secondary"
-                                                    title="{{ __('Réinitialiser la taille à 100 %') }}"
-                                                    @click="setScale(1.0)"
-                                                    x-text="Math.round(uiScale * 100) + ' %'">
-                                            </button>
-                                            <button type="button"
-                                                    class="btn btn-outline-secondary"
-                                                    :disabled="uiScale >= 1.3"
-                                                    title="{{ __('Agrandir la taille du texte et des boutons (max 130 %)') }}"
-                                                    @click="setScale(uiScale + 0.1)">
-                                                A+
-                                            </button>
-                                        </div>
-                                    </template>
-
-                                    <template x-if="permissions.edit">
+                                    <div class="dropdown"
+                                         x-show="viewType === 'widgets' || permissions.edit"
+                                         x-data="{
+                                             uiScale: {{ (float) ($initialUiScale ?? 1.0) }},
+                                             setScale(next) {
+                                                 const clamped = Math.max(0.8, Math.min(1.3, Math.round(next * 10) / 10));
+                                                 if (clamped === this.uiScale) return;
+                                                 this.uiScale = clamped;
+                                                 window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-change', { detail: { uiScale: this.uiScale } }));
+                                                 window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.saveDashboardSettings') }}', { ui_scale: this.uiScale })
+                                                     .catch((e) => window.GappUI?.Notifier?.error(e.message));
+                                             }
+                                         }"
+                                         @gapp-dashboard-scale-reset.window="uiScale = 1.0; window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-change', { detail: { uiScale: 1.0 } }));">
                                         <button type="button"
-                                                class="btn btn-xs btn-outline-secondary"
-                                                title="{{ __('Réinitialiser par défaut') }}"
-                                                @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.resetPreferences') }}').then((res) => { window.GappUI.Notifier.success(res.message); window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-reset')); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
-                                            <i class="fas fa-undo mr-1"></i>
-                                            {{ __('Réinitialiser') }}
+                                                class="btn btn-sm btn-light border dropdown-toggle d-inline-flex align-items-center"
+                                                style="height: 30px; font-size: 0.82rem;"
+                                                data-toggle="dropdown"
+                                                aria-haspopup="true"
+                                                aria-expanded="false"
+                                                title="{{ __('Préférences d\'affichage') }}">
+                                            <i class="fas fa-cog text-secondary mr-1"></i>
+                                            <span class="d-none d-sm-inline">{{ __('Affichage') }}</span>
+                                            <template x-if="permissions.edit && hiddenWidgets.length > 0">
+                                                <span class="badge badge-success ml-1" x-text="hiddenWidgets.length"></span>
+                                            </template>
                                         </button>
-                                    </template>
+                                        <div class="dropdown-menu dropdown-menu-right p-2" style="min-width: 240px;">
+                                            <template x-if="viewType === 'widgets'">
+                                                <div>
+                                                    <div class="d-flex align-items-center justify-content-between px-1 py-1">
+                                                        <span class="small text-muted font-weight-bold">{{ __('Taille') }}</span>
+                                                        <div class="btn-group btn-group-xs" role="group">
+                                                            <button type="button"
+                                                                    class="btn btn-outline-secondary"
+                                                                    :disabled="uiScale <= 0.8"
+                                                                    @click.stop="setScale(uiScale - 0.1)">
+                                                                A-
+                                                            </button>
+                                                            <button type="button"
+                                                                    class="btn btn-outline-secondary"
+                                                                    @click.stop="setScale(1.0)"
+                                                                    x-text="Math.round(uiScale * 100) + ' %'">
+                                                            </button>
+                                                            <button type="button"
+                                                                    class="btn btn-outline-secondary"
+                                                                    :disabled="uiScale >= 1.3"
+                                                                    @click.stop="setScale(uiScale + 0.1)">
+                                                                A+
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <template x-if="permissions.edit && hiddenWidgets.length > 0">
+                                                <div>
+                                                    <div class="dropdown-divider my-1"></div>
+                                                    <div class="px-1 py-1 small text-muted font-weight-bold">
+                                                        {{ __('Widgets masqués') }} (<span x-text="hiddenWidgets.length"></span>)
+                                                    </div>
+                                                    <template x-for="hw in hiddenWidgets" :key="'hw-' + hw.widget_id">
+                                                        <button type="button"
+                                                                class="dropdown-item d-flex align-items-center justify-content-between small px-2 py-1 rounded"
+                                                                @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.savePreference') }}', { widget_id: hw.widget_id, visible: true }).then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
+                                                            <span class="text-truncate" style="max-width: 170px;">
+                                                                <i :class="hw.icon + ' mr-1 text-info'"></i>
+                                                                <span x-text="hw.titre"></span>
+                                                            </span>
+                                                            <i class="fas fa-eye text-success ml-2"></i>
+                                                        </button>
+                                                    </template>
+                                                </div>
+                                            </template>
+
+                                            <template x-if="permissions.edit">
+                                                <div>
+                                                    <div class="dropdown-divider my-1"></div>
+                                                    <button type="button"
+                                                            class="dropdown-item small text-danger px-2 py-1 rounded"
+                                                            @click="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.resetPreferences') }}').then((res) => { window.GappUI.Notifier.success(res.message); window.dispatchEvent(new CustomEvent('gapp-dashboard-scale-reset')); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
+                                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser par défaut') }}
+                                                    </button>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
                                 @endif
 
                                 <template x-if="viewTypes.length > 1">
-                                    <div class="btn-group btn-group-xs" role="group">
+                                    <div class="btn-group btn-group-sm" role="group">
                                         <template x-for="vt in viewTypes" :key="vt.type">
                                             <button type="button"
-                                                    class="btn"
+                                                    class="btn d-inline-flex align-items-center justify-content-center"
+                                                    style="height: 30px; min-width: 34px; font-size: 0.82rem;"
                                                     :class="viewType === vt.type ? 'btn-info' : 'btn-outline-info'"
                                                     :title="vt.label"
+                                                    :aria-label="vt.label"
                                                     @click="if (vt.type === 'widgets') selectedIds = []; setViewType(vt.type)">
                                                 <i :class="vt.icon"></i>
-                                                <span class="d-none d-md-inline ml-1" x-text="vt.label"></span>
                                             </button>
                                         </template>
                                     </div>
@@ -371,15 +389,6 @@
                 <div x-show="viewType === 'table'" x-cloak>
                     @include('PkgWidgets::widgetUtilisateur._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
-
-                @if(!$isMany && !empty($filterContextConfig['enabled']))
-                    <div x-show="viewType === 'widgets'">
-                        @include('PkgWidgets::widgetUtilisateur.custom._filter_context_bar', [
-                            'filterContextConfig' => $filterContextConfig,
-                            'channelSlug' => $channelSlug,
-                        ])
-                    </div>
-                @endif
 
                 <div x-show="viewType === 'widgets'">
                     @include('PkgWidgets::widgetUtilisateur._widgets', ['channelSlug' => $channelSlug])

@@ -6,7 +6,7 @@
 
 @section('widgetUtilisateur-widgets')
 <div id="{{ $channelSlug }}-widgets-container"
-     class="card-body"
+     class="px-0"
      x-data="{ uiScale: {{ (float) ($initialUiScale ?? 1.0) }} }"
      :style="'--gapp-widget-scale: ' + uiScale"
      @gapp-dashboard-scale-change.window="uiScale = Number($event.detail.uiScale || 1.0)"
