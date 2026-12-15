@@ -155,13 +155,22 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     $badges[] = ['type' => 'badge', 'value' => __('Compétence : :p%', ['p' => $appRow['progression_competence_pct']]), 'bg' => '#28a745', 'color' => '#ffffff'];
                 }
 
+                $encFilterParams = array_filter([
+                    'contextKey' => 'realisationTache.index',
+                    'filter.realisationTache.tache_id' => $lcItem['tache_id'] ?? null,
+                    'filter.realisationTache.realisationProjet.affectationProjet.projet_id' => $lcItem['projet_id'] ?? null,
+                    'action' => 'edit',
+                    'id' => $appRow['realisation_tache_id'],
+                ], fn ($v) => $v !== null);
+
                 $actions = [
                     [
                         'type' => 'link',
                         'label' => __('Consulter'),
                         'icon' => 'fas fa-eye',
                         'class' => 'btn btn-xs btn-outline-primary',
-                        'url' => $this->safeRoute('realisationTaches.index', ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $appRow['realisation_tache_id']]) ?? '#',
+                        'external' => true,
+                        'url' => $this->safeRoute('realisationTaches.index', $encFilterParams) ?? '#',
                     ],
                 ];
 

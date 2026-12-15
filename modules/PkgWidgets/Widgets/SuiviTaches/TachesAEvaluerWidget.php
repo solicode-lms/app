@@ -188,11 +188,12 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ];
             }
 
-            $consultParams = [
+            $baseFilterParams = [
+                'contextKey' => 'realisationTache.index',
                 'filter.realisationTache.tache_id' => $item['tache_id'],
             ];
-            if (!empty($item['affectation_projet_id'])) {
-                $consultParams['filter.realisationTache.realisationProjet.affectation_projet_id'] = $item['affectation_projet_id'];
+            if (!empty($item['projet_id'])) {
+                $baseFilterParams['filter.realisationTache.realisationProjet.affectationProjet.projet_id'] = $item['projet_id'];
             }
 
             $actions = [
@@ -214,16 +215,22 @@ class TachesAEvaluerWidget extends AbstractWidget
                     'title' => __('Éditer / Donner un avis'),
                     'class' => 'btn btn-xs btn-outline-primary',
                     'external' => true,
-                    'url' => route('realisationTaches.index', ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $item['id']]),
+                    'url' => route('realisationTaches.index', array_merge($baseFilterParams, [
+                        'action' => 'edit',
+                        'id' => $item['id'],
+                    ])),
                 ],
                 [
                     'type' => 'link',
                     'label' => '',
                     'icon' => 'fas fa-eye',
-                    'title' => __('Consulter la réalisation de tâche'),
+                    'title' => __('Afficher la réalisation de tâche'),
                     'class' => 'btn btn-xs btn-outline-secondary',
                     'external' => true,
-                    'url' => route('realisationTaches.index', $consultParams),
+                    'url' => route('realisationTaches.index', array_merge($baseFilterParams, [
+                        'action' => 'show',
+                        'id' => $item['id'],
+                    ])),
                 ],
             ];
 

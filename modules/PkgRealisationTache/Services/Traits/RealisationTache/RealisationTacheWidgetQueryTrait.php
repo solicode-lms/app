@@ -111,6 +111,7 @@ trait RealisationTacheWidgetQueryTrait
                 'tache_id' => $rt->tache_id,
                 'tache_affectation_id' => $rt->tache_affectation_id,
                 'affectation_projet_id' => $affectation?->id,
+                'projet_id' => $affectation?->projet_id,
                 'apprenant_id' => $apprenant?->id,
                 'groupe_id' => $groupeId,
                 'groupe_code' => $affectation?->groupe?->code ?? '-',
