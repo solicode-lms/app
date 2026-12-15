@@ -4,6 +4,7 @@
             <a href="{{ $cell['url'] }}"
                class="badge"
                style="background-color: {{ $cell['bg'] ?? '#6c757d' }}; color: {{ $cell['color'] ?? '#ffffff' }}; text-decoration: none;"
+               @if(!empty($cell['external'])) target="_blank" rel="noopener" @endif
                @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
                 {{ $cell['value'] ?? '—' }}
             </a>
@@ -53,6 +54,91 @@
             @endif
             {{ $cell['label'] ?? __('Action') }}
         </button>
+    @elseif(($cell['type'] ?? '') === 'action_dropdown')
+        @php
+            $primary = $cell['primary'] ?? [];
+            $dropdownItems = $cell['items'] ?? [];
+        @endphp
+        <div class="btn-group btn-group-xs">
+            <button type="button"
+                    class="{{ $primary['class'] ?? 'btn btn-xs btn-success' }}"
+                    data-widget-action-url="{{ $primary['url'] ?? '' }}"
+                    data-widget-action-method="{{ strtoupper($primary['method'] ?? 'POST') }}"
+                    data-widget-action-payload="{{ json_encode($primary['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+                    @click.stop.prevent="
+                        const b = $el;
+                        if (b.disabled) return;
+                        b.disabled = true;
+                        fetch(b.dataset.widgetActionUrl || '', {
+                            method: b.dataset.widgetActionMethod || 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                            },
+                            body: b.dataset.widgetActionPayload || '{}'
+                        })
+                        .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                        .then(function (d) {
+                            if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
+                            window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                        })
+                        .catch(function (e) {
+                            if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
+                        })
+                        .finally(function () { b.disabled = false; });
+                    ">
+                @if(!empty($primary['icon']))
+                    <i class="{{ $primary['icon'] }} mr-1"></i>
+                @endif
+                {{ $primary['label'] ?? __('Valider') }}
+            </button>
+            @if(!empty($dropdownItems))
+                <button type="button"
+                        class="{{ $primary['class'] ?? 'btn btn-xs btn-success' }} dropdown-toggle dropdown-toggle-split"
+                        data-toggle="dropdown"
+                        aria-haspopup="true"
+                        aria-expanded="false">
+                    <span class="sr-only">{{ __('Options') }}</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-right">
+                    @foreach($dropdownItems as $dItem)
+                        <a href="#"
+                           class="dropdown-item small"
+                           data-widget-action-url="{{ $dItem['url'] ?? '' }}"
+                           data-widget-action-method="{{ strtoupper($dItem['method'] ?? 'POST') }}"
+                           data-widget-action-payload="{{ json_encode($dItem['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+                           @click.stop.prevent="
+                               const a = $el;
+                               fetch(a.dataset.widgetActionUrl || '', {
+                                   method: a.dataset.widgetActionMethod || 'POST',
+                                   headers: {
+                                       'Accept': 'application/json',
+                                       'Content-Type': 'application/json',
+                                       'X-Requested-With': 'XMLHttpRequest',
+                                       'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                                   },
+                                   body: a.dataset.widgetActionPayload || '{}'
+                               })
+                               .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                               .then(function (d) {
+                                   if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
+                                   window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                               })
+                               .catch(function (e) {
+                                   if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
+                               });
+                           ">
+                            @if(!empty($dItem['icon']))
+                                <i class="{{ $dItem['icon'] }} mr-1"></i>
+                            @endif
+                            {{ $dItem['label'] ?? __('Action') }}
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+        </div>
     @elseif(($cell['type'] ?? '') === 'actions')
         <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
             @foreach(($cell['items'] ?? []) as $subAction)
@@ -62,6 +148,7 @@
     @elseif(($cell['type'] ?? '') === 'link')
         <a href="{{ $cell['url'] ?? '#' }}"
            class="{{ $cell['class'] ?? 'text-primary font-weight-bold' }}"
+           @if(!empty($cell['external'])) target="_blank" rel="noopener" @endif
            @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
             @if(!empty($cell['icon']))
                 <i class="{{ $cell['icon'] }} mr-1"></i>

@@ -203,4 +203,37 @@ class RealisationTacheController extends BaseRealisationTacheController
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
+
+    /**
+     * @DynamicPermissionIgnore
+     */
+    public function validerDepuisWidget(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'target_code' => ['nullable', 'string', 'in:APPROVED,VALIDE_INTERMEDIAIRE'],
+            'avec_pairs' => ['nullable', 'boolean'],
+            'pairs_target_code' => ['nullable', 'string', 'in:APPROVED,VALIDE_INTERMEDIAIRE'],
+        ]);
+
+        try {
+            $result = $this->realisationTacheService->validerTacheDepuisWidget(
+                $id,
+                Auth::user(),
+                $validated['target_code'] ?? 'APPROVED',
+                (bool) ($validated['avec_pairs'] ?? false),
+                $validated['pairs_target_code'] ?? 'VALIDE_INTERMEDIAIRE'
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Validation enregistrée (:code).', ['code' => $result['workflow_code']]),
+                'workflow_code' => $result['workflow_code'],
+                'pairs_updated' => $result['pairs_updated'],
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
 }

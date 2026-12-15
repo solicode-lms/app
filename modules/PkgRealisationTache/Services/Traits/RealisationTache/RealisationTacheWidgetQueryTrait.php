@@ -21,10 +21,11 @@ trait RealisationTacheWidgetQueryTrait
     {
         $query = RealisationTache::query()
             ->with([
-                'tache',
+                'tache.livrables',
                 'liveCodings',
                 'etatRealisationTache.workflowTache',
                 'realisationProjet.apprenant',
+                'realisationProjet.livrablesRealisations.livrable',
                 'realisationProjet.affectationProjet.projet',
                 'realisationProjet.affectationProjet.groupe',
             ])
@@ -93,11 +94,23 @@ trait RealisationTacheWidgetQueryTrait
             $groupKey = ($rt->tache_id && $groupeId) ? ($rt->tache_id . ':' . $groupeId) : null;
             $pairsEligiblesCount = $groupKey ? max(0, ($groupCounts[$groupKey] ?? 1) - 1) : 0;
 
+            $tacheLivrableIds = $rt->tache?->livrables?->pluck('id')->all() ?? [];
+            $livrables = ($rt->realisationProjet?->livrablesRealisations ?? collect())
+                ->filter(fn ($lr) => empty($tacheLivrableIds) || in_array($lr->livrable_id, $tacheLivrableIds, true))
+                ->map(fn ($lr) => [
+                    'titre' => $lr->titre ?: ($lr->livrable?->titre ?? 'Livrable'),
+                    'lien' => $lr->lien,
+                ])
+                ->values()
+                ->all();
+
             $apprenant = $rt->realisationProjet?->apprenant;
             $items[] = [
                 'id' => $rt->id,
                 'tache_id' => $rt->tache_id,
                 'tache_affectation_id' => $rt->tache_affectation_id,
+                'affectation_projet_id' => $affectation?->id,
+                'apprenant_id' => $apprenant?->id,
                 'groupe_id' => $groupeId,
                 'groupe_code' => $affectation?->groupe?->code ?? '-',
                 'apprenant_nom' => $this->formatApprenantNom($apprenant),
@@ -109,6 +122,7 @@ trait RealisationTacheWidgetQueryTrait
                 'has_live_coding' => $hasLiveCoding,
                 'is_post_lc_collectif' => $isPostLiveCodingCollectif,
                 'pairs_eligibles_count' => $pairsEligiblesCount,
+                'livrables' => $livrables,
                 'wait_hours' => $waitHours,
                 'is_over_48h' => $isOver48h,
             ];

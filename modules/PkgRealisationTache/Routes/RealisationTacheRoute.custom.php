@@ -31,5 +31,9 @@ Route::middleware('auth')->group(function () {
 
         Route::post('realisationTaches/passer-pairs-valide-intermediaire', [RealisationTacheController::class, 'passerPairsEnValideIntermediaire'])
             ->name('realisationTaches.passerPairsEnValideIntermediaire');
+
+        Route::post('realisationTaches/{id}/valider-widget', [RealisationTacheController::class, 'validerDepuisWidget'])
+            ->whereNumber('id')
+            ->name('realisationTaches.validerDepuisWidget');
     });
 });

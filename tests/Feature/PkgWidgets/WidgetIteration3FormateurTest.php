@@ -598,6 +598,77 @@ class WidgetIteration3FormateurTest extends TestCase
             ->assertJsonPath('updated_count', 2);
 
         $this->assertSame('VALIDE_INTERMEDIAIRE', $rt1->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
-        $this->assertSame('VALIDE_INTERMEDIAIRE', $rt2->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $w04->getData($ctx['userFormateur1'])->etat);
+    }
+
+    public function test_taches_a_evaluer_valider_avec_pairs_et_livrables_et_context(): void
+    {
+        $ctx = $this->seedContext();
+
+        $tache = Tache::create([
+            'titre' => 'Tâche Livrables ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-LIV-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-LIV-' . $ctx['uid'],
+        ]);
+
+        $rt1 = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'is_live_coding' => true,
+            'reference' => 'RT-LIV1-' . $ctx['uid'],
+        ]);
+        $rt2 = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'is_live_coding' => false,
+            'reference' => 'RT-LIV2-' . $ctx['uid'],
+        ]);
+
+        $contextProjet = new WidgetFilterContext(
+            filiereId: null,
+            groupeId: $ctx['groupe1']->id,
+            projetId: $ctx['projet1']->id,
+            resolvedGroupeIds: [$ctx['groupe1']->id],
+            resolvedProjetIds: [$ctx['projet1']->id],
+            roleScope: 'formateur',
+            hasActiveFilter: true
+        );
+
+        $w04 = app(TachesAEvaluerWidget::class);
+        $res = $w04->getData($ctx['userFormateur1'], null, $contextProjet);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame($tache->titre, $res->payload['rows'][0][0]['subtitle']); // Sans Projet/Groupe quand filtré
+        $this->assertSame('action_dropdown', $res->payload['rows'][0][1]['items'][0]['type']);
+        $this->assertSame('Valider', $res->payload['rows'][0][1]['items'][0]['primary']['label']);
+        $this->assertCount(3, $res->payload['rows'][0][1]['items'][0]['items']); // 3 choix dropdown (+ Valider = 4 états)
+        $this->assertTrue($res->payload['rows'][0][1]['items'][1]['external']); // Éditer nouvel onglet
+        $this->assertTrue($res->payload['rows'][0][1]['items'][2]['external']); // Consulter nouvel onglet
+
+        // Valider rt1 avec ses pairs en APPROVED -> rt1 APPROVED, rt2 APPROVED -> file vide
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('realisationTaches.validerDepuisWidget', ['id' => $rt1->id]), [
+                'target_code' => 'APPROVED',
+                'avec_pairs' => true,
+                'pairs_target_code' => 'APPROVED',
+            ])
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'APPROVED')
+            ->assertJsonPath('pairs_updated', 1);
+
+        $this->assertSame('APPROVED', $rt1->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
+        $this->assertSame('APPROVED', $rt2->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $w04->getData($ctx['userFormateur1'], null, $contextProjet)->etat);
     }
 }

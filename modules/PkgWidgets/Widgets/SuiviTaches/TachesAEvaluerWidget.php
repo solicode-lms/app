@@ -109,6 +109,7 @@ class TachesAEvaluerWidget extends AbstractWidget
             return WidgetDataResult::aucunEnregistrement(__('Aucune tâche en attente d’évaluation.'));
         }
 
+        $hasProjectFilter = !empty($scopeFilters['projet_ids']);
         $rows = [];
         $rowClasses = [];
 
@@ -120,57 +121,103 @@ class TachesAEvaluerWidget extends AbstractWidget
                 : ['type' => 'badge', 'value' => 'Priorité 2', 'bg' => '#17a2b8', 'color' => '#ffffff'];
 
             $statutBadge = $item['statut_code'] === 'EN_EVALUATION'
-                ? ['type' => 'badge', 'value' => 'En évaluation', 'bg' => '#6f42c1', 'color' => '#ffffff']
-                : ['type' => 'badge', 'value' => 'À évaluer', 'bg' => '#17a2b8', 'color' => '#ffffff'];
+                ? ['type' => 'badge', 'value' => $item['statut_nom'] ?? 'En évaluation', 'bg' => '#6f42c1', 'color' => '#ffffff']
+                : ['type' => 'badge', 'value' => $item['statut_nom'] ?? 'À évaluer', 'bg' => '#17a2b8', 'color' => '#ffffff'];
 
             $attenteBadge = $item['is_over_48h']
                 ? ['type' => 'badge', 'value' => $item['wait_hours'] . 'h (> 48h)', 'bg' => '#dc3545', 'color' => '#ffffff']
                 : ['type' => 'badge', 'value' => $item['wait_hours'] . 'h', 'bg' => '#6c757d', 'color' => '#ffffff'];
 
-            $actions = [];
-            $actions[] = $item['statut_code'] === 'TO_APPROVE'
-                ? [
-                    'type' => 'action',
-                    'label' => __('Passer en évaluation'),
-                    'icon' => 'fas fa-play',
-                    'class' => 'btn btn-xs btn-outline-primary',
-                    'url' => route('realisationTaches.passerEnEvaluation', ['id' => $item['id']]),
-                ]
-                : [
-                    'type' => 'link',
-                    'label' => __('Ouvrir'),
-                    'class' => 'btn btn-xs btn-outline-secondary',
-                    'url' => route('realisationTaches.index', ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $item['id']]),
-                ];
+            $badges = [$prioriteBadge, $statutBadge, $attenteBadge];
+            $livrables = $item['livrables'] ?? [];
+            if (empty($livrables)) {
+                $badges[] = ['type' => 'badge', 'value' => __('Aucun livrable'), 'bg' => '#adb5bd', 'color' => '#212529'];
+            } else {
+                foreach ($livrables as $liv) {
+                    $badges[] = [
+                        'type' => 'badge',
+                        'value' => '🔗 ' . ($liv['titre'] ?? 'Livrable'),
+                        'bg' => '#e9ecef',
+                        'color' => '#0056b3',
+                        'url' => !empty($liv['lien']) ? $liv['lien'] : null,
+                        'external' => !empty($liv['lien']),
+                        'title' => $liv['lien'] ?? ($liv['titre'] ?? 'Livrable'),
+                    ];
+                }
+            }
 
-            if (($item['priorite'] ?? 2) === 1 && !empty($item['tache_affectation_id']) && ($item['pairs_eligibles_count'] ?? 0) > 0) {
-                $actions[] = [
-                    'type' => 'action',
-                    'label' => __('Valider pairs (:c)', ['c' => $item['pairs_eligibles_count']]),
+            $dropdownItems = [
+                [
+                    'label' => __('Validation intermédiaire'),
+                    'icon' => 'fas fa-check',
+                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                    'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
+                ],
+            ];
+            if (($item['pairs_eligibles_count'] ?? 0) > 0) {
+                $dropdownItems[] = [
+                    'label' => __('Valider + Pairs en Validé (:c)', ['c' => $item['pairs_eligibles_count']]),
                     'icon' => 'fas fa-check-double',
-                    'class' => 'btn btn-xs btn-success',
-                    'url' => route('realisationTaches.validerPairsPostLiveCoding', ['id' => $item['tache_affectation_id']]),
+                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                    'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'APPROVED'],
                 ];
-            } elseif (($item['priorite'] ?? 2) === 2 && !empty($item['tache_id']) && !empty($item['groupe_id']) && ($item['pairs_eligibles_count'] ?? 0) > 0) {
-                $actions[] = [
-                    'type' => 'action',
-                    'label' => __('Passer pairs à VALIDE_INTERMEDIAIRE (:c)', ['c' => $item['pairs_eligibles_count']]),
+                $dropdownItems[] = [
+                    'label' => __('Valider + Pairs en Validation intermédiaire (:c)', ['c' => $item['pairs_eligibles_count']]),
                     'icon' => 'fas fa-forward',
-                    'class' => 'btn btn-xs btn-outline-success',
-                    'url' => route('realisationTaches.passerPairsEnValideIntermediaire'),
-                    'payload' => [
-                        'tache_id' => $item['tache_id'],
-                        'groupe_id' => $item['groupe_id'],
-                    ],
+                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                    'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
                 ];
             }
+
+            $consultParams = [
+                'filter.realisationTache.tache_id' => $item['tache_id'],
+            ];
+            if (!empty($item['affectation_projet_id'])) {
+                $consultParams['filter.realisationTache.realisationProjet.affectation_projet_id'] = $item['affectation_projet_id'];
+            }
+
+            $actions = [
+                [
+                    'type' => 'action_dropdown',
+                    'primary' => [
+                        'label' => __('Valider'),
+                        'icon' => 'fas fa-check-circle',
+                        'class' => 'btn btn-xs btn-success',
+                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
+                    ],
+                    'items' => $dropdownItems,
+                ],
+                [
+                    'type' => 'link',
+                    'label' => '',
+                    'icon' => 'fas fa-edit',
+                    'title' => __('Éditer / Donner un avis'),
+                    'class' => 'btn btn-xs btn-outline-primary',
+                    'external' => true,
+                    'url' => route('realisationTaches.index', ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $item['id']]),
+                ],
+                [
+                    'type' => 'link',
+                    'label' => '',
+                    'icon' => 'fas fa-eye',
+                    'title' => __('Consulter la réalisation de tâche'),
+                    'class' => 'btn btn-xs btn-outline-secondary',
+                    'external' => true,
+                    'url' => route('realisationTaches.index', $consultParams),
+                ],
+            ];
+
+            $subtitle = $hasProjectFilter
+                ? $item['tache_titre']
+                : ($item['tache_titre'] . ' · ' . $item['projet_titre'] . ' (' . ($item['groupe_code'] ?? '-') . ')');
 
             $rows[] = [
                 [
                     'type' => 'stack',
                     'title' => $item['apprenant_nom'],
-                    'badges' => [$prioriteBadge, $statutBadge, $attenteBadge],
-                    'subtitle' => $item['tache_titre'] . ' · ' . $item['projet_titre'] . ' (' . ($item['groupe_code'] ?? '-') . ')',
+                    'badges' => $badges,
+                    'subtitle' => $subtitle,
                 ],
                 [
                     'type' => 'actions',
@@ -181,7 +228,7 @@ class TachesAEvaluerWidget extends AbstractWidget
 
         return WidgetDataResult::disponible([
             'count' => $stats['total'],
-            'columns' => [__('Priorité & Apprenant'), __('Actions')],
+            'columns' => [__('Apprenant & Livrables'), __('Actions')],
             'rows' => $rows,
             'row_classes' => $rowClasses,
         ]);

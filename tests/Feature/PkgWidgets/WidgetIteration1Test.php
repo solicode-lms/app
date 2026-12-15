@@ -697,7 +697,7 @@ class WidgetIteration1Test extends TestCase
 
         $resAfter = $w04->getData($ctx['userFormateur1']);
         $this->assertSame(1, $resAfter->payload['count']);
-        $this->assertSame('En évaluation', $resAfter->payload['rows'][0][0]['badges'][1]['value']);
+        $this->assertSame($ctx['etats']['EN_EVALUATION']->nom, $resAfter->payload['rows'][0][0]['badges'][1]['value']);
     }
 
     public function test_w05_live_coding_validation_and_w06_remediation_without_reverting_voluntary_help(): void

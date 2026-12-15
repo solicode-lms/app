@@ -124,8 +124,15 @@ trait RealisationTacheWidgetFormateurTrait
      *
      * @throws AuthorizationException|BlException
      */
-    public function passerPairsEnValideIntermediaire(int $tacheId, int $groupeId, $user): int
-    {
+    public function passerPairsEnValideIntermediaire(
+        int $tacheId,
+        int $groupeId,
+        $user,
+        string $targetCode = 'VALIDE_INTERMEDIAIRE'
+    ): int {
+        if (!in_array($targetCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+            throw new BlException(__("État cible invalide pour les pairs."));
+        }
         $this->assertUserCanActOnFormateurScope(null, $user, true);
 
         $candidates = RealisationTache::query()
@@ -154,11 +161,11 @@ trait RealisationTacheWidgetFormateurTrait
             }
         }
 
-        $etatIntermediaire = $this->resolveEtatByWorkflowCode($candidates->first(), 'VALIDE_INTERMEDIAIRE');
+        $etatIntermediaire = $this->resolveEtatByWorkflowCode($candidates->first(), $targetCode);
         $updatedCount = 0;
         $tacheAffectations = [];
 
-        DB::transaction(function () use ($candidates, $etatIntermediaire, $user, &$updatedCount, &$tacheAffectations) {
+        DB::transaction(function () use ($candidates, $etatIntermediaire, $targetCode, $user, &$updatedCount, &$tacheAffectations) {
             foreach ($candidates as $rt) {
                 $this->update($rt->id, [
                     'etat_realisation_tache_id' => $etatIntermediaire->id,
@@ -166,7 +173,7 @@ trait RealisationTacheWidgetFormateurTrait
                 HistoriqueRealisationTache::create([
                     'realisation_tache_id' => $rt->id,
                     'dateModification' => now(),
-                    'changement' => '[Validation Masse P2] Passage à VALIDE_INTERMEDIAIRE (même tâche & groupe).',
+                    'changement' => '[Validation Masse] Passage à ' . $targetCode . ' (même tâche & groupe).',
                     'user_id' => $user?->id,
                     'isFeedback' => false,
                 ]);
@@ -185,6 +192,60 @@ trait RealisationTacheWidgetFormateurTrait
         }
 
         return $updatedCount;
+    }
+
+    /**
+     * Valide une tâche depuis la file d'évaluation (APPROVED ou VALIDE_INTERMEDIAIRE)
+     * et passe éventuellement les pairs en attente (même Tache et Groupe) à VALIDE_INTERMEDIAIRE.
+     *
+     * @throws AuthorizationException|BlException
+     */
+    public function validerTacheDepuisWidget(
+        int $realisationTacheId,
+        $user,
+        string $targetCode = 'APPROVED',
+        bool $avecPairs = false,
+        string $pairsTargetCode = 'VALIDE_INTERMEDIAIRE'
+    ): array {
+        if (!in_array($targetCode, ['APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+            throw new BlException(__("État cible de validation invalide."));
+        }
+
+        $rt = $this->loadRealisationTacheForAction($realisationTacheId);
+        $this->assertUserCanActOnTask($rt, $user, true);
+
+        $etatCible = $this->resolveEtatByWorkflowCode($rt, $targetCode);
+        DB::transaction(function () use ($rt, $etatCible, $targetCode, $user) {
+            $this->update($rt->id, [
+                'etat_realisation_tache_id' => $etatCible->id,
+            ]);
+            HistoriqueRealisationTache::create([
+                'realisation_tache_id' => $rt->id,
+                'dateModification' => now(),
+                'changement' => '[Validation Widget] Passage à ' . $targetCode . '.',
+                'user_id' => $user?->id,
+                'isFeedback' => false,
+            ]);
+        });
+
+        $pairsUpdated = 0;
+        if ($avecPairs && $rt->tache_id && $rt->realisationProjet?->affectationProjet?->groupe_id) {
+            $pairsUpdated = $this->passerPairsEnValideIntermediaire(
+                (int) $rt->tache_id,
+                (int) $rt->realisationProjet->affectationProjet->groupe_id,
+                $user,
+                $pairsTargetCode
+            );
+        } elseif ($rt->tacheAffectation) {
+            app(TacheAffectationService::class)->mettreAjourTacheProgression(
+                $rt->tacheAffectation->fresh('realisationTaches.etatRealisationTache.workflowTache')
+            );
+        }
+
+        return [
+            'workflow_code' => $targetCode,
+            'pairs_updated' => $pairsUpdated,
+        ];
     }
 
     /**
