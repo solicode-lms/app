@@ -351,9 +351,11 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertSame('PAUSED', $rt1->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
         $this->assertTrue(HistoriqueRealisationTache::where('realisation_tache_id', $rt1->id)->exists());
 
+        // Après pause de rt1, les 2 apprenants restent visibles (N2 IN_PROGRESS en premier, N1 PAUSED ensuite)
         $resEncAfter = $wEnc->getData($ctx['userFormateur1']);
-        $this->assertSame(1, $resEncAfter->payload['count']);
+        $this->assertSame(2, $resEncAfter->payload['count']);
         $this->assertStringContainsString('N2', $resEncAfter->payload['rows'][0][0]['title']);
+        $this->assertSame('PAUSED', $resEncAfter->payload['rows'][1][0]['badges'][0]['value']);
     }
 
     public function test_encadrement_exclut_taches_sans_in_progress_et_taches_post_live_coding(): void
@@ -382,7 +384,7 @@ class WidgetIteration3FormateurTest extends TestCase
             'reference' => 'RT-TODO-' . $ctx['uid'],
         ]);
 
-        // Tâche 2 : Live Coding déjà passé (is_live_coding=true & APPROVED) mais un apprenant reste IN_PROGRESS -> doit rester incluse !
+        // Tâche 2 : Live Coding déjà passé (is_live_coding=true & APPROVED) -> doit être exclue même si un apprenant reste IN_PROGRESS
         $tachePostLc = Tache::create([
             'titre' => 'Tâche Post LC ' . $ctx['uid'],
             'projet_id' => $ctx['projet1']->id,
@@ -413,10 +415,7 @@ class WidgetIteration3FormateurTest extends TestCase
         ]);
 
         $res = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
-        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
-        $this->assertSame(1, $res->payload['count']);
-        $this->assertCount(1, $res->payload['live_coding_summaries']);
-        $this->assertSame($tachePostLc->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $res->etat);
     }
 
     public function test_encadrement_retourne_une_seule_tache_par_projet_selon_priorite(): void

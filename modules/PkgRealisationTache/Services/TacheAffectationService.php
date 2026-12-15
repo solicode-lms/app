@@ -284,20 +284,22 @@ class TacheAffectationService extends BaseTacheAffectationService
             $selectedCode = optional($selectedRt?->etatRealisationTache?->workflowTache)->code;
             $isRunning = in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
             $isCollectifValide = (bool) ($ta->affectationProjet?->date_fin_live_coding_collectif);
+            $liveCodingDejaPasse = $realisationTaches->contains(
+                fn ($rt) => (bool) $rt->is_live_coding && optional($rt->etatRealisationTache?->workflowTache)->code === 'APPROVED'
+            );
             $hasInProgress = $realisationTaches->contains(
                 fn ($rt) => optional($rt->etatRealisationTache?->workflowTache)->code === 'IN_PROGRESS'
             );
 
-            // Exclure les tâches sans aucun apprenant IN_PROGRESS (ex: 0% non démarrées ou 100% état final)
-            if (($isCollectifValide && !$isRunning) || (!$hasInProgress && !$isRunning)) {
+            // Exclure les tâches déjà passées au Live Coding tutoriel et celles sans aucun apprenant IN_PROGRESS
+            if ((($isCollectifValide || $liveCodingDejaPasse) && !$isRunning) || (!$hasInProgress && !$isRunning)) {
                 continue;
             }
 
-            // Garder une seule tâche à encadrer par projet (AffectationProjet) selon la priorité de tâche
+            // Garder une seule tâche à encadrer par projet (AffectationProjet) : priorité, sinon ordre
             $prioVal = $ta->tache?->priorite;
             $rank = [
                 $isRunning ? 0 : 1,
-                !$seuilAtteint ? 0 : 1,
                 is_numeric($prioVal) ? (int) $prioVal : PHP_INT_MAX,
                 (int) ($ta->tache?->ordre ?? PHP_INT_MAX),
                 (int) $ta->id,
@@ -347,12 +349,10 @@ class TacheAffectationService extends BaseTacheAffectationService
                 : ($ta->apprenant_live_coding_cache['apprenant'] ?? null);
 
             $apprenantsEnCours = [];
+            $realisationsTache = [];
             foreach ($realisationTaches as $rt) {
-                $code = optional($rt->etatRealisationTache?->workflowTache)->code;
-                if ($code !== 'IN_PROGRESS') {
-                    continue;
-                }
-
+                $code = optional($rt->etatRealisationTache?->workflowTache)->code ?? 'TODO';
+                $etatNom = $rt->etatRealisationTache?->nom ?? $code;
                 $app = $rt->realisationProjet?->apprenant;
                 $aid = $app?->id;
                 $debutRaw = $rt->dateDebut ?? $firstInProgressHist->get($rt->id) ?? $rt->created_at;
@@ -368,20 +368,44 @@ class TacheAffectationService extends BaseTacheAffectationService
                     ? (int) round((float) $competencesPctByApprenant->get($aid))
                     : null;
 
-                $apprenantsEnCours[] = [
+                $etatOrder = match ($code) {
+                    'IN_PROGRESS' => 0,
+                    'TODO' => 1,
+                    'PAUSED', 'ABSENT', 'EN_REMEDIATION' => 2,
+                    default => 3,
+                };
+
+                $rowItem = [
                     'realisation_tache_id' => $rt->id,
                     'apprenant_id' => $aid,
                     'apprenant_nom' => $app
                         ? (trim(($app->nom ?? '') . ' ' . ($app->prenom ?? '')) ?: (string) $app)
                         : 'Apprenant',
+                    'etat_code' => $code,
+                    'etat_nom' => $etatNom,
+                    'etat_order' => $etatOrder,
                     'date_debut_ts' => $debutCarbon?->timestamp ?? PHP_INT_MAX,
                     'date_debut_label' => $debutCarbon ? $debutCarbon->format('d/m H:i') : '—',
                     'taches_validees_projet' => $validesProjetTaches . ' / ' . $totalProjetTaches,
                     'progression_competence_pct' => $compPct,
                 ];
+
+                $realisationsTache[] = $rowItem;
+                if ($code === 'IN_PROGRESS') {
+                    $apprenantsEnCours[] = $rowItem;
+                }
             }
 
             usort($apprenantsEnCours, fn (array $a, array $b) => $a['date_debut_ts'] <=> $b['date_debut_ts']);
+            usort($realisationsTache, function (array $a, array $b) {
+                if ($a['etat_order'] !== $b['etat_order']) {
+                    return $a['etat_order'] <=> $b['etat_order'];
+                }
+                return $a['date_debut_ts'] <=> $b['date_debut_ts'];
+            });
+
+            $requisPourSeuil = $activesCount > 0 ? (int) ceil(($seuil * $activesCount) / 100) : 0;
+            $manquantsPourSeuil = max(0, $requisPourSeuil - $realiseesCount);
 
             $items[] = [
                 'tache_affectation_id' => $ta->id,
@@ -396,12 +420,14 @@ class TacheAffectationService extends BaseTacheAffectationService
                 'progression' => $progression,
                 'seuil' => $seuil,
                 'seuil_atteint' => $seuilAtteint,
+                'manquants_pour_seuil' => $manquantsPourSeuil,
                 'is_running' => $isRunning,
                 'is_collectif_valide' => $isCollectifValide,
                 'selected_realisation_tache_id' => $selectedRt?->id,
                 'selected_apprenant_nom' => $selectedNom,
                 'selected_statut_code' => $selectedCode,
                 'apprenants_en_cours' => $apprenantsEnCours,
+                'realisations_tache' => $realisationsTache,
             ];
         }
 
