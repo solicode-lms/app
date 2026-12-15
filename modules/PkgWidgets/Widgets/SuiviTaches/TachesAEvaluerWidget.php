@@ -115,15 +115,20 @@ class TachesAEvaluerWidget extends AbstractWidget
         foreach ($stats['items'] as $index => $item) {
             $rowClasses[$index] = $item['is_over_48h'] ? 'table-danger' : '';
 
+            $prioriteBadge = ($item['priorite'] === 1)
+                ? ['type' => 'badge', 'value' => 'Priorité 1', 'bg' => '#6f42c1', 'color' => '#ffffff']
+                : ['type' => 'badge', 'value' => 'Priorité 2', 'bg' => '#17a2b8', 'color' => '#ffffff'];
+
             $statutBadge = $item['statut_code'] === 'EN_EVALUATION'
                 ? ['type' => 'badge', 'value' => 'En évaluation', 'bg' => '#6f42c1', 'color' => '#ffffff']
                 : ['type' => 'badge', 'value' => 'À évaluer', 'bg' => '#17a2b8', 'color' => '#ffffff'];
 
-            $attenteCell = $item['is_over_48h']
+            $attenteBadge = $item['is_over_48h']
                 ? ['type' => 'badge', 'value' => $item['wait_hours'] . 'h (> 48h)', 'bg' => '#dc3545', 'color' => '#ffffff']
-                : $item['wait_hours'] . 'h';
+                : ['type' => 'badge', 'value' => $item['wait_hours'] . 'h', 'bg' => '#6c757d', 'color' => '#ffffff'];
 
-            $actionCell = $item['statut_code'] === 'TO_APPROVE'
+            $actions = [];
+            $actions[] = $item['statut_code'] === 'TO_APPROVE'
                 ? [
                     'type' => 'action',
                     'label' => __('Passer en évaluation'),
@@ -134,21 +139,49 @@ class TachesAEvaluerWidget extends AbstractWidget
                 : [
                     'type' => 'link',
                     'label' => __('Ouvrir'),
+                    'class' => 'btn btn-xs btn-outline-secondary',
                     'url' => route('realisationTaches.index', ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $item['id']]),
                 ];
 
+            if (($item['priorite'] ?? 2) === 1 && !empty($item['tache_affectation_id']) && ($item['pairs_eligibles_count'] ?? 0) > 0) {
+                $actions[] = [
+                    'type' => 'action',
+                    'label' => __('Valider pairs (:c)', ['c' => $item['pairs_eligibles_count']]),
+                    'icon' => 'fas fa-check-double',
+                    'class' => 'btn btn-xs btn-success',
+                    'url' => route('realisationTaches.validerPairsPostLiveCoding', ['id' => $item['tache_affectation_id']]),
+                ];
+            } elseif (($item['priorite'] ?? 2) === 2 && !empty($item['tache_id']) && !empty($item['groupe_id']) && ($item['pairs_eligibles_count'] ?? 0) > 0) {
+                $actions[] = [
+                    'type' => 'action',
+                    'label' => __('Passer pairs à VALIDE_INTERMEDIAIRE (:c)', ['c' => $item['pairs_eligibles_count']]),
+                    'icon' => 'fas fa-forward',
+                    'class' => 'btn btn-xs btn-outline-success',
+                    'url' => route('realisationTaches.passerPairsEnValideIntermediaire'),
+                    'payload' => [
+                        'tache_id' => $item['tache_id'],
+                        'groupe_id' => $item['groupe_id'],
+                    ],
+                ];
+            }
+
             $rows[] = [
-                $item['apprenant_nom'],
-                $item['tache_titre'],
-                $statutBadge,
-                $attenteCell,
-                $actionCell,
+                [
+                    'type' => 'stack',
+                    'title' => $item['apprenant_nom'],
+                    'badges' => [$prioriteBadge, $statutBadge, $attenteBadge],
+                    'subtitle' => $item['tache_titre'] . ' · ' . $item['projet_titre'] . ' (' . ($item['groupe_code'] ?? '-') . ')',
+                ],
+                [
+                    'type' => 'actions',
+                    'items' => $actions,
+                ],
             ];
         }
 
         return WidgetDataResult::disponible([
             'count' => $stats['total'],
-            'columns' => [__('Apprenant'), __('Tâche'), __('État'), __('Attente'), __('Action')],
+            'columns' => [__('Priorité & Apprenant'), __('Actions')],
             'rows' => $rows,
             'row_classes' => $rowClasses,
         ]);

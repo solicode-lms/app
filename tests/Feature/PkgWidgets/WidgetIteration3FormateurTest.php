@@ -1,0 +1,423 @@
+<?php
+
+namespace Tests\Feature\PkgWidgets;
+
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\Core\Models\SysColor;
+use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCreationProjet\Models\Projet;
+use Modules\PkgCreationTache\Models\Tache;
+use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgFormation\Services\AnneeFormationService;
+use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
+use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
+use Modules\PkgRealisationTache\Models\RealisationTache;
+use Modules\PkgRealisationTache\Models\TacheAffectation;
+use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgWidgets\Enums\WidgetEtatEnum;
+use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheEnCoursWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheKpiWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsActifsFormateurWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\TachesAEvaluerWidget;
+use Modules\PkgWidgets\Widgets\WidgetFilterContext;
+use Modules\PkgWidgets\Widgets\WidgetRegistry;
+use Tests\TestCase;
+
+class WidgetIteration3FormateurTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        $this->afterApplicationCreated(function () {
+            if (!Schema::hasTable('widgets') || !Schema::hasColumn('widgets', 'definition_metier')) {
+                config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
+                DB::purge('mysql');
+            }
+        });
+
+        parent::setUp();
+
+        if (!Schema::hasTable('widgets') || !Schema::hasTable('workflow_taches')) {
+            $this->markTestSkipped('Base de test non migrée pour PkgWidgets Itération 3.');
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function seedContext(): array
+    {
+        $uid = Str::upper(Str::random(6));
+        $annee = app(AnneeFormationService::class)->getCurrentAnneeFormation();
+        $filiere = Filiere::first() ?? Filiere::create(['code' => 'FIL-' . $uid, 'nom' => 'Filière ' . $uid, 'reference' => 'FIL-' . $uid]);
+        $sysColor = SysColor::first() ?? SysColor::create(['name' => 'info', 'hex' => '#17a2b8', 'reference' => 'info-' . $uid]);
+
+        $roles = [];
+        foreach ([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE, Role::ADMIN_ROLE] as $roleName) {
+            $roles[$roleName] = Role::firstOrCreate(
+                ['name' => $roleName, 'guard_name' => 'web'],
+                ['reference' => $roleName]
+            );
+        }
+
+        $userFormateur1 = User::create([
+            'name' => 'Formateur1 ' . $uid,
+            'email' => 'f1.' . strtolower($uid) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-F1-' . $uid,
+            'must_change_password' => false,
+        ]);
+        $userFormateur1->assignRole($roles[Role::FORMATEUR_ROLE]);
+        $formateur1 = Formateur::create([
+            'matricule' => 'MAT-F1-' . $uid,
+            'nom' => 'Formateur',
+            'prenom' => 'Un ' . $uid,
+            'user_id' => $userFormateur1->id,
+            'reference' => 'REF-F1-' . $uid,
+        ]);
+
+        $userFormateur2 = User::create([
+            'name' => 'Formateur2 ' . $uid,
+            'email' => 'f2.' . strtolower($uid) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-F2-' . $uid,
+            'must_change_password' => false,
+        ]);
+        $userFormateur2->assignRole($roles[Role::FORMATEUR_ROLE]);
+        $formateur2 = Formateur::create([
+            'matricule' => 'MAT-F2-' . $uid,
+            'nom' => 'Formateur',
+            'prenom' => 'Deux ' . $uid,
+            'user_id' => $userFormateur2->id,
+            'reference' => 'REF-F2-' . $uid,
+        ]);
+
+        $groupe1 = Groupe::create([
+            'code' => 'GRP1-' . $uid,
+            'nom' => 'Groupe Alpha ' . $uid,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'REF-G1-' . $uid,
+        ]);
+        $groupe2 = Groupe::create([
+            'code' => 'GRP2-' . $uid,
+            'nom' => 'Groupe Beta ' . $uid,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'REF-G2-' . $uid,
+        ]);
+        $formateur1->groupes()->attach([$groupe1->id, $groupe2->id]);
+
+        $apprenants = [];
+        foreach ([1, 2, 3] as $i) {
+            $u = User::create([
+                'name' => "App{$i} {$uid}",
+                'email' => "app{$i}." . strtolower($uid) . '@example.test',
+                'password' => Hash::make('password'),
+                'reference' => "USR-A{$i}-" . $uid,
+                'must_change_password' => false,
+            ]);
+            $u->assignRole($roles[Role::APPRENANT_ROLE]);
+            $a = Apprenant::create([
+                'nom' => 'Apprenant',
+                'prenom' => "N{$i} " . $uid,
+                'prenom_arab' => 'اسم',
+                'nom_arab' => 'نسب',
+                'tele_num' => '060000002' . $i,
+                'matricule' => "MAT-A{$i}-" . $uid,
+                'sexe' => 'M',
+                'actif' => true,
+                'user_id' => $u->id,
+                'reference' => "REF-A{$i}-" . $uid,
+            ]);
+            $apprenants[$i] = ['user' => $u, 'model' => $a];
+        }
+        $groupe1->apprenants()->attach([$apprenants[1]['model']->id, $apprenants[2]['model']->id]);
+        $groupe2->apprenants()->attach([$apprenants[3]['model']->id]);
+
+        $etatRpInProgress = EtatsRealisationProjet::firstOrCreate(
+            ['code' => 'IN_PROGRESS'],
+            ['ordre' => 2, 'titre' => 'En cours', 'reference' => 'IN_PROGRESS', 'sys_color_id' => $sysColor->id]
+        );
+        $etatRpDone = EtatsRealisationProjet::firstOrCreate(
+            ['code' => 'DONE'],
+            ['ordre' => 6, 'titre' => 'Terminé', 'reference' => 'DONE', 'sys_color_id' => $sysColor->id]
+        );
+
+        $etats = [];
+        foreach (['TODO', 'IN_PROGRESS', 'PAUSED', 'ABSENT', 'TO_APPROVE', 'EN_EVALUATION', 'APPROVED', 'VALIDE_INTERMEDIAIRE'] as $code) {
+            $wf = WorkflowTache::firstOrCreate(
+                ['code' => $code],
+                ['titre' => $code, 'ordre' => 1, 'reference' => $code, 'sys_color_id' => $sysColor->id]
+            );
+            $etats[$code] = EtatRealisationTache::where('workflow_tache_id', $wf->id)
+                ->where('formateur_id', $formateur1->id)
+                ->first() ?? EtatRealisationTache::create([
+                    'nom' => $code,
+                    'workflow_tache_id' => $wf->id,
+                    'formateur_id' => $formateur1->id,
+                    'sys_color_id' => $sysColor->id,
+                    'reference' => $code . '-F1-' . $uid,
+                ]);
+        }
+
+        Auth::login($userFormateur1);
+
+        $projet1 = Projet::create([
+            'titre' => 'Projet Actif ' . $uid,
+            'travail_a_faire' => 'Travail à faire ' . $uid,
+            'critere_de_travail' => 'Critères test',
+            'nombre_jour' => 5,
+            'formateur_id' => $formateur1->id,
+            'filiere_id' => $filiere->id,
+            'groupe_id' => $groupe1->id,
+            'reference' => 'PRJ1-' . $uid,
+        ]);
+        $projet2 = Projet::create([
+            'titre' => 'Projet Terminé ' . $uid,
+            'travail_a_faire' => 'Travail à faire 2 ' . $uid,
+            'critere_de_travail' => 'Critères test',
+            'nombre_jour' => 5,
+            'formateur_id' => $formateur1->id,
+            'filiere_id' => $filiere->id,
+            'groupe_id' => $groupe2->id,
+            'reference' => 'PRJ2-' . $uid,
+        ]);
+
+        // Affectation active même avec date_fin passée car RealisationProjet != DONE
+        $affActif = AffectationProjet::create([
+            'projet_id' => $projet1->id,
+            'groupe_id' => $groupe1->id,
+            'annee_formation_id' => $annee->id,
+            'date_debut' => now()->subDays(10)->toDateString(),
+            'date_fin' => now()->subDays(1)->toDateString(),
+            'seuil_live_coding' => 50,
+            'reference' => 'AFF1-' . $uid,
+        ]);
+        $affTermine = AffectationProjet::create([
+            'projet_id' => $projet2->id,
+            'groupe_id' => $groupe2->id,
+            'annee_formation_id' => $annee->id,
+            'date_debut' => now()->subDays(10)->toDateString(),
+            'date_fin' => now()->addDays(10)->toDateString(),
+            'seuil_live_coding' => 50,
+            'reference' => 'AFF2-' . $uid,
+        ]);
+
+        $rp1 = RealisationProjet::create([
+            'affectation_projet_id' => $affActif->id,
+            'apprenant_id' => $apprenants[1]['model']->id,
+            'etats_realisation_projet_id' => $etatRpInProgress->id,
+            'date_debut' => now()->subDays(5)->toDateString(),
+            'reference' => 'RP1-' . $uid,
+        ]);
+        $rp2 = RealisationProjet::create([
+            'affectation_projet_id' => $affActif->id,
+            'apprenant_id' => $apprenants[2]['model']->id,
+            'etats_realisation_projet_id' => $etatRpInProgress->id,
+            'date_debut' => now()->subDays(5)->toDateString(),
+            'reference' => 'RP2-' . $uid,
+        ]);
+        $rpDone = RealisationProjet::create([
+            'affectation_projet_id' => $affTermine->id,
+            'apprenant_id' => $apprenants[3]['model']->id,
+            'etats_realisation_projet_id' => $etatRpDone->id,
+            'date_debut' => now()->subDays(5)->toDateString(),
+            'reference' => 'RP3-' . $uid,
+        ]);
+        DB::table('realisation_projets')
+            ->where('affectation_projet_id', $affTermine->id)
+            ->update(['etats_realisation_projet_id' => $etatRpDone->id]);
+
+        return compact(
+            'uid', 'userFormateur1', 'formateur1', 'userFormateur2', 'formateur2',
+            'groupe1', 'groupe2', 'apprenants', 'etats', 'projet1', 'projet2',
+            'affActif', 'affTermine', 'rp1', 'rp2', 'rpDone'
+        );
+    }
+
+    public function test_registry_contient_nouveaux_widgets_et_exclut_w03_w05(): void
+    {
+        WidgetRegistry::flush();
+        $all = WidgetRegistry::all();
+
+        $this->assertArrayHasKey('ProjetsActifsFormateurWidget', $all);
+        $this->assertArrayHasKey('EncadrementTacheKpiWidget', $all);
+        $this->assertArrayHasKey('EncadrementTacheEnCoursWidget', $all);
+        $this->assertArrayNotHasKey('DebutSeanceTachesActivesWidget', $all);
+        $this->assertArrayNotHasKey('LiveCodingTutorielWidget', $all);
+    }
+
+    public function test_projets_actifs_formateur_widget_filtre_par_realisation_non_done_et_context(): void
+    {
+        $ctx = $this->seedContext();
+        $widget = app(ProjetsActifsFormateurWidget::class);
+
+        $res = $widget->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame(1, $res->payload['count']);
+        $this->assertCount(2, $res->payload['columns']);
+        $this->assertSame($ctx['projet1']->titre, $res->payload['rows'][0][0]['title']);
+
+        // Isolation formateur 2 -> aucun projet
+        $resF2 = $widget->getData($ctx['userFormateur2']);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $resF2->etat);
+
+        // Filtre context sur groupe2 -> aucun projet actif
+        $context = new WidgetFilterContext(
+            filiereId: null,
+            groupeId: $ctx['groupe2']->id,
+            projetId: null,
+            resolvedGroupeIds: [$ctx['groupe2']->id],
+            resolvedProjetIds: [],
+            roleScope: 'formateur',
+            hasActiveFilter: true
+        );
+        $resFiltered = $widget->getData($ctx['userFormateur1'], null, $context);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $resFiltered->etat);
+    }
+
+    public function test_encadrement_tache_en_cours_et_kpi_incluent_zero_pct_tri_et_pause_widget(): void
+    {
+        $ctx = $this->seedContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-15 10:00:00'));
+
+        $tache = Tache::create([
+            'titre' => 'Tâche LC ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-LC-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-LC-' . $ctx['uid'],
+        ]);
+
+        // App2 a commencé plus tôt que App1 -> doit apparaître en premier
+        $rt1 = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'dateDebut' => now()->subMinutes(10),
+            'reference' => 'RT1-' . $ctx['uid'],
+        ]);
+        $rt2 = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'dateDebut' => now()->subMinutes(45),
+            'reference' => 'RT2-' . $ctx['uid'],
+        ]);
+
+        $wEnc = app(EncadrementTacheEnCoursWidget::class);
+        $resEnc = $wEnc->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resEnc->etat);
+        $this->assertCount(2, $resEnc->payload['columns']);
+        $this->assertSame(2, $resEnc->payload['count']);
+        $this->assertStringContainsString('N2', $resEnc->payload['rows'][0][0]['title']);
+        $this->assertStringContainsString('N1', $resEnc->payload['rows'][1][0]['title']);
+
+        $wKpi = app(EncadrementTacheKpiWidget::class);
+        $resKpi = $wKpi->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resKpi->etat);
+        $this->assertSame('0 % / 50 %', $resKpi->payload['display']);
+
+        // Mettre rt1 en PAUSED via la route POST -> recalcule cache & exclut rt1 de la liste
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('realisationTaches.mettreEnPauseDepuisWidget', ['id' => $rt1->id]))
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'PAUSED');
+
+        $this->assertSame('PAUSED', $rt1->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
+        $this->assertTrue(HistoriqueRealisationTache::where('realisation_tache_id', $rt1->id)->exists());
+
+        $resEncAfter = $wEnc->getData($ctx['userFormateur1']);
+        $this->assertSame(1, $resEncAfter->payload['count']);
+        $this->assertStringContainsString('N2', $resEncAfter->payload['rows'][0][0]['title']);
+    }
+
+    public function test_taches_a_evaluer_p1_p2_et_valide_intermediaire_meme_tache_groupe(): void
+    {
+        $ctx = $this->seedContext();
+
+        $tache = Tache::create([
+            'titre' => 'Tâche Eval ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-EV-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-EV-' . $ctx['uid'],
+        ]);
+
+        // rt1 en TO_APPROVE (pas de LC -> P2), rt2 en TO_APPROVE ayant fait le LiveCoding -> P1
+        $rt1 = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'is_live_coding' => false,
+            'reference' => 'RT-EV1-' . $ctx['uid'],
+        ]);
+        $rt2 = RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'is_live_coding' => true,
+            'reference' => 'RT-EV2-' . $ctx['uid'],
+        ]);
+
+        $w04 = app(TachesAEvaluerWidget::class);
+        $res = $w04->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertCount(2, $res->payload['columns']);
+        // P1 (rt2) en premier, P2 (rt1) en second
+        $this->assertSame('Priorité 1', $res->payload['rows'][0][0]['badges'][0]['value']);
+        $this->assertSame('Priorité 2', $res->payload['rows'][1][0]['badges'][0]['value']);
+
+        // Refus 403 si un autre formateur tente passerPairsEnValideIntermediaire
+        $this->actingAs($ctx['userFormateur2'])
+            ->postJson(route('realisationTaches.passerPairsEnValideIntermediaire'), [
+                'tache_id' => $tache->id,
+                'groupe_id' => $ctx['groupe1']->id,
+            ])
+            ->assertStatus(403);
+
+        // Succès pour formateur1 -> passe les 2 tâches TO_APPROVE du groupe1 à VALIDE_INTERMEDIAIRE
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('realisationTaches.passerPairsEnValideIntermediaire'), [
+                'tache_id' => $tache->id,
+                'groupe_id' => $ctx['groupe1']->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('updated_count', 2);
+
+        $this->assertSame('VALIDE_INTERMEDIAIRE', $rt1->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
+        $this->assertSame('VALIDE_INTERMEDIAIRE', $rt2->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
+    }
+}

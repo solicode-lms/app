@@ -14,15 +14,19 @@ trait RealisationTacheWidgetQueryTrait
 {
     /**
      * W-04 : Retourne la file d'évaluation réelle (TO_APPROVE + EN_EVALUATION), en excluant strictement VALIDE_INTERMEDIAIRE.
+     * Classe les items en Priorité 1 (LiveCoding fait / post-LC) puis Priorité 2 (pré-LC),
+     * avec le compteur de pairs éligibles à VALIDE_INTERMEDIAIRE sur même Tache et même Groupe.
      */
     public function getTachesAEvaluer(?int $formateurId = null, array $scopeFilters = []): array
     {
         $query = RealisationTache::query()
             ->with([
                 'tache',
+                'liveCodings',
                 'etatRealisationTache.workflowTache',
                 'realisationProjet.apprenant',
                 'realisationProjet.affectationProjet.projet',
+                'realisationProjet.affectationProjet.groupe',
             ])
             ->whereHas('etatRealisationTache.workflowTache', function ($q) {
                 $q->whereIn('code', ['TO_APPROVE', 'EN_EVALUATION']);
@@ -40,13 +44,25 @@ trait RealisationTacheWidgetQueryTrait
             $query->whereHas('realisationProjet.affectationProjet', fn ($q) => $q->whereIn('projet_id', $scopeFilters['projet_ids']));
         }
 
+        $records = $query->get();
+        $groupCounts = [];
+        foreach ($records as $rec) {
+            $gid = $rec->realisationProjet?->affectationProjet?->groupe_id;
+            if ($rec->tache_id && $gid) {
+                $key = $rec->tache_id . ':' . $gid;
+                $groupCounts[$key] = ($groupCounts[$key] ?? 0) + 1;
+            }
+        }
+
         $items = [];
         $toApproveCount = 0;
         $enEvaluationCount = 0;
         $over48hCount = 0;
+        $p1Count = 0;
+        $p2Count = 0;
         $now = Carbon::now();
 
-        foreach ($query->get() as $rt) {
+        foreach ($records as $rt) {
             $code = optional($rt->etatRealisationTache?->workflowTache)->code;
             if ($code === 'TO_APPROVE') {
                 $toApproveCount++;
@@ -63,26 +79,55 @@ trait RealisationTacheWidgetQueryTrait
                 $over48hCount++;
             }
 
+            $affectation = $rt->realisationProjet?->affectationProjet;
+            $hasLiveCoding = (bool) $rt->is_live_coding || $rt->liveCodings->isNotEmpty();
+            $isPostLiveCodingCollectif = $affectation?->date_fin_live_coding_collectif !== null;
+            $priorite = (($code === 'TO_APPROVE' && $hasLiveCoding) || $isPostLiveCodingCollectif) ? 1 : 2;
+            if ($priorite === 1) {
+                $p1Count++;
+            } else {
+                $p2Count++;
+            }
+
+            $groupeId = $affectation?->groupe_id;
+            $groupKey = ($rt->tache_id && $groupeId) ? ($rt->tache_id . ':' . $groupeId) : null;
+            $pairsEligiblesCount = $groupKey ? max(0, ($groupCounts[$groupKey] ?? 1) - 1) : 0;
+
             $apprenant = $rt->realisationProjet?->apprenant;
             $items[] = [
                 'id' => $rt->id,
+                'tache_id' => $rt->tache_id,
+                'tache_affectation_id' => $rt->tache_affectation_id,
+                'groupe_id' => $groupeId,
+                'groupe_code' => $affectation?->groupe?->code ?? '-',
                 'apprenant_nom' => $this->formatApprenantNom($apprenant),
                 'tache_titre' => $rt->tache?->titre ?? 'Tâche',
-                'projet_titre' => $rt->realisationProjet?->affectationProjet?->projet?->titre ?? '-',
+                'projet_titre' => $affectation?->projet?->titre ?? '-',
                 'statut_code' => $code,
                 'statut_nom' => $rt->etatRealisationTache?->nom ?? $code,
+                'priorite' => $priorite,
+                'has_live_coding' => $hasLiveCoding,
+                'is_post_lc_collectif' => $isPostLiveCodingCollectif,
+                'pairs_eligibles_count' => $pairsEligiblesCount,
                 'wait_hours' => $waitHours,
                 'is_over_48h' => $isOver48h,
             ];
         }
 
-        usort($items, fn (array $a, array $b) => $b['wait_hours'] <=> $a['wait_hours']);
+        usort($items, function (array $a, array $b) {
+            if ($a['priorite'] !== $b['priorite']) {
+                return $a['priorite'] <=> $b['priorite'];
+            }
+            return $b['wait_hours'] <=> $a['wait_hours'];
+        });
 
         return [
             'total' => count($items),
             'to_approve_count' => $toApproveCount,
             'en_evaluation_count' => $enEvaluationCount,
             'over_48h_count' => $over48hCount,
+            'p1_count' => $p1Count,
+            'p2_count' => $p2Count,
             'items' => $items,
         ];
     }

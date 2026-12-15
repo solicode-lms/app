@@ -20,6 +20,7 @@ use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTach
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetQueryTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetRevisionTrait;
 use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetFileAttenteTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetFormateurTrait;
 
 /**
  * Classe RealisationTacheService pour gérer la persistance de l'entité RealisationTache.
@@ -56,7 +57,8 @@ class RealisationTacheService extends BaseRealisationTacheService
         RealisationTacheWidgetDebutSeanceTrait,
         RealisationTacheWidgetQueryTrait,
         RealisationTacheWidgetRevisionTrait,
-        RealisationTacheWidgetFileAttenteTrait;
+        RealisationTacheWidgetFileAttenteTrait,
+        RealisationTacheWidgetFormateurTrait;
 
     protected $paginationLimit = 25;
     protected array $index_with_relations = [

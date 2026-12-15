@@ -20,5 +20,16 @@ Route::middleware('auth')->group(function () {
         Route::post('realisationTaches/{id}/valider-live-coding-tutoriel', [RealisationTacheController::class, 'validerLiveCodingTutoriel'])
             ->whereNumber('id')
             ->name('realisationTaches.validerLiveCodingTutoriel');
+
+        Route::post('realisationTaches/{id}/mettre-en-pause-widget', [RealisationTacheController::class, 'mettreEnPauseDepuisWidget'])
+            ->whereNumber('id')
+            ->name('realisationTaches.mettreEnPauseDepuisWidget');
+
+        Route::post('realisationTaches/tache-affectation/{id}/valider-pairs-post-lc', [RealisationTacheController::class, 'validerPairsPostLiveCoding'])
+            ->whereNumber('id')
+            ->name('realisationTaches.validerPairsPostLiveCoding');
+
+        Route::post('realisationTaches/passer-pairs-valide-intermediaire', [RealisationTacheController::class, 'passerPairsEnValideIntermediaire'])
+            ->name('realisationTaches.passerPairsEnValideIntermediaire');
     });
 });

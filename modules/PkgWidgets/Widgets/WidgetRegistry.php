@@ -22,8 +22,9 @@ use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsEnBlocageWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsSansTacheAFaireWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsSansTacheEnCoursWidget;
-use Modules\PkgWidgets\Widgets\SuiviTaches\DebutSeanceTachesActivesWidget;
-use Modules\PkgWidgets\Widgets\SuiviTaches\LiveCodingTutorielWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheEnCoursWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheKpiWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsActifsFormateurWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsEnCoursWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\TachesAEvaluerWidget;
@@ -44,9 +45,10 @@ class WidgetRegistry
     private const WIDGET_CLASSES = [
         AbsentsJourWidget::class,
         SeancesNonFermeesWidget::class,
-        DebutSeanceTachesActivesWidget::class,
+        ProjetsActifsFormateurWidget::class,
+        EncadrementTacheKpiWidget::class,
+        EncadrementTacheEnCoursWidget::class,
         TachesAEvaluerWidget::class,
-        LiveCodingTutorielWidget::class,
         RemediationBlocageWidget::class,
         TachesEnCoursApprenantsWidget::class,
         TachesAFaireApprenantsWidget::class,

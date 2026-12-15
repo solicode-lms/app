@@ -127,4 +127,80 @@ class RealisationTacheController extends BaseRealisationTacheController
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
+
+    /**
+     * Met une tâche en pause (PAUSED) depuis le widget d'encadrement Formateur.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function mettreEnPauseDepuisWidget(int $id): JsonResponse
+    {
+        try {
+            $rt = $this->realisationTacheService->mettreEnPauseDepuisWidget($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La tâche a été mise en pause.'),
+                'realisation_tache_id' => $rt->id,
+                'workflow_code' => optional($rt->etatRealisationTache?->workflowTache)->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Priorité 1 : Valide les pairs soumis/en évaluation après Live Coding (VALIDE_INTERMEDIAIRE).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function validerPairsPostLiveCoding(int $id): JsonResponse
+    {
+        try {
+            $count = $this->realisationTacheService->validerPairsPostLiveCoding($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __(':count pair(s) validé(s) en validation intermédiaire.', ['count' => $count]),
+                'updated_count' => $count,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Priorité 2 : Passe les pairs en attente à VALIDE_INTERMEDIAIRE sur même Tache et même Groupe.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function passerPairsEnValideIntermediaire(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'tache_id' => ['required', 'integer', 'min:1'],
+            'groupe_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        try {
+            $count = $this->realisationTacheService->passerPairsEnValideIntermediaire(
+                (int) $validated['tache_id'],
+                (int) $validated['groupe_id'],
+                Auth::user()
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => __(':count pair(s) passé(s) en validation intermédiaire.', ['count' => $count]),
+                'updated_count' => $count,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
 }

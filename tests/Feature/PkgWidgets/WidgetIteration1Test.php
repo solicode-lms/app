@@ -270,9 +270,10 @@ class WidgetIteration1Test extends TestCase
         foreach ([
             'AbsentsJourWidget',
             'SeancesNonFermeesWidget',
-            'DebutSeanceTachesActivesWidget',
+            'ProjetsActifsFormateurWidget',
+            'EncadrementTacheKpiWidget',
+            'EncadrementTacheEnCoursWidget',
             'TachesAEvaluerWidget',
-            'LiveCodingTutorielWidget',
             'RemediationBlocageWidget',
         ] as $key) {
             $this->assertNotNull(WidgetRegistry::find($key), "Widget manquant dans WidgetRegistry: {$key}");
@@ -696,7 +697,7 @@ class WidgetIteration1Test extends TestCase
 
         $resAfter = $w04->getData($ctx['userFormateur1']);
         $this->assertSame(1, $resAfter->payload['count']);
-        $this->assertSame('En évaluation', $resAfter->payload['rows'][0][2]['value']);
+        $this->assertSame('En évaluation', $resAfter->payload['rows'][0][0]['badges'][1]['value']);
     }
 
     public function test_w05_live_coding_validation_and_w06_remediation_without_reverting_voluntary_help(): void
