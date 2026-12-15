@@ -72,6 +72,9 @@
     </div>
     @include('PkgWidgets::widget.types._etat_notice')
     @if($canRenderData)
+        @if(!empty($payload['body_top_view']))
+            @includeIf($payload['body_top_view'])
+        @endif
         @if($hasFilterInput)
             <div class="px-2 py-1 border-bottom bg-light">
                 <div class="input-group input-group-xs">

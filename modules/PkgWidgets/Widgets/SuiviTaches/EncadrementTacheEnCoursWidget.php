@@ -66,7 +66,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
     public function view(WidgetTypeEnum $resolvedType): string
     {
-        return 'PkgWidgets::widget.types.encadrement_tache_en_cours';
+        return 'PkgWidgets::widget.types.table';
     }
 
     public function defaultCrudRoute(): ?string
@@ -241,6 +241,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
             'rows' => $rows,
             'row_classes' => $rowClasses,
             'live_coding_summaries' => $liveCodingSummaries,
+            'body_top_view' => 'PkgWidgets::widget.types._encadrement_summaries',
             'link' => $this->defaultCrudRoute(),
         ]);
     }

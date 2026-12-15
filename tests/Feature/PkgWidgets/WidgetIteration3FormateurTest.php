@@ -356,6 +356,66 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertStringContainsString('N2', $resEncAfter->payload['rows'][0][0]['title']);
     }
 
+    public function test_encadrement_exclut_taches_sans_in_progress_et_taches_post_live_coding(): void
+    {
+        $ctx = $this->seedContext();
+
+        // Tâche 1 : non démarrée (0 IN_PROGRESS, tous TODO) -> doit être exclue
+        $tacheTodo = Tache::create([
+            'titre' => 'Tâche Non Démarrée ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 2,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-TODO-' . $ctx['uid'],
+        ]);
+        $taTodo = TacheAffectation::create([
+            'tache_id' => $tacheTodo->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-TODO-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tacheTodo->id,
+            'tache_affectation_id' => $taTodo->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TODO']->id,
+            'reference' => 'RT-TODO-' . $ctx['uid'],
+        ]);
+
+        // Tâche 2 : Live Coding déjà passé (is_live_coding=true & APPROVED) -> doit être exclue même si un apprenant reste IN_PROGRESS
+        $tachePostLc = Tache::create([
+            'titre' => 'Tâche Post LC ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 3,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-POSTLC-' . $ctx['uid'],
+        ]);
+        $taPostLc = TacheAffectation::create([
+            'tache_id' => $tachePostLc->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-POSTLC-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tachePostLc->id,
+            'tache_affectation_id' => $taPostLc->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id,
+            'is_live_coding' => true,
+            'reference' => 'RT-POSTLC-1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tachePostLc->id,
+            'tache_affectation_id' => $taPostLc->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-POSTLC-2-' . $ctx['uid'],
+        ]);
+
+        $res = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $res->etat);
+    }
+
     public function test_taches_a_evaluer_p1_p2_et_valide_intermediaire_meme_tache_groupe(): void
     {
         $ctx = $this->seedContext();
