@@ -652,7 +652,7 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertSame($tache->titre, $res->payload['rows'][0][0]['subtitle']); // Sans Projet/Groupe quand filtré
         $this->assertSame('action_dropdown', $res->payload['rows'][0][1]['items'][0]['type']);
         $this->assertSame('Valider', $res->payload['rows'][0][1]['items'][0]['primary']['label']);
-        $this->assertCount(3, $res->payload['rows'][0][1]['items'][0]['items']); // 3 choix dropdown (+ Valider = 4 états)
+        $this->assertCount(4, $res->payload['rows'][0][1]['items'][0]['items']); // 4 choix dropdown (+ Valider = 5 actions)
         $this->assertTrue($res->payload['rows'][0][1]['items'][1]['external']); // Éditer nouvel onglet
         $this->assertTrue($res->payload['rows'][0][1]['items'][2]['external']); // Consulter nouvel onglet
 

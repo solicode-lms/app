@@ -22,6 +22,7 @@ trait RealisationTacheWidgetQueryTrait
         $query = RealisationTache::query()
             ->with([
                 'tache.livrables',
+                'tache.chapitre',
                 'liveCodings',
                 'etatRealisationTache.workflowTache',
                 'realisationProjet.apprenant',
@@ -115,6 +116,7 @@ trait RealisationTacheWidgetQueryTrait
                 'groupe_code' => $affectation?->groupe?->code ?? '-',
                 'apprenant_nom' => $this->formatApprenantNom($apprenant),
                 'tache_titre' => $rt->tache?->titre ?? 'Tâche',
+                'tuto_url' => $rt->tache?->chapitre?->lien ?: null,
                 'projet_titre' => $affectation?->projet?->titre ?? '-',
                 'statut_code' => $code,
                 'statut_nom' => $rt->etatRealisationTache?->nom ?? $code,

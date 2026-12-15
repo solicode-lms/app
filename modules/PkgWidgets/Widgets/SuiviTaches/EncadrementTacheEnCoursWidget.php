@@ -116,7 +116,9 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
         foreach (($lcStats['items'] ?? []) as $lcItem) {
             $liveCodingSummaries[] = [
+                'tache_id' => $lcItem['tache_id'],
                 'tache_titre' => $lcItem['tache_titre'],
+                'tuto_url' => $lcItem['tuto_url'] ?: $this->safeRoute('taches.index', ['contextKey' => 'tache.index', 'action' => 'show', 'id' => $lcItem['tache_id']]),
                 'projet_titre' => $lcItem['projet_titre'],
                 'groupe_nom' => $lcItem['groupe_nom'],
                 'progression' => (int) round((float) $lcItem['progression']),

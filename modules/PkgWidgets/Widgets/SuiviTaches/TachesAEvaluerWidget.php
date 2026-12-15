@@ -146,6 +146,19 @@ class TachesAEvaluerWidget extends AbstractWidget
                 }
             }
 
+            $tutoUrl = $item['tuto_url'] ?? $this->safeRoute('taches.index', ['contextKey' => 'tache.index', 'action' => 'show', 'id' => $item['tache_id']]);
+            if (!empty($tutoUrl)) {
+                $badges[] = [
+                    'type' => 'badge',
+                    'value' => '📘 Tuto',
+                    'bg' => '#17a2b8',
+                    'color' => '#ffffff',
+                    'url' => $tutoUrl,
+                    'external' => true,
+                    'title' => __('Consulter le tutoriel de la tâche'),
+                ];
+            }
+
             $dropdownItems = [
                 [
                     'label' => __('Validation intermédiaire'),
@@ -166,6 +179,12 @@ class TachesAEvaluerWidget extends AbstractWidget
                     'icon' => 'fas fa-forward',
                     'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
                     'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
+                ];
+                $dropdownItems[] = [
+                    'label' => __('Validation intermédiaire + Pairs en Validation intermédiaire (:c)', ['c' => $item['pairs_eligibles_count']]),
+                    'icon' => 'fas fa-layer-group',
+                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                    'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
                 ];
             }
 

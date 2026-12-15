@@ -187,7 +187,7 @@ class TacheAffectationService extends BaseTacheAffectationService
     {
         $query = $this->model->newQuery()
             ->with([
-                'tache',
+                'tache.chapitre',
                 'affectationProjet.projet.formateur',
                 'affectationProjet.groupe',
                 'realisationTaches.etatRealisationTache.workflowTache',
@@ -424,6 +424,7 @@ class TacheAffectationService extends BaseTacheAffectationService
                 'tache_affectation_id' => $ta->id,
                 'tache_id' => $ta->tache_id,
                 'tache_titre' => $ta->tache?->titre ?? 'Tâche Live Coding',
+                'tuto_url' => $ta->tache?->chapitre?->lien ?: null,
                 'projet_id' => $ta->affectationProjet?->projet_id,
                 'projet_titre' => $ta->affectationProjet?->projet?->titre ?? '-',
                 'groupe_id' => $ta->affectationProjet?->groupe_id,
