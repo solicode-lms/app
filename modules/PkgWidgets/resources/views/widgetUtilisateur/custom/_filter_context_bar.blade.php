@@ -102,15 +102,5 @@
                 <i class="fas fa-layer-group mr-1"></i>{{ __('Filière') }}
             </span>
         </template>
-
-        <template x-if="filters.filiere_id || filters.groupe_id || filters.projet_id">
-            <button type="button"
-                    class="btn btn-sm btn-outline-warning d-inline-flex align-items-center justify-content-center"
-                    style="height: 30px; width: 30px;"
-                    title="{{ __('Réinitialiser le périmètre') }}"
-                    @click="resetContext()">
-                <i class="fas fa-times"></i>
-            </button>
-        </template>
     </div>
 </div>
