@@ -159,32 +159,56 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ];
             }
 
-            $dropdownItems = [
-                [
-                    'label' => __('Validation intermédiaire'),
-                    'icon' => 'fas fa-check',
-                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                    'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
-                ],
-            ];
-            if (($item['pairs_eligibles_count'] ?? 0) > 0) {
-                $dropdownItems[] = [
-                    'label' => __('Valider + Pairs en Validé (:c)', ['c' => $item['pairs_eligibles_count']]),
-                    'icon' => 'fas fa-check-double',
-                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                    'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'APPROVED'],
-                ];
-                $dropdownItems[] = [
-                    'label' => __('Valider + Pairs en Validation intermédiaire (:c)', ['c' => $item['pairs_eligibles_count']]),
-                    'icon' => 'fas fa-forward',
-                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                    'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
-                ];
-                $dropdownItems[] = [
-                    'label' => __('Validation intermédiaire + Pairs en Validation intermédiaire (:c)', ['c' => $item['pairs_eligibles_count']]),
+            $pairsCount = (int) ($item['pairs_eligibles_count'] ?? 0);
+            if ($pairsCount > 0) {
+                $primaryAction = [
+                    'label' => __('Val. intermédiaire + Pairs (:c)', ['c' => $pairsCount]),
                     'icon' => 'fas fa-layer-group',
+                    'class' => 'btn btn-xs btn-success',
                     'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
                     'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
+                ];
+                $dropdownItems = [
+                    [
+                        'label' => __('Valider'),
+                        'icon' => 'fas fa-check-circle',
+                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
+                    ],
+                    [
+                        'label' => __('Validation intermédiaire'),
+                        'icon' => 'fas fa-check',
+                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                        'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
+                    ],
+                    [
+                        'label' => __('Valider + Pairs en Validé (:c)', ['c' => $pairsCount]),
+                        'icon' => 'fas fa-check-double',
+                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'APPROVED'],
+                    ],
+                    [
+                        'label' => __('Valider + Pairs en Validation intermédiaire (:c)', ['c' => $pairsCount]),
+                        'icon' => 'fas fa-forward',
+                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
+                    ],
+                ];
+            } else {
+                $primaryAction = [
+                    'label' => __('Validation intermédiaire'),
+                    'icon' => 'fas fa-check',
+                    'class' => 'btn btn-xs btn-success',
+                    'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                    'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
+                ];
+                $dropdownItems = [
+                    [
+                        'label' => __('Valider'),
+                        'icon' => 'fas fa-check-circle',
+                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
+                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
+                    ],
                 ];
             }
 
@@ -195,17 +219,15 @@ class TachesAEvaluerWidget extends AbstractWidget
             if (!empty($item['projet_id'])) {
                 $baseFilterParams['filter.realisationTache.realisationProjet.affectationProjet.projet_id'] = $item['projet_id'];
             }
+            $groupListParams = $baseFilterParams;
+            if (!empty($item['groupe_id'])) {
+                $groupListParams['filter.realisationTache.realisationProjet.affectationProjet.groupe_id'] = $item['groupe_id'];
+            }
 
             $actions = [
                 [
                     'type' => 'action_dropdown',
-                    'primary' => [
-                        'label' => __('Valider'),
-                        'icon' => 'fas fa-check-circle',
-                        'class' => 'btn btn-xs btn-success',
-                        'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
-                        'payload' => ['target_code' => 'APPROVED', 'avec_pairs' => false],
-                    ],
+                    'primary' => $primaryAction,
                     'items' => $dropdownItems,
                 ],
                 [
@@ -231,6 +253,15 @@ class TachesAEvaluerWidget extends AbstractWidget
                         'action' => 'show',
                         'id' => $item['id'],
                     ])),
+                ],
+                [
+                    'type' => 'link',
+                    'label' => '',
+                    'icon' => 'fas fa-list',
+                    'title' => __('Liste des tâches de tout le groupe'),
+                    'class' => 'btn btn-xs btn-outline-info',
+                    'external' => true,
+                    'url' => route('realisationTaches.index', $groupListParams),
                 ],
             ];
 
