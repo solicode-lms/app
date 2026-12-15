@@ -32,11 +32,10 @@
          },
          toggleColSpan() {
              this.colSpan = this.colSpan === 2 ? 1 : 2;
-             const colEl = this.$root.closest('[data-gapp-drag-item]');
-             if (colEl) {
-                 colEl.classList.toggle('col-lg-12', this.colSpan === 2);
-                 colEl.classList.toggle('col-lg-6', this.colSpan === 1);
-             }
+             const d = this.$root.dataset;
+             window.dispatchEvent(new CustomEvent('gapp-widget-col-span', {
+                 detail: { widgetId: Number(d.expandWidgetId), colSpan: this.colSpan }
+             }));
              this.saveWidgetParams({ col_span: this.colSpan });
          },
          toggleCollapse() {

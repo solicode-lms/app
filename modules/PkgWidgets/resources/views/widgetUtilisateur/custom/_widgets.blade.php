@@ -5,7 +5,17 @@
 @endphp
 
 @section('widgetUtilisateur-widgets')
-<div id="{{ $channelSlug }}-widgets-container" class="card-body">
+<div id="{{ $channelSlug }}-widgets-container"
+     class="card-body"
+     @gapp-widget-col-span.window="
+         const target = items.find(i => Number(i.widget_id) === Number($event.detail.widgetId));
+         if (target) {
+             const isTwo = Number($event.detail.colSpan) === 2;
+             target.widget_col_class = target.widget_type === 'card'
+                 ? (isTwo ? 'widget col-lg-6 col-md-12 col-12 mb-3' : 'widget col-lg-3 col-md-6 col-12 mb-3')
+                 : (isTwo ? 'widget col-lg-12 col-12 mb-3' : 'widget col-lg-6 col-12 mb-3');
+         }
+     ">
     <template x-if="!loading && items.length === 0">
         <div class="text-center py-5 text-muted">
             <i class="fas fa-th-large fa-2x d-block mb-2"></i>
