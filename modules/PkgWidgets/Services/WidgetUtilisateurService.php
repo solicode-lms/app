@@ -154,6 +154,15 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 ? $widget->section->value
                 : (string) ($widget->section ?? '');
 
+            $typeEnum = WidgetTypeEnum::tryFrom($typeValue) ?? WidgetTypeEnum::CARD;
+            $colSpan = (int) ($override?->getParametre('col_span', 1) ?? 1);
+            $colClass = $typeEnum->colClass();
+            if ($colSpan === 2) {
+                $colClass = $typeEnum === WidgetTypeEnum::CARD
+                    ? 'widget col-lg-6 col-md-12 col-12 mb-3'
+                    : 'widget col-lg-12 col-12 mb-3';
+            }
+
             return [
                 'widget_model' => $widget,
                 'override_model' => $override,
@@ -168,12 +177,13 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 'ordre' => $override !== null ? (int) $override->ordre : (int) ($widget->ordre ?? 100),
                 'visible' => $override !== null ? (bool) $override->visible : (bool) ($widget->is_default_visible ?? true),
                 'is_expanded' => $override !== null ? (bool) ($override->is_expanded ?? false) : false,
+                'parametres' => $override?->parametres ?? [],
                 'is_customized' => $override !== null,
                 'type' => $typeValue,
                 'section' => $sectionValue,
                 'package' => 'PkgWidgets',
                 'sysColor_hex' => (string) ($widget->sysColor?->hex ?? '#17a2b8'),
-                'widget_col_class' => (WidgetTypeEnum::tryFrom($typeValue) ?? WidgetTypeEnum::CARD)->colClass(),
+                'widget_col_class' => $colClass,
             ];
         })->sortBy([
             ['ordre', 'asc'],
@@ -448,6 +458,13 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 ? $attributes['sous_titre']
                 : ($existing?->sous_titre ?? $widget->label),
         ];
+
+        if (array_key_exists('parametres', $attributes) && is_array($attributes['parametres'])) {
+            $existingParams = is_array($existing?->parametres) ? $existing->parametres : [];
+            $values['parametres'] = array_merge($existingParams, $attributes['parametres']);
+        } elseif ($existing !== null && is_array($existing->parametres)) {
+            $values['parametres'] = $existing->parametres;
+        }
 
         return WidgetUtilisateur::updateOrCreate(
             ['user_id' => $user->id, 'widget_id' => $widget->id],

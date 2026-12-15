@@ -9,18 +9,50 @@
     $widgetRef = $widget->reference ?? 'widget';
     $expandStorageKey = 'gapp_widget_expanded_' . (auth()->id() ?? 'guest') . '_' . $widgetRef;
     $initialExpanded = (bool) ($widgetUtilisateur?->is_expanded ?? false);
+    $initialColSpan = (int) ($widgetUtilisateur?->getParametre('col_span', 1) ?? 1);
+    $initialCollapsed = (bool) ($widgetUtilisateur?->getParametre('is_collapsed', false) ?? false);
     $expandSaveUrl = ($widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
         ? route('widgetUtilisateurs.savePreference')
         : '';
 @endphp
-<div class="card mb-0"
+<div class="card mb-0 {{ $initialCollapsed ? 'collapsed-card' : '' }}"
      data-expand-key="{{ $expandStorageKey }}"
      data-expand-widget-id="{{ $widgetId ?? '' }}"
      data-expand-save-url="{{ $expandSaveUrl }}"
      x-data="{
          showHelp: false,
          expanded: {{ $initialExpanded ? 'true' : 'false' }},
+         colSpan: {{ $initialColSpan === 2 ? 2 : 1 }},
+         isCollapsed: {{ $initialCollapsed ? 'true' : 'false' }},
          widgetQuery: '',
+         saveWidgetParams(params) {
+             const d = this.$root.dataset;
+             if (!d.expandSaveUrl || !d.expandWidgetId) return;
+             fetch(d.expandSaveUrl, {
+                 method: 'POST',
+                 credentials: 'same-origin',
+                 headers: {
+                     'Accept': 'application/json',
+                     'Content-Type': 'application/json',
+                     'X-Requested-With': 'XMLHttpRequest',
+                     'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                 },
+                 body: JSON.stringify({ widget_id: Number(d.expandWidgetId), parametres: params })
+             }).catch(function () {});
+         },
+         toggleColSpan() {
+             this.colSpan = this.colSpan === 2 ? 1 : 2;
+             const colEl = this.$root.closest('[data-gapp-drag-item]');
+             if (colEl) {
+                 colEl.classList.toggle('col-lg-12', this.colSpan === 2);
+                 colEl.classList.toggle('col-lg-6', this.colSpan === 1);
+             }
+             this.saveWidgetParams({ col_span: this.colSpan });
+         },
+         toggleCollapse() {
+             this.isCollapsed = !this.isCollapsed;
+             this.saveWidgetParams({ is_collapsed: this.isCollapsed });
+         },
          toggleExpand() {
              this.expanded = !this.expanded;
              const d = this.$root.dataset;
@@ -60,8 +92,17 @@
                 </button>
             @endif
             @include('PkgWidgets::widget.types._data_literacy_header')
-            <button type="button" class="btn btn-tool" style="color: {{ $textColor }};" data-card-widget="collapse">
-                <i class="fas fa-minus"></i>
+            @if($widgetId && $expandSaveUrl)
+                <button type="button"
+                        class="btn btn-tool"
+                        style="color: {{ $textColor }};"
+                        :title="colSpan === 2 ? '{{ __('Passer à 1 colonne') }}' : '{{ __('Passer à 2 colonnes') }}'"
+                        @click.stop="toggleColSpan()">
+                    <i class="fas fa-arrows-alt-h"></i>
+                </button>
+            @endif
+            <button type="button" class="btn btn-tool" style="color: {{ $textColor }};" data-card-widget="collapse" @click="toggleCollapse()">
+                <i class="fas" :class="isCollapsed ? 'fa-plus' : 'fa-minus'"></i>
             </button>
         </div>
     </div>

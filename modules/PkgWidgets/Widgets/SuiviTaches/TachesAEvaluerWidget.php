@@ -21,12 +21,12 @@ class TachesAEvaluerWidget extends AbstractWidget
 {
     public function defaultName(): string
     {
-        return 'File d’évaluation (TO_APPROVE / EN_EVALUATION)';
+        return 'File d’évaluation';
     }
 
     public function defaultLabel(): string
     {
-        return 'Tâches à évaluer';
+        return 'File d’évaluation';
     }
 
     public function defaultDefinitionMetier(): ?string
@@ -124,9 +124,18 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ? ['type' => 'badge', 'value' => $item['statut_nom'] ?? 'En évaluation', 'bg' => '#6f42c1', 'color' => '#ffffff']
                 : ['type' => 'badge', 'value' => $item['statut_nom'] ?? 'À évaluer', 'bg' => '#17a2b8', 'color' => '#ffffff'];
 
+            $waitMinutes = (int) ($item['wait_minutes'] ?? (($item['wait_hours'] ?? 0) * 60));
+            if ($waitMinutes < 60) {
+                $waitLabel = $waitMinutes . ' min';
+            } else {
+                $h = intdiv($waitMinutes, 60);
+                $m = $waitMinutes % 60;
+                $waitLabel = $m > 0 ? ($h . 'h ' . $m . 'min') : ($h . 'h');
+            }
+
             $attenteBadge = $item['is_over_48h']
-                ? ['type' => 'badge', 'value' => $item['wait_hours'] . 'h (> 48h)', 'bg' => '#dc3545', 'color' => '#ffffff']
-                : ['type' => 'badge', 'value' => $item['wait_hours'] . 'h', 'bg' => '#6c757d', 'color' => '#ffffff'];
+                ? ['type' => 'badge', 'value' => $waitLabel . ' (> 48h)', 'bg' => '#dc3545', 'color' => '#ffffff']
+                : ['type' => 'badge', 'value' => $waitLabel, 'bg' => '#6c757d', 'color' => '#ffffff'];
 
             $badges = [$prioriteBadge, $statutBadge, $attenteBadge];
             $livrables = $item['livrables'] ?? [];

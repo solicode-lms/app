@@ -251,9 +251,17 @@ abstract class AbstractWidget
             ])->render();
         }
 
+        $colSpan = (int) ($preference?->getParametre('col_span', 1) ?? 1);
+        $colClass = $resolvedType->colClass();
+        if ($colSpan === 2) {
+            $colClass = $resolvedType === WidgetTypeEnum::CARD
+                ? 'widget col-lg-6 col-md-12 col-12 mb-3'
+                : 'widget col-lg-12 col-12 mb-3';
+        }
+
         return [
             'type' => $resolvedType->value,
-            'col_class' => $resolvedType->colClass(),
+            'col_class' => $colClass,
             'html' => $html,
         ];
     }

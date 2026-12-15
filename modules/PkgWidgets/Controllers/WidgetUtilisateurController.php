@@ -175,6 +175,9 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'ordre' => 'nullable|integer',
             'titre' => 'nullable|string|max:255',
             'sous_titre' => 'nullable|string|max:255',
+            'parametres' => 'nullable|array',
+            'parametres.col_span' => 'nullable|integer|in:1,2',
+            'parametres.is_collapsed' => 'nullable|boolean',
         ]);
 
         /** @var User $user */

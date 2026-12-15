@@ -672,4 +672,46 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertSame('APPROVED', $rt2->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
         $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $w04->getData($ctx['userFormateur1'], null, $contextProjet)->etat);
     }
+
+    public function test_widget_parametres_json_col_span_et_is_collapsed_et_duree_min(): void
+    {
+        $ctx = $this->seedContext();
+
+        $w04 = app(TachesAEvaluerWidget::class);
+        $this->assertSame('File d’évaluation', $w04->defaultName());
+
+        // Enregistrement des préférences JSON (col_span + is_collapsed fusionnés)
+        $widgetModel = \Modules\PkgWidgets\Models\Widget::where('reference', $w04->key())->first();
+        if (!$widgetModel) {
+            app(\Modules\PkgWidgets\Services\WidgetService::class)->syncFromRegistry();
+            $widgetModel = \Modules\PkgWidgets\Models\Widget::where('reference', $w04->key())->firstOrFail();
+        }
+        $widgetModel->update(['is_active' => true]);
+
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.savePreference'), [
+                'widget_id' => $widgetModel->id,
+                'parametres' => ['col_span' => 2],
+            ])
+            ->assertOk();
+
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.savePreference'), [
+                'widget_id' => $widgetModel->id,
+                'parametres' => ['is_collapsed' => true],
+            ])
+            ->assertOk();
+
+        $pref = \Modules\PkgWidgets\Models\WidgetUtilisateur::where('user_id', $ctx['userFormateur1']->id)
+            ->where('widget_id', $widgetModel->id)
+            ->firstOrFail();
+
+        $this->assertSame(2, $pref->getParametre('col_span'));
+        $this->assertTrue($pref->getParametre('is_collapsed'));
+
+        $rendered = app(\Modules\PkgWidgets\Services\WidgetService::class)->renderWidget($widgetModel, $pref, $ctx['userFormateur1']);
+        $this->assertStringContainsString('col-lg-12', $rendered['col_class']);
+        $this->assertStringContainsString('collapsed-card', $rendered['html']);
+        $this->assertStringNotContainsString('fa-search-plus', $rendered['html']);
+    }
 }

@@ -75,7 +75,8 @@ trait RealisationTacheWidgetQueryTrait
             }
 
             $depuis = $rt->updated_at ? Carbon::parse($rt->updated_at) : $now->copy();
-            $waitHours = max(0, (int) $depuis->diffInHours($now));
+            $waitMinutes = max(0, (int) $depuis->diffInMinutes($now));
+            $waitHours = intdiv($waitMinutes, 60);
             $isOver48h = $waitHours >= 48;
             if ($isOver48h) {
                 $over48hCount++;
@@ -127,6 +128,8 @@ trait RealisationTacheWidgetQueryTrait
                 'pairs_eligibles_count' => $pairsEligiblesCount,
                 'livrables' => $livrables,
                 'wait_hours' => $waitHours,
+                'wait_minutes' => $waitMinutes,
+                'wait_ts' => $depuis->timestamp,
                 'is_over_48h' => $isOver48h,
             ];
         }
