@@ -362,11 +362,63 @@ class WidgetIteration3FormateurTest extends TestCase
     {
         $ctx = $this->seedContext();
 
-        // Tâche 1 : non démarrée (0 IN_PROGRESS, tous TODO) -> doit être exclue
-        $tacheTodo = Tache::create([
-            'titre' => 'Tâche Non Démarrée ' . $ctx['uid'],
+        // Tâche 1 : 100 % terminée (APPROVED pour tous) -> doit être exclue
+        $tacheDone = Tache::create([
+            'titre' => 'Tâche Terminée ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-DONE-' . $ctx['uid'],
+        ]);
+        $taDone = TacheAffectation::create([
+            'tache_id' => $tacheDone->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-DONE-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tacheDone->id,
+            'tache_affectation_id' => $taDone->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id,
+            'reference' => 'RT-DONE-' . $ctx['uid'],
+        ]);
+
+        // Tâche 2 : Live Coding déjà soumis/validé (is_live_coding=true & TO_APPROVE) -> doit être exclue
+        $tachePostLc = Tache::create([
+            'titre' => 'Tâche Post LC ' . $ctx['uid'],
             'projet_id' => $ctx['projet1']->id,
             'ordre' => 2,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-POSTLC-' . $ctx['uid'],
+        ]);
+        $taPostLc = TacheAffectation::create([
+            'tache_id' => $tachePostLc->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-POSTLC-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tachePostLc->id,
+            'tache_affectation_id' => $taPostLc->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'is_live_coding' => true,
+            'reference' => 'RT-POSTLC-1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tachePostLc->id,
+            'tache_affectation_id' => $taPostLc->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-POSTLC-2-' . $ctx['uid'],
+        ]);
+
+        // Tâche 3 : Sans Live Coding, même à TODO (0 IN_PROGRESS) -> doit être retenue en Slot 2
+        $tacheTodo = Tache::create([
+            'titre' => 'Tâche Sans LC TODO ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 3,
             'is_live_coding_task' => true,
             'reference' => 'TCH-TODO-' . $ctx['uid'],
         ]);
@@ -381,41 +433,21 @@ class WidgetIteration3FormateurTest extends TestCase
             'tache_affectation_id' => $taTodo->id,
             'realisation_projet_id' => $ctx['rp1']->id,
             'etat_realisation_tache_id' => $ctx['etats']['TODO']->id,
-            'reference' => 'RT-TODO-' . $ctx['uid'],
-        ]);
-
-        // Tâche 2 : Live Coding déjà passé (is_live_coding=true & APPROVED) -> doit être exclue même si un apprenant reste IN_PROGRESS
-        $tachePostLc = Tache::create([
-            'titre' => 'Tâche Post LC ' . $ctx['uid'],
-            'projet_id' => $ctx['projet1']->id,
-            'ordre' => 3,
-            'is_live_coding_task' => true,
-            'reference' => 'TCH-POSTLC-' . $ctx['uid'],
-        ]);
-        $taPostLc = TacheAffectation::create([
-            'tache_id' => $tachePostLc->id,
-            'affectation_projet_id' => $ctx['affActif']->id,
-            'seuil_live_coding' => 50,
-            'reference' => 'TA-POSTLC-' . $ctx['uid'],
+            'reference' => 'RT-TODO-1-' . $ctx['uid'],
         ]);
         RealisationTache::create([
-            'tache_id' => $tachePostLc->id,
-            'tache_affectation_id' => $taPostLc->id,
-            'realisation_projet_id' => $ctx['rp1']->id,
-            'etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id,
-            'is_live_coding' => true,
-            'reference' => 'RT-POSTLC-1-' . $ctx['uid'],
-        ]);
-        RealisationTache::create([
-            'tache_id' => $tachePostLc->id,
-            'tache_affectation_id' => $taPostLc->id,
+            'tache_id' => $tacheTodo->id,
+            'tache_affectation_id' => $taTodo->id,
             'realisation_projet_id' => $ctx['rp2']->id,
-            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
-            'reference' => 'RT-POSTLC-2-' . $ctx['uid'],
+            'etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id,
+            'reference' => 'RT-TODO-2-' . $ctx['uid'],
         ]);
 
         $res = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
-        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $res->etat);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertCount(1, $res->payload['live_coding_summaries']);
+        $this->assertSame($tacheTodo->titre, $res->payload['live_coding_summaries'][0]['tache_titre']);
+        $this->assertSame(2, $res->payload['count']); // Tous les apprenants de la tâche (TODO + APPROVED)
     }
 
     public function test_encadrement_retourne_une_seule_tache_par_projet_selon_priorite(): void

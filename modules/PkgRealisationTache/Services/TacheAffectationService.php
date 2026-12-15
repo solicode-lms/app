@@ -259,7 +259,8 @@ class TacheAffectationService extends BaseTacheAffectationService
         $activeCount = 0;
         $seuilAtteintCount = 0;
 
-        $candidatesByAffectation = [];
+        $slot1ByAffectation = [];
+        $slot2ByAffectation = [];
 
         foreach ($tacheAffectations as $ta) {
             $realisationTaches = $ta->realisationTaches;
@@ -284,46 +285,58 @@ class TacheAffectationService extends BaseTacheAffectationService
             $selectedCode = optional($selectedRt?->etatRealisationTache?->workflowTache)->code;
             $isRunning = in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
             $isCollectifValide = (bool) ($ta->affectationProjet?->date_fin_live_coding_collectif);
-            $liveCodingDejaPasse = $realisationTaches->contains(
-                fn ($rt) => (bool) $rt->is_live_coding && optional($rt->etatRealisationTache?->workflowTache)->code === 'APPROVED'
-            );
-            $hasInProgress = $realisationTaches->contains(
-                fn ($rt) => optional($rt->etatRealisationTache?->workflowTache)->code === 'IN_PROGRESS'
-            );
+            $hasLiveCoding = $realisationTaches->contains(fn ($rt) => (bool) $rt->is_live_coding);
+            $estTerminee = $activesCount === 0 || $realiseesCount >= $activesCount;
 
-            // Exclure les tâches déjà passées au Live Coding tutoriel et celles sans aucun apprenant IN_PROGRESS
-            if ((($isCollectifValide || $liveCodingDejaPasse) && !$isRunning) || (!$hasInProgress && !$isRunning)) {
+            if (!$isRunning && ($hasLiveCoding || $estTerminee || $isCollectifValide)) {
                 continue;
             }
 
-            // Garder une seule tâche à encadrer par projet (AffectationProjet) : priorité, sinon ordre
             $prioVal = $ta->tache?->priorite;
             $rank = [
-                $isRunning ? 0 : 1,
                 is_numeric($prioVal) ? (int) $prioVal : PHP_INT_MAX,
                 (int) ($ta->tache?->ordre ?? PHP_INT_MAX),
                 (int) $ta->id,
             ];
 
+            $entryData = [
+                'rank' => $rank,
+                'ta' => $ta,
+                'activesCount' => $activesCount,
+                'realiseesCount' => $realiseesCount,
+                'progression' => $progression,
+                'seuil' => $seuil,
+                'seuilAtteint' => $seuilAtteint,
+                'selectedRt' => $selectedRt,
+                'selectedCode' => $selectedCode,
+                'isRunning' => $isRunning,
+                'isCollectifValide' => $isCollectifValide,
+            ];
+
             $affId = (int) $ta->affectation_projet_id;
-            if (!isset($candidatesByAffectation[$affId]) || $rank < $candidatesByAffectation[$affId]['rank']) {
-                $candidatesByAffectation[$affId] = [
-                    'rank' => $rank,
-                    'ta' => $ta,
-                    'activesCount' => $activesCount,
-                    'realiseesCount' => $realiseesCount,
-                    'progression' => $progression,
-                    'seuil' => $seuil,
-                    'seuilAtteint' => $seuilAtteint,
-                    'selectedRt' => $selectedRt,
-                    'selectedCode' => $selectedCode,
-                    'isRunning' => $isRunning,
-                    'isCollectifValide' => $isCollectifValide,
-                ];
+            if ($isRunning) {
+                if (!isset($slot1ByAffectation[$affId]) || $rank < $slot1ByAffectation[$affId]['rank']) {
+                    $slot1ByAffectation[$affId] = $entryData;
+                }
+            } else {
+                if (!isset($slot2ByAffectation[$affId]) || $rank < $slot2ByAffectation[$affId]['rank']) {
+                    $slot2ByAffectation[$affId] = $entryData;
+                }
             }
         }
 
-        foreach ($candidatesByAffectation as $entry) {
+        $selectedEntries = [];
+        $allAffIds = array_unique(array_merge(array_keys($slot1ByAffectation), array_keys($slot2ByAffectation)));
+        foreach ($allAffIds as $affId) {
+            if (isset($slot1ByAffectation[$affId])) {
+                $selectedEntries[] = $slot1ByAffectation[$affId];
+            }
+            if (isset($slot2ByAffectation[$affId])) {
+                $selectedEntries[] = $slot2ByAffectation[$affId];
+            }
+        }
+
+        foreach ($selectedEntries as $entry) {
             $ta = $entry['ta'];
             $realisationTaches = $ta->realisationTaches;
             $activesCount = $entry['activesCount'];
