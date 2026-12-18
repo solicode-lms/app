@@ -72,7 +72,10 @@
         </div>
     @endif
     @if(!empty($payload['link']) && $canRenderData)
-        <a href="{{ $payload['link'] }}" class="small-box-footer" style="color: {{ $textColor }};">
+        <a href="{{ $payload['link'] }}"
+           class="small-box-footer"
+           style="color: {{ $textColor }};"
+           @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
             {{ __('Voir les détails') }} <i class="fas fa-arrow-circle-right ml-1"></i>
         </a>
     @endif

@@ -150,6 +150,7 @@ class ProjetsActifsFormateurWidget extends AbstractWidget
                             'label' => __('Voir tâches en cours'),
                             'icon' => 'fas fa-tasks',
                             'class' => 'btn btn-xs btn-outline-secondary',
+                            'external' => true,
                             'url' => $tachesUrl,
                         ],
                     ],

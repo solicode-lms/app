@@ -164,7 +164,9 @@
                     @endif
                 </span>
                 @if(!empty($payload['link']))
-                    <a href="{{ $payload['link'] }}" class="text-info font-weight-bold ml-auto">
+                    <a href="{{ $payload['link'] }}"
+                       class="text-info font-weight-bold ml-auto"
+                       @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
                         {{ __('Voir tout') }} <i class="fas fa-arrow-circle-right ml-1"></i>
                     </a>
                 @endif

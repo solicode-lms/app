@@ -357,6 +357,20 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertNotNull($pairsBadge);
         $this->assertSame('#20c997', $pairsBadge['bg']);
         $this->assertSame('#ffffff', $pairsBadge['color']);
+
+        // Tous les liens realisationTaches rendus via table.blade.php (actions + pied Voir tout) ouvrent en nouvel onglet
+        $w04Model = Widget::firstOrCreate(
+            ['reference' => 'TachesAEvaluerWidget'],
+            ['name' => $w04->defaultName(), 'label' => $w04->defaultLabel(), 'type' => 'table', 'section' => 'suivi_taches', 'is_active' => true]
+        );
+        $w04Model->roles()->syncWithoutDetaching(Role::whereIn('name', $w04->defaultRoles())->pluck('id')->all());
+        $w04Html = $w04->render($w04Model, null, $ctx['userFormateur'])['html'];
+        preg_match_all('/<a\b[^>]*href="[^"]*realisationTaches[^"]*"[^>]*>/is', $w04Html, $w04Anchors);
+        $this->assertNotEmpty($w04Anchors[0] ?? []);
+        foreach ($w04Anchors[0] as $anchor) {
+            $this->assertStringContainsString('target="_blank"', $anchor);
+            $this->assertStringContainsString('rel="noopener"', $anchor);
+        }
     }
 
     public function test_w03_resolve_parcours_niveau_priorite_phase_evaluation_et_fallback_phase_projet(): void
@@ -655,11 +669,28 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertStringContainsString('Tâches en cours', $htmlFormateur);
         $this->assertStringContainsString('Toutes ses tâches', $htmlFormateur);
 
-        // Mode Admin sans filtre => synthèse par groupe + bouton Ouvrir ce groupe
+        // Tous les liens vers realisationTaches (Tâches en cours, Toutes ses tâches, Liste groupe, Voir tout) ouvrent en nouvel onglet
+        preg_match_all('/<a\b[^>]*>/is', $htmlFormateur, $anchorMatches);
+        $realisationTacheAnchors = array_values(array_filter(
+            $anchorMatches[0] ?? [],
+            static fn (string $tag): bool => str_contains($tag, 'realisationTaches')
+        ));
+        $this->assertNotEmpty($realisationTacheAnchors);
+        foreach ($realisationTacheAnchors as $anchorTag) {
+            $this->assertStringContainsString('target="_blank"', $anchorTag);
+            $this->assertStringContainsString('rel="noopener"', $anchorTag);
+        }
+
+        // Mode Admin sans filtre => synthèse par groupe + bouton Ouvrir ce groupe (même onglet)
         $htmlAdminSummary = $widget->render($widgetModel, null, $ctx['userAdmin'])['html'];
         $this->assertStringContainsString('data-admin-summary-table="1"', $htmlAdminSummary);
         $this->assertStringContainsString('Ouvrir ce groupe', $htmlAdminSummary);
         $this->assertStringContainsString('groupe_id=' . $ctx['groupe1']->id, $htmlAdminSummary);
+        preg_match_all('/<a\b[^>]*widgetUtilisateurs[^>]*>/is', $htmlAdminSummary, $adminGroupAnchors);
+        $this->assertNotEmpty($adminGroupAnchors[0] ?? []);
+        foreach ($adminGroupAnchors[0] as $adminAnchor) {
+            $this->assertStringNotContainsString('target="_blank"', $adminAnchor);
+        }
 
         // Mode Admin AVEC filtre groupe => vue détaillée (pas synthèse)
         $ctxGroupe = new WidgetFilterContext(

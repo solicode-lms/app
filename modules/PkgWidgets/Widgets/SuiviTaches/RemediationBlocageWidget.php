@@ -129,6 +129,7 @@ class RemediationBlocageWidget extends AbstractWidget
                 [
                     'type' => 'link',
                     'label' => $item['duree_label'] ? __('Accompagner (:d)', ['d' => $item['duree_label']]) : __('Accompagner'),
+                    'external' => true,
                     'url' => route('realisationTaches.index', ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $item['realisation_tache_id']]),
                 ],
             ];

@@ -454,11 +454,11 @@
                                             </td>
                                             <td class="align-middle text-nowrap">
                                                 <div class="d-flex align-items-center" style="gap: 4px;">
-                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" class="btn btn-xs btn-outline-secondary">
+                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
                                                         <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
                                                     </a>
                                                     @if((int) ($item['in_progress_count'] ?? 0) === 0 && !empty($item['url_toutes_taches']))
-                                                        <a href="{{ $item['url_toutes_taches'] }}" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
+                                                        <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
                                                             <i class="fas fa-list"></i>
                                                         </a>
                                                     @endif
@@ -513,11 +513,11 @@
                                             </td>
                                             <td class="align-middle text-nowrap">
                                                 <div class="d-flex align-items-center" style="gap: 4px;">
-                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" class="btn btn-xs btn-outline-secondary">
+                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
                                                         <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
                                                     </a>
                                                     @if(!empty($item['url_toutes_taches']))
-                                                        <a href="{{ $item['url_toutes_taches'] }}" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
+                                                        <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
                                                             <i class="fas fa-list"></i>
                                                         </a>
                                                     @endif
@@ -636,7 +636,7 @@
                                                             </div>
                                                         </td>
                                                         <td class="align-middle text-nowrap">
-                                                            <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" class="btn btn-xs btn-outline-secondary">
+                                                            <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
                                                                 <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
                                                             </a>
                                                         </td>
@@ -692,11 +692,11 @@
                                             </td>
                                             <td class="align-middle text-nowrap">
                                                 <div class="d-flex align-items-center" style="gap: 4px;">
-                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" class="btn btn-xs btn-outline-secondary">
+                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
                                                         <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
                                                     </a>
                                                     @if(!empty($item['url_toutes_taches']))
-                                                        <a href="{{ $item['url_toutes_taches'] }}" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
+                                                        <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
                                                             <i class="fas fa-list"></i>
                                                         </a>
                                                     @endif
@@ -753,11 +753,11 @@
                                             </td>
                                             <td class="align-middle text-nowrap">
                                                 <div class="d-flex align-items-center" style="gap: 4px;">
-                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" class="btn btn-xs btn-outline-secondary">
+                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
                                                         <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
                                                     </a>
                                                     @if((int) ($item['in_progress_count'] ?? 0) === 0 && !empty($item['url_toutes_taches']))
-                                                        <a href="{{ $item['url_toutes_taches'] }}" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
+                                                        <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
                                                             <i class="fas fa-list"></i>
                                                         </a>
                                                     @endif
@@ -775,7 +775,9 @@
 
         @if(!empty($payload['link']))
             <div class="card-footer py-2 d-flex justify-content-between align-items-center small">
-                <a href="{{ $payload['link'] }}" class="text-info font-weight-bold ml-auto">
+                <a href="{{ $payload['link'] }}"
+                   class="text-info font-weight-bold ml-auto"
+                   @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
                     {{ __('Voir tout') }} <i class="fas fa-arrow-circle-right ml-1"></i>
                 </a>
             </div>

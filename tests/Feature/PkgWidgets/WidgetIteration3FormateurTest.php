@@ -274,6 +274,8 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertSame(1, $res->payload['count']);
         $this->assertCount(2, $res->payload['columns']);
         $this->assertSame($ctx['projet1']->titre, $res->payload['rows'][0][0]['title']);
+        $this->assertEmpty($res->payload['rows'][0][1]['items'][0]['external'] ?? false); // Filtrer -> même onglet
+        $this->assertTrue($res->payload['rows'][0][1]['items'][1]['external'] ?? false);  // Voir tâches en cours -> nouvel onglet
 
         // Isolation formateur 2 -> aucun projet
         $resF2 = $widget->getData($ctx['userFormateur2']);
