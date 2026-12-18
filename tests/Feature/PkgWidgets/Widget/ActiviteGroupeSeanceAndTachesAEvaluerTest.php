@@ -669,6 +669,19 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertStringContainsString('Tâches en cours', $htmlFormateur);
         $this->assertStringContainsString('Toutes ses tâches', $htmlFormateur);
 
+        // Persistance UI (sessionStorage) contre auto-refresh 3s, clés tâches stables et repli Inbox Zero
+        $this->assertStringContainsString('data-ui-state-key="gapp_widget_ui_state_', $htmlFormateur);
+        $this->assertStringContainsString('_ActiviteGroupeSeanceWidget"', $htmlFormateur);
+        $this->assertStringContainsString('sessionStorage.setItem', $htmlFormateur);
+        $this->assertStringContainsString('sessionStorage.getItem', $htmlFormateur);
+        $this->assertStringContainsString('restoreUiState()', $htmlFormateur);
+        $this->assertStringContainsString('data-task-subgroup="task_N1_' . $tN1->id . '_' . $ctx['projet']->id . '"', $htmlFormateur);
+        $this->assertStringContainsString('data-task-subgroup="task_N2_' . $tN2Lc->id . '_' . $ctx['projet']->id . '"', $htmlFormateur);
+        $this->assertStringContainsString('data-widget-empty-filter="1"', $htmlFormateur);
+        $this->assertStringContainsString('Aucun élément pour ce filtre', $htmlFormateur);
+        $this->assertStringContainsString('resetFilter()', $htmlFormateur);
+        $this->assertStringContainsString('pillStyle(', $htmlFormateur);
+
         // Tous les liens vers realisationTaches (Tâches en cours, Toutes ses tâches, Liste groupe, Voir tout) ouvrent en nouvel onglet
         preg_match_all('/<a\b[^>]*>/is', $htmlFormateur, $anchorMatches);
         $realisationTacheAnchors = array_values(array_filter(

@@ -26,12 +26,42 @@
     $widgetId = $widget->id ?? null;
     $widgetRef = $widget->reference ?? 'ActiviteGroupeSeanceWidget';
     $expandStorageKey = 'gapp_widget_expanded_' . (auth()->id() ?? 'guest') . '_' . $widgetRef;
+    $uiStateStorageKey = 'gapp_widget_ui_state_' . (auth()->id() ?? 'guest') . '_' . $widgetRef;
     $initialExpanded = (bool) ($widgetUtilisateur?->is_expanded ?? false);
     $initialColSpan = (int) ($widgetUtilisateur?->getParametre('col_span', 1) ?? 1);
     $initialCollapsed = (bool) ($widgetUtilisateur?->getParametre('is_collapsed', false) ?? false);
     $expandSaveUrl = ($widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
         ? route('widgetUtilisateurs.savePreference')
         : '';
+
+    $buildTaskKey = static function (string $lvlCode, array $tacheGroup, int $fallbackIdx): string {
+        $tacheId = $tacheGroup['tache_id'] ?? ('idx' . $fallbackIdx);
+        $projetId = $tacheGroup['projet_id'] ?? 0;
+
+        return 'task_' . $lvlCode . '_' . $tacheId . '_' . $projetId;
+    };
+
+    $filterCounts = [
+        'all' => $totalCount,
+        'grands_problemes' => $grandsProblemesCount,
+        'sans_tache_30min' => $sansTache30Count,
+        'N1' => (int) ($parcoursCounts['N1'] ?? 0),
+        'N2' => (int) ($parcoursCounts['N2'] ?? 0),
+        'N3' => (int) ($parcoursCounts['N3'] ?? 0),
+        'AUTRE' => (int) ($parcoursCounts['AUTRE'] ?? 0),
+        'transition' => $transitionCount,
+        'absents' => $absentsCount,
+    ];
+    $filterLabels = [
+        'grands_problemes' => __('Grands problèmes'),
+        'sans_tache_30min' => __('Sans tâche >= 30 min'),
+        'N1' => __('N1 · Imiter (Tuto)'),
+        'N2' => __('N2 · Prototype / LC'),
+        'N3' => __('N3 · Réalisation'),
+        'AUTRE' => __('Phase non définie'),
+        'transition' => __('Transition < 30 min'),
+        'absents' => __('Absents'),
+    ];
 
     $initialOpenSections = [
         'grands_problemes' => $grandsProblemesCount > 0,
@@ -45,7 +75,7 @@
         $lvlCode = $niveau['code'] ?? 'AUTRE';
         $initialOpenSections['niveau_' . $lvlCode] = true;
         foreach (($niveau['taches'] ?? []) as $tIdx => $tacheGroup) {
-            $tKey = 'task_' . $lvlCode . '_' . $tIdx;
+            $tKey = $buildTaskKey($lvlCode, $tacheGroup, $tIdx);
             if (!$hasTopAlerts && !$firstTaskOpened) {
                 $initialOpenTasks[$tKey] = true;
                 $firstTaskOpened = true;
@@ -102,6 +132,7 @@
 @endphp
 <div class="card mb-0 {{ $initialCollapsed ? 'collapsed-card' : '' }}"
      data-expand-key="{{ $expandStorageKey }}"
+     data-ui-state-key="{{ $uiStateStorageKey }}"
      data-expand-widget-id="{{ $widgetId ?? '' }}"
      data-expand-save-url="{{ $expandSaveUrl }}"
      x-data="{
@@ -111,8 +142,55 @@
          isCollapsed: {{ $initialCollapsed ? 'true' : 'false' }},
          widgetQuery: '',
          activeFilter: 'all',
+         filterCounts: @js($filterCounts),
+         filterLabels: @js($filterLabels),
          openSections: @js($initialOpenSections),
          openTasks: @js($initialOpenTasks),
+         get activeFilterIsEmpty() {
+             return this.activeFilter !== 'all' && Number(this.filterCounts[this.activeFilter] ?? 0) === 0;
+         },
+         pillStyle(key, baseStyle) {
+             const active = this.activeFilter === key;
+             const dimmed = this.activeFilter !== 'all' && !active;
+             return (baseStyle ? baseStyle + '; ' : '')
+                 + (active ? 'box-shadow: 0 0 0 2px #212529; transform: translateY(-1px);' : '')
+                 + (dimmed ? 'opacity: 0.55;' : '');
+         },
+         saveUiState() {
+             const key = this.$root?.dataset?.uiStateKey;
+             if (!key) return;
+             try {
+                 sessionStorage.setItem(key, JSON.stringify({
+                     activeFilter: this.activeFilter,
+                     openSections: this.openSections,
+                     openTasks: this.openTasks,
+                     widgetQuery: this.widgetQuery
+                 }));
+             } catch (e) {}
+         },
+         restoreUiState() {
+             const key = this.$root?.dataset?.uiStateKey;
+             if (!key) return;
+             try {
+                 const raw = sessionStorage.getItem(key);
+                 if (!raw) return;
+                 const saved = JSON.parse(raw);
+                 if (!saved || typeof saved !== 'object') return;
+                 const allowedFilters = ['all', 'grands_problemes', 'sans_tache_30min', 'N1', 'N2', 'N3', 'AUTRE', 'transition', 'absents'];
+                 if (typeof saved.activeFilter === 'string' && allowedFilters.includes(saved.activeFilter)) {
+                     this.activeFilter = saved.activeFilter;
+                 }
+                 if (saved.openSections && typeof saved.openSections === 'object') {
+                     this.openSections = Object.assign({}, this.openSections, saved.openSections);
+                 }
+                 if (saved.openTasks && typeof saved.openTasks === 'object') {
+                     this.openTasks = Object.assign({}, this.openTasks, saved.openTasks);
+                 }
+                 if (typeof saved.widgetQuery === 'string') {
+                     this.widgetQuery = saved.widgetQuery;
+                 }
+             } catch (e) {}
+         },
          matches(text) {
              const q = this.widgetQuery.trim().toLowerCase();
              return !q || (text || '').toLowerCase().includes(q);
@@ -131,13 +209,20 @@
          },
          toggleSection(key) {
              this.openSections[key] = !this.openSections[key];
+             this.saveUiState();
          },
          toggleTask(key) {
              this.openTasks[key] = !this.openTasks[key];
+             this.saveUiState();
+         },
+         resetFilter() {
+             this.activeFilter = 'all';
+             this.saveUiState();
          },
          toggleMeasureFilter(filterKey, sectionKey, taskPrefix) {
              if (this.activeFilter === filterKey) {
                  this.activeFilter = 'all';
+                 this.saveUiState();
                  return;
              }
              this.activeFilter = filterKey;
@@ -151,6 +236,7 @@
                      }
                  });
              }
+             this.saveUiState();
          },
          saveWidgetParams(params) {
              const d = this.$root.dataset;
@@ -198,7 +284,7 @@
              }
          }
      }"
-     x-init="if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
+     x-init="restoreUiState(); $watch('widgetQuery', () => saveUiState()); if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
     <div class="card-header" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
         <h3 class="card-title mb-0">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
@@ -247,64 +333,83 @@
             <div class="px-2 py-1 bg-light border-bottom d-flex flex-wrap align-items-center" style="gap: 4px;" data-widget-pilotage-bar="1">
                 <button type="button"
                         class="btn btn-xs {{ $grandsProblemesCount > 0 ? 'btn-danger' : 'btn-outline-secondary' }}"
-                        :class="{ 'font-weight-bold shadow-sm': activeFilter === 'grands_problemes' }"
+                        :class="{ 'font-weight-bold': activeFilter === 'grands_problemes' }"
+                        :style="pillStyle('grands_problemes', '')"
+                        :aria-pressed="activeFilter === 'grands_problemes'"
                         @click="toggleMeasureFilter('grands_problemes', 'grands_problemes', null)">
+                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'grands_problemes'" x-cloak></i>
                     {{ __('Grands problèmes') }} : <strong>{{ $grandsProblemesCount }}</strong>
                 </button>
                 <button type="button"
                         class="btn btn-xs"
-                        style="background-color: {{ $sansTache30Count > 0 ? '#fd7e14' : '#e9ecef' }}; color: {{ $sansTache30Count > 0 ? '#ffffff' : '#495057' }};"
-                        :class="{ 'font-weight-bold shadow-sm': activeFilter === 'sans_tache_30min' }"
+                        :class="{ 'font-weight-bold': activeFilter === 'sans_tache_30min' }"
+                        :style="pillStyle('sans_tache_30min', 'background-color: {{ $sansTache30Count > 0 ? '#fd7e14' : '#e9ecef' }}; color: {{ $sansTache30Count > 0 ? '#ffffff' : '#495057' }}')"
+                        :aria-pressed="activeFilter === 'sans_tache_30min'"
                         @click="toggleMeasureFilter('sans_tache_30min', 'sans_tache_30min', null)">
+                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'sans_tache_30min'" x-cloak></i>
                     {{ __('Sans tâche >= 30 min') }} : <strong>{{ $sansTache30Count }}</strong>
                 </button>
                 <button type="button"
                         class="btn btn-xs text-white"
-                        style="background-color: #17a2b8;"
-                        :class="{ 'font-weight-bold shadow-sm': activeFilter === 'N1' }"
+                        :class="{ 'font-weight-bold': activeFilter === 'N1' }"
+                        :style="pillStyle('N1', 'background-color: #17a2b8')"
+                        :aria-pressed="activeFilter === 'N1'"
                         @click="toggleMeasureFilter('N1', 'niveau_N1', 'task_N1_')">
+                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'N1'" x-cloak></i>
                     {{ __('N1 · Imiter (Tuto)') }} : <strong>{{ (int) ($parcoursCounts['N1'] ?? 0) }}</strong>
                 </button>
                 <button type="button"
                         class="btn btn-xs text-white"
-                        style="background-color: #6f42c1;"
-                        :class="{ 'font-weight-bold shadow-sm': activeFilter === 'N2' }"
+                        :class="{ 'font-weight-bold': activeFilter === 'N2' }"
+                        :style="pillStyle('N2', 'background-color: #6f42c1')"
+                        :aria-pressed="activeFilter === 'N2'"
                         @click="toggleMeasureFilter('N2', 'niveau_N2', 'task_N2_')">
+                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'N2'" x-cloak></i>
                     {{ __('N2 · Prototype / LC') }} : <strong>{{ (int) ($parcoursCounts['N2'] ?? 0) }}</strong>
                 </button>
                 <button type="button"
                         class="btn btn-xs text-white"
-                        style="background-color: #28a745;"
-                        :class="{ 'font-weight-bold shadow-sm': activeFilter === 'N3' }"
+                        :class="{ 'font-weight-bold': activeFilter === 'N3' }"
+                        :style="pillStyle('N3', 'background-color: #28a745')"
+                        :aria-pressed="activeFilter === 'N3'"
                         @click="toggleMeasureFilter('N3', 'niveau_N3', 'task_N3_')">
+                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'N3'" x-cloak></i>
                     {{ __('N3 · Réalisation') }} : <strong>{{ (int) ($parcoursCounts['N3'] ?? 0) }}</strong>
                 </button>
                 @if((int) ($parcoursCounts['AUTRE'] ?? 0) > 0)
                     <button type="button"
                             class="btn btn-xs text-white"
-                            style="background-color: #6c757d;"
-                            :class="{ 'font-weight-bold shadow-sm': activeFilter === 'AUTRE' }"
+                            :class="{ 'font-weight-bold': activeFilter === 'AUTRE' }"
+                            :style="pillStyle('AUTRE', 'background-color: #6c757d')"
+                            :aria-pressed="activeFilter === 'AUTRE'"
                             @click="toggleMeasureFilter('AUTRE', 'niveau_AUTRE', 'task_AUTRE_')">
+                        <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'AUTRE'" x-cloak></i>
                         {{ __('Phase non définie') }} : <strong>{{ (int) $parcoursCounts['AUTRE'] }}</strong>
                     </button>
                 @endif
                 <button type="button"
                         class="btn btn-xs btn-outline-secondary"
                         :class="{ 'active font-weight-bold': activeFilter === 'transition' }"
+                        :style="pillStyle('transition', '')"
+                        :aria-pressed="activeFilter === 'transition'"
                         @click="toggleMeasureFilter('transition', 'transition', null)">
+                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'transition'" x-cloak></i>
                     {{ __('Transition < 30 min') }} : <strong>{{ $transitionCount }}</strong>
                 </button>
                 <button type="button"
                         class="btn btn-xs btn-outline-dark"
                         :class="{ 'active font-weight-bold': activeFilter === 'absents' }"
+                        :style="pillStyle('absents', '')"
+                        :aria-pressed="activeFilter === 'absents'"
                         @click="toggleMeasureFilter('absents', 'absents', null)">
+                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'absents'" x-cloak></i>
                     {{ __('Absents') }} : <strong>{{ $absentsCount }}</strong>
                 </button>
                 <button type="button"
                         class="btn btn-xs btn-link text-muted ml-auto p-0 px-1"
                         x-show="activeFilter !== 'all'"
                         x-cloak
-                        @click="activeFilter = 'all'">
+                        @click="resetFilter()">
                     <i class="fas fa-times mr-1"></i>{{ __('Tout afficher') }}
                 </button>
             </div>
@@ -319,7 +424,7 @@
                            x-model="widgetQuery"
                            placeholder="{{ __('Filtrer par apprenant, tâche ou groupe...') }}">
                     <div class="input-group-append" x-show="widgetQuery.length > 0" x-cloak>
-                        <button type="button" class="btn btn-sm btn-default" @click="widgetQuery = ''">
+                        <button type="button" class="btn btn-sm btn-default" @click="widgetQuery = ''; saveUiState()">
                             <i class="fas fa-times text-muted"></i>
                         </button>
                     </div>
@@ -385,6 +490,20 @@
                     </tbody>
                 </table>
             @else
+                {{-- Repli Inbox Zero si le filtre sélectionné tombe à 0 après un refresh --}}
+                <div x-show="activeFilterIsEmpty"
+                     x-cloak
+                     data-widget-empty-filter="1"
+                     class="p-3 text-center text-muted small border-bottom">
+                    <div class="mb-2">
+                        <i class="fas fa-check-circle text-success mr-1"></i>
+                        {{ __('Aucun élément pour ce filtre') }}<strong x-text="filterLabels[activeFilter] ? ' (' + filterLabels[activeFilter] + ')' : ''"></strong>.
+                    </div>
+                    <button type="button" class="btn btn-xs btn-outline-primary" @click="resetFilter()">
+                        <i class="fas fa-list mr-1"></i>{{ __('Tout afficher') }}
+                    </button>
+                </div>
+
                 {{-- 1. Grands problèmes --}}
                 @if($grandsProblemesCount > 0)
                     <div class="border-bottom"
@@ -562,7 +681,7 @@
                         <div x-show="isSectionOpen(@js($lvlSectionKey), @js($lvlSearch))" x-cloak>
                             @foreach(($niveau['taches'] ?? []) as $tIdx => $tacheGroup)
                                 @php
-                                    $tKey = 'task_' . $lvlCode . '_' . $tIdx;
+                                    $tKey = $buildTaskKey($lvlCode, $tacheGroup, $tIdx);
                                     $tSearchParts = [
                                         $lvlCode,
                                         (string) ($tacheGroup['tache_titre'] ?? ''),
