@@ -33,7 +33,7 @@ use Modules\PkgWidgets\Enums\WidgetEtatEnum;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Services\WidgetService;
 use Modules\PkgWidgets\Widgets\Planning\AbsentsJourWidget;
-use Modules\PkgWidgets\Widgets\SuiviTaches\DebutSeanceTachesActivesWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\LiveCodingTutorielWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
 use Modules\PkgWidgets\Widgets\Planning\SeancesNonFermeesWidget;
@@ -390,7 +390,7 @@ class WidgetIteration1Test extends TestCase
             'reference' => 'TA2-W03-' . $ctx['uid'],
         ]);
 
-        // Apprenant 1 = ABSENT (0 IN_PROGRESS) : dernière action apprenant il y a 25 min, modif formateur il y a 1 min (ignorée)
+        // Apprenant 1 = ABSENT (0 IN_PROGRESS) : dernière action apprenant il y a 45 min (>= 30 min), modif formateur il y a 1 min (ignorée)
         $rtAbs = RealisationTache::create([
             'tache_id' => $tache->id,
             'tache_affectation_id' => $ta1->id,
@@ -400,7 +400,7 @@ class WidgetIteration1Test extends TestCase
         ]);
         HistoriqueRealisationTache::create([
             'realisation_tache_id' => $rtAbs->id,
-            'dateModification' => Carbon::now()->subMinutes(25),
+            'dateModification' => Carbon::now()->subMinutes(45),
             'changement' => 'Modification par apprenant',
             'user_id' => $ctx['apprenants'][1]['user']->id,
             'isFeedback' => false,
@@ -535,93 +535,73 @@ class WidgetIteration1Test extends TestCase
             ->firstOrFail();
         app(PresenceService::class)->validerPresence($presenceA5->id, false, $ctx['formateur1']->id);
 
-        $w03 = app(DebutSeanceTachesActivesWidget::class);
+        $w03 = app(ActiviteGroupeSeanceWidget::class);
 
-        // Titre sans "Début de séance", route globale filtrée sur IN_PROGRESS, rôles stricts Admin/Formateur
-        $this->assertSame('Tâches actives', $w03->defaultName());
+        // Titre refondu, route globale filtrée sur IN_PROGRESS, rôles stricts Admin/Formateur/Admin-Formateur/root
+        $this->assertSame('Activité du groupe en séance', $w03->defaultName());
         $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', (string) $w03->defaultCrudRoute());
-        $this->assertSame([Role::ADMIN_ROLE, Role::FORMATEUR_ROLE], $w03->defaultRoles());
+        $this->assertSame([Role::ADMIN_ROLE, Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root'], $w03->defaultRoles());
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w03->getData($ctx['apprenants'][1]['user'])->etat);
         $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w03->getData($ctx['userSurveillant'])->etat);
 
-        // Vue Formateur : 2 colonnes (Apprenant + action | État / Tâche en cours), 1 ligne par apprenant (5 lignes)
+        // Vue Formateur : groupes exclusifs (Grands problèmes, Sans tâche >= 30 min, En cours par niveau, Transition < 30 min, Absents)
         $res = $w03->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
         $this->assertSame(5, $res->payload['count']);
-        $this->assertCount(2, $res->payload['columns']);
-        $this->assertCount(5, $res->payload['rows']);
+        $this->assertSame(4, $res->payload['presents_count']);
+        $this->assertSame(25, $res->payload['conformite_pct']);
+        $this->assertFalse($res->payload['is_admin_summary_mode']);
 
-        // Ligne 0 : Apprenant 1 (> 10 min présent, modif formateur 1 min ignorée -> 25min rouge, action Tâches en cours sous le nom)
-        $rowOver10 = $res->payload['rows'][0];
-        $this->assertCount(2, $rowOver10);
-        $this->assertSame('stack', $rowOver10[0]['type']);
-        $this->assertArrayNotHasKey('subtitle', $rowOver10[0]);
-        $actionOver10 = $rowOver10[0]['badges'][0];
-        $this->assertSame('link', $actionOver10['type']);
-        $this->assertSame('Tâches en cours', $actionOver10['label']);
-        $this->assertStringContainsString('Apprenant_id=' . $ctx['apprenants'][1]['model']->id, $actionOver10['url']);
-        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $actionOver10['url']);
-        $this->assertStringNotContainsString('action=edit', $actionOver10['url']);
-        $this->assertSame('table-danger', $res->payload['row_classes'][0]);
-        $this->assertSame('0 tâche en cours', $rowOver10[1]['badges'][0]['value']);
-        $this->assertSame('#dc3545', $rowOver10[1]['badges'][0]['bg']);
-        $this->assertSame('Sans tâche : 25min', $rowOver10[1]['badges'][1]['value']);
-        $this->assertSame('#dc3545', $rowOver10[1]['badges'][1]['bg']);
+        $groups = $res->payload['groups'];
 
-        // Ligne 1 : Apprenant 2 (MULTIPLE -> table-warning, orange, sections Projet + titre tâche, action Tâches en cours)
-        $rowMulti = $res->payload['rows'][1];
-        $this->assertSame('table-warning', $res->payload['row_classes'][1]);
-        $this->assertSame('2 tâches en cours', $rowMulti[1]['badges'][0]['value']);
-        $this->assertCount(2, $rowMulti[1]['sections']);
-        $this->assertSame($ctx['projet']->titre, $rowMulti[1]['sections'][0]['badge']['value']);
-        $this->assertSame('Maquetter Dashboard', $rowMulti[1]['sections'][0]['text']);
-        $this->assertSame('Coder Contrôleur', $rowMulti[1]['sections'][1]['text']);
-        $actionMulti = $rowMulti[0]['badges'][0];
-        $this->assertSame('Tâches en cours', $actionMulti['label']);
-        $this->assertStringContainsString('Apprenant_id=' . $ctx['apprenants'][2]['model']->id, $actionMulti['url']);
-        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $actionMulti['url']);
+        // Grands problèmes : Apprenant 2 (2 tâches IN_PROGRESS)
+        $this->assertCount(1, $groups['grands_problemes']);
+        $gpItem = $groups['grands_problemes'][0];
+        $this->assertSame($ctx['apprenants'][2]['model']->id, $gpItem['apprenant_id']);
+        $this->assertSame(2, $gpItem['in_progress_count']);
+        $this->assertStringContainsString('Apprenant_id=' . $ctx['apprenants'][2]['model']->id, $gpItem['url_taches_en_cours']);
+        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $gpItem['url_taches_en_cours']);
+        $this->assertNull($gpItem['url_toutes_taches']);
 
-        // Ligne 2 : Apprenant 3 (<= 10 min présent -> 5min, ligne neutre, badge bleu info)
-        $rowUnder10 = $res->payload['rows'][2];
-        $this->assertSame('', $res->payload['row_classes'][2]);
-        $this->assertSame('Sans tâche : 5min', $rowUnder10[1]['badges'][1]['value']);
-        $this->assertSame('#17a2b8', $rowUnder10[1]['badges'][1]['bg']);
-        $this->assertSame('Tâches en cours', $rowUnder10[0]['badges'][0]['label']);
+        // Sans tâche >= 30 min : Apprenant 1 (45 min, modif formateur 1 min ignorée)
+        $this->assertCount(1, $groups['sans_tache_30min']);
+        $st30Item = $groups['sans_tache_30min'][0];
+        $this->assertSame($ctx['apprenants'][1]['model']->id, $st30Item['apprenant_id']);
+        $this->assertSame('45min', $st30Item['sans_tache_label']);
+        $this->assertStringContainsString('Apprenant_id=' . $ctx['apprenants'][1]['model']->id, $st30Item['url_taches_en_cours']);
+        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $st30Item['url_taches_en_cours']);
+        $this->assertNotNull($st30Item['url_toutes_taches']);
+        $this->assertStringNotContainsString('IN_PROGRESS', $st30Item['url_toutes_taches']);
 
-        // Ligne 3 : Apprenant 4 (OK -> 1 tâche IN_PROGRESS affichée en vert + titre + nom du projet en meta)
-        $rowOk = $res->payload['rows'][3];
-        $this->assertSame('', $res->payload['row_classes'][3]);
-        $this->assertSame('En cours', $rowOk[1]['badges'][0]['value']);
-        $this->assertSame('#28a745', $rowOk[1]['badges'][0]['bg']);
-        $this->assertSame('Coder Contrôleur', $rowOk[1]['subtitle']);
-        $this->assertSame($ctx['projet']->titre, $rowOk[1]['meta']);
-        $actionOk = $rowOk[0]['badges'][0];
-        $this->assertSame('Tâches en cours', $actionOk['label']);
-        $this->assertStringContainsString('Apprenant_id=' . $a4->id, $actionOk['url']);
-        $this->assertStringContainsString('WorkflowTache.Code=IN_PROGRESS', $actionOk['url']);
+        // En cours par niveau : Apprenant 4 (1 tâche IN_PROGRESS)
+        $enCoursApprenants = collect($groups['en_cours_par_niveau'])
+            ->flatMap(fn ($lvl) => collect($lvl['taches'])->flatMap(fn ($t) => $t['apprenants']));
+        $this->assertCount(1, $enCoursApprenants);
+        $okItem = $enCoursApprenants->first();
+        $this->assertSame($a4->id, $okItem['apprenant_id']);
+        $this->assertStringContainsString('Apprenant_id=' . $a4->id, $okItem['url_taches_en_cours']);
 
-        // Ligne 4 : Apprenant 5 (ZERO + ABSENT gestion d'absence -> badge Absent + 0 tâche en cours + Sans tâche coloré)
-        $rowAbsent = $res->payload['rows'][4];
-        $this->assertSame('table-light', $res->payload['row_classes'][4]);
-        $this->assertSame('Absent', $rowAbsent[1]['badges'][0]['value']);
-        $this->assertSame('#343a40', $rowAbsent[1]['badges'][0]['bg']);
-        $this->assertSame('0 tâche en cours', $rowAbsent[1]['badges'][1]['value']);
-        $this->assertStringStartsWith('Sans tâche : ', $rowAbsent[1]['badges'][2]['value']);
-        $this->assertContains($rowAbsent[1]['badges'][2]['bg'], ['#17a2b8', '#dc3545']);
-        $this->assertSame('Tâches en cours', $rowAbsent[0]['badges'][0]['label']);
+        // Transition (< 30 min) : Apprenant 3 (5 min)
+        $this->assertCount(1, $groups['transition_moins_30min']);
+        $this->assertSame($ctx['apprenants'][3]['model']->id, $groups['transition_moins_30min'][0]['apprenant_id']);
+        $this->assertSame('5min', $groups['transition_moins_30min'][0]['sans_tache_label']);
+
+        // Absents du jour : Apprenant 5 (isolé dans absents)
+        $this->assertCount(1, $groups['absents']);
+        $this->assertSame($a5->id, $groups['absents'][0]['apprenant_id']);
 
         // Vérification HTTP réelle des liens filtrés vers realisationTaches.index (OK affiche sa tâche, ZERO liste vide)
         $this->actingAs($ctx['userFormateur1'])
-            ->get($actionOk['url'])
+            ->get($okItem['url_taches_en_cours'])
             ->assertOk()
             ->assertViewHas('realisationTaches_data', fn ($items) => $items->count() === 1 && $items->first()->tache?->titre === 'Coder Contrôleur');
 
         $this->actingAs($ctx['userFormateur1'])
-            ->get($actionOver10['url'])
+            ->get($st30Item['url_taches_en_cours'])
             ->assertOk()
             ->assertViewHas('realisationTaches_data', fn ($items) => $items->count() === 0);
 
-        // Vue Admin : accès autorisé + badge Groupe + action Tâches en cours dans la colonne Apprenant
+        // Vue Admin sans filtre Groupe/Projet : mode synthèse par groupe avec lien Ouvrir ce groupe
         $adminRole = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
         $userAdmin = User::create([
             'name' => 'Admin W03 ' . $ctx['uid'],
@@ -634,12 +614,11 @@ class WidgetIteration1Test extends TestCase
 
         $resAdmin = $w03->getData($userAdmin);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resAdmin->etat);
-        $adminRowA1 = collect($resAdmin->payload['rows'])->first(
-            fn ($row) => str_contains((string) ($row[0]['title'] ?? ''), 'N1 ' . $ctx['uid'])
-        );
-        $this->assertNotNull($adminRowA1);
-        $this->assertSame($ctx['groupe1']->code, $adminRowA1[0]['badges'][0]['value']);
-        $this->assertSame('Tâches en cours', $adminRowA1[0]['badges'][1]['label']);
+        $this->assertTrue($resAdmin->payload['is_admin_summary_mode']);
+        $adminGroupe = collect($resAdmin->payload['groups']['par_groupe'])->firstWhere('groupe_id', $ctx['groupe1']->id);
+        $this->assertNotNull($adminGroupe);
+        $this->assertSame($ctx['groupe1']->code, $adminGroupe['groupe_nom']);
+        $this->assertStringContainsString('groupe_id=' . $ctx['groupe1']->id, $adminGroupe['url_ouvrir_groupe']);
 
         // Non-régression : reprise directe ABSENT -> IN_PROGRESS par l'apprenant lui-même
         $this->actingAs($ctx['apprenants'][1]['user'])
@@ -1077,9 +1056,9 @@ class WidgetIteration1Test extends TestCase
             'reference' => 'RT-EXP-' . $ctx['uid'],
         ]);
 
-        $w03 = app(DebutSeanceTachesActivesWidget::class);
+        $w03 = app(ActiviteGroupeSeanceWidget::class);
         $widgetModel = Widget::firstOrCreate(
-            ['reference' => 'DebutSeanceTachesActivesWidget'],
+            ['reference' => 'ActiviteGroupeSeanceWidget'],
             [
                 'name' => $w03->defaultName(),
                 'label' => $w03->defaultLabel(),
@@ -1091,6 +1070,8 @@ class WidgetIteration1Test extends TestCase
         if (!$widgetModel->is_active) {
             $widgetModel->update(['is_active' => true]);
         }
+        $roleFormateur = Role::firstOrCreate(['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::FORMATEUR_ROLE]);
+        $widgetModel->roles()->syncWithoutDetaching([$roleFormateur->id]);
 
         // Enregistrement is_expanded = true via la route savePreference
         $this->actingAs($ctx['userFormateur1'])

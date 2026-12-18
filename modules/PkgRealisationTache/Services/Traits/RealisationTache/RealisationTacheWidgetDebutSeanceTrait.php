@@ -11,16 +11,19 @@ use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
- * Trait dédié au widget W-03 : contrôle début de séance des tâches actives (0 ou >1 IN_PROGRESS)
- * avec calcul de la durée sans tâche en cours basée strictement sur les modifications de l'apprenant.
+ * Trait dédié au widget W-03 : Activité du groupe en séance
+ * (alertes grands problèmes / >= 30 min, répartition par parcours N1/N2/N3, transition et absents).
  */
 trait RealisationTacheWidgetDebutSeanceTrait
 {
-    public const SEUIL_SANS_TACHE_MINUTES = 10;
+    use RealisationTacheWidgetDebutSeanceGroupTrait;
+
+    public const SEUIL_SANS_TACHE_MINUTES = 30;
+    public const SEUIL_GRAND_PROBLEME_SANS_TACHE_MINUTES = 60;
 
     /**
-     * W-03 : Vérifie que chaque apprenant sur un projet actif a exactement 1 tâche IN_PROGRESS (signale 0 et > 1)
-     * et calcule depuis combien de temps un apprenant à 0 tâche n'a pas eu de modification personnelle.
+     * W-03 : Analyse l'activité en séance des apprenants sur projets actifs,
+     * calcule `% conformes`, les compteurs par parcours (N1/N2/N3/AUTRE) et les groupes d'action.
      */
     public function getDebutSeanceTachesActives(?int $formateurId = null, array $scopeFilters = []): array
     {
@@ -39,17 +42,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
 
         $affectationIds = $affectationsQuery->pluck('id');
         if ($affectationIds->isEmpty()) {
-            return [
-                'has_active_projects' => false,
-                'total_apprenants' => 0,
-                'zero_count' => 0,
-                'multi_count' => 0,
-                'ok_count' => 0,
-                'absents_count' => 0,
-                'over_10min_count' => 0,
-                'anomalies_count' => 0,
-                'items' => [],
-            ];
+            return $this->emptyDebutSeanceResult();
         }
 
         $realisationProjets = RealisationProjet::query()
@@ -57,7 +50,9 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'apprenant',
                 'affectationProjet.projet',
                 'affectationProjet.groupe',
-                'realisationTaches.tache',
+                'realisationTaches.tache.phaseEvaluation',
+                'realisationTaches.tache.phaseProjet',
+                'realisationTaches.tache.chapitre',
                 'realisationTaches.etatRealisationTache.workflowTache',
             ])
             ->whereIn('affectation_projet_id', $affectationIds)
@@ -83,21 +78,38 @@ trait RealisationTacheWidgetDebutSeanceTrait
             }
             $aid = $apprenant->id;
             $groupe = $rp->affectationProjet?->groupe;
+            $groupeId = $rp->affectationProjet?->groupe_id;
             $groupeNom = $groupe?->code ?: ($groupe?->nom ?? null);
+            $projetId = $rp->affectationProjet?->projet_id;
+            $projetTitre = $rp->affectationProjet?->projet?->titre ?? '-';
 
             $parApprenant[$aid] ??= [
                 'apprenant_id' => $aid,
                 'apprenant_nom' => $this->formatApprenantNom($apprenant),
+                'groupe_id' => $groupeId,
                 'groupe_nom' => $groupeNom,
-                'projet_titre' => $rp->affectationProjet?->projet?->titre ?? '-',
+                'projet_ids' => [],
+                'projet_titre' => $projetTitre,
                 'in_progress' => [],
+                'has_remediation' => false,
+                'remediation_taches' => [],
+                'dernier_statut_ts' => -1,
+                'dernier_statut_id' => 0,
+                'dernier_statut_code' => null,
+                'dernier_statut_nom' => null,
                 'fallback_tache_id' => null,
                 'fallback_statut' => null,
                 'rp_created_at' => $rp->created_at,
             ];
 
+            if (!$parApprenant[$aid]['groupe_id'] && $groupeId) {
+                $parApprenant[$aid]['groupe_id'] = $groupeId;
+            }
             if (!$parApprenant[$aid]['groupe_nom'] && $groupeNom) {
                 $parApprenant[$aid]['groupe_nom'] = $groupeNom;
+            }
+            if ($projetId) {
+                $parApprenant[$aid]['projet_ids'][(int) $projetId] = true;
             }
             if ($rp->created_at && (!$parApprenant[$aid]['rp_created_at'] || Carbon::parse($rp->created_at)->lt(Carbon::parse($parApprenant[$aid]['rp_created_at'])))) {
                 $parApprenant[$aid]['rp_created_at'] = $rp->created_at;
@@ -105,15 +117,45 @@ trait RealisationTacheWidgetDebutSeanceTrait
 
             foreach ($rp->realisationTaches as $rt) {
                 $code = optional($rt->etatRealisationTache?->workflowTache)->code;
+                $statutNom = $rt->etatRealisationTache?->nom ?? $code;
+                $rtTs = $rt->updated_at ? Carbon::parse($rt->updated_at)->timestamp : 0;
+
+                if ($rtTs > $parApprenant[$aid]['dernier_statut_ts'] || ($rtTs === $parApprenant[$aid]['dernier_statut_ts'] && $rt->id > $parApprenant[$aid]['dernier_statut_id'])) {
+                    $parApprenant[$aid]['dernier_statut_ts'] = $rtTs;
+                    $parApprenant[$aid]['dernier_statut_id'] = (int) $rt->id;
+                    $parApprenant[$aid]['dernier_statut_code'] = $code;
+                    $parApprenant[$aid]['dernier_statut_nom'] = $statutNom;
+                }
+
                 if ($code === 'IN_PROGRESS') {
+                    $parcours = $this->resolveParcoursNiveau($rt->tache);
                     $parApprenant[$aid]['in_progress'][] = [
                         'id' => $rt->id,
+                        'tache_id' => $rt->tache_id,
                         'titre' => $rt->tache?->titre ?? 'Tâche',
-                        'projet_titre' => $rp->affectationProjet?->projet?->titre ?? '-',
+                        'tuto_url' => $rt->tache?->chapitre?->lien ?: null,
+                        'projet_id' => $projetId,
+                        'projet_titre' => $projetTitre,
+                        'groupe_id' => $groupeId,
+                        'parcours_code' => $parcours['parcours_code'],
+                        'parcours_label' => $parcours['parcours_label'],
+                        'phase_projet_code' => $parcours['phase_projet_code'],
+                        'is_live_coding_prototype' => $parcours['is_live_coding_prototype'],
                     ];
-                } elseif (!$parApprenant[$aid]['fallback_tache_id'] || ($code === 'ABSENT' && $parApprenant[$aid]['fallback_statut'] !== 'ABSENT')) {
-                    $parApprenant[$aid]['fallback_tache_id'] = $rt->id;
-                    $parApprenant[$aid]['fallback_statut'] = $code;
+                } else {
+                    if ($code === 'EN_REMEDIATION') {
+                        $parApprenant[$aid]['has_remediation'] = true;
+                        $parApprenant[$aid]['remediation_taches'][] = [
+                            'id' => $rt->id,
+                            'tache_id' => $rt->tache_id,
+                            'titre' => $rt->tache?->titre ?? 'Tâche',
+                            'projet_titre' => $projetTitre,
+                        ];
+                    }
+                    if (!$parApprenant[$aid]['fallback_tache_id'] || ($code === 'ABSENT' && $parApprenant[$aid]['fallback_statut'] !== 'ABSENT')) {
+                        $parApprenant[$aid]['fallback_tache_id'] = $rt->id;
+                        $parApprenant[$aid]['fallback_statut'] = $code;
+                    }
                 }
             }
         }
@@ -125,7 +167,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
         $multiCount = 0;
         $okCount = 0;
         $absentsCount = 0;
-        $over10MinCount = 0;
+        $over30MinCount = 0;
 
         foreach ($parApprenant as $entry) {
             $count = count($entry['in_progress']);
@@ -145,7 +187,8 @@ trait RealisationTacheWidgetDebutSeanceTrait
             }
 
             $sansTacheMinutes = 0;
-            $isOver10Min = false;
+            $isOver30Min = false;
+            $isOver60Min = false;
             $sansTacheLabel = null;
             $hasApprenantActivity = true;
 
@@ -157,21 +200,29 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     : ($entry['rp_created_at'] ? Carbon::parse($entry['rp_created_at']) : $now->copy());
 
                 $sansTacheMinutes = $referenceAt->lte($now) ? (int) $referenceAt->diffInMinutes($now) : 0;
-                $isOver10Min = !$isAbsent && $sansTacheMinutes > self::SEUIL_SANS_TACHE_MINUTES;
-                if ($isOver10Min) {
-                    $over10MinCount++;
+                $isOver30Min = !$isAbsent && $sansTacheMinutes >= self::SEUIL_SANS_TACHE_MINUTES;
+                $isOver60Min = !$isAbsent && $sansTacheMinutes > self::SEUIL_GRAND_PROBLEME_SANS_TACHE_MINUTES;
+                if ($isOver30Min) {
+                    $over30MinCount++;
                 }
                 $sansTacheLabel = $this->formatDureeSansTache($sansTacheMinutes);
             }
 
+            $uniqueProjetIds = array_keys($entry['projet_ids']);
             $items[] = [
                 'apprenant_id' => $entry['apprenant_id'],
                 'apprenant_nom' => $entry['apprenant_nom'],
+                'groupe_id' => $entry['groupe_id'],
                 'groupe_nom' => $entry['groupe_nom'],
+                'projet_id' => count($uniqueProjetIds) === 1 ? (int) $uniqueProjetIds[0] : null,
                 'projet_titre' => $entry['projet_titre'],
                 'in_progress_count' => $count,
                 'anomalie_type' => $isZero ? 'ZERO' : ($isMulti ? 'MULTIPLE' : 'OK'),
                 'est_absent_aujourdhui' => $isAbsent,
+                'has_remediation' => (bool) $entry['has_remediation'],
+                'remediation_taches' => $entry['remediation_taches'],
+                'dernier_statut_code' => $entry['dernier_statut_code'],
+                'dernier_statut_nom' => $entry['dernier_statut_nom'],
                 'in_progress_taches' => $entry['in_progress'],
                 'taches_titles' => array_map(fn ($t) => $t['titre'], $entry['in_progress']),
                 'first_in_progress_id' => $entry['in_progress'][0]['id'] ?? null,
@@ -179,37 +230,46 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'fallback_statut' => $entry['fallback_statut'],
                 'sans_tache_minutes' => $sansTacheMinutes,
                 'sans_tache_label' => $sansTacheLabel,
-                'is_over_10min' => $isOver10Min,
+                'is_over_30min' => $isOver30Min,
+                'is_over_60min' => $isOver60Min,
                 'has_apprenant_activity' => $hasApprenantActivity,
             ];
         }
 
         usort($items, static function (array $a, array $b): int {
             $priority = static function (array $item): int {
-                if ($item['anomalie_type'] === 'ZERO') {
-                    if ($item['est_absent_aujourdhui']) {
-                        return 4;
-                    }
-                    return $item['is_over_10min'] ? 0 : 2;
+                if ($item['est_absent_aujourdhui']) {
+                    return 5;
                 }
-                return $item['anomalie_type'] === 'MULTIPLE' ? 1 : 3;
+                if ($item['has_remediation'] || $item['anomalie_type'] === 'MULTIPLE' || $item['is_over_60min']) {
+                    return 0;
+                }
+                if ($item['is_over_30min']) {
+                    return 1;
+                }
+                if ($item['anomalie_type'] === 'OK') {
+                    return 2;
+                }
+                return 3;
             };
 
             return [$priority($a), -$a['sans_tache_minutes'], -$a['in_progress_count'], mb_strtolower($a['apprenant_nom'])]
                 <=> [$priority($b), -$b['sans_tache_minutes'], -$b['in_progress_count'], mb_strtolower($b['apprenant_nom'])];
         });
 
-        return [
+        $grouped = $this->buildActiviteSeanceGroups($items);
+
+        return array_merge([
             'has_active_projects' => true,
             'total_apprenants' => count($parApprenant),
             'zero_count' => $zeroCount,
             'multi_count' => $multiCount,
             'ok_count' => $okCount,
             'absents_count' => $absentsCount,
-            'over_10min_count' => $over10MinCount,
-            'anomalies_count' => $zeroCount + $multiCount,
+            'over_30min_count' => $over30MinCount,
+            'anomalies_count' => $grouped['grands_problemes_count'] + $grouped['sans_tache_30min_count'],
             'items' => $items,
-        ];
+        ], $grouped);
     }
 
     /**

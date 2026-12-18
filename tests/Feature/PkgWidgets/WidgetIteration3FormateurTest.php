@@ -257,7 +257,8 @@ class WidgetIteration3FormateurTest extends TestCase
         $all = WidgetRegistry::all();
 
         $this->assertArrayHasKey('ProjetsActifsFormateurWidget', $all);
-        $this->assertArrayHasKey('DebutSeanceTachesActivesWidget', $all);
+        $this->assertArrayHasKey('ActiviteGroupeSeanceWidget', $all);
+        $this->assertArrayNotHasKey('DebutSeanceTachesActivesWidget', $all);
         $this->assertArrayHasKey('EncadrementTacheKpiWidget', $all);
         $this->assertArrayHasKey('EncadrementTacheEnCoursWidget', $all);
         $this->assertArrayNotHasKey('LiveCodingTutorielWidget', $all);

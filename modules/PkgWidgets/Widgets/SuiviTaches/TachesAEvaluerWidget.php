@@ -36,7 +36,7 @@ class TachesAEvaluerWidget extends AbstractWidget
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Tâches en TO_APPROVE ou EN_EVALUATION triées par attente décroissante (alerte >= 48h)';
+        return 'Tâches en TO_APPROVE ou EN_EVALUATION triées par Priorité 1/2, nb de pairs décroissant, puis plus ancienne en premier (alerte >= 48h)';
     }
 
     public function defaultIcon(): string
@@ -137,7 +137,16 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ? ['type' => 'badge', 'value' => $waitLabel . ' (> 48h)', 'bg' => '#dc3545', 'color' => '#ffffff']
                 : ['type' => 'badge', 'value' => $waitLabel, 'bg' => '#6c757d', 'color' => '#ffffff'];
 
+            $pairsCount = (int) ($item['pairs_eligibles_count'] ?? 0);
             $badges = [$prioriteBadge, $statutBadge, $attenteBadge];
+            if ($pairsCount > 0) {
+                $badges[] = [
+                    'type' => 'badge',
+                    'value' => __('Pairs : :c', ['c' => $pairsCount]),
+                    'bg' => '#20c997',
+                    'color' => '#ffffff',
+                ];
+            }
             $livrables = $item['livrables'] ?? [];
             if (empty($livrables)) {
                 $badges[] = ['type' => 'badge', 'value' => __('Aucun livrable'), 'bg' => '#adb5bd', 'color' => '#212529'];
@@ -168,7 +177,6 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ];
             }
 
-            $pairsCount = (int) ($item['pairs_eligibles_count'] ?? 0);
             if ($pairsCount > 0) {
                 $primaryAction = [
                     'label' => __('Val. intermédiaire + Pairs (:c)', ['c' => $pairsCount]),

@@ -134,11 +134,18 @@ trait RealisationTacheWidgetQueryTrait
             ];
         }
 
-        usort($items, function (array $a, array $b) {
+        usort($items, static function (array $a, array $b): int {
             if ($a['priorite'] !== $b['priorite']) {
                 return $a['priorite'] <=> $b['priorite'];
             }
-            return $b['wait_hours'] <=> $a['wait_hours'];
+            if ($a['pairs_eligibles_count'] !== $b['pairs_eligibles_count']) {
+                return $b['pairs_eligibles_count'] <=> $a['pairs_eligibles_count'];
+            }
+            if ($a['wait_ts'] !== $b['wait_ts']) {
+                return $a['wait_ts'] <=> $b['wait_ts'];
+            }
+
+            return $a['id'] <=> $b['id'];
         });
 
         return [
