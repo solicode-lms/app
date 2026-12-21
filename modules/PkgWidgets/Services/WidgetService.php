@@ -186,6 +186,8 @@ class WidgetService extends BaseWidgetService
                 'col_class' => $resolvedType->colClass(),
                 'html' => view('PkgWidgets::widget.types.error', [
                     'widget' => $widget,
+                    'widgetSlug' => $widget->slug,
+                    'widgetReference' => (string) ($widget->reference ?? ''),
                     'title' => $preference?->titre ?: $widget->name,
                     'errorMessage' => __('Aucun handler PHP trouvé pour la clé :key.', ['key' => $widget->reference]),
                 ])->render(),

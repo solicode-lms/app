@@ -2,6 +2,7 @@
 
 namespace Modules\PkgWidgets\Widgets;
 
+use Illuminate\Support\Str;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
@@ -43,6 +44,28 @@ abstract class AbstractWidget
     public function key(): string
     {
         return class_basename(static::class);
+    }
+
+    public static function resolveSlugFromKey(string $key): string
+    {
+        $clean = preg_replace('/[^A-Za-z0-9_-].*$/', '', $key) ?: 'widget';
+        $base = Str::endsWith($clean, 'Widget') && strlen($clean) > 6
+            ? substr($clean, 0, -6)
+            : $clean;
+
+        $slug = Str::kebab($base);
+
+        return $slug !== '' ? $slug : (Str::slug($clean) ?: 'widget');
+    }
+
+    public function defaultSlug(): string
+    {
+        return self::resolveSlugFromKey($this->key());
+    }
+
+    public function defaultGuideAnchor(): ?string
+    {
+        return null;
     }
 
     abstract public function defaultName(): string;
@@ -231,6 +254,9 @@ abstract class AbstractWidget
             $html = view($this->view($resolvedType), [
                 'widget' => $widget,
                 'widgetUtilisateur' => $preference,
+                'widgetSlug' => $this->defaultSlug(),
+                'widgetReference' => $widget->reference ?: $this->key(),
+                'guideAnchor' => $this->defaultGuideAnchor(),
                 'title' => $title,
                 'subtitle' => $subtitle,
                 'icon' => $icon,
@@ -246,6 +272,8 @@ abstract class AbstractWidget
         } catch (Throwable $e) {
             $html = view('PkgWidgets::widget.types.error', [
                 'widget' => $widget,
+                'widgetSlug' => $this->defaultSlug(),
+                'widgetReference' => $widget->reference ?: $this->key(),
                 'title' => $title,
                 'errorMessage' => $e->getMessage(),
             ])->render();

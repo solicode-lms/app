@@ -170,6 +170,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 'widget_id' => $widget->id,
                 'user_id' => $user->id,
                 'widget_key' => (string) $widget->reference,
+                'widget_slug' => $widget->slug,
                 'widget_name' => (string) $widget->name,
                 'icon' => (string) ($widget->icon ?: 'fas fa-chart-pie'),
                 'titre' => (string) ($override?->titre ?: $widget->name),
@@ -271,7 +272,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             }
 
             if ($search !== '') {
-                $haystack = mb_strtolower("{$entry['titre']} {$entry['sous_titre']} {$entry['widget_key']} {$entry['section']} {$entry['type']}");
+                $haystack = mb_strtolower("{$entry['titre']} {$entry['sous_titre']} {$entry['widget_key']} {$entry['widget_slug']} {$entry['section']} {$entry['type']}");
                 if (!str_contains($haystack, $search)) {
                     return false;
                 }
