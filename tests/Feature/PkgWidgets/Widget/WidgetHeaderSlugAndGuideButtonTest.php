@@ -132,6 +132,15 @@ class WidgetHeaderSlugAndGuideButtonTest extends TestCase
             $this->assertNotFalse($slugPos);
             $this->assertGreaterThan($infoBtnPos, $literacyBoxPos);
             $this->assertGreaterThan($literacyBoxPos, $slugPos);
+
+            if (in_array($type, [WidgetTypeEnum::TABLE, WidgetTypeEnum::LISTE], true)) {
+                $this->assertStringContainsString('data-widget-zone-title="1"', $html);
+                $this->assertStringContainsString('data-widget-zone-indicators="1"', $html);
+                $this->assertStringContainsString('data-widget-zone-actions="1"', $html);
+                $this->assertStringContainsString('data-widget-cycle-mode-btn="1"', $html);
+            } else {
+                $this->assertStringNotContainsString('data-widget-zone-indicators="1"', $html);
+            }
         }
 
         // Vérification aussi de la vue error.blade.php (handler absent du registre)

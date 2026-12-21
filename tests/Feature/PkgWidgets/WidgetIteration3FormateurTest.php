@@ -759,9 +759,14 @@ class WidgetIteration3FormateurTest extends TestCase
         // Simuler le cas réel S0 : date_fin passée, tâches N1 terminées, et tâche Prototype / Live Coding N2 active avec is_live_coding_task = false
         $ctx['affActif']->update(['date_fin' => now()->subDays(2)->toDateString()]);
 
+        $peN2 = \Modules\PkgCompetences\Models\PhaseEvaluation::firstOrCreate(
+            ['code' => 'N2'],
+            ['libelle' => 'Adapter', 'ordre' => 2, 'coefficient' => 1, 'reference' => 'PE-N2-' . $ctx['uid']]
+        );
         $tacheProto = Tache::create([
             'titre' => 'Prototype N2 ' . $ctx['uid'],
             'projet_id' => $ctx['projet1']->id,
+            'phase_evaluation_id' => $peN2->id,
             'ordre' => 27,
             'is_live_coding_task' => false,
             'reference' => 'TCH-PRO-' . $ctx['uid'],
@@ -803,6 +808,17 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertSame(1, $resEnc->payload['count']);
         $this->assertSame('encadrement_actif', $resEnc->payload['live_coding_summaries'][0]['mode']);
         $this->assertSame($tacheProto->titre, $resEnc->payload['live_coding_summaries'][0]['tache_titre']);
+
+        // Vérifier que la barre de progression porte la couleur du niveau (N1=#17a2b8, N2=#6f42c1, N3=#28a745)
+        $widgetEncModel = \Modules\PkgWidgets\Models\Widget::firstOrCreate(
+            ['reference' => 'EncadrementTacheEnCoursWidget'],
+            ['name' => $wEnc->defaultName(), 'label' => $wEnc->defaultLabel(), 'type' => 'table', 'section' => 'suivi_taches', 'is_active' => true]
+        );
+        $roleFormateur = Role::firstOrCreate(['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::FORMATEUR_ROLE]);
+        $widgetEncModel->roles()->syncWithoutDetaching([$roleFormateur->id]);
+        $htmlEnc = $wEnc->render($widgetEncModel, null, $ctx['userFormateur1'], $filterCtx)['html'];
+        $this->assertStringContainsString('background-color: #6f42c1;', $htmlEnc);
+        $this->assertStringNotContainsString('bg-purple', $htmlEnc);
 
         $wKpi = app(EncadrementTacheKpiWidget::class);
         $resKpi = $wKpi->getData($ctx['userFormateur1'], null, $filterCtx);

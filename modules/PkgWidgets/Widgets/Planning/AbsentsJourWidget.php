@@ -133,6 +133,11 @@ class AbsentsJourWidget extends AbstractWidget
 
         $payload = [
             'count' => (int) $stats['total_absents'] + (int) ($stats['total_non_valides'] ?? 0),
+            'indicators' => [
+                ['label' => __('Séances'), 'value' => (int) $stats['total_seances'], 'bg' => '#e9ecef', 'color' => '#212529'],
+                ['label' => __('Ouvertes'), 'value' => (int) $openCount, 'bg' => $openCount > 0 ? '#ffc107' : '#6c757d', 'color' => $openCount > 0 ? '#212529' : '#ffffff'],
+                ['label' => __('Absents'), 'value' => (int) $stats['total_absents'], 'bg' => $stats['total_absents'] > 0 ? '#dc3545' : '#28a745', 'color' => '#ffffff'],
+            ],
             'columns' => [__('Séance'), __('Non validés / Absents'), __('Action')],
             'rows' => $rows,
             'row_classes' => $rowClasses,

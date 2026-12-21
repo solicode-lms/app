@@ -11,10 +11,9 @@
     $initialExpanded = (bool) ($widgetUtilisateur?->is_expanded ?? false);
     $initialColSpan = (int) ($widgetUtilisateur?->getParametre('col_span', 1) ?? 1);
     $initialCollapsed = (bool) ($widgetUtilisateur?->getParametre('is_collapsed', false) ?? false);
-    $hasIndicatorZone = !empty($payload['body_top_view']);
     $savedDisplayMode = $widgetUtilisateur?->getParametre('display_mode', null);
     $initialDisplayMode = in_array($savedDisplayMode, ['title', 'indicators', 'full'], true)
-        ? ($hasIndicatorZone ? $savedDisplayMode : ($savedDisplayMode === 'title' ? 'title' : 'full'))
+        ? $savedDisplayMode
         : ($initialCollapsed ? 'title' : 'full');
     $expandSaveUrl = ($widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
         ? route('widgetUtilisateurs.savePreference')
@@ -31,7 +30,6 @@
          colSpan: {{ $initialColSpan === 2 ? 2 : 1 }},
          isCollapsed: {{ $initialDisplayMode === 'title' ? 'true' : 'false' }},
          displayMode: @js($initialDisplayMode),
-         hasIndicatorZone: {{ $hasIndicatorZone ? 'true' : 'false' }},
          widgetQuery: '',
          saveWidgetParams(params) {
              const d = this.$root.dataset;
@@ -57,20 +55,12 @@
              this.saveWidgetParams({ col_span: this.colSpan });
          },
          cycleDisplayMode() {
-             let next;
-             if (this.hasIndicatorZone) {
-                 next = this.displayMode === 'full' ? 'indicators' : (this.displayMode === 'indicators' ? 'title' : 'full');
-             } else {
-                 next = this.displayMode === 'title' ? 'full' : 'title';
-             }
+             const next = this.displayMode === 'full' ? 'indicators' : (this.displayMode === 'indicators' ? 'title' : 'full');
              this.displayMode = next;
              this.isCollapsed = (next === 'title');
              this.saveWidgetParams({ display_mode: next, is_collapsed: this.isCollapsed });
          },
          displayModeTitle() {
-             if (!this.hasIndicatorZone) {
-                 return this.displayMode === 'title' ? '{{ __('Afficher') }}' : '{{ __('Réduire') }}';
-             }
              if (this.displayMode === 'full') return '{{ __('Mode : Titre + Indicateur + Actions (cliquer pour : Titre + Indicateur)') }}';
              if (this.displayMode === 'indicators') return '{{ __('Mode : Titre + Indicateur (cliquer pour : Titre seul)') }}';
              return '{{ __('Mode : Titre seul (cliquer pour : Tout afficher)') }}';
@@ -109,9 +99,6 @@
             {{ $title }}
         </h3>
         <div class="card-tools d-flex align-items-center pr-4">
-            @if($canRenderData && !$hasIndicatorZone)
-                <span class="badge badge-light mr-1">{{ $payload['count'] ?? $rowsCount }}</span>
-            @endif
             @if($canExpand)
                 <button type="button"
                         class="btn btn-tool"
@@ -144,11 +131,9 @@
     </div>
     @include('PkgWidgets::widget.types._etat_notice')
     @if($canRenderData)
-        @if(!empty($payload['body_top_view']))
-            <div data-widget-zone-indicators="1" x-show="displayMode !== 'title'" x-cloak>
-                @includeIf($payload['body_top_view'])
-            </div>
-        @endif
+        <div data-widget-zone-indicators="1" x-show="displayMode !== 'title'" x-cloak>
+            @include('PkgWidgets::widget.types._widget_indicators_zone', ['rowsCount' => $rowsCount])
+        </div>
         <div data-widget-zone-actions="1" x-show="displayMode === 'full'" x-cloak>
         @if($hasFilterInput)
             <div class="px-2 py-1 border-bottom bg-light">

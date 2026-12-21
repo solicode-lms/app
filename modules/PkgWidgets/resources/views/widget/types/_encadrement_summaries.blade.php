@@ -36,9 +36,9 @@
                     @endif
                 </div>
                 <div class="progress progress-xs mb-1">
-                    <div class="progress-bar {{ $lc['seuil_atteint'] ? 'bg-success' : 'bg-purple' }}"
+                    <div class="progress-bar"
                          role="progressbar"
-                         style="width: {{ max(0, min(100, (int) $lc['progression'])) }}%"></div>
+                         style="width: {{ max(0, min(100, (int) $lc['progression'])) }}%; background-color: {{ $parcoursBg }};"></div>
                 </div>
                 @if($isEncadrementActif)
                     <div class="d-flex flex-wrap align-items-center small" style="gap: 4px;">
