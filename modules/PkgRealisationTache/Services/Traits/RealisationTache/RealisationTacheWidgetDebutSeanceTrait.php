@@ -28,7 +28,22 @@ trait RealisationTacheWidgetDebutSeanceTrait
     public function getDebutSeanceTachesActives(?int $formateurId = null, array $scopeFilters = []): array
     {
         $affectationsQuery = AffectationProjet::query()
-            ->where(fn ($q) => $q->whereNull('date_fin')->orWhereDate('date_fin', '>=', Carbon::today()->toDateString()));
+            ->whereHas('realisationProjets', function ($q) {
+                $q->where(function ($sub) {
+                    $sub->whereNull('etats_realisation_projet_id')
+                        ->orWhereHas('etatsRealisationProjet', fn ($eq) => $eq->where('code', '!=', 'DONE'));
+                });
+            });
+
+        if (empty($scopeFilters['projet_ids'])) {
+            $affectationsQuery->where(function ($q) {
+                $q->whereNull('date_fin')
+                    ->orWhereDate('date_fin', '>=', Carbon::today()->toDateString())
+                    ->orWhereHas('realisationProjets.realisationTaches.etatRealisationTache.workflowTache', function ($wq) {
+                        $wq->whereIn('code', ['IN_PROGRESS', 'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING', 'TO_APPROVE', 'EN_EVALUATION']);
+                    });
+            });
+        }
 
         if ($formateurId !== null) {
             $affectationsQuery->whereHas('projet', fn ($q) => $q->where('formateur_id', $formateurId));
@@ -127,7 +142,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     $parApprenant[$aid]['dernier_statut_nom'] = $statutNom;
                 }
 
-                if ($code === 'IN_PROGRESS') {
+                if (in_array($code, ['IN_PROGRESS', 'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)) {
                     $parcours = $this->resolveParcoursNiveau($rt->tache);
                     $parApprenant[$aid]['in_progress'][] = [
                         'id' => $rt->id,
@@ -137,6 +152,8 @@ trait RealisationTacheWidgetDebutSeanceTrait
                         'projet_id' => $projetId,
                         'projet_titre' => $projetTitre,
                         'groupe_id' => $groupeId,
+                        'etat_code' => $code,
+                        'etat_nom' => $statutNom,
                         'parcours_code' => $parcours['parcours_code'],
                         'parcours_label' => $parcours['parcours_label'],
                         'phase_projet_code' => $parcours['phase_projet_code'],

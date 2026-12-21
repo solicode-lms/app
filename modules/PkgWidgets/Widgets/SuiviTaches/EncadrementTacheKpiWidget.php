@@ -94,7 +94,11 @@ class EncadrementTacheKpiWidget extends AbstractWidget
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
-            $lcStats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, null, $scopeFilters);
+            $tacheAffectationService = app(TacheAffectationService::class);
+            $lcStats = $tacheAffectationService->getLiveCodingTutorielActif($formateurId, null, $scopeFilters);
+            if (empty($lcStats['items'])) {
+                $lcStats = $tacheAffectationService->getEncadrementTachesActives($formateurId, $scopeFilters);
+            }
             $evalStats = app(RealisationTacheService::class)->getTachesAEvaluer($formateurId, $scopeFilters);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
@@ -109,12 +113,17 @@ class EncadrementTacheKpiWidget extends AbstractWidget
         $seuil = $firstItem ? (int) $firstItem['seuil'] : 50;
         $realisees = $firstItem ? (int) $firstItem['realisees_count'] : 0;
         $actives = $firstItem ? (int) $firstItem['actives_count'] : 0;
+        $isEncadrementActif = ($firstItem['mode'] ?? 'live_coding_n1') === 'encadrement_actif';
         $p1 = (int) ($evalStats['p1_count'] ?? 0);
         $p2 = (int) ($evalStats['p2_count'] ?? 0);
 
         return WidgetDataResult::disponible([
-            'display' => $progression . ' % / ' . $seuil . ' %',
-            'highlight' => $realisees . ' / ' . $actives . ' vers Live Coding',
+            'display' => $isEncadrementActif
+                ? ($progression . ' %')
+                : ($progression . ' % / ' . $seuil . ' %'),
+            'highlight' => $isEncadrementActif
+                ? ($realisees . ' / ' . $actives . ' · ' . ($firstItem['tache_titre'] ?? __('Encadrement actif')))
+                : ($realisees . ' / ' . $actives . ' vers Live Coding'),
             'note' => 'P1 : ' . $p1 . ' | P2 : ' . $p2 . ' à valider',
             'link' => $this->safeRoute('realisationTaches.index'),
         ]);

@@ -811,4 +811,91 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $migration->down();
         $this->assertSame('DebutSeanceTachesActivesWidget', Widget::findOrFail($existing->id)->reference);
     }
+
+    public function test_w03_inclut_projet_date_fin_depassee_non_done_et_3_zones_display_mode(): void
+    {
+        $ctx = $this->seedBaseContext(2);
+        $uid = $ctx['uid'];
+
+        // Simuler un projet comme S0 : date_fin passée mais RealisationProjet != DONE
+        $ctx['affectation1']->update(['date_fin' => now()->subDays(3)->toDateString()]);
+
+        $peN2 = PhaseEvaluation::firstOrCreate(['code' => 'N2'], ['libelle' => 'Adapter', 'ordre' => 2, 'coefficient' => 1, 'reference' => 'PE-N2-EX-' . $uid]);
+        $ppLc = PhaseProjet::firstOrCreate(['code' => 'LIVE_CODING'], ['nom' => 'Live Coding', 'ordre' => 3, 'reference' => 'PP-LC-EX-' . $uid]);
+        $tN2 = Tache::create([
+            'titre' => 'Live Coding (Prototype) ' . $uid,
+            'projet_id' => $ctx['projet']->id,
+            'phase_evaluation_id' => $peN2->id,
+            'phase_projet_id' => $ppLc->id,
+            'ordre' => 1,
+            'reference' => 'TN2-EXP-' . $uid,
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tN2->id,
+            'affectation_projet_id' => $ctx['affectation1']->id,
+            'reference' => 'TA-EXP-' . $uid,
+        ]);
+
+        $wfInLc = WorkflowTache::firstOrCreate(
+            ['code' => 'IN_LIVE_CODING'],
+            ['titre' => 'IN_LIVE_CODING', 'ordre' => 6, 'reference' => 'WF-IN_LIVE_CODING']
+        );
+        $etatInLc = EtatRealisationTache::firstOrCreate(
+            ['formateur_id' => $ctx['formateur']->id, 'workflow_tache_id' => $wfInLc->id],
+            ['nom' => 'En Live Coding', 'sys_color_id' => $ctx['etats']['IN_PROGRESS']->sys_color_id, 'ordre' => 6, 'reference' => 'ERT-INLC-' . $uid]
+        );
+
+        RealisationTache::create([
+            'tache_id' => $tN2->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rps'][1]->id,
+            'etat_realisation_tache_id' => $etatInLc->id,
+            'reference' => 'RT-INLC-' . $uid,
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tN2->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rps'][2]->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-IP-' . $uid,
+        ]);
+
+        $w03 = app(ActiviteGroupeSeanceWidget::class);
+        $filterCtx = new WidgetFilterContext(
+            filiereId: null,
+            groupeId: $ctx['groupe1']->id,
+            projetId: $ctx['projet']->id,
+            resolvedGroupeIds: [$ctx['groupe1']->id],
+            resolvedProjetIds: [$ctx['projet']->id],
+            roleScope: 'formateur',
+            hasActiveFilter: true
+        );
+
+        $res = $w03->getData($ctx['userFormateur'], null, $filterCtx);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame(2, $res->payload['count']);
+        $this->assertSame(100, $res->payload['conformite_pct']);
+        $this->assertSame(2, $res->payload['parcours_counts']['N2']);
+
+        $widgetModel = Widget::firstOrCreate(
+            ['reference' => 'ActiviteGroupeSeanceWidget'],
+            ['name' => $w03->defaultName(), 'label' => $w03->defaultLabel(), 'type' => 'table', 'section' => 'suivi_taches', 'is_active' => true]
+        );
+        $roleIds = Role::whereIn('name', $w03->defaultRoles())->pluck('id')->all();
+        $widgetModel->roles()->syncWithoutDetaching($roleIds);
+        $prefIndicators = new WidgetUtilisateur([
+            'user_id' => $ctx['userFormateur']->id,
+            'widget_id' => $widgetModel->id,
+        ]);
+        $prefIndicators->parametres = ['display_mode' => 'indicators'];
+
+        $html = $w03->render($widgetModel, $prefIndicators, $ctx['userFormateur'], $filterCtx)['html'];
+        $this->assertStringContainsString('data-widget-zone-title="1"', $html);
+        $this->assertStringContainsString('data-widget-zone-indicators="1"', $html);
+        $this->assertStringContainsString('data-widget-zone-actions="1"', $html);
+        $this->assertStringContainsString('data-widget-cycle-mode-btn="1"', $html);
+        $this->assertStringContainsString('data-display-mode="indicators"', $html);
+        $this->assertStringContainsString('100 % conformes', $html);
+        $this->assertStringContainsString('En Live Coding', $html);
+    }
 }

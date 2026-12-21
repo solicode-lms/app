@@ -751,4 +751,63 @@ class WidgetIteration3FormateurTest extends TestCase
             ->getParametre($ctx['userFormateur1']->id, 'PkgWidgets', 'ui_scale');
         $this->assertSame(1.0, (float) $resetVal);
     }
+
+    public function test_encadrement_tache_en_cours_et_kpi_couvrent_n2_prototype_sans_is_live_coding_task(): void
+    {
+        $ctx = $this->seedContext();
+
+        // Simuler le cas réel S0 : date_fin passée, tâches N1 terminées, et tâche Prototype / Live Coding N2 active avec is_live_coding_task = false
+        $ctx['affActif']->update(['date_fin' => now()->subDays(2)->toDateString()]);
+
+        $tacheProto = Tache::create([
+            'titre' => 'Prototype N2 ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 27,
+            'is_live_coding_task' => false,
+            'reference' => 'TCH-PRO-' . $ctx['uid'],
+        ]);
+        $taProto = TacheAffectation::create([
+            'tache_id' => $tacheProto->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'reference' => 'TA-PRO-' . $ctx['uid'],
+        ]);
+
+        RealisationTache::create([
+            'tache_id' => $tacheProto->id,
+            'tache_affectation_id' => $taProto->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-PRO-1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tacheProto->id,
+            'tache_affectation_id' => $taProto->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'reference' => 'RT-PRO-2-' . $ctx['uid'],
+        ]);
+
+        $filterCtx = new WidgetFilterContext(
+            filiereId: null,
+            groupeId: $ctx['groupe1']->id,
+            projetId: $ctx['projet1']->id,
+            resolvedGroupeIds: [$ctx['groupe1']->id],
+            resolvedProjetIds: [$ctx['projet1']->id],
+            roleScope: 'formateur',
+            hasActiveFilter: true
+        );
+
+        $wEnc = app(EncadrementTacheEnCoursWidget::class);
+        $resEnc = $wEnc->getData($ctx['userFormateur1'], null, $filterCtx);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resEnc->etat);
+        $this->assertSame(1, $resEnc->payload['count']);
+        $this->assertSame('encadrement_actif', $resEnc->payload['live_coding_summaries'][0]['mode']);
+        $this->assertSame($tacheProto->titre, $resEnc->payload['live_coding_summaries'][0]['tache_titre']);
+
+        $wKpi = app(EncadrementTacheKpiWidget::class);
+        $resKpi = $wKpi->getData($ctx['userFormateur1'], null, $filterCtx);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resKpi->etat);
+        $this->assertSame('50 %', $resKpi->payload['display']);
+        $this->assertStringContainsString($tacheProto->titre, $resKpi->payload['highlight']);
+    }
 }

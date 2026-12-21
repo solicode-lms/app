@@ -11,12 +11,14 @@ use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
 use Modules\PkgRealisationTache\Services\Base\BaseTacheAffectationService;
+use Modules\PkgRealisationTache\Services\Traits\TacheAffectation\TacheAffectationEncadrementWidgetTrait;
 
 /**
  * Classe TacheAffectationService pour gérer la persistance de l'entité TacheAffectation.
  */
 class TacheAffectationService extends BaseTacheAffectationService
 {
+    use TacheAffectationEncadrementWidgetTrait;
     /**
      * Met à jour le champ `pourcentage_realisation_cache` d’une TacheAffectation,
      * en fonction des tâches réellement réalisées par les apprenants.
@@ -422,6 +424,7 @@ class TacheAffectationService extends BaseTacheAffectationService
 
             $items[] = [
                 'tache_affectation_id' => $ta->id,
+                'affectation_projet_id' => $ta->affectation_projet_id,
                 'tache_id' => $ta->tache_id,
                 'tache_titre' => $ta->tache?->titre ?? 'Tâche Live Coding',
                 'tuto_url' => $ta->tache?->chapitre?->lien ?: null,

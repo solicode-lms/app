@@ -30,6 +30,10 @@
     $initialExpanded = (bool) ($widgetUtilisateur?->is_expanded ?? false);
     $initialColSpan = (int) ($widgetUtilisateur?->getParametre('col_span', 1) ?? 1);
     $initialCollapsed = (bool) ($widgetUtilisateur?->getParametre('is_collapsed', false) ?? false);
+    $savedDisplayMode = $widgetUtilisateur?->getParametre('display_mode', null);
+    $initialDisplayMode = in_array($savedDisplayMode, ['title', 'indicators', 'full'], true)
+        ? $savedDisplayMode
+        : ($initialCollapsed ? 'title' : 'full');
     $expandSaveUrl = ($widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
         ? route('widgetUtilisateurs.savePreference')
         : '';
@@ -130,7 +134,8 @@
         $conformiteBg = '#dc3545';
     }
 @endphp
-<div class="card mb-0 {{ $initialCollapsed ? 'collapsed-card' : '' }}"
+<div class="card mb-0 {{ $initialDisplayMode === 'title' ? 'collapsed-card' : '' }}"
+     data-display-mode="{{ $initialDisplayMode }}"
      data-expand-key="{{ $expandStorageKey }}"
      data-ui-state-key="{{ $uiStateStorageKey }}"
      data-expand-widget-id="{{ $widgetId ?? '' }}"
@@ -139,7 +144,8 @@
          showHelp: false,
          expanded: {{ $initialExpanded ? 'true' : 'false' }},
          colSpan: {{ $initialColSpan === 2 ? 2 : 1 }},
-         isCollapsed: {{ $initialCollapsed ? 'true' : 'false' }},
+         isCollapsed: {{ $initialDisplayMode === 'title' ? 'true' : 'false' }},
+         displayMode: @js($initialDisplayMode),
          widgetQuery: '',
          activeFilter: 'all',
          filterCounts: @js($filterCounts),
@@ -261,9 +267,24 @@
              }));
              this.saveWidgetParams({ col_span: this.colSpan });
          },
+         cycleDisplayMode() {
+             const next = this.displayMode === 'full' ? 'indicators' : (this.displayMode === 'indicators' ? 'title' : 'full');
+             this.displayMode = next;
+             this.isCollapsed = (next === 'title');
+             this.saveWidgetParams({ display_mode: next, is_collapsed: this.isCollapsed });
+         },
+         displayModeTitle() {
+             if (this.displayMode === 'full') return '{{ __('Mode : Titre + Indicateur + Actions (cliquer pour : Titre + Indicateur)') }}';
+             if (this.displayMode === 'indicators') return '{{ __('Mode : Titre + Indicateur (cliquer pour : Titre seul)') }}';
+             return '{{ __('Mode : Titre seul (cliquer pour : Tout afficher)') }}';
+         },
+         displayModeIcon() {
+             if (this.displayMode === 'full') return 'fa-minus';
+             if (this.displayMode === 'indicators') return 'fa-sliders-h';
+             return 'fa-plus';
+         },
          toggleCollapse() {
-             this.isCollapsed = !this.isCollapsed;
-             this.saveWidgetParams({ is_collapsed: this.isCollapsed });
+             this.cycleDisplayMode();
          },
          toggleExpand() {
              this.expanded = !this.expanded;
@@ -285,25 +306,18 @@
          }
      }"
      x-init="restoreUiState(); $watch('widgetQuery', () => saveUiState()); if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
-    <div class="card-header" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
+    {{-- Zone 1 : Titre --}}
+    <div class="card-header" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
         <h3 class="card-title mb-0">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
             {{ $title }}
         </h3>
         <div class="card-tools d-flex align-items-center pr-4">
-            @if($canRenderData)
-                <span class="badge mr-1"
-                      data-widget-conformite-badge="1"
-                      style="background-color: {{ $conformiteBg }}; color: #ffffff;"
-                      title="{{ $conformitePct === null ? __('Conformité non calculable (0 présent)') : __('Part des apprenants présents avec exactement 1 tâche en cours') }}">
-                    {{ $conformiteLabel }}
-                </span>
-                <span class="badge badge-light mr-1">{{ $totalCount }}</span>
-            @endif
             @if($canExpand)
                 <button type="button"
                         class="btn btn-tool"
                         style="color: {{ $textColor }};"
+                        x-show="displayMode === 'full'"
                         :title="expanded ? '{{ __('Réduire') }}' : '{{ __('Agrandir') }}'"
                         @click.stop="toggleExpand()">
                     <i class="fas" :class="expanded ? 'fa-compress-alt' : 'fa-expand-alt'"></i>
@@ -319,8 +333,13 @@
                     <i class="fas fa-arrows-alt-h"></i>
                 </button>
             @endif
-            <button type="button" class="btn btn-tool" style="color: {{ $textColor }};" data-card-widget="collapse" @click="toggleCollapse()">
-                <i class="fas" :class="isCollapsed ? 'fa-plus' : 'fa-minus'"></i>
+            <button type="button"
+                    class="btn btn-tool"
+                    style="color: {{ $textColor }};"
+                    data-widget-cycle-mode-btn="1"
+                    :title="displayModeTitle()"
+                    @click.stop="cycleDisplayMode()">
+                <i class="fas" :class="displayModeIcon()"></i>
             </button>
         </div>
     </div>
@@ -328,9 +347,21 @@
     @include('PkgWidgets::widget.types._etat_notice')
 
     @if($canRenderData)
-        {{-- Zone 1 : En-tête Pilotage compact (Mesures clés cliquables) --}}
-        @if(!$isAdminSummaryMode)
-            <div class="px-2 py-1 bg-light border-bottom d-flex flex-wrap align-items-center" style="gap: 4px;" data-widget-pilotage-bar="1">
+        {{-- Zone 2 : Zone Indicateur --}}
+        <div class="px-2 py-1 bg-light border-bottom d-flex flex-wrap align-items-center"
+             style="gap: 4px;"
+             data-widget-zone-indicators="1"
+             data-widget-pilotage-bar="1"
+             x-show="displayMode !== 'title'"
+             x-cloak>
+            <span class="badge"
+                  data-widget-conformite-badge="1"
+                  style="background-color: {{ $conformiteBg }}; color: #ffffff;"
+                  title="{{ $conformitePct === null ? __('Conformité non calculable (0 présent)') : __('Part des apprenants présents avec exactement 1 tâche en cours') }}">
+                {{ $conformiteLabel }}
+            </span>
+            <span class="badge badge-light border" title="{{ __('Total apprenants sur ce périmètre') }}">{{ __('Total') }} : {{ $totalCount }}</span>
+            @if(!$isAdminSummaryMode)
                 <button type="button"
                         class="btn btn-xs {{ $grandsProblemesCount > 0 ? 'btn-danger' : 'btn-outline-secondary' }}"
                         :class="{ 'font-weight-bold': activeFilter === 'grands_problemes' }"
@@ -407,13 +438,23 @@
                 </button>
                 <button type="button"
                         class="btn btn-xs btn-link text-muted ml-auto p-0 px-1"
-                        x-show="activeFilter !== 'all'"
+                        x-show="activeFilter !== 'all' && displayMode === 'full'"
                         x-cloak
                         @click="resetFilter()">
                     <i class="fas fa-times mr-1"></i>{{ __('Tout afficher') }}
                 </button>
-            </div>
-        @endif
+            @else
+                <span class="badge {{ $grandsProblemesCount > 0 ? 'badge-danger' : 'badge-secondary' }}">{{ __('Grands problèmes') }} : {{ $grandsProblemesCount }}</span>
+                <span class="badge" style="background-color: {{ $sansTache30Count > 0 ? '#fd7e14' : '#e9ecef' }}; color: {{ $sansTache30Count > 0 ? '#ffffff' : '#495057' }}">{{ __('Sans tâche >= 30 min') }} : {{ $sansTache30Count }}</span>
+                <span class="badge" style="background-color: #17a2b8; color: #ffffff;">N1 : {{ (int) ($parcoursCounts['N1'] ?? 0) }}</span>
+                <span class="badge" style="background-color: #6f42c1; color: #ffffff;">N2 : {{ (int) ($parcoursCounts['N2'] ?? 0) }}</span>
+                <span class="badge" style="background-color: #28a745; color: #ffffff;">N3 : {{ (int) ($parcoursCounts['N3'] ?? 0) }}</span>
+                <span class="badge badge-dark">{{ __('Absents') }} : {{ $absentsCount }}</span>
+            @endif
+        </div>
+
+        {{-- Zone 3 : Zone Action --}}
+        <div data-widget-zone-actions="1" x-show="displayMode === 'full'" x-cloak>
 
         @if($hasFilterInput)
             <div class="px-2 py-1 border-bottom bg-light">
@@ -751,7 +792,14 @@
                                                                 @if($isAdmin && !empty($item['groupe_nom']))
                                                                     <span class="badge badge-secondary">{{ $item['groupe_nom'] }}</span>
                                                                 @endif
-                                                                <span class="badge" style="background-color: #28a745; color: #ffffff;">{{ __('En cours') }}</span>
+                                                                @php $activeTaskEtat = $item['in_progress_taches'][0]['etat_code'] ?? 'IN_PROGRESS'; @endphp
+                                                                @if(in_array($activeTaskEtat, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true))
+                                                                    <span class="badge" style="background-color: #6f42c1; color: #ffffff;">
+                                                                        <i class="fas fa-bolt mr-1"></i>{{ $item['in_progress_taches'][0]['etat_nom'] ?? __('Live Coding') }}
+                                                                    </span>
+                                                                @else
+                                                                    <span class="badge" style="background-color: #28a745; color: #ffffff;">{{ __('En cours') }}</span>
+                                                                @endif
                                                             </div>
                                                         </td>
                                                         <td class="align-middle text-nowrap">
@@ -901,5 +949,6 @@
                 </a>
             </div>
         @endif
+        </div>
     @endif
 </div>

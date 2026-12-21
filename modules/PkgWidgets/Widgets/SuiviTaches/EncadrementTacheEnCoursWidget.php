@@ -105,7 +105,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
-            $lcStats = app(TacheAffectationService::class)->getLiveCodingTutorielActif($formateurId, null, $scopeFilters, false);
+            $lcStats = app(TacheAffectationService::class)->getEncadrementTachesActives($formateurId, $scopeFilters);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
@@ -116,6 +116,8 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
         foreach (($lcStats['items'] ?? []) as $lcItem) {
             $liveCodingSummaries[] = [
+                'mode' => $lcItem['mode'] ?? 'live_coding_n1',
+                'parcours_code' => $lcItem['parcours_code'] ?? 'N1',
                 'tache_id' => $lcItem['tache_id'],
                 'tache_titre' => $lcItem['tache_titre'],
                 'tuto_url' => $lcItem['tuto_url'] ?: $this->safeRoute('taches.index', ['contextKey' => 'tache.index', 'action' => 'show', 'id' => $lcItem['tache_id']]),
@@ -127,6 +129,9 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                 'manquants_pour_seuil' => (int) ($lcItem['manquants_pour_seuil'] ?? 0),
                 'realisees_count' => (int) $lcItem['realisees_count'],
                 'actives_count' => (int) $lcItem['actives_count'],
+                'in_live_coding_count' => (int) ($lcItem['in_live_coding_count'] ?? 0),
+                'in_progress_count' => (int) ($lcItem['in_progress_count'] ?? 0),
+                'paused_count' => (int) ($lcItem['paused_count'] ?? 0),
                 'is_running' => (bool) $lcItem['is_running'],
                 'selected_apprenant_nom' => $lcItem['selected_apprenant_nom'],
                 'selected_realisation_tache_id' => $lcItem['selected_realisation_tache_id'],
@@ -141,6 +146,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     'ABSENT' => ['#dc3545', '#ffffff'],
                     'APPROVED', 'VALIDE_INTERMEDIAIRE' => ['#28a745', '#ffffff'],
                     'TO_APPROVE', 'EN_EVALUATION' => ['#17a2b8', '#ffffff'],
+                    'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING' => ['#6f42c1', '#ffffff'],
                     default => ['#6c757d', '#ffffff'],
                 };
 
