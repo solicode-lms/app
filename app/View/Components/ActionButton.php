@@ -39,6 +39,10 @@ class ActionButton extends Component
             // => ex : PkgRealisationTache::realisationTache.custom.actions.edit
         }
 
+        if (!View::exists($partial)) {
+            return view('components.raw-slot');
+        }
+
         return function (array $viewData) use ($partial) {
             $default = trim($viewData['slot']);
             $context = [
@@ -47,11 +51,7 @@ class ActionButton extends Component
                 'actionName' => $this->actionName,
             ];
 
-            if (View::exists($partial)) {
-                return view($partial, $context)->render();
-            }
-
-            return $default;
+            return view($partial, $context);
         };
     }
 }

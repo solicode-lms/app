@@ -53,6 +53,10 @@ class FormField extends Component
     {
         $partial = $this->resolvePartial();
 
+        if (!View::exists($partial)) {
+            return view('components.raw-slot');
+        }
+
         return function (array $viewData) use ($partial) {
             $default = trim($viewData['slot']);
 
@@ -70,11 +74,7 @@ class FormField extends Component
             // Filtrer les variables techniques
            // $context = array_filter($context, fn($key) => !in_array($key, ['__env', '__data', '__path']), ARRAY_FILTER_USE_KEY);
 
-            if (View::exists($partial)) {
-                return view($partial, $context)->render();
-            }
-
-            return $default;
+            return view($partial, $context);
         };
     }
 }
