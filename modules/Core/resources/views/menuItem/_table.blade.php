@@ -18,12 +18,12 @@
                             >
                         </template>
                     </th>
-                    <th style="width: 80px;" :class="sortClass('ordre')" @click="toggleSort('ordre')">
-                        {{ ucfirst(__('Core::menuItem.ordre')) }}
+                    <th style="width: 55px;" :class="sortClass('ordre')" @click="toggleSort('ordre')" title="{{ ucfirst(__('Core::menuItem.ordre')) }}">
+                        #
                     </th>
                     <th>{{ ucfirst(__('Core::menuItem.role_id')) }}</th>
-                    <th :class="sortClass('label')" @click="toggleSort('label')">
-                        {{ ucfirst(__('Core::menuItem.label')) }}
+                    <th :class="sortClass('label')" @click="toggleSort('label')" title="{{ ucfirst(__('Core::menuItem.label')) }}">
+                        {{ __('Menu') }}
                     </th>
                     <th>{{ ucfirst(__('Core::menuItem.parent_id')) }}</th>
                     <th>{{ ucfirst(__('Core::menuItem.route_name')) }}</th>

@@ -2,6 +2,7 @@
 
 namespace Modules\Core\Models;
 
+use App\Traits\HasDynamicContext;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Modules\PkgAutorisation\Models\Role;
 
 class MenuItem extends BaseModel
 {
-    use HasFactory;
+    use HasFactory, HasDynamicContext;
 
     protected $table = 'menu_items';
 
