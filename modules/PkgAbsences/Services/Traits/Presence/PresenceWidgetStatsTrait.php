@@ -16,9 +16,9 @@ trait PresenceWidgetStatsTrait
     /**
      * Retourne le suivi journalier des séances du jour regroupé par groupe et créneau :
      * - Séances ouvertes : toutes incluses avec comptage validés (PRESENT + A_VERIFIER), non validés (EN_ATTENTE) et absents.
-     * - Séances clôturées : incluses uniquement lorsqu'au moins un apprenant est absent.
+     * - Séances clôturées : incluses uniquement lorsqu'au moins un apprenant est absent (sauf si `$includeAllStatuts` est vrai).
      */
-    public function getAbsentsDuJourParGroupeEtSeance(?int $formateurId = null, ?string $date = null, ?array $groupeIds = null): array
+    public function getAbsentsDuJourParGroupeEtSeance(?int $formateurId = null, ?string $date = null, ?array $groupeIds = null, bool $includeAllStatuts = false): array
     {
         $targetDate = $date ? Carbon::parse($date)->toDateString() : Carbon::today()->toDateString();
 
@@ -46,7 +46,9 @@ trait PresenceWidgetStatsTrait
         $slotOrder = array_flip(array_values(array_filter(array_column(app(SeanceService::class)->getSeances(), 'id'))));
         $openSeancesCount = $seances->filter(fn ($seance) => !$seance->est_cloturee)->count();
         $closedSeancesCount = $seances->count() - $openSeancesCount;
-        $precedentsParSeance = $this->resolvePrecedentAbsentsParSeance($seances, $targetDate, $formateurId, $slotOrder);
+        $precedentsParSeance = $includeAllStatuts
+            ? []
+            : $this->resolvePrecedentAbsentsParSeance($seances, $targetDate, $formateurId, $slotOrder);
 
         $items = [];
         $totalAbsents = 0;
@@ -64,6 +66,8 @@ trait PresenceWidgetStatsTrait
             $presentsCount = 0;
             $aVerifierCount = 0;
             $validesCount = 0;
+            $presents = [];
+            $aVerifier = [];
             $nonValides = [];
             $absents = [];
 
@@ -75,23 +79,29 @@ trait PresenceWidgetStatsTrait
                 $presence->setRelation('seanceFormation', $seance);
                 $statutCode = $this->getStatut($presence)['code'];
 
+                $entry = [
+                    'presence_id' => $presence->id,
+                    'apprenant_id' => $presence->apprenant_id,
+                    'apprenant_nom' => $this->formatPresenceApprenantNom($presence),
+                ];
+
                 if ($statutCode === self::STATUT_PRESENT) {
                     $presentsCount++;
                     $validesCount++;
+                    if ($includeAllStatuts) {
+                        $presents[] = $entry;
+                    }
                     continue;
                 }
 
                 if ($statutCode === self::STATUT_A_VERIFIER) {
                     $aVerifierCount++;
                     $validesCount++;
+                    if ($includeAllStatuts) {
+                        $aVerifier[] = $entry;
+                    }
                     continue;
                 }
-
-                $entry = [
-                    'presence_id' => $presence->id,
-                    'apprenant_id' => $presence->apprenant_id,
-                    'apprenant_nom' => $this->formatPresenceApprenantNom($presence),
-                ];
 
                 if ($statutCode === self::STATUT_EN_ATTENTE) {
                     $nonValides[] = $entry;
@@ -111,7 +121,7 @@ trait PresenceWidgetStatsTrait
                 $openTotalApprenants += $totalApprenants;
             }
 
-            if ($estCloturee && empty($absents)) {
+            if ($estCloturee && empty($absents) && !$includeAllStatuts) {
                 continue;
             }
 
@@ -147,7 +157,11 @@ trait PresenceWidgetStatsTrait
                 'est_cloturee' => $estCloturee,
                 'total_apprenants' => $totalApprenants,
                 'presents_count' => $presentsCount,
+                'presents' => $presents,
+                'presents_labels' => array_map(fn ($item) => $item['apprenant_nom'], $presents),
                 'a_verifier_count' => $aVerifierCount,
+                'a_verifier' => $aVerifier,
+                'a_verifier_labels' => array_map(fn ($item) => $item['apprenant_nom'], $aVerifier),
                 'valides_count' => $validesCount,
                 'non_valides_count' => count($nonValides),
                 'non_valides' => $nonValides,
