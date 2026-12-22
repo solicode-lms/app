@@ -893,7 +893,11 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertStringContainsString('data-widget-zone-title="1"', $html);
         $this->assertStringContainsString('data-widget-zone-indicators="1"', $html);
         $this->assertStringContainsString('data-widget-zone-actions="1"', $html);
-        $this->assertStringContainsString('data-widget-cycle-mode-btn="1"', $html);
+        $this->assertStringContainsString('data-widget-display-mode-controls="1"', $html);
+        $this->assertStringContainsString('data-widget-zone-toggle="indicators"', $html);
+        $this->assertStringContainsString('data-widget-zone-toggle="actions"', $html);
+        $this->assertStringContainsString('data-widget-collapse-toggle="1"', $html);
+        $this->assertStringNotContainsString('data-widget-cycle-mode-btn="1"', $html);
         $this->assertStringContainsString('data-display-mode="indicators"', $html);
         $this->assertStringContainsString('100 % conformes', $html);
         $this->assertStringContainsString('En Live Coding', $html);
