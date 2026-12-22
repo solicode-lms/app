@@ -24,7 +24,19 @@
         <div class="mb-1"><strong>{{ __('Formule :') }}</strong> <code>{{ $formuleLabel }}</code></div>
     @endif
     @if(!empty($resolvedGuideAnchor))
-        <div class="mb-1"><strong>{{ __('Ancre guide :') }}</strong> <code>#{{ ltrim((string) $resolvedGuideAnchor, '#') }}</code></div>
+        @php
+            $cleanGuideAnchor = ltrim((string) $resolvedGuideAnchor, '#');
+        @endphp
+        <div class="mb-1">
+            <strong>{{ __('Ancre guide :') }}</strong>
+            <button type="button"
+                    class="btn btn-link btn-xs p-0 align-baseline text-info"
+                    data-widget-guide-anchor-btn="1"
+                    data-guide-anchor="{{ $cleanGuideAnchor }}"
+                    onclick="if (typeof window.openSoliLmsGuide === 'function') { window.openSoliLmsGuide('', @json($cleanGuideAnchor)); }">
+                <code>#{{ $cleanGuideAnchor }}</code>
+            </button>
+        </div>
     @endif
     <div class="text-muted"><i class="far fa-clock mr-1"></i>{{ __('Dernière mise à jour : :date', ['date' => $majFull]) }}</div>
 </div>

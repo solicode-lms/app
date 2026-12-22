@@ -3,6 +3,11 @@
 
 @section('realisationTache-crud-filters')
 <div class="card-header pb-1">
+    @if(!($isMany ?? false))
+        <div class="d-flex justify-content-end mb-2">
+            <x-guide-aide-button />
+        </div>
+    @endif
     {{-- Bandeau des situations pédagogiques & multi-états personnalisés (masqué par défaut si aucun filtre actif) --}}
     @php
         $currentSituation = request('filter.realisationTache.situation_pedagogique')

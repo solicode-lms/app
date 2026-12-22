@@ -3,6 +3,8 @@
 namespace Modules\PkgWidgets\Widgets\Planning;
 
 
+use Illuminate\Support\Facades\Auth;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgWidgets\Widgets\AbstractWidget;
 use Modules\PkgWidgets\Widgets\WidgetDataResult;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
@@ -19,6 +21,22 @@ use Throwable;
  */
 class AbsentsJourWidget extends AbstractWidget
 {
+    public function defaultGuideAnchor(): ?string
+    {
+        $user = Auth::user();
+        if ($user instanceof User) {
+            $activeRoleService = app(ActiveRoleService::class);
+            if ($activeRoleService->hasActiveUiRole($user, Role::SURVEILLANT_GENERAL_ROLE)) {
+                return 'assiduite-et-seances';
+            }
+            if ($this->isOnlyApprenant($user) || $activeRoleService->getActiveRole($user) === Role::APPRENANT_ROLE) {
+                return 'demarrage-et-absence';
+            }
+        }
+
+        return 'suivi-accompagnement-vs-besoin-aide';
+    }
+
     public function defaultName(): string
     {
         return 'Absents du jour';

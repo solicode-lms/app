@@ -18,6 +18,11 @@ use Throwable;
  */
 class ActiviteGroupeSeanceWidget extends AbstractWidget
 {
+    public function defaultGuideAnchor(): ?string
+    {
+        return 'suivi-accompagnement-vs-besoin-aide';
+    }
+
     public function defaultName(): string
     {
         return 'Activité du groupe en séance';

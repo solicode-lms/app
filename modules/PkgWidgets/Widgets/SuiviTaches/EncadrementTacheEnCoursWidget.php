@@ -18,6 +18,11 @@ use Throwable;
  */
 class EncadrementTacheEnCoursWidget extends AbstractWidget
 {
+    public function defaultGuideAnchor(): ?string
+    {
+        return 'validation-pairs-n1';
+    }
+
     public function defaultName(): string
     {
         return 'Encadrement tâche en cours';

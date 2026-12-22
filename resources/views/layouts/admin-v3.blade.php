@@ -50,6 +50,7 @@
             <!-- Right navbar links -->
             <ul class="navbar-nav ml-auto">
                 @include('layouts._active_role_top_badge')
+                <x-guide-aide-button variant="navbar" />
                 <!-- Notifications Dropdown Menu -->
                 @include('layouts.notifications')
 
@@ -125,6 +126,7 @@
         @elseif($layoutUser instanceof \Modules\PkgAutorisation\Models\User && $layoutActiveRoleService->hasActiveUiRole($layoutUser, [\Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE, \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE]))
             @includeIf('PkgAbsences::seancePlanning.custom._confirm_modal')
         @endif
+        @include('layouts._guide_modal')
     @endauth
 
     @stack('scripts')

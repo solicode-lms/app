@@ -20,6 +20,11 @@ use Throwable;
  */
 class RemediationBlocageWidget extends AbstractWidget
 {
+    public function defaultGuideAnchor(): ?string
+    {
+        return 'besoin-aide-libre';
+    }
+
     public function defaultName(): string
     {
         return 'Remédiation & Blocages';

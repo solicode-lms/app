@@ -19,6 +19,11 @@ use Throwable;
  */
 class TachesAEvaluerWidget extends AbstractWidget
 {
+    public function defaultGuideAnchor(): ?string
+    {
+        return 'regle-non-valide-tutoriel';
+    }
+
     public function defaultName(): string
     {
         return 'File d’évaluation';
