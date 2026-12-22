@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Modules\Core\Database\Seeders\MenuItemSeeder;
 use Modules\Core\Menus\MenuRegistry;
 use Modules\Core\Models\MenuItem;
 use Modules\Core\Services\ActiveRoleService;
@@ -292,5 +293,21 @@ class MenuItemByRoleTest extends TestCase
             ->deleteJson(route('menuItems.destroy', ['menuItem' => $createdId]))
             ->assertOk()
             ->assertJsonPath('success', true);
+    }
+
+    public function test_menu_item_seeder_has_order_after_roles_and_is_idempotent(): void
+    {
+        $this->requireMenuItemsTable();
+
+        $this->assertGreaterThan(1000, MenuItemSeeder::$order);
+
+        $seeder = app(MenuItemSeeder::class);
+        $seeder->run();
+        $countAfterFirst = MenuItem::count();
+        $this->assertGreaterThan(0, $countAfterFirst);
+
+        $seeder->run();
+        $countAfterSecond = MenuItem::count();
+        $this->assertSame($countAfterFirst, $countAfterSecond);
     }
 }
