@@ -739,6 +739,128 @@ class WidgetIteration3FormateurTest extends TestCase
         $renderedIndicators = app(\Modules\PkgWidgets\Services\WidgetService::class)->renderWidget($widgetModel, $pref, $ctx['userFormateur1']);
         $this->assertStringContainsString('data-display-mode="indicators"', $renderedIndicators['html']);
         $this->assertStringNotContainsString('collapsed-card', $renderedIndicators['html']);
+
+        // Enregistrement display_mode ('actions') via save-preference (Actions seules sans Indicateurs)
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.savePreference'), [
+                'widget_id' => $widgetModel->id,
+                'parametres' => ['display_mode' => 'actions', 'is_collapsed' => false],
+            ])
+            ->assertOk();
+
+        $pref->refresh();
+        $this->assertSame('actions', $pref->getParametre('display_mode'));
+        $this->assertFalse($pref->getParametre('is_collapsed'));
+
+        $renderedActions = app(\Modules\PkgWidgets\Services\WidgetService::class)->renderWidget($widgetModel, $pref, $ctx['userFormateur1']);
+        $this->assertStringContainsString('data-display-mode="actions"', $renderedActions['html']);
+        $this->assertStringNotContainsString('collapsed-card', $renderedActions['html']);
+    }
+
+    public function test_display_mode_controls_rendus_sur_widgets_table_liste_et_activite_groupe_seance(): void
+    {
+        $ctx = $this->seedContext();
+
+        $tache = Tache::create([
+            'titre' => 'Tâche Controls ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-CTL-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-CTL-' . $ctx['uid'],
+        ]);
+
+        RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-CTL-1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'reference' => 'RT-CTL-2-' . $ctx['uid'],
+        ]);
+
+        $roleFormateur = Role::firstOrCreate(
+            ['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'],
+            ['reference' => Role::FORMATEUR_ROLE]
+        );
+
+        $widgetsToTest = [
+            EncadrementTacheEnCoursWidget::class,
+            TachesAEvaluerWidget::class,
+            \Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget::class,
+        ];
+
+        $renderedHtmls = [];
+        foreach ($widgetsToTest as $widgetClass) {
+            $handler = app($widgetClass);
+            $widgetModel = \Modules\PkgWidgets\Models\Widget::firstOrCreate(
+                ['reference' => $handler->key()],
+                [
+                    'name' => $handler->defaultName(),
+                    'label' => $handler->defaultLabel(),
+                    'type' => $handler->defaultType()->value,
+                    'section' => $handler->defaultSection()->value,
+                    'is_active' => true,
+                ]
+            );
+            $widgetModel->update(['is_active' => true]);
+            $widgetModel->roles()->syncWithoutDetaching([$roleFormateur->id]);
+
+            $renderedHtmls[$handler->key()] = $handler->render($widgetModel, null, $ctx['userFormateur1'])['html'];
+        }
+
+        // Widget de type LISTE
+        $listeHandler = new class extends \Modules\PkgWidgets\Widgets\AbstractWidget {
+            public function key(): string
+            {
+                return 'DemoListeControlsWidget';
+            }
+
+            public function defaultName(): string
+            {
+                return 'Démo Liste';
+            }
+
+            public function defaultType(): \Modules\PkgWidgets\Enums\WidgetTypeEnum
+            {
+                return \Modules\PkgWidgets\Enums\WidgetTypeEnum::LISTE;
+            }
+
+            public function getData(User $user, ?\Modules\PkgWidgets\Models\WidgetUtilisateur $preference = null): \Modules\PkgWidgets\Widgets\WidgetDataResult
+            {
+                return \Modules\PkgWidgets\Widgets\WidgetDataResult::disponible([
+                    'items' => [['text' => 'Élément test']],
+                ]);
+            }
+        };
+        $listeModel = new \Modules\PkgWidgets\Models\Widget([
+            'reference' => $listeHandler->key(),
+            'name' => $listeHandler->defaultName(),
+            'label' => $listeHandler->defaultLabel(),
+            'type' => \Modules\PkgWidgets\Enums\WidgetTypeEnum::LISTE->value,
+        ]);
+        $renderedHtmls['LISTE'] = $listeHandler->render($listeModel, null, $ctx['userFormateur1'])['html'];
+
+        foreach ($renderedHtmls as $label => $html) {
+            $this->assertStringContainsString('data-widget-display-mode-controls="1"', $html, "Missing controls on {$label}");
+            $this->assertStringContainsString('data-widget-zone-toggle="indicators"', $html, "Missing indicators toggle on {$label}");
+            $this->assertStringContainsString('data-widget-zone-toggle="actions"', $html, "Missing actions toggle on {$label}");
+            $this->assertStringContainsString('data-widget-collapse-toggle="1"', $html, "Missing collapse toggle on {$label}");
+            $this->assertStringContainsString('x-show="showIndicators"', $html, "Missing showIndicators on {$label}");
+            $this->assertStringContainsString('x-show="showActions"', $html, "Missing showActions on {$label}");
+            $this->assertStringNotContainsString('data-widget-cycle-mode-btn="1"', $html, "Legacy cycle button still present on {$label}");
+        }
     }
 
     public function test_dashboard_ui_scale_persiste_dans_user_package_parametres_avec_bornes(): void

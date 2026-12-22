@@ -31,7 +31,7 @@
     $initialColSpan = (int) ($widgetUtilisateur?->getParametre('col_span', 1) ?? 1);
     $initialCollapsed = (bool) ($widgetUtilisateur?->getParametre('is_collapsed', false) ?? false);
     $savedDisplayMode = $widgetUtilisateur?->getParametre('display_mode', null);
-    $initialDisplayMode = in_array($savedDisplayMode, ['title', 'indicators', 'full'], true)
+    $initialDisplayMode = in_array($savedDisplayMode, ['title', 'indicators', 'actions', 'full'], true)
         ? $savedDisplayMode
         : ($initialCollapsed ? 'title' : 'full');
     $expandSaveUrl = ($widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
@@ -146,6 +146,13 @@
          colSpan: {{ $initialColSpan === 2 ? 2 : 1 }},
          isCollapsed: {{ $initialDisplayMode === 'title' ? 'true' : 'false' }},
          displayMode: @js($initialDisplayMode),
+         lastOpenMode: @js($initialDisplayMode !== 'title' ? $initialDisplayMode : 'full'),
+         get showIndicators() {
+             return this.displayMode === 'full' || this.displayMode === 'indicators';
+         },
+         get showActions() {
+             return this.displayMode === 'full' || this.displayMode === 'actions';
+         },
          widgetQuery: '',
          activeFilter: 'all',
          filterCounts: @js($filterCounts),
@@ -274,8 +281,11 @@
              }));
              this.saveWidgetParams({ col_span: this.colSpan });
          },
-         cycleDisplayMode() {
-             const next = this.displayMode === 'full' ? 'indicators' : (this.displayMode === 'indicators' ? 'title' : 'full');
+         setDisplayMode(next) {
+             if (!['title', 'indicators', 'actions', 'full'].includes(next) || this.displayMode === next) return;
+             if (next !== 'title') {
+                 this.lastOpenMode = next;
+             }
              this.displayMode = next;
              this.isCollapsed = (next === 'title');
              const wid = Number(this.$root?.dataset?.expandWidgetId || 0);
@@ -285,18 +295,19 @@
              }
              this.saveWidgetParams({ display_mode: next, is_collapsed: this.isCollapsed });
          },
-         displayModeTitle() {
-             if (this.displayMode === 'full') return '{{ __('Mode : Titre + Indicateur + Actions (cliquer pour : Titre + Indicateur)') }}';
-             if (this.displayMode === 'indicators') return '{{ __('Mode : Titre + Indicateur (cliquer pour : Titre seul)') }}';
-             return '{{ __('Mode : Titre seul (cliquer pour : Tout afficher)') }}';
-         },
-         displayModeIcon() {
-             if (this.displayMode === 'full') return 'fa-minus';
-             if (this.displayMode === 'indicators') return 'fa-sliders-h';
-             return 'fa-plus';
+         toggleZone(zone) {
+             const nextInd = zone === 'indicators' ? !this.showIndicators : this.showIndicators;
+             const nextAct = zone === 'actions' ? !this.showActions : this.showActions;
+             const nextMode = nextInd && nextAct ? 'full' : (nextInd ? 'indicators' : (nextAct ? 'actions' : 'title'));
+             this.setDisplayMode(nextMode);
          },
          toggleCollapse() {
-             this.cycleDisplayMode();
+             if (this.displayMode === 'title') {
+                 this.setDisplayMode(this.lastOpenMode || 'full');
+             } else {
+                 this.lastOpenMode = this.displayMode;
+                 this.setDisplayMode('title');
+             }
          },
          toggleExpand() {
              this.expanded = !this.expanded;
@@ -317,9 +328,9 @@
              }
          }
      }"
-     x-init="restoreUiState(); $watch('widgetQuery', () => saveUiState()); const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); } if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
+     x-init="restoreUiState(); $watch('widgetQuery', () => saveUiState()); const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
     {{-- Zone 1 : Titre --}}
-    <div class="card-header" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }}; gap: 0.35rem;">
         <h3 class="card-title mb-0">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
             {{ $title }}
@@ -329,7 +340,7 @@
                 <button type="button"
                         class="btn btn-tool"
                         style="color: {{ $textColor }};"
-                        x-show="displayMode === 'full'"
+                        x-show="showActions"
                         :title="expanded ? '{{ __('Réduire') }}' : '{{ __('Agrandir') }}'"
                         @click.stop="toggleExpand()">
                     <i class="fas" :class="expanded ? 'fa-compress-alt' : 'fa-expand-alt'"></i>
@@ -345,14 +356,7 @@
                     <i class="fas fa-arrows-alt-h"></i>
                 </button>
             @endif
-            <button type="button"
-                    class="btn btn-tool"
-                    style="color: {{ $textColor }};"
-                    data-widget-cycle-mode-btn="1"
-                    :title="displayModeTitle()"
-                    @click.stop="cycleDisplayMode()">
-                <i class="fas" :class="displayModeIcon()"></i>
-            </button>
+            @include('PkgWidgets::widget.types._display_mode_controls')
         </div>
     </div>
 
@@ -364,7 +368,7 @@
              style="gap: 4px;"
              data-widget-zone-indicators="1"
              data-widget-pilotage-bar="1"
-             x-show="displayMode !== 'title'"
+             x-show="showIndicators"
              x-cloak>
             <span class="badge"
                   data-widget-conformite-badge="1"
@@ -450,7 +454,7 @@
                 </button>
                 <button type="button"
                         class="btn btn-xs btn-link text-muted ml-auto p-0 px-1"
-                        x-show="activeFilter !== 'all' && displayMode === 'full'"
+                        x-show="activeFilter !== 'all' && showActions"
                         x-cloak
                         @click="resetFilter()">
                     <i class="fas fa-times mr-1"></i>{{ __('Tout afficher') }}
@@ -466,7 +470,7 @@
         </div>
 
         {{-- Zone 3 : Zone Action --}}
-        <div data-widget-zone-actions="1" x-show="displayMode === 'full'" x-cloak>
+        <div data-widget-zone-actions="1" x-show="showActions" x-cloak>
 
         @if($hasFilterInput)
             <div class="px-2 py-1 border-bottom bg-light">
