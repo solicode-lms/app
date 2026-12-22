@@ -1,10 +1,10 @@
 @php
     $authUser = Auth::user();
     $activeRoleService = app(\Modules\Core\Services\ActiveRoleService::class);
-    $isApprenantNavbarOnly = false;
+    $isApprenantNavbar = false;
     if ($authUser instanceof \Modules\PkgAutorisation\Models\User) {
         $activeUiRole = $activeRoleService->getActiveRole($authUser);
-        $isApprenantNavbarOnly = $activeUiRole === \Modules\PkgAutorisation\Models\Role::APPRENANT_ROLE
+        $isApprenantNavbar = $activeUiRole === \Modules\PkgAutorisation\Models\Role::APPRENANT_ROLE
             || (
                 $activeUiRole === null
                 && !$activeRoleService->isMultiRole($authUser)
@@ -28,7 +28,7 @@
         </li>
         @endcan
 
-        @if(!$isApprenantNavbarOnly)
+
         @can('index-projet')
         <li class="nav-item d-none d-sm-inline-block" style="font-size: 1.3em">
           <a href="{{ route(name: 'projets.index') }}" data-toggle="tooltip" title="{{ ucfirst(__('PkgCreationProjet::projet.plural')) }}" class="nav-link">
@@ -40,7 +40,7 @@
 
         @can('index-realisationProjet')
         <li class="nav-item d-none d-sm-inline-block" style="font-size: 1.3em">
-          <a href="{{ route(name: 'realisationProjets.index') }}" data-toggle="tooltip" title="{{ ucfirst(__('PkgRealisationProjets::realisationProjet.plural')) }}" class="nav-link">
+          <a href="{{ route(name: 'realisationProjets.index') }}" data-toggle="tooltip" title="{{ $isApprenantNavbar ? 'Mes Projets' : ucfirst(__('PkgRealisationProjets::realisationProjet.plural')) }}" class="nav-link">
             <i class="fas fa-laptop"></i>
           </a>
         </li>
@@ -48,7 +48,7 @@
 
         @can('index-realisationTache')
         <li class="nav-item d-none d-sm-inline-block" style="font-size: 1.3em">
-          <a href="{{ route('realisationTaches.index') }}" data-toggle="tooltip" title="{{ ucfirst(__('PkgRealisationTache::realisationTache.plural')) }}" class="nav-link">
+          <a href="{{ route('realisationTaches.index') }}" data-toggle="tooltip" title="{{ $isApprenantNavbar ? 'Mes Tâches' : ucfirst(__('PkgRealisationTache::realisationTache.plural')) }}" class="nav-link">
            <i class="fas fa-laptop-code"></i>
           </a>
         </li>
@@ -87,7 +87,7 @@
 
         @can('index-realisationModule')
         <li class="nav-item d-none d-sm-inline-block" style="font-size: 1.3em">
-          <a href="{{ route('realisationModules.index') }}" data-toggle="tooltip" title="{{ ucfirst(__('PkgApprentissage::realisationModule.plural')) }}" class="nav-link">
+          <a href="{{ route('realisationModules.index') }}" data-toggle="tooltip" title="{{ $isApprenantNavbar ? 'Mes notes et Modules' : ucfirst(__('PkgApprentissage::realisationModule.plural')) }}" class="nav-link">
            <i class="fas fa-medal"></i>
           </a>
         </li>
@@ -109,7 +109,6 @@
           </a>
         </li>
         @endcan
-        @endif
        
       </ul>
 

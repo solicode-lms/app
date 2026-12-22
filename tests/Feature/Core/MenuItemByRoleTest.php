@@ -374,7 +374,7 @@ class MenuItemByRoleTest extends TestCase
 
         $activeRoleService = app(ActiveRoleService::class);
 
-        // 1. Apprenant seul : toggle sidebar + accueil Tableau de bord uniquement
+        // 1. Apprenant seul : toggle sidebar + les 4 raccourcis avec libellés simples
         $apprenantUser = $this->createUserWithRoles('NAV-APP-' . $uid, [Role::APPRENANT_ROLE]);
         Auth::login($apprenantUser);
         $apprenantHtml = $activeRoleService->withUiScope(
@@ -383,11 +383,17 @@ class MenuItemByRoleTest extends TestCase
         $this->assertStringContainsString('data-widget="pushmenu"', $apprenantHtml);
         $this->assertStringContainsString('fas fa-home', $apprenantHtml);
         $this->assertStringContainsString(route('widgetUtilisateurs.index'), $apprenantHtml);
-        $this->assertStringNotContainsString(route('realisationProjets.index'), $apprenantHtml);
-        $this->assertStringNotContainsString(route('realisationTaches.index'), $apprenantHtml);
-        $this->assertStringNotContainsString(route('realisationModules.index'), $apprenantHtml);
+        $this->assertStringContainsString('title="Tableau de bord"', $apprenantHtml);
+        $this->assertStringContainsString(route('realisationProjets.index'), $apprenantHtml);
+        $this->assertStringContainsString('title="Mes Projets"', $apprenantHtml);
+        $this->assertStringContainsString(route('realisationTaches.index'), $apprenantHtml);
+        $this->assertStringContainsString('title="Mes Tâches"', $apprenantHtml);
+        $this->assertStringContainsString(route('realisationModules.index'), $apprenantHtml);
+        $this->assertStringContainsString('title="Mes notes et Modules"', $apprenantHtml);
+        $this->assertStringNotContainsString(route('projets.index'), $apprenantHtml);
+        $this->assertStringNotContainsString(route('apprenants.index'), $apprenantHtml);
 
-        // 2. Formateur : conserve ses raccourcis habituels
+        // 2. Formateur : conserve ses raccourcis habituels et ses libellés standards
         $formateurUser = $this->createUserWithRoles('NAV-FRM-' . $uid, [Role::FORMATEUR_ROLE]);
         Auth::login($formateurUser);
         $formateurHtml = $activeRoleService->withUiScope(
@@ -397,15 +403,18 @@ class MenuItemByRoleTest extends TestCase
         $this->assertStringContainsString(route('realisationProjets.index'), $formateurHtml);
         $this->assertStringContainsString(route('realisationTaches.index'), $formateurHtml);
         $this->assertStringContainsString(route('realisationModules.index'), $formateurHtml);
+        $this->assertStringNotContainsString('title="Mes notes et Modules"', $formateurHtml);
         $this->assertStringContainsString(route('apprenants.index'), $formateurHtml);
 
-        // 3. Multi-rôles : "Tous mes rôles" garde les raccourcis, puis isolé "apprenant" les masque
+        // 3. Multi-rôles : "Tous mes rôles" garde les raccourcis formateur, puis isolé "apprenant" affiche les 4 raccourcis apprenant
         $multiUser = $this->createUserWithRoles('NAV-MUL-' . $uid, [Role::APPRENANT_ROLE, Role::FORMATEUR_ROLE]);
         Auth::login($multiUser);
         $multiAllHtml = $activeRoleService->withUiScope(
             static fn () => view('layouts.left-navbar')->render()
         );
+        $this->assertStringContainsString(route('projets.index'), $multiAllHtml);
         $this->assertStringContainsString(route('realisationProjets.index'), $multiAllHtml);
+        $this->assertStringContainsString(route('apprenants.index'), $multiAllHtml);
 
         $activeRoleService->setActiveRole($multiUser, Role::APPRENANT_ROLE);
         $multiApprenantHtml = $activeRoleService->withUiScope(
@@ -413,9 +422,12 @@ class MenuItemByRoleTest extends TestCase
         );
         $this->assertStringContainsString('data-widget="pushmenu"', $multiApprenantHtml);
         $this->assertStringContainsString(route('widgetUtilisateurs.index'), $multiApprenantHtml);
-        $this->assertStringNotContainsString(route('realisationProjets.index'), $multiApprenantHtml);
-        $this->assertStringNotContainsString(route('realisationTaches.index'), $multiApprenantHtml);
-        $this->assertStringNotContainsString(route('realisationModules.index'), $multiApprenantHtml);
+        $this->assertStringContainsString(route('realisationProjets.index'), $multiApprenantHtml);
+        $this->assertStringContainsString(route('realisationTaches.index'), $multiApprenantHtml);
+        $this->assertStringContainsString(route('realisationModules.index'), $multiApprenantHtml);
+        $this->assertStringContainsString('title="Mes notes et Modules"', $multiApprenantHtml);
+        $this->assertStringNotContainsString(route('projets.index'), $multiApprenantHtml);
+        $this->assertStringNotContainsString(route('apprenants.index'), $multiApprenantHtml);
     }
 
     public function test_menu_item_controller_crud_and_custom_endpoints_enforce_permissions(): void

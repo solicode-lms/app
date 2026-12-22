@@ -4,7 +4,7 @@
 - Réduire le menu latéral du rôle `apprenant` à 4 entrées : `Tableau de bord`, `Mes Projets`, `Mes Tâches` et `Mes notes et Modules`.
 - Attribuer la permission `index-realisationModule` au rôle `apprenant`.
 - Désactiver les anciennes entrées non personnalisées retirées de `MenuRegistry` (`menu:apprenant:mes-competences`, `menu:apprenant:mon-profil`) tout en conservant les personnalisations Admin (`is_custom = true`).
-- Épurer la barre supérieure gauche (`left-navbar`) pour le rôle `apprenant`.
+- Harmoniser les 4 raccourcis de la barre supérieure gauche (`left-navbar`) pour le rôle `apprenant` avec les libellés `Tableau de bord`, `Mes Projets`, `Mes Tâches` et `Mes notes et Modules`.
 
 ## Procédure en environnement local
 - Récupérer le code :
