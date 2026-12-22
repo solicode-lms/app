@@ -190,7 +190,11 @@
 
                         <div class="d-flex align-items-center justify-content-end flex-wrap" style="gap: 0.4rem;">
                             @if(!$isMany)
-                                <x-guide-aide-button class="btn-light border" style="height: 30px; font-size: 0.82rem;" />
+                                <x-guide-aide-button
+                                    class="btn-light border"
+                                    style="height: 30px; font-size: 0.82rem;"
+                                    x-on:click.prevent="if (typeof window.openSoliLmsGuide === 'function') { window.openSoliLmsGuide(null, null, { viewType: viewType, apprenant_id: filters?.apprenant_id || '' }); }"
+                                />
                                 <div class="dropdown"
                                      x-show="!widgetViewConfig?.preview?.active && (viewType === 'widgets' || permissions.edit)"
                                      x-data="{

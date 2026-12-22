@@ -68,26 +68,57 @@ class GuideAideAccessTest extends TestCase
         $this->get(route('core.guides.show'))->assertRedirect(route('login'));
     }
 
-    public function test_apprenant_can_only_access_apprenant_guide(): void
+    public function test_apprenant_and_evaluateur_have_strict_rbac(): void
     {
         $uid = Str::upper(Str::random(6));
         $apprenant = $this->createUserWithRoles('APP-' . $uid, [Role::APPRENANT_ROLE]);
+        $evaluateur = $this->createUserWithRoles('EVL-' . $uid, [Role::EVALUATEUR_ROLE]);
+        $noRoleUser = $this->createUserWithRoles('NONE-' . $uid, []);
 
-        $response = $this->actingAs($apprenant)
+        $resApp = $this->actingAs($apprenant)
             ->getJson(route('core.guides.show', ['slug' => 'apprenant']));
 
-        $response->assertOk()
-            ->assertJsonStructure(['slug', 'title', 'html', 'toc', 'accessibleGuides', 'activeAnchor'])
+        $resApp->assertOk()
+            ->assertJsonStructure([
+                'slug',
+                'title',
+                'html',
+                'steps',
+                'toc',
+                'accessibleGuides',
+                'activeAnchor',
+                'activeStepSlug',
+                'contextLabel',
+            ])
             ->assertJsonPath('slug', 'apprenant')
-            ->assertJsonCount(1, 'accessibleGuides');
+            ->assertJsonCount(1, 'accessibleGuides')
+            ->assertJsonCount(6, 'steps');
 
-        $this->assertStringContainsString('id="besoin-aide-libre"', $response->json('html'));
+        $this->assertStringContainsString('id="besoin-aide-libre"', $resApp->json('html'));
 
-        foreach (['formateur', 'admin-formateur', 'surveillant-general', 'chercheur', 'admin'] as $forbiddenSlug) {
+        foreach (['formateur', 'admin-formateur', 'surveillant-general', 'chercheur', 'admin', 'evaluateur'] as $forbiddenSlug) {
             $this->actingAs($apprenant)
                 ->getJson(route('core.guides.show', ['slug' => $forbiddenSlug]))
                 ->assertForbidden();
         }
+
+        $resEvl = $this->actingAs($evaluateur)
+            ->getJson(route('core.guides.show', ['slug' => 'evaluateur']));
+
+        $resEvl->assertOk()
+            ->assertJsonPath('slug', 'evaluateur')
+            ->assertJsonCount(1, 'accessibleGuides')
+            ->assertJsonCount(2, 'steps');
+
+        foreach (['formateur', 'admin'] as $forbiddenSlug) {
+            $this->actingAs($evaluateur)
+                ->getJson(route('core.guides.show', ['slug' => $forbiddenSlug]))
+                ->assertForbidden();
+        }
+
+        $this->actingAs($noRoleUser)
+            ->getJson(route('core.guides.show'))
+            ->assertForbidden();
     }
 
     public function test_formateur_can_only_access_formateur_guide(): void
@@ -100,23 +131,24 @@ class GuideAideAccessTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('slug', 'formateur')
-            ->assertJsonCount(1, 'accessibleGuides');
+            ->assertJsonCount(1, 'accessibleGuides')
+            ->assertJsonCount(8, 'steps');
 
         $this->assertStringContainsString('id="affectation-projet-groupe"', $response->json('html'));
 
-        foreach (['admin', 'chercheur', 'apprenant'] as $forbiddenSlug) {
+        foreach (['admin', 'chercheur', 'apprenant', 'evaluateur'] as $forbiddenSlug) {
             $this->actingAs($formateur)
                 ->getJson(route('core.guides.show', ['slug' => $forbiddenSlug]))
                 ->assertForbidden();
         }
     }
 
-    public function test_multi_role_user_respects_active_role_isolation(): void
+    public function test_multi_role_and_contextual_json_resolution_scenarios(): void
     {
         $uid = Str::upper(Str::random(6));
         $user = $this->createUserWithRoles('MUL-' . $uid, [Role::ADMIN_FORMATEUR_ROLE, Role::FORMATEUR_ROLE]);
 
-        // Mode "Tous mes rôles" : accès aux 2 guides
+        // Mode "Tous mes rôles" : accès aux 2 guides + priorité écran métier
         $resAll = $this->actingAs($user)
             ->getJson(route('core.guides.show', ['slug' => 'admin-formateur']));
 
@@ -124,9 +156,25 @@ class GuideAideAccessTest extends TestCase
             ->assertJsonPath('slug', 'admin-formateur')
             ->assertJsonCount(2, 'accessibleGuides');
 
-        $this->actingAs($user)
-            ->getJson(route('core.guides.show', ['slug' => 'formateur']))
-            ->assertOk();
+        $resContextual = $this->actingAs($user)
+            ->getJson(route('core.guides.show', ['route' => 'realisationTaches.index']));
+
+        $resContextual->assertOk()
+            ->assertJsonPath('slug', 'formateur')
+            ->assertJsonPath('activeAnchor', 'regle-non-valide-tutoriel')
+            ->assertJsonPath('activeStepSlug', 'regle-non-valide-tutoriel')
+            ->assertJsonCount(2, 'accessibleGuides');
+
+        // Bascule Vue Tableau sur Tableau de bord
+        $resTableView = $this->actingAs($user)
+            ->getJson(route('core.guides.show', [
+                'route' => 'widgetUtilisateurs.index',
+                'viewType' => 'table',
+            ]));
+
+        $resTableView->assertOk()
+            ->assertJsonPath('activeAnchor', 'personnaliser-tableau-bord')
+            ->assertJsonPath('contextLabel', 'Tableau de bord — Personnalisation (Vue Tableau)');
 
         // Isolation sur le rôle formateur : admin-formateur devient 403
         $this->actingAs($user);
@@ -142,10 +190,11 @@ class GuideAideAccessTest extends TestCase
         $resIsolated->assertOk()
             ->assertJsonPath('slug', 'formateur')
             ->assertJsonPath('activeAnchor', 'affectation-projet-groupe')
+            ->assertJsonPath('activeStepSlug', 'affectation-projet-groupe')
             ->assertJsonCount(1, 'accessibleGuides');
     }
 
-    public function test_admin_and_root_can_access_all_guides_and_unknown_slug_returns_404(): void
+    public function test_admin_and_root_can_access_all_seven_guides_widget_anchors_and_404(): void
     {
         $uid = Str::upper(Str::random(6));
         $admin = $this->createUserWithRoles('ADM-' . $uid, [Role::ADMIN_ROLE]);
@@ -163,6 +212,18 @@ class GuideAideAccessTest extends TestCase
                 ->assertJsonPath('slug', $slug);
         }
 
+        // Ouverture d'une ancre widget depuis le tableau de bord en tant qu'Admin
+        $resWidgetAnchor = $this->actingAs($admin)
+            ->getJson(route('core.guides.show', [
+                'route' => 'widgetUtilisateurs.index',
+                'anchor' => 'validation-pairs-n1',
+            ]));
+
+        $resWidgetAnchor->assertOk()
+            ->assertJsonPath('slug', 'formateur')
+            ->assertJsonPath('activeAnchor', 'validation-pairs-n1')
+            ->assertJsonPath('activeStepSlug', 'validation-pairs-n1');
+
         $this->actingAs($admin)
             ->getJson(route('core.guides.show', ['slug' => 'guide-inexistant']))
             ->assertNotFound();
@@ -170,7 +231,8 @@ class GuideAideAccessTest extends TestCase
         $this->actingAs($admin)
             ->get(route('core.guides.index'))
             ->assertOk()
-            ->assertSee('Guide Pilotage');
+            ->assertSee('Guide Pilotage')
+            ->assertSee('Workflow');
     }
 
     public function test_layouts_components_and_literacy_box_render_guide_aide_controls(): void
@@ -179,11 +241,13 @@ class GuideAideAccessTest extends TestCase
         $formateur = $this->createUserWithRoles('LAY-FRM-' . $uid, [Role::FORMATEUR_ROLE]);
         $apprenant = $this->createUserWithRoles('LAY-APP-' . $uid, [Role::APPRENANT_ROLE]);
         $evaluateur = $this->createUserWithRoles('LAY-EV-' . $uid, [Role::EVALUATEUR_ROLE]);
+        $noRoleUser = $this->createUserWithRoles('LAY-NO-' . $uid, []);
 
         Auth::login($formateur);
         $htmlV3 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
         $this->assertStringContainsString('data-guide-button="navbar"', $htmlV3);
         $this->assertStringContainsString('id="gapp-guide-modal"', $htmlV3);
+        $this->assertStringContainsString('id="gapp-guide-mode-toggle"', $htmlV3);
         $this->assertStringContainsString('window.openSoliLmsGuide', $htmlV3);
 
         $htmlV1 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin', [
@@ -195,7 +259,14 @@ class GuideAideAccessTest extends TestCase
         $this->assertStringContainsString('data-guide-button="navbar"', $htmlV1);
         $this->assertStringContainsString('id="gapp-guide-modal"', $htmlV1);
 
+        // Évaluateur voit le bouton ? Aide avec son propre guide
+        Auth::login($evaluateur);
+        $htmlEvaluateur = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
+        $this->assertStringContainsString('data-guide-button="navbar"', $htmlEvaluateur);
+        $this->assertStringContainsString('data-guide-slug="evaluateur"', $htmlEvaluateur);
+
         // Composant inline avec section explicite visible pour formateur mais masqué pour apprenant
+        Auth::login($formateur);
         $formateurBtn = Blade::render('<x-guide-aide-button guide="formateur" section="affectation-projet-groupe" />');
         $this->assertStringContainsString('data-guide-slug="formateur"', $formateurBtn);
         $this->assertStringContainsString('data-guide-section="affectation-projet-groupe"', $formateurBtn);
@@ -204,11 +275,11 @@ class GuideAideAccessTest extends TestCase
         $hiddenBtn = Blade::render('<x-guide-aide-button guide="formateur" section="affectation-projet-groupe" />');
         $this->assertSame('', trim($hiddenBtn));
 
-        // Utilisateur sans guide (evaluateur seul) : bouton et modale masqués dans le layout
-        Auth::login($evaluateur);
-        $htmlEvaluateur = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
-        $this->assertStringNotContainsString('data-guide-button="navbar"', $htmlEvaluateur);
-        $this->assertStringNotContainsString('id="gapp-guide-modal"', $htmlEvaluateur);
+        // Utilisateur sans rôle : bouton et modale masqués dans le layout
+        Auth::login($noRoleUser);
+        $htmlNoRole = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
+        $this->assertStringNotContainsString('data-guide-button="navbar"', $htmlNoRole);
+        $this->assertStringNotContainsString('id="gapp-guide-modal"', $htmlNoRole);
 
         // _literacy_box : Ancre guide cliquable
         $literacyHtml = view('PkgWidgets::widget.types._literacy_box', [

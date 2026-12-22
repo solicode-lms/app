@@ -32,7 +32,15 @@ class GuideController extends AppController
         }
 
         $routeName = is_string($request->query('route')) ? trim((string) $request->query('route')) : null;
-        $context = $guideService->resolveContextForRoute($user, $routeName);
+        $requestedAnchor = $request->query('anchor');
+        $cleanRequestedAnchor = is_string($requestedAnchor) && trim($requestedAnchor) !== ''
+            ? ltrim(trim($requestedAnchor), '#')
+            : null;
+        $routeContext = array_merge(
+            $request->only(['viewType', 'apprenant_id', 'path']),
+            ['anchor' => $cleanRequestedAnchor]
+        );
+        $context = $guideService->resolveContextForRoute($user, $routeName, $routeContext);
 
         $requestedGuide = $request->query('guide');
         if (is_string($requestedGuide) && trim($requestedGuide) !== '') {
@@ -47,26 +55,32 @@ class GuideController extends AppController
             $selectedSlug = $context['guide'] ?? (string) array_key_first($accessibleGuides);
         }
 
-        $requestedAnchor = $request->query('anchor');
-        $activeAnchor = is_string($requestedAnchor) && trim($requestedAnchor) !== ''
-            ? ltrim(trim($requestedAnchor), '#')
-            : ($context['guide'] === $selectedSlug ? $context['anchor'] : null);
+        $activeAnchor = $cleanRequestedAnchor
+            ?? ($context['guide'] === $selectedSlug ? $context['anchor'] : null);
 
         $renderedGuide = null;
         if ($guideService->guideFileExists($selectedSlug)) {
             $renderedGuide = $guideService->renderGuide($user, $selectedSlug);
         }
 
+        $activeStepSlug = $this->resolveActiveStepSlug(
+            $renderedGuide['steps'] ?? [],
+            $activeAnchor,
+            $context['guide'] === $selectedSlug ? ($context['stepSlug'] ?? null) : null
+        );
+
         return view('Core::guides.index', [
             'accessibleGuides' => array_values($accessibleGuides),
             'selectedSlug' => $selectedSlug,
             'renderedGuide' => $renderedGuide,
             'activeAnchor' => $activeAnchor,
+            'activeStepSlug' => $activeStepSlug,
+            'contextLabel' => $context['guide'] === $selectedSlug ? ($context['contextLabel'] ?? null) : null,
         ]);
     }
 
     /**
-     * Retourne en JSON le contenu HTML et le sommaire d'un guide utilisateur autorisé.
+     * Retourne en JSON le contenu HTML multi-étapes et le sommaire d'un guide utilisateur autorisé.
      *
      * @DynamicPermissionIgnore
      */
@@ -82,7 +96,11 @@ class GuideController extends AppController
             ? ltrim(trim($requestedAnchor), '#')
             : null;
 
-        $context = $guideService->resolveContextForRoute($user, $routeName);
+        $routeContext = array_merge(
+            $request->only(['viewType', 'apprenant_id', 'path']),
+            ['anchor' => $cleanRequestedAnchor]
+        );
+        $context = $guideService->resolveContextForRoute($user, $routeName, $routeContext);
 
         if ($slug === null || trim($slug) === '') {
             $targetSlug = $context['guide'];
@@ -109,6 +127,16 @@ class GuideController extends AppController
             abort(404, $e->getMessage());
         }
 
+        $activeStepSlug = $this->resolveActiveStepSlug(
+            $rendered['steps'],
+            $activeAnchor,
+            $context['guide'] === $targetSlug ? ($context['stepSlug'] ?? null) : null
+        );
+
+        $contextLabel = $context['guide'] === $targetSlug
+            ? ($context['contextLabel'] ?? null)
+            : $this->findStepTitle($rendered['steps'], $activeStepSlug);
+
         $accessibleGuides = array_values(array_map(
             static fn (array $guide): array => [
                 'slug' => $guide['slug'],
@@ -121,9 +149,55 @@ class GuideController extends AppController
             'slug' => $rendered['slug'],
             'title' => $rendered['title'],
             'html' => $rendered['html'],
+            'steps' => $rendered['steps'],
             'toc' => $rendered['toc'],
             'accessibleGuides' => $accessibleGuides,
             'activeAnchor' => $activeAnchor,
+            'activeStepSlug' => $activeStepSlug,
+            'contextLabel' => $contextLabel,
         ]);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $steps
+     */
+    protected function resolveActiveStepSlug(array $steps, ?string $activeAnchor, ?string $contextStepSlug): ?string
+    {
+        if ($activeAnchor !== null) {
+            foreach ($steps as $step) {
+                if (($step['anchor'] ?? null) === $activeAnchor
+                    || in_array($activeAnchor, $step['anchors'] ?? [], true)) {
+                    return $step['slug'] ?? null;
+                }
+            }
+        }
+
+        if ($contextStepSlug !== null) {
+            foreach ($steps as $step) {
+                if (($step['slug'] ?? null) === $contextStepSlug) {
+                    return $contextStepSlug;
+                }
+            }
+        }
+
+        return $steps[0]['slug'] ?? null;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $steps
+     */
+    protected function findStepTitle(array $steps, ?string $stepSlug): ?string
+    {
+        if ($stepSlug === null) {
+            return null;
+        }
+
+        foreach ($steps as $step) {
+            if (($step['slug'] ?? null) === $stepSlug) {
+                return $step['title'] ?? null;
+            }
+        }
+
+        return null;
     }
 }

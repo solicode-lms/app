@@ -18,19 +18,26 @@ class GuideAideButton extends Component
     public ?string $section;
     public string $label;
     public string $variant;
+    /** @var array<string, mixed>|null */
+    public ?array $extraContext;
     public ?string $resolvedGuide = null;
     public ?string $resolvedSection = null;
 
+    /**
+     * @param array<string, mixed>|null $extraContext
+     */
     public function __construct(
         ?string $guide = null,
         ?string $section = null,
         string $label = 'Aide',
-        string $variant = 'compact'
+        string $variant = 'compact',
+        ?array $extraContext = null
     ) {
         $this->guide = $guide !== null && trim($guide) !== '' ? trim($guide) : null;
         $this->section = $section !== null && trim($section) !== '' ? ltrim(trim($section), '#') : null;
         $this->label = $label;
         $this->variant = $variant;
+        $this->extraContext = $extraContext;
 
         $this->resolveTarget();
     }
@@ -74,7 +81,14 @@ class GuideAideButton extends Component
             return;
         }
 
-        $context = $guideService->resolveContextForRoute($user, Route::currentRouteName());
+        $request = request();
+        $routeContext = array_merge([
+            'viewType' => $request->query('viewType'),
+            'apprenant_id' => $request->query('apprenant_id'),
+            'path' => $request->path(),
+        ], $this->extraContext ?? []);
+
+        $context = $guideService->resolveContextForRoute($user, Route::currentRouteName(), $routeContext);
         if ($context['guide'] === null) {
             return;
         }
