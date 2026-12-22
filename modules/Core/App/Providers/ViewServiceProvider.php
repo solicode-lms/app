@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Modules\Core\Services\ActiveRoleService;
+use Modules\PkgAutorisation\Models\User;
 use Modules\PkgFormation\Services\AnneeFormationService;
 
 class ViewServiceProvider extends ServiceProvider
@@ -25,7 +27,7 @@ class ViewServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        View::composer(['layouts.admin-v3', 'layouts.sidebar'], function ($view): void {
+        View::composer(['layouts.admin-v3', 'layouts.admin', 'layouts.sidebar'], function ($view): void {
             $view->with('uiContext', $this->resolveUiContext());
         });
     }
@@ -39,7 +41,13 @@ class ViewServiceProvider extends ServiceProvider
     protected function resolveUiContext(): array
     {
         $user = Auth::user();
-        $cacheKey = ($user?->getAuthIdentifier() ?? 'guest') . '|' . (string) Session::getId();
+        $activeRoleService = app(ActiveRoleService::class);
+        $activeRole = $user instanceof User ? $activeRoleService->getActiveRole($user) : null;
+        $isMultiRole = $user instanceof User ? $activeRoleService->isMultiRole($user) : false;
+
+        $cacheKey = ($user?->getAuthIdentifier() ?? 'guest')
+            . '|' . (string) Session::getId()
+            . '|' . ($activeRole ?? 'all');
 
         if ($this->uiContextCache['key'] === $cacheKey && $this->uiContextCache['data'] !== null) {
             return $this->uiContextCache['data'];
@@ -69,7 +77,9 @@ class ViewServiceProvider extends ServiceProvider
         $data = [
             'user_id' => $user?->id,
             'user_name' => $user?->name,
-            'user_role' => $user?->roles?->first()?->name,
+            'user_role' => $activeRole ?? $user?->roles?->first()?->name,
+            'active_role' => $activeRole,
+            'is_multi_role' => $isMultiRole,
             'annee_formation' => (string) ($anneeFormation ?? ''),
             'annee_formation_id' => $anneeFormationId ? (int) $anneeFormationId : null,
             'formateur_id' => $user?->formateur?->id,

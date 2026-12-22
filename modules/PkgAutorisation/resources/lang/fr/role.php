@@ -12,4 +12,6 @@ return [
     'apprenant' => 'Apprenant',
     'admin-formateur' => 'Admin Formateur',
     'evaluateur' => 'Évaluateur',
+    'surveillant-general' => 'Surveillant Général',
+    'chercheur' => 'Chercheur',
 ];

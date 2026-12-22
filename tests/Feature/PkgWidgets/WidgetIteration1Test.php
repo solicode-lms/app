@@ -292,7 +292,8 @@ class WidgetIteration1Test extends TestCase
         $w01 = app(AbsentsJourWidget::class);
         $w02 = app(SeancesNonFermeesWidget::class);
 
-        $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w01->getData($ctx['apprenants'][1]['user'])->etat);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $w01->getData($ctx['apprenants'][1]['user'])->etat);
+        $this->assertSame(WidgetEtatEnum::ACCES_INTERDIT, $w02->getData($ctx['apprenants'][1]['user'])->etat);
 
         $seanceService = app(SeanceFormationService::class);
         $seanceAujourdHuiF1 = $seanceService->create([

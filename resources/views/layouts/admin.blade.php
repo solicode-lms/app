@@ -32,12 +32,17 @@
 <body class="hold-transition sidebar-mini layout-fixed">
     <div class="wrapper">
         <nav class="main-header navbar navbar-expand navbar-white navbar-light">
-            @include('layouts.left-navbar')
+            @php
+                $leftNavbarViewVars = \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']);
+            @endphp
+            {!! app(\Modules\Core\Services\ActiveRoleService::class)->withUiScope(
+                static fn () => view('layouts.left-navbar', $leftNavbarViewVars)->render()
+            ) !!}
 
 
             <!-- Right navbar links -->
             <ul class="navbar-nav ml-auto">
-
+                @include('layouts._active_role_top_badge')
 
                 <!-- Notifications Dropdown Menu -->
                 @include('layouts.notifications')
@@ -120,9 +125,13 @@
         console.log(window.viewState);
     </script>
     @auth
-        @if(Auth::user()->hasRole(\Modules\PkgAutorisation\Models\Role::APPRENANT_ROLE))
+        @php
+            $layoutActiveRoleService = app(\Modules\Core\Services\ActiveRoleService::class);
+            $layoutUser = Auth::user();
+        @endphp
+        @if($layoutUser instanceof \Modules\PkgAutorisation\Models\User && $layoutActiveRoleService->hasActiveUiRole($layoutUser, \Modules\PkgAutorisation\Models\Role::APPRENANT_ROLE))
             @includeIf('PkgAbsences::presence.custom._startup_modal')
-        @elseif(Auth::user()->hasAnyRole([\Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE, \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE]))
+        @elseif($layoutUser instanceof \Modules\PkgAutorisation\Models\User && $layoutActiveRoleService->hasActiveUiRole($layoutUser, [\Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE, \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE]))
             @includeIf('PkgAbsences::seancePlanning.custom._confirm_modal')
         @endif
     @endauth

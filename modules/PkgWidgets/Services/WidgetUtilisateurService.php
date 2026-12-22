@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
@@ -126,7 +127,10 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
      */
     public function resolveEntriesForUser(User $user): Collection
     {
-        $roleIds = $user->roles()->pluck('roles.id')->all();
+        $activeRole = app(ActiveRoleService::class)->getActiveRole($user);
+        $roleIds = $activeRole !== null
+            ? $user->roles()->where('roles.name', $activeRole)->pluck('roles.id')->all()
+            : $user->roles()->pluck('roles.id')->all();
 
         $catalogQuery = Widget::query()
             ->where('is_active', true)
@@ -418,6 +422,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 
             return md5((string) json_encode([
                 'user_id' => $user->id,
+                'active_role' => app(ActiveRoleService::class)->getActiveRole($user),
                 'minute_bucket' => (int) floor(now()->timestamp / 60),
                 'sources' => $sources,
                 'params' => [

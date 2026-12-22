@@ -10,21 +10,13 @@
             <div class="image">
               <img src="{{ asset('images/man.png') }}" class="img-circle elevation-2" alt="User Image">
             </div>
-            <div class="info">
-              <a href="{{ route('profiles.index',  ['action' => 'edit' ,'id' => Auth::user()->id]) }}" class="d-block text-truncate ">
+            <div class="info" style="min-width: 0; flex: 1;">
+              <a href="{{ route('profiles.index',  ['action' => 'edit' ,'id' => Auth::id()]) }}" class="d-block text-truncate ">
                 @if (Auth::check() && Auth::user()->name)
                     {{ Auth::user()->name }} 
                 @endif
               </a>
-              @if (Auth::check() && Auth::user()->roles)
-                <div class="mt-1 d-flex flex-wrap">
-                    @foreach(Auth::user()->roles as $role)
-                        <span class="badge badge-info text-xs mr-1 mb-1">
-                            {{ \Illuminate\Support\Facades\Lang::has('PkgAutorisation::role.' . $role->name) ? __('PkgAutorisation::role.' . $role->name) : ucfirst($role->name) }}
-                        </span>
-                    @endforeach
-                </div>
-              @endif
+              @include('layouts._role_switcher')
             </div>
         </div>
         <nav class="mt-2">
@@ -32,7 +24,12 @@
                 data-accordion="false"
                 id="menu-side-bar"
                 >
-                @include('layouts.menu-sidebar')
+                @php
+                    $sidebarViewVars = \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']);
+                @endphp
+                {!! app(\Modules\Core\Services\ActiveRoleService::class)->withUiScope(
+                    static fn () => view('layouts.menu-sidebar', $sidebarViewVars)->render()
+                ) !!}
             </ul>
         </nav>
     </div>

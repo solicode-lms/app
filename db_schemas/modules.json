@@ -20,7 +20,8 @@
         "sys_models",
         "sys_colors",
         "feature_permission",
-        "user_model_filters"
+        "user_model_filters",
+        "menu_items"
 ]
 },
 "PkgAutorisation": {

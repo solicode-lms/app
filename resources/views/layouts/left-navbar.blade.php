@@ -47,7 +47,7 @@
        
 
 
-        @if(Auth::user()->hasRole('formateur'))
+        @if(Auth::check() && Auth::user() instanceof \Modules\PkgAutorisation\Models\User && app(\Modules\Core\Services\ActiveRoleService::class)->hasActiveUiRole(Auth::user(), 'formateur'))
 
 
         @can('index-realisationUaPrototype')

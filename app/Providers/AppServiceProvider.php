@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Paginator;
@@ -22,6 +23,22 @@ class AppServiceProvider extends ServiceProvider
 
         // Charger dynamiquement tous les ServiceProviders des modules.
         $this->loadModuleServiceProviders();
+
+        // Enregistrer la portée UI avant Spatie (resolving s'exécute avant afterResolving)
+        $this->app->resolving(GateContract::class, function (GateContract $gate): void {
+            $gate->before(function ($user, string $ability, array $arguments = []) {
+                if (!empty($arguments) || !$user instanceof \Modules\PkgAutorisation\Models\User) {
+                    return null;
+                }
+
+                $activeRoleService = app(\Modules\Core\Services\ActiveRoleService::class);
+                if (!$activeRoleService->isInUiScope()) {
+                    return null;
+                }
+
+                return $activeRoleService->uiCan($user, $ability) ? null : false;
+            });
+        });
         
         // Active ou désactive la prévention du "lazy loading" Eloquent 
         // en fonction de la variable d’environnement MODEL_PREVENT_LAZY_LOADING.
@@ -48,7 +65,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Blade::directive('accessiblePermissions', function ($expression) {
-            return "<?php \$accessiblePermissions = collect($expression)->filter(fn(\$permission) => auth()->user()->can(\$permission)); ?>";
+            return "<?php \$accessiblePermissions = auth()->check() ? collect($expression)->filter(fn(\$permission) => app(\\Modules\\Core\\Services\\ActiveRoleService::class)->uiCan(auth()->user(), \$permission)) : collect(); ?>";
         });
 
     }

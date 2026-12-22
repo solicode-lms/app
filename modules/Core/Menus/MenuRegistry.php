@@ -1,0 +1,463 @@
+<?php
+
+namespace Modules\Core\Menus;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\Core\Models\SysModule;
+use Modules\PkgAutorisation\Models\Role;
+
+/**
+ * Catalogue code des menus métier par rôle et découverte des routes admin par module.
+ */
+class MenuRegistry
+{
+    /**
+     * Retourne l'ensemble des définitions de menus par nom de rôle.
+     *
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    public static function all(): array
+    {
+        $definitions = [
+            Role::APPRENANT_ROLE => self::apprenantMenu(),
+            Role::FORMATEUR_ROLE => self::formateurMenu(),
+            Role::ADMIN_FORMATEUR_ROLE => self::adminFormateurMenu(),
+            Role::EVALUATEUR_ROLE => self::evaluateurMenu(),
+            Role::SURVEILLANT_GENERAL_ROLE => self::surveillantGeneralMenu(),
+            Role::CHERCHEUR_ROLE => self::chercheurMenu(),
+        ];
+
+        $definitions[Role::ADMIN_ROLE] = self::buildFullAdminMenu(Role::ADMIN_ROLE);
+        $definitions['root'] = self::buildFullAdminMenu('root');
+
+        return $definitions;
+    }
+
+    /**
+     * Menu épuré de l'apprenant (aucune entrée technique).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function apprenantMenu(): array
+    {
+        return [
+            self::item('menu:apprenant:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:apprenant:mes-projets', 'Mes Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 20, 'PkgRealisationProjets'),
+            self::item('menu:apprenant:mes-taches', 'Mes Tâches', 'fas fa-laptop-code', 'realisationTaches.index', 'index-realisationTache', 'admin/PkgRealisationTache/realisationTaches*', 30, 'PkgRealisationTache'),
+            self::item('menu:apprenant:mes-competences', 'Mes Compétences', 'fas fa-award', 'realisationCompetences.index', 'index-realisationCompetence', 'admin/PkgApprentissage/realisationCompetences*', 40, 'PkgApprentissage'),
+            self::item('menu:apprenant:mes-modules', 'Mes Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 50, 'PkgApprentissage'),
+            self::item('menu:apprenant:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 60, 'PkgAutorisation', null, ['action' => 'edit', 'id' => '{auth_id}']),
+        ];
+    }
+
+    /**
+     * Menu structuré par workflow métier pour le formateur.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function formateurMenu(): array
+    {
+        return [
+            self::item('menu:formateur:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+
+            self::group('menu:formateur:seances-presences', 'Séances & Présences', 'fas fa-calendar-check', 'admin/PkgAbsences*', 20, 'PkgAbsences'),
+            self::item('menu:formateur:emploi-temps', 'Emplois du temps', 'fas fa-calendar-alt', 'emploiTemps.index', 'index-emploiTemp', 'admin/PkgAbsences/emploiTemps*', 21, 'PkgAbsences', 'menu:formateur:seances-presences'),
+            self::item('menu:formateur:seances', 'Séances de formation', 'fas fa-chalkboard-teacher', 'seanceFormations.index', 'index-seanceFormation', 'admin/PkgAbsences/seanceFormations*', 22, 'PkgAbsences', 'menu:formateur:seances-presences'),
+            self::item('menu:formateur:presences', 'Présences', 'fas fa-user-check', 'presences.index', 'index-presence', 'admin/PkgAbsences/presences*', 23, 'PkgAbsences', 'menu:formateur:seances-presences'),
+            self::item('menu:formateur:seance-plannings', 'Planification des séances', 'fas fa-clock', 'seancePlannings.index', 'index-seancePlanning', 'admin/PkgAbsences/seancePlannings*', 24, 'PkgAbsences', 'menu:formateur:seances-presences'),
+
+            self::group('menu:formateur:projets-taches', 'Projets & Tâches', 'fas fa-project-diagram', 'admin/PkgCreationProjet*,admin/PkgRealisationProjets*,admin/PkgRealisationTache*', 30, 'PkgRealisationProjets'),
+            self::item('menu:formateur:projets', 'Projets', 'fas fa-rocket', 'projets.index', 'index-projet', 'admin/PkgCreationProjet/projets*', 31, 'PkgCreationProjet', 'menu:formateur:projets-taches'),
+            self::item('menu:formateur:affectations', 'Affectations Projets', 'fas fa-tasks', 'affectationProjets.index', 'index-affectationProjet', 'admin/PkgRealisationProjets/affectationProjets*', 32, 'PkgRealisationProjets', 'menu:formateur:projets-taches'),
+            self::item('menu:formateur:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 33, 'PkgRealisationProjets', 'menu:formateur:projets-taches'),
+            self::item('menu:formateur:realisations-taches', 'Réalisations Tâches', 'fas fa-laptop-code', 'realisationTaches.index', 'index-realisationTache', 'admin/PkgRealisationTache/realisationTaches*', 34, 'PkgRealisationTache', 'menu:formateur:projets-taches'),
+            self::item('menu:formateur:live-codings', 'Live Coding', 'fas fa-code', 'liveCodings.index', 'index-liveCoding', 'admin/PkgRealisationTache/liveCodings*', 35, 'PkgRealisationTache', 'menu:formateur:projets-taches'),
+            self::item('menu:formateur:revisions', 'Révisions Tâches', 'fas fa-redo', 'revisionTaches.index', 'index-revisionTache', 'admin/PkgRealisationTache/revisionTaches*', 36, 'PkgRealisationTache', 'menu:formateur:projets-taches'),
+
+            self::group('menu:formateur:apprenants-competences', 'Apprenants & Compétences', 'fas fa-user-graduate', 'admin/PkgApprenants*,admin/PkgApprentissage*', 40, 'PkgApprentissage'),
+            self::item('menu:formateur:apprenants', 'Apprenants', 'fas fa-id-card', 'apprenants.index', 'index-apprenant', 'admin/PkgApprenants/apprenants*', 41, 'PkgApprenants', 'menu:formateur:apprenants-competences'),
+            self::item('menu:formateur:realisations-competences', 'Réalisations Compétences', 'fas fa-award', 'realisationCompetences.index', 'index-realisationCompetence', 'admin/PkgApprentissage/realisationCompetences*', 42, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
+            self::item('menu:formateur:realisations-micro-competences', 'Micro-Compétences', 'fas fa-certificate', 'realisationMicroCompetences.index', 'index-realisationMicroCompetence', 'admin/PkgApprentissage/realisationMicroCompetences*', 43, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
+            self::item('menu:formateur:realisations-modules', 'Réalisations Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 44, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
+            self::item('menu:formateur:ua-prototypes', 'UA Prototype', 'fas fa-cog', 'realisationUaPrototypes.index', 'index-realisationUaPrototype', 'admin/PkgApprentissage/realisationUaPrototypes*', 45, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
+            self::item('menu:formateur:ua-projets', 'UA Projet', 'fas fa-cogs', 'realisationUaProjets.index', 'index-realisationUaProjet', 'admin/PkgApprentissage/realisationUaProjets*', 46, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
+        ];
+    }
+
+    /**
+     * Menu de l'Admin-Formateur.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function adminFormateurMenu(): array
+    {
+        return [
+            self::item('menu:admin-formateur:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+
+            self::group('menu:admin-formateur:sessions', 'Planification & Sessions', 'fas fa-map-signs', 'admin/PkgSessions*', 20, 'PkgSessions'),
+            self::item('menu:admin-formateur:sessions-formation', 'Sessions de formation', 'fas fa-map', 'sessionFormations.index', 'index-sessionFormation', 'admin/PkgSessions/sessionFormations*', 21, 'PkgSessions', 'menu:admin-formateur:sessions'),
+            self::item('menu:admin-formateur:alignement-uas', 'Alignements UA', 'fas fa-sliders-h', 'alignementUas.index', 'index-alignementUa', 'admin/PkgSessions/alignementUas*', 22, 'PkgSessions', 'menu:admin-formateur:sessions'),
+            self::item('menu:admin-formateur:livrable-sessions', 'Livrables Sessions', 'fas fa-file-alt', 'livrableSessions.index', 'index-livrableSession', 'admin/PkgSessions/livrableSessions*', 23, 'PkgSessions', 'menu:admin-formateur:sessions'),
+
+            self::group('menu:admin-formateur:suivi-pedagogique', 'Suivi Pédagogique', 'fas fa-chart-line', 'admin/PkgApprenants*,admin/PkgCreationProjet*,admin/PkgRealisationProjets*,admin/PkgApprentissage*', 30, 'PkgApprentissage'),
+            self::item('menu:admin-formateur:apprenants', 'Apprenants', 'fas fa-id-card', 'apprenants.index', 'index-apprenant', 'admin/PkgApprenants/apprenants*', 31, 'PkgApprenants', 'menu:admin-formateur:suivi-pedagogique'),
+            self::item('menu:admin-formateur:projets', 'Projets', 'fas fa-rocket', 'projets.index', 'index-projet', 'admin/PkgCreationProjet/projets*', 32, 'PkgCreationProjet', 'menu:admin-formateur:suivi-pedagogique'),
+            self::item('menu:admin-formateur:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 33, 'PkgRealisationProjets', 'menu:admin-formateur:suivi-pedagogique'),
+            self::item('menu:admin-formateur:realisations-competences', 'Réalisations Compétences', 'fas fa-award', 'realisationCompetences.index', 'index-realisationCompetence', 'admin/PkgApprentissage/realisationCompetences*', 34, 'PkgApprentissage', 'menu:admin-formateur:suivi-pedagogique'),
+            self::item('menu:admin-formateur:realisations-modules', 'Réalisations Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 35, 'PkgApprentissage', 'menu:admin-formateur:suivi-pedagogique'),
+
+            self::item('menu:admin-formateur:widgets', 'Catalogue Widgets', 'fas fa-chart-bar', 'widgets.index', 'index-widget', 'admin/PkgWidgets/widgets*', 40, 'PkgWidgets'),
+        ];
+    }
+
+    /**
+     * Menu de l'Évaluateur.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function evaluateurMenu(): array
+    {
+        return [
+            self::item('menu:evaluateur:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:evaluateur:eval-projets', 'Évaluations Projets', 'fas fa-check-square', 'evaluationRealisationProjets.index', 'index-evaluationRealisationProjet', 'admin/PkgEvaluateurs/evaluationRealisationProjets*', 20, 'PkgEvaluateurs'),
+            self::item('menu:evaluateur:eval-taches', 'Évaluations Tâches', 'fas fa-clipboard-check', 'evaluationRealisationTaches.index', 'index-evaluationRealisationTache', 'admin/PkgEvaluateurs/evaluationRealisationTaches*', 30, 'PkgEvaluateurs'),
+            self::item('menu:evaluateur:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 40, 'PkgRealisationProjets'),
+            self::item('menu:evaluateur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 50, 'PkgAutorisation', null, ['action' => 'edit', 'id' => '{auth_id}']),
+        ];
+    }
+
+    /**
+     * Menu du Surveillant Général.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function surveillantGeneralMenu(): array
+    {
+        return [
+            self::item('menu:surveillant-general:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+
+            self::group('menu:surveillant-general:assiduite', 'Assiduité & Séances', 'fas fa-user-clock', 'admin/PkgAbsences*', 20, 'PkgAbsences'),
+            self::item('menu:surveillant-general:presences', 'Présences', 'fas fa-user-check', 'presences.index', 'index-presence', 'admin/PkgAbsences/presences*', 21, 'PkgAbsences', 'menu:surveillant-general:assiduite'),
+            self::item('menu:surveillant-general:seances', 'Séances de formation', 'fas fa-chalkboard-teacher', 'seanceFormations.index', 'index-seanceFormation', 'admin/PkgAbsences/seanceFormations*', 22, 'PkgAbsences', 'menu:surveillant-general:assiduite'),
+            self::item('menu:surveillant-general:emploi-temps', 'Emplois du temps', 'fas fa-calendar-alt', 'emploiTemps.index', 'index-emploiTemp', 'admin/PkgAbsences/emploiTemps*', 23, 'PkgAbsences', 'menu:surveillant-general:assiduite'),
+
+            self::group('menu:surveillant-general:apprenants-groupes', 'Apprenants & Groupes', 'fas fa-users', 'admin/PkgApprenants*,admin/PkgTableauBord*', 30, 'PkgApprenants'),
+            self::item('menu:surveillant-general:apprenants', 'Apprenants', 'fas fa-id-card', 'apprenants.index', 'index-apprenant', 'admin/PkgApprenants/apprenants*', 31, 'PkgApprenants', 'menu:surveillant-general:apprenants-groupes'),
+            self::item('menu:surveillant-general:groupes', 'Groupes', 'fas fa-users', 'groupes.index', 'index-groupe', 'admin/PkgApprenants/groupes*', 32, 'PkgApprenants', 'menu:surveillant-general:apprenants-groupes'),
+            self::item('menu:surveillant-general:bordereaux', 'Bordereaux Officiels', 'fas fa-file-signature', 'bordereauxOfficiels.index', 'index-bordereauxOfficiel', 'admin/PkgTableauBord/bordereauxOfficiels*', 33, 'PkgTableauBord', 'menu:surveillant-general:apprenants-groupes'),
+        ];
+    }
+
+    /**
+     * Menu du Chercheur (Pilotage Pédagogique).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function chercheurMenu(): array
+    {
+        return [
+            self::item('menu:chercheur:dashboard', 'Tableau de bord Recherche', 'fas fa-microscope', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:chercheur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 20, 'PkgAutorisation', null, ['action' => 'edit', 'id' => '{auth_id}']),
+        ];
+    }
+
+    /**
+     * Construit le menu complet pour `admin` ou `root` depuis `sys_modules` et les routes index existantes.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function buildFullAdminMenu(string $roleName): array
+    {
+        $entries = [
+            self::item(
+                "menu:{$roleName}:dashboard",
+                'Tableau de bord',
+                'fas fa-home',
+                'widgetUtilisateurs.index',
+                'index-widgetUtilisateur',
+                'admin/PkgWidgets/widgetUtilisateurs*',
+                10,
+                'PkgWidgets'
+            ),
+        ];
+
+        $discoveredByModule = self::discoverModuleIndexEntries();
+        $moduleOrder = self::resolveModuleOrder($discoveredByModule);
+        $ordre = 20;
+
+        foreach ($moduleOrder as $moduleSlug => $moduleInfo) {
+            $routes = $discoveredByModule[$moduleSlug] ?? [];
+            if (empty($routes)) {
+                continue;
+            }
+
+            $groupRef = "menu:{$roleName}:group:" . Str::slug($moduleSlug);
+            $entries[] = self::group(
+                $groupRef,
+                $moduleInfo['label'],
+                $moduleInfo['icon'],
+                "admin/{$moduleSlug}*",
+                $ordre,
+                $moduleSlug
+            );
+
+            $childOrdre = $ordre + 1;
+            foreach ($routes as $routeEntry) {
+                $entries[] = self::item(
+                    "menu:{$roleName}:" . Str::slug($routeEntry['route_name']),
+                    $routeEntry['label'],
+                    $routeEntry['icon'],
+                    $routeEntry['route_name'],
+                    $routeEntry['permission_name'],
+                    $routeEntry['url_pattern'],
+                    $childOrdre++,
+                    $moduleSlug,
+                    $groupRef
+                );
+            }
+
+            $ordre += 100;
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Découvre dynamiquement les routes `*.index` des modules `/admin/<Module>/<resource>`
+     * en incluant explicitement `menuItems.index` (`Core`) et `widgets.index` (`PkgWidgets`).
+     *
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    public static function discoverModuleIndexEntries(): array
+    {
+        $byModule = [];
+        $seenRoutes = [];
+
+        foreach (app('router')->getRoutes() as $route) {
+            $name = $route->getName();
+            if (!is_string($name) || !str_ends_with($name, '.index')) {
+                continue;
+            }
+
+            $uri = ltrim((string) $route->uri(), '/');
+            if (!preg_match('#^admin/([^/]+)/([^/]+)$#', $uri, $matches)) {
+                continue;
+            }
+
+            $moduleSlug = $matches[1];
+            $resourceSlug = $matches[2];
+            $action = $route->getActionName();
+            $entitySlug = self::extractEntitySlug($action, $resourceSlug);
+            $permissionName = 'index-' . $entitySlug;
+
+            $labelKey = "{$moduleSlug}::{$entitySlug}.plural";
+            $label = Lang::has($labelKey)
+                ? (string) __($labelKey)
+                : ucfirst($entitySlug);
+
+            $byModule[$moduleSlug][] = [
+                'sys_module_slug' => $moduleSlug,
+                'route_name' => $name,
+                'permission_name' => $permissionName,
+                'url_pattern' => "{$uri}*",
+                'label' => $label,
+                'icon' => self::guessIcon($entitySlug),
+                'entity_slug' => $entitySlug,
+            ];
+            $seenRoutes[$name] = true;
+        }
+
+        // Garantir la présence explicite de `menuItems.index` (Core) et `widgets.index` (PkgWidgets)
+        if (!isset($seenRoutes['menuItems.index'])) {
+            $byModule['Core'][] = [
+                'sys_module_slug' => 'Core',
+                'route_name' => 'menuItems.index',
+                'permission_name' => 'index-menuItem',
+                'url_pattern' => 'admin/Core/menuItems*',
+                'label' => Lang::has('Core::menuItem.plural') ? (string) __('Core::menuItem.plural') : 'Menus par rôle',
+                'icon' => 'fas fa-bars',
+                'entity_slug' => 'menuItem',
+            ];
+        }
+
+        if (!isset($seenRoutes['widgets.index'])) {
+            $byModule['PkgWidgets'][] = [
+                'sys_module_slug' => 'PkgWidgets',
+                'route_name' => 'widgets.index',
+                'permission_name' => 'index-widget',
+                'url_pattern' => 'admin/PkgWidgets/widgets*',
+                'label' => Lang::has('PkgWidgets::widget.plural') ? (string) __('PkgWidgets::widget.plural') : 'Widgets',
+                'icon' => 'fas fa-chart-bar',
+                'entity_slug' => 'widget',
+            ];
+        }
+
+        return $byModule;
+    }
+
+    /**
+     * @param array<string, array<int, array<string, mixed>>> $discoveredByModule
+     * @return array<string, array{label: string, icon: string}>
+     */
+    protected static function resolveModuleOrder(array $discoveredByModule): array
+    {
+        $ordered = [];
+
+        if (self::hasSysModulesTable()) {
+            $sysModules = SysModule::query()->orderBy('ordre')->orderBy('id')->get();
+            foreach ($sysModules as $sysModule) {
+                $slug = (string) $sysModule->slug;
+                if ($slug === '') {
+                    continue;
+                }
+                $ordered[$slug] = [
+                    'label' => self::resolveModuleLabel($slug, $sysModule->name),
+                    'icon' => self::resolveModuleIcon($slug),
+                ];
+            }
+        }
+
+        foreach (array_keys($discoveredByModule) as $slug) {
+            if (!isset($ordered[$slug])) {
+                $ordered[$slug] = [
+                    'label' => self::resolveModuleLabel($slug),
+                    'icon' => self::resolveModuleIcon($slug),
+                ];
+            }
+        }
+
+        return $ordered;
+    }
+
+    protected static function resolveModuleLabel(string $moduleSlug, ?string $fallbackName = null): string
+    {
+        $key = "{$moduleSlug}::{$moduleSlug}.name";
+        if (Lang::has($key)) {
+            return (string) __($key);
+        }
+
+        return $fallbackName ?: $moduleSlug;
+    }
+
+    protected static function resolveModuleIcon(string $moduleSlug): string
+    {
+        $key = "{$moduleSlug}::{$moduleSlug}.icon";
+        if (Lang::has($key)) {
+            $icon = trim((string) __($key));
+            if ($icon !== '') {
+                return str_starts_with($icon, 'fa') && !str_contains($icon, ' ') ? "fas {$icon}" : $icon;
+            }
+        }
+
+        return 'fas fa-folder';
+    }
+
+    protected static function extractEntitySlug(string $actionName, string $resourceSlug): string
+    {
+        if (str_contains($actionName, '@')) {
+            [$controllerClass] = explode('@', $actionName, 2);
+            $base = class_basename($controllerClass);
+            $stripped = preg_replace('/Controller$/', '', $base);
+            if (is_string($stripped) && $stripped !== '') {
+                return Str::camel($stripped);
+            }
+        }
+
+        return Str::singular(Str::camel($resourceSlug));
+    }
+
+    protected static function guessIcon(string $entitySlug): string
+    {
+        return match ($entitySlug) {
+            'menuItem' => 'fas fa-bars',
+            'widget', 'widgetUtilisateur' => 'fas fa-chart-bar',
+            'user' => 'fas fa-user',
+            'role' => 'fas fa-id-badge',
+            'permission' => 'fas fa-lock-open',
+            'sysModule' => 'fas fa-box',
+            'sysController' => 'fas fa-server',
+            'sysModel' => 'fas fa-cubes',
+            'sysColor' => 'fas fa-palette',
+            'feature' => 'fas fa-plug',
+            'featureDomain' => 'fas fa-th-large',
+            'userModelFilter' => 'fas fa-filter',
+            'projet' => 'fas fa-rocket',
+            'realisationProjet' => 'fas fa-laptop',
+            'realisationTache' => 'fas fa-laptop-code',
+            'apprenant' => 'fas fa-id-card',
+            'groupe' => 'fas fa-users',
+            'formateur' => 'fas fa-user-tie',
+            'presence' => 'fas fa-user-check',
+            'seanceFormation' => 'fas fa-chalkboard-teacher',
+            'emploiTemp' => 'fas fa-calendar-alt',
+            default => 'fas fa-circle',
+        };
+    }
+
+    protected static function hasSysModulesTable(): bool
+    {
+        try {
+            return Schema::hasTable('sys_modules');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * @param array<string, mixed>|null $routeParams
+     * @return array<string, mixed>
+     */
+    protected static function item(
+        string $reference,
+        string $label,
+        string $icon,
+        ?string $routeName,
+        ?string $permissionName,
+        ?string $urlPattern,
+        int $ordre,
+        ?string $sysModuleSlug = null,
+        ?string $parentReference = null,
+        ?array $routeParams = null
+    ): array {
+        return [
+            'reference' => $reference,
+            'parent_reference' => $parentReference,
+            'sys_module_slug' => $sysModuleSlug,
+            'label' => $label,
+            'icon' => $icon,
+            'route_name' => $routeName,
+            'route_params' => $routeParams,
+            'url_pattern' => $urlPattern,
+            'permission_name' => $permissionName,
+            'ordre' => $ordre,
+            'is_active' => true,
+            'is_custom' => false,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected static function group(
+        string $reference,
+        string $label,
+        string $icon,
+        ?string $urlPattern,
+        int $ordre,
+        ?string $sysModuleSlug = null
+    ): array {
+        return self::item(
+            $reference,
+            $label,
+            $icon,
+            null,
+            null,
+            $urlPattern,
+            $ordre,
+            $sysModuleSlug
+        );
+    }
+}

@@ -3,6 +3,7 @@
 namespace Modules\PkgWidgets\Widgets;
 
 use Illuminate\Support\Str;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
@@ -181,7 +182,8 @@ abstract class AbstractWidget
 
     protected function userCanAccess(User $user, ?Widget $widget = null): bool
     {
-        if ($user->hasRole('root')) {
+        $activeRoleService = app(ActiveRoleService::class);
+        if ($activeRoleService->hasActiveUiRole($user, 'root')) {
             return true;
         }
 
@@ -190,10 +192,10 @@ abstract class AbstractWidget
             $widgetModel->loadMissing('roles:id,name');
             $dbRoles = $widgetModel->roles->pluck('name')->all();
 
-            return !empty($dbRoles) && $user->hasAnyRole($dbRoles);
+            return !empty($dbRoles) && $activeRoleService->hasActiveUiRole($user, $dbRoles);
         }
 
-        if ($user->hasRole(Role::ADMIN_ROLE)) {
+        if ($activeRoleService->hasActiveUiRole($user, Role::ADMIN_ROLE)) {
             return true;
         }
 
@@ -202,7 +204,7 @@ abstract class AbstractWidget
             return true;
         }
 
-        return $user->hasAnyRole($allowedRoles);
+        return $activeRoleService->hasActiveUiRole($user, $allowedRoles);
     }
 
     public function canAccessDetail(User $user): bool

@@ -83,8 +83,13 @@ class SessionState implements JsonSerializable
             // Recharger l'utilisateur avec les relations nécessaires S'IL MANQUE les relations
             $user->loadMissing(['formateur', 'evaluateur', 'apprenant','roles']);
 
-            // Rôle
-            $role = $user->roles->first()->name ?? 'Aucun rôle';
+            // Rôle actif / multi-rôles
+            $activeRoleService = app(ActiveRoleService::class);
+            $activeRole = $activeRoleService->getActiveRole($user);
+            $isMultiRole = $activeRoleService->isMultiRole($user);
+            $role = $activeRole ?? ($user->roles->first()->name ?? 'Aucun rôle');
+            $this->set('active_role', $activeRole);
+            $this->set('is_multi_role', $isMultiRole);
             $this->set('user_role', $role);
 
             // Année formation
@@ -117,7 +122,7 @@ class SessionState implements JsonSerializable
             if ($user->apprenant) {
                 $this->set("apprenant_id", $user->apprenant->id);
             } else {
-                if ($role === Role::APPRENANT_ROLE) {
+                if ($user->hasRole(Role::APPRENANT_ROLE)) {
                     Auth::logout();
                     throw new BlException("L'apprenant est en état inactive");
                 }
