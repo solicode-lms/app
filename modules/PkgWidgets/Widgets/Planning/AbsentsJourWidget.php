@@ -31,12 +31,12 @@ class AbsentsJourWidget extends AbstractWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Affiche en direct l\'état de présence des séances ouvertes (validés vs non validés) et liste les absents définitifs des séances clôturées du jour, par groupe et créneau (S1–S3, S1_V–S2_V). Pour l\'apprenant, affiche en lecture seule les présences et absences du jour de son groupe avec le nom du formateur.';
+        return 'Affiche en direct l\'état de présence des séances ouvertes (validés vs non validés) et liste les absents définitifs des séances clôturées du jour, par groupe et créneau (S1–S3, S1_V–S2_V). Pour l\'apprenant, affiche en lecture seule la même vue sans colonne Action sur son groupe.';
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Séances ouvertes : Validés (PRESENT + A_VERIFIER) vs Non validés (EN_ATTENTE) ; Séances clôturées : Absents (est_present = 0 ou non confirmé) ; Apprenant : lecture seule sur son groupe (tous statuts)';
+        return 'Séances ouvertes : Validés (PRESENT + A_VERIFIER) vs Non validés (EN_ATTENTE) ; Séances clôturées : Absents (est_present = 0 ou non confirmé) ; Apprenant : lecture seule sans Action sur son groupe';
     }
 
     public function defaultIcon(): string
@@ -103,20 +103,30 @@ class AbsentsJourWidget extends AbstractWidget
 
         $isGlobal = $user->hasAnyRole([Role::SURVEILLANT_GENERAL_ROLE, Role::ADMIN_ROLE, 'root']);
         $isFormateur = !$isGlobal && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        $isReadOnlyApprenant = !$isGlobal && !$isFormateur && $user->hasRole(Role::APPRENANT_ROLE);
 
-        if (!$isGlobal && !$isFormateur && $user->hasRole(Role::APPRENANT_ROLE)) {
-            return $this->buildApprenantResult($user, $context);
-        }
+        $formateurId = null;
+        $groupeIds = null;
 
-        $formateurId = $isGlobal ? null : $user->formateur?->id;
+        if ($isReadOnlyApprenant) {
+            $groupeIds = $this->resolveApprenantGroupeIds($user, $context);
+            if ($groupeIds === null) {
+                return WidgetDataResult::nonCalculable(__('Profil apprenant manquant pour consulter les absences du jour.'));
+            }
+            if (empty($groupeIds)) {
+                return WidgetDataResult::aucunEnregistrement(__('Aucun groupe rattaché à votre profil apprenant.'));
+            }
+        } else {
+            $formateurId = $isGlobal ? null : $user->formateur?->id;
+            if (!$isGlobal && !$formateurId) {
+                return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour calculer les absences du jour.'));
+            }
 
-        if (!$isGlobal && !$formateurId) {
-            return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour calculer les absences du jour.'));
+            $ctx = $this->activeFilterContext($context);
+            $groupeIds = $ctx ? $ctx->resolveGroupeIdsIncludingProjet() : null;
         }
 
         try {
-            $ctx = $this->activeFilterContext($context);
-            $groupeIds = $ctx ? $ctx->resolveGroupeIdsIncludingProjet() : null;
             $stats = app(PresenceService::class)->getAbsentsDuJourParGroupeEtSeance($formateurId, null, $groupeIds);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
@@ -137,15 +147,25 @@ class AbsentsJourWidget extends AbstractWidget
         foreach ($stats['items'] as $index => $item) {
             $estCloturee = (bool) $item['est_cloturee'];
             $nonValidesCount = (int) ($item['non_valides_count'] ?? 0);
-            $seanceUrl = $this->safeRoute('seanceFormations.show', ['seanceFormation' => (int) $item['seance_formation_id']]);
+            $seanceUrl = $isReadOnlyApprenant
+                ? null
+                : $this->safeRoute('seanceFormations.show', ['seanceFormation' => (int) $item['seance_formation_id']]);
 
-            $rows[] = [
-                $this->buildSeanceCell($item, $seanceUrl),
+            $row = [
+                $this->buildSeanceCell($item, $seanceUrl, $isReadOnlyApprenant),
                 $this->buildSuiviCell($item),
-                $this->buildActionsCell($item, $seanceUrl),
             ];
+            if (!$isReadOnlyApprenant) {
+                $row[] = $this->buildActionsCell($item, $seanceUrl);
+            }
+
+            $rows[] = $row;
             $rowClasses[$index] = (!$estCloturee && $nonValidesCount > 0) ? 'table-warning' : '';
         }
+
+        $columns = $isReadOnlyApprenant
+            ? [__('Séance'), __('Non validés / Absents')]
+            : [__('Séance'), __('Non validés / Absents'), __('Action')];
 
         $payload = [
             'count' => (int) $stats['total_absents'] + (int) ($stats['total_non_valides'] ?? 0),
@@ -154,7 +174,7 @@ class AbsentsJourWidget extends AbstractWidget
                 ['label' => __('Ouvertes'), 'value' => (int) $openCount, 'bg' => $openCount > 0 ? '#ffc107' : '#6c757d', 'color' => $openCount > 0 ? '#212529' : '#ffffff'],
                 ['label' => __('Absents'), 'value' => (int) $stats['total_absents'], 'bg' => $stats['total_absents'] > 0 ? '#dc3545' : '#28a745', 'color' => '#ffffff'],
             ],
-            'columns' => [__('Séance'), __('Non validés / Absents'), __('Action')],
+            'columns' => $columns,
             'rows' => $rows,
             'row_classes' => $rowClasses,
         ];
@@ -173,24 +193,28 @@ class AbsentsJourWidget extends AbstractWidget
         return WidgetDataResult::disponible($payload);
     }
 
-    private function buildSeanceCell(array $item, ?string $seanceUrl): array
+    private function buildSeanceCell(array $item, ?string $seanceUrl, bool $showFormateur = false): array
     {
         $estCloturee = (bool) $item['est_cloturee'];
         $validesCount = (int) ($item['valides_count'] ?? 0);
         $totalApprenants = (int) ($item['total_apprenants'] ?? 0);
 
-        return [
+        $firstBadge = [
+            'type' => 'badge',
+            'value' => $item['code_seance'] . ' · ' . ($estCloturee ? __('Clôturée') : __('Ouverte')),
+            'bg' => $estCloturee ? '#6c757d' : '#ffc107',
+            'color' => $estCloturee ? '#ffffff' : '#212529',
+        ];
+        if ($seanceUrl !== null) {
+            $firstBadge['url'] = $seanceUrl;
+            $firstBadge['title'] = $estCloturee ? __('Voir la feuille d\'appel') : __('Ouvrir la feuille d\'appel');
+        }
+
+        $cell = [
             'type' => 'stack',
             'title' => $item['groupe_nom'],
             'badges' => [
-                [
-                    'type' => 'badge',
-                    'value' => $item['code_seance'] . ' · ' . ($estCloturee ? __('Clôturée') : __('Ouverte')),
-                    'bg' => $estCloturee ? '#6c757d' : '#ffc107',
-                    'color' => $estCloturee ? '#ffffff' : '#212529',
-                    'url' => $seanceUrl,
-                    'title' => $estCloturee ? __('Voir la feuille d\'appel') : __('Ouvrir la feuille d\'appel'),
-                ],
+                $firstBadge,
                 [
                     'type' => 'badge',
                     'value' => ($estCloturee ? __('Présents') : __('Validés')) . " : {$validesCount} / {$totalApprenants}",
@@ -199,6 +223,12 @@ class AbsentsJourWidget extends AbstractWidget
                 ],
             ],
         ];
+
+        if ($showFormateur) {
+            $cell['subtitle'] = __('Formateur : :nom', ['nom' => $item['formateur_nom'] ?? '-']);
+        }
+
+        return $cell;
     }
 
     private function buildSuiviCell(array $item): array
@@ -309,11 +339,16 @@ class AbsentsJourWidget extends AbstractWidget
         ]);
     }
 
-    private function buildApprenantResult(User $user, ?WidgetFilterContext $context = null): WidgetDataResult
+    /**
+     * Résout les groupes autorisés pour un apprenant, intersectés avec un éventuel filtre Projet.
+     *
+     * @return array<int, int>|null `null` si profil apprenant manquant
+     */
+    private function resolveApprenantGroupeIds(User $user, ?WidgetFilterContext $context): ?array
     {
         $apprenant = $user->apprenant;
         if (!$apprenant) {
-            return WidgetDataResult::nonCalculable(__('Profil apprenant manquant pour consulter les présences de la classe.'));
+            return null;
         }
 
         $apprenantGroupeIds = $apprenant->groupes()
@@ -322,140 +357,25 @@ class AbsentsJourWidget extends AbstractWidget
             ->all();
 
         if (empty($apprenantGroupeIds)) {
-            return WidgetDataResult::aucunEnregistrement(__('Aucun groupe rattaché à votre profil apprenant.'));
+            return [];
         }
 
-        $groupeIds = $apprenantGroupeIds;
         $ctx = $this->activeFilterContext($context);
-        if ($ctx) {
-            $projetGroupeIds = $ctx->resolveGroupeIdsIncludingProjet();
-            if (!empty($projetGroupeIds)) {
-                $groupeIds = array_values(array_intersect($apprenantGroupeIds, $projetGroupeIds));
-                if (empty($groupeIds)) {
-                    $groupeIds = [-1];
-                }
-            }
+        if (!$ctx) {
+            return $apprenantGroupeIds;
         }
 
-        try {
-            $stats = app(PresenceService::class)->getAbsentsDuJourParGroupeEtSeance(null, null, $groupeIds, true);
-        } catch (Throwable $e) {
-            return WidgetDataResult::sourceEnErreur($e->getMessage());
+        if ($ctx->resolvedProjetIds === [-1]) {
+            return [-1];
         }
 
-        if ($stats['total_seances'] === 0) {
-            return WidgetDataResult::aucunEnregistrement(__('Aucune séance planifiée aujourd\'hui pour votre groupe.'));
+        $projetGroupeIds = $ctx->resolveGroupeIdsIncludingProjet();
+        if (empty($projetGroupeIds)) {
+            return $apprenantGroupeIds;
         }
 
-        $rows = [];
-        $rowClasses = [];
+        $intersect = array_values(array_intersect($apprenantGroupeIds, $projetGroupeIds));
 
-        foreach ($stats['items'] as $index => $item) {
-            $estCloturee = (bool) $item['est_cloturee'];
-            $absentsCount = (int) ($item['absents_count'] ?? 0);
-
-            $rows[] = [
-                $this->buildApprenantSeanceCell($item),
-                $this->buildApprenantClasseCell($item),
-            ];
-            $rowClasses[$index] = (!$estCloturee && $absentsCount > 0) ? 'table-warning' : '';
-        }
-
-        $openCount = (int) $stats['open_seances_count'];
-        $totalValides = (int) ($stats['total_valides'] ?? 0);
-        $totalAbsents = (int) ($stats['total_absents'] ?? 0);
-
-        $payload = [
-            'count' => count($rows),
-            'indicators' => [
-                ['label' => __('Séances'), 'value' => (int) $stats['total_seances'], 'bg' => '#e9ecef', 'color' => '#212529'],
-                ['label' => __('Ouvertes'), 'value' => $openCount, 'bg' => $openCount > 0 ? '#ffc107' : '#6c757d', 'color' => $openCount > 0 ? '#212529' : '#ffffff'],
-                ['label' => __('Présents'), 'value' => $totalValides, 'bg' => $totalValides > 0 ? '#28a745' : '#6c757d', 'color' => '#ffffff'],
-                ['label' => __('Absents'), 'value' => $totalAbsents, 'bg' => $totalAbsents > 0 ? '#dc3545' : '#28a745', 'color' => '#ffffff'],
-            ],
-            'columns' => [__('Séance'), __('Présences de la classe')],
-            'rows' => $rows,
-            'row_classes' => $rowClasses,
-        ];
-
-        if ($openCount > 0) {
-            return WidgetDataResult::donneeIncomplete(
-                __(':open séance(s) en cours — en attente de validation formateur (en cas d\'erreur, prévenez votre formateur).', [
-                    'open' => $openCount,
-                ]),
-                $payload
-            );
-        }
-
-        return WidgetDataResult::disponible($payload);
-    }
-
-    private function buildApprenantSeanceCell(array $item): array
-    {
-        $estCloturee = (bool) $item['est_cloturee'];
-        $validesCount = (int) ($item['valides_count'] ?? 0);
-        $totalApprenants = (int) ($item['total_apprenants'] ?? 0);
-
-        return [
-            'type' => 'stack',
-            'title' => $item['groupe_nom'],
-            'badges' => [
-                [
-                    'type' => 'badge',
-                    'value' => $item['code_seance'] . ' · ' . ($estCloturee ? __('Clôturée') : __('Ouverte')),
-                    'bg' => $estCloturee ? '#6c757d' : '#ffc107',
-                    'color' => $estCloturee ? '#ffffff' : '#212529',
-                ],
-                [
-                    'type' => 'badge',
-                    'value' => ($estCloturee ? __('Présents') : __('Validés')) . " : {$validesCount} / {$totalApprenants}",
-                    'bg' => $validesCount > 0 ? '#28a745' : '#6c757d',
-                    'color' => '#ffffff',
-                ],
-            ],
-            'subtitle' => __('Formateur : :nom', ['nom' => $item['formateur_nom'] ?? '-']),
-        ];
-    }
-
-    private function buildApprenantClasseCell(array $item): array
-    {
-        $estCloturee = (bool) $item['est_cloturee'];
-        $totalApprenants = (int) ($item['total_apprenants'] ?? 0);
-        $absentsCount = (int) ($item['absents_count'] ?? 0);
-        $nonValidesCount = (int) ($item['non_valides_count'] ?? 0);
-        $aVerifierCount = (int) ($item['a_verifier_count'] ?? 0);
-        $presentsCount = (int) ($item['presents_count'] ?? 0);
-
-        $sections = [];
-        if ($absentsCount > 0) {
-            $sections[] = [
-                'badge' => ['type' => 'badge', 'value' => __('Absents : :n', ['n' => $absentsCount]), 'bg' => '#dc3545', 'color' => '#ffffff'],
-                'text' => implode(', ', $item['absents_labels'] ?? []),
-            ];
-        }
-        if (!$estCloturee && $nonValidesCount > 0) {
-            $sections[] = [
-                'badge' => ['type' => 'badge', 'value' => __('En attente : :n', ['n' => $nonValidesCount]), 'bg' => '#fd7e14', 'color' => '#ffffff'],
-                'text' => implode(', ', $item['non_valides_labels'] ?? []),
-            ];
-        }
-        if ($aVerifierCount > 0) {
-            $sections[] = [
-                'badge' => ['type' => 'badge', 'value' => __('Confirmés (à vérifier) : :n', ['n' => $aVerifierCount]), 'bg' => '#17a2b8', 'color' => '#ffffff'],
-                'text' => implode(', ', $item['a_verifier_labels'] ?? []),
-            ];
-        }
-        if ($presentsCount > 0) {
-            $sections[] = [
-                'badge' => ['type' => 'badge', 'value' => __('Présents : :n', ['n' => $presentsCount]), 'bg' => '#28a745', 'color' => '#ffffff'],
-                'text' => implode(', ', $item['presents_labels'] ?? []),
-            ];
-        }
-
-        if ($totalApprenants === 0 || empty($sections)) {
-            return ['type' => 'stack', 'badges' => [['type' => 'badge', 'value' => __('Aucun apprenant'), 'bg' => '#6c757d', 'color' => '#ffffff']]];
-        }
-
-        return ['type' => 'stack', 'sections' => $sections];
+        return !empty($intersect) ? $intersect : [-1];
     }
 }
