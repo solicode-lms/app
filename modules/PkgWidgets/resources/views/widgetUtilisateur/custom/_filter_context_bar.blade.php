@@ -2,24 +2,29 @@
     $ctxCfg = $filterContextConfig ?? [];
     $canFiliere = (bool) ($ctxCfg['canFilterFiliere'] ?? false);
     $canGroupe = (bool) ($ctxCfg['canFilterGroupe'] ?? false);
+    $canApprenant = (bool) ($ctxCfg['canFilterApprenant'] ?? false);
     $canProjet = (bool) ($ctxCfg['canFilterProjet'] ?? false);
+    $channelName = $channel ?? 'widgetUtilisateur';
 @endphp
 
 <script type="application/json" id="{{ $channelSlug }}-filter-context-config">@json($ctxCfg)</script>
 
 <div class="d-flex flex-wrap align-items-center"
      style="gap: 0.35rem;"
-     @gapp:context-filters-reset.window="if ($event.detail?.channel === '{{ $channel }}') refreshOptions(false, false)"
+     @gapp:context-filters-reset.window="if ($event.detail?.channel === '{{ $channelName }}') refreshOptions(false, false)"
+     @gapp:exit-apprenant-preview.window="if (!$event.detail?.channel || $event.detail.channel === '{{ $channelName }}') { filters.apprenant_id = ''; refreshOptions(false, true, { pin: false }); }"
      x-data="{
         ctxConfig: JSON.parse(document.getElementById('{{ $channelSlug }}-filter-context-config').textContent || '{}'),
-        async refreshOptions(resetChildren = false, triggerApply = true) {
+        async refreshOptions(resetChildren = false, triggerApply = true, applyOptions = {}) {
             if (resetChildren) {
                 this.filters.groupe_id = '';
+                this.filters.apprenant_id = '';
                 this.filters.projet_id = '';
             }
             const params = new URLSearchParams();
             if (this.filters.filiere_id) params.set('filiere_id', this.filters.filiere_id);
             if (this.filters.groupe_id) params.set('groupe_id', this.filters.groupe_id);
+            if (this.filters.apprenant_id) params.set('apprenant_id', this.filters.apprenant_id);
             try {
                 const next = await window.GappUI.HttpClient.get('{{ route('widgetUtilisateurs.filterContextOptions') }}', Object.fromEntries(params));
                 if (next && typeof next === 'object') {
@@ -27,21 +32,28 @@
                     if (this.filters.groupe_id && !(next.groupes || []).some(g => String(g.id) === String(this.filters.groupe_id))) {
                         this.filters.groupe_id = '';
                     }
+                    if (this.filters.apprenant_id && !(next.apprenants || []).some(a => String(a.id) === String(this.filters.apprenant_id))) {
+                        this.filters.apprenant_id = '';
+                    }
                     if (this.filters.projet_id && !(next.projets || []).some(p => String(p.id) === String(this.filters.projet_id))) {
                         this.filters.projet_id = '';
                     }
                 }
             } catch (_) {}
             if (triggerApply) {
-                this.applyFilters();
+                this.applyFilters(applyOptions);
             }
         },
         async onFiliereChange() {
             await this.refreshOptions(true);
         },
         async onGroupeChange() {
+            this.filters.apprenant_id = '';
             this.filters.projet_id = '';
             await this.refreshOptions(false);
+        },
+        async onApprenantChange() {
+            await this.refreshOptions(false, true, { pin: false });
         },
         onProjetChange() {
             this.applyFilters();
@@ -49,6 +61,7 @@
         async resetContext() {
             this.filters.filiere_id = '';
             this.filters.groupe_id = '';
+            this.filters.apprenant_id = '';
             this.filters.projet_id = '';
             await this.refreshOptions(false);
         }
@@ -84,6 +97,19 @@
             </select>
         @endif
 
+        @if($canApprenant)
+            <select class="form-control form-control-sm bg-light border rounded py-0 px-2"
+                    style="width: auto; min-width: 170px; max-width: 240px; height: 30px; font-size: 0.82rem;"
+                    x-model="filters.apprenant_id"
+                    @change="onApprenantChange()"
+                    aria-label="{{ __('Apprenant') }}">
+                <option value="">{{ __('Ma vue (tous)') }}</option>
+                <template x-for="opt in (ctxConfig.apprenants || [])" :key="'app-' + opt.id">
+                    <option :value="opt.id" :selected="String(opt.id) === String(filters.apprenant_id)" x-text="opt.label"></option>
+                </template>
+            </select>
+        @endif
+
         @if($canProjet)
             <select class="form-control form-control-sm bg-light border rounded py-0 px-2"
                     style="width: auto; min-width: 170px; max-width: 240px; height: 30px; font-size: 0.82rem;"
@@ -97,7 +123,7 @@
             </select>
         @endif
 
-        <template x-if="filters.filiere_id && !filters.groupe_id && !filters.projet_id">
+        <template x-if="filters.filiere_id && !filters.groupe_id && !filters.projet_id && !filters.apprenant_id">
             <span class="badge badge-info d-inline-flex align-items-center px-2" style="height: 30px; font-size: 0.78rem;">
                 <i class="fas fa-layer-group mr-1"></i>{{ __('Filière') }}
             </span>

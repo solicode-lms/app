@@ -223,7 +223,7 @@ abstract class AbstractWidget
      *
      * @return array{type: string, col_class: string, html: string}
      */
-    public function render(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null): array
+    public function render(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null, bool $isPreviewMode = false): array
     {
         $resolvedType = $widget->type instanceof WidgetTypeEnum
             ? $widget->type
@@ -268,6 +268,7 @@ abstract class AbstractWidget
                 'definitionMetier' => $definitionMetier,
                 'formuleLabel' => $formuleLabel,
                 'derniereMaj' => $result->derniereMaj,
+                'isPreviewMode' => $isPreviewMode,
             ])->render();
         } catch (Throwable $e) {
             $html = view('PkgWidgets::widget.types.error', [

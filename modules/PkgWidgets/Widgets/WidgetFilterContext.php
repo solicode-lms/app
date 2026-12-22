@@ -2,6 +2,7 @@
 
 namespace Modules\PkgWidgets\Widgets;
 
+use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
@@ -57,7 +58,50 @@ class WidgetFilterContext
             return self::resolveFormateur($user, $rawFiliere, $rawGroupe, $rawProjet, $hasActiveFilter);
         }
 
-        return self::resolveApprenant($user, $rawProjet, $hasActiveFilter);
+        return self::resolveApprenant($user, $rawProjet, $rawProjet !== null);
+    }
+
+    /**
+     * Vérifie si `$viewer` est autorisé à prévisualiser le tableau de bord d'un apprenant donné.
+     */
+    public static function resolvePreviewApprenantUser(User $viewer, ?int $apprenantId): ?Apprenant
+    {
+        if (!$apprenantId || $apprenantId <= 0) {
+            return null;
+        }
+
+        $isAdmin = $viewer->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
+        $isChercheur = $viewer->hasRole(Role::CHERCHEUR_ROLE);
+        if ($isChercheur && !$isAdmin) {
+            return null;
+        }
+
+        $isFormateur = !$isAdmin && $viewer->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        if (!$isAdmin && !$isFormateur) {
+            return null;
+        }
+
+        $query = Apprenant::query()
+            ->with(['user', 'groupes'])
+            ->whereKey($apprenantId)
+            ->where('actif', true)
+            ->whereNotNull('user_id');
+
+        if ($isFormateur) {
+            $formateurId = $viewer->formateur?->id;
+            if (!$formateurId) {
+                return null;
+            }
+            $query->whereHas('groupes.formateurs', fn ($q) => $q->where('formateurs.id', $formateurId));
+        }
+
+        /** @var Apprenant|null $apprenant */
+        $apprenant = $query->first();
+        if (!$apprenant || !$apprenant->user instanceof User) {
+            return null;
+        }
+
+        return $apprenant;
     }
 
     private static function resolveGlobal(?int $filiereId, ?int $groupeId, ?int $projetId, bool $isAnonymized, bool $hasActiveFilter = false): self
@@ -222,7 +266,7 @@ class WidgetFilterContext
      *
      * @return array<string, mixed>
      */
-    public static function optionsForUser(User $user, ?int $filiereId = null, ?int $groupeId = null): array
+    public static function optionsForUser(User $user, ?int $filiereId = null, ?int $groupeId = null, ?int $apprenantId = null): array
     {
         $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root', 'responsable', Role::SURVEILLANT_GENERAL_ROLE]);
         $isChercheur = $user->hasRole(Role::CHERCHEUR_ROLE);
@@ -230,6 +274,12 @@ class WidgetFilterContext
         $isFormateur = !$isGlobal && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
 
         if ($isGlobal) {
+            $isAnonymized = $isChercheur && !$isAdmin;
+            $canFilterApprenant = !$isAnonymized;
+            $previewApprenant = ($canFilterApprenant && $apprenantId)
+                ? self::resolvePreviewApprenantUser($user, $apprenantId)
+                : null;
+
             $filieres = Filiere::query()->orderBy('nom')->get(['id', 'code', 'nom'])
                 ->map(fn (Filiere $f) => ['id' => (string) $f->id, 'label' => trim(($f->code ? $f->code . ' — ' : '') . $f->nom)])
                 ->values()->all();
@@ -242,6 +292,27 @@ class WidgetFilterContext
                 ->map(fn (Groupe $g) => ['id' => (string) $g->id, 'label' => $g->code ?: $g->nom])
                 ->values()->all();
 
+            $apprenants = [];
+            if ($canFilterApprenant) {
+                $apprenantsQuery = Apprenant::query()
+                    ->where('actif', true)
+                    ->whereNotNull('user_id')
+                    ->with(['groupes:id,code,nom,filiere_id'])
+                    ->orderBy('nom')
+                    ->orderBy('prenom');
+
+                if ($filiereId) {
+                    $apprenantsQuery->whereHas('groupes', fn ($q) => $q->where('filiere_id', $filiereId));
+                }
+                if ($groupeId) {
+                    $apprenantsQuery->whereHas('groupes', fn ($q) => $q->where('groupes.id', $groupeId));
+                }
+
+                $apprenants = $apprenantsQuery->get(['id', 'nom', 'prenom', 'user_id'])
+                    ->map(fn (Apprenant $a) => self::formatApprenantOption($a, $filiereId, $groupeId))
+                    ->values()->all();
+            }
+
             $projetsQuery = Projet::query()->whereHas('affectationProjets')->orderBy('titre');
             if ($filiereId) {
                 $projetsQuery->where(function ($q) use ($filiereId) {
@@ -252,6 +323,9 @@ class WidgetFilterContext
             if ($groupeId) {
                 $projetsQuery->whereHas('affectationProjets', fn ($q) => $q->where('groupe_id', $groupeId));
             }
+            if ($previewApprenant) {
+                $projetsQuery->whereHas('affectationProjets.realisationProjets', fn ($q) => $q->where('apprenant_id', $previewApprenant->id));
+            }
             $projets = $projetsQuery->get(['id', 'titre'])
                 ->map(fn (Projet $p) => ['id' => (string) $p->id, 'label' => $p->titre])
                 ->values()->all();
@@ -261,10 +335,12 @@ class WidgetFilterContext
                 'roleScope' => 'global',
                 'canFilterFiliere' => true,
                 'canFilterGroupe' => true,
+                'canFilterApprenant' => $canFilterApprenant,
                 'canFilterProjet' => true,
-                'isAnonymized' => $isChercheur && !$isAdmin,
+                'isAnonymized' => $isAnonymized,
                 'filieres' => $filieres,
                 'groupes' => $groupes,
+                'apprenants' => $apprenants,
                 'projets' => $projets,
             ];
         }
@@ -297,6 +373,30 @@ class WidgetFilterContext
                 ->map(fn (Groupe $g) => ['id' => (string) $g->id, 'label' => $g->code ?: $g->nom])
                 ->values()->all();
 
+            $apprenants = [];
+            if (!empty($allowedGroupeIds)) {
+                $apprenantsQuery = Apprenant::query()
+                    ->where('actif', true)
+                    ->whereNotNull('user_id')
+                    ->whereHas('groupes', fn ($q) => $q->whereIn('groupes.id', $allowedGroupeIds))
+                    ->with(['groupes' => fn ($q) => $q->whereIn('groupes.id', $allowedGroupeIds)->select('groupes.id', 'code', 'nom', 'filiere_id')])
+                    ->orderBy('nom')
+                    ->orderBy('prenom');
+
+                if ($filiereId) {
+                    $apprenantsQuery->whereHas('groupes', fn ($q) => $q->whereIn('groupes.id', $allowedGroupeIds)->where('filiere_id', $filiereId));
+                }
+                if ($groupeId && in_array($groupeId, $allowedGroupeIds, true)) {
+                    $apprenantsQuery->whereHas('groupes', fn ($q) => $q->where('groupes.id', $groupeId));
+                }
+
+                $apprenants = $apprenantsQuery->get(['id', 'nom', 'prenom', 'user_id'])
+                    ->map(fn (Apprenant $a) => self::formatApprenantOption($a, $filiereId, $groupeId))
+                    ->values()->all();
+            }
+
+            $previewApprenant = $apprenantId ? self::resolvePreviewApprenantUser($user, $apprenantId) : null;
+
             $projetsQuery = Projet::query()->orderBy('titre');
             if ($formateurId) {
                 $projetsQuery->where(function ($q) use ($formateurId, $allowedGroupeIds) {
@@ -317,6 +417,9 @@ class WidgetFilterContext
             if ($groupeId && in_array($groupeId, $allowedGroupeIds, true)) {
                 $projetsQuery->whereHas('affectationProjets', fn ($q) => $q->where('groupe_id', $groupeId));
             }
+            if ($previewApprenant) {
+                $projetsQuery->whereHas('affectationProjets.realisationProjets', fn ($q) => $q->where('apprenant_id', $previewApprenant->id));
+            }
             $projets = $projetsQuery->get(['id', 'titre'])
                 ->map(fn (Projet $p) => ['id' => (string) $p->id, 'label' => $p->titre])
                 ->values()->all();
@@ -326,10 +429,12 @@ class WidgetFilterContext
                 'roleScope' => 'formateur',
                 'canFilterFiliere' => true,
                 'canFilterGroupe' => $allGroupes->count() > 1,
+                'canFilterApprenant' => true,
                 'canFilterProjet' => true,
                 'isAnonymized' => false,
                 'filieres' => $filieres,
                 'groupes' => $filteredGroupes,
+                'apprenants' => $apprenants,
                 'projets' => $projets,
             ];
         }
@@ -349,11 +454,39 @@ class WidgetFilterContext
             'roleScope' => 'apprenant',
             'canFilterFiliere' => false,
             'canFilterGroupe' => false,
+            'canFilterApprenant' => false,
             'canFilterProjet' => true,
             'isAnonymized' => false,
             'filieres' => [],
             'groupes' => [],
+            'apprenants' => [],
             'projets' => $projets,
+        ];
+    }
+
+    /**
+     * @return array{id: string, label: string}
+     */
+    private static function formatApprenantOption(Apprenant $apprenant, ?int $filiereId = null, ?int $groupeId = null): array
+    {
+        $groupes = $apprenant->groupes;
+        $codes = $groupes
+            ->when($groupeId, fn ($c) => $c->where('id', $groupeId))
+            ->when(!$groupeId && $filiereId, fn ($c) => $c->where('filiere_id', $filiereId))
+            ->map(fn (Groupe $g) => $g->code ?: $g->nom)
+            ->filter()
+            ->unique()
+            ->implode(', ');
+
+        if ($codes === '') {
+            $codes = $groupes->map(fn (Groupe $g) => $g->code ?: $g->nom)->filter()->unique()->implode(', ');
+        }
+
+        $fullName = trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? ''));
+
+        return [
+            'id' => (string) $apprenant->id,
+            'label' => $codes !== '' ? "{$fullName} ({$codes})" : $fullName,
         ];
     }
 

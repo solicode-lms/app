@@ -1,6 +1,7 @@
 @extends('PkgWidgets::widgetUtilisateur._widgets')
 
 @php
+    $channel = $channel ?? 'widgetUtilisateur';
     $channelSlug = $channelSlug ?? 'widgetUtilisateur';
 @endphp
 
@@ -19,6 +20,29 @@
                  : (isTwo ? 'widget col-lg-12 col-12 mb-3' : 'widget col-lg-6 col-12 mb-3');
          }
      ">
+    <template x-if="widgetViewConfig?.preview?.active">
+        <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between py-2 px-3 mb-3 shadow-sm"
+             role="status"
+             data-widget-preview-banner="1"
+             style="gap: 0.5rem;">
+            <div class="d-flex flex-wrap align-items-center" style="gap: 0.4rem;">
+                <i class="fas fa-eye mr-1"></i>
+                <strong>{{ __('Mode Aperçu Apprenant') }} :</strong>
+                <span x-text="widgetViewConfig.preview.label || ''"></span>
+                <template x-if="widgetViewConfig.preview.groupe">
+                    <span class="badge badge-light text-dark border" x-text="widgetViewConfig.preview.groupe"></span>
+                </template>
+                <span class="small ml-1">— {{ __('Lecture seule (aucune modification des paramètres autorisée)') }}</span>
+            </div>
+            <button type="button"
+                    class="btn btn-sm btn-light border font-weight-bold"
+                    data-widget-exit-preview="1"
+                    @click="$dispatch('gapp:exit-apprenant-preview', { channel: '{{ $channel }}' })">
+                <i class="fas fa-sign-out-alt mr-1"></i>{{ __("Quitter l'aperçu") }}
+            </button>
+        </div>
+    </template>
+
     <template x-if="!loading && items.length === 0">
         <div class="text-center py-5 text-muted">
             <i class="fas fa-th-large fa-2x d-block mb-2"></i>
@@ -41,7 +65,7 @@
                  @drop="dropOrdre($event, item)"
                  @dragend="dragEndOrdre()">
                 <div class="gapp-widget-card-shell position-relative">
-                    <template x-if="permissions.edit">
+                    <template x-if="permissions.edit && !widgetViewConfig?.preview?.active">
                         <button type="button"
                                 class="btn btn-xs btn-light gapp-widget-hide-btn"
                                 title="{{ __('Masquer ce widget') }}"
@@ -69,7 +93,7 @@
                  @drop="dropOrdre($event, item)"
                  @dragend="$el.draggable = false; dragEndOrdre()">
                 <div class="gapp-widget-card-shell position-relative">
-                    <template x-if="permissions.edit">
+                    <template x-if="permissions.edit && !widgetViewConfig?.preview?.active">
                         <button type="button"
                                 class="btn btn-xs btn-light gapp-widget-hide-btn"
                                 title="{{ __('Masquer ce widget') }}"

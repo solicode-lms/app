@@ -4,11 +4,13 @@
     $widgetId = $widget->id ?? null;
     $initialColSpan = (int) ($widgetUtilisateur?->getParametre('col_span', 1) ?? 1);
     $initialCollapsed = (bool) ($widgetUtilisateur?->getParametre('is_collapsed', false) ?? false);
-    $expandSaveUrl = ($widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
+    $isPreview = !empty($isPreviewMode);
+    $expandSaveUrl = (!$isPreview && $widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
         ? route('widgetUtilisateurs.savePreference')
         : '';
 @endphp
 <div class="card mb-0 {{ $initialCollapsed ? 'collapsed-card' : '' }}"
+     @if($isPreview) data-is-preview="1" @endif
      data-expand-widget-id="{{ $widgetId ?? '' }}"
      data-expand-save-url="{{ $expandSaveUrl }}"
      x-data="{

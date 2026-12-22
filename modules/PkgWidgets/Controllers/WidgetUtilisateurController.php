@@ -15,7 +15,7 @@ use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 
 class WidgetUtilisateurController extends BaseWidgetUtilisateurController
 {
-    protected array $filterableFields = ['section', 'type', 'visible', 'user_id', 'filiere_id', 'groupe_id', 'projet_id'];
+    protected array $filterableFields = ['section', 'type', 'visible', 'user_id', 'filiere_id', 'groupe_id', 'projet_id', 'apprenant_id'];
     protected array $nullableFields = ['titre', 'sous_titre'];
     protected array $defaultFormValues = [
         'ordre' => 1,
@@ -54,7 +54,10 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             $isFilterPinned = app(UserModelFilterService::class)->getLastSavedFilter($contextKey, $modelKey) !== null;
         }
 
-        $targetUser = $this->resolveTargetUser($filters);
+        $preview = $this->resolvePreviewTarget($filters);
+        $targetUser = $preview['targetUser'];
+        $isPreviewMode = (bool) $preview['isPreviewMode'];
+        $previewContext = $preview['previewContext'];
 
         $params = [
             'search' => $search,
@@ -77,10 +80,18 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             ]);
         }
 
-        $dashboard = $this->widgetUtilisateurService->buildDashboardListing($params, $perPage, $viewType, $targetUser);
+        $dashboard = $this->widgetUtilisateurService->buildDashboardListing($params, $perPage, $viewType, $targetUser, $isPreviewMode);
         $permissions = $this->buildEntityPermissions($this->entitySlug);
         $inlineFields = $this->service->getInlineFieldsEditable();
         $editableFields = $this->service->getFieldsEditable();
+        if ($isPreviewMode) {
+            $permissions['edit'] = false;
+            $permissions['destroy'] = false;
+            $permissions['delete'] = false;
+            $permissions['create'] = false;
+            $inlineFields = [];
+            $editableFields = [];
+        }
         $viewTypes = $this->service->getViewTypes();
         $owned = $this->resolveOwnedFormConfig();
 
@@ -96,6 +107,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
                 'editableFields' => $editableFields,
                 'viewTypes' => $viewTypes,
                 'viewType' => $viewType,
+                'widgetViewConfig' => ['preview' => $previewContext],
                 'ownedDefaults' => $owned['defaults'],
                 'lockedFields' => $owned['lockedFields'],
                 'refreshInterval' => $refreshInterval,
@@ -106,6 +118,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $entityTitle = __($this->pluralTranslationKey);
         $entityInstance = $this->service->createInstance();
         $entityFilters = $this->service->getFieldsFilterable();
+        $viewer = Auth::user();
 
         return view("{$this->viewPrefix}.index", array_merge([
             "{$this->entitySlug}_title" => $entityTitle,
@@ -123,6 +136,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'editableFields' => $editableFields,
             'viewTypes' => $viewTypes,
             'viewType' => $viewType,
+            'previewContext' => $previewContext,
             'ownedDefaults' => $owned['defaults'],
             'lockedFields' => $owned['lockedFields'],
             'refreshInterval' => $refreshInterval,
@@ -130,17 +144,19 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'initialUiScale' => Auth::check()
                 ? max(0.8, min(1.3, round((float) app(UserPackageParametreService::class)->getParametre((int) Auth::id(), 'PkgWidgets', 'ui_scale', 1.0), 2)))
                 : 1.0,
-            'filterContextConfig' => $targetUser
+            'filterContextConfig' => $viewer instanceof User
                 ? WidgetFilterContext::optionsForUser(
-                    $targetUser,
+                    $viewer,
                     !empty($filters['filiere_id']) ? (int) $filters['filiere_id'] : null,
-                    !empty($filters['groupe_id']) ? (int) $filters['groupe_id'] : null
+                    !empty($filters['groupe_id']) ? (int) $filters['groupe_id'] : null,
+                    !empty($filters['apprenant_id']) ? (int) $filters['apprenant_id'] : null
                 )
                 : [],
             'initialFilterValues' => array_merge($filters, [
                 'filiere_id' => (string) ($filters['filiere_id'] ?? ''),
                 'groupe_id' => (string) ($filters['groupe_id'] ?? ''),
                 'projet_id' => (string) ($filters['projet_id'] ?? ''),
+                'apprenant_id' => (string) ($filters['apprenant_id'] ?? ''),
             ]),
             'initialSearch' => $search,
             'isFilterPinned' => $isFilterPinned,
@@ -148,7 +164,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
     }
 
     /**
-     * Retourne les options dynamiques (Filiere -> Groupe -> Projet) selon le rôle de l'utilisateur.
+     * Retourne les options dynamiques (Filiere -> Groupe -> Apprenant -> Projet) selon le rôle de l'utilisateur.
      *
      * @DynamicPermissionIgnore
      */
@@ -159,8 +175,9 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $user = Auth::user();
         $filiereId = $request->filled('filiere_id') ? (int) $request->query('filiere_id') : null;
         $groupeId = $request->filled('groupe_id') ? (int) $request->query('groupe_id') : null;
+        $apprenantId = $request->filled('apprenant_id') ? (int) $request->query('apprenant_id') : null;
 
-        return response()->json(WidgetFilterContext::optionsForUser($user, $filiereId, $groupeId));
+        return response()->json(WidgetFilterContext::optionsForUser($user, $filiereId, $groupeId, $apprenantId));
     }
 
     /**
@@ -384,18 +401,87 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         ];
     }
 
-    private function resolveTargetUser(array $filters): ?User
+    /**
+     * @param array<string, mixed> $filters
+     * @return array{targetUser: ?User, isPreviewMode: bool, previewContext: array<string, mixed>}
+     */
+    private function resolvePreviewTarget(array &$filters): array
     {
         $current = Auth::user();
         if (!$current instanceof User) {
-            return null;
+            return [
+                'targetUser' => null,
+                'isPreviewMode' => false,
+                'previewContext' => [
+                    'active' => false,
+                    'apprenant_id' => '',
+                    'label' => '',
+                    'groupe' => '',
+                ],
+            ];
+        }
+
+        if (!empty($filters['apprenant_id'])) {
+            $apprenant = WidgetFilterContext::resolvePreviewApprenantUser($current, (int) $filters['apprenant_id']);
+            if ($apprenant && $apprenant->user instanceof User) {
+                $requestedGroupeId = !empty($filters['groupe_id']) ? (int) $filters['groupe_id'] : null;
+                $groupeLabel = $apprenant->groupes
+                    ->when($requestedGroupeId, fn ($c) => $c->where('id', $requestedGroupeId))
+                    ->map(fn ($g) => $g->code ?: $g->nom)
+                    ->filter()
+                    ->unique()
+                    ->implode(', ');
+                if ($groupeLabel === '') {
+                    $groupeLabel = $apprenant->groupes
+                        ->map(fn ($g) => $g->code ?: $g->nom)
+                        ->filter()
+                        ->unique()
+                        ->implode(', ');
+                }
+
+                return [
+                    'targetUser' => $apprenant->user,
+                    'isPreviewMode' => true,
+                    'previewContext' => [
+                        'active' => true,
+                        'apprenant_id' => (string) $apprenant->id,
+                        'label' => trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? '')),
+                        'groupe' => $groupeLabel,
+                    ],
+                ];
+            }
+
+            unset($filters['apprenant_id']);
         }
 
         $requestedUserId = $filters['user_id'] ?? null;
         if ($requestedUserId && $current->hasRole(User::ADMIN)) {
-            return User::find((int) $requestedUserId) ?: $current;
+            $resolved = User::find((int) $requestedUserId);
+            if ($resolved instanceof User) {
+                $isPreview = $resolved->id !== $current->id;
+
+                return [
+                    'targetUser' => $resolved,
+                    'isPreviewMode' => $isPreview,
+                    'previewContext' => [
+                        'active' => $isPreview,
+                        'apprenant_id' => $resolved->apprenant?->id ? (string) $resolved->apprenant->id : '',
+                        'label' => $resolved->name,
+                        'groupe' => $resolved->apprenant?->groupes?->map(fn ($g) => $g->code ?: $g->nom)->filter()->unique()->implode(', ') ?? '',
+                    ],
+                ];
+            }
         }
 
-        return $current;
+        return [
+            'targetUser' => $current,
+            'isPreviewMode' => false,
+            'previewContext' => [
+                'active' => false,
+                'apprenant_id' => '',
+                'label' => '',
+                'groupe' => '',
+            ],
+        ];
     }
 }

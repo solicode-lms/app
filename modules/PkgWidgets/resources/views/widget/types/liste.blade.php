@@ -15,11 +15,13 @@
     $initialDisplayMode = in_array($savedDisplayMode, ['title', 'indicators', 'actions', 'full'], true)
         ? $savedDisplayMode
         : ($initialCollapsed ? 'title' : 'full');
-    $expandSaveUrl = ($widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
+    $isPreview = !empty($isPreviewMode);
+    $expandSaveUrl = (!$isPreview && $widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
         ? route('widgetUtilisateurs.savePreference')
         : '';
 @endphp
 <div class="card mb-0 {{ $initialDisplayMode === 'title' ? 'collapsed-card' : '' }}"
+     @if($isPreview) data-is-preview="1" @endif
      data-display-mode="{{ $initialDisplayMode }}"
      data-expand-key="{{ $expandStorageKey }}"
      data-expand-widget-id="{{ $widgetId ?? '' }}"
@@ -99,7 +101,9 @@
          toggleExpand() {
              this.expanded = !this.expanded;
              const d = this.$root.dataset;
-             try { localStorage.setItem(d.expandKey, this.expanded ? '1' : '0'); } catch (e) {}
+             if (d.isPreview !== '1') {
+                 try { localStorage.setItem(d.expandKey, this.expanded ? '1' : '0'); } catch (e) {}
+             }
              if (d.expandSaveUrl && d.expandWidgetId) {
                  fetch(d.expandSaveUrl, {
                      method: 'POST',
@@ -115,7 +119,7 @@
              }
          }
      }"
-     x-init="const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
+     x-init="const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
     <div class="card-header d-flex align-items-center justify-content-between flex-wrap" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }}; gap: 0.35rem;">
         <h3 class="card-title mb-0">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>

@@ -48,6 +48,7 @@
             [
                 'filiere_id' => (string) ($initialFilterValues['filiere_id'] ?? request()->query('filiere_id', '')),
                 'groupe_id' => (string) ($initialFilterValues['groupe_id'] ?? request()->query('groupe_id', '')),
+                'apprenant_id' => (string) ($initialFilterValues['apprenant_id'] ?? request()->query('apprenant_id', '')),
                 'projet_id' => (string) ($initialFilterValues['projet_id'] ?? request()->query('projet_id', '')),
             ]
         );
@@ -92,6 +93,15 @@
         ],
         'viewType' => $defaultViewType,
         'initialFilters' => $resolvedInitialFilters,
+        'nonPinnedFilterFields' => ['apprenant_id'],
+        'widgetViewConfig' => [
+            'preview' => $previewContext ?? [
+                'active' => false,
+                'apprenant_id' => '',
+                'label' => '',
+                'groupe' => '',
+            ],
+        ],
         'permissions' => $wuPermissions,
         'initialPermissionsByItem' => $isMany
             ? ['update' => [], 'delete' => [], 'view' => []]
@@ -181,7 +191,7 @@
                         <div class="d-flex align-items-center justify-content-end flex-wrap" style="gap: 0.4rem;">
                             @if(!$isMany)
                                 <div class="dropdown"
-                                     x-show="viewType === 'widgets' || permissions.edit"
+                                     x-show="!widgetViewConfig?.preview?.active && (viewType === 'widgets' || permissions.edit)"
                                      x-data="{
                                          uiScale: Number({{ (float) ($initialUiScale ?? 1.0) }}),
                                          applyScale(val) {

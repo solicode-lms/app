@@ -198,7 +198,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
      * @param array<string, mixed> $params
      * @return array<string, mixed>
      */
-    public function buildDashboardListing(array $params, int $perPage, string $viewType, ?User $targetUser = null): array
+    public function buildDashboardListing(array $params, int $perPage, string $viewType, ?User $targetUser = null, bool $isPreviewMode = false): array
     {
         $user = $targetUser ?: Auth::user();
         if (!$user instanceof User) {
@@ -310,24 +310,24 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         $canEditOwn = Auth::user()?->can('edit-widgetUtilisateur') ?? false;
         $canShowOwn = Auth::user()?->can('show-widgetUtilisateur') ?? false;
 
-        $serialized = $sliced->map(function (array $entry) use ($viewType, $widgetService, $user, $filterContext, &$permissionsByItem, $canEditOwn, $canShowOwn) {
+        $serialized = $sliced->map(function (array $entry) use ($viewType, $widgetService, $user, $filterContext, &$permissionsByItem, $canEditOwn, $canShowOwn, $isPreviewMode) {
             /** @var Widget $widgetModel */
             $widgetModel = $entry['widget_model'];
             /** @var WidgetUtilisateur|null $overrideModel */
             $overrideModel = $entry['override_model'];
 
             if ($overrideModel) {
-                $permissionsByItem['update'][$overrideModel->id] = Gate::check('update', $overrideModel);
-                $permissionsByItem['delete'][$overrideModel->id] = Gate::check('delete', $overrideModel);
+                $permissionsByItem['update'][$overrideModel->id] = $isPreviewMode ? false : Gate::check('update', $overrideModel);
+                $permissionsByItem['delete'][$overrideModel->id] = $isPreviewMode ? false : Gate::check('delete', $overrideModel);
                 $permissionsByItem['view'][$overrideModel->id] = Gate::check('view', $overrideModel);
             } else {
-                $permissionsByItem['update']['w-' . $entry['widget_id']] = $canEditOwn;
+                $permissionsByItem['update']['w-' . $entry['widget_id']] = $isPreviewMode ? false : $canEditOwn;
                 $permissionsByItem['view']['w-' . $entry['widget_id']] = $canShowOwn;
             }
 
             $item = collect($entry)->except(['widget_model', 'override_model'])->all();
             if ($viewType === 'widgets') {
-                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user, $filterContext);
+                $rendered = $widgetService->renderWidget($widgetModel, $overrideModel, $user, $filterContext, $isPreviewMode);
                 $item['widget_type'] = $rendered['type'];
                 $item['widget_col_class'] = $rendered['col_class'];
                 $item['widget_html'] = $rendered['html'];
@@ -335,6 +335,11 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 
             return $item;
         });
+
+        if ($isPreviewMode) {
+            $permissionsByItem['update'] = [];
+            $permissionsByItem['delete'] = [];
+        }
 
         return [
             'items' => $serialized,

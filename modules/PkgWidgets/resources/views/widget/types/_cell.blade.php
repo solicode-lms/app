@@ -20,8 +20,10 @@
         </div>
         <small class="text-muted">{{ $pct }}%</small>
     @elseif(($cell['type'] ?? '') === 'action')
+        @php $isPreview = !empty($isPreviewMode); @endphp
         <button type="button"
                 class="{{ $cell['class'] ?? 'btn btn-xs btn-outline-primary' }}"
+                @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                 data-widget-action-url="{{ $cell['url'] ?? '' }}"
                 data-widget-action-method="{{ strtoupper($cell['method'] ?? 'POST') }}"
                 data-widget-action-payload="{{ json_encode($cell['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
@@ -56,12 +58,14 @@
         </button>
     @elseif(($cell['type'] ?? '') === 'action_dropdown')
         @php
+            $isPreview = !empty($isPreviewMode);
             $primary = $cell['primary'] ?? [];
             $dropdownItems = $cell['items'] ?? [];
         @endphp
         <div class="btn-group btn-group-xs">
             <button type="button"
                     class="{{ $primary['class'] ?? 'btn btn-xs btn-success' }}"
+                    @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                     data-widget-action-url="{{ $primary['url'] ?? '' }}"
                     data-widget-action-method="{{ strtoupper($primary['method'] ?? 'POST') }}"
                     data-widget-action-payload="{{ json_encode($primary['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
@@ -97,12 +101,14 @@
             @if(!empty($dropdownItems))
                 <button type="button"
                         class="{{ $primary['class'] ?? 'btn btn-xs btn-success' }} dropdown-toggle dropdown-toggle-split"
+                        @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                         data-toggle="dropdown"
                         aria-haspopup="true"
                         aria-expanded="false">
                     <span class="sr-only">{{ __('Options') }}</span>
                 </button>
-                <div class="dropdown-menu dropdown-menu-right">
+                @if(!$isPreview)
+                    <div class="dropdown-menu dropdown-menu-right">
                     @foreach($dropdownItems as $dItem)
                         <a href="#"
                            class="dropdown-item small"
@@ -136,7 +142,8 @@
                             {{ $dItem['label'] ?? __('Action') }}
                         </a>
                     @endforeach
-                </div>
+                    </div>
+                @endif
             @endif
         </div>
     @elseif(($cell['type'] ?? '') === 'actions')

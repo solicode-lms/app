@@ -87,6 +87,7 @@ export function dataGrid(config = {}) {
         ownedDefaults: config.ownedDefaults || {},
         lockedFields: Array.isArray(config.lockedFields) ? config.lockedFields : [],
         initialFilters: config.initialFilters || {},
+        nonPinnedFilterFields: Array.isArray(config.nonPinnedFilterFields) ? config.nonPinnedFilterFields : [],
         filters: { ...(config.initialFilters || {}), ...(config.scope || {}) },
 
         selectedIds: [],
@@ -971,9 +972,10 @@ export function dataGrid(config = {}) {
 
         persistedFiltersPayload() {
             const scopeKeys = new Set(Object.keys(this.scope || {}));
+            const nonPinnedKeys = new Set(this.nonPinnedFilterFields || []);
             const payload = {};
             Object.entries(this.filters || {}).forEach(([key, value]) => {
-                if (!scopeKeys.has(key) && value !== null && value !== undefined && value !== '') {
+                if (!scopeKeys.has(key) && !nonPinnedKeys.has(key) && value !== null && value !== undefined && value !== '') {
                     payload[key] = value;
                 }
             });

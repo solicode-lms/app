@@ -173,7 +173,7 @@ class WidgetService extends BaseWidgetService
      *
      * @return array{type: string, col_class: string, html: string}
      */
-    public function renderWidget(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null): array
+    public function renderWidget(Widget $widget, ?WidgetUtilisateur $preference, User $user, ?WidgetFilterContext $context = null, bool $isPreviewMode = false): array
     {
         $handler = WidgetRegistry::find((string) $widget->reference);
         if (!$handler) {
@@ -190,11 +190,12 @@ class WidgetService extends BaseWidgetService
                     'widgetReference' => (string) ($widget->reference ?? ''),
                     'title' => $preference?->titre ?: $widget->name,
                     'errorMessage' => __('Aucun handler PHP trouvé pour la clé :key.', ['key' => $widget->reference]),
+                    'isPreviewMode' => $isPreviewMode,
                 ])->render(),
             ];
         }
 
-        return $handler->render($widget, $preference, $user, $context);
+        return $handler->render($widget, $preference, $user, $context, $isPreviewMode);
     }
 
     public function getViewTypes(): array
