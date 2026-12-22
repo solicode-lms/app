@@ -19,8 +19,10 @@ class MenuItemSeeder extends Seeder
         $summary = app(MenuItemService::class)->syncFromCode();
 
         $this->command?->info(sprintf(
-            'MenuItemSeeder : %d créé(s), %d déjà présent(s).',
+            'MenuItemSeeder : %d créé(s), %d mis à jour, %d désactivé(s), %d inchangé(s).',
             $summary['created'],
+            $summary['updated'],
+            $summary['deactivated'],
             $summary['existing']
         ));
     }

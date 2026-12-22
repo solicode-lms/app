@@ -78,8 +78,10 @@ class MenuItemController extends CrudController
 
         return response()->json([
             'success' => true,
-            'message' => __('Synchronisation terminée : :created ajouté(s), :existing déjà présent(s).', [
+            'message' => __('Synchronisation terminée : :created ajouté(s), :updated mis à jour, :deactivated désactivé(s), :existing inchangé(s).', [
                 'created' => $summary['created'],
+                'updated' => $summary['updated'],
+                'deactivated' => $summary['deactivated'],
                 'existing' => $summary['existing'],
             ]),
             'summary' => $summary,

@@ -2,6 +2,8 @@
 
 namespace Modules\Core\Services;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
@@ -167,22 +169,62 @@ class MenuItemService extends Base3Service
         return $data;
     }
 
+    public function update($idOrItem, array $data)
+    {
+        if (
+            !array_key_exists('is_custom', $data)
+            && !empty(array_intersect(array_keys($data), ['label', 'ordre', 'is_active']))
+        ) {
+            $data['is_custom'] = true;
+        }
+
+        return parent::update($idOrItem, $data);
+    }
+
+    public function applyInlinePatch(Model $entity, array $changes, ?string $formRequestClass = null): Model
+    {
+        $updated = parent::applyInlinePatch($entity, $changes, $formRequestClass);
+
+        if (
+            !array_key_exists('is_custom', $changes)
+            && !empty(array_intersect(array_keys($changes), ['label', 'ordre', 'is_active']))
+            && !(bool) $updated->is_custom
+        ) {
+            $updated->forceFill(['is_custom' => true])->save();
+        }
+
+        return $updated;
+    }
+
     /**
-     * Synchronise les menus par défaut depuis `MenuRegistry` sans écraser les lignes existantes,
-     * et garantit les permissions d'administration `menuItem` pour `admin`.
+     * Synchronise les menus par défaut depuis `MenuRegistry` sans écraser les lignes personnalisées (`is_custom = true`),
+     * met à jour les entrées par défaut (`is_custom = false`), désactive les entrées retirées des rôles explicites
+     * et garantit les permissions d'administration `menuItem` ainsi que `index-realisationModule` pour `apprenant`.
      *
-     * @return array{created: int, existing: int, total: int}
+     * @return array{created: int, updated: int, deactivated: int, existing: int, total: int}
      */
     public function syncFromCode(): array
     {
         $this->ensureAdminMenuPermissions();
+        $this->ensureApprenantModulePermission();
 
         $rolesByName = Role::query()->get()->keyBy('name');
         $sysModulesBySlug = Schema::hasTable('sys_modules')
             ? SysModule::query()->pluck('id', 'slug')->all()
             : [];
 
+        $explicitRoleNames = [
+            Role::APPRENANT_ROLE,
+            Role::FORMATEUR_ROLE,
+            Role::ADMIN_FORMATEUR_ROLE,
+            Role::EVALUATEUR_ROLE,
+            Role::SURVEILLANT_GENERAL_ROLE,
+            Role::CHERCHEUR_ROLE,
+        ];
+
         $created = 0;
+        $updated = 0;
+        $deactivated = 0;
         $existing = 0;
 
         foreach (MenuRegistry::all() as $roleName => $entries) {
@@ -192,9 +234,13 @@ class MenuItemService extends Base3Service
                 continue;
             }
 
-            $refToId = MenuItem::query()
+            $existingItemsByRef = MenuItem::query()
                 ->where('role_id', $role->id)
-                ->pluck('id', 'reference')
+                ->get()
+                ->keyBy('reference');
+
+            $refToId = $existingItemsByRef
+                ->map(static fn (MenuItem $item) => $item->id)
                 ->all();
 
             // Passe 1 : parents (et éléments racine), Passe 2 : enfants
@@ -202,23 +248,21 @@ class MenuItemService extends Base3Service
                 static fn (array $entry) => empty($entry['parent_reference']) ? 0 : 1
             );
 
+            $registryRefs = [];
+
             foreach ($sortedEntries as $entry) {
                 $reference = (string) $entry['reference'];
-                if (isset($refToId[$reference])) {
-                    $existing++;
-                    continue;
-                }
+                $registryRefs[] = $reference;
 
                 $parentRef = $entry['parent_reference'] ?? null;
                 $parentId = $parentRef ? ($refToId[$parentRef] ?? null) : null;
                 $moduleSlug = $entry['sys_module_slug'] ?? null;
                 $sysModuleId = $moduleSlug ? ($sysModulesBySlug[$moduleSlug] ?? null) : null;
 
-                $createdItem = MenuItem::create([
-                    'role_id' => $role->id,
-                    'parent_id' => $parentId,
-                    'sys_module_id' => $sysModuleId,
-                    'label' => $entry['label'],
+                $targetAttributes = [
+                    'parent_id' => $parentId !== null ? (int) $parentId : null,
+                    'sys_module_id' => $sysModuleId !== null ? (int) $sysModuleId : null,
+                    'label' => (string) $entry['label'],
                     'icon' => $entry['icon'] ?: 'fas fa-circle',
                     'route_name' => $entry['route_name'] ?? null,
                     'route_params' => $entry['route_params'] ?? null,
@@ -226,19 +270,56 @@ class MenuItemService extends Base3Service
                     'permission_name' => $entry['permission_name'] ?? null,
                     'ordre' => (int) ($entry['ordre'] ?? 100),
                     'is_active' => (bool) ($entry['is_active'] ?? true),
+                ];
+
+                /** @var MenuItem|null $existingItem */
+                $existingItem = $existingItemsByRef->get($reference);
+                if ($existingItem) {
+                    if ((bool) $existingItem->is_custom) {
+                        $existing++;
+                        continue;
+                    }
+
+                    if ($this->hasMenuItemChanges($existingItem, $targetAttributes)) {
+                        $existingItem->update($targetAttributes);
+                        $updated++;
+                    } else {
+                        $existing++;
+                    }
+                    continue;
+                }
+
+                $createdItem = MenuItem::create(array_merge($targetAttributes, [
+                    'role_id' => $role->id,
                     'is_custom' => (bool) ($entry['is_custom'] ?? false),
                     'reference' => $reference,
-                ]);
+                ]));
 
                 $refToId[$reference] = $createdItem->id;
+                $existingItemsByRef->put($reference, $createdItem);
                 $created++;
+            }
+
+            if (in_array($roleName, $explicitRoleNames, true)) {
+                $staleItems = $existingItemsByRef->filter(
+                    static fn (MenuItem $item) => !(bool) $item->is_custom
+                        && (bool) $item->is_active
+                        && !in_array((string) $item->reference, $registryRefs, true)
+                );
+
+                foreach ($staleItems as $staleItem) {
+                    $staleItem->update(['is_active' => false]);
+                    $deactivated++;
+                }
             }
         }
 
         return [
             'created' => $created,
+            'updated' => $updated,
+            'deactivated' => $deactivated,
             'existing' => $existing,
-            'total' => $created + $existing,
+            'total' => $created + $updated + $deactivated + $existing,
         ];
     }
 
@@ -503,6 +584,56 @@ class MenuItemService extends Base3Service
                 $adminRole->givePermissionTo($permission);
             }
         }
+    }
+
+    protected function ensureApprenantModulePermission(): void
+    {
+        if (!Schema::hasTable('permissions') || !Schema::hasTable('roles')) {
+            return;
+        }
+
+        $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->first();
+        if (!$apprenantRole) {
+            return;
+        }
+
+        $permission = Permission::firstOrCreate(
+            ['name' => 'index-realisationModule', 'guard_name' => 'web'],
+            ['reference' => 'index-realisationModule']
+        );
+
+        if (!$apprenantRole->hasPermissionTo($permission)) {
+            $apprenantRole->givePermissionTo($permission);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     */
+    protected function hasMenuItemChanges(MenuItem $item, array $target): bool
+    {
+        $currentParentId = $item->parent_id !== null ? (int) $item->parent_id : null;
+        $currentSysModuleId = $item->sys_module_id !== null ? (int) $item->sys_module_id : null;
+        $currentRouteParams = is_array($item->route_params) ? $item->route_params : null;
+        $targetRouteParams = is_array($target['route_params'] ?? null) ? $target['route_params'] : null;
+
+        if ($currentRouteParams !== null) {
+            ksort($currentRouteParams);
+        }
+        if ($targetRouteParams !== null) {
+            ksort($targetRouteParams);
+        }
+
+        return $currentParentId !== $target['parent_id']
+            || $currentSysModuleId !== $target['sys_module_id']
+            || (string) $item->label !== (string) $target['label']
+            || (string) $item->icon !== (string) $target['icon']
+            || ($item->route_name ?? null) !== ($target['route_name'] ?? null)
+            || $currentRouteParams !== $targetRouteParams
+            || ($item->url_pattern ?? null) !== ($target['url_pattern'] ?? null)
+            || ($item->permission_name ?? null) !== ($target['permission_name'] ?? null)
+            || (int) $item->ordre !== (int) $target['ordre']
+            || (bool) $item->is_active !== (bool) $target['is_active'];
     }
 
     protected function isItemAccessible(MenuItem $item, User $user, ActiveRoleService $activeRoleService): bool

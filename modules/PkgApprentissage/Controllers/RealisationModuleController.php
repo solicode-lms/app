@@ -16,7 +16,25 @@ class RealisationModuleController extends BaseRealisationModuleController
         // N'afficher que les réalisations des apprenants actifs
         $this->viewState->set('where.realisationModule.apprenant.actif', 1);
 
+        $scopedApprenantId = $this->realisationModuleService->resolveScopedApprenantId();
+        if ($scopedApprenantId !== null) {
+            $this->viewState->set('scope.realisationModule.apprenant_id', $scopedApprenantId);
+        }
+
         return parent::index($request);
+    }
+
+    public function show(string $id)
+    {
+        $scopedApprenantId = $this->realisationModuleService->resolveScopedApprenantId();
+        if ($scopedApprenantId !== null) {
+            $item = $this->realisationModuleService->find((int) $id);
+            if ($item && (int) $item->apprenant_id !== $scopedApprenantId) {
+                abort(403);
+            }
+        }
+
+        return parent::show($id);
     }
 
   

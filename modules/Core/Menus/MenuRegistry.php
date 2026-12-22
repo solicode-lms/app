@@ -47,9 +47,7 @@ class MenuRegistry
             self::item('menu:apprenant:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
             self::item('menu:apprenant:mes-projets', 'Mes Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 20, 'PkgRealisationProjets'),
             self::item('menu:apprenant:mes-taches', 'Mes Tâches', 'fas fa-laptop-code', 'realisationTaches.index', 'index-realisationTache', 'admin/PkgRealisationTache/realisationTaches*', 30, 'PkgRealisationTache'),
-            self::item('menu:apprenant:mes-competences', 'Mes Compétences', 'fas fa-award', 'realisationCompetences.index', 'index-realisationCompetence', 'admin/PkgApprentissage/realisationCompetences*', 40, 'PkgApprentissage'),
-            self::item('menu:apprenant:mes-modules', 'Mes Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 50, 'PkgApprentissage'),
-            self::item('menu:apprenant:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 60, 'PkgAutorisation', null, ['action' => 'edit', 'id' => '{auth_id}']),
+            self::item('menu:apprenant:mes-modules', 'Mes notes et Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 40, 'PkgApprentissage'),
         ];
     }
 

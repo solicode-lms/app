@@ -25,15 +25,20 @@ class MenuItemByRoleTest extends TestCase
 
     protected MenuItemService $menuItemService;
 
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+
+        if (!Schema::hasTable('menu_items') || !Schema::hasTable('roles') || !Schema::hasTable('sys_modules')) {
+            config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
+            DB::purge('mysql');
+        }
+
+        return $app;
+    }
+
     protected function setUp(): void
     {
-        $this->afterApplicationCreated(function () {
-            if (!Schema::hasTable('menu_items') || !Schema::hasTable('roles') || !Schema::hasTable('sys_modules')) {
-                config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
-                DB::purge('mysql');
-            }
-        });
-
         parent::setUp();
 
         if (!Schema::hasTable('roles') || !Schema::hasTable('sys_modules')) {
@@ -114,12 +119,77 @@ class MenuItemByRoleTest extends TestCase
         $this->assertStringContainsString(__('Core::dashboard.title'), $html);
     }
 
-    public function test_sync_from_code_is_idempotent_and_preserves_admin_customizations(): void
+    public function test_sync_from_code_is_idempotent_updates_default_items_deactivates_removed_and_preserves_custom_edits(): void
     {
         $this->requireMenuItemsTable();
 
+        $apprenantRole = Role::firstOrCreate(
+            ['name' => Role::APPRENANT_ROLE, 'guard_name' => 'web'],
+            ['reference' => Role::APPRENANT_ROLE]
+        );
+
+        // Simuler une ancienne base avec ancien libellé, anciennes entrées et personnalisation Admin
+        MenuItem::updateOrCreate(
+            ['reference' => 'menu:apprenant:mes-modules'],
+            [
+                'role_id' => $apprenantRole->id,
+                'label' => 'Mes Modules',
+                'icon' => 'fas fa-medal',
+                'route_name' => 'realisationModules.index',
+                'url_pattern' => 'admin/PkgApprentissage/realisationModules*',
+                'permission_name' => 'index-realisationModule',
+                'ordre' => 50,
+                'is_active' => true,
+                'is_custom' => false,
+            ]
+        );
+        MenuItem::updateOrCreate(
+            ['reference' => 'menu:apprenant:mes-competences'],
+            [
+                'role_id' => $apprenantRole->id,
+                'label' => 'Mes Compétences',
+                'icon' => 'fas fa-award',
+                'route_name' => 'realisationCompetences.index',
+                'url_pattern' => 'admin/PkgApprentissage/realisationCompetences*',
+                'permission_name' => 'index-realisationCompetence',
+                'ordre' => 40,
+                'is_active' => true,
+                'is_custom' => false,
+            ]
+        );
+        MenuItem::updateOrCreate(
+            ['reference' => 'menu:apprenant:mon-profil'],
+            [
+                'role_id' => $apprenantRole->id,
+                'label' => 'Mon Profil',
+                'icon' => 'fas fa-user-circle',
+                'route_name' => 'profiles.index',
+                'url_pattern' => 'admin/PkgAutorisation/profiles*',
+                'permission_name' => 'index-profile',
+                'ordre' => 60,
+                'is_active' => true,
+                'is_custom' => false,
+            ]
+        );
+
+        // Entrée retirée mais marquée is_custom = true : doit rester active
+        MenuItem::updateOrCreate(
+            ['reference' => 'menu:apprenant:custom-admin-link'],
+            [
+                'role_id' => $apprenantRole->id,
+                'label' => 'Lien Custom Admin',
+                'icon' => 'fas fa-star',
+                'route_name' => 'widgetUtilisateurs.index',
+                'ordre' => 90,
+                'is_active' => true,
+                'is_custom' => true,
+            ]
+        );
+
         $firstSummary = $this->menuItemService->syncFromCode();
         $this->assertGreaterThan(0, $firstSummary['total']);
+        $this->assertGreaterThanOrEqual(1, $firstSummary['updated']);
+        $this->assertGreaterThanOrEqual(2, $firstSummary['deactivated']);
 
         // Vérifier que les permissions menuItem ont été créées et données à admin
         $adminRole = Role::where('name', Role::ADMIN_ROLE)->first();
@@ -129,23 +199,55 @@ class MenuItemByRoleTest extends TestCase
             }
         }
 
-        // Personnalisation Admin d'une entrée existante
-        $dashboardApprenant = MenuItem::where('reference', 'menu:apprenant:dashboard')->first();
-        $this->assertNotNull($dashboardApprenant);
-        $dashboardApprenant->update([
+        // Vérifier l'attribution automatique de index-realisationModule au rôle apprenant
+        $this->assertTrue($apprenantRole->fresh('permissions')->hasPermissionTo('index-realisationModule'));
+
+        // Vérifier la mise à jour du libellé et de l'ordre + désactivation des anciennes entrées
+        $mesModules = MenuItem::where('reference', 'menu:apprenant:mes-modules')->firstOrFail();
+        $this->assertSame('Mes notes et Modules', $mesModules->label);
+        $this->assertSame(40, (int) $mesModules->ordre);
+        $this->assertTrue((bool) $mesModules->is_active);
+
+        $mesCompetences = MenuItem::where('reference', 'menu:apprenant:mes-competences')->firstOrFail();
+        $this->assertFalse((bool) $mesCompetences->is_active);
+
+        $monProfil = MenuItem::where('reference', 'menu:apprenant:mon-profil')->firstOrFail();
+        $this->assertFalse((bool) $monProfil->is_active);
+
+        $customLink = MenuItem::where('reference', 'menu:apprenant:custom-admin-link')->firstOrFail();
+        $this->assertTrue((bool) $customLink->is_active);
+        $this->assertTrue((bool) $customLink->is_custom);
+
+        // Personnalisation Admin d'une entrée existante via update() sans préciser is_custom
+        $dashboardApprenant = MenuItem::where('reference', 'menu:apprenant:dashboard')->firstOrFail();
+        $this->menuItemService->update($dashboardApprenant->id, [
             'label' => 'Mon Accueil Personnalisé',
             'is_active' => false,
-            'is_custom' => true,
         ]);
+        $dashboardApprenant->refresh();
+        $this->assertTrue((bool) $dashboardApprenant->is_custom);
 
-        // Deuxième sync : 0 création, 0 écrasement
+        // Édition inline sans préciser is_custom : bascule aussi is_custom = true
+        $adminUser = $this->createUserWithRoles('INLINE-' . Str::upper(Str::random(5)), [Role::ADMIN_ROLE]);
+        Auth::login($adminUser);
+        $mesProjets = MenuItem::where('reference', 'menu:apprenant:mes-projets')->firstOrFail();
+        $this->menuItemService->applyInlinePatch($mesProjets, ['label' => 'Projets Custom']);
+        $mesProjets->refresh();
+        $this->assertTrue((bool) $mesProjets->is_custom);
+        $this->assertSame('Projets Custom', $mesProjets->label);
+
+        // Deuxième sync : 0 création, 0 mise à jour, 0 désactivation, 0 écrasement des lignes is_custom = true
         $secondSummary = $this->menuItemService->syncFromCode();
         $this->assertSame(0, $secondSummary['created']);
-        $this->assertSame($firstSummary['total'], $secondSummary['existing']);
+        $this->assertSame(0, $secondSummary['updated']);
+        $this->assertSame(0, $secondSummary['deactivated']);
+        $this->assertGreaterThan(0, $secondSummary['existing']);
 
         $dashboardApprenant->refresh();
         $this->assertSame('Mon Accueil Personnalisé', $dashboardApprenant->label);
-        $this->assertFalse($dashboardApprenant->is_active);
+        $this->assertFalse((bool) $dashboardApprenant->is_active);
+        $mesProjets->refresh();
+        $this->assertSame('Projets Custom', $mesProjets->label);
     }
 
     public function test_generate_for_role_creates_grouped_items_from_index_permissions(): void
@@ -186,9 +288,6 @@ class MenuItemByRoleTest extends TestCase
             'index-widgetUtilisateur',
             'index-realisationProjet',
             'index-realisationTache',
-            'index-realisationCompetence',
-            'index-realisationModule',
-            'index-profile',
         ]);
         $this->grantPermissions($formateurRole, [
             'index-widgetUtilisateur',
@@ -198,15 +297,21 @@ class MenuItemByRoleTest extends TestCase
             'index-apprenant',
         ]);
 
-        // 1. Apprenant : menu épuré sans entrée technique
+        // 1. Apprenant : exactement 4 entrées épurées (inclut Mes notes et Modules via permission synchronisée)
         $apprenantUser = $this->createUserWithRoles('APP-' . $uid, [Role::APPRENANT_ROLE]);
         Auth::login($apprenantUser);
         $apprenantTree = $this->menuItemService->getSidebarTreeForUser($apprenantUser);
         $this->assertCount(1, $apprenantTree);
         $this->assertFalse($apprenantTree[0]['show_header']);
         $labels = collect($apprenantTree[0]['items'])->pluck('label')->all();
-        $this->assertContains('Mes Projets', $labels);
-        $this->assertContains('Mon Profil', $labels);
+        $this->assertSame([
+            'Tableau de bord',
+            'Mes Projets',
+            'Mes Tâches',
+            'Mes notes et Modules',
+        ], $labels);
+        $this->assertNotContains('Mes Compétences', $labels);
+        $this->assertNotContains('Mon Profil', $labels);
         $this->assertNotContains('Séances & Présences', $labels);
 
         // 2. Formateur : menu structuré par workflow métier
@@ -232,6 +337,85 @@ class MenuItemByRoleTest extends TestCase
         $this->assertCount(1, $multiTreeIsolated);
         $this->assertFalse($multiTreeIsolated[0]['show_header']);
         $this->assertSame(Role::APPRENANT_ROLE, $multiTreeIsolated[0]['role_name']);
+        $this->assertSame([
+            'Tableau de bord',
+            'Mes Projets',
+            'Mes Tâches',
+            'Mes notes et Modules',
+        ], collect($multiTreeIsolated[0]['items'])->pluck('label')->all());
+    }
+
+    public function test_left_navbar_is_simplified_for_apprenant_role_only(): void
+    {
+        $uid = Str::upper(Str::random(6));
+        $apprenantRole = Role::firstOrCreate(
+            ['name' => Role::APPRENANT_ROLE, 'guard_name' => 'web'],
+            ['reference' => Role::APPRENANT_ROLE]
+        );
+        $formateurRole = Role::firstOrCreate(
+            ['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'],
+            ['reference' => Role::FORMATEUR_ROLE]
+        );
+
+        $this->grantPermissions($apprenantRole, [
+            'index-widgetUtilisateur',
+            'index-realisationProjet',
+            'index-realisationTache',
+            'index-realisationModule',
+        ]);
+        $this->grantPermissions($formateurRole, [
+            'index-widgetUtilisateur',
+            'index-projet',
+            'index-realisationProjet',
+            'index-realisationTache',
+            'index-realisationModule',
+            'index-apprenant',
+        ]);
+
+        $activeRoleService = app(ActiveRoleService::class);
+
+        // 1. Apprenant seul : toggle sidebar + accueil Tableau de bord uniquement
+        $apprenantUser = $this->createUserWithRoles('NAV-APP-' . $uid, [Role::APPRENANT_ROLE]);
+        Auth::login($apprenantUser);
+        $apprenantHtml = $activeRoleService->withUiScope(
+            static fn () => view('layouts.left-navbar')->render()
+        );
+        $this->assertStringContainsString('data-widget="pushmenu"', $apprenantHtml);
+        $this->assertStringContainsString('fas fa-home', $apprenantHtml);
+        $this->assertStringContainsString(route('widgetUtilisateurs.index'), $apprenantHtml);
+        $this->assertStringNotContainsString(route('realisationProjets.index'), $apprenantHtml);
+        $this->assertStringNotContainsString(route('realisationTaches.index'), $apprenantHtml);
+        $this->assertStringNotContainsString(route('realisationModules.index'), $apprenantHtml);
+
+        // 2. Formateur : conserve ses raccourcis habituels
+        $formateurUser = $this->createUserWithRoles('NAV-FRM-' . $uid, [Role::FORMATEUR_ROLE]);
+        Auth::login($formateurUser);
+        $formateurHtml = $activeRoleService->withUiScope(
+            static fn () => view('layouts.left-navbar')->render()
+        );
+        $this->assertStringContainsString(route('projets.index'), $formateurHtml);
+        $this->assertStringContainsString(route('realisationProjets.index'), $formateurHtml);
+        $this->assertStringContainsString(route('realisationTaches.index'), $formateurHtml);
+        $this->assertStringContainsString(route('realisationModules.index'), $formateurHtml);
+        $this->assertStringContainsString(route('apprenants.index'), $formateurHtml);
+
+        // 3. Multi-rôles : "Tous mes rôles" garde les raccourcis, puis isolé "apprenant" les masque
+        $multiUser = $this->createUserWithRoles('NAV-MUL-' . $uid, [Role::APPRENANT_ROLE, Role::FORMATEUR_ROLE]);
+        Auth::login($multiUser);
+        $multiAllHtml = $activeRoleService->withUiScope(
+            static fn () => view('layouts.left-navbar')->render()
+        );
+        $this->assertStringContainsString(route('realisationProjets.index'), $multiAllHtml);
+
+        $activeRoleService->setActiveRole($multiUser, Role::APPRENANT_ROLE);
+        $multiApprenantHtml = $activeRoleService->withUiScope(
+            static fn () => view('layouts.left-navbar')->render()
+        );
+        $this->assertStringContainsString('data-widget="pushmenu"', $multiApprenantHtml);
+        $this->assertStringContainsString(route('widgetUtilisateurs.index'), $multiApprenantHtml);
+        $this->assertStringNotContainsString(route('realisationProjets.index'), $multiApprenantHtml);
+        $this->assertStringNotContainsString(route('realisationTaches.index'), $multiApprenantHtml);
+        $this->assertStringNotContainsString(route('realisationModules.index'), $multiApprenantHtml);
     }
 
     public function test_menu_item_controller_crud_and_custom_endpoints_enforce_permissions(): void

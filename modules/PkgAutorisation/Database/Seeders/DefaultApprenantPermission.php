@@ -63,7 +63,7 @@ class DefaultApprenantPermission extends Seeder
             'realisationUaPrototype' => 'Afficher',
             'realisationMicroCompetence' => 'Édition sans Ajouter',
             'realisationCompetence' => 'Lecture',
-            'realisationModule' => 'Afficher',
+            'realisationModule' => 'Lecture',
             'etatRealisationMicroCompetence' => 'Afficher',
             'sessionFormation' => 'Lecture',
             'etatRealisationUa' => 'Afficher',

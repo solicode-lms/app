@@ -1,3 +1,17 @@
+@php
+    $authUser = Auth::user();
+    $activeRoleService = app(\Modules\Core\Services\ActiveRoleService::class);
+    $isApprenantNavbarOnly = false;
+    if ($authUser instanceof \Modules\PkgAutorisation\Models\User) {
+        $activeUiRole = $activeRoleService->getActiveRole($authUser);
+        $isApprenantNavbarOnly = $activeUiRole === \Modules\PkgAutorisation\Models\Role::APPRENANT_ROLE
+            || (
+                $activeUiRole === null
+                && !$activeRoleService->isMultiRole($authUser)
+                && $authUser->hasRole(\Modules\PkgAutorisation\Models\Role::APPRENANT_ROLE)
+            );
+    }
+@endphp
     <!-- Left navbar links -->
     <ul class="navbar-nav">
         <li class="nav-item">
@@ -14,7 +28,7 @@
         </li>
         @endcan
 
-
+        @if(!$isApprenantNavbarOnly)
         @can('index-projet')
         <li class="nav-item d-none d-sm-inline-block" style="font-size: 1.3em">
           <a href="{{ route(name: 'projets.index') }}" data-toggle="tooltip" title="{{ ucfirst(__('PkgCreationProjet::projet.plural')) }}" class="nav-link">
@@ -47,7 +61,7 @@
        
 
 
-        @if(Auth::check() && Auth::user() instanceof \Modules\PkgAutorisation\Models\User && app(\Modules\Core\Services\ActiveRoleService::class)->hasActiveUiRole(Auth::user(), 'formateur'))
+        @if($authUser instanceof \Modules\PkgAutorisation\Models\User && $activeRoleService->hasActiveUiRole($authUser, 'formateur'))
 
 
         @can('index-realisationUaPrototype')
@@ -95,6 +109,7 @@
           </a>
         </li>
         @endcan
+        @endif
        
       </ul>
 

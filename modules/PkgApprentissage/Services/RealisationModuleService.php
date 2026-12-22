@@ -2,17 +2,89 @@
 
 namespace Modules\PkgApprentissage\Services;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgApprentissage\Models\EtatRealisationCompetence;
 use Modules\PkgApprentissage\Models\EtatRealisationModule;
 use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgApprentissage\Models\RealisationModule;
 use Modules\PkgApprentissage\Services\Base\BaseRealisationModuleService;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
 
 class RealisationModuleService extends BaseRealisationModuleService
 {
+    /**
+     * Retourne l'ID apprenant à imposer lorsque l'utilisateur agit comme apprenant,
+     * ou `null` pour les autres rôles.
+     */
+    public function resolveScopedApprenantId(): ?int
+    {
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            return null;
+        }
+
+        $activeRole = app(ActiveRoleService::class)->getActiveRole($user);
+        $isActingAsApprenant = $activeRole === Role::APPRENANT_ROLE
+            || (
+                $activeRole === null
+                && $user->hasRole(Role::APPRENANT_ROLE)
+                && !$user->hasAnyRole([
+                    Role::ADMIN_ROLE,
+                    'root',
+                    Role::FORMATEUR_ROLE,
+                    Role::ADMIN_FORMATEUR_ROLE,
+                    Role::EVALUATEUR_ROLE,
+                    Role::SURVEILLANT_GENERAL_ROLE,
+                    Role::CHERCHEUR_ROLE,
+                ])
+            );
+
+        if (!$isActingAsApprenant) {
+            return null;
+        }
+
+        $apprenantId = $user->apprenant?->id ?? $this->sessionState->get('apprenant_id');
+
+        return $apprenantId !== null ? (int) $apprenantId : 0;
+    }
+
+    public function allQuery(array $params = [], $query = null): Builder
+    {
+        $query = parent::allQuery($params, $query);
+
+        $scopedApprenantId = $this->resolveScopedApprenantId();
+        if ($scopedApprenantId !== null) {
+            $query->where($this->model->getTable() . '.apprenant_id', $scopedApprenantId);
+        }
+
+        return $query;
+    }
+
+    public function count(): int
+    {
+        $scopedApprenantId = $this->resolveScopedApprenantId();
+
+        return $this->model->withScope(function () use ($scopedApprenantId) {
+            $query = $this->model::query();
+            if ($scopedApprenantId !== null) {
+                $query->where($this->model->getTable() . '.apprenant_id', $scopedApprenantId);
+            }
+
+            return $query->count();
+        });
+    }
+
     public function initFieldsFilterable()
     {
         // Initialiser les filtres configurables dynamiquement
+        $scopedApprenantId = $this->resolveScopedApprenantId();
+        if ($scopedApprenantId !== null) {
+            $this->viewState->set('scope.realisationModule.apprenant_id', $scopedApprenantId);
+        }
+
         $scopeVariables = $this->viewState->getScopeVariables('realisationModule');
         $this->fieldsFilterable = [];
         
@@ -36,8 +108,13 @@ class RealisationModuleService extends BaseRealisationModuleService
             $moduleService = new \Modules\PkgFormation\Services\ModuleService();
             
             // 🎯 OVERRIDE : Filtrer les modules enseignés par le formateur connecté
-            $user = \Illuminate\Support\Facades\Auth::user();
-            if ($user && $user->hasRole('formateur') && $user->formateurs()->exists()) {
+            $user = Auth::user();
+            if (
+                $scopedApprenantId === null
+                && $user instanceof User
+                && app(ActiveRoleService::class)->hasActiveUiRole($user, Role::FORMATEUR_ROLE)
+                && $user->formateurs()->exists()
+            ) {
                 $formateur = $user->formateurs()->first();
              
                 // 🎯 Ajout du scope dans le viewState pour filtrer dynamiquement lors des appels AJAX (getData)
