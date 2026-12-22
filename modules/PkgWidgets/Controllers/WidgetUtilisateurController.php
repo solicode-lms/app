@@ -182,6 +182,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'parametres' => 'nullable|array',
             'parametres.col_span' => 'nullable|integer|in:1,2',
             'parametres.is_collapsed' => 'nullable|boolean',
+            'parametres.display_mode' => 'nullable|string|in:title,indicators,full',
         ]);
 
         /** @var User $user */

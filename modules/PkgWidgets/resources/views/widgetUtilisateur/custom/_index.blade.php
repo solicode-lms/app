@@ -198,7 +198,7 @@
                                                  .catch((e) => window.GappUI?.Notifier?.error(e.message));
                                          }
                                      }"
-                                     @gapp-dashboard-scale-reset.window="uiScale = 1.0; applyScale(1.0);">
+                                     @gapp-dashboard-scale-reset.window="uiScale = 1.0; applyScale(1.0); window.__gappWidgetDisplayModes = {};">
                                     <button type="button"
                                             class="btn btn-sm btn-light border dropdown-toggle d-inline-flex align-items-center"
                                             style="height: 30px; font-size: 0.82rem;"

@@ -716,6 +716,29 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertStringContainsString('col-lg-12', $rendered['col_class']);
         $this->assertStringContainsString('collapsed-card', $rendered['html']);
         $this->assertStringNotContainsString('fa-search-plus', $rendered['html']);
+
+        // Enregistrement display_mode ('indicators') via save-preference + rejet 422 si invalide
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.savePreference'), [
+                'widget_id' => $widgetModel->id,
+                'parametres' => ['display_mode' => 'invalid_mode'],
+            ])
+            ->assertStatus(422);
+
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('widgetUtilisateurs.savePreference'), [
+                'widget_id' => $widgetModel->id,
+                'parametres' => ['display_mode' => 'indicators', 'is_collapsed' => false],
+            ])
+            ->assertOk();
+
+        $pref->refresh();
+        $this->assertSame('indicators', $pref->getParametre('display_mode'));
+        $this->assertFalse($pref->getParametre('is_collapsed'));
+
+        $renderedIndicators = app(\Modules\PkgWidgets\Services\WidgetService::class)->renderWidget($widgetModel, $pref, $ctx['userFormateur1']);
+        $this->assertStringContainsString('data-display-mode="indicators"', $renderedIndicators['html']);
+        $this->assertStringNotContainsString('collapsed-card', $renderedIndicators['html']);
     }
 
     public function test_dashboard_ui_scale_persiste_dans_user_package_parametres_avec_bornes(): void

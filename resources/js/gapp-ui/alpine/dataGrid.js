@@ -112,6 +112,7 @@ export function dataGrid(config = {}) {
             saving: false,
         },
         _searchTimer: null,
+        _fetchGeneration: 0,
         _initialized: false,
 
         get effectiveMaxVisibleStats() {
@@ -301,6 +302,15 @@ export function dataGrid(config = {}) {
                 }
             });
 
+            window.addEventListener('gapp-widget-pref-changing', () => {
+                this._fetchGeneration += 1;
+            });
+
+            window.addEventListener('gapp-widget-pref-saved', () => {
+                this._fetchGeneration += 1;
+                this.lastVersion = null;
+            });
+
             this.$nextTick(() => {
                 this._initialized = true;
                 Select2Adapter.initIn(
@@ -474,7 +484,12 @@ export function dataGrid(config = {}) {
                     queryParams._known_version = this.lastVersion;
                 }
 
+                const requestGen = this._fetchGeneration;
                 const payload = await HttpClient.get(this.urls.index, queryParams);
+
+                if (silent && requestGen !== this._fetchGeneration) {
+                    return;
+                }
 
                 if (payload?.version !== undefined && payload.version !== null) {
                     this.lastVersion = payload.version;
@@ -605,7 +620,16 @@ export function dataGrid(config = {}) {
                     error: '',
                 };
 
-                this.$nextTick(() => {
+                window.addEventListener('gapp-widget-pref-changing', () => {
+                this._fetchGeneration += 1;
+            });
+
+            window.addEventListener('gapp-widget-pref-saved', () => {
+                this._fetchGeneration += 1;
+                this.lastVersion = null;
+            });
+
+            this.$nextTick(() => {
                     const input = this.$el.querySelector(`[data-gapp-inline-input="${item.id}-${field}"]`);
                     if (input && typeof input.focus === 'function') {
                         input.focus();

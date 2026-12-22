@@ -34,6 +34,8 @@
          saveWidgetParams(params) {
              const d = this.$root.dataset;
              if (!d.expandSaveUrl || !d.expandWidgetId) return;
+             const wid = Number(d.expandWidgetId);
+             window.dispatchEvent(new CustomEvent('gapp-widget-pref-changing', { detail: { widgetId: wid } }));
              fetch(d.expandSaveUrl, {
                  method: 'POST',
                  credentials: 'same-origin',
@@ -43,7 +45,12 @@
                      'X-Requested-With': 'XMLHttpRequest',
                      'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
                  },
-                 body: JSON.stringify({ widget_id: Number(d.expandWidgetId), parametres: params })
+                 body: JSON.stringify({ widget_id: wid, parametres: params })
+             }).then(() => {
+                 if (window.__gappWidgetDisplayModes && window.__gappWidgetDisplayModes[wid]) {
+                     window.__gappWidgetDisplayModes[wid].pending = false;
+                 }
+                 window.dispatchEvent(new CustomEvent('gapp-widget-pref-saved', { detail: { widgetId: wid } }));
              }).catch(function () {});
          },
          toggleColSpan() {
@@ -58,6 +65,11 @@
              const next = this.displayMode === 'full' ? 'indicators' : (this.displayMode === 'indicators' ? 'title' : 'full');
              this.displayMode = next;
              this.isCollapsed = (next === 'title');
+             const wid = Number(this.$root?.dataset?.expandWidgetId || 0);
+             if (wid > 0) {
+                 window.__gappWidgetDisplayModes = window.__gappWidgetDisplayModes || {};
+                 window.__gappWidgetDisplayModes[wid] = { mode: next, pending: true, ts: Date.now() };
+             }
              this.saveWidgetParams({ display_mode: next, is_collapsed: this.isCollapsed });
          },
          displayModeTitle() {
@@ -92,7 +104,7 @@
              }
          }
      }"
-     x-init="if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
+     x-init="const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); } if (!$root.dataset.expandSaveUrl) { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
     <div class="card-header" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
         <h3 class="card-title mb-0">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
