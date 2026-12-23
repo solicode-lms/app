@@ -258,6 +258,11 @@ class ProjetV3CrudTest extends TestCase
             'titre' => 'Session Test J4 ' . $suffix,
             'code' => 'SES-J4-' . $suffix,
             'filiere_id' => $filiere->id,
+            'annee_formation_id' => $annee->id,
+            'objectifs_pedagogique' => '<p>Objectifs J4</p>',
+            'titre_prototype' => 'Prototype J4 ' . $suffix,
+            'description_prototype' => '<p>Description prototype J4</p>',
+            'titre_projet' => 'Projet J4 ' . $suffix,
             'description_projet' => '<p>Description session J4</p>',
             'contraintes_projet' => '<p>Contraintes session J4</p>',
             'reference' => 'ses-j4-' . $suffix,
@@ -394,7 +399,7 @@ class ProjetV3CrudTest extends TestCase
             ->assertOk()
             ->assertJson(['success' => true]);
 
-        $cloneId = $cloneResp->json('item.id');
+        $cloneId = $cloneResp->json('data.item.id');
         $clone = Projet::with(['taches', 'resources'])->findOrFail($cloneId);
         $this->assertSame("Projet Source {$suffix} (Cloné)", $clone->titre);
         $this->assertSame($formateur->id, (int) $clone->formateur_id);

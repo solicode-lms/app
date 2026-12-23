@@ -163,15 +163,16 @@ trait ProjetCrudTrait
      * Interdit la modification de la session de formation une fois
      * que celle-ci a été définie lors de la création.
      *
-     * @param  array  $projet  Les données du projet à mettre à jour.
+     * @param  array     $projet  Les données du projet à mettre à jour.
+     * @param  int|null  $id      L'identifiant du projet (passé par executeRules).
      * @return void
      *
-     * @throws BlException Si on tente de changer la session de formation.
+     * @throws BlException Si on tente de changer la session de formation, filière ou groupe.
      */
-    public function beforeUpdateRules($projet)
+    public function beforeUpdateRules($projet, ?int $id = null)
     {
         // Empêcher la modification de la filière, du groupe et de la session de formation
-        $original = $this->model->find($projet['id'] ?? null);
+        $original = $this->model->find($id ?? ($projet['id'] ?? null));
         
         if ($original) {
             $champsProteges = [

@@ -457,34 +457,34 @@ class ProjetJalon2V3CrudTest extends TestCase
         }
     }
 
-    public function test_projet_v1_cohabitation_with_v3_children_and_no_label_projet_references(): void
+    public function test_projet_v3_cohabitation_with_v3_children_and_no_label_projet_references(): void
     {
         $user = $this->createRootUser();
         $projet = $this->createTestProjet();
 
-        // Edit Projet V1 embarquant Livrable, MobilisationUa, EquipeProjet V3 sans LabelProjet
-        $editHtml = $this->actingAs($user)
-            ->get("/admin/PkgCreationProjet/projets/{$projet->id}/edit")
+        // Index Projet V3 embarque Livrable, MobilisationUa, EquipeProjet V3 sans LabelProjet
+        $indexHtml = $this->actingAs($user)
+            ->get('/admin/PkgCreationProjet/projets')
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString("livrable-projet-edit-{$projet->id}-crud", $editHtml);
-        $this->assertStringContainsString("mobilisationua-projet-edit-{$projet->id}-crud", $editHtml);
-        $this->assertStringContainsString("equipeprojet-projet-edit-{$projet->id}-crud", $editHtml);
-        $this->assertStringNotContainsString('labelProjet', $editHtml);
-        $this->assertStringNotContainsString('LabelProjet', $editHtml);
+        $this->assertStringContainsString('projet.livrables', $indexHtml);
+        $this->assertStringContainsString('projet.mobilisationUas', $indexHtml);
+        $this->assertStringContainsString('projet.equipeProjets', $indexHtml);
+        $this->assertStringNotContainsString('labelProjet', $indexHtml);
+        $this->assertStringNotContainsString('LabelProjet', $indexHtml);
 
-        // Show Projet V1 embarquant Livrable, MobilisationUa, EquipeProjet V3 sans LabelProjet
-        $showHtml = $this->actingAs($user)
-            ->get("/admin/PkgCreationProjet/projets/{$projet->id}")
-            ->assertOk()
-            ->getContent();
+        // Show Projet V3 JSON expose les compteurs enfants V3 sans LabelProjet
+        $showResp = $this->actingAs($user)
+            ->getJson("/admin/PkgCreationProjet/projets/{$projet->id}")
+            ->assertOk();
 
-        $this->assertStringContainsString("livrable-projet-show-{$projet->id}-crud", $showHtml);
-        $this->assertStringContainsString("mobilisationua-projet-show-{$projet->id}-crud", $showHtml);
-        $this->assertStringContainsString("equipeprojet-projet-show-{$projet->id}-crud", $showHtml);
-        $this->assertStringNotContainsString('labelProjet', $showHtml);
-        $this->assertStringNotContainsString('LabelProjet', $showHtml);
+        $showJson = $showResp->getContent();
+        $this->assertStringContainsString('livrables_count', $showJson);
+        $this->assertStringContainsString('mobilisationUas_count', $showJson);
+        $this->assertStringContainsString('equipeProjets_count', $showJson);
+        $this->assertStringNotContainsString('labelProjet', $showJson);
+        $this->assertStringNotContainsString('LabelProjet', $showJson);
 
         // SysColors (V3) et Taches (V1) sans erreur liée à LabelProjet
         $this->actingAs($user)
