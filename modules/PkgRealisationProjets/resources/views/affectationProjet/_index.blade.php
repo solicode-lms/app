@@ -315,5 +315,19 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    @include('PkgRealisationProjets::realisationProjet._fields', [
+        'channel' => 'affectationProjet.realisationProjets',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets',
+        'lockedFields' => ['affectation_projet_id'],
+        'affectationProjets' => $affectationProjets ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
+    ])
+    @include('PkgRealisationProjets::realisationProjet._show', [
+        'channel' => 'affectationProjet.realisationProjets',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets',
+    ])
 @endif
 @show

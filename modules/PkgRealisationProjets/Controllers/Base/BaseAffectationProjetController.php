@@ -8,6 +8,7 @@ namespace Modules\PkgRealisationProjets\Controllers\Base;
 use Illuminate\Http\Request;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgApprenants\Services\SousGroupeService;
 use Modules\PkgCreationProjet\Services\ProjetService;
@@ -16,6 +17,7 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgRealisationProjets\App\Exports\AffectationProjetExport;
 use Modules\PkgRealisationProjets\App\Imports\AffectationProjetImport;
 use Modules\PkgRealisationProjets\App\Requests\AffectationProjetRequest;
+use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 
 /**
@@ -58,6 +60,7 @@ class BaseAffectationProjetController extends CrudController
     protected SousGroupeService $sousGroupeService;
     protected AnneeFormationService $anneeFormationService;
     protected EvaluateurService $evaluateurService;
+    protected ApprenantService $apprenantService;
 
     /**
      * Initialise les services nécessaires à l'entité AffectationProjet et à ses sélecteurs relationnels.
@@ -68,7 +71,8 @@ class BaseAffectationProjetController extends CrudController
         GroupeService $groupeService,
         SousGroupeService $sousGroupeService,
         AnneeFormationService $anneeFormationService,
-        EvaluateurService $evaluateurService
+        EvaluateurService $evaluateurService,
+        ApprenantService $apprenantService
     ) {
         parent::__construct();
         $this->service = $affectationProjetService;
@@ -78,6 +82,7 @@ class BaseAffectationProjetController extends CrudController
         $this->sousGroupeService = $sousGroupeService;
         $this->anneeFormationService = $anneeFormationService;
         $this->evaluateurService = $evaluateurService;
+        $this->apprenantService = $apprenantService;
     }
 
     /**
@@ -109,6 +114,10 @@ class BaseAffectationProjetController extends CrudController
             'sousGroupes' => $this->sousGroupeService->all(),
             'anneeFormations' => $this->anneeFormationService->all(),
             'evaluateurs' => $this->evaluateurService->all(),
+            'affectationProjets' => $this->affectationProjetService->all(),
+            'apprenants' => $this->apprenantService->all(),
+            'etatsRealisationProjets' => EtatsRealisationProjet::with('sysColor')->orderBy('ordre')->get(),
+            'realisationProjetPermissions' => $this->buildEntityPermissions('realisationProjet'),
         ];
     }
 

@@ -36,11 +36,10 @@ trait RealisationProjetActionsTrait
                 message: "Vous avez été assigné à un nouveau projet de réalisation. Consultez votre espace projets.",
                 data: [
                     'lien' => route('realisationProjets.index', [
-                        'contextKey' => 'realisationProjet.index',
-                        'action' => 'show',
-                        'id' => $realisationProjet->id
+                        'modal' => 'show',
+                        'id' => $realisationProjet->id,
                     ]),
-                    'realisationProjet' => $realisationProjet->id
+                    'realisationProjet' => $realisationProjet->id,
                 ],
                 type: NotificationType::NOUVEAU_PROJET->value
             );

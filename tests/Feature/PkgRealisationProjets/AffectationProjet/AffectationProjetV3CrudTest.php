@@ -156,6 +156,7 @@ class AffectationProjetV3CrudTest extends TestCase
         $this->assertStringContainsString('dataGrid', $html);
         $this->assertStringContainsString('permissions.exportPV', $html);
         $this->assertStringContainsString('gappAffectationInit', $html);
+        $this->assertStringContainsString('affectationProjet.realisationProjets', $html);
 
         $rootJson = $this->actingAs($root)
             ->getJson('/admin/PkgRealisationProjets/affectationProjets')

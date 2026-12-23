@@ -414,17 +414,17 @@ class LivrablesRealisationV3CrudTest extends TestCase
             ->assertOk();
         $this->assertNull(LivrablesRealisation::find($createdId));
 
-        // Cohabitation parent V1 RealisationProjet (edit & show embarquent livrablesRealisation._index V3)
-        $editHtml = $this->actingAs($admin)
-            ->get("/admin/PkgRealisationProjets/realisationProjets/{$fx['rpApp1']->id}/edit")
+        // Cohabitation parent V3 RealisationProjet (index embarque l'onglet EditHasMany livrablesRealisations + show JSON)
+        $rpIndexHtml = $this->actingAs($admin)
+            ->get('/admin/PkgRealisationProjets/realisationProjets')
             ->assertOk()
             ->getContent();
-        $this->assertStringContainsString("livrablesrealisation-realisationprojet-edit-{$fx['rpApp1']->id}-crud", $editHtml);
+        $this->assertStringContainsString('realisationProjet.livrablesRealisations', $rpIndexHtml);
 
-        $showHtml = $this->actingAs($admin)
-            ->get("/admin/PkgRealisationProjets/realisationProjets/{$fx['rpApp1']->id}")
+        $showJson = $this->actingAs($admin)
+            ->getJson("/admin/PkgRealisationProjets/realisationProjets/{$fx['rpApp1']->id}")
             ->assertOk()
-            ->getContent();
-        $this->assertStringContainsString("livrablesrealisation-realisationprojet-show-{$fx['rpApp1']->id}-crud", $showHtml);
+            ->json();
+        $this->assertArrayHasKey('livrablesRealisations_count', $showJson['relations'] ?? []);
     }
 }

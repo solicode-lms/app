@@ -9,7 +9,16 @@
     $formModalConfig = [
         'entity' => 'affectationProjet',
         'channel' => $channel,
-        'afterCreateAction' => 'index',
+        'afterCreateAction' => 'edit',
+        'editHasMany' => true,
+        'hasMany' => [
+            [
+                'channel' => 'affectationProjet.realisationProjets',
+                'foreignKey' => 'affectation_projet_id',
+                'tab' => 'realisationProjets',
+            ],
+        ],
+        'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationProjets::affectationProjet.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationProjets::affectationProjet.singular'),
         'bulkTitlePrefix' => __('PkgRealisationProjets::affectationProjet.singular') . ' : ' . __('Core::msg.edition_en_masse'),
@@ -42,6 +51,27 @@
 @section('affectationProjet-form')
 <div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
+        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'main' }"
+                   @click.prevent="activeTab = 'main'">
+                    <i class="fas fa-calendar-check mr-1"></i> {{ __('PkgRealisationProjets::affectationProjet.singular') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'realisationProjets' }"
+                   @click.prevent="activeTab = 'realisationProjets'">
+                    <i class="fas fa-laptop mr-1"></i> {{ __('PkgRealisationProjets::realisationProjet.plural') }}
+                </a>
+            </li>
+        </ul>
+
+        <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form"
               @submit.prevent="submit()"
@@ -388,6 +418,28 @@
                 </button>
             </div>
         </form>
+        </div>
+
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationProjets'" x-cloak>
+            @include('PkgRealisationProjets::realisationProjet._index', [
+                'isMany' => true,
+                'channel' => 'affectationProjet.realisationProjets',
+                'modalIdPrefix' => 'affectationProjet-realisationProjets',
+                'includeModals' => false,
+                'lockedFields' => ['affectation_projet_id'],
+                'affectationProjets' => $affectationProjets ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
+                'realisationProjetPermissions' => $realisationProjetPermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 @show
