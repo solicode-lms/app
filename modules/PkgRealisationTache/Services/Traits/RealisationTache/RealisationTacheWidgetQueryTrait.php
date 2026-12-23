@@ -228,17 +228,36 @@ trait RealisationTacheWidgetQueryTrait
             ];
         }
 
-        $inactivite = app(InactivitePedagogiqueService::class)->getInactiviteData('seance');
+        $inactiviteFilters = array_filter([
+            'formateur_id' => $formateurId,
+            'groupe_ids' => $scopeFilters['groupe_ids'] ?? null,
+            'projet_ids' => $scopeFilters['projet_ids'] ?? null,
+        ], static fn ($v) => $v !== null && $v !== []);
+
+        $inactivite = app(InactivitePedagogiqueService::class)->getInactiviteData('seance', $inactiviteFilters);
         $inactifsCount = 0;
         $cutoffInactivite = Carbon::now()->subMinutes(30);
 
+        $candidateMetaByRtId = [];
         foreach (($inactivite['metadata'] ?? []) as $tacheId => $meta) {
             $aid = $meta['apprenant_id'] ?? null;
             if ((int) ($meta['duree_minutes'] ?? 0) < 30 || ($aid && in_array($aid, $seenApprenantIds, true))) {
                 continue;
             }
+            $candidateMetaByRtId[(int) $tacheId] = $meta;
+        }
 
-            $rt = RealisationTache::with(['tache', 'realisationProjet.apprenant', 'realisationProjet.affectationProjet.projet'])->find($tacheId);
+        $rtsById = !empty($candidateMetaByRtId)
+            ? RealisationTache::withoutGlobalScopes()
+                ->with(['tache', 'realisationProjet.apprenant', 'realisationProjet.affectationProjet.projet'])
+                ->whereIn('id', array_keys($candidateMetaByRtId))
+                ->get()
+                ->keyBy('id')
+            : collect();
+
+        foreach ($candidateMetaByRtId as $tacheId => $meta) {
+            $aid = $meta['apprenant_id'] ?? null;
+            $rt = $rtsById->get($tacheId);
             if (!$rt || ($rt->updated_at && Carbon::parse($rt->updated_at)->gt($cutoffInactivite))) {
                 continue;
             }
