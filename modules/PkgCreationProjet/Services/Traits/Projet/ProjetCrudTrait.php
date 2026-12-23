@@ -17,22 +17,15 @@ trait ProjetCrudTrait
     {
         $projet = parent::createInstance($data);
 
-        // Pré-remplir la filière et le groupe par défaut pour le formateur
+        // Pré-remplir le groupe et la filière uniquement si le formateur n'a qu'un seul groupe
         $user = \Illuminate\Support\Facades\Auth::user();
-        if ($user && $user->hasRole('formateur')) {
-            $formateur = \Modules\PkgFormation\Models\Formateur::where('user_id', $user->id)->first();
-            if ($formateur) {
-                $groupes = $formateur->groupes;
-                
-                // Si un seul groupe, on le sélectionne par défaut
-                if ($groupes->count() === 1) {
-                    $projet->groupe_id = $groupes->first()->id;
-                }
-                
-                // Si une seule filière parmi tous ses groupes, on la sélectionne
-                $filiereIds = $groupes->pluck('filiere_id')->unique();
-                if ($filiereIds->count() === 1) {
-                    $projet->filiere_id = $filiereIds->first();
+        if ($user && $user->hasRole('formateur') && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']))) {
+            $formateur = \Modules\PkgFormation\Models\Formateur::with('groupes')->where('user_id', $user->id)->first();
+            if ($formateur && $formateur->groupes->count() === 1) {
+                $uniqueGroupe = $formateur->groupes->first();
+                $projet->groupe_id = $uniqueGroupe->id;
+                if ($uniqueGroupe->filiere_id) {
+                    $projet->filiere_id = $uniqueGroupe->filiere_id;
                 }
             }
         }

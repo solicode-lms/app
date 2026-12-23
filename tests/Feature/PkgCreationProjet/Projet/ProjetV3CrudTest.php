@@ -412,4 +412,89 @@ class ProjetV3CrudTest extends TestCase
             ->get("/admin/PkgApprenants/groupes/{$groupe->id}/edit")
             ->assertOk();
     }
+
+    public function test_projet_v3_owned_defaults_single_vs_multiple_groupes(): void
+    {
+        $filiere = Filiere::query()->first();
+        $annee = AnneeFormation::query()->first();
+        if (!$filiere || !$annee) {
+            $this->markTestSkipped('Données Filiere/AnneeFormation absentes.');
+        }
+
+        $suffix = Str::lower(Str::random(5));
+
+        // Cas 1 : Formateur avec 1 seul groupe -> ownedDefaults + create() pré-sélectionnent filiere_id et groupe_id
+        $userSingle = $this->createUserWithRole('formateur', ['index-projet', 'create-projet']);
+        $formSingle = Formateur::create([
+            'matricule' => 'MAT-1G-' . $suffix,
+            'nom' => 'SingleG',
+            'prenom' => 'Form',
+            'user_id' => $userSingle->id,
+            'reference' => 'form-1g-' . $suffix,
+        ]);
+        $groupe1 = Groupe::create([
+            'code' => 'GRP-1G-' . $suffix,
+            'nom' => 'Groupe 1G ' . $suffix,
+            'filiere_id' => $filiere->id,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'grp-1g-' . $suffix,
+        ]);
+        $formSingle->groupes()->attach($groupe1->id);
+
+        $indexSingle = $this->actingAs($userSingle)
+            ->getJson('/admin/PkgCreationProjet/projets')
+            ->assertOk()
+            ->json('ownedDefaults');
+
+        $this->assertEquals($formSingle->id, $indexSingle['formateur_id'] ?? null);
+        $this->assertEquals($groupe1->id, $indexSingle['groupe_id'] ?? null);
+        $this->assertEquals($filiere->id, $indexSingle['filiere_id'] ?? null);
+
+        // Cas 2 : Formateur avec plusieurs groupes (même filière ou différente) -> filiere_id et groupe_id restent à choisir
+        $userMulti = $this->createUserWithRole('formateur', ['index-projet', 'create-projet', 'store-projet']);
+        $formMulti = Formateur::create([
+            'matricule' => 'MAT-2G-' . $suffix,
+            'nom' => 'MultiG',
+            'prenom' => 'Form',
+            'user_id' => $userMulti->id,
+            'reference' => 'form-2g-' . $suffix,
+        ]);
+        $otherFiliere = Filiere::create([
+            'code' => 'FIL-2G-' . $suffix,
+            'nom' => 'Filiere 2G ' . $suffix,
+            'reference' => 'fil-2g-' . $suffix,
+        ]);
+        $groupe2a = Groupe::create([
+            'code' => 'GRP-2A-' . $suffix,
+            'nom' => 'Groupe 2A ' . $suffix,
+            'filiere_id' => $filiere->id,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'grp-2a-' . $suffix,
+        ]);
+        $groupe2b = Groupe::create([
+            'code' => 'GRP-2B-' . $suffix,
+            'nom' => 'Groupe 2B ' . $suffix,
+            'filiere_id' => $otherFiliere->id,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'grp-2b-' . $suffix,
+        ]);
+        $formMulti->groupes()->attach([$groupe2a->id, $groupe2b->id]);
+
+        $indexMulti = $this->actingAs($userMulti)
+            ->getJson('/admin/PkgCreationProjet/projets')
+            ->assertOk()
+            ->json('ownedDefaults');
+
+        $this->assertEquals($formMulti->id, $indexMulti['formateur_id'] ?? null);
+        $this->assertArrayNotHasKey('groupe_id', $indexMulti);
+        $this->assertArrayNotHasKey('filiere_id', $indexMulti);
+
+        $createMulti = $this->actingAs($userMulti)
+            ->getJson('/admin/PkgCreationProjet/projets/create')
+            ->assertOk()
+            ->json('item');
+
+        $this->assertSame('', (string) ($createMulti['groupe_id'] ?? ''));
+        $this->assertSame('', (string) ($createMulti['filiere_id'] ?? ''));
+    }
 }

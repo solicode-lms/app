@@ -90,7 +90,25 @@
         selectEl.appendChild(fragment);
         selectEl.value = nextVal;
         if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
-            $(selectEl).val(nextVal).trigger('change');
+            $(selectEl).val(nextVal).trigger('change.select2');
+        }
+        delete selectEl.dataset.gappSyncing;
+
+        const alpine = getAlpineComponent();
+        const fieldName = (selectEl.getAttribute('name') || '').replace(/\[\]$/, '');
+        if (alpine && alpine.form && fieldName) {
+            alpine.form[fieldName] = nextVal === '' ? '' : (/^\d+$/.test(nextVal) ? Number(nextVal) : nextVal);
+        }
+    }
+
+    function setSelectValue(selectEl, value) {
+        if (!selectEl) return;
+        const $ = window.jQuery;
+        const val = value !== null && value !== undefined ? String(value) : '';
+        selectEl.dataset.gappSyncing = '1';
+        selectEl.value = val;
+        if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
+            $(selectEl).val(val).trigger('change.select2');
         }
         delete selectEl.dataset.gappSyncing;
     }
@@ -159,14 +177,39 @@
     window.addEventListener('gapp:open-create', (event) => {
         if (!matchesChannel(event.detail)) return;
         lastLoadedFiliere = undefined;
+        const defaults = event.detail?.defaults || {};
+        const hasDefaultGroupe = defaults.groupe_id !== undefined && defaults.groupe_id !== null && String(defaults.groupe_id) !== '';
+
         setTimeout(() => {
             syncImmutableFieldsForMode();
             const alpine = getAlpineComponent();
+
+            if (!hasDefaultGroupe) {
+                if (alpine && alpine.form) {
+                    alpine.form.filiere_id = '';
+                    alpine.form.groupe_id = '';
+                    alpine.form.session_formation_id = '';
+                }
+                setSelectValue(filiereEl, '');
+                setSelectValue(groupeEl, '');
+                setSelectValue(sessionEl, '');
+                return;
+            }
+
+            if (alpine && alpine.form) {
+                if (defaults.filiere_id !== undefined && defaults.filiere_id !== null) {
+                    alpine.form.filiere_id = Number(defaults.filiere_id) || defaults.filiere_id;
+                    setSelectValue(filiereEl, defaults.filiere_id);
+                }
+                alpine.form.groupe_id = Number(defaults.groupe_id) || defaults.groupe_id;
+                setSelectValue(groupeEl, defaults.groupe_id);
+            }
+
             const fid = alpine?.form?.filiere_id || filiereEl?.value || '';
             if (fid) {
                 refreshDependentsByFiliere(fid, true);
             }
-        }, 30);
+        }, 40);
     });
 
     window.addEventListener('gapp:open-edit', (event) => {

@@ -122,6 +122,35 @@ class ProjetService extends BaseProjetService
     }
 
     /**
+     * Pré-sélectionne `filiere_id` et `groupe_id` uniquement si le formateur n'a qu'un seul groupe.
+     * S'il a plusieurs groupes, il garde le choix de la filière et du groupe à la création.
+     *
+     * @return array{defaults: array<string, mixed>, lockedFields: array<int, string>}
+     */
+    public function getOwnedDefaultValues(): array
+    {
+        $config = parent::getOwnedDefaultValues();
+
+        $user = Auth::user();
+        if (!$user || !$user->hasRole('formateur') || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['admin', 'root']))) {
+            return $config;
+        }
+
+        $formateur = Formateur::with('groupes')->where('user_id', $user->id)->first();
+        $groupes = $formateur?->groupes ?? collect();
+
+        if ($groupes->count() === 1) {
+            $uniqueGroupe = $groupes->first();
+            $config['defaults']['groupe_id'] = (int) $uniqueGroupe->id;
+            if ($uniqueGroupe->filiere_id) {
+                $config['defaults']['filiere_id'] = (int) $uniqueGroupe->filiere_id;
+            }
+        }
+
+        return $config;
+    }
+
+    /**
      * Sérialise les champs enrichis attendus par la carte Projet et la colonne Livrables V3.
      *
      * @return array<string, mixed>
