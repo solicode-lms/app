@@ -29,7 +29,12 @@ class TacheV3CrudTest extends TestCase
     {
         $this->afterApplicationCreated(function () {
             try {
-                if (!Schema::hasTable('taches') || !Schema::hasTable('projets')) {
+                if (
+                    !Schema::hasTable('taches')
+                    || !Schema::hasTable('projets')
+                    || !Schema::hasTable('seance_formations')
+                    || !Filiere::query()->exists()
+                ) {
                     config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
                     DB::purge('mysql');
                 }
