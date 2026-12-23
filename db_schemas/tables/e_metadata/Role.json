@@ -383,5 +383,29 @@
         "value_boolean": 1,
         "e_data_field_reference": "roles_ManyToManyPolymorphic_users_model_has_roles_m2m",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "roles_hasMany_menu_items_role_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "roles_hasMany_menu_items_role_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "roles_hasMany_menu_items_role_id_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "roles_hasMany_menu_items_role_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "roles_hasMany_menu_items_role_id_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "roles_hasMany_menu_items_role_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "roles_hasMany_menu_items_role_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "roles_hasMany_menu_items_role_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

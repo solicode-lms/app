@@ -617,5 +617,29 @@
         "value_boolean": 1,
         "e_data_field_reference": "SysModule_ordre",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "sys_modules_hasMany_menu_items_sys_module_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "sys_modules_hasMany_menu_items_sys_module_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "sys_modules_hasMany_menu_items_sys_module_id_displayOrder",
+        "value_integer": 13,
+        "e_data_field_reference": "sys_modules_hasMany_menu_items_sys_module_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "sys_modules_hasMany_menu_items_sys_module_id_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "sys_modules_hasMany_menu_items_sys_module_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "sys_modules_hasMany_menu_items_sys_module_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "sys_modules_hasMany_menu_items_sys_module_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

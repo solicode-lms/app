@@ -673,6 +673,18 @@
     },
     {
         "id": 57,
+        "reference": "menu_items",
+        "name": "MenuItem",
+        "table_name": "menu_items",
+        "icon": "fa-table",
+        "description": "Automatically generated model for menu_items",
+        "e_package_id": 2,
+        "is_pivot_table": 0,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 58,
         "reference": "micro_competences",
         "name": "MicroCompetence",
         "table_name": "micro_competences",
@@ -684,7 +696,7 @@
         "updated_at": null
     },
     {
-        "id": 58,
+        "id": 59,
         "reference": "mobilisation_uas",
         "name": "MobilisationUa",
         "table_name": "mobilisation_uas",
@@ -696,7 +708,7 @@
         "updated_at": null
     },
     {
-        "id": 59,
+        "id": 60,
         "reference": "model_has_roles",
         "name": "ModelHasRole",
         "table_name": "model_has_roles",
@@ -708,7 +720,7 @@
         "updated_at": null
     },
     {
-        "id": 60,
+        "id": 61,
         "reference": "modules",
         "name": "Module",
         "table_name": "modules",
@@ -720,7 +732,7 @@
         "updated_at": null
     },
     {
-        "id": 61,
+        "id": 62,
         "reference": "nationalites",
         "name": "Nationalite",
         "table_name": "nationalites",
@@ -732,7 +744,7 @@
         "updated_at": null
     },
     {
-        "id": 62,
+        "id": 63,
         "reference": "nature_livrables",
         "name": "NatureLivrable",
         "table_name": "nature_livrables",
@@ -744,7 +756,7 @@
         "updated_at": null
     },
     {
-        "id": 63,
+        "id": 64,
         "reference": "niveaux_scolaires",
         "name": "NiveauxScolaire",
         "table_name": "niveaux_scolaires",
@@ -756,7 +768,7 @@
         "updated_at": null
     },
     {
-        "id": 64,
+        "id": 65,
         "reference": "notifications",
         "name": "Notification",
         "table_name": "notifications",
@@ -768,7 +780,7 @@
         "updated_at": null
     },
     {
-        "id": 65,
+        "id": 66,
         "reference": "permissions",
         "name": "Permission",
         "table_name": "permissions",
@@ -780,7 +792,7 @@
         "updated_at": null
     },
     {
-        "id": 66,
+        "id": 67,
         "reference": "phase_evaluations",
         "name": "PhaseEvaluation",
         "table_name": "phase_evaluations",
@@ -792,7 +804,7 @@
         "updated_at": null
     },
     {
-        "id": 67,
+        "id": 68,
         "reference": "phase_projets",
         "name": "PhaseProjet",
         "table_name": "phase_projets",
@@ -804,7 +816,7 @@
         "updated_at": null
     },
     {
-        "id": 68,
+        "id": 69,
         "reference": "presence_tache_absences",
         "name": "PresenceTacheAbsence",
         "table_name": "presence_tache_absences",
@@ -816,7 +828,7 @@
         "updated_at": null
     },
     {
-        "id": 69,
+        "id": 70,
         "reference": "presences",
         "name": "Presence",
         "table_name": "presences",
@@ -828,7 +840,7 @@
         "updated_at": null
     },
     {
-        "id": 70,
+        "id": 71,
         "reference": "profiles",
         "name": "Profile",
         "table_name": "profiles",
@@ -840,7 +852,7 @@
         "updated_at": null
     },
     {
-        "id": 71,
+        "id": 72,
         "reference": "projets",
         "name": "Projet",
         "table_name": "projets",
@@ -852,7 +864,7 @@
         "updated_at": null
     },
     {
-        "id": 72,
+        "id": 73,
         "reference": "proposition_reponse_reponse_qcm",
         "name": "PropositionReponseReponseQcm",
         "table_name": "proposition_reponse_reponse_qcm",
@@ -864,7 +876,7 @@
         "updated_at": null
     },
     {
-        "id": 73,
+        "id": 74,
         "reference": "proposition_reponses",
         "name": "PropositionReponse",
         "table_name": "proposition_reponses",
@@ -876,7 +888,7 @@
         "updated_at": null
     },
     {
-        "id": 74,
+        "id": 75,
         "reference": "qcms",
         "name": "Qcm",
         "table_name": "qcms",
@@ -888,7 +900,7 @@
         "updated_at": null
     },
     {
-        "id": 75,
+        "id": 76,
         "reference": "questions",
         "name": "Question",
         "table_name": "questions",
@@ -900,7 +912,7 @@
         "updated_at": null
     },
     {
-        "id": 76,
+        "id": 77,
         "reference": "realisation_chapitres",
         "name": "RealisationChapitre",
         "table_name": "realisation_chapitres",
@@ -912,7 +924,7 @@
         "updated_at": null
     },
     {
-        "id": 77,
+        "id": 78,
         "reference": "realisation_competences",
         "name": "RealisationCompetence",
         "table_name": "realisation_competences",
@@ -924,7 +936,7 @@
         "updated_at": null
     },
     {
-        "id": 78,
+        "id": 79,
         "reference": "realisation_micro_competences",
         "name": "RealisationMicroCompetence",
         "table_name": "realisation_micro_competences",
@@ -936,7 +948,7 @@
         "updated_at": null
     },
     {
-        "id": 79,
+        "id": 80,
         "reference": "realisation_modules",
         "name": "RealisationModule",
         "table_name": "realisation_modules",
@@ -948,7 +960,7 @@
         "updated_at": null
     },
     {
-        "id": 80,
+        "id": 81,
         "reference": "realisation_projets",
         "name": "RealisationProjet",
         "table_name": "realisation_projets",
@@ -960,7 +972,7 @@
         "updated_at": null
     },
     {
-        "id": 81,
+        "id": 82,
         "reference": "realisation_qcms",
         "name": "RealisationQcm",
         "table_name": "realisation_qcms",
@@ -972,7 +984,7 @@
         "updated_at": null
     },
     {
-        "id": 82,
+        "id": 83,
         "reference": "realisation_taches",
         "name": "RealisationTache",
         "table_name": "realisation_taches",
@@ -984,7 +996,7 @@
         "updated_at": null
     },
     {
-        "id": 83,
+        "id": 84,
         "reference": "realisation_ua_projets",
         "name": "RealisationUaProjet",
         "table_name": "realisation_ua_projets",
@@ -996,7 +1008,7 @@
         "updated_at": null
     },
     {
-        "id": 84,
+        "id": 85,
         "reference": "realisation_ua_prototype_reponse_qcm",
         "name": "RealisationUaPrototypeReponseQcm",
         "table_name": "realisation_ua_prototype_reponse_qcm",
@@ -1008,7 +1020,7 @@
         "updated_at": null
     },
     {
-        "id": 85,
+        "id": 86,
         "reference": "realisation_ua_prototypes",
         "name": "RealisationUaPrototype",
         "table_name": "realisation_ua_prototypes",
@@ -1020,7 +1032,7 @@
         "updated_at": null
     },
     {
-        "id": 86,
+        "id": 87,
         "reference": "realisation_uas",
         "name": "RealisationUa",
         "table_name": "realisation_uas",
@@ -1032,7 +1044,7 @@
         "updated_at": null
     },
     {
-        "id": 87,
+        "id": 88,
         "reference": "remediations",
         "name": "Remediation",
         "table_name": "remediations",
@@ -1044,7 +1056,7 @@
         "updated_at": null
     },
     {
-        "id": 88,
+        "id": 89,
         "reference": "reponse_qcms",
         "name": "ReponseQcm",
         "table_name": "reponse_qcms",
@@ -1056,7 +1068,7 @@
         "updated_at": null
     },
     {
-        "id": 89,
+        "id": 90,
         "reference": "resources",
         "name": "Resource",
         "table_name": "resources",
@@ -1068,7 +1080,7 @@
         "updated_at": null
     },
     {
-        "id": 90,
+        "id": 91,
         "reference": "revision_taches",
         "name": "RevisionTache",
         "table_name": "revision_taches",
@@ -1080,7 +1092,7 @@
         "updated_at": null
     },
     {
-        "id": 91,
+        "id": 92,
         "reference": "role_has_permissions",
         "name": "RoleHasPermission",
         "table_name": "role_has_permissions",
@@ -1092,7 +1104,7 @@
         "updated_at": null
     },
     {
-        "id": 92,
+        "id": 93,
         "reference": "role_widget",
         "name": "RoleWidget",
         "table_name": "role_widget",
@@ -1104,7 +1116,7 @@
         "updated_at": null
     },
     {
-        "id": 93,
+        "id": 94,
         "reference": "roles",
         "name": "Role",
         "table_name": "roles",
@@ -1116,7 +1128,7 @@
         "updated_at": null
     },
     {
-        "id": 94,
+        "id": 95,
         "reference": "seance_formations",
         "name": "SeanceFormation",
         "table_name": "seance_formations",
@@ -1128,7 +1140,7 @@
         "updated_at": null
     },
     {
-        "id": 95,
+        "id": 96,
         "reference": "seance_plannings",
         "name": "SeancePlanning",
         "table_name": "seance_plannings",
@@ -1140,7 +1152,7 @@
         "updated_at": null
     },
     {
-        "id": 96,
+        "id": 97,
         "reference": "session_formations",
         "name": "SessionFormation",
         "table_name": "session_formations",
@@ -1152,7 +1164,7 @@
         "updated_at": null
     },
     {
-        "id": 97,
+        "id": 98,
         "reference": "sous_groupes",
         "name": "SousGroupe",
         "table_name": "sous_groupes",
@@ -1164,7 +1176,7 @@
         "updated_at": null
     },
     {
-        "id": 98,
+        "id": 99,
         "reference": "specialites",
         "name": "Specialite",
         "table_name": "specialites",
@@ -1176,7 +1188,7 @@
         "updated_at": null
     },
     {
-        "id": 99,
+        "id": 100,
         "reference": "sys_colors",
         "name": "SysColor",
         "table_name": "sys_colors",
@@ -1188,7 +1200,7 @@
         "updated_at": null
     },
     {
-        "id": 100,
+        "id": 101,
         "reference": "sys_controllers",
         "name": "SysController",
         "table_name": "sys_controllers",
@@ -1200,7 +1212,7 @@
         "updated_at": null
     },
     {
-        "id": 101,
+        "id": 102,
         "reference": "sys_models",
         "name": "SysModel",
         "table_name": "sys_models",
@@ -1212,7 +1224,7 @@
         "updated_at": null
     },
     {
-        "id": 102,
+        "id": 103,
         "reference": "sys_modules",
         "name": "SysModule",
         "table_name": "sys_modules",
@@ -1224,7 +1236,7 @@
         "updated_at": null
     },
     {
-        "id": 103,
+        "id": 104,
         "reference": "tache_affectations",
         "name": "TacheAffectation",
         "table_name": "tache_affectations",
@@ -1236,7 +1248,7 @@
         "updated_at": null
     },
     {
-        "id": 104,
+        "id": 105,
         "reference": "taches",
         "name": "Tache",
         "table_name": "taches",
@@ -1248,7 +1260,7 @@
         "updated_at": null
     },
     {
-        "id": 105,
+        "id": 106,
         "reference": "tags",
         "name": "Tag",
         "table_name": "tags",
@@ -1260,7 +1272,7 @@
         "updated_at": null
     },
     {
-        "id": 106,
+        "id": 107,
         "reference": "unite_apprentissages",
         "name": "UniteApprentissage",
         "table_name": "unite_apprentissages",
@@ -1272,7 +1284,7 @@
         "updated_at": null
     },
     {
-        "id": 107,
+        "id": 108,
         "reference": "user_model_filters",
         "name": "UserModelFilter",
         "table_name": "user_model_filters",
@@ -1284,7 +1296,19 @@
         "updated_at": null
     },
     {
-        "id": 108,
+        "id": 109,
+        "reference": "user_package_parametres",
+        "name": "UserPackageParametre",
+        "table_name": "user_package_parametres",
+        "icon": "fa-table",
+        "description": "Automatically generated model for user_package_parametres",
+        "e_package_id": 2,
+        "is_pivot_table": 0,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 110,
         "reference": "users",
         "name": "User",
         "table_name": "users",
@@ -1296,7 +1320,7 @@
         "updated_at": null
     },
     {
-        "id": 109,
+        "id": 111,
         "reference": "widget_utilisateurs",
         "name": "WidgetUtilisateur",
         "table_name": "widget_utilisateurs",
@@ -1308,7 +1332,7 @@
         "updated_at": null
     },
     {
-        "id": 110,
+        "id": 112,
         "reference": "widgets",
         "name": "Widget",
         "table_name": "widgets",
@@ -1320,7 +1344,7 @@
         "updated_at": null
     },
     {
-        "id": 111,
+        "id": 113,
         "reference": "workflow_taches",
         "name": "WorkflowTache",
         "table_name": "workflow_taches",
