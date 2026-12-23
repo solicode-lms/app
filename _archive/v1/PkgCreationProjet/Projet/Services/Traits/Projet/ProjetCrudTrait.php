@@ -1,0 +1,187 @@
+<?php
+
+namespace Modules\PkgCreationProjet\Services\Traits\Projet;
+
+use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgSessions\Models\SessionFormation;
+
+trait ProjetCrudTrait
+{
+    /**
+     * Initialise une nouvelle instance avec des valeurs par défaut.
+     *
+     * @param  array  $data
+     * @return mixed
+     */
+    public function createInstance(array $data = [])
+    {
+        $projet = parent::createInstance($data);
+
+        // Pré-remplir la filière et le groupe par défaut pour le formateur
+        $user = \Illuminate\Support\Facades\Auth::user();
+        if ($user && $user->hasRole('formateur')) {
+            $formateur = \Modules\PkgFormation\Models\Formateur::where('user_id', $user->id)->first();
+            if ($formateur) {
+                $groupes = $formateur->groupes;
+                
+                // Si un seul groupe, on le sélectionne par défaut
+                if ($groupes->count() === 1) {
+                    $projet->groupe_id = $groupes->first()->id;
+                }
+                
+                // Si une seule filière parmi tous ses groupes, on la sélectionne
+                $filiereIds = $groupes->pluck('filiere_id')->unique();
+                if ($filiereIds->count() === 1) {
+                    $projet->filiere_id = $filiereIds->first();
+                }
+            }
+        }
+
+        return $projet;
+    }
+
+    /**
+     * Applique les règles métier avant la création.
+     *
+     * @param  array  $data  Les données passées par référence.
+     * @return void
+     *
+     * @throws BlException
+     */
+    public function beforeCreateRules(array &$data)
+    {
+        // Insertion en tête : le nouveau projet prend l'ordre 1 (si la colonne existe)
+        // Le framework (CrudCreateTrait + OrdreTraite) décalera automatiquement les autres projets
+        if ($this->hasOrdreColumn()) {
+            $data['ordre'] = 1;
+        }
+
+        // Si formateur_id n'est pas spécifié, on le lit depuis sessionState (hérité de BaseService)
+        if (empty($data['formateur_id'])) {
+            $formateurId = $this->sessionState->get('formateur_id');
+            if ($formateurId) {
+                $data['formateur_id'] = $formateurId;
+            }
+        }
+    }
+
+    /**
+     * Exécute les actions nécessaires après la création d'un projet.
+     *
+     * Cette méthode orchestre l'initialisation du projet :
+     * - Importation des compétences (mobilisations UA) depuis la session.
+     * - Création automatique de l'arbre des tâches (Analyse, Tutos, Prototype, etc.).
+     * - Ajout des livrables par défaut.
+     *
+     * @param  mixed  $projet  Le projet fraîchement créé.
+     * @return void
+     */
+    public function afterCreateRules($projet)
+    {
+        if (! $projet || ! $projet->id) {
+            return;
+        }
+
+        if ($projet->session_formation_id) {
+            $session = SessionFormation::with([
+                'alignementUas.uniteApprentissage.critereEvaluations.phaseEvaluation',
+                'alignementUas.uniteApprentissage.chapitres',
+            ])->find($projet->session_formation_id);
+
+            if ($session) {
+                // Utilisation des méthodes via ProjetRelationsTrait qui est utilisé dans le service pas le trait
+                // Important : Comme ce Trait sera utilisé dans ProjetService, $this aura accès
+                // aux méthodes de ProjetRelationsTrait si elles sont aussi utilisées dans le Service.
+                $this->initializeProjectStructure($projet, $session);
+            }
+        }
+
+        // 🔹 Ajout des livrables par défaut via ProjetActionsTrait
+        // 🔹 Ajout des livrables par défaut via ProjetActionsTrait
+        $this->addDefaultLivrables($projet);
+
+        // 🔹 Règle de Sécurité : Réordonnancement global
+        // Garantit que l'ordre des tâches respecte l'ordre des phases (ex: Analyse < Apprentissage)
+        $this->reorderTasksByPhase($projet->id);
+    }
+
+    /**
+     * Réordonne toutes les tâches d'un projet en fonction de l'ordre de leur phase.
+     */
+    protected function reorderTasksByPhase($projetId)
+    {
+        $taches = \Modules\PkgCreationTache\Models\Tache::where('projet_id', $projetId)
+            ->join('phase_projets', 'taches.phase_projet_id', '=', 'phase_projets.id')
+            ->leftJoin('chapitres', 'taches.chapitre_id', '=', 'chapitres.id')
+            ->orderBy('phase_projets.ordre', 'asc')
+            ->orderByRaw('CASE WHEN chapitres.etape IS NOT NULL THEN 0 ELSE 1 END ASC')
+            ->orderBy('chapitres.etape', 'asc')
+            ->orderBy('chapitres.ordre', 'asc')
+            ->orderBy('taches.ordre', 'asc')
+            ->orderBy('taches.id', 'asc')
+            ->select('taches.*')
+            ->get();
+
+        $ordre = 1;
+        foreach ($taches as $tache) {
+            if ($tache->ordre !== $ordre || $tache->priorite !== $ordre) {
+                $tache->ordre = $ordre;
+                $tache->priorite = $ordre;
+                $tache->saveQuietly();
+            }
+            $ordre++;
+        }
+    }
+
+    /**
+     * Vérifie les règles métier avant la suppression d'un projet.
+     *
+     * Empêche la suppression si le projet est déjà affecté à des groupes
+     * pour garantir l'intégrité des données historiques.
+     *
+     * @param  mixed  $projet  Le projet à supprimer.
+     * @return void
+     *
+     * @throws BlException Si le projet a des affectations actives.
+     */
+    public function beforeDeleteRules($projet)
+    {
+        // Vérification des affectations liées au projet
+        $affectations = $projet->affectationProjets()->count();
+
+        if ($affectations > 0) {
+            throw new BlException("Impossible de supprimer ce projet : </br> il est encore affecté à un ou plusieurs groupes. </br> Supprimez d'abord les affectations avant de supprimer le projet.");
+        }
+    }
+
+    /**
+     * Vérifie les règles métier avant la mise à jour d'un projet.
+     *
+     * Interdit la modification de la session de formation une fois
+     * que celle-ci a été définie lors de la création.
+     *
+     * @param  array  $projet  Les données du projet à mettre à jour.
+     * @return void
+     *
+     * @throws BlException Si on tente de changer la session de formation.
+     */
+    public function beforeUpdateRules($projet)
+    {
+        // Empêcher la modification de la filière, du groupe et de la session de formation
+        $original = $this->model->find($projet['id'] ?? null);
+        
+        if ($original) {
+            $champsProteges = [
+                'session_formation_id' => 'La session de formation',
+                'filiere_id' => 'La filière',
+                'groupe_id' => 'Le groupe',
+            ];
+            
+            foreach ($champsProteges as $champ => $libelle) {
+                if (isset($projet[$champ]) && $original->{$champ} != $projet[$champ]) {
+                    throw new BlException("$libelle ne peut pas être modifiée une fois le projet créé.");
+                }
+            }
+        }
+    }
+}
