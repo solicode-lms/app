@@ -1,7 +1,7 @@
 [
     {
         "reference": "categories_creationOrder",
-        "value_integer": 127,
+        "value_integer": 123,
         "e_model_reference": "categories",
         "e_metadata_definition_reference": "creationOrder"
     },
