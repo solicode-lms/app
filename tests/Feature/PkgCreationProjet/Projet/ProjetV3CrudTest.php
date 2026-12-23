@@ -172,6 +172,8 @@ class ProjetV3CrudTest extends TestCase
 
         $this->assertStringContainsString('dataGrid', $html);
         $this->assertStringContainsString('gappProjetInit', $html);
+        $this->assertMatchesRegularExpression('/<thead>.*?<th>\s*' . preg_quote(ucfirst(__('PkgCreationProjet::livrable.plural')), '/') . '\s*<\/th>/s', $html);
+        $this->assertDoesNotMatchRegularExpression('/<div id="projet-data-container"[^>]*>.*?<thead>.*?<th>\s*' . preg_quote(ucfirst(__('PkgCreationProjet::projet.plural')), '/') . '\s*<\/th>/s', $html);
         foreach ([
             'projet.affectationProjets',
             'projet.mobilisationUas',

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -55,21 +55,21 @@ class BaseRealisationProjetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'affectation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.affectation_projet_id')]),
-            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.apprenant_id')]),
-            'etats_realisation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.etats_realisation_projet_id')]),
-            'cache_date_premiere_soumission.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.cache_date_premiere_soumission')]),
-            'progression_validation_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.progression_validation_cache')]),
-            'cache_date_lancement.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.cache_date_lancement')]),
-            'note_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.note_cache')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.date_debut')]),
-            'cache_nombre_tentatives_prototype.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.cache_nombre_tentatives_prototype')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.date_fin')]),
-            'cache_est_valide_prototype_premier_essai.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.cache_est_valide_prototype_premier_essai')]),
-            'cache_date_validation_prototype.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.cache_date_validation_prototype')]),
-            'bareme_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.bareme_cache')]),
-            'progression_execution_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.progression_execution_cache')]),
-            'rapport.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::RealisationProjet.rapport')])
+            'affectation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.affectation_projet_id')]),
+            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.apprenant_id')]),
+            'etats_realisation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.etats_realisation_projet_id')]),
+            'cache_date_premiere_soumission.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.cache_date_premiere_soumission')]),
+            'progression_validation_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.progression_validation_cache')]),
+            'cache_date_lancement.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.cache_date_lancement')]),
+            'note_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.note_cache')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.date_debut')]),
+            'cache_nombre_tentatives_prototype.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.cache_nombre_tentatives_prototype')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.date_fin')]),
+            'cache_est_valide_prototype_premier_essai.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.cache_est_valide_prototype_premier_essai')]),
+            'cache_date_validation_prototype.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.cache_date_validation_prototype')]),
+            'bareme_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.bareme_cache')]),
+            'progression_execution_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.progression_execution_cache')]),
+            'rapport.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::realisationProjet.rapport')])
         ];
     }
 

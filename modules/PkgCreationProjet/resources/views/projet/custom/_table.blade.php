@@ -1,5 +1,10 @@
 @extends('PkgCreationProjet::projet._table')
 
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'projet';
+@endphp
+
 @section('projet-table-tbody')
 <template x-if="!loading && items.length === 0">
     <tr>
@@ -279,4 +284,77 @@
         </td>
     </tr>
 </template>
+@endsection
+
+@section('projet-table')
+<div id="{{ $channelSlug }}-data-container" class="data-container">
+    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
+        <table class="table table-striped text-nowrap" style="width: 100%;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 40px;">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    <th style="width: 70px;" :class="sortClass('ordre')" @click="toggleSort('ordre')">
+                        {{ ucfirst(__('PkgCreationProjet::projet.ordre')) }}
+                    </th>
+                    <th :class="sortClass('titre')" @click="toggleSort('titre')">
+                        {{ ucfirst(__('PkgCreationProjet::projet.titre')) }}
+                    </th>
+                    <th>
+                        {{ ucfirst(__('PkgCreationProjet::livrable.plural')) }}
+                    </th>
+                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @yield('projet-table-tbody')
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
+        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
+            <span class="mr-2">{{ __('Afficher') }}</span>
+            <select class="form-control form-control-sm w-auto mr-2"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span>
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
+                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    </li>
+                </template>
+
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
 @endsection

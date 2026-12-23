@@ -1,94 +1,187 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'realisationProjet';
+@endphp
 
 @section('realisationProjet-table')
-<div class="card-body p-0 crud-card-body" id="realisationProjets-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $realisationProjets_permissions['edit-realisationProjet'] || $realisationProjets_permissions['destroy-realisationProjet'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="27.333333333333332" field="affectation_projet_id" modelname="realisationProjet" label="{!!ucfirst(__('PkgRealisationProjets::affectationProjet.singular'))!!}" />
-                <x-sortable-column :sortable="true" width="27.333333333333332" field="etats_realisation_projet_id" modelname="realisationProjet" label="{!!ucfirst(__('PkgRealisationProjets::realisationProjet.etats_realisation_projet_id'))!!}" />
-                <x-sortable-column :sortable="true" width="27.333333333333332"  field="LivrablesRealisation" modelname="realisationProjet" label="{!!ucfirst(__('PkgRealisationProjets::realisationProjet.livrables'))!!}" />
-                <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('realisationProjet-table-tbody')
-            @foreach ($realisationProjets_data as $realisationProjet)
-                @php
-                    $isEditable = $realisationProjets_permissions['edit-realisationProjet'] && $realisationProjets_permissionsByItem['update'][$realisationProjet->id];
-                @endphp
-                <tr id="realisationProjet-row-{{$realisationProjet->id}}" data-id="{{$realisationProjet->id}}">
-                    <x-checkbox-row :item="$realisationProjet" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 27.333333333333332%;white-space: normal;" class=" text-truncate" data-id="{{$realisationProjet->id}}" data-field="affectation_projet_id" >
-                        @include('PkgRealisationProjets::realisationProjet.custom.fields.affectationProjet', ['entity' => $realisationProjet])
-                    </td>
-                    <td style="max-width: 27.333333333333332%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$realisationProjet->id}}" data-field="etats_realisation_projet_id" >
-                        @include('PkgRealisationProjets::realisationProjet.custom.fields.etatsRealisationProjet', ['entity' => $realisationProjet])
-                    </td>
-                    <td style="max-width: 27.333333333333332%;white-space: normal;" class=" text-truncate" data-id="{{$realisationProjet->id}}" data-field="LivrablesRealisation" >
-                        @include('PkgRealisationProjets::realisationProjet.custom.fields.livrablesRealisations', ['entity' => $realisationProjet])
-                    </td>
-                    <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
-                        <div class="crud-actions-wrapper">
-                        <div class="actions-secondary-group">
-
-                        </div>
-
-                        <div class="actions-main-group">
-                        @if($realisationProjets_permissions['edit-realisationProjet'])
-                        <x-action-button :entity="$realisationProjet" actionName="edit">
-                        @if($realisationProjets_permissionsByItem['update'][$realisationProjet->id])
-                            <a href="{{ route('realisationProjets.edit', ['realisationProjet' => $realisationProjet->id]) }}" data-id="{{$realisationProjet->id}}" class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($realisationProjets_permissions['show-realisationProjet'])
-                        <x-action-button :entity="$realisationProjet" actionName="show">
-                        @if($realisationProjets_permissionsByItem['view'][$realisationProjet->id])
-                            <a href="{{ route('realisationProjets.show', ['realisationProjet' => $realisationProjet->id]) }}" data-id="{{$realisationProjet->id}}" class="btn btn-default btn-sm context-state showEntity btn-action-main">
-                                <i class="fas fa-info-circle"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-
-                        <x-action-button :entity="$realisationProjet" actionName="delete">
-                        @if($realisationProjets_permissions['destroy-realisationProjet'])
-                        @if($realisationProjets_permissionsByItem['delete'][$realisationProjet->id])
-                            <form class="context-state" action="{{ route('realisationProjets.destroy',['realisationProjet' => $realisationProjet->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$realisationProjet->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                        </div>
-                        </div>
-                    </td>
+<div id="{{ $channelSlug }}-data-container" class="data-container">
+    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
+        <table class="table table-striped text-nowrap" style="width: 100%;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 40px;">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    @if(!$isMany)
+                    <th :class="sortClass('affectation_projet_id')" @click="toggleSort('affectation_projet_id')">
+                        {{ ucfirst(__('PkgRealisationProjets::affectationProjet.singular')) }}
+                    </th>
+                    @endif
+                    <th :class="sortClass('etats_realisation_projet_id')" @click="toggleSort('etats_realisation_projet_id')">
+                        {{ ucfirst(__('PkgRealisationProjets::etatsRealisationProjet.singular')) }}
+                    </th>
+                    <th>
+                        {{ ucfirst(__('PkgRealisationProjets::realisationProjet.plural')) }}
+                    </th>
+                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @section('realisationProjet-table-tbody')
+                <template x-if="!loading && items.length === 0">
+                    <tr>
+                        <td colspan="{{ $isMany ? 4 : 5 }}" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                            <span>{{ __('Aucun enregistrement trouvé.') }}</span>
+                            <template x-if="hasActiveFilters">
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-xs btn-outline-info" @click="resetFilters()">
+                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
+                                    </button>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template x-for="item in items" :key="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                        <td class="text-center">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input
+                                    type="checkbox"
+                                    class="row-checkbox"
+                                    :value="item.id"
+                                    x-model.number="selectedIds"
+                                >
+                            </template>
+                        </td>
+
+                        @if(!$isMany)
+                        <td>
+                                <span x-text="item.affectationProjet_id || '—'"></span>
+                        </td>
+                        @endif
+
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'etats_realisation_projet_id') }"
+                            data-gapp-inline-field="etats_realisation_projet_id"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'etats_realisation_projet_id')">
+                            <template x-if="isInlineEditing(item.id, 'etats_realisation_projet_id')">
+                                <div class="input-group input-group-sm">
+                                    <select class="form-control form-control-sm"
+                                            :data-gapp-inline-input="item.id + '-etats_realisation_projet_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'etats_realisation_projet_id')">
+                                <span :style="item.etatsRealisationProjet_color ? ('border-left: 4px solid ' + item.etatsRealisationProjet_color + '; padding-left: 8px; display: inline-block;') : ''"
+                                      x-text="item.etatsRealisationProjet_code || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td>
+                                <span x-text="item.LivrablesRealisation || '—'"></span>
+                        </td>
+
+                        <td class="text-right wrappable crud-actions-cell">
+                            <div class="crud-actions-wrapper">
+                                <div class="actions-secondary-group">
+                                </div>
+                                <div class="actions-main-group">
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                           @click.prevent="openEdit(item)"
+                                           class="btn btn-sm btn-default btn-action-main"
+                                           title="{{ __('Core::msg.edit') }}">
+                                            <i class="fas fa-pen-square"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="openShow(item)"
+                                           class="btn btn-default btn-sm btn-action-main"
+                                           title="{{ __('Core::msg.show') }}">
+                                            <i class="fas fa-info-circle"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="deleteItem(item)"
+                                                class="btn btn-sm btn-danger btn-action-delete"
+                                                title="{{ __('Core::msg.delete') }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+                @show
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
+        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
+            <span class="mr-2">{{ __('Afficher') }}</span>
+            <select class="form-control form-control-sm w-auto mr-2"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span>
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
+                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    </li>
+                </template>
+
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
 @show
-
-<div class="card-footer">
-    @section('realisationProjet-crud-pagination')
-    <ul class="pagination m-0 d-flex justify-content-center">
-        {{ $realisationProjets_data->onEachSide(1)->links() }}
-    </ul>
-    @show
-</div>
-<script>
-    window.viewState = @json($viewState);
-</script>

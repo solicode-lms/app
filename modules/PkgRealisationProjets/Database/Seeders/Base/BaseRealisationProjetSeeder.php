@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseRealisationProjetSeeder extends Seeder
 {
     public static int $order = 45;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -92,23 +92,23 @@ class BaseRealisationProjetSeeder extends Seeder
                 }
 
 
-                $realisationProjetData =[
-                        "affectation_projet_id" => $affectation_projet_id,
-                        "apprenant_id" => $apprenant_id,
-                        "etats_realisation_projet_id" => $etats_realisation_projet_id,
-                        "cache_date_premiere_soumission" => isset($row["cache_date_premiere_soumission"]) && $row["cache_date_premiere_soumission"] !== "" ? $row["cache_date_premiere_soumission"] : null,
-                        "progression_validation_cache" => isset($row["progression_validation_cache"]) && $row["progression_validation_cache"] !== "" ? $row["progression_validation_cache"] : null,
-                        "cache_date_lancement" => isset($row["cache_date_lancement"]) && $row["cache_date_lancement"] !== "" ? $row["cache_date_lancement"] : null,
-                        "note_cache" => isset($row["note_cache"]) && $row["note_cache"] !== "" ? $row["note_cache"] : null,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "cache_nombre_tentatives_prototype" => isset($row["cache_nombre_tentatives_prototype"]) && $row["cache_nombre_tentatives_prototype"] !== "" ? $row["cache_nombre_tentatives_prototype"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                        "cache_est_valide_prototype_premier_essai" => isset($row["cache_est_valide_prototype_premier_essai"]) && $row["cache_est_valide_prototype_premier_essai"] !== "" ? $row["cache_est_valide_prototype_premier_essai"] : null,
-                        "cache_date_validation_prototype" => isset($row["cache_date_validation_prototype"]) && $row["cache_date_validation_prototype"] !== "" ? $row["cache_date_validation_prototype"] : null,
-                        "bareme_cache" => isset($row["bareme_cache"]) && $row["bareme_cache"] !== "" ? $row["bareme_cache"] : null,
-                        "progression_execution_cache" => isset($row["progression_execution_cache"]) && $row["progression_execution_cache"] !== "" ? $row["progression_execution_cache"] : null,
-                        "rapport" => isset($row["rapport"]) && $row["rapport"] !== "" ? $row["rapport"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $realisationProjetData = [
+                        'affectation_projet_id' => $affectation_projet_id,
+                        'apprenant_id' => $apprenant_id,
+                        'etats_realisation_projet_id' => $etats_realisation_projet_id,
+                        'cache_date_premiere_soumission' => isset($row['cache_date_premiere_soumission']) && $row['cache_date_premiere_soumission'] !== '' ? $row['cache_date_premiere_soumission'] : null,
+                        'progression_validation_cache' => isset($row['progression_validation_cache']) && $row['progression_validation_cache'] !== '' ? $row['progression_validation_cache'] : null,
+                        'cache_date_lancement' => isset($row['cache_date_lancement']) && $row['cache_date_lancement'] !== '' ? $row['cache_date_lancement'] : null,
+                        'note_cache' => isset($row['note_cache']) && $row['note_cache'] !== '' ? $row['note_cache'] : null,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'cache_nombre_tentatives_prototype' => isset($row['cache_nombre_tentatives_prototype']) && $row['cache_nombre_tentatives_prototype'] !== '' ? $row['cache_nombre_tentatives_prototype'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                        'cache_est_valide_prototype_premier_essai' => isset($row['cache_est_valide_prototype_premier_essai']) && $row['cache_est_valide_prototype_premier_essai'] !== '' ? (bool) $row['cache_est_valide_prototype_premier_essai'] : false,
+                        'cache_date_validation_prototype' => isset($row['cache_date_validation_prototype']) && $row['cache_date_validation_prototype'] !== '' ? $row['cache_date_validation_prototype'] : null,
+                        'bareme_cache' => isset($row['bareme_cache']) && $row['bareme_cache'] !== '' ? $row['bareme_cache'] : null,
+                        'progression_execution_cache' => isset($row['progression_execution_cache']) && $row['progression_execution_cache'] !== '' ? $row['progression_execution_cache'] : null,
+                        'rapport' => isset($row['rapport']) && $row['rapport'] !== '' ? $row['rapport'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $realisationProjet = null;
