@@ -33,15 +33,14 @@ trait ProjetActionsTrait
     public function clonerProjet(int $projetId)
     {
         $formateurId = null;
-        if (Auth::user()->hasAnyRole(['formateur', 'admin-formateur'])) {
-            // Récupère l’id du formateur depuis la session utilisateur
-            $formateurId = $this->sessionState->get('formateur_id');
+        $user = Auth::user();
+        if ($user && $user->hasAnyRole(['formateur', 'admin-formateur'])) {
+            $formateurId = session('formateur_id')
+                ?: \Modules\PkgFormation\Models\Formateur::where('user_id', $user->id)->value('id');
             if (!$formateurId) {
-                // Sécurité : si le formateur_id n’est pas en session, tu peux lever une exception ou afficher un message d’erreur
-                throw new \Exception("Impossible de récupérer l'identifiant du formateur depuis la session.");
+                throw new \Exception("Impossible de récupérer l'identifiant du formateur connecté.");
             }
         } else {
-            // Gestion si l’utilisateur n’est ni formateur ni admin-formateur
             throw new BlException("Seuls les formateurs et admin-formateurs peuvent cloner un projet.");
         }
 

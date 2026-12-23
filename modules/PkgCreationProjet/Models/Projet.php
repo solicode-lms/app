@@ -1,18 +1,17 @@
 <?php
 
-
 namespace Modules\PkgCreationProjet\Models;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Modules\PkgCreationProjet\Models\Base\BaseProjet;
 use Modules\PkgCreationTache\Models\Tache;
 
 class Projet extends BaseProjet
 {
-
-     protected $with = [
-       'filiere',
-       'formateur'
+    protected $with = [
+        'filiere',
+        'formateur',
     ];
 
     protected $casts = [
@@ -21,9 +20,6 @@ class Projet extends BaseProjet
 
     /**
      * Scope pour filtrer les projets qui sont des sessions de formation (ayant au moins une tâche de Live Coding N2).
-     *
-     * @param \Illuminate\Database\Eloquent\Builder $query
-     * @return \Illuminate\Database\Eloquent\Builder
      */
     public function scopeSessionsFormation($query)
     {
@@ -34,8 +30,6 @@ class Projet extends BaseProjet
 
     /**
      * Détermine si le projet est une session de formation didactique (comporte une tâche de Live Coding N2).
-     *
-     * @return bool
      */
     public function isSessionFormation(): bool
     {
@@ -44,35 +38,19 @@ class Projet extends BaseProjet
         })->exists();
     }
 
-
-    // protected $with = [
-    //    'filiere',
-    //    'formateur',
-    // //    'transfertCompetences',
-    // //    'affectationProjets',
-    // //    'taches',
-    //    'livrables',
-    //    'resources',
-    // ];
-        /**
-     * Relation HasMany pour Projets.
-     *
-     * @return HasMany
+    /**
+     * Relation HasMany ordonnée vers Tache.
      */
     public function taches(): HasMany
     {
         return $this->hasMany(Tache::class, 'projet_id', 'id')
-        ->orderBy('ordre','asc');
+            ->orderBy('ordre', 'asc');
     }
 
- 
-
-    public static $user_column_name = "formateur_id";
+    public static $user_column_name = 'formateur_id';
 
     /**
-     * Attribut dynamique total_notes
-     * 
-     * @return float
+     * Attribut dynamique total_notes.
      */
     public function getTotalNotesAttribute(): float
     {
@@ -81,23 +59,22 @@ class Projet extends BaseProjet
 
     public function generateReference(): string
     {
-       return $this->titre . (!empty($this->formateur) ? '-' . $this->formateur->reference : '');
+        return $this->titre . (!empty($this->formateur) ? '-' . $this->formateur->reference : '');
     }
 
     /**
-     * Méthode __toString pour représenter le modèle sous forme de chaîne.
-     *
-     * @return string
+     * Représentation textuelle du projet (sans suffixes [Formateur] pour le rôle formateur).
      */
     public function __toString()
     {
-        $titre = $this->titre ?? "";
-        $user = \Illuminate\Support\Facades\Auth::user();
+        $titre = $this->titre ?? '';
+        $user = Auth::user();
         if (!$user || !$user->hasRole('formateur')) {
             if ($this->formateur) {
-                return $titre . " [ " . $this->formateur . "]";
+                return $titre . ' [ ' . $this->formateur . ']';
             }
         }
+
         return $titre;
     }
 }

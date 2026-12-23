@@ -56,9 +56,12 @@ trait ProjetCrudTrait
             $data['ordre'] = 1;
         }
 
-        // Si formateur_id n'est pas spécifié, on le lit depuis sessionState (hérité de BaseService)
+        // Si formateur_id n'est pas spécifié, résolution stateless depuis l'utilisateur connecté
         if (empty($data['formateur_id'])) {
-            $formateurId = $this->sessionState->get('formateur_id');
+            $formateurId = session('formateur_id')
+                ?: (\Illuminate\Support\Facades\Auth::id()
+                    ? \Modules\PkgFormation\Models\Formateur::where('user_id', \Illuminate\Support\Facades\Auth::id())->value('id')
+                    : null);
             if ($formateurId) {
                 $data['formateur_id'] = $formateurId;
             }

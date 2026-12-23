@@ -6,47 +6,38 @@ use Modules\PkgSessions\Models\SessionFormation;
 
 /**
  * Trait ProjetCalculTrait
- * 
- * Ce trait regroupe les méthodes de calcul, d'enrichissement de données
- * et de préparation à l'affichage pour l'entité Projet.
+ *
+ * Calculs et pré-remplissage dynamique V3 depuis `session_formation_id`.
  */
 trait ProjetCalculTrait
 {
     /**
-     * Enrichit l'objet projet avec des données calculées ou par défaut.
+     * Enrichit les données du formulaire projet à la création lorsqu'une session est choisie.
      *
-     * Lors de l'initialisation (création), pré-remplit le titre, la description 
-     * et les contraintes à partir de la session de formation sélectionnée.
-     *
-     * @param mixed $data Les données brutes ou l'objet projet.
-     * @return mixed L'objet projet enrichi.
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
      */
-    public function dataCalcul($data)
+    public function dataCalcul(array $data): array
     {
-        $projet = parent::dataCalcul($data);
+        $calculated = parent::dataCalcul($data);
+        $sessionId = $calculated['session_formation_id'] ?? ($data['session_formation_id'] ?? null);
 
-
-        // En cas de création
-        if (empty($projet->id) && $projet->session_formation_id) {
-            // Récupérer la session de formation liée
-            $session = SessionFormation::find($projet->session_formation_id);
+        if (empty($data['id']) && !empty($sessionId)) {
+            $session = SessionFormation::find($sessionId);
 
             if ($session) {
-                // Hydrater les champs du projet avec les données de la session
-                $projet->titre = $session->titre;
-                $projet->travail_a_faire = $session->description_projet;
-                $projet->critere_de_travail = $session->contraintes_projet;
-                $projet->is_auto_insert_chapitres = true;
-                 $projet->is_auto_calcule_note_realisation = true;
+                $calculated['titre'] = $session->titre;
+                $calculated['travail_a_faire'] = $session->description_projet;
+                $calculated['critere_de_travail'] = $session->contraintes_projet;
+                $calculated['is_auto_insert_chapitres'] = true;
+                $calculated['is_auto_calcule_note_realisation'] = true;
 
-
-                // Assigner la filière si présente
                 if (!empty($session->filiere_id)) {
-                    $projet->filiere_id = $session->filiere_id;
+                    $calculated['filiere_id'] = (int) $session->filiere_id;
                 }
             }
         }
 
-        return $projet;
+        return $calculated;
     }
 }

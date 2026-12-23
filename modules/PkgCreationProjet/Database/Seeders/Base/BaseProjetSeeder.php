@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseProjetSeeder extends Seeder
 {
     public static int $order = 33;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -98,20 +98,20 @@ class BaseProjetSeeder extends Seeder
                 }
 
 
-                $projetData =[
-                        "filiere_id" => $filiere_id,
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "groupe_id" => $groupe_id,
-                        "session_formation_id" => $session_formation_id,
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "travail_a_faire" => isset($row["travail_a_faire"]) && $row["travail_a_faire"] !== "" ? $row["travail_a_faire"] : null,
-                        "critere_de_travail" => isset($row["critere_de_travail"]) && $row["critere_de_travail"] !== "" ? $row["critere_de_travail"] : null,
-                        "formateur_id" => $formateur_id,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "is_auto_insert_chapitres" => isset($row["is_auto_insert_chapitres"]) && $row["is_auto_insert_chapitres"] !== "" ? $row["is_auto_insert_chapitres"] : null,
-                        "is_auto_calcule_note_realisation" => isset($row["is_auto_calcule_note_realisation"]) && $row["is_auto_calcule_note_realisation"] !== "" ? $row["is_auto_calcule_note_realisation"] : null,
-                        "is_session_formation" => isset($row["is_session_formation"]) && $row["is_session_formation"] !== "" ? $row["is_session_formation"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $projetData = [
+                        'filiere_id' => $filiere_id,
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'groupe_id' => $groupe_id,
+                        'session_formation_id' => $session_formation_id,
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'travail_a_faire' => isset($row['travail_a_faire']) && $row['travail_a_faire'] !== '' ? $row['travail_a_faire'] : null,
+                        'critere_de_travail' => isset($row['critere_de_travail']) && $row['critere_de_travail'] !== '' ? $row['critere_de_travail'] : null,
+                        'formateur_id' => $formateur_id,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'is_auto_insert_chapitres' => isset($row['is_auto_insert_chapitres']) && $row['is_auto_insert_chapitres'] !== '' ? (bool) $row['is_auto_insert_chapitres'] : false,
+                        'is_auto_calcule_note_realisation' => isset($row['is_auto_calcule_note_realisation']) && $row['is_auto_calcule_note_realisation'] !== '' ? (bool) $row['is_auto_calcule_note_realisation'] : false,
+                        'is_session_formation' => isset($row['is_session_formation']) && $row['is_session_formation'] !== '' ? (bool) $row['is_session_formation'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $projet = null;

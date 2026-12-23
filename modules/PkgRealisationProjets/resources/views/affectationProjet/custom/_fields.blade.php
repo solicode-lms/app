@@ -254,7 +254,7 @@
         }
     }
 
-    window.addEventListener('gapp:modal-form-open', (event) => {
+    window.addEventListener('gapp:open-create', (event) => {
         if (event?.detail?.channel && event.detail.channel !== channelName) return;
         lastGroupeKey = undefined;
         setTimeout(() => {
@@ -265,17 +265,19 @@
         }, 40);
     });
 
-    window.addEventListener('gapp:modal-form-populated', (event) => {
+    window.addEventListener('gapp:open-edit', (event) => {
         if (event?.detail?.channel && event.detail.channel !== channelName) return;
         lastGroupeKey = undefined;
-        const detailItem = event?.detail?.item || {};
-        const alpine = getAlpineComponent();
-        const pid = detailItem.projet_id ?? alpine?.form?.projet_id ?? projetEl?.value ?? '';
-        const gid = detailItem.groupe_id ?? alpine?.form?.groupe_id ?? '';
-        const sgid = detailItem.sous_groupe_id ?? alpine?.form?.sous_groupe_id ?? '';
-        const affectationId = alpine && alpine.mode === 'edit' ? alpine.editId : (detailItem.id ?? '');
-        loadGroupesForProjet(pid, affectationId, gid);
-        loadSousGroupesForGroupe(gid, sgid);
+        setTimeout(() => {
+            const detailItem = event?.detail?.item || {};
+            const alpine = getAlpineComponent();
+            const pid = detailItem.projet_id ?? alpine?.form?.projet_id ?? projetEl?.value ?? '';
+            const gid = detailItem.groupe_id ?? alpine?.form?.groupe_id ?? '';
+            const sgid = detailItem.sous_groupe_id ?? alpine?.form?.sous_groupe_id ?? '';
+            const affectationId = alpine && alpine.mode === 'edit' ? alpine.editId : (detailItem.id ?? '');
+            loadGroupesForProjet(pid, affectationId, gid);
+            loadSousGroupesForGroupe(gid, sgid);
+        }, 40);
     });
 })();
 </script>

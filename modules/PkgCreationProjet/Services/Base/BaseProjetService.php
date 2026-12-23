@@ -1,30 +1,35 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgCreationProjet\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Modules\Core\Services\Base3Service;
+use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgCreationProjet\Models\Projet;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
+use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgFormation\Services\FiliereService;
+use Modules\PkgFormation\Services\FormateurService;
+use Modules\PkgSessions\Models\SessionFormation;
+use Modules\PkgSessions\Services\SessionFormationService;
 
 /**
- * Classe ProjetService pour gérer la persistance de l'entité Projet.
+ * Service de base généré par Gapp pour l'entité Projet.
+ *
+ * @gapp-version V3
  */
-class BaseProjetService extends BaseService
+class BaseProjetService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour projets.
+     * Colonnes recherchables et éditables par défaut pour Projet.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'filiere_id',
         'ordre',
         'groupe_id',
@@ -37,196 +42,246 @@ class BaseProjetService extends BaseService
         'reference',
         'is_auto_insert_chapitres',
         'is_auto_calcule_note_realisation',
-        'is_session_formation'
+        'is_session_formation',
     ];
 
+    protected array $index_with_relations = ['filiere', 'groupe', 'sessionFormation', 'formateur'];
+    protected array $booleanFields = ['is_auto_insert_chapitres', 'is_auto_calcule_note_realisation', 'is_session_formation'];
+    protected array $manyToOneMeta = ['filiere' => 'code', 'groupe' => 'code', 'sessionFormation' => 'code', 'formateur' => 'nom'];
+    protected string $labelAttribute = 'titre';
 
+    protected array $inlineEditableFields = [
+        'ordre',
+        'titre',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-          'formateur_id' => ['admin']
-        
-        ];
-    }
-
-
-    /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
+    protected array $inlineFieldTypes = [
+        'ordre' => 'number',
+        'titre' => 'string',
+    ];
 
     /**
-     * Constructeur de la classe ProjetService.
+     * Constructeur de BaseProjetService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new Projet());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgCreationProjet::projet.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
+     * Définit la matrice des champs éditables restreints par rôle.
      *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * @return array<string, array<int, string>>
      */
-    public function dataCalcul($data)
+    public function editableFieldsByRoles(): array
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $projet = $this->find($data['id']);
-            $projet->fill($data);
-        } else {
-            $projet = $this->createInstance($data);
-        }
-
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($projet->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $projet->hasManyInputsToUpdate = [
-            ];
-
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($projet->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($projet->id, $data);
-            }
-        }
-
-        return $projet;
-    }
-
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('projet');
-        $this->fieldsFilterable = [];
-        
-            
-                if (!array_key_exists('filiere_id', $scopeVariables)) {
-
-
-                    $filiereService = new \Modules\PkgFormation\Services\FiliereService();
-                    $filiereIds = $this->getAvailableFilterValues('filiere_id');
-                    $filieres = $filiereService->getByIds($filiereIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgFormation::filiere.plural"), 
-                        'filiere_id', 
-                        \Modules\PkgFormation\Models\Filiere::class, 
-                        'code',
-                        $filieres
-                    );
-                }
-            
-            
-                if (!array_key_exists('groupe_id', $scopeVariables)) {
-
-
-                    $groupeService = new \Modules\PkgApprenants\Services\GroupeService();
-                    $groupeIds = $this->getAvailableFilterValues('groupe_id');
-                    $groupes = $groupeService->getByIds($groupeIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgApprenants::groupe.plural"), 
-                        'groupe_id', 
-                        \Modules\PkgApprenants\Models\Groupe::class, 
-                        'code',
-                        $groupes
-                    );
-                }
-            
-            
-                if (!array_key_exists('session_formation_id', $scopeVariables)) {
-
-
-                    $sessionFormationService = new \Modules\PkgSessions\Services\SessionFormationService();
-                    $sessionFormationIds = $this->getAvailableFilterValues('session_formation_id');
-                    $sessionFormations = $sessionFormationService->getByIds($sessionFormationIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgSessions::sessionFormation.plural"), 
-                        'session_formation_id', 
-                        \Modules\PkgSessions\Models\SessionFormation::class, 
-                        'code',
-                        $sessionFormations
-                    );
-                }
-            
-            
-                if (!array_key_exists('formateur_id', $scopeVariables)) {
-
-
-                    $formateurService = new \Modules\PkgFormation\Services\FormateurService();
-                    $formateurIds = $this->getAvailableFilterValues('formateur_id');
-                    $formateurs = $formateurService->getByIds($formateurIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgFormation::formateur.plural"), 
-                        'formateur_id', 
-                        \Modules\PkgFormation\Models\Formateur::class, 
-                        'nom',
-                        $formateurs
-                    );
-                }
-            
-
-
-
-    }
-
-
-    /**
-     * Crée une nouvelle instance de projet.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
-
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getProjetStats(): array
-    {
-
-        $stats = $this->initStats();
-
-        // Ajouter les statistiques du propriétaire
-        //$contexteState = $this->getContextState();
-        // if ($contexteState !== null) {
-        //     $stats[] = $contexteState;
-        // }
-        
-
-        return $stats;
-    }
-
-    public function getContextState()
-    {
-        $value = $this->viewState->generateTitleFromVariables();
         return [
-                "icon" => "fas fa-filter",
-                "label" => "Filtre",
-                "value" =>  $value
+            'formateur_id' => ['admin'],
+        ];
+    }
+
+    /**
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
+     */
+    public function initFieldsFilterable(): void
+    {
+        $this->fieldsFilterable = [];
+
+        $filiereService = new FiliereService();
+        $filiereIds = $this->getAvailableFilterValues('filiere_id');
+        $filieres = $filiereService->getByIds($filiereIds);
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgFormation::filiere.plural'),
+            'filiere_id',
+            Filiere::class,
+            'code',
+            $filieres
+        );
+
+        $groupeService = new GroupeService();
+        $groupeIds = $this->getAvailableFilterValues('groupe_id');
+        $groupes = $groupeService->getByIds($groupeIds);
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgApprenants::groupe.plural'),
+            'groupe_id',
+            Groupe::class,
+            'code',
+            $groupes
+        );
+
+        $sessionFormationService = new SessionFormationService();
+        $sessionFormationIds = $this->getAvailableFilterValues('session_formation_id');
+        $sessionFormations = $sessionFormationService->getByIds($sessionFormationIds);
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgSessions::sessionFormation.plural'),
+            'session_formation_id',
+            SessionFormation::class,
+            'code',
+            $sessionFormations
+        );
+
+        if (!$this->shouldScopeByOwnership()) {
+            $formateurService = new FormateurService();
+            $formateurIds = $this->getAvailableFilterValues('formateur_id');
+            $formateurs = $formateurService->getByIds($formateurIds);
+
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgFormation::formateur.plural'),
+                'formateur_id',
+                Formateur::class,
+                'nom',
+                $formateurs
+            );
+        }
+    }
+
+    /**
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRelationsSummary(Projet $projet, int $limit = 10): array
+    {
+        $mobilisationUasCount = $projet->mobilisationUas()->toBase()->count();
+        $mobilisationUasPreview = $projet->mobilisationUas()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'unite_apprentissage_id', 'bareme_evaluation_prototype', 'bareme_evaluation_projet', 'criteres_evaluation_prototype', 'criteres_evaluation_projet', 'description', 'projet_id', 'reference'])
+            ->map(static fn ($mobilisationUa) => [
+                'id' => $mobilisationUa->id,
+                'bareme_evaluation_prototype' => $mobilisationUa->bareme_evaluation_prototype,
+                'bareme_evaluation_projet' => $mobilisationUa->bareme_evaluation_projet,
+                'criteres_evaluation_prototype' => $mobilisationUa->criteres_evaluation_prototype,
+                'criteres_evaluation_projet' => $mobilisationUa->criteres_evaluation_projet,
+                'description' => $mobilisationUa->description,
+                'reference' => $mobilisationUa->reference,
+            ])
+            ->values()
+            ->all();
+
+        $equipeProjetsCount = $projet->equipeProjets()->toBase()->count();
+        $equipeProjetsPreview = $projet->equipeProjets()
+            ->with(['apprenants:id,nom'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'nom', 'description', 'sys_color_id', 'reference', 'projet_id'])
+            ->map(static fn ($equipeProjet) => [
+                'id' => $equipeProjet->id,
+                'nom' => $equipeProjet->nom,
+                'description' => $equipeProjet->description,
+                'reference' => $equipeProjet->reference,
+                'apprenants' => $equipeProjet->apprenants->pluck('nom')->values()->all(),
+            ])
+            ->values()
+            ->all();
+
+        $tachesCount = $projet->taches()->toBase()->count();
+        $tachesPreview = $projet->taches()
+            ->with(['livrables:id,titre'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'priorite', 'titre', 'projet_id', 'description', 'dateDebut', 'dateFin', 'reference', 'note', 'equipe_projet_id', 'phase_projet_id', 'is_live_coding_task', 'phase_evaluation_id', 'chapitre_id', 'seuil_live_coding', 'mobilisation_ua_id', 'projet_origine_note_id'])
+            ->map(static fn ($tache) => [
+                'id' => $tache->id,
+                'ordre' => $tache->ordre,
+                'priorite' => $tache->priorite,
+                'titre' => $tache->titre,
+                'description' => $tache->description,
+                'reference' => $tache->reference,
+                'note' => $tache->note,
+                'seuil_live_coding' => $tache->seuil_live_coding,
+                'is_live_coding_task' => (bool) $tache->is_live_coding_task,
+                'dateDebut' => $tache->dateDebut
+                    ? Carbon::parse($tache->dateDebut)->format('Y-m-d H:i')
+                    : null,
+                'dateFin' => $tache->dateFin
+                    ? Carbon::parse($tache->dateFin)->format('Y-m-d H:i')
+                    : null,
+                'livrables' => $tache->livrables->pluck('titre')->values()->all(),
+            ])
+            ->values()
+            ->all();
+
+        $livrablesCount = $projet->livrables()->toBase()->count();
+        $livrablesPreview = $projet->livrables()
+            ->with(['taches:id,titre'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'nature_livrable_id', 'titre', 'projet_id', 'description', 'reference', 'is_affichable_seulement_par_formateur'])
+            ->map(static fn ($livrable) => [
+                'id' => $livrable->id,
+                'titre' => $livrable->titre,
+                'description' => $livrable->description,
+                'reference' => $livrable->reference,
+                'is_affichable_seulement_par_formateur' => (bool) $livrable->is_affichable_seulement_par_formateur,
+                'taches' => $livrable->taches->pluck('titre')->values()->all(),
+            ])
+            ->values()
+            ->all();
+
+        $resourcesCount = $projet->resources()->toBase()->count();
+        $resourcesPreview = $projet->resources()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'nom', 'lien', 'description', 'projet_id', 'reference'])
+            ->map(static fn ($resource) => [
+                'id' => $resource->id,
+                'nom' => $resource->nom,
+                'lien' => $resource->lien,
+                'description' => $resource->description,
+                'reference' => $resource->reference,
+            ])
+            ->values()
+            ->all();
+
+        $affectationProjetsCount = $projet->affectationProjets()->toBase()->count();
+        $affectationProjetsPreview = $projet->affectationProjets()
+            ->with(['evaluateurs:id,nom'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'projet_id', 'groupe_id', 'sous_groupe_id', 'cache_date_lancement', 'annee_formation_id', 'date_debut', 'date_fin_live_coding_collectif', 'date_fin', 'seuil_blocage_minutes', 'seuil_live_coding', 'is_formateur_evaluateur', 'reference', 'echelle_note_cible', 'description'])
+            ->map(static fn ($affectationProjet) => [
+                'id' => $affectationProjet->id,
+                'seuil_blocage_minutes' => $affectationProjet->seuil_blocage_minutes,
+                'seuil_live_coding' => $affectationProjet->seuil_live_coding,
+                'reference' => $affectationProjet->reference,
+                'echelle_note_cible' => $affectationProjet->echelle_note_cible,
+                'description' => $affectationProjet->description,
+                'is_formateur_evaluateur' => (bool) $affectationProjet->is_formateur_evaluateur,
+                'cache_date_lancement' => $affectationProjet->cache_date_lancement
+                    ? Carbon::parse($affectationProjet->cache_date_lancement)->format('Y-m-d H:i')
+                    : null,
+                'date_debut' => $affectationProjet->date_debut
+                    ? Carbon::parse($affectationProjet->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin_live_coding_collectif' => $affectationProjet->date_fin_live_coding_collectif
+                    ? Carbon::parse($affectationProjet->date_fin_live_coding_collectif)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $affectationProjet->date_fin
+                    ? Carbon::parse($affectationProjet->date_fin)->format('Y-m-d H:i')
+                    : null,
+                'evaluateurs' => $affectationProjet->evaluateurs->pluck('nom')->values()->all(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'mobilisationUas_count' => $mobilisationUasCount,
+            'mobilisationUas_preview' => $mobilisationUasPreview,
+            'equipeProjets_count' => $equipeProjetsCount,
+            'equipeProjets_preview' => $equipeProjetsPreview,
+            'taches_count' => $tachesCount,
+            'taches_preview' => $tachesPreview,
+            'livrables_count' => $livrablesCount,
+            'livrables_preview' => $livrablesPreview,
+            'resources_count' => $resourcesCount,
+            'resources_preview' => $resourcesPreview,
+            'affectationProjets_count' => $affectationProjetsCount,
+            'affectationProjets_preview' => $affectationProjetsPreview,
         ];
     }
 
@@ -234,280 +289,10 @@ class BaseProjetService extends BaseService
     {
         $projet = $this->find($projetId);
         if (!$projet) {
-            return false; 
+            return false;
         }
-        $value =  $projet->save();
-        $this->pushServiceMessage("info","Traitement title", "message : résultat de traitement");
+        $value = $projet->save();
+        $this->pushServiceMessage('info', 'Traitement', 'Résultat du traitement');
         return $value;
-    }
-    
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
-        return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
-        ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgCreationProjet::projet._table',
-            default => 'PkgCreationProjet::projet._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('projet_view_type', $default_view_type);
-        $projet_viewType = $this->viewState->get('projet_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('projet_view_type') === 'widgets') {
-            $this->viewState->set("scope.projet.visible", 1);
-        }else{
-            $this->viewState->remove("scope.projet.visible");
-        }
-        
-        // Récupération des données
-        $projets_data = $this->paginate($params);
-        $projets_stats = $this->getprojetStats();
-        $projets_total = $this->count();
-        $projets_filters = $this->getFieldsFilterable();
-        $projet_instance = $this->createInstance();
-        $projet_viewTypes = $this->getViewTypes();
-        $projet_partialViewName = $this->getPartialViewName($projet_viewType);
-        $projet_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.projet.stats', $projets_stats);
-    
-        $projets_permissions = [
-            'index-tache' => Auth::user()->can('index-tache'),
-            'clonerProjet-projet' => Auth::user()->can('clonerProjet-projet'),           
-            
-            'edit-projet' => Auth::user()->can('edit-projet'),
-            'destroy-projet' => Auth::user()->can('destroy-projet'),
-            'show-projet' => Auth::user()->can('show-projet'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $projets_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($projets_data as $item) {
-                $projets_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
-
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('projet');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'projet_viewTypes',
-            'projet_viewType',
-            'projets_data',
-            'projets_stats',
-            'projets_total',
-            'projets_filters',
-            'projet_instance',
-            'projet_title',
-            'contextKey',
-            'projets_permissions',
-            'projets_permissionsByItem',
-            'scopeVariables'
-        );
-    
-        return [
-            'projets_data' => $projets_data,
-            'projets_stats' => $projets_stats,
-            'projets_total' => $projets_total,
-            'projets_filters' => $projets_filters,
-            'projet_instance' => $projet_instance,
-            'projet_viewType' => $projet_viewType,
-            'projet_viewTypes' => $projet_viewTypes,
-            'projet_partialViewName' => $projet_partialViewName,
-            'contextKey' => $contextKey,
-            'projet_compact_value' => $compact_value,
-            'projets_permissions' => $projets_permissions,
-            'projets_permissionsByItem' => $projets_permissionsByItem
-        ];
-    }
-
-    public function bulkUpdateJob($token, $projet_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $projet_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($projet_ids as $id) {
-            $projet = $this->find($id);
-            $this->authorize('update', $projet);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'ordre',
-            'titre',
-            'Livrable'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(Projet $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgCreationProjet\App\Requests\ProjetRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'projet',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'ordre':
-                return $this->computeFieldMeta($e, $field, $meta, 'number');
-
-            case 'titre':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'Livrable':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(Projet $e, array $changes): Projet
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(Projet $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'ordre':
-                    $html = view('Core::fields_by_type.integer', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => 'ordre'
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'titre':
-                    // Vue custom définie pour ce champ
-                    $html = view('PkgCreationProjet::projet.custom.fields.titre', [
-                        'entity' => $e
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                case 'Livrable':
-                    // fallback string simple
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }

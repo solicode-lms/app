@@ -67,14 +67,21 @@
         checkboxEl.addEventListener('change', () => setTimeout(syncSeuilVisibility, 10));
     }
 
-    window.addEventListener('gapp:modal-form-open', (event) => {
+    window.addEventListener('gapp:open-create', (event) => {
         if (event?.detail?.channel && event.detail.channel !== channelName) {
             return;
         }
         setTimeout(syncSeuilVisibility, 30);
     });
 
-    window.addEventListener('gapp:modal-form-populated', (event) => {
+    window.addEventListener('gapp:open-edit', (event) => {
+        if (event?.detail?.channel && event.detail.channel !== channelName) {
+            return;
+        }
+        setTimeout(syncSeuilVisibility, 30);
+    });
+
+    window.addEventListener('gapp:open-bulk-edit', (event) => {
         if (event?.detail?.channel && event.detail.channel !== channelName) {
             return;
         }
