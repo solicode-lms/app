@@ -75,7 +75,6 @@ class BaseTacheImport implements ToModel, WithHeadingRow
              'livrables' => $values[15] ?? null,
              'mobilisation_ua_id' => $values[16] ?? null,
              'projet_origine_note_id' => $values[17] ?? null,
-             'labelProjets' => $values[18] ?? null,
         ]);
 
 

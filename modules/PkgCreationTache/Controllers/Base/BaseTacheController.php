@@ -4,7 +4,6 @@
 
 namespace Modules\PkgCreationTache\Controllers\Base;
 use Modules\PkgCreationTache\Services\TacheService;
-use Modules\PkgCreationProjet\Services\LabelProjetService;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCreationProjet\Services\EquipeProjetService;
@@ -30,7 +29,6 @@ use Modules\Core\Services\ContextState;
 class BaseTacheController extends AdminController
 {
     protected $tacheService;
-    protected $labelProjetService;
     protected $livrableService;
     protected $chapitreService;
     protected $equipeProjetService;
@@ -39,11 +37,10 @@ class BaseTacheController extends AdminController
     protected $phaseProjetService;
     protected $projetService;
 
-    public function __construct(TacheService $tacheService, LabelProjetService $labelProjetService, LivrableService $livrableService, ChapitreService $chapitreService, EquipeProjetService $equipeProjetService, MobilisationUaService $mobilisationUaService, PhaseEvaluationService $phaseEvaluationService, PhaseProjetService $phaseProjetService, ProjetService $projetService) {
+    public function __construct(TacheService $tacheService, LivrableService $livrableService, ChapitreService $chapitreService, EquipeProjetService $equipeProjetService, MobilisationUaService $mobilisationUaService, PhaseEvaluationService $phaseEvaluationService, PhaseProjetService $phaseProjetService, ProjetService $projetService) {
         parent::__construct();
         $this->service  =  $tacheService;
         $this->tacheService = $tacheService;
-        $this->labelProjetService = $labelProjetService;
         $this->livrableService = $livrableService;
         $this->chapitreService = $chapitreService;
         $this->equipeProjetService = $equipeProjetService;
@@ -124,10 +121,9 @@ class BaseTacheController extends AdminController
         $mobilisationUas = $this->mobilisationUaService->all();
         $projetOrigineNotes = $this->projetService->all();
         $livrables = $this->livrableService->all();
-        $labelProjets = $this->labelProjetService->all();
 
         $bulkEdit = false;
-        return compact('bulkEdit' ,'itemTache', 'projets', 'equipeProjets', 'phaseProjets', 'phaseEvaluations', 'chapitres', 'mobilisationUas', 'projetOrigineNotes', 'livrables', 'labelProjets');
+        return compact('bulkEdit' ,'itemTache', 'projets', 'equipeProjets', 'phaseProjets', 'phaseEvaluations', 'chapitres', 'mobilisationUas', 'projetOrigineNotes', 'livrables');
 
     }
     /**
@@ -178,7 +174,6 @@ class BaseTacheController extends AdminController
         $livrables = $this->livrableService->getAllForSelect($itemTache->livrables);
         $mobilisationUas = $this->mobilisationUaService->getAllForSelect($itemTache->mobilisationUa);
         $projetOrigineNotes = $this->projetService->getAllForSelect($itemTache->projetOrigineNote);
-        $labelProjets = $this->labelProjetService->getAllForSelect($itemTache->labelProjets);
 
         $bulkEdit = true;
 
@@ -186,9 +181,9 @@ class BaseTacheController extends AdminController
         $itemTache = $this->tacheService->createInstance();
         
         if (request()->ajax()) {
-            return view('PkgCreationTache::tache._fields', compact('bulkEdit', 'tache_ids', 'itemTache', 'projets', 'equipeProjets', 'phaseProjets', 'phaseEvaluations', 'chapitres', 'mobilisationUas', 'projetOrigineNotes', 'livrables', 'labelProjets'));
+            return view('PkgCreationTache::tache._fields', compact('bulkEdit', 'tache_ids', 'itemTache', 'projets', 'equipeProjets', 'phaseProjets', 'phaseEvaluations', 'chapitres', 'mobilisationUas', 'projetOrigineNotes', 'livrables'));
         }
-        return view('PkgCreationTache::tache.bulk-edit', compact('bulkEdit', 'tache_ids', 'itemTache', 'projets', 'equipeProjets', 'phaseProjets', 'phaseEvaluations', 'chapitres', 'mobilisationUas', 'projetOrigineNotes', 'livrables', 'labelProjets'));
+        return view('PkgCreationTache::tache.bulk-edit', compact('bulkEdit', 'tache_ids', 'itemTache', 'projets', 'equipeProjets', 'phaseProjets', 'phaseEvaluations', 'chapitres', 'mobilisationUas', 'projetOrigineNotes', 'livrables'));
     }
     /**
      */
@@ -279,7 +274,6 @@ class BaseTacheController extends AdminController
         $livrables = $this->livrableService->getAllForSelect($itemTache->livrables);
         $mobilisationUas = $this->mobilisationUaService->getAllForSelect($itemTache->mobilisationUa);
         $projetOrigineNotes = $this->projetService->getAllForSelect($itemTache->projetOrigineNote);
-        $labelProjets = $this->labelProjetService->getAllForSelect($itemTache->labelProjets);
 
 
         $this->viewState->set('scope.realisationTache.tache_id', $id);
@@ -298,7 +292,7 @@ class BaseTacheController extends AdminController
 
         $bulkEdit = false;
 
-        $viewData = array_merge(compact('bulkEdit' , 'itemTache','projets', 'equipeProjets', 'phaseProjets', 'phaseEvaluations', 'chapitres', 'mobilisationUas', 'projetOrigineNotes', 'livrables', 'labelProjets'),$realisationTache_compact_value, $tacheAffectation_compact_value);
+        $viewData = array_merge(compact('bulkEdit' , 'itemTache','projets', 'equipeProjets', 'phaseProjets', 'phaseEvaluations', 'chapitres', 'mobilisationUas', 'projetOrigineNotes', 'livrables'),$realisationTache_compact_value, $tacheAffectation_compact_value);
 
         return $viewData;
 

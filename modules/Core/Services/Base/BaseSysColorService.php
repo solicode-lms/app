@@ -254,7 +254,7 @@ class BaseSysColorService extends Base3Service
             ->with(['roles:id,name'])
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'ordre', 'icon', 'name', 'label', 'definition_metier', 'type', 'formule_label', 'section', 'is_default_visible', 'color', 'sys_color_id', 'reference'])
+            ->get(['id', 'ordre', 'icon', 'name', 'label', 'definition_metier', 'type', 'formule_label', 'section', 'is_default_visible', 'color', 'is_active', 'sys_color_id', 'reference'])
             ->map(static fn ($widget) => [
                 'id' => $widget->id,
                 'ordre' => $widget->ordre,
@@ -268,24 +268,8 @@ class BaseSysColorService extends Base3Service
                 'color' => $widget->color,
                 'reference' => $widget->reference,
                 'is_default_visible' => (bool) $widget->is_default_visible,
+                'is_active' => (bool) $widget->is_active,
                 'roles' => $widget->roles->pluck('name')->values()->all(),
-            ])
-            ->values()
-            ->all();
-
-        $labelProjetsCount = $sysColor->labelProjets()->toBase()->count();
-        $labelProjetsPreview = $sysColor->labelProjets()
-            ->with(['realisationTaches:id,id', 'taches:id,titre'])
-            ->latest('id')
-            ->take($limit)
-            ->get(['id', 'nom', 'description', 'projet_id', 'sys_color_id', 'reference'])
-            ->map(static fn ($labelProjet) => [
-                'id' => $labelProjet->id,
-                'nom' => $labelProjet->nom,
-                'description' => $labelProjet->description,
-                'reference' => $labelProjet->reference,
-                'realisationTaches' => $labelProjet->realisationTaches->pluck('id')->values()->all(),
-                'taches' => $labelProjet->taches->pluck('titre')->values()->all(),
             ])
             ->values()
             ->all();
@@ -334,8 +318,6 @@ class BaseSysColorService extends Base3Service
             'etatRealisationQcms_preview' => $etatRealisationQcmsPreview,
             'widgets_count' => $widgetsCount,
             'widgets_preview' => $widgetsPreview,
-            'labelProjets_count' => $labelProjetsCount,
-            'labelProjets_preview' => $labelProjetsPreview,
             'workflowTaches_count' => $workflowTachesCount,
             'workflowTaches_preview' => $workflowTachesPreview,
         ];

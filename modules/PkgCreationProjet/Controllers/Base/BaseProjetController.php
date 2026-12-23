@@ -12,7 +12,6 @@ use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgCreationProjet\Services\MobilisationUaService;
 use Modules\PkgCreationProjet\Services\EquipeProjetService;
 use Modules\PkgCreationTache\Services\TacheService;
-use Modules\PkgCreationProjet\Services\LabelProjetService;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationProjet\Services\ResourceService;
 use Illuminate\Http\Request;
@@ -238,13 +237,6 @@ class BaseProjetController extends AdminController
         $taches_view_data = $tacheService->prepareDataForIndexView();
         extract($taches_view_data);
 
-        $this->viewState->set('scope.labelProjet.projet_id', $id);
-
-
-        $labelProjetService =  new LabelProjetService();
-        $labelProjets_view_data = $labelProjetService->prepareDataForIndexView();
-        extract($labelProjets_view_data);
-
         $this->viewState->set('scope.livrable.projet_id', $id);
 
 
@@ -259,7 +251,7 @@ class BaseProjetController extends AdminController
         $resources_view_data = $resourceService->prepareDataForIndexView();
         extract($resources_view_data);
 
-        return array_merge(compact('itemProjet'),$mobilisationUa_compact_value, $equipeProjet_compact_value, $tache_compact_value, $labelProjet_compact_value, $livrable_compact_value, $resource_compact_value);
+        return array_merge(compact('itemProjet'),$mobilisationUa_compact_value, $equipeProjet_compact_value, $tache_compact_value, $livrable_compact_value, $resource_compact_value);
 
     }
     /**
@@ -329,13 +321,6 @@ class BaseProjetController extends AdminController
         $taches_view_data = $tacheService->prepareDataForIndexView();
         extract($taches_view_data);
 
-        $this->viewState->set('scope.labelProjet.projet_id', $id);
-        
-
-        $labelProjetService =  new LabelProjetService();
-        $labelProjets_view_data = $labelProjetService->prepareDataForIndexView();
-        extract($labelProjets_view_data);
-
         $this->viewState->set('scope.livrable.projet_id', $id);
         
 
@@ -352,7 +337,7 @@ class BaseProjetController extends AdminController
 
         $bulkEdit = false;
 
-        $viewData = array_merge(compact('bulkEdit' , 'itemProjet','filieres', 'groupes', 'sessionFormations', 'formateurs'),$affectationProjet_compact_value, $mobilisationUa_compact_value, $equipeProjet_compact_value, $tache_compact_value, $labelProjet_compact_value, $livrable_compact_value, $resource_compact_value);
+        $viewData = array_merge(compact('bulkEdit' , 'itemProjet','filieres', 'groupes', 'sessionFormations', 'formateurs'),$affectationProjet_compact_value, $mobilisationUa_compact_value, $equipeProjet_compact_value, $tache_compact_value, $livrable_compact_value, $resource_compact_value);
 
         return $viewData;
 

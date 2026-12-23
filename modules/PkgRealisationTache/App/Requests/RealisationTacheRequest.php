@@ -49,18 +49,5 @@ class RealisationTacheRequest extends BaseRealisationTacheRequest
         // 1. On laisse la classe Base faire son travail (qui va potentiellement 
         // injecter une Collection Eloquent si l'utilisateur n'a pas le droit d'édition)
         parent::prepareForValidation();
-
-
-        // TODO : il faut résoudre le problème pour tous les relations ManyToMany
-        // 2. Correction du bug de validation pour la relation ManyToMany "labelProjets"
-        // Si la sécurité (sanitizePayloadByRoles) a restauré les données depuis la BDD,
-        // $this->labelProjets sera une Collection. Le validateur 'array' va donc échouer.
-        // On convertit la Collection en un simple tableau d'IDs pour que la validation passe
-        // et que la méthode sync() fonctionne correctement.
-        if ($this->has('labelProjets') && $this->labelProjets instanceof \Illuminate\Support\Collection) {
-            $this->merge([
-                'labelProjets' => $this->labelProjets->pluck('id')->toArray()
-            ]);
-        }
     }
 }

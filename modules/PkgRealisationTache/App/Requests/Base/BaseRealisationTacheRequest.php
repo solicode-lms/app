@@ -44,8 +44,7 @@ class BaseRealisationTacheRequest extends FormRequest
             'remarques_apprenant' => 'nullable|string',
             'cache_delai_attente_minutes' => 'nullable|integer',
             'cache_session_live_coding_id' => 'nullable|string|max:255',
-            'tache_affectation_id' => 'required',
-            'labelProjets' => 'nullable|array'
+            'tache_affectation_id' => 'required'
         ];
     }
 
@@ -73,9 +72,7 @@ class BaseRealisationTacheRequest extends FormRequest
             'cache_delai_attente_minutes.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.cache_delai_attente_minutes')]),
             'cache_session_live_coding_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.cache_session_live_coding_id')]),
             'cache_session_live_coding_id.max' => __('validation.cache_session_live_coding_idMax'),
-            'tache_affectation_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.tache_affectation_id')]),
-            'labelProjets.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.labelProjets')]),
-            'labelProjets.array' => __('validation.array', ['attribute' => __('PkgRealisationTache::RealisationTache.labelProjets')])
+            'tache_affectation_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.tache_affectation_id')])
         ];
     }
 
@@ -89,9 +86,6 @@ class BaseRealisationTacheRequest extends FormRequest
      */
     protected function prepareForValidation()
     {
-        $this->merge([
-            'labelProjets' => $this->has('labelProjets') ? $this->labelProjets : []
-        ]);
         // En création, on ne touche pas au payload (même traitement existant)
         $id = $this->route('realisationTache')
         ?? $this->route('realisation_tache')

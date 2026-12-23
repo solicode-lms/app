@@ -404,34 +404,6 @@
                 </template>
                 <div class="show_group col-12 col-md-4 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::labelProjet.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.labelProjets_count ?? 0"></span>
-                    </div>
-                </div>
-
-                <template x-if="(relations.labelProjets_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgCreationProjet::labelProjet.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="labelProjet in relations.labelProjets_preview" :key="labelProjet.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="labelProjet.nom || ('#' + labelProjet.id)"></strong>
-                                            <template x-for="relLabel in (labelProjet.realisationTaches || [])" :key="relLabel">
-                                                <span class="badge badge-light border ml-1" x-text="relLabel"></span>
-                                            </template>
-                                        </div>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
-                    </div>
-                </template>
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::workflowTache.plural')) }}</small>
                         <span class="badge badge-info" x-text="relations.workflowTaches_count ?? 0"></span>
                     </div>

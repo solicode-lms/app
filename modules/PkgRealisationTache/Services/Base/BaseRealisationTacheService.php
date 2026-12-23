@@ -58,8 +58,7 @@ class BaseRealisationTacheService extends BaseService
           'is_live_coding' => ['formateur', 'admin'],
           'remarques_formateur' => ['formateur'],
           'remarques_apprenant' => ['apprenant', 'formateur', 'admin'],
-          'tache_affectation_id' => ['root'],
-          'labelProjets' => ['formateur']
+          'tache_affectation_id' => ['root']
         
         ];
     }
@@ -198,22 +197,6 @@ class BaseRealisationTacheService extends BaseService
                         \Modules\PkgRealisationTache\Models\TacheAffectation::class, 
                         'id',
                         $tacheAffectations
-                    );
-                }
-            
-            
-                if (!array_key_exists('labelProjets', $scopeVariables)) {
-
-                    $labelProjetService = new \Modules\PkgCreationProjet\Services\LabelProjetService();
-                    $labelProjetIds = $this->getAvailableFilterValues('labelProjets.id');
-                    $labelProjets = $labelProjetService->getByIds($labelProjetIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToManyFilter(
-                        __("PkgCreationProjet::labelProjet.plural"), 
-                        'label_projet_id', 
-                        \Modules\PkgCreationProjet\Models\LabelProjet::class, 
-                        'nom',
-                        $labelProjets
                     );
                 }
             
