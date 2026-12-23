@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseMobilisationUaSeeder extends Seeder
 {
     public static int $order = 90;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,15 +87,15 @@ class BaseMobilisationUaSeeder extends Seeder
                 }
 
 
-                $mobilisationUaData =[
-                        "unite_apprentissage_id" => $unite_apprentissage_id,
-                        "bareme_evaluation_prototype" => isset($row["bareme_evaluation_prototype"]) && $row["bareme_evaluation_prototype"] !== "" ? $row["bareme_evaluation_prototype"] : null,
-                        "bareme_evaluation_projet" => isset($row["bareme_evaluation_projet"]) && $row["bareme_evaluation_projet"] !== "" ? $row["bareme_evaluation_projet"] : null,
-                        "criteres_evaluation_prototype" => isset($row["criteres_evaluation_prototype"]) && $row["criteres_evaluation_prototype"] !== "" ? $row["criteres_evaluation_prototype"] : null,
-                        "criteres_evaluation_projet" => isset($row["criteres_evaluation_projet"]) && $row["criteres_evaluation_projet"] !== "" ? $row["criteres_evaluation_projet"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "projet_id" => $projet_id,
-                    "reference" => $row["reference"] ?? null ,
+                $mobilisationUaData = [
+                        'unite_apprentissage_id' => $unite_apprentissage_id,
+                        'bareme_evaluation_prototype' => isset($row['bareme_evaluation_prototype']) && $row['bareme_evaluation_prototype'] !== '' ? $row['bareme_evaluation_prototype'] : null,
+                        'bareme_evaluation_projet' => isset($row['bareme_evaluation_projet']) && $row['bareme_evaluation_projet'] !== '' ? $row['bareme_evaluation_projet'] : null,
+                        'criteres_evaluation_prototype' => isset($row['criteres_evaluation_prototype']) && $row['criteres_evaluation_prototype'] !== '' ? $row['criteres_evaluation_prototype'] : null,
+                        'criteres_evaluation_projet' => isset($row['criteres_evaluation_projet']) && $row['criteres_evaluation_projet'] !== '' ? $row['criteres_evaluation_projet'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'projet_id' => $projet_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $mobilisationUa = null;

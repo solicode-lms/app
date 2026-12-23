@@ -1,281 +1,258 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'mobilisationUa';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'mobilisationUa',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCreationProjet::mobilisationUa.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgCreationProjet::mobilisationUa.singular'),
+        'bulkTitlePrefix' => __('PkgCreationProjet::mobilisationUa.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'mobilisationUa_ids',
+        'lockedFields' => $lockedFields,
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => false,
+        'defaultFields' => [
+            'unite_apprentissage_id' => '',
+            'bareme_evaluation_prototype' => '',
+            'bareme_evaluation_projet' => '',
+            'criteres_evaluation_prototype' => '',
+            'criteres_evaluation_projet' => '',
+            'projet_id' => '',
+        ],
+        'urls' => [
+            'store' => route('mobilisationUas.store'),
+            'update' => route('mobilisationUas.update', ['mobilisationUa' => ':id']),
+            'show' => route('mobilisationUas.show', ['mobilisationUa' => ':id']),
+            'bulkUpdate' => route('mobilisationUas.bulkUpdate'),
+            'dataCalcul' => route('mobilisationUas.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('mobilisationUa-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="mobilisationUaForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('mobilisationUas.bulkUpdate') : ($itemMobilisationUa->id ? route('mobilisationUas.update', $itemMobilisationUa->id) : route('mobilisationUas.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form"
+              @submit.prevent="submit()"
+              novalidate>
+            <div class="px-1 pt-1 pb-2">
+                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
-    @if ($itemMobilisationUa->id)
-        <input type="hidden" name="id" value="{{ $itemMobilisationUa->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($mobilisationUa_ids))
-        @foreach ($mobilisationUa_ids as $id)
-            <input type="hidden" name="mobilisationUa_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
 
-    <div class="card-body">
-
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemMobilisationUa" field="unite_apprentissage_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="unite_apprentissage_id" 
-              id="bulk_field_unite_apprentissage_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="unite_apprentissage_id">
-            {{ ucfirst(__('PkgCompetences::uniteApprentissage.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="unite_apprentissage_id" 
-            required
-            data-calcul='true'
-            
-            name="unite_apprentissage_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($uniteApprentissages as $uniteApprentissage)
-                    <option value="{{ $uniteApprentissage->id }}" 
-                        {{ (isset($itemMobilisationUa) && $itemMobilisationUa->unite_apprentissage_id == $uniteApprentissage->id) || (old('unite_apprentissage_id>') == $uniteApprentissage->id) ? 'selected' : '' }}>
-                        {{ $uniteApprentissage }}
-                    </option>
-                @endforeach
-            </select>
-          @error('unite_apprentissage_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemMobilisationUa" field="bareme_evaluation_prototype" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="bareme_evaluation_prototype" 
-              id="bulk_field_bareme_evaluation_prototype" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="bareme_evaluation_prototype">
-            {{ ucfirst(__('PkgCreationProjet::mobilisationUa.bareme_evaluation_prototype')) }}
-            
-          </label>
-              <input
-        name="bareme_evaluation_prototype"
-        type="number"
-        class="form-control"
-        
-        
-        
-        id="bareme_evaluation_prototype"
-        step="0.01"
-        placeholder="{{ __('PkgCreationProjet::mobilisationUa.bareme_evaluation_prototype') }}"
-        value="{{ $itemMobilisationUa ? number_format($itemMobilisationUa->bareme_evaluation_prototype, 2, '.', '') : old('bareme_evaluation_prototype') }}">
-          @error('bareme_evaluation_prototype')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemMobilisationUa" field="bareme_evaluation_projet" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="bareme_evaluation_projet" 
-              id="bulk_field_bareme_evaluation_projet" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="bareme_evaluation_projet">
-            {{ ucfirst(__('PkgCreationProjet::mobilisationUa.bareme_evaluation_projet')) }}
-            
-          </label>
-              <input
-        name="bareme_evaluation_projet"
-        type="number"
-        class="form-control"
-        
-        
-        
-        id="bareme_evaluation_projet"
-        step="0.01"
-        placeholder="{{ __('PkgCreationProjet::mobilisationUa.bareme_evaluation_projet') }}"
-        value="{{ $itemMobilisationUa ? number_format($itemMobilisationUa->bareme_evaluation_projet, 2, '.', '') : old('bareme_evaluation_projet') }}">
-          @error('bareme_evaluation_projet')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemMobilisationUa" field="criteres_evaluation_prototype" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="criteres_evaluation_prototype" 
-              id="bulk_field_criteres_evaluation_prototype" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="criteres_evaluation_prototype">
-            {{ ucfirst(__('PkgCreationProjet::mobilisationUa.criteres_evaluation_prototype')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="criteres_evaluation_prototype"
-                class="form-control richText"
-                
-                
-                
-                id="criteres_evaluation_prototype">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('criteres_evaluation_prototype', $itemMobilisationUa->criteres_evaluation_prototype ?? '')) !!}
-                </textarea>
-          @error('criteres_evaluation_prototype')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemMobilisationUa" field="criteres_evaluation_projet" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="criteres_evaluation_projet" 
-              id="bulk_field_criteres_evaluation_projet" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="criteres_evaluation_projet">
-            {{ ucfirst(__('PkgCreationProjet::mobilisationUa.criteres_evaluation_projet')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="criteres_evaluation_projet"
-                class="form-control richText"
-                
-                
-                
-                id="criteres_evaluation_projet">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('criteres_evaluation_projet', $itemMobilisationUa->criteres_evaluation_projet ?? '')) !!}
-                </textarea>
-          @error('criteres_evaluation_projet')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemMobilisationUa" field="projet_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="projet_id" 
-              id="bulk_field_projet_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="projet_id">
-            {{ ucfirst(__('PkgCreationProjet::projet.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="projet_id" 
-            required
-            
-            
-            name="projet_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($projets as $projet)
-                    <option value="{{ $projet->id }}" 
-                        {{ (isset($itemMobilisationUa) && $itemMobilisationUa->projet_id == $projet->id) || (old('projet_id>') == $projet->id) ? 'selected' : '' }}>
-                        {{ $projet }}
-                    </option>
-                @endforeach
-            </select>
-          @error('projet_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                <div class="row">
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('unite_apprentissage_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('unite_apprentissage_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="unite_apprentissage_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_unite_apprentissage_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_unite_apprentissage_id">
+                            {{ ucfirst(__('PkgCompetences::uniteApprentissage.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_unite_apprentissage_id"
+                            name="unite_apprentissage_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.unite_apprentissage_id }"
+                            :required="mode !== 'bulk'"
+                            data-calcul="true"
+                            :disabled="isLocked('unite_apprentissage_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($uniteApprentissages ?? collect()) as $uniteApprentissage)
+                                <option value="{{ $uniteApprentissage->id }}">
+                                    {{ $uniteApprentissage }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.unite_apprentissage_id" x-text="errors.unite_apprentissage_id?.[0]"></div>
+                    </div>
 
 
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('bareme_evaluation_prototype')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="bareme_evaluation_prototype"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_bareme_evaluation_prototype"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_bareme_evaluation_prototype">
+                            {{ ucfirst(__('PkgCreationProjet::mobilisationUa.bareme_evaluation_prototype')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_bareme_evaluation_prototype"
+                            name="bareme_evaluation_prototype"
+                            type="number"
+                            step="0.01"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.bareme_evaluation_prototype }"
+                            placeholder="{{ __('PkgCreationProjet::mobilisationUa.bareme_evaluation_prototype') }}"
+                            x-model="form.bareme_evaluation_prototype"
+                            @input="markBulkField('bareme_evaluation_prototype')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.bareme_evaluation_prototype" x-text="errors.bareme_evaluation_prototype?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('bareme_evaluation_projet')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="bareme_evaluation_projet"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_bareme_evaluation_projet"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_bareme_evaluation_projet">
+                            {{ ucfirst(__('PkgCreationProjet::mobilisationUa.bareme_evaluation_projet')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_bareme_evaluation_projet"
+                            name="bareme_evaluation_projet"
+                            type="number"
+                            step="0.01"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.bareme_evaluation_projet }"
+                            placeholder="{{ __('PkgCreationProjet::mobilisationUa.bareme_evaluation_projet') }}"
+                            x-model="form.bareme_evaluation_projet"
+                            @input="markBulkField('bareme_evaluation_projet')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.bareme_evaluation_projet" x-text="errors.bareme_evaluation_projet?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('criteres_evaluation_prototype')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="criteres_evaluation_prototype"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_criteres_evaluation_prototype"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_criteres_evaluation_prototype">
+                            {{ ucfirst(__('PkgCreationProjet::mobilisationUa.criteres_evaluation_prototype')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_criteres_evaluation_prototype"
+                            name="criteres_evaluation_prototype"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.criteres_evaluation_prototype }"
+                            x-model="form.criteres_evaluation_prototype"
+                            @input="markBulkField('criteres_evaluation_prototype')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.criteres_evaluation_prototype" x-text="errors.criteres_evaluation_prototype?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('criteres_evaluation_projet')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="criteres_evaluation_projet"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_criteres_evaluation_projet"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_criteres_evaluation_projet">
+                            {{ ucfirst(__('PkgCreationProjet::mobilisationUa.criteres_evaluation_projet')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_criteres_evaluation_projet"
+                            name="criteres_evaluation_projet"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.criteres_evaluation_projet }"
+                            x-model="form.criteres_evaluation_projet"
+                            @input="markBulkField('criteres_evaluation_projet')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.criteres_evaluation_projet" x-text="errors.criteres_evaluation_projet?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('projet_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('projet_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="projet_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_projet_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_projet_id">
+                            {{ ucfirst(__('PkgCreationProjet::projet.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_projet_id"
+                            name="projet_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.projet_id }"
+                            :required="mode !== 'bulk'"
+                            :disabled="isLocked('projet_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($projets ?? collect()) as $projet)
+                                <option value="{{ $projet->id }}">
+                                    {{ $projet }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.projet_id" x-text="errors.projet_id?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
+                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </form>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('mobilisationUas.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemMobilisationUa->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</div>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgCreationProjet::mobilisationUa.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgCreationProjet::mobilisationUa.singular") }} : {{$itemMobilisationUa}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>

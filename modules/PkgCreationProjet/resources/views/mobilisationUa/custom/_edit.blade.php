@@ -1,1 +1,0 @@
-@extends('PkgCreationProjet::mobilisationUa._edit')
