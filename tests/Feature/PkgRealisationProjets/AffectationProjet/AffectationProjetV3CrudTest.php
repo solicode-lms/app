@@ -163,6 +163,10 @@ class AffectationProjetV3CrudTest extends TestCase
             ->json();
         $this->assertTrue($rootJson['permissions']['exportPV']);
 
+        $currentAnneeId = app(\Modules\PkgFormation\Services\AnneeFormationService::class)->getCurrentAnneeFormation()->id;
+        $this->assertEquals($currentAnneeId, $rootJson['ownedDefaults']['annee_formation_id'] ?? null);
+        $this->assertContains('annee_formation_id', $rootJson['lockedFields'] ?? []);
+
         $restrictedJson = $this->actingAs($restrictedUser)
             ->getJson('/admin/PkgRealisationProjets/affectationProjets')
             ->assertOk()

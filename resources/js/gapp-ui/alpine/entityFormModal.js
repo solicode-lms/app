@@ -39,6 +39,7 @@ export function entityFormModal(config = {}) {
         generalError: '',
         submitting: false,
         calculating: false,
+        defaultLabels: {},
         _bulkReady: false,
         _calculTimer: null,
 
@@ -68,6 +69,12 @@ export function entityFormModal(config = {}) {
             Select2Adapter.initIn(this.$el, syncField);
             DateTimeAdapter.initIn(this.$el, syncField);
             this.bindDataCalculInputs();
+
+            this.$watch('activeTab', () => {
+                if (this.modalEl) {
+                    IziModalAdapter.scrollToTop(this.modalEl);
+                }
+            });
 
             window.addEventListener('gapp:open-create', (event) => {
                 if (this.matchesChannel(event.detail)) {
@@ -183,13 +190,27 @@ export function entityFormModal(config = {}) {
             }
         },
 
-        notifyChildScopes(parentId) {
+        notifyChildScopes(parentId, explicitLabel = null) {
             if (!this.editHasMany || !this.hasMany.length) return;
+            const resolvedLabel = explicitLabel
+                || this.form?.label
+                || this.form?.titre
+                || this.form?.nom
+                || this.form?.code
+                || (parentId ? `#${parentId}` : '');
+
+            window.__gappLastChildScopes = window.__gappLastChildScopes || {};
+
             this.hasMany.forEach((child) => {
+                const scope = parentId ? { [child.foreignKey]: parentId } : {};
+                const scopeLabels = parentId && resolvedLabel ? { [child.foreignKey]: String(resolvedLabel) } : {};
+                window.__gappLastChildScopes[child.channel] = { scope, scopeLabels };
+
                 window.dispatchEvent(new CustomEvent('gapp:scope-changed', {
                     detail: {
                         channel: child.channel,
-                        scope: parentId ? { [child.foreignKey]: parentId } : {},
+                        scope,
+                        scopeLabels,
                     },
                 }));
             });
@@ -222,7 +243,7 @@ export function entityFormModal(config = {}) {
 
             this.$nextTick(() => {
                 RichTextAdapter.syncFromForm(this.$el, this.form);
-                Select2Adapter.syncFromForm(this.$el, this.form);
+                Select2Adapter.syncFromForm(this.$el, this.form, 'select.select2', this.defaultLabels || {});
                 DateTimeAdapter.syncFromForm(this.$el, this.form);
             });
         },
@@ -234,6 +255,7 @@ export function entityFormModal(config = {}) {
             this.entityId = null;
             this.bulkIds = [];
             this.bulkFields = [];
+            this.defaultLabels = detail.defaultLabels && typeof detail.defaultLabels === 'object' ? { ...detail.defaultLabels } : {};
             this.lockedFields = [...new Set([
                 ...(Array.isArray(config.lockedFields) ? config.lockedFields : []),
                 ...(Array.isArray(detail.lockedFields) ? detail.lockedFields : []),
@@ -259,6 +281,7 @@ export function entityFormModal(config = {}) {
             this.entityId = detail.item?.id || detail.id;
             this.bulkIds = [];
             this.bulkFields = [];
+            this.defaultLabels = {};
             this.lockedFields = [...new Set([
                 ...(Array.isArray(config.lockedFields) ? config.lockedFields : []),
                 ...(Array.isArray(detail.lockedFields) ? detail.lockedFields : []),
@@ -276,7 +299,7 @@ export function entityFormModal(config = {}) {
                 fullscreen: this.editOnFullScreen,
             });
 
-            this.notifyChildScopes(this.entityId);
+            this.notifyChildScopes(this.entityId, itemLabel);
 
             if (detail.item && Object.keys(defaultFields).every((k) => k in detail.item)) {
                 this.resetForm(detail.item);
@@ -291,6 +314,7 @@ export function entityFormModal(config = {}) {
                     this.resetForm(loaded);
                     const loadedLabel = loaded.label || loaded.code || loaded.nom || loaded.titre || `#${this.entityId}`;
                     IziModalAdapter.setTitle(this.modalEl, `${this.editTitlePrefix} : ${loadedLabel}`);
+                    this.notifyChildScopes(this.entityId, loadedLabel);
                 } catch (error) {
                     Notifier.error(error.message || "Impossible de charger l'élément.");
                     this.close();

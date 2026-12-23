@@ -155,6 +155,37 @@ export class IziModalAdapter {
         if (options.fullscreen) {
             $el.iziModal('setFullscreen', true);
         }
+
+        IziModalAdapter.scrollToTop(element);
+    }
+
+    /**
+     * Replace la barre de défilement de la modale tout en haut.
+     * @param {HTMLElement} element
+     */
+    static scrollToTop(element) {
+        if (!element) return;
+        const reset = () => {
+            element.scrollTop = 0;
+            const wrap = element.closest('.iziModal-wrap');
+            if (wrap) {
+                wrap.scrollTop = 0;
+            }
+            const content = element.querySelector('.iziModal-content');
+            if (content) {
+                content.scrollTop = 0;
+            }
+            const body = element.querySelector('.iziModal-body');
+            if (body) {
+                body.scrollTop = 0;
+            }
+        };
+
+        reset();
+        if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(reset);
+        }
+        setTimeout(reset, 60);
     }
 
     /**

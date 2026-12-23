@@ -48,7 +48,8 @@ class ProjetService extends BaseProjetService
     ];
 
     /**
-     * Initialise les filtres métier stateless (Filière chaînée, Groupe via affectations, Session, Formateur).
+     * Initialise les filtres métier stateless (Filière chaînée, Groupe via affectations, Formateur).
+     * Sans filtre Session de formation selon arbitrage Concepteur.
      */
     public function initFieldsFilterable(): void
     {
@@ -66,9 +67,9 @@ class ProjetService extends BaseProjetService
                 Filiere::class,
                 'code',
                 $filieres,
-                "[name='session_formation_id'],[name='affectationProjets.groupe_id']",
-                route('sessionFormations.getData') . ',' . route('groupes.getData'),
-                'filiere_id,filiere_id'
+                "[name='affectationProjets.groupe_id']",
+                route('groupes.getData'),
+                'filiere_id'
             );
         }
 
@@ -94,18 +95,6 @@ class ProjetService extends BaseProjetService
             );
         }
 
-        $sessionFormationService = new SessionFormationService();
-        $sessionFormationIds = $this->getAvailableFilterValues('session_formation_id');
-        $sessionFormations = $sessionFormationService->getByIds($sessionFormationIds);
-
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgSessions::sessionFormation.plural'),
-            'session_formation_id',
-            SessionFormation::class,
-            'code',
-            $sessionFormations
-        );
-
         if (!$this->shouldScopeByOwnership()) {
             $formateurService = new FormateurService();
             $formateurIds = $this->getAvailableFilterValues('formateur_id');
@@ -119,6 +108,88 @@ class ProjetService extends BaseProjetService
                 $formateurs
             );
         }
+    }
+
+    /**
+     * Retourne les statistiques métier de Gestion des Projets (sans N+1).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getIndexStats(): array
+    {
+        $baseQuery = $this->applyOwnershipScope($this->model->newQuery());
+        $total = $this->totalFilteredCount !== null ? $this->totalFilteredCount : (clone $baseQuery)->count();
+        $affected = (clone $baseQuery)->whereHas('affectationProjets')->count();
+        $unassigned = (clone $baseQuery)->whereDoesntHave('affectationProjets')->count();
+        $evaluated = (clone $baseQuery)->whereHas('mobilisationUas')->count();
+
+        return [
+            [
+                'icon' => 'fas fa-database',
+                'label' => __('Total'),
+                'code' => 'total',
+                'value' => $total,
+            ],
+            [
+                'icon' => 'fas fa-calendar-check',
+                'label' => __('Affectés'),
+                'code' => 'affected',
+                'value' => $affected,
+            ],
+            [
+                'icon' => 'fas fa-hourglass-half',
+                'label' => __('Non affectés'),
+                'code' => 'unassigned',
+                'value' => $unassigned,
+            ],
+            [
+                'icon' => 'fas fa-seedling',
+                'label' => __('Évalués (N2/N3)'),
+                'code' => 'evaluated',
+                'value' => $evaluated,
+            ],
+        ];
+    }
+
+    /**
+     * Retourne uniquement les groupes enseignés par le formateur connecté et leurs filières
+     * (ou toutes les collections pour admin/root).
+     *
+     * @return array{filieres: \Illuminate\Support\Collection, groupes: \Illuminate\Support\Collection, groupesByFiliere: array<string, array<int, array<string, mixed>>>}
+     */
+    public function getFormateurSelectCollections(): array
+    {
+        $user = Auth::user();
+        $isFormateurScoped = $user
+            && $user->hasRole('formateur')
+            && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']));
+
+        if ($isFormateurScoped) {
+            $formateur = Formateur::with(['groupes' => fn ($q) => $q->with('filiere')->orderBy('code')])
+                ->where('user_id', $user->id)
+                ->first();
+            $groupes = $formateur?->groupes ?? collect();
+            $filieres = $groupes->pluck('filiere')->filter()->unique('id')->values();
+        } else {
+            $groupes = app(GroupeService::class)->all();
+            $filieres = app(FiliereService::class)->all();
+        }
+
+        $groupesByFiliere = $groupes
+            ->groupBy('filiere_id')
+            ->mapWithKeys(static fn ($items, $filiereId) => [
+                (string) $filiereId => $items->map(static fn ($g) => [
+                    'id' => (int) $g->id,
+                    'toString' => (string) $g,
+                ])->values()->all(),
+            ])
+            ->all();
+
+        return [
+            'filieres' => $filieres,
+            'groupes' => $groupes,
+            'groupesByFiliere' => $groupesByFiliere,
+        ];
     }
 
     /**

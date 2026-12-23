@@ -1,5 +1,5 @@
 <?php
-// Gapp v3
+
 
 namespace Modules\Core\Services;
 
@@ -73,7 +73,7 @@ abstract class Base3Service implements ServiceInterface
     public ?string $moduleName = null;
     protected int $paginationLimit = 25;
     protected ?int $tableRefreshInterval = 30000;
-    protected int $totalFilteredCount = 0;
+    protected ?int $totalFilteredCount = null;
     protected string $title = '';
     protected ?string $ordreGroupColumn = null;
 
@@ -213,6 +213,10 @@ abstract class Base3Service implements ServiceInterface
             }
         }
 
+        if (empty($data['annee_formation_id']) && ($currentAnneeId = $this->resolveCurrentAnneeFormationId())) {
+            $item->annee_formation_id = $currentAnneeId;
+        }
+
         return $item;
     }
 
@@ -317,51 +321,82 @@ abstract class Base3Service implements ServiceInterface
     }
 
     /**
-     * Déduit les valeurs par défaut et champs verrouillés à la création pour un modèle `OwnedByUser`.
-     * Surchargeable par les services enfants pour une configuration explicite encore plus simple.
+     * Déduit les valeurs par défaut et champs verrouillés à la création pour un modèle `OwnedByUser`
+     * ainsi que l'année de formation en cours déterminée par le système.
      *
      * @return array{defaults: array<string, mixed>, lockedFields: array<int, string>}
      */
     public function getOwnedDefaultValues(): array
     {
-        if (!$this->shouldScopeByOwnership()) {
-            return ['defaults' => [], 'lockedFields' => []];
-        }
-
-        $user = Auth::user();
-        $fillable = $this->model->getFillable();
-        $manyToOne = property_exists($this->model, 'manyToOne') && is_array($this->model->manyToOne)
-            ? $this->model->manyToOne
-            : [];
-
         $defaults = [];
         $lockedFields = [];
-        $paths = array_values(array_filter(array_map('trim', explode(',', (string) $this->model->ownerRelationPath))));
 
-        foreach ($paths as $path) {
-            $firstSegment = explode('.', $path)[0] ?? '';
-            if ($firstSegment === '') {
-                continue;
-            }
+        if ($this->shouldScopeByOwnership()) {
+            $user = Auth::user();
+            $fillable = $this->model->getFillable();
+            $manyToOne = property_exists($this->model, 'manyToOne') && is_array($this->model->manyToOne)
+                ? $this->model->manyToOne
+                : [];
 
-            $foreignKey = $manyToOne[$firstSegment]['foreign_key'] ?? (Str::snake($firstSegment) . '_id');
-            if (!in_array($foreignKey, $fillable, true)) {
-                continue;
-            }
+            $paths = array_values(array_filter(array_map('trim', explode(',', (string) $this->model->ownerRelationPath))));
 
-            if ($firstSegment === 'user') {
-                $defaults[$foreignKey] = (int) $user->id;
-                $lockedFields[] = $foreignKey;
-            } elseif (method_exists($user, $firstSegment) && $user->{$firstSegment}) {
-                $defaults[$foreignKey] = (int) $user->{$firstSegment}->getKey();
-                $lockedFields[] = $foreignKey;
+            foreach ($paths as $path) {
+                $firstSegment = explode('.', $path)[0] ?? '';
+                if ($firstSegment === '') {
+                    continue;
+                }
+
+                $foreignKey = $manyToOne[$firstSegment]['foreign_key'] ?? (Str::snake($firstSegment) . '_id');
+                if (!in_array($foreignKey, $fillable, true)) {
+                    continue;
+                }
+
+                if ($firstSegment === 'user') {
+                    $defaults[$foreignKey] = (int) $user->id;
+                    $lockedFields[] = $foreignKey;
+                } elseif (method_exists($user, $firstSegment) && $user->{$firstSegment}) {
+                    $defaults[$foreignKey] = (int) $user->{$firstSegment}->getKey();
+                    $lockedFields[] = $foreignKey;
+                }
             }
+        }
+
+        if ($currentAnneeId = $this->resolveCurrentAnneeFormationId()) {
+            $defaults['annee_formation_id'] = $currentAnneeId;
+            $lockedFields[] = 'annee_formation_id';
         }
 
         return [
             'defaults' => $defaults,
             'lockedFields' => array_values(array_unique($lockedFields)),
         ];
+    }
+
+    /**
+     * Résout l'identifiant de l'année de formation en cours si le modèle porte `annee_formation_id`.
+     */
+    protected function resolveCurrentAnneeFormationId(): ?int
+    {
+        $table = $this->model->getTable();
+        if ($table === 'annee_formations' || !in_array('annee_formation_id', $this->model->getFillable(), true)) {
+            return null;
+        }
+
+        if (!class_exists(\Modules\PkgFormation\Services\AnneeFormationService::class)) {
+            return null;
+        }
+
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('annee_formations')) {
+                return null;
+            }
+
+            return (int) app(\Modules\PkgFormation\Services\AnneeFormationService::class)
+                ->getCurrentAnneeFormation()
+                ->getKey();
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**
@@ -578,7 +613,7 @@ abstract class Base3Service implements ServiceInterface
      */
     public function getIndexStats(): array
     {
-        $total = $this->totalFilteredCount > 0 ? $this->totalFilteredCount : $this->count();
+        $total = $this->totalFilteredCount !== null ? $this->totalFilteredCount : $this->count();
 
         return [
             [

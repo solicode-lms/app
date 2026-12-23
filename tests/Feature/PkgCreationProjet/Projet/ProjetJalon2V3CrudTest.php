@@ -293,6 +293,18 @@ class ProjetJalon2V3CrudTest extends TestCase
 
             $this->assertStringContainsString('<ul><li>Critère Prototype Jalon 2</li></ul>', (string) $calcWithCriteria->json('entity.criteres_evaluation_prototype'));
             $this->assertEquals(5, $calcWithCriteria->json('entity.bareme_evaluation_prototype'));
+
+            // 1ter. Endpoint V3 direct unite-apprentissages-by-projet (sans DataCalcul) retourne aussi les notes/critères
+            $uaList = collect(
+                $this->actingAs($user)
+                    ->getJson("/admin/PkgCreationProjet/mobilisationUas/unite-apprentissages-by-projet?projet_id={$projet->id}")
+                    ->assertOk()
+                    ->json('uniteApprentissages')
+            );
+            $uaItem = $uaList->firstWhere('id', $ua->id);
+            $this->assertNotNull($uaItem);
+            $this->assertEquals(5, $uaItem['bareme_evaluation_prototype'] ?? null);
+            $this->assertStringContainsString('Critère Prototype Jalon 2', (string) ($uaItem['criteres_evaluation_prototype'] ?? ''));
         }
 
         // 2. Endpoint custom unite-apprentissages-by-projet (filtrage par filiere_id)

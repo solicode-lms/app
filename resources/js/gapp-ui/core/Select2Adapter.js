@@ -98,8 +98,9 @@ export class Select2Adapter {
      * @param {HTMLElement} rootEl
      * @param {Record<string, any>} form
      * @param {string} selector
+     * @param {Record<string, string>} labels
      */
-    static syncFromForm(rootEl, form = {}, selector = 'select.select2') {
+    static syncFromForm(rootEl, form = {}, selector = 'select.select2', labels = {}) {
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.select2 !== 'function') {
             return;
@@ -117,7 +118,18 @@ export class Select2Adapter {
                 ? (Array.isArray(rawValue) ? rawValue.map(String) : [])
                 : (rawValue !== null && rawValue !== undefined ? String(rawValue) : '');
 
+            if (!isMultiple && targetValue !== '') {
+                const exists = Array.from(selectEl.options).some((opt) => String(opt.value) === targetValue);
+                if (!exists) {
+                    const dynamicOption = document.createElement('option');
+                    dynamicOption.value = targetValue;
+                    dynamicOption.textContent = String(labels[fieldName] ?? `#${targetValue}`);
+                    selectEl.appendChild(dynamicOption);
+                }
+            }
+
             selectEl.dataset.gappSyncing = '1';
+            $select.prop('disabled', Boolean(selectEl.disabled));
             $select.val(targetValue).trigger('change.select2');
             delete selectEl.dataset.gappSyncing;
         });

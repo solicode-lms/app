@@ -208,6 +208,37 @@ class ProjetV3CrudTest extends TestCase
         $this->assertArrayHasKey('resources_items', $item1);
         $this->assertArrayHasKey('livrables_items', $item1);
         $this->assertCount(1, $item1['resources_items']);
+
+        // Vérifie que le filtre session_formation_id est retiré et que les 4 stats Projet sont exposées
+        $filterFields = collect(app(ProjetService::class)->getFieldsFilterable())->pluck('field')->all();
+        $this->assertNotContains('session_formation_id', $filterFields);
+        $statCodes = collect($json['stats'])->pluck('code')->all();
+        $this->assertSame(['total', 'affected', 'unassigned', 'evaluated'], $statCodes);
+
+        // Vérifie que EditHasMany AffectationProjet filtré sur un projet sans affectations renvoie Total = 0 (et non 11)
+        $affJson = $this->actingAs($admin)
+            ->getJson("/admin/PkgRealisationProjets/affectationProjets?filters[projet_id]={$projet2->id}")
+            ->assertOk()
+            ->json();
+        $this->assertSame([], $affJson['data']);
+        $this->assertSame(0, $affJson['stats'][0]['value'] ?? -1);
+
+        // Vérifie que le formateur ne reçoit que ses propres groupes dans getFormateurSelectCollections()
+        $otherFormateur = Formateur::create([
+            'matricule' => 'MAT-OWN-' . $suffix,
+            'nom' => 'OwnerF',
+            'prenom' => 'Test',
+            'user_id' => $this->createUserWithRole('formateur', ['index-projet'])->id,
+            'reference' => 'form-own-' . $suffix,
+        ]);
+        $userScoped = User::findOrFail($otherFormateur->user_id);
+        $otherFormateur->groupes()->attach($groupe1->id);
+
+        $this->actingAs($userScoped);
+        $collections = app(ProjetService::class)->getFormateurSelectCollections();
+        $scopedGroupeIds = $collections['groupes']->pluck('id')->all();
+        $this->assertContains($groupe1->id, $scopedGroupeIds);
+        $this->assertNotContains($groupe2->id, $scopedGroupeIds);
     }
 
     public function test_projet_v3_create_defaults_data_calcul_and_business_rules(): void

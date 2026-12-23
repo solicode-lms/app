@@ -84,6 +84,7 @@ export function dataGrid(config = {}) {
         page: 1,
         perPage: config.perPage || 25,
         scope: config.scope || {},
+        scopeLabels: {},
         ownedDefaults: config.ownedDefaults || {},
         lockedFields: Array.isArray(config.lockedFields) ? config.lockedFields : [],
         initialFilters: config.initialFilters || {},
@@ -233,6 +234,12 @@ export function dataGrid(config = {}) {
 
             // [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
             if (!this.syncUrl && this.isMany && this.items.length === 0) {
+                const cached = window.__gappLastChildScopes?.[this.channel];
+                if (cached && cached.scope && Object.keys(cached.scope).length > 0) {
+                    this.scope = cached.scope;
+                    this.scopeLabels = cached.scopeLabels || {};
+                    this.filters = { ...this.initialFilters, ...this.scope };
+                }
                 const hasInitialScope = Object.values(this.scope || {}).some(
                     (v) => v !== null && v !== undefined && v !== ''
                 );
@@ -241,6 +248,9 @@ export function dataGrid(config = {}) {
                 }
             }
             // [END] Compatibilité V1 -> V3
+
+            this.ensureLoadingOverlay();
+            this.$watch('loading', (value) => this.syncLoadingOverlay(value));
 
             this.$watch('search', () => {
                 if (!this._initialized) return;
@@ -258,6 +268,7 @@ export function dataGrid(config = {}) {
                 if (event.detail?.channel !== this.channel) return;
 
                 this.scope = event.detail.scope || {};
+                this.scopeLabels = event.detail.scopeLabels || {};
                 this.search = '';
                 this.filters = { ...this.initialFilters, ...this.scope };
                 this.page = 1;
@@ -274,6 +285,7 @@ export function dataGrid(config = {}) {
                 } else {
                     this.items = [];
                     this.meta = { ...this.meta, total: 0, from: 0, to: 0, current_page: 1, last_page: 1 };
+                    this.stats = [{ icon: 'fas fa-database', label: 'Total', code: 'total', value: 0 }];
                 }
             });
 
@@ -1127,12 +1139,36 @@ export function dataGrid(config = {}) {
             return Boolean(this.permissionsByItem?.[ability]?.[id]);
         },
 
+        ensureLoadingOverlay() {
+            if (!this.$el) return;
+            const host = this.$el.querySelector('.data-container') || this.$el.querySelector('.crud-card-body');
+            if (!host || host.querySelector(':scope > .gapp-loading-overlay')) return;
+
+            const overlay = document.createElement('div');
+            overlay.className = 'gapp-loading-overlay d-none';
+            overlay.setAttribute('aria-hidden', 'true');
+            overlay.innerHTML = '<div class="text-center text-info"><i class="fas fa-spinner fa-spin fa-2x"></i><div class="small mt-1 font-weight-bold">Chargement...</div></div>';
+            host.appendChild(overlay);
+        },
+
+        syncLoadingOverlay(isLoading) {
+            if (!this.$el) return;
+            const overlay = this.$el.querySelector('.gapp-loading-overlay');
+            if (!overlay) return;
+            if (isLoading) {
+                overlay.classList.remove('d-none');
+            } else {
+                overlay.classList.add('d-none');
+            }
+        },
+
         openCreate() {
             window.dispatchEvent(new CustomEvent('gapp:open-create', {
                 detail: {
                     entity: this.entity,
                     channel: this.channel,
                     defaults: { ...this.ownedDefaults, ...this.scope },
+                    defaultLabels: { ...(this.scopeLabels || {}) },
                     lockedFields: [...new Set([...this.lockedFields, ...Object.keys(this.scope || {})])],
                     editableFields: this.editableFields,
                 },

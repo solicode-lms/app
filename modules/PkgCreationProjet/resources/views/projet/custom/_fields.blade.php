@@ -18,6 +18,28 @@
             'is_auto_calcule_note_realisation' => (bool) ($savedParams['is_auto_calcule_note_realisation'] ?? false),
         ];
     }
+
+    $resolvedGroupesByFiliere = $formateurGroupesByFiliere ?? ($groupes ?? collect())
+        ->groupBy('filiere_id')
+        ->mapWithKeys(static fn ($items, $filiereId) => [
+            (string) $filiereId => $items->map(static fn ($g) => [
+                'id' => (int) $g->id,
+                'toString' => (string) $g,
+            ])->values()->all(),
+        ])
+        ->all();
+
+    $resolvedSessionMap = $sessionFormationsMap ?? ($sessionFormations ?? collect())
+        ->mapWithKeys(static fn ($s) => [
+            (string) $s->id => [
+                'id' => (int) $s->id,
+                'titre' => (string) ($s->titre ?? ''),
+                'description_projet' => (string) ($s->description_projet ?? ''),
+                'contraintes_projet' => (string) ($s->contraintes_projet ?? ''),
+                'filiere_id' => $s->filiere_id ? (int) $s->filiere_id : null,
+            ],
+        ])
+        ->all();
 @endphp
 <script>
 (function() {
@@ -26,14 +48,25 @@
     const filiereEl = document.getElementById(@json($modalIdPrefix . '_filiere_id'));
     const groupeEl = document.getElementById(@json($modalIdPrefix . '_groupe_id'));
     const sessionEl = document.getElementById(@json($modalIdPrefix . '_session_formation_id'));
+    const travailEl = document.getElementById(@json($modalIdPrefix . '_travail_a_faire'));
+    const critereEl = document.getElementById(@json($modalIdPrefix . '_critere_de_travail'));
     const sessionsGetDataUrl = @json(route('sessionFormations.getData'));
-    const groupesGetDataUrl = @json(route('groupes.getData'));
+    const sessionShowBaseUrl = @json(route('sessionFormations.show', ['sessionFormation' => ':id']));
+    const groupesByFiliere = @json($resolvedGroupesByFiliere);
+    const sessionFormationsMap = @json($resolvedSessionMap);
     let userPreferences = @json($resolvedUserPreferences);
 
     if (!modalEl || modalEl.dataset.gappProjetInit === '1') {
         return;
     }
     modalEl.dataset.gappProjetInit = '1';
+
+    // Désactiver DataCalcul V1 sur Projet : le remplissage session s'exécute directement en V3
+    [filiereEl, sessionEl].forEach((el) => {
+        if (el) {
+            el.removeAttribute('data-calcul');
+        }
+    });
 
     const initialSessions = sessionEl
         ? Array.from(sessionEl.options).filter((o) => o.value !== '').map((o) => ({ id: o.value, toString: o.textContent.trim() }))
@@ -133,6 +166,61 @@
         delete selectEl.dataset.gappSyncing;
     }
 
+    function syncSummernoteField(textareaEl, htmlValue) {
+        if (!textareaEl) return;
+        const $ = window.jQuery;
+        if ($ && $.fn && typeof $.fn.summernote === 'function' && $(textareaEl).data('summernote')) {
+            textareaEl.dataset.gappSyncing = '1';
+            $(textareaEl).summernote('code', htmlValue || '');
+            delete textareaEl.dataset.gappSyncing;
+        } else {
+            textareaEl.value = htmlValue || '';
+        }
+    }
+
+    async function applySessionSelection(sessionId) {
+        const alpine = getAlpineComponent();
+        if (!alpine || alpine.mode !== 'create' || !sessionId) {
+            return;
+        }
+
+        const key = String(sessionId);
+        let sessionData = sessionFormationsMap[key] || null;
+
+        if (!sessionData) {
+            try {
+                const url = sessionShowBaseUrl.replace(':id', encodeURIComponent(key));
+                const res = await fetch(url, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                if (res.ok) {
+                    const payload = await res.json();
+                    sessionData = payload?.item || payload || null;
+                    if (sessionData) {
+                        sessionFormationsMap[key] = sessionData;
+                    }
+                }
+            } catch (err) {
+                console.warn('Chargement de la session sélectionnée impossible:', err);
+            }
+        }
+
+        if (!sessionData) return;
+
+        alpine.form.titre = sessionData.titre || '';
+        alpine.form.travail_a_faire = sessionData.description_projet || '';
+        alpine.form.critere_de_travail = sessionData.contraintes_projet || '';
+
+        if (sessionData.filiere_id && !alpine.form.filiere_id) {
+            alpine.form.filiere_id = Number(sessionData.filiere_id);
+            setSelectValue(filiereEl, sessionData.filiere_id);
+        }
+
+        syncSummernoteField(travailEl, alpine.form.travail_a_faire);
+        syncSummernoteField(critereEl, alpine.form.critere_de_travail);
+    }
+
     async function refreshDependentsByFiliere(filiereId, preserveValues = false) {
         const key = String(filiereId || '');
         if (!key) {
@@ -150,24 +238,35 @@
         const desiredSession = preserveValues ? (alpine?.form?.session_formation_id ?? sessionEl?.value ?? '') : '';
         const desiredGroupe = preserveValues ? (alpine?.form?.groupe_id ?? groupeEl?.value ?? '') : '';
 
-        const params = new URLSearchParams({ filter: 'filiere_id', value: key }).toString();
+        // Groupes filtrés exclusivement parmi les groupes enseignés par le formateur
+        const scopedGroupes = Array.isArray(groupesByFiliere[key]) ? groupesByFiliere[key] : [];
+        applySelectOptions(groupeEl, scopedGroupes, desiredGroupe);
 
+        const params = new URLSearchParams({ filter: 'filiere_id', value: key }).toString();
         try {
-            const [resSessions, resGroupes] = await Promise.all([
-                fetch(sessionsGetDataUrl + '?' + params, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }),
-                fetch(groupesGetDataUrl + '?' + params, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' }),
-            ]);
+            const resSessions = await fetch(sessionsGetDataUrl + '?' + params, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
 
             if (resSessions.ok) {
                 const sessions = await resSessions.json();
-                applySelectOptions(sessionEl, Array.isArray(sessions) ? sessions : [], desiredSession);
-            }
-            if (resGroupes.ok) {
-                const groupes = await resGroupes.json();
-                applySelectOptions(groupeEl, Array.isArray(groupes) ? groupes : [], desiredGroupe);
+                const list = Array.isArray(sessions) ? sessions : [];
+                list.forEach((s) => {
+                    if (s && s.id !== undefined) {
+                        sessionFormationsMap[String(s.id)] = {
+                            id: Number(s.id),
+                            titre: String(s.titre ?? ''),
+                            description_projet: String(s.description_projet ?? ''),
+                            contraintes_projet: String(s.contraintes_projet ?? ''),
+                            filiere_id: s.filiere_id ? Number(s.filiere_id) : null,
+                        };
+                    }
+                });
+                applySelectOptions(sessionEl, list, desiredSession);
             }
         } catch (err) {
-            console.warn('Chargement cascade filière projet impossible:', err);
+            console.warn('Chargement des sessions de la filière impossible:', err);
         }
     }
 
@@ -178,16 +277,15 @@
                 if (sessionEl.dataset.gappSyncing === '1') return;
                 const alpine = getAlpineComponent();
                 const rawVal = $(sessionEl).val();
+                const nextVal = (rawVal === '' || rawVal === null || rawVal === undefined)
+                    ? ''
+                    : (/^\d+$/.test(String(rawVal)) ? Number(rawVal) : rawVal);
+
                 if (alpine && alpine.form) {
-                    alpine.form.session_formation_id = (rawVal === '' || rawVal === null || rawVal === undefined)
-                        ? ''
-                        : (/^\d+$/.test(String(rawVal)) ? Number(rawVal) : rawVal);
+                    alpine.form.session_formation_id = nextVal;
                 }
-                if (alpine && alpine.mode === 'create' && typeof alpine.runDataCalcul === 'function') {
-                    clearTimeout(alpine._calculTimer);
-                    alpine.runDataCalcul();
-                } else {
-                    setTimeout(() => sessionEl.dispatchEvent(new Event('change')), 0);
+                if (nextVal !== '') {
+                    applySessionSelection(nextVal);
                 }
             });
         }
@@ -265,6 +363,11 @@
         }, 40);
     });
 
+    window.addEventListener('gapp:open-bulk-edit', (event) => {
+        if (!matchesChannel(event.detail)) return;
+        setTimeout(syncImmutableFieldsForMode, 30);
+    });
+
     window.addEventListener('gapp:saved', (event) => {
         if (!matchesChannel(event.detail)) return;
         if (event.detail?.mode === 'create' && event.detail?.item) {
@@ -273,11 +376,6 @@
                 is_auto_calcule_note_realisation: Boolean(event.detail.item.is_auto_calcule_note_realisation),
             };
         }
-    });
-
-    window.addEventListener('gapp:open-bulk-edit', (event) => {
-        if (!matchesChannel(event.detail)) return;
-        setTimeout(syncImmutableFieldsForMode, 30);
     });
 })();
 </script>

@@ -34,10 +34,12 @@ class MobilisationUaController extends BaseMobilisationUaController
 
         $uniteApprentissages = $this->mobilisationUaService
             ->getUniteApprentissagesForProjet($projetId)
-            ->map(static fn ($ua) => [
-                'id' => (int) $ua->id,
-                'label' => (string) $ua,
-            ])
+            ->map(function ($ua) {
+                return array_merge([
+                    'id' => (int) $ua->id,
+                    'label' => (string) $ua,
+                ], $this->mobilisationUaService->buildUaDefaultsPayload($ua));
+            })
             ->values();
 
         return response()->json([
