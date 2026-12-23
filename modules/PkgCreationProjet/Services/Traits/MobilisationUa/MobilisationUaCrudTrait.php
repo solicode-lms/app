@@ -2,25 +2,25 @@
 
 namespace Modules\PkgCreationProjet\Services\Traits\MobilisationUa;
 
+use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgCompetences\Models\UniteApprentissage;
+use Modules\PkgCreationProjet\Models\MobilisationUa;
+use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgCreationTache\Services\TacheService;
 
 trait MobilisationUaCrudTrait
 {
-
-
     /**
      * Règles métier avant création.
      *
      * Règle 1 : Initialisation automatique des critères d'évaluation.
-     * Si une UA est liée (`unite_apprentissage_id`) mais que le formulaire n'a pas fourni de critères
-     * (cas typique d'une sélection rapide sans éditeur riche ou d'une création par API), le système :
-     * 1. Récupère l'UA et ses critères associés via le trait de Calcul.
-     * 2. Remplit automatiquement les champs de critères et barèmes pour les phases Prototype (N2) et Projet (N3).
+     * Règle 2 : Vérification de l'unicité (projet_id, unite_apprentissage_id).
+     * Règle 3 : Repli des barèmes à 4 (Prototype N2) et 2 (Projet N3) si total <= 0.
      *
-     * @see \Modules\PkgCreationProjet\Services\Traits\MobilisationUa\MobilisationUaDataCalculTrait::enrichDataWithUaCriteriaAndBareme
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
      */
-    public function beforeCreateRules(&$data): array
+    public function beforeCreateRules(array &$data): array
     {
         if (!empty($data['unite_apprentissage_id']) && empty($data['criteres_evaluation_prototype'])) {
             $this->enrichDataWithUaCriteriaAndBareme($data);
@@ -35,112 +35,97 @@ trait MobilisationUaCrudTrait
             if ($exists) {
                 $msg = "Cette Unité d'Apprentissage est déjà mobilisée dans ce projet.";
                 $this->pushServiceMessage('danger', 'Erreur de Duplication', $msg);
-                throw new \Modules\Core\App\Exceptions\BlException($msg);
+                throw new BlException($msg);
             }
         }
 
         // Vérification de la validité du barème après enrichissement ou saisie manuelle.
-        $totalBareme = (float)($data['bareme_evaluation_prototype'] ?? 0) + (float)($data['bareme_evaluation_projet'] ?? 0);
-        
-        if ($totalBareme <= 0) {
+        $totalBareme = (float) ($data['bareme_evaluation_prototype'] ?? 0)
+            + (float) ($data['bareme_evaluation_projet'] ?? 0);
 
-            // Si les barème ne sont pas intialiser, i faut les créer.
+        if ($totalBareme <= 0) {
             $data['bareme_evaluation_prototype'] = 4;
             $data['bareme_evaluation_projet'] = 2;
-
-            // $msg = "Impossible de mobiliser une Unité d'Apprentissage avec un barème de 0. Veuillez vérifier les critères d'évaluation.";
-            // $this->pushServiceMessage('danger', 'Erreur de Validation', $msg);
-            // throw new \Modules\Core\App\Exceptions\BlException($msg);
         }
 
         return $data;
     }
 
     /**
-     * Actions après création.
-     *
-     * 1. Délégation : Crée automatiquement les tâches de type "Tutoriel" (N1) basées sur les chapitres de l'UA.
-     * 2. Maintenance : Met à jour le timestamp du projet parent (`touch`).
-     * 3. Synchronisation : Lance le recalcul des réalisations et des tâches du projet pour garantir la cohérence.
+     * Actions après création :
+     * 1. Crée les tâches N1 (tutoriels ou imitation) et N2/N3.
+     * 2. Met à jour le timestamp du projet parent (`touch`).
+     * 3. Synchronise les tâches N2/N3 avec les UA mobilisées.
      */
     public function afterCreateRules($item): void
     {
-        if ($item instanceof \Modules\PkgCreationProjet\Models\MobilisationUa) {
-            // 1. Délégation : Création des tâches Tutoriels ou Imitation
+        if ($item instanceof MobilisationUa) {
             $tacheService = new TacheService();
             if ($item->projet && $item->projet->is_auto_insert_chapitres) {
                 $tacheService->createN1TutorielsTasksFromUa($item->projet_id, $item->unite_apprentissage_id);
             } else {
-                // On crée une seule tâche d'imitation (la création du chapitre lié est gérée dans ce service)
                 $tacheService->createN1ImitationTaskFromUa($item->projet_id, $item->unite_apprentissage_id);
             }
 
-            // Génération dynamique des tâches d'évaluation N2 et N3 obligatoires pour l'UA mobilisée
             $tacheService->createN2N3EvaluationTasksFromUa($item->projet_id, $item->unite_apprentissage_id);
 
-            // 2. Touch Projet
             if (isset($item->projet)) {
                 $item->projet->touch();
             }
 
-            // 3. Sync Tâches Projet
             $this->syncN2N3TasksWithMobilisedUa($item->projet_id);
         }
     }
 
+    /**
+     * Actions après mise à jour.
+     */
     public function afterUpdateRules($item): void
     {
-        if ($item instanceof \Modules\PkgCreationProjet\Models\MobilisationUa && isset($item->projet)) {
+        if ($item instanceof MobilisationUa && isset($item->projet)) {
             $item->projet->touch();
             $this->syncN2N3TasksWithMobilisedUa($item->projet_id);
         }
     }
 
+    /**
+     * Surcharge de la suppression pour nettoyer les tâches N1 et synchroniser le projet parent.
+     */
     public function destroy($id)
     {
         $mobilisation = $this->find($id);
 
         if ($mobilisation) {
-            // 1. Supprimer les tâches N1 liées
             $this->deleteAssociatedTasks($mobilisation);
         }
 
         $result = parent::destroy($id);
 
         if ($mobilisation) {
-            // 2. Touch Projet
             if (isset($mobilisation->projet)) {
                 $mobilisation->projet->touch();
             }
 
-            // 3. Sync Tâches Projet
             $this->syncN2N3TasksWithMobilisedUa($mobilisation->projet_id);
         }
 
         return $result;
     }
 
-
-
     /**
      * Supprime les tâches N1 associées à la mobilisation.
-     * 
-     * Utilise le TacheService pour garantir que les hooks de suppression
-     * (nettoyage des réalisations, notifications, etc.) sont correctement déclenchés.
      */
-    protected function deleteAssociatedTasks($mobilisation)
+    protected function deleteAssociatedTasks(MobilisationUa $mobilisation): void
     {
         $ua = UniteApprentissage::with('chapitres')->find($mobilisation->unite_apprentissage_id);
 
         if ($ua && $ua->chapitres->isNotEmpty()) {
             $chapitreIds = $ua->chapitres->pluck('id');
 
-            // Récupérer les tâches à supprimer
-            $tachesToDelete = \Modules\PkgCreationTache\Models\Tache::where('projet_id', $mobilisation->projet_id)
+            $tachesToDelete = Tache::where('projet_id', $mobilisation->projet_id)
                 ->whereIn('chapitre_id', $chapitreIds)
                 ->pluck('id');
 
-            // Supprimer via le service pour déclencher les hooks
             $tacheService = new TacheService();
             foreach ($tachesToDelete as $tacheId) {
                 $tacheService->destroy($tacheId);
@@ -151,13 +136,9 @@ trait MobilisationUaCrudTrait
     /**
      * Enrichit les données avec les critères et barèmes extraits de l'UA.
      *
-     * Cette méthode récupère l'Unité d'Apprentissage liée, extrait les critères d'évaluation
-     * pour les phases Prototype (N2) et Projet (N3), calcule les totaux des barèmes,
-     * et formate les critères en listes HTML pour l'affichage dans le formulaire.
-     *
-     * @param array $data Les données du formulaire passées par référence.
+     * @param array<string, mixed> $data
      */
-    protected function enrichDataWithUaCriteriaAndBareme(&$data)
+    protected function enrichDataWithUaCriteriaAndBareme(array &$data): void
     {
         $ua = UniteApprentissage::with('critereEvaluations.phaseEvaluation')->find($data['unite_apprentissage_id']);
 
@@ -174,16 +155,18 @@ trait MobilisationUaCrudTrait
 
     /**
      * Extrait les critères et le barème depuis une UA pour un niveau donné.
+     *
+     * @return array{0: array<int, string>, 1: int|float}
      */
-    protected function extractCriteresEtBareme($ua, $niveau)
+    protected function extractCriteresEtBareme(UniteApprentissage $ua, string $niveau): array
     {
         $criteres = $ua->critereEvaluations
-            ->filter(fn($critere) => optional($critere->phaseEvaluation)->code === $niveau)
+            ->filter(static fn ($critere) => optional($critere->phaseEvaluation)->code === $niveau)
             ->pluck('intitule')
             ->toArray();
 
         $bareme = $ua->critereEvaluations
-            ->filter(fn($critere) => optional($critere->phaseEvaluation)->code === $niveau)
+            ->filter(static fn ($critere) => optional($critere->phaseEvaluation)->code === $niveau)
             ->sum('bareme');
 
         return [$criteres, $bareme];
@@ -191,11 +174,15 @@ trait MobilisationUaCrudTrait
 
     /**
      * Formate une liste de critères en HTML.
+     *
+     * @param array<int, string> $criteres
      */
     protected function formatCriteres(array $criteres): string
     {
-        if (empty($criteres))
+        if (empty($criteres)) {
             return '';
+        }
+
         return '<ul><li>' . implode('</li><li>', $criteres) . '</li></ul>';
     }
 }
