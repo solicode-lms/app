@@ -1,10 +1,10 @@
-    <?php
-
+<?php
 return [
-    'singular' => 'Équipe',
-    'plural' => 'Équipes',
-    'projet_id' => 'Projet',
-    'nom' => 'Nom',
-    'reference' => 'Référence',
-    'description' => 'Description'
+    'singular' => 'EquipeProjet',
+    'plural' => 'EquipeProjets',
+    'nom' => 'nom',
+    'description' => 'description',
+    'sys_color_id' => 'sys_color_id',
+    'reference' => 'reference',
+    'projet_id' => 'projet_id',
 ];

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,13 +45,13 @@ class BaseEquipeProjetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nom.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::EquipeProjet.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::equipeProjet.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'apprenants.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::EquipeProjet.apprenants')]),
-            'apprenants.array' => __('validation.array', ['attribute' => __('PkgCreationProjet::EquipeProjet.apprenants')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::EquipeProjet.description')]),
-            'sys_color_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::EquipeProjet.sys_color_id')]),
-            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::EquipeProjet.projet_id')])
+            'apprenants.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.plural')]),
+            'apprenants.array' => __('validation.array', ['attribute' => __('PkgApprenants::apprenant.plural')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::equipeProjet.description')]),
+            'sys_color_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::equipeProjet.sys_color_id')]),
+            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::equipeProjet.projet_id')])
         ];
     }
 
