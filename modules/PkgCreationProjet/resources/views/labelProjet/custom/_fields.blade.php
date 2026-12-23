@@ -1,1 +1,0 @@
-@extends('PkgCreationProjet::labelProjet._fields')
