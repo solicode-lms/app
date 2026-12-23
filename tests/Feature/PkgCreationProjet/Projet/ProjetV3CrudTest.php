@@ -271,11 +271,15 @@ class ProjetV3CrudTest extends TestCase
         $this->actingAs($userFormateur)
             ->postJson('/admin/PkgCreationProjet/projets/data-calcul', [
                 'session_formation_id' => $session->id,
+                'is_auto_insert_chapitres' => false,
+                'is_auto_calcule_note_realisation' => false,
             ])
             ->assertOk()
             ->assertJsonPath('entity.titre', 'Session Test J4 ' . $suffix)
-            ->assertJsonPath('entity.is_auto_insert_chapitres', true)
-            ->assertJsonPath('entity.is_auto_calcule_note_realisation', true)
+            ->assertJsonPath('entity.travail_a_faire', '<p>Description session J4</p>')
+            ->assertJsonPath('entity.critere_de_travail', '<p>Contraintes session J4</p>')
+            ->assertJsonPath('entity.is_auto_insert_chapitres', false)
+            ->assertJsonPath('entity.is_auto_calcule_note_realisation', false)
             ->assertJsonPath('entity.filiere_id', $filiere->id);
 
         // 3. Store V3 (sans session_formation_id pour test rapide des livrables par défaut)
@@ -286,9 +290,24 @@ class ProjetV3CrudTest extends TestCase
                 'titre' => 'Projet Créé V3 ' . $suffix,
                 'travail_a_faire' => '<p>Travail créé</p>',
                 'critere_de_travail' => '<p>Critère créé</p>',
+                'is_auto_insert_chapitres' => true,
+                'is_auto_calcule_note_realisation' => false,
             ])
             ->assertStatus(201)
             ->assertJson(['success' => true]);
+
+        // Vérifie l'enregistrement dans UserPackageParametre pour PkgCreationProjet et la réutilisation au create suivant
+        $createAfterStore = $this->actingAs($userFormateur)
+            ->getJson('/admin/PkgCreationProjet/projets/create')
+            ->assertOk()
+            ->json('item');
+        $this->assertTrue((bool) ($createAfterStore['is_auto_insert_chapitres'] ?? false));
+        $this->assertFalse((bool) ($createAfterStore['is_auto_calcule_note_realisation'] ?? true));
+
+        $savedPrefs = app(\Modules\Core\Services\UserPackageParametreService::class)
+            ->getParametres($userFormateur->id, 'PkgCreationProjet');
+        $this->assertTrue((bool) ($savedPrefs['is_auto_insert_chapitres'] ?? false));
+        $this->assertFalse((bool) ($savedPrefs['is_auto_calcule_note_realisation'] ?? true));
 
         $projetId = $storeResp->json('item.id');
         $projet = Projet::findOrFail($projetId);

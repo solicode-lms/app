@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,13 +45,13 @@ class BaseLivrablesRealisationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'livrable_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::LivrablesRealisation.livrable_id')]),
-            'lien.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::LivrablesRealisation.lien')]),
+            'livrable_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::livrablesRealisation.livrable_id')]),
+            'lien.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::livrablesRealisation.lien')]),
             'lien.max' => __('validation.lienMax'),
-            'titre.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::LivrablesRealisation.titre')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::livrablesRealisation.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::LivrablesRealisation.description')]),
-            'realisation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::LivrablesRealisation.realisation_projet_id')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::livrablesRealisation.description')]),
+            'realisation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::livrablesRealisation.realisation_projet_id')])
         ];
     }
 

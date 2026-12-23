@@ -29,8 +29,6 @@ trait ProjetCalculTrait
                 $calculated['titre'] = $session->titre;
                 $calculated['travail_a_faire'] = $session->description_projet;
                 $calculated['critere_de_travail'] = $session->contraintes_projet;
-                $calculated['is_auto_insert_chapitres'] = true;
-                $calculated['is_auto_calcule_note_realisation'] = true;
 
                 if (!empty($session->filiere_id)) {
                     $calculated['filiere_id'] = (int) $session->filiere_id;

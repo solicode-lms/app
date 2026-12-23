@@ -5,6 +5,7 @@ namespace Modules\PkgCreationProjet\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Helpers\JsonResponseHelper;
+use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgCreationProjet\Controllers\Base\BaseProjetController;
 
 class ProjetController extends BaseProjetController
@@ -26,7 +27,27 @@ class ProjetController extends BaseProjetController
     }
 
     /**
-     * Pré-remplit la filière et le groupe par défaut du formateur lors de la création.
+     * Transmet également les préférences utilisateur du package `PkgCreationProjet` à la vue index.
+     *
+     * @return array<string, mixed>
+     */
+    protected function indexViewData(): array
+    {
+        $userId = (int) (Auth::id() ?? 0);
+        $params = $userId > 0
+            ? app(UserPackageParametreService::class)->getParametres($userId, 'PkgCreationProjet')
+            : [];
+
+        return array_merge(parent::indexViewData(), [
+            'projetUserPreferences' => [
+                'is_auto_insert_chapitres' => (bool) ($params['is_auto_insert_chapitres'] ?? false),
+                'is_auto_calcule_note_realisation' => (bool) ($params['is_auto_calcule_note_realisation'] ?? false),
+            ],
+        ]);
+    }
+
+    /**
+     * Pré-remplit la filière, le groupe et les préférences utilisateur lors de la création.
      *
      * @return array<string, mixed>
      */
@@ -37,6 +58,8 @@ class ProjetController extends BaseProjetController
         return array_merge(parent::defaultFormFields(), [
             'filiere_id' => $instance->filiere_id ?? '',
             'groupe_id' => $instance->groupe_id ?? '',
+            'is_auto_insert_chapitres' => (bool) ($instance->is_auto_insert_chapitres ?? false),
+            'is_auto_calcule_note_realisation' => (bool) ($instance->is_auto_calcule_note_realisation ?? false),
         ]);
     }
 

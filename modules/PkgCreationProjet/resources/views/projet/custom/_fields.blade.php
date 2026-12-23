@@ -6,6 +6,18 @@
     $channel = $channel ?? 'projet';
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $resolvedUserPreferences = $projetUserPreferences ?? null;
+    if ($resolvedUserPreferences === null) {
+        $authUserId = (int) (\Illuminate\Support\Facades\Auth::id() ?? 0);
+        $savedParams = $authUserId > 0
+            ? app(\Modules\Core\Services\UserPackageParametreService::class)->getParametres($authUserId, 'PkgCreationProjet')
+            : [];
+        $resolvedUserPreferences = [
+            'is_auto_insert_chapitres' => (bool) ($savedParams['is_auto_insert_chapitres'] ?? false),
+            'is_auto_calcule_note_realisation' => (bool) ($savedParams['is_auto_calcule_note_realisation'] ?? false),
+        ];
+    }
 @endphp
 <script>
 (function() {
@@ -16,11 +28,19 @@
     const sessionEl = document.getElementById(@json($modalIdPrefix . '_session_formation_id'));
     const sessionsGetDataUrl = @json(route('sessionFormations.getData'));
     const groupesGetDataUrl = @json(route('groupes.getData'));
+    let userPreferences = @json($resolvedUserPreferences);
 
     if (!modalEl || modalEl.dataset.gappProjetInit === '1') {
         return;
     }
     modalEl.dataset.gappProjetInit = '1';
+
+    const initialSessions = sessionEl
+        ? Array.from(sessionEl.options).filter((o) => o.value !== '').map((o) => ({ id: o.value, toString: o.textContent.trim() }))
+        : [];
+    const initialGroupes = groupeEl
+        ? Array.from(groupeEl.options).filter((o) => o.value !== '').map((o) => ({ id: o.value, toString: o.textContent.trim() }))
+        : [];
 
     let lastLoadedFiliere = undefined;
 
@@ -116,6 +136,9 @@
     async function refreshDependentsByFiliere(filiereId, preserveValues = false) {
         const key = String(filiereId || '');
         if (!key) {
+            lastLoadedFiliere = undefined;
+            applySelectOptions(sessionEl, [], '');
+            applySelectOptions(groupeEl, initialGroupes, preserveValues ? (getAlpineComponent()?.form?.groupe_id ?? '') : '');
             return;
         }
         if (lastLoadedFiliere === key && preserveValues) {
@@ -153,9 +176,19 @@
         if (sessionEl) {
             $(sessionEl).on('select2:select select2:clear', function() {
                 if (sessionEl.dataset.gappSyncing === '1') return;
-                setTimeout(() => {
-                    sessionEl.dispatchEvent(new Event('change'));
-                }, 0);
+                const alpine = getAlpineComponent();
+                const rawVal = $(sessionEl).val();
+                if (alpine && alpine.form) {
+                    alpine.form.session_formation_id = (rawVal === '' || rawVal === null || rawVal === undefined)
+                        ? ''
+                        : (/^\d+$/.test(String(rawVal)) ? Number(rawVal) : rawVal);
+                }
+                if (alpine && alpine.mode === 'create' && typeof alpine.runDataCalcul === 'function') {
+                    clearTimeout(alpine._calculTimer);
+                    alpine.runDataCalcul();
+                } else {
+                    setTimeout(() => sessionEl.dispatchEvent(new Event('change')), 0);
+                }
             });
         }
 
@@ -163,13 +196,16 @@
             $(filiereEl).on('select2:select select2:clear', function() {
                 if (filiereEl.dataset.gappSyncing === '1') return;
                 const alpine = getAlpineComponent();
+                const rawVal = $(filiereEl).val();
+                if (alpine && alpine.form) {
+                    alpine.form.filiere_id = (rawVal === '' || rawVal === null || rawVal === undefined)
+                        ? ''
+                        : (/^\d+$/.test(String(rawVal)) ? Number(rawVal) : rawVal);
+                }
                 if (alpine && alpine.mode === 'create') {
                     lastLoadedFiliere = undefined;
-                    refreshDependentsByFiliere($(filiereEl).val(), false);
+                    refreshDependentsByFiliere(rawVal, false);
                 }
-                setTimeout(() => {
-                    filiereEl.dispatchEvent(new Event('change'));
-                }, 0);
             });
         }
     }
@@ -184,6 +220,11 @@
             syncImmutableFieldsForMode();
             const alpine = getAlpineComponent();
 
+            if (alpine && alpine.form) {
+                alpine.form.is_auto_insert_chapitres = Boolean(userPreferences.is_auto_insert_chapitres);
+                alpine.form.is_auto_calcule_note_realisation = Boolean(userPreferences.is_auto_calcule_note_realisation);
+            }
+
             if (!hasDefaultGroupe) {
                 if (alpine && alpine.form) {
                     alpine.form.filiere_id = '';
@@ -191,8 +232,8 @@
                     alpine.form.session_formation_id = '';
                 }
                 setSelectValue(filiereEl, '');
-                setSelectValue(groupeEl, '');
-                setSelectValue(sessionEl, '');
+                applySelectOptions(groupeEl, initialGroupes, '');
+                applySelectOptions(sessionEl, [], '');
                 return;
             }
 
@@ -208,13 +249,30 @@
             const fid = alpine?.form?.filiere_id || filiereEl?.value || '';
             if (fid) {
                 refreshDependentsByFiliere(fid, true);
+            } else {
+                applySelectOptions(sessionEl, [], '');
             }
         }, 40);
     });
 
     window.addEventListener('gapp:open-edit', (event) => {
         if (!matchesChannel(event.detail)) return;
-        setTimeout(syncImmutableFieldsForMode, 40);
+        setTimeout(() => {
+            const alpine = getAlpineComponent();
+            applySelectOptions(sessionEl, initialSessions, alpine?.form?.session_formation_id ?? '');
+            applySelectOptions(groupeEl, initialGroupes, alpine?.form?.groupe_id ?? '');
+            syncImmutableFieldsForMode();
+        }, 40);
+    });
+
+    window.addEventListener('gapp:saved', (event) => {
+        if (!matchesChannel(event.detail)) return;
+        if (event.detail?.mode === 'create' && event.detail?.item) {
+            userPreferences = {
+                is_auto_insert_chapitres: Boolean(event.detail.item.is_auto_insert_chapitres),
+                is_auto_calcule_note_realisation: Boolean(event.detail.item.is_auto_calcule_note_realisation),
+            };
+        }
     });
 
     window.addEventListener('gapp:open-bulk-edit', (event) => {

@@ -1,7 +1,7 @@
 <?php
 
-
 namespace Modules\PkgRealisationProjets\Models;
+
 use Modules\PkgRealisationProjets\Models\Base\BaseLivrablesRealisation;
 
 class LivrablesRealisation extends BaseLivrablesRealisation
@@ -18,6 +18,7 @@ class LivrablesRealisation extends BaseLivrablesRealisation
         if (empty($this->lien)) {
             return false;
         }
+
         return (bool) preg_match('#^(https?://)?(www\.)?github\.com(/.*)?$#i', trim($this->lien));
     }
 
@@ -29,15 +30,12 @@ class LivrablesRealisation extends BaseLivrablesRealisation
         if (!$this->isGithubLink()) {
             return null;
         }
+
         $url = trim($this->lien);
         if (!preg_match('#^https?://#i', $url)) {
             $url = 'https://' . $url;
         }
+
         return preg_replace('#^https?://(www\.)?github\.com#i', 'https://github.dev', $url);
     }
-
-    // public function generateReference(): string
-    // {
-    //     return $this->realisationProjet->reference . "-" . $this->livrable->reference ;
-    // }
 }

@@ -19,13 +19,24 @@ trait ProjetCrudTrait
 
         // Pré-remplir le groupe et la filière uniquement si le formateur n'a qu'un seul groupe
         $user = \Illuminate\Support\Facades\Auth::user();
-        if ($user && $user->hasRole('formateur') && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']))) {
-            $formateur = \Modules\PkgFormation\Models\Formateur::with('groupes')->where('user_id', $user->id)->first();
-            if ($formateur && $formateur->groupes->count() === 1) {
-                $uniqueGroupe = $formateur->groupes->first();
-                $projet->groupe_id = $uniqueGroupe->id;
-                if ($uniqueGroupe->filiere_id) {
-                    $projet->filiere_id = $uniqueGroupe->filiere_id;
+        if ($user) {
+            $paramService = app(\Modules\Core\Services\UserPackageParametreService::class);
+            $params = $paramService->getParametres((int) $user->id, 'PkgCreationProjet');
+            if (array_key_exists('is_auto_insert_chapitres', $params)) {
+                $projet->is_auto_insert_chapitres = (bool) $params['is_auto_insert_chapitres'];
+            }
+            if (array_key_exists('is_auto_calcule_note_realisation', $params)) {
+                $projet->is_auto_calcule_note_realisation = (bool) $params['is_auto_calcule_note_realisation'];
+            }
+
+            if ($user->hasRole('formateur') && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']))) {
+                $formateur = \Modules\PkgFormation\Models\Formateur::with('groupes')->where('user_id', $user->id)->first();
+                if ($formateur && $formateur->groupes->count() === 1) {
+                    $uniqueGroupe = $formateur->groupes->first();
+                    $projet->groupe_id = $uniqueGroupe->id;
+                    if ($uniqueGroupe->filiere_id) {
+                        $projet->filiere_id = $uniqueGroupe->filiere_id;
+                    }
                 }
             }
         }
@@ -99,6 +110,19 @@ trait ProjetCrudTrait
         // 🔹 Règle de Sécurité : Réordonnancement global
         // Garantit que l'ordre des tâches respecte l'ordre des phases (ex: Analyse < Apprentissage)
         $this->reorderTasksByPhase($projet->id);
+
+        // Enregistre les préférences de création du formateur pour PkgCreationProjet
+        $userId = \Illuminate\Support\Facades\Auth::id();
+        if ($userId) {
+            app(\Modules\Core\Services\UserPackageParametreService::class)->setParametres(
+                (int) $userId,
+                'PkgCreationProjet',
+                [
+                    'is_auto_insert_chapitres' => (bool) $projet->is_auto_insert_chapitres,
+                    'is_auto_calcule_note_realisation' => (bool) $projet->is_auto_calcule_note_realisation,
+                ]
+            );
+        }
     }
 
     /**
