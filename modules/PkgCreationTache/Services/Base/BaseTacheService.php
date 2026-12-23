@@ -1,30 +1,31 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgCreationTache\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Modules\Core\Services\Base3Service;
+use Modules\PkgCompetences\Models\PhaseEvaluation;
+use Modules\PkgCompetences\Services\PhaseEvaluationService;
+use Modules\PkgCreationProjet\Models\EquipeProjet;
+use Modules\PkgCreationProjet\Services\EquipeProjetService;
 use Modules\PkgCreationTache\Models\Tache;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
 
 /**
- * Classe TacheService pour gérer la persistance de l'entité Tache.
+ * Service de base généré par Gapp pour l'entité Tache.
+ *
+ * @gapp-version V3
  */
-class BaseTacheService extends BaseService
+class BaseTacheService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour taches.
+     * Colonnes recherchables et éditables par défaut pour Tache.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'ordre',
         'priorite',
         'titre',
@@ -41,441 +42,131 @@ class BaseTacheService extends BaseService
         'chapitre_id',
         'seuil_live_coding',
         'mobilisation_ua_id',
-        'projet_origine_note_id'
+        'projet_origine_note_id',
     ];
 
+    protected array $index_with_relations = ['projet', 'equipeProjet.sysColor', 'phaseProjet', 'phaseEvaluation', 'chapitre', 'mobilisationUa', 'projetOrigineNote', 'livrables'];
+    protected array $manyToManyFields = ['livrables'];
+    protected array $booleanFields = ['is_live_coding_task'];
+    protected array $dateTimeFields = ['dateDebut', 'dateFin'];
+    protected array $manyToOneMeta = ['projet' => 'titre', 'equipeProjet' => 'nom', 'phaseProjet' => 'nom', 'phaseEvaluation' => 'code', 'chapitre' => 'code', 'mobilisationUa' => 'id', 'projetOrigineNote' => 'titre'];
+    protected array $manyToManyMeta = ['livrables' => 'titre'];
+    protected string $labelAttribute = 'titre';
 
+    protected array $inlineEditableFields = [
+        'ordre',
+        'priorite',
+        'titre',
+        'note',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-        
-        ];
-    }
-
+    protected array $inlineFieldTypes = [
+        'ordre' => 'number',
+        'priorite' => 'number',
+        'titre' => 'string',
+        'note' => 'number',
+    ];
 
     /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
-
-    /**
-     * Constructeur de la classe TacheService.
+     * Constructeur de BaseTacheService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new Tache());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgCreationTache::tache.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
-     *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
      */
-    public function dataCalcul($data)
+    public function initFieldsFilterable(): void
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $tache = $this->find($data['id']);
-            $tache->fill($data);
-        } else {
-            $tache = $this->createInstance($data);
-        }
-
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($tache->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $tache->hasManyInputsToUpdate = [
-            ];
-
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($tache->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($tache->id, $data);
-            }
-        }
-
-        return $tache;
-    }
-
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('tache');
         $this->fieldsFilterable = [];
-        
-            
-                if (!array_key_exists('equipe_projet_id', $scopeVariables)) {
 
+        $equipeProjetService = new EquipeProjetService();
+        $equipeProjetIds = $this->getAvailableFilterValues('equipe_projet_id');
+        $equipeProjets = $equipeProjetService->getByIds($equipeProjetIds);
 
-                    $equipeProjetService = new \Modules\PkgCreationProjet\Services\EquipeProjetService();
-                    $equipeProjetIds = $this->getAvailableFilterValues('equipe_projet_id');
-                    $equipeProjets = $equipeProjetService->getByIds($equipeProjetIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgCreationProjet::equipeProjet.plural"), 
-                        'equipe_projet_id', 
-                        \Modules\PkgCreationProjet\Models\EquipeProjet::class, 
-                        'nom',
-                        $equipeProjets
-                    );
-                }
-            
-            
-                if (!array_key_exists('phase_evaluation_id', $scopeVariables)) {
-
-
-                    $phaseEvaluationService = new \Modules\PkgCompetences\Services\PhaseEvaluationService();
-                    $phaseEvaluationIds = $this->getAvailableFilterValues('phase_evaluation_id');
-                    $phaseEvaluations = $phaseEvaluationService->getByIds($phaseEvaluationIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgCompetences::phaseEvaluation.plural"), 
-                        'phase_evaluation_id', 
-                        \Modules\PkgCompetences\Models\PhaseEvaluation::class, 
-                        'code',
-                        $phaseEvaluations
-                    );
-                }
-            
-
-
-
-    }
-
-
-    /**
-     * Crée une nouvelle instance de tache.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
-
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getTacheStats(): array
-    {
-
-        $stats = $this->initStats();
-
-        
-
-        return $stats;
-    }
-
-
-
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
-        return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
-        ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgCreationTache::tache._table',
-            default => 'PkgCreationTache::tache._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('tache_view_type', $default_view_type);
-        $tache_viewType = $this->viewState->get('tache_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('tache_view_type') === 'widgets') {
-            $this->viewState->set("scope.tache.visible", 1);
-        }else{
-            $this->viewState->remove("scope.tache.visible");
-        }
-        
-        // Récupération des données
-        $taches_data = $this->paginate($params);
-        $taches_stats = $this->gettacheStats();
-        $taches_total = $this->count();
-        $taches_filters = $this->getFieldsFilterable();
-        $tache_instance = $this->createInstance();
-        $tache_viewTypes = $this->getViewTypes();
-        $tache_partialViewName = $this->getPartialViewName($tache_viewType);
-        $tache_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.tache.stats', $taches_stats);
-    
-        $taches_permissions = [
-
-            'edit-tache' => Auth::user()->can('edit-tache'),
-            'destroy-tache' => Auth::user()->can('destroy-tache'),
-            'show-tache' => Auth::user()->can('show-tache'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $taches_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($taches_data as $item) {
-                $taches_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
-
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('tache');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'tache_viewTypes',
-            'tache_viewType',
-            'taches_data',
-            'taches_stats',
-            'taches_total',
-            'taches_filters',
-            'tache_instance',
-            'tache_title',
-            'contextKey',
-            'taches_permissions',
-            'taches_permissionsByItem',
-            'scopeVariables'
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgCreationProjet::equipeProjet.plural'),
+            'equipe_projet_id',
+            EquipeProjet::class,
+            'nom',
+            $equipeProjets
         );
-    
+
+        $phaseEvaluationService = new PhaseEvaluationService();
+        $phaseEvaluationIds = $this->getAvailableFilterValues('phase_evaluation_id');
+        $phaseEvaluations = $phaseEvaluationService->getByIds($phaseEvaluationIds);
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgCompetences::phaseEvaluation.plural'),
+            'phase_evaluation_id',
+            PhaseEvaluation::class,
+            'code',
+            $phaseEvaluations
+        );
+    }
+
+    /**
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRelationsSummary(Tache $tache, int $limit = 10): array
+    {
+        $tacheAffectationsCount = $tache->tacheAffectations()->toBase()->count();
+        $tacheAffectationsPreview = $tache->tacheAffectations()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'tache_id', 'affectation_projet_id', 'pourcentage_realisation_cache', 'seuil_live_coding', 'apprenant_live_coding_cache', 'reference'])
+            ->map(static fn ($tacheAffectation) => [
+                'id' => $tacheAffectation->id,
+                'pourcentage_realisation_cache' => $tacheAffectation->pourcentage_realisation_cache,
+                'seuil_live_coding' => $tacheAffectation->seuil_live_coding,
+                'apprenant_live_coding_cache' => $tacheAffectation->apprenant_live_coding_cache,
+                'reference' => $tacheAffectation->reference,
+            ])
+            ->values()
+            ->all();
+
+        $realisationTachesCount = $tache->realisationTaches()->toBase()->count();
+        $realisationTachesPreview = $tache->realisationTaches()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'tache_id', 'etat_realisation_tache_id', 'realisation_projet_id', 'dateDebut', 'dateFin', 'remarque_evaluateur', 'note', 'is_live_coding', 'cache_nombre_revisions', 'cache_date_entree_file', 'remarques_formateur', 'cache_date_debut_live_coding', 'remarques_apprenant', 'cache_delai_attente_minutes', 'cache_session_live_coding_id', 'tache_affectation_id', 'reference'])
+            ->map(static fn ($realisationTache) => [
+                'id' => $realisationTache->id,
+                'remarque_evaluateur' => $realisationTache->remarque_evaluateur,
+                'note' => $realisationTache->note,
+                'cache_nombre_revisions' => $realisationTache->cache_nombre_revisions,
+                'remarques_formateur' => $realisationTache->remarques_formateur,
+                'remarques_apprenant' => $realisationTache->remarques_apprenant,
+                'cache_delai_attente_minutes' => $realisationTache->cache_delai_attente_minutes,
+                'cache_session_live_coding_id' => $realisationTache->cache_session_live_coding_id,
+                'reference' => $realisationTache->reference,
+                'is_live_coding' => (bool) $realisationTache->is_live_coding,
+                'dateDebut' => $realisationTache->dateDebut
+                    ? Carbon::parse($realisationTache->dateDebut)->format('Y-m-d H:i')
+                    : null,
+                'dateFin' => $realisationTache->dateFin
+                    ? Carbon::parse($realisationTache->dateFin)->format('Y-m-d H:i')
+                    : null,
+                'cache_date_entree_file' => $realisationTache->cache_date_entree_file
+                    ? Carbon::parse($realisationTache->cache_date_entree_file)->format('Y-m-d H:i')
+                    : null,
+                'cache_date_debut_live_coding' => $realisationTache->cache_date_debut_live_coding
+                    ? Carbon::parse($realisationTache->cache_date_debut_live_coding)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
         return [
-            'taches_data' => $taches_data,
-            'taches_stats' => $taches_stats,
-            'taches_total' => $taches_total,
-            'taches_filters' => $taches_filters,
-            'tache_instance' => $tache_instance,
-            'tache_viewType' => $tache_viewType,
-            'tache_viewTypes' => $tache_viewTypes,
-            'tache_partialViewName' => $tache_partialViewName,
-            'contextKey' => $contextKey,
-            'tache_compact_value' => $compact_value,
-            'taches_permissions' => $taches_permissions,
-            'taches_permissionsByItem' => $taches_permissionsByItem
+            'tacheAffectations_count' => $tacheAffectationsCount,
+            'tacheAffectations_preview' => $tacheAffectationsPreview,
+            'realisationTaches_count' => $realisationTachesCount,
+            'realisationTaches_preview' => $realisationTachesPreview,
         ];
-    }
-
-    public function bulkUpdateJob($token, $tache_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $tache_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($tache_ids as $id) {
-            $tache = $this->find($id);
-            $this->authorize('update', $tache);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'ordre',
-            'priorite',
-            'titre',
-            'note',
-            'livrables'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(Tache $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgCreationTache\App\Requests\TacheRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'tache',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'ordre':
-                return $this->computeFieldMeta($e, $field, $meta, 'number');
-
-            case 'priorite':
-                return $this->computeFieldMeta($e, $field, $meta, 'number');
-
-            case 'titre':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'note':
-                return $this->computeFieldMeta($e, $field, $meta, 'number');
-
-            case 'livrables':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(Tache $e, array $changes): Tache
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(Tache $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'ordre':
-                    $html = view('Core::fields_by_type.integer', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => 'ordre'
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'priorite':
-                    $html = view('Core::fields_by_type.integer', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'titre':
-                    // Vue custom définie pour ce champ
-                    $html = view('PkgCreationTache::tache.custom.fields.titre', [
-                        'entity' => $e
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                case 'note':
-                    // Vue custom définie pour ce champ
-                    $html = view('PkgCreationTache::tache.custom.fields.note', [
-                        'entity' => $e
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                case 'livrables':
-                    // fallback string simple
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }

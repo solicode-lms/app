@@ -8,11 +8,17 @@ namespace Modules\PkgCreationProjet\Controllers\Base;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgApprenants\Services\ApprenantService;
+use Modules\PkgCompetences\Services\ChapitreService;
+use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCreationProjet\App\Exports\EquipeProjetExport;
 use Modules\PkgCreationProjet\App\Imports\EquipeProjetImport;
 use Modules\PkgCreationProjet\App\Requests\EquipeProjetRequest;
+use Modules\PkgCreationProjet\Models\EquipeProjet;
 use Modules\PkgCreationProjet\Services\EquipeProjetService;
+use Modules\PkgCreationProjet\Services\LivrableService;
+use Modules\PkgCreationProjet\Services\MobilisationUaService;
 use Modules\PkgCreationProjet\Services\ProjetService;
+use Modules\PkgCreationTache\Services\PhaseProjetService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité EquipeProjet.
@@ -46,6 +52,11 @@ class BaseEquipeProjetController extends CrudController
     protected ApprenantService $apprenantService;
     protected SysColorService $sysColorService;
     protected ProjetService $projetService;
+    protected PhaseProjetService $phaseProjetService;
+    protected PhaseEvaluationService $phaseEvaluationService;
+    protected ChapitreService $chapitreService;
+    protected MobilisationUaService $mobilisationUaService;
+    protected LivrableService $livrableService;
 
     /**
      * Initialise les services nécessaires à l'entité EquipeProjet et à ses sélecteurs relationnels.
@@ -54,7 +65,12 @@ class BaseEquipeProjetController extends CrudController
         EquipeProjetService $equipeProjetService,
         ApprenantService $apprenantService,
         SysColorService $sysColorService,
-        ProjetService $projetService
+        ProjetService $projetService,
+        PhaseProjetService $phaseProjetService,
+        PhaseEvaluationService $phaseEvaluationService,
+        ChapitreService $chapitreService,
+        MobilisationUaService $mobilisationUaService,
+        LivrableService $livrableService
     ) {
         parent::__construct();
         $this->service = $equipeProjetService;
@@ -62,6 +78,11 @@ class BaseEquipeProjetController extends CrudController
         $this->apprenantService = $apprenantService;
         $this->sysColorService = $sysColorService;
         $this->projetService = $projetService;
+        $this->phaseProjetService = $phaseProjetService;
+        $this->phaseEvaluationService = $phaseEvaluationService;
+        $this->chapitreService = $chapitreService;
+        $this->mobilisationUaService = $mobilisationUaService;
+        $this->livrableService = $livrableService;
     }
 
     /**
@@ -91,6 +112,14 @@ class BaseEquipeProjetController extends CrudController
             'sysColors' => $this->sysColorService->all(),
             'projets' => $this->projetService->all(),
             'apprenants' => $this->apprenantService->all(),
+            'equipeProjets' => EquipeProjet::with('sysColor')->get(),
+            'phaseProjets' => $this->phaseProjetService->all(),
+            'phaseEvaluations' => $this->phaseEvaluationService->all(),
+            'chapitres' => $this->chapitreService->all(),
+            'mobilisationUas' => $this->mobilisationUaService->all(),
+            'projetOrigineNotes' => $this->projetService->all(),
+            'livrables' => $this->livrableService->all(),
+            'tachePermissions' => $this->buildEntityPermissions('tache'),
         ];
     }
 

@@ -22,7 +22,7 @@ use Modules\PkgCreationProjet\Services\EquipeProjetService;
 
 class BaseEquipeProjetSeeder extends Seeder
 {
-    public static int $order = 114;
+    public static int $order = 110;
 
     // Permissions V3 spécifiques pour chaque type de fonctionnalité
     protected array $featurePermissions = [

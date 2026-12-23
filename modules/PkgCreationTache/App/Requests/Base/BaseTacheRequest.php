@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -57,25 +57,25 @@ class BaseTacheRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.ordre')]),
-            'priorite.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.priorite')]),
-            'titre.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.titre')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.ordre')]),
+            'priorite.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.priorite')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.projet_id')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.description')]),
-            'dateDebut.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.dateDebut')]),
-            'dateFin.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.dateFin')]),
-            'note.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.note')]),
-            'equipe_projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.equipe_projet_id')]),
-            'phase_projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.phase_projet_id')]),
-            'is_live_coding_task.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.is_live_coding_task')]),
-            'phase_evaluation_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.phase_evaluation_id')]),
-            'chapitre_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.chapitre_id')]),
-            'seuil_live_coding.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.seuil_live_coding')]),
-            'livrables.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.livrables')]),
-            'livrables.array' => __('validation.array', ['attribute' => __('PkgCreationTache::Tache.livrables')]),
-            'mobilisation_ua_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.mobilisation_ua_id')]),
-            'projet_origine_note_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::Tache.projet_origine_note_id')])
+            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.projet_id')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.description')]),
+            'dateDebut.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.dateDebut')]),
+            'dateFin.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.dateFin')]),
+            'note.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.note')]),
+            'equipe_projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.equipe_projet_id')]),
+            'phase_projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.phase_projet_id')]),
+            'is_live_coding_task.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.is_live_coding_task')]),
+            'phase_evaluation_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.phase_evaluation_id')]),
+            'chapitre_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.chapitre_id')]),
+            'seuil_live_coding.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.seuil_live_coding')]),
+            'livrables.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::livrable.plural')]),
+            'livrables.array' => __('validation.array', ['attribute' => __('PkgCreationProjet::livrable.plural')]),
+            'mobilisation_ua_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.mobilisation_ua_id')]),
+            'projet_origine_note_id.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.projet_origine_note_id')])
         ];
     }
 

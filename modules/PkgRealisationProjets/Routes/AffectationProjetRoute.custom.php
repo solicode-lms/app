@@ -8,4 +8,6 @@ Route::middleware('auth')
     ->group(function () {
         Route::get('affectationProjets/getDataHasEvaluateurs', [AffectationProjetController::class, 'getDataHasEvaluateurs'])
             ->name('affectationProjets.getDataHasEvaluateurs');
+        Route::get('affectationProjets/groupes-by-projet', [AffectationProjetController::class, 'groupesByProjet'])
+            ->name('affectationProjets.groupesByProjet');
     });

@@ -306,5 +306,24 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    @include('PkgCreationTache::tache._fields', [
+        'channel' => 'equipeProjet.taches',
+        'modalIdPrefix' => 'equipeProjet-taches',
+        'lockedFields' => ['equipe_projet_id'],
+        'projets' => $projets ?? collect(),
+        'equipeProjets' => $equipeProjets ?? collect(),
+        'phaseProjets' => $phaseProjets ?? collect(),
+        'phaseEvaluations' => $phaseEvaluations ?? collect(),
+        'chapitres' => $chapitres ?? collect(),
+        'mobilisationUas' => $mobilisationUas ?? collect(),
+        'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
+        'livrables' => $livrables ?? collect(),
+    ])
+    @include('PkgCreationTache::tache._show', [
+        'channel' => 'equipeProjet.taches',
+        'modalIdPrefix' => 'equipeProjet-taches',
+    ])
 @endif
 @show

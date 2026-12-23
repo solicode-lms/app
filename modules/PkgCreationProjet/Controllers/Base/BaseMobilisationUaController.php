@@ -6,12 +6,17 @@
 namespace Modules\PkgCreationProjet\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgCompetences\Services\ChapitreService;
+use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\App\Exports\MobilisationUaExport;
 use Modules\PkgCreationProjet\App\Imports\MobilisationUaImport;
 use Modules\PkgCreationProjet\App\Requests\MobilisationUaRequest;
+use Modules\PkgCreationProjet\Models\EquipeProjet;
+use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationProjet\Services\MobilisationUaService;
 use Modules\PkgCreationProjet\Services\ProjetService;
+use Modules\PkgCreationTache\Services\PhaseProjetService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité MobilisationUa.
@@ -45,6 +50,10 @@ class BaseMobilisationUaController extends CrudController
     protected MobilisationUaService $mobilisationUaService;
     protected UniteApprentissageService $uniteApprentissageService;
     protected ProjetService $projetService;
+    protected PhaseProjetService $phaseProjetService;
+    protected PhaseEvaluationService $phaseEvaluationService;
+    protected ChapitreService $chapitreService;
+    protected LivrableService $livrableService;
 
     /**
      * Initialise les services nécessaires à l'entité MobilisationUa et à ses sélecteurs relationnels.
@@ -52,13 +61,21 @@ class BaseMobilisationUaController extends CrudController
     public function __construct(
         MobilisationUaService $mobilisationUaService,
         UniteApprentissageService $uniteApprentissageService,
-        ProjetService $projetService
+        ProjetService $projetService,
+        PhaseProjetService $phaseProjetService,
+        PhaseEvaluationService $phaseEvaluationService,
+        ChapitreService $chapitreService,
+        LivrableService $livrableService
     ) {
         parent::__construct();
         $this->service = $mobilisationUaService;
         $this->mobilisationUaService = $mobilisationUaService;
         $this->uniteApprentissageService = $uniteApprentissageService;
         $this->projetService = $projetService;
+        $this->phaseProjetService = $phaseProjetService;
+        $this->phaseEvaluationService = $phaseEvaluationService;
+        $this->chapitreService = $chapitreService;
+        $this->livrableService = $livrableService;
     }
 
     /**
@@ -87,6 +104,14 @@ class BaseMobilisationUaController extends CrudController
         return [
             'uniteApprentissages' => $this->uniteApprentissageService->all(),
             'projets' => $this->projetService->all(),
+            'equipeProjets' => EquipeProjet::with('sysColor')->get(),
+            'phaseProjets' => $this->phaseProjetService->all(),
+            'phaseEvaluations' => $this->phaseEvaluationService->all(),
+            'chapitres' => $this->chapitreService->all(),
+            'mobilisationUas' => $this->mobilisationUaService->all(),
+            'projetOrigineNotes' => $this->projetService->all(),
+            'livrables' => $this->livrableService->all(),
+            'tachePermissions' => $this->buildEntityPermissions('tache'),
         ];
     }
 

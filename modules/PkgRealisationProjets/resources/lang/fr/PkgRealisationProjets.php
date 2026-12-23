@@ -1,6 +1,5 @@
 <?php
-
 return [
-    'name' => 'Réalisation des projets',
-    'icon' => 'fas fa-laptop'
+    'name' => 'PkgRealisationProjets',
+    'icon' => 'fa-table'
 ];

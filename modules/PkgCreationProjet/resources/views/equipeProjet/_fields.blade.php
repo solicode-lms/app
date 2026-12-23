@@ -9,7 +9,16 @@
     $formModalConfig = [
         'entity' => 'equipeProjet',
         'channel' => $channel,
-        'afterCreateAction' => 'close',
+        'afterCreateAction' => 'edit',
+        'editHasMany' => true,
+        'hasMany' => [
+            [
+                'channel' => 'equipeProjet.taches',
+                'foreignKey' => 'equipe_projet_id',
+                'tab' => 'taches',
+            ],
+        ],
+        'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCreationProjet::equipeProjet.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgCreationProjet::equipeProjet.singular'),
         'bulkTitlePrefix' => __('PkgCreationProjet::equipeProjet.singular') . ' : ' . __('Core::msg.edition_en_masse'),
@@ -37,6 +46,27 @@
 @section('equipeProjet-form')
 <div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
+        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'main' }"
+                   @click.prevent="activeTab = 'main'">
+                    <i class="fas fa-users mr-1"></i> {{ __('PkgCreationProjet::equipeProjet.singular') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'taches' }"
+                   @click.prevent="activeTab = 'taches'">
+                    <i class="fas fa-tasks mr-1"></i> {{ __('PkgCreationTache::tache.plural') }}
+                </a>
+            </li>
+        </ul>
+
+        <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form"
               @submit.prevent="submit()"
@@ -223,6 +253,33 @@
                 </button>
             </div>
         </form>
+        </div>
+
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'taches'" x-cloak>
+            @include('PkgCreationTache::tache._index', [
+                'isMany' => true,
+                'channel' => 'equipeProjet.taches',
+                'modalIdPrefix' => 'equipeProjet-taches',
+                'includeModals' => false,
+                'lockedFields' => ['equipe_projet_id'],
+                'projets' => $projets ?? collect(),
+                'equipeProjets' => $equipeProjets ?? collect(),
+                'phaseProjets' => $phaseProjets ?? collect(),
+                'phaseEvaluations' => $phaseEvaluations ?? collect(),
+                'chapitres' => $chapitres ?? collect(),
+                'mobilisationUas' => $mobilisationUas ?? collect(),
+                'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
+                'livrables' => $livrables ?? collect(),
+                'tachePermissions' => $tachePermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 @show

@@ -68,7 +68,7 @@ trait TacheGetterTrait
     {
         if ($filter === 'equipe_projet_id' && !empty($value)) {
             return $this->model::withScope(function () use ($value) {
-                $query = $this->allQuery();
+                $query = $this->defaultSort($this->applyOwnershipScope($this->model->newQuery()));
                 $equipe = EquipeProjet::find($value);
                 if ($equipe) {
                     $query->where('projet_id', $equipe->projet_id)

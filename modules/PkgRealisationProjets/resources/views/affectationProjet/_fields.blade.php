@@ -1,441 +1,393 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'affectationProjet';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'affectationProjet',
+        'channel' => $channel,
+        'afterCreateAction' => 'index',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationProjets::affectationProjet.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationProjets::affectationProjet.singular'),
+        'bulkTitlePrefix' => __('PkgRealisationProjets::affectationProjet.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'affectationProjet_ids',
+        'lockedFields' => $lockedFields,
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => true,
+        'defaultFields' => [
+            'projet_id' => '',
+            'groupe_id' => '',
+            'annee_formation_id' => '',
+            'date_debut' => '',
+            'date_fin' => '',
+            'seuil_blocage_minutes' => '',
+            'seuil_live_coding' => '',
+            'echelle_note_cible' => '',
+            'evaluateurs' => [],
+            'description' => '',
+        ],
+        'urls' => [
+            'store' => route('affectationProjets.store'),
+            'update' => route('affectationProjets.update', ['affectationProjet' => ':id']),
+            'show' => route('affectationProjets.show', ['affectationProjet' => ':id']),
+            'bulkUpdate' => route('affectationProjets.bulkUpdate'),
+            'dataCalcul' => route('affectationProjets.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('affectationProjet-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="affectationProjetForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('affectationProjets.bulkUpdate') : ($itemAffectationProjet->id ? route('affectationProjets.update', $itemAffectationProjet->id) : route('affectationProjets.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form"
+              @submit.prevent="submit()"
+              novalidate>
+            <div class="px-1 pt-1 pb-2">
+                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
-    @if ($itemAffectationProjet->id)
-        <input type="hidden" name="id" value="{{ $itemAffectationProjet->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($affectationProjet_ids))
-        @foreach ($affectationProjet_ids as $id)
-            <input type="hidden" name="affectationProjet_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
 
-    <div class="card-body">
-
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="projet_id" :bulkEdit="$bulkEdit">
-      @php $canEditprojet_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin,formateur')) : (empty($itemAffectationProjet->id) || Auth::user()->hasAnyRole(explode(',', 'admin,formateur')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditprojet_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="projet_id" 
-              id="bulk_field_projet_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="projet_id">
-            {{ ucfirst(__('PkgCreationProjet::projet.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="projet_id" 
-            {{ $canEditprojet_id ? '' : 'disabled' }}
-            required
-            
-            
-            name="projet_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($projets as $projet)
-                    <option value="{{ $projet->id }}" 
-                        {{ (isset($itemAffectationProjet) && $itemAffectationProjet->projet_id == $projet->id) || (old('projet_id>') == $projet->id) ? 'selected' : '' }}>
-                        {{ $projet }}
-                    </option>
-                @endforeach
-            </select>
-          @error('projet_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="groupe_id" :bulkEdit="$bulkEdit">
-      @php $canEditgroupe_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'formateur,admin')) : (empty($itemAffectationProjet->id) || Auth::user()->hasAnyRole(explode(',', 'formateur,admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditgroupe_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="groupe_id" 
-              id="bulk_field_groupe_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="groupe_id">
-            {{ ucfirst(__('PkgApprenants::groupe.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="groupe_id" 
-            {{ $canEditgroupe_id ? '' : 'disabled' }}
-            data-target-dynamic-dropdown='#sous_groupe_id'
-            data-target-dynamic-dropdown-api-url='{{route('sousGroupes.getData')}}'
-            data-target-dynamic-dropdown-filter='groupe_id'
-            required
-            
-            
-            name="groupe_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($groupes as $groupe)
-                    <option value="{{ $groupe->id }}" 
-                        {{ (isset($itemAffectationProjet) && $itemAffectationProjet->groupe_id == $groupe->id) || (old('groupe_id>') == $groupe->id) ? 'selected' : '' }}>
-                        {{ $groupe }}
-                    </option>
-                @endforeach
-            </select>
-          @error('groupe_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="annee_formation_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="annee_formation_id" 
-              id="bulk_field_annee_formation_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="annee_formation_id">
-            {{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="annee_formation_id" 
-            required
-            
-            
-            name="annee_formation_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($anneeFormations as $anneeFormation)
-                    <option value="{{ $anneeFormation->id }}" 
-                        {{ (isset($itemAffectationProjet) && $itemAffectationProjet->annee_formation_id == $anneeFormation->id) || (old('annee_formation_id>') == $anneeFormation->id) ? 'selected' : '' }}>
-                        {{ $anneeFormation }}
-                    </option>
-                @endforeach
-            </select>
-          @error('annee_formation_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="date_debut" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_debut" 
-              id="bulk_field_date_debut" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_debut">
-            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_debut')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <input
-                name="date_debut"
-                type="text"
-                class="form-control datetimepicker"
-                required
-                
-                
-                id="date_debut"
-                placeholder="{{ __('PkgRealisationProjets::affectationProjet.date_debut') }}"
-                value="{{ $itemAffectationProjet ? $itemAffectationProjet->date_debut : old('date_debut') }}">
-
-          @error('date_debut')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="date_fin" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_fin" 
-              id="bulk_field_date_fin" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_fin">
-            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_fin')) }}
-            
-          </label>
-                      <input
-                name="date_fin"
-                type="text"
-                class="form-control datetimepicker"
-                
-                
-                
-                id="date_fin"
-                placeholder="{{ __('PkgRealisationProjets::affectationProjet.date_fin') }}"
-                value="{{ $itemAffectationProjet ? $itemAffectationProjet->date_fin : old('date_fin') }}">
-
-          @error('date_fin')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="seuil_blocage_minutes" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="seuil_blocage_minutes" 
-              id="bulk_field_seuil_blocage_minutes" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="seuil_blocage_minutes">
-            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.seuil_blocage_minutes')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <input
-                name="seuil_blocage_minutes"
-                type="number"
-                class="form-control"
-                required
-                
-                
-                id="seuil_blocage_minutes"
-                placeholder="{{ __('PkgRealisationProjets::affectationProjet.seuil_blocage_minutes') }}"
-                value="{{ $itemAffectationProjet ? $itemAffectationProjet->seuil_blocage_minutes : old('seuil_blocage_minutes') }}">
-          @error('seuil_blocage_minutes')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="seuil_live_coding" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="seuil_live_coding" 
-              id="bulk_field_seuil_live_coding" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="seuil_live_coding">
-            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.seuil_live_coding')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <input
-                name="seuil_live_coding"
-                type="number"
-                class="form-control"
-                required
-                
-                
-                id="seuil_live_coding"
-                placeholder="{{ __('PkgRealisationProjets::affectationProjet.seuil_live_coding') }}"
-                value="{{ $itemAffectationProjet ? $itemAffectationProjet->seuil_live_coding : old('seuil_live_coding') }}">
-          @error('seuil_live_coding')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="echelle_note_cible" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="echelle_note_cible" 
-              id="bulk_field_echelle_note_cible" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="echelle_note_cible">
-            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.echelle_note_cible')) }}
-            
-          </label>
-                      <input
-                name="echelle_note_cible"
-                type="number"
-                class="form-control"
-                
-                
-                
-                id="echelle_note_cible"
-                placeholder="{{ __('PkgRealisationProjets::affectationProjet.echelle_note_cible') }}"
-                value="{{ $itemAffectationProjet ? $itemAffectationProjet->echelle_note_cible : old('echelle_note_cible') }}">
-          @error('echelle_note_cible')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="evaluateurs" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="evaluateurs" 
-              id="bulk_field_evaluateurs" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="evaluateurs">
-            {{ ucfirst(__('PkgEvaluateurs::evaluateur.plural')) }}
-            
-          </label>
-                      <select
-                id="evaluateurs"
-                name="evaluateurs[]"
-                class="form-control select2"
-                
-                
-                multiple="multiple">
-               
-                @foreach ($evaluateurs as $evaluateur)
-                    <option value="{{ $evaluateur->id }}" 
-                        {{ (isset($itemAffectationProjet) && $itemAffectationProjet->evaluateurs && $itemAffectationProjet->evaluateurs->contains('id', $evaluateur->id)) || (is_array(old('evaluateurs')) && in_array($evaluateur->id, old('evaluateurs'))) ? 'selected' : '' }}>
-                        {{ $evaluateur }}
-                    </option>
-                @endforeach
-            </select>
-          @error('evaluateurs')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemAffectationProjet" field="description" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="description" 
-              id="bulk_field_description" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="description">
-            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.description')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="description"
-                class="form-control richText"
-                
-                
-                
-                id="description">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('description', $itemAffectationProjet->description ?? '')) !!}
-                </textarea>
-          @error('description')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                <div class="row">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('projet_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('projet_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="projet_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_projet_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_projet_id">
+                            {{ ucfirst(__('PkgCreationProjet::projet.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_projet_id"
+                            name="projet_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.projet_id }"
+                            :required="mode !== 'bulk'"
+                            :disabled="isLocked('projet_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($projets ?? collect()) as $projet)
+                                <option value="{{ $projet->id }}">
+                                    {{ $projet }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.projet_id" x-text="errors.projet_id?.[0]"></div>
+                    </div>
 
 
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('groupe_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('groupe_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="groupe_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_groupe_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_groupe_id">
+                            {{ ucfirst(__('PkgApprenants::groupe.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_groupe_id"
+                            name="groupe_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.groupe_id }"
+                            :required="mode !== 'bulk'"
+                            data-target-dynamic-dropdown="#sous_groupe_id"
+                            data-target-dynamic-dropdown-api-url="{{ route('sousGroupes.getData') }}"
+                            data-target-dynamic-dropdown-filter="groupe_id"
+                            :disabled="isLocked('groupe_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($groupes ?? collect()) as $groupe)
+                                <option value="{{ $groupe->id }}">
+                                    {{ $groupe }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.groupe_id" x-text="errors.groupe_id?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-3" x-show="canEditField('annee_formation_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('annee_formation_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="annee_formation_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_annee_formation_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_annee_formation_id">
+                            {{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_annee_formation_id"
+                            name="annee_formation_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.annee_formation_id }"
+                            :required="mode !== 'bulk'"
+                            :disabled="isLocked('annee_formation_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($anneeFormations ?? collect()) as $anneeFormation)
+                                <option value="{{ $anneeFormation->id }}">
+                                    {{ $anneeFormation }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.annee_formation_id" x-text="errors.annee_formation_id?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('date_debut')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="date_debut"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_date_debut"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_date_debut">
+                            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_debut')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_date_debut"
+                            name="date_debut"
+                            type="text"
+                            class="form-control datetimepicker"
+                            :class="{ 'is-invalid': errors.date_debut }"
+                            :required="mode !== 'bulk'"
+                            placeholder="YYYY-MM-DD HH:mm"
+                            x-model="form.date_debut"
+                            @input="markBulkField('date_debut')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.date_debut" x-text="errors.date_debut?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('date_fin')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="date_fin"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_date_fin"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_date_fin">
+                            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_fin')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_date_fin"
+                            name="date_fin"
+                            type="text"
+                            class="form-control datetimepicker"
+                            :class="{ 'is-invalid': errors.date_fin }"
+                            placeholder="YYYY-MM-DD HH:mm"
+                            x-model="form.date_fin"
+                            @input="markBulkField('date_fin')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.date_fin" x-text="errors.date_fin?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('seuil_blocage_minutes')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="seuil_blocage_minutes"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_seuil_blocage_minutes"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_seuil_blocage_minutes">
+                            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.seuil_blocage_minutes')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_seuil_blocage_minutes"
+                            name="seuil_blocage_minutes"
+                            type="number"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.seuil_blocage_minutes }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgRealisationProjets::affectationProjet.seuil_blocage_minutes') }}"
+                            x-model="form.seuil_blocage_minutes"
+                            @input="markBulkField('seuil_blocage_minutes')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.seuil_blocage_minutes" x-text="errors.seuil_blocage_minutes?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('seuil_live_coding')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="seuil_live_coding"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_seuil_live_coding"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_seuil_live_coding">
+                            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.seuil_live_coding')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_seuil_live_coding"
+                            name="seuil_live_coding"
+                            type="number"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.seuil_live_coding }"
+                            :required="mode !== 'bulk'"
+                            placeholder="{{ __('PkgRealisationProjets::affectationProjet.seuil_live_coding') }}"
+                            x-model="form.seuil_live_coding"
+                            @input="markBulkField('seuil_live_coding')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.seuil_live_coding" x-text="errors.seuil_live_coding?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('echelle_note_cible')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="echelle_note_cible"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_echelle_note_cible"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_echelle_note_cible">
+                            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.echelle_note_cible')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_echelle_note_cible"
+                            name="echelle_note_cible"
+                            type="number"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.echelle_note_cible }"
+                            placeholder="{{ __('PkgRealisationProjets::affectationProjet.echelle_note_cible') }}"
+                            x-model="form.echelle_note_cible"
+                            @input="markBulkField('echelle_note_cible')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.echelle_note_cible" x-text="errors.echelle_note_cible?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('evaluateurs')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="evaluateurs"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_evaluateurs"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_evaluateurs">
+                            {{ ucfirst(__('PkgEvaluateurs::evaluateur.plural')) }}
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_evaluateurs"
+                            name="evaluateurs[]"
+                            class="form-control select2"
+                            multiple="multiple"
+                        >
+                            @foreach(($evaluateurs ?? collect()) as $evaluateur)
+                                <option value="{{ $evaluateur->id }}">
+                                    {{ $evaluateur }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.evaluateurs" x-text="errors.evaluateurs?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('description')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="description"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_description"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_description">
+                            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.description')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_description"
+                            name="description"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.description }"
+                            x-model="form.description"
+                            @input="markBulkField('description')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.description" x-text="errors.description?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
+                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </form>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('affectationProjets.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemAffectationProjet->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</div>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgRealisationProjets::affectationProjet.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgRealisationProjets::affectationProjet.singular") }} : {{$itemAffectationProjet}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>

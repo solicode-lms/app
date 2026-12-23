@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseAffectationProjetSeeder extends Seeder
 {
     public static int $order = 43;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -98,21 +98,21 @@ class BaseAffectationProjetSeeder extends Seeder
                 }
 
 
-                $affectationProjetData =[
-                        "projet_id" => $projet_id,
-                        "groupe_id" => $groupe_id,
-                        "sous_groupe_id" => $sous_groupe_id,
-                        "cache_date_lancement" => isset($row["cache_date_lancement"]) && $row["cache_date_lancement"] !== "" ? $row["cache_date_lancement"] : null,
-                        "annee_formation_id" => $annee_formation_id,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "date_fin_live_coding_collectif" => isset($row["date_fin_live_coding_collectif"]) && $row["date_fin_live_coding_collectif"] !== "" ? $row["date_fin_live_coding_collectif"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                        "seuil_blocage_minutes" => isset($row["seuil_blocage_minutes"]) && $row["seuil_blocage_minutes"] !== "" ? $row["seuil_blocage_minutes"] : null,
-                        "seuil_live_coding" => isset($row["seuil_live_coding"]) && $row["seuil_live_coding"] !== "" ? $row["seuil_live_coding"] : null,
-                        "is_formateur_evaluateur" => isset($row["is_formateur_evaluateur"]) && $row["is_formateur_evaluateur"] !== "" ? $row["is_formateur_evaluateur"] : null,
-                        "echelle_note_cible" => isset($row["echelle_note_cible"]) && $row["echelle_note_cible"] !== "" ? $row["echelle_note_cible"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $affectationProjetData = [
+                        'projet_id' => $projet_id,
+                        'groupe_id' => $groupe_id,
+                        'sous_groupe_id' => $sous_groupe_id,
+                        'cache_date_lancement' => isset($row['cache_date_lancement']) && $row['cache_date_lancement'] !== '' ? $row['cache_date_lancement'] : null,
+                        'annee_formation_id' => $annee_formation_id,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'date_fin_live_coding_collectif' => isset($row['date_fin_live_coding_collectif']) && $row['date_fin_live_coding_collectif'] !== '' ? $row['date_fin_live_coding_collectif'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                        'seuil_blocage_minutes' => isset($row['seuil_blocage_minutes']) && $row['seuil_blocage_minutes'] !== '' ? $row['seuil_blocage_minutes'] : null,
+                        'seuil_live_coding' => isset($row['seuil_live_coding']) && $row['seuil_live_coding'] !== '' ? $row['seuil_live_coding'] : null,
+                        'is_formateur_evaluateur' => isset($row['is_formateur_evaluateur']) && $row['is_formateur_evaluateur'] !== '' ? (bool) $row['is_formateur_evaluateur'] : false,
+                        'echelle_note_cible' => isset($row['echelle_note_cible']) && $row['echelle_note_cible'] !== '' ? $row['echelle_note_cible'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $affectationProjet = null;
@@ -121,13 +121,13 @@ class BaseAffectationProjetSeeder extends Seeder
                 } else {
                     $affectationProjet = $affectationProjetService->create($affectationProjetData);
                 }
-                if (!empty($row["evaluateurs"])) {
-                    $evaluateurReferences = array_map('trim', explode('|', $row["evaluateurs"]));
-                    $evaluateurIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $evaluateurReferences)->pluck('id')->toArray();
+                if ($affectationProjet && !empty($row["evaluateurs"])) {
+                    $evaluateurReferences = array_filter(array_map('trim', explode('|', $row["evaluateurs"])));
+                    $evaluateurIds = \Modules\PkgEvaluateurs\Models\Evaluateur::whereIn('reference', $evaluateurReferences)->pluck('id')->toArray();
 
                     if (!empty($evaluateurIds)) {
                         $affectationProjet->evaluateurs()->sync($evaluateurIds);
-                          $affectationProjet->touch(); // pour lancer Observer
+                        $affectationProjet->touch();
                     }
                 }
             }
