@@ -224,10 +224,23 @@ class ProjetCrudAndRulesTest extends TestCase
         $groupe1 = $this->createGroupeFixture($filiere, $annee, '1G');
         $single = $this->createFormateurWithUser(['index-projet', 'create-projet'], $groupe1);
 
-        $ownedSingle = $this->actingAs($single['user'])->getJson('/admin/PkgCreationProjet/projets')->assertOk()->json('ownedDefaults');
+        $indexSingle = $this->actingAs($single['user'])->getJson('/admin/PkgCreationProjet/projets')->assertOk();
+        $ownedSingle = $indexSingle->json('ownedDefaults');
+        $lockedSingle = $indexSingle->json('lockedFields') ?? [];
         $this->assertEquals($single['formateur']->id, $ownedSingle['formateur_id'] ?? null);
         $this->assertEquals($groupe1->id, $ownedSingle['groupe_id'] ?? null);
         $this->assertEquals($filiere->id, $ownedSingle['filiere_id'] ?? null);
+        $this->assertContains('filiere_id', $lockedSingle);
+        $this->assertContains('groupe_id', $lockedSingle);
+
+        $groupe1b = $this->createGroupeFixture($filiere, $annee, '1B');
+        $sameFiliereMulti = $this->createFormateurWithUser(['index-projet', 'create-projet'], $groupe1);
+        $sameFiliereMulti['formateur']->groupes()->attach($groupe1b->id);
+        $indexSameFiliere = $this->actingAs($sameFiliereMulti['user'])->getJson('/admin/PkgCreationProjet/projets')->assertOk();
+        $this->assertEquals($filiere->id, $indexSameFiliere->json('ownedDefaults.filiere_id'));
+        $this->assertArrayNotHasKey('groupe_id', $indexSameFiliere->json('ownedDefaults') ?? []);
+        $this->assertContains('filiere_id', $indexSameFiliere->json('lockedFields') ?? []);
+        $this->assertNotContains('groupe_id', $indexSameFiliere->json('lockedFields') ?? []);
 
         $otherFiliere = $this->createFiliereFixture('2G');
         $groupe2a = $this->createGroupeFixture($filiere, $annee, '2A');
@@ -248,5 +261,10 @@ class ProjetCrudAndRulesTest extends TestCase
         $scopedGroupes = app(ProjetService::class)->getFormateurSelectCollections()['groupes']->pluck('id')->all();
         $this->assertContains($groupe1->id, $scopedGroupes);
         $this->assertNotContains($groupe2b->id, $scopedGroupes);
+
+        $htmlResp = $this->actingAs($single['user'])->get('/admin/PkgCreationProjet/projets')->assertOk();
+        $htmlResp->assertSee('localStorageFields', false);
+        $htmlResp->assertSee('affectationProjet-realisationProjets-form-modal', false);
+        $htmlResp->assertSee('realisationProjet-livrablesRealisations-form-modal', false);
     }
 }

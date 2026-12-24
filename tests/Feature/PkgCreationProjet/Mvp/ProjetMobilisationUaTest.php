@@ -120,6 +120,23 @@ class ProjetMobilisationUaTest extends TestCase
         $this->assertEquals($expectedProjBareme, (float) $savedMob->bareme_evaluation_projet);
         $this->assertSame('<p>Critère personnalisé</p>', $savedMob->criteres_evaluation_prototype);
 
+        // serializeItem expose Nom + Code-Nom + barèmes, et initFieldsFilterable expose __toString()
+        $mobService = app(MobilisationUaService::class);
+        $serialized = $mobService->serializeItem($savedMob);
+        $this->assertSame($ua->nom, $serialized['uniteApprentissage_nom']);
+        $this->assertSame((string) $ua, $serialized['uniteApprentissage_toString']);
+        $this->assertEquals($expectedProtoBareme, (float) $serialized['bareme_evaluation_prototype']);
+        $this->assertEquals($expectedProjBareme, (float) $serialized['bareme_evaluation_projet']);
+
+        $mobService->initFieldsFilterable();
+        $uaFilter = collect($mobService->getFieldsFilterable())->firstWhere('field', 'unite_apprentissage_id');
+        $uaLabels = collect($uaFilter['options'] ?? [])->pluck('label')->map(static fn ($l) => (string) $l)->all();
+        $this->assertContains((string) $ua, $uaLabels);
+
+        $indexHtml = $this->actingAs($user)->get('/admin/PkgCreationProjet/mobilisationUas')->assertOk();
+        $indexHtml->assertSee('uniteApprentissage_nom', false);
+        $indexHtml->assertSee((string) $ua, false);
+
         // PUT ne peut pas altérer les barèmes readOnly
         $this->actingAs($user)->putJson("/admin/PkgCreationProjet/mobilisationUas/{$mobId}", [
             'projet_id' => $projet->id,
