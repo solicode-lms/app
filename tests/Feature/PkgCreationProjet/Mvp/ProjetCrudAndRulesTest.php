@@ -298,5 +298,21 @@ class ProjetCrudAndRulesTest extends TestCase
         $htmlResp->assertSee('session_formation_id', false);
         $htmlResp->assertSee('affectationProjet-realisationProjets-form-modal', false);
         $htmlResp->assertSee('realisationProjet-livrablesRealisations-form-modal', false);
+
+        $renderedHtml = $htmlResp->getContent();
+        foreach ([
+            'projettaches-crud',
+            'mobilisationuataches-crud',
+            'equipeprojettaches-crud',
+            'projet-taches-form-modal',
+            'projet-taches-show-modal',
+            'mobilisationUa-taches-form-modal',
+            'mobilisationUa-taches-show-modal',
+            'equipeProjet-taches-form-modal',
+            'equipeProjet-taches-show-modal',
+        ] as $uniqueId) {
+            $this->assertSame(1, substr_count($renderedHtml, 'id="' . $uniqueId . '"'), "L'ID {$uniqueId} doit apparaître exactement 1 fois.");
+        }
+        $this->assertMatchesRegularExpression('/id="projet-affectationProjets-form-modal".*?"afterCreateAction":"close"/s', $renderedHtml);
     }
 }

@@ -10,37 +10,44 @@
 <script>
 (function() {
     const channelName = @json($channel);
-    const modalEl = document.getElementById(@json($modalIdPrefix . '-form-modal'));
-    const checkboxEl = document.getElementById(@json($modalIdPrefix . '_is_live_coding_task'));
-    const seuilInputEl = document.getElementById(@json($modalIdPrefix . '_seuil_live_coding'));
+    const prefix = @json($modalIdPrefix);
+    const modalEl = document.getElementById(`${prefix}-form-modal`);
+    const getCheckboxEl = () => document.getElementById(`${prefix}_is_live_coding_task`);
+    const getSeuilInputEl = () => document.getElementById(`${prefix}_seuil_live_coding`);
 
-    if (!seuilInputEl || seuilInputEl.dataset.gappTacheLiveCodingInit === '1') {
+    if (!modalEl || modalEl.dataset.gappTacheLiveCodingInit === '1') {
         return;
     }
-    seuilInputEl.dataset.gappTacheLiveCodingInit = '1';
+    modalEl.dataset.gappTacheLiveCodingInit = '1';
 
-    const seuilGroup = seuilInputEl.closest('.form-group');
+    function enhanceSeuilInput() {
+        const seuilInputEl = getSeuilInputEl();
+        if (!seuilInputEl) return null;
 
-    seuilInputEl.min = '1';
-    seuilInputEl.max = '100';
-    seuilInputEl.placeholder = "Hérité de l'affectation (défaut : 50%)";
+        seuilInputEl.min = '1';
+        seuilInputEl.max = '100';
+        seuilInputEl.placeholder = "Hérité de l'affectation (défaut : 50%)";
 
-    // Enrichir l'input avec le suffixe % et l'aide contextuelle sans casser le DOM Alpine
-    if (seuilGroup && !seuilInputEl.parentElement.classList.contains('input-group')) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'input-group';
-        seuilInputEl.parentNode.insertBefore(wrapper, seuilInputEl);
-        wrapper.appendChild(seuilInputEl);
+        const seuilGroup = seuilInputEl.closest('.form-group');
+        // Enrichir l'input avec le suffixe % et l'aide contextuelle sans casser le DOM Alpine
+        if (seuilGroup && !seuilInputEl.parentElement.classList.contains('input-group')) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'input-group';
+            seuilInputEl.parentNode.insertBefore(wrapper, seuilInputEl);
+            wrapper.appendChild(seuilInputEl);
 
-        const append = document.createElement('div');
-        append.className = 'input-group-append';
-        append.innerHTML = '<span class="input-group-text">%</span>';
-        wrapper.appendChild(append);
+            const append = document.createElement('div');
+            append.className = 'input-group-append';
+            append.innerHTML = '<span class="input-group-text">%</span>';
+            wrapper.appendChild(append);
 
-        const help = document.createElement('small');
-        help.className = 'form-text text-muted';
-        help.textContent = "Laissez vide pour hériter du seuil défini sur l'affectation du groupe (ou 50% par défaut).";
-        wrapper.insertAdjacentElement('afterend', help);
+            const help = document.createElement('small');
+            help.className = 'form-text text-muted';
+            help.textContent = "Laissez vide pour hériter du seuil défini sur l'affectation du groupe (ou 50% par défaut).";
+            wrapper.insertAdjacentElement('afterend', help);
+        }
+
+        return seuilGroup;
     }
 
     function getAlpineComponent() {
@@ -53,7 +60,9 @@
     }
 
     function syncSeuilVisibility() {
+        const seuilGroup = enhanceSeuilInput();
         if (!seuilGroup) return;
+        const checkboxEl = getCheckboxEl();
         const alpine = getAlpineComponent();
         const isBulk = alpine && alpine.mode === 'bulk';
         const isLiveCoding = alpine && alpine.form
@@ -63,9 +72,11 @@
         seuilGroup.style.display = (isBulk || isLiveCoding) ? '' : 'none';
     }
 
-    if (checkboxEl) {
-        checkboxEl.addEventListener('change', () => setTimeout(syncSeuilVisibility, 10));
-    }
+    modalEl.addEventListener('change', (event) => {
+        if (event.target && event.target.id === `${prefix}_is_live_coding_task`) {
+            setTimeout(syncSeuilVisibility, 10);
+        }
+    });
 
     window.addEventListener('gapp:open-create', (event) => {
         if (event?.detail?.channel && event.detail.channel !== channelName) {
@@ -88,6 +99,7 @@
         setTimeout(syncSeuilVisibility, 30);
     });
 
+    enhanceSeuilInput();
     syncSeuilVisibility();
 })();
 </script>

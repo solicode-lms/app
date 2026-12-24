@@ -216,6 +216,12 @@ class AffectationProjetV3CrudTest extends TestCase
 
         $projet = $this->createTestProjet($filiere, $groupeSameFiliere1);
 
+        $indexHtml = $this->actingAs($root)
+            ->get('/admin/PkgRealisationProjets/affectationProjets')
+            ->assertOk()
+            ->getContent();
+        $this->assertMatchesRegularExpression('/id="affectationprojet-form-modal".*?"afterCreateAction":"close"/s', $indexHtml);
+
         // create() defaults
         $createJson = $this->actingAs($root)
             ->getJson('/admin/PkgRealisationProjets/affectationProjets/create')
