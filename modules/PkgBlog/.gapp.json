@@ -1,0 +1,20 @@
+{
+  "module": "PkgBlog",
+  "models": {
+    "Article": {
+      "version": "0.3.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T12:10:03.938Z"
+    },
+    "Categorie": {
+      "version": "0.3.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T12:10:03.939Z"
+    },
+    "Tag": {
+      "version": "0.3.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T12:10:03.943Z"
+    }
+  }
+}

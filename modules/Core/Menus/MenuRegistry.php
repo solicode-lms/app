@@ -37,6 +37,43 @@ class MenuRegistry
     }
 
     /**
+     * Indique si un rôle possède une définition explicite dans le catalogue code.
+     */
+    public static function hasExplicitDefinition(string $roleName): bool
+    {
+        return in_array($roleName, [
+            Role::APPRENANT_ROLE,
+            Role::FORMATEUR_ROLE,
+            Role::ADMIN_FORMATEUR_ROLE,
+            Role::EVALUATEUR_ROLE,
+            Role::SURVEILLANT_GENERAL_ROLE,
+            Role::CHERCHEUR_ROLE,
+            Role::ADMIN_ROLE,
+            'root',
+        ], true);
+    }
+
+    /**
+     * Retourne la définition de menu du rôle demandé, ou `null` s'il n'est pas défini dans `MenuRegistry`.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public static function forRole(string $roleName): ?array
+    {
+        return match ($roleName) {
+            Role::APPRENANT_ROLE => self::apprenantMenu(),
+            Role::FORMATEUR_ROLE => self::formateurMenu(),
+            Role::ADMIN_FORMATEUR_ROLE => self::adminFormateurMenu(),
+            Role::EVALUATEUR_ROLE => self::evaluateurMenu(),
+            Role::SURVEILLANT_GENERAL_ROLE => self::surveillantGeneralMenu(),
+            Role::CHERCHEUR_ROLE => self::chercheurMenu(),
+            Role::ADMIN_ROLE => self::buildFullAdminMenu(Role::ADMIN_ROLE),
+            'root' => self::buildFullAdminMenu('root'),
+            default => null,
+        };
+    }
+
+    /**
      * Menu épuré de l'apprenant (aucune entrée technique).
      *
      * @return array<int, array<string, mixed>>

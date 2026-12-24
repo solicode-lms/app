@@ -9,6 +9,8 @@ Route::middleware('auth')->group(function () {
             ->name('menuItems.syncFromCode');
         Route::post('menuItems/generate-for-role', [MenuItemController::class, 'generateForRole'])
             ->name('menuItems.generateForRole');
+        Route::post('menuItems/reset-for-role', [MenuItemController::class, 'resetForRole'])
+            ->name('menuItems.resetForRole');
         Route::post('menuItems/reorder', [MenuItemController::class, 'reorder'])
             ->name('menuItems.reorder');
 

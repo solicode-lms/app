@@ -115,9 +115,12 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'label')">
-                                <span>
+                                <span class="d-inline-flex align-items-center"
+                                      :class="item.parent_id ? 'pl-3' : (!item.route_name ? 'font-weight-bold' : '')">
+                                    <span x-show="item.parent_id" class="text-muted mr-1" aria-hidden="true">↳</span>
                                     <i :class="(item.icon || 'fas fa-circle') + ' mr-1 text-muted'"></i>
                                     <span x-text="item.label || '—'"></span>
+                                    <span x-show="!item.route_name && !item.parent_id" class="badge badge-light border ml-2">{{ __('Groupe') }}</span>
                                 </span>
                             </template>
                         </td>
@@ -127,7 +130,12 @@
                         </td>
 
                         <td>
-                            <code class="small" x-text="item.route_name || '(Groupe)'"></code>
+                            <template x-if="item.route_name">
+                                <code class="small" x-text="item.route_name"></code>
+                            </template>
+                            <template x-if="!item.route_name">
+                                <span class="badge badge-secondary">{{ __('Groupe') }}</span>
+                            </template>
                         </td>
 
                         <td>
@@ -157,17 +165,17 @@
 
                         <td class="text-center crud-actions-cell">
                             <template x-if="permissions.show && canItem('view', item.id)">
-                                <button type="button" class="btn btn-xs btn-default mr-1" @click="openShow(item.id)" title="{{ __('Core::msg.show') }}">
+                                <button type="button" class="btn btn-xs btn-default mr-1" @click="openShow(item)" title="{{ __('Core::msg.show') }}">
                                     <i class="fas fa-eye"></i>
                                 </button>
                             </template>
                             <template x-if="permissions.edit && canItem('update', item.id)">
-                                <button type="button" class="btn btn-xs btn-info mr-1" @click="openEdit(item.id)" title="{{ __('Core::msg.edit') }}">
+                                <button type="button" class="btn btn-xs btn-info mr-1" @click="openEdit(item)" title="{{ __('Core::msg.edit') }}">
                                     <i class="fas fa-edit"></i>
                                 </button>
                             </template>
                             <template x-if="permissions.destroy && canItem('delete', item.id)">
-                                <button type="button" class="btn btn-xs btn-danger" @click="deleteItem(item.id)" title="{{ __('Core::msg.delete') }}">
+                                <button type="button" class="btn btn-xs btn-danger" @click="deleteItem(item)" title="{{ __('Core::msg.delete') }}">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </template>

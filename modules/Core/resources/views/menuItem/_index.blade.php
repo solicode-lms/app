@@ -103,31 +103,47 @@
 
                         <div class="col-sm-6">
                             <div class="d-flex flex-wrap align-items-center justify-content-end crud-action" style="gap: 6px;">
-                                @can('create-menuItem')
-                                    <button type="button"
-                                            id="btn-sync-menu-items"
-                                            class="btn btn-sm btn-outline-success"
-                                            title="{{ __('Synchroniser les menus manquants depuis le code') }}">
-                                        <i class="fas fa-sync-alt mr-1"></i>{{ __('Synchroniser depuis le code') }}
-                                    </button>
-
+                                @if(auth()->user()?->can('create-menuItem') || auth()->user()?->can('edit-menuItem'))
                                     <div class="input-group input-group-sm" style="width: auto;">
-                                        <select id="select-generate-role-id" class="form-control form-control-sm" aria-label="{{ __('PkgAutorisation::role.singular') }}">
-                                            <option value="">{{ __('Rôle à générer...') }}</option>
+                                        <select id="select-action-role-id"
+                                                class="form-control form-control-sm"
+                                                aria-label="{{ __('PkgAutorisation::role.singular') }}">
+                                            <option value="" data-explicit="1">{{ __('Tous les rôles') }}</option>
                                             @foreach(($roles ?? collect()) as $role)
-                                                <option value="{{ $role->id }}">{{ $role->name }}</option>
+                                                <option value="{{ $role->id }}"
+                                                        data-explicit="{{ in_array($role->name, $explicitRoleNames ?? [], true) ? '1' : '0' }}">
+                                                    {{ $role->name }}
+                                                </option>
                                             @endforeach
                                         </select>
                                         <div class="input-group-append">
-                                            <button type="button"
-                                                    id="btn-generate-menu-for-role"
-                                                    class="btn btn-sm btn-outline-primary"
-                                                    title="{{ __('Générer les menus manquants depuis les permissions du rôle') }}">
-                                                <i class="fas fa-magic mr-1"></i>{{ __('Générer pour un rôle') }}
-                                            </button>
+                                            @can('create-menuItem')
+                                                <button type="button"
+                                                        id="btn-sync-menu-items"
+                                                        class="btn btn-sm btn-outline-success"
+                                                        title="{{ __('Initialiser les menus par défaut depuis le code (tous les rôles ou le rôle choisi)') }}">
+                                                    <i class="fas fa-sync-alt mr-1"></i>{{ __('Initialiser') }}
+                                                </button>
+                                                <button type="button"
+                                                        id="btn-generate-menu-for-role"
+                                                        class="btn btn-sm btn-outline-primary"
+                                                        title="{{ __('Découvrir les écrans hors modèle depuis les permissions du rôle') }}">
+                                                    <i class="fas fa-magic mr-1"></i>{{ __('Découvrir') }}
+                                                </button>
+                                            @endcan
+                                            @can('edit-menuItem')
+                                                <button type="button"
+                                                        id="btn-reset-menu-for-role"
+                                                        class="btn btn-sm btn-outline-warning"
+                                                        title="{{ __('Réinitialiser ce rôle à son menu par défaut dans le code') }}">
+                                                    <i class="fas fa-undo-alt mr-1"></i>{{ __('Réinitialiser') }}
+                                                </button>
+                                            @endcan
                                         </div>
                                     </div>
+                                @endif
 
+                                @can('create-menuItem')
                                     <a href="{{ route('menuItems.create') }}"
                                        @click.prevent="openCreate()"
                                        data-toggle="tooltip"
@@ -136,6 +152,10 @@
                                         <i class="fas fa-plus"></i>
                                     </a>
                                 @endcan
+
+                                @if(!$isMany)
+                                    <x-guide-aide-button guide="admin" section="gestion-menus" label="{{ __('Aide') }}" />
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -235,12 +255,14 @@
     ])
 @endif
 
-@can('create-menuItem')
+@if(auth()->user()?->can('create-menuItem') || auth()->user()?->can('edit-menuItem'))
     <script>
         (function () {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const channel = @json($channel);
             const syncUrl = @json(route('menuItems.syncFromCode'), JSON_UNESCAPED_SLASHES);
             const generateUrl = @json(route('menuItems.generateForRole'), JSON_UNESCAPED_SLASHES);
+            const resetUrl = @json(route('menuItems.resetForRole'), JSON_UNESCAPED_SLASHES);
 
             async function postAction(url, body, btn) {
                 if (btn) btn.disabled = true;
@@ -262,7 +284,13 @@
                     if (window.toastr && data.message) {
                         window.toastr.success(data.message);
                     }
-                    window.location.reload();
+                    window.dispatchEvent(new CustomEvent('gapp:saved', {
+                        detail: {
+                            entity: 'menuItem',
+                            channel,
+                            mode: 'sync',
+                        },
+                    }));
                 } catch (err) {
                     if (window.toastr) {
                         window.toastr.error(err?.message || 'Erreur lors de l’opération');
@@ -275,13 +303,34 @@
             }
 
             document.addEventListener('DOMContentLoaded', function () {
+                const roleSelect = document.getElementById('select-action-role-id');
                 const syncBtn = document.getElementById('btn-sync-menu-items');
-                if (syncBtn) {
-                    syncBtn.addEventListener('click', () => postAction(syncUrl, {}, syncBtn));
+                const genBtn = document.getElementById('btn-generate-menu-for-role');
+                const resetBtn = document.getElementById('btn-reset-menu-for-role');
+
+                function updateActionButtons() {
+                    if (!roleSelect) return;
+                    const hasRole = Boolean(roleSelect.value);
+                    const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+                    const isExplicit = selectedOption?.dataset?.explicit === '1';
+
+                    if (genBtn) genBtn.disabled = !hasRole;
+                    if (resetBtn) resetBtn.disabled = !hasRole || !isExplicit;
                 }
 
-                const genBtn = document.getElementById('btn-generate-menu-for-role');
-                const roleSelect = document.getElementById('select-generate-role-id');
+                if (roleSelect) {
+                    roleSelect.addEventListener('change', updateActionButtons);
+                    updateActionButtons();
+                }
+
+                if (syncBtn) {
+                    syncBtn.addEventListener('click', () => {
+                        const roleId = roleSelect?.value;
+                        const payload = roleId ? { role_id: Number(roleId) } : {};
+                        postAction(syncUrl, payload, syncBtn).then(updateActionButtons);
+                    });
+                }
+
                 if (genBtn && roleSelect) {
                     genBtn.addEventListener('click', () => {
                         const roleId = roleSelect.value;
@@ -291,10 +340,33 @@
                             }
                             return;
                         }
-                        postAction(generateUrl, { role_id: Number(roleId) }, genBtn);
+                        postAction(generateUrl, { role_id: Number(roleId) }, genBtn).then(updateActionButtons);
+                    });
+                }
+
+                if (resetBtn && roleSelect) {
+                    resetBtn.addEventListener('click', () => {
+                        const roleId = roleSelect.value;
+                        if (!roleId) {
+                            if (window.toastr) {
+                                window.toastr.warning(@json(__('Veuillez sélectionner un rôle.')));
+                            }
+                            return;
+                        }
+                        const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+                        if (selectedOption?.dataset?.explicit !== '1') {
+                            if (window.toastr) {
+                                window.toastr.warning(@json(__('Ce rôle ne possède pas de menu par défaut dans MenuRegistry.')));
+                            }
+                            return;
+                        }
+                        if (!window.confirm(@json(__('Confirmer la réinitialisation du menu de ce rôle vers le modèle par défaut ? Les ajouts hors modèle seront désactivés.')))) {
+                            return;
+                        }
+                        postAction(resetUrl, { role_id: Number(roleId) }, resetBtn).then(updateActionButtons);
                     });
                 }
             });
         })();
     </script>
-@endcan
+@endif

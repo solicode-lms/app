@@ -4,6 +4,14 @@
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
 
+    $parentOptions = ($parents ?? collect())->map(static fn ($parent) => [
+        'id' => (int) $parent->id,
+        'role_id' => (int) $parent->role_id,
+        'parent_id' => $parent->parent_id !== null ? (int) $parent->parent_id : null,
+        'label' => (string) $parent->label,
+        'role_name' => (string) ($parent->role?->name ?? ''),
+    ])->values()->all();
+
     $formModalConfig = [
         'entity' => 'menuItem',
         'channel' => $channel,
@@ -22,6 +30,7 @@
             'label' => '',
             'icon' => 'fas fa-circle',
             'route_name' => '',
+            'route_params' => null,
             'url_pattern' => '',
             'permission_name' => '',
             'ordre' => 100,
@@ -59,13 +68,41 @@
                         <div class="invalid-feedback d-block" x-show="errors.role_id" x-text="errors.role_id?.[0]"></div>
                     </div>
 
-                    <div class="form-group col-12 col-md-4" x-show="canEditField('parent_id')">
+                    <div class="form-group col-12 col-md-4"
+                         x-show="canEditField('parent_id')"
+                         x-data="{
+                             allParents: @js($parentOptions),
+                             get filteredParents() {
+                                 const roleId = form.role_id ? String(form.role_id) : '';
+                                 const currentId = entityId ? String(entityId) : '';
+                                 return this.allParents.filter((parent) => {
+                                     if (currentId && String(parent.id) === currentId) return false;
+                                     if (roleId && String(parent.role_id) !== roleId) return false;
+                                     return true;
+                                 });
+                             }
+                         }"
+                         x-init="$watch('form.role_id', (newRole, oldRole) => {
+                             if (oldRole !== undefined && String(newRole || '') !== String(oldRole || '')) {
+                                 const stillValid = filteredParents.some((p) => String(p.id) === String(form.parent_id || ''));
+                                 if (!stillValid) {
+                                     form.parent_id = '';
+                                 }
+                             }
+                         })">
                         <label for="{{ $modalIdPrefix }}_parent_id">{{ ucfirst(__('Core::menuItem.parent_id')) }}</label>
-                        <select id="{{ $modalIdPrefix }}_parent_id" name="parent_id" class="form-control" x-model="form.parent_id" @change="markBulkField('parent_id')">
+                        <select id="{{ $modalIdPrefix }}_parent_id"
+                                name="parent_id"
+                                class="form-control"
+                                :class="{ 'is-invalid': errors.parent_id }"
+                                x-model="form.parent_id"
+                                @change="markBulkField('parent_id')">
                             <option value="">{{ __('(Racine)') }}</option>
-                            @foreach(($parents ?? collect()) as $parent)
-                                <option value="{{ $parent->id }}">[{{ $parent->role?->name }}] {{ $parent->label }}</option>
-                            @endforeach
+                            <template x-for="parent in filteredParents" :key="parent.id">
+                                <option :value="String(parent.id)"
+                                        :selected="String(form.parent_id || '') === String(parent.id)"
+                                        x-text="(parent.role_name ? '[' + parent.role_name + '] ' : '') + parent.label"></option>
+                            </template>
                         </select>
                         <div class="invalid-feedback d-block" x-show="errors.parent_id" x-text="errors.parent_id?.[0]"></div>
                     </div>
@@ -90,7 +127,15 @@
 
                     <div class="form-group col-12 col-md-4" x-show="canEditField('icon')">
                         <label for="{{ $modalIdPrefix }}_icon">{{ ucfirst(__('Core::menuItem.icon')) }}</label>
-                        <input id="{{ $modalIdPrefix }}_icon" name="icon" type="text" class="form-control" placeholder="fas fa-circle" x-model="form.icon" @input="markBulkField('icon')">
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text">
+                                    <i :class="form.icon || 'fas fa-circle'"></i>
+                                </span>
+                            </div>
+                            <input id="{{ $modalIdPrefix }}_icon" name="icon" type="text" class="form-control" placeholder="fas fa-circle" x-model="form.icon" @input="markBulkField('icon')">
+                        </div>
+                        <div class="invalid-feedback d-block" x-show="errors.icon" x-text="errors.icon?.[0]"></div>
                     </div>
 
                     <div class="form-group col-12 col-md-2" x-show="canEditField('ordre')">
@@ -111,6 +156,33 @@
                     <div class="form-group col-12 col-md-4" x-show="canEditField('url_pattern')">
                         <label for="{{ $modalIdPrefix }}_url_pattern">{{ ucfirst(__('Core::menuItem.url_pattern')) }}</label>
                         <input id="{{ $modalIdPrefix }}_url_pattern" name="url_pattern" type="text" class="form-control" placeholder="admin/PkgCreationProjet*" x-model="form.url_pattern" @input="markBulkField('url_pattern')">
+                    </div>
+
+                    <div class="form-group col-12 col-md-6"
+                         x-show="canEditField('route_params')"
+                         x-data="{
+                             routeParamsText: '',
+                             syncFromForm() {
+                                 const value = form.route_params;
+                                 if (value && typeof value === 'object') {
+                                     this.routeParamsText = JSON.stringify(value);
+                                 } else {
+                                     this.routeParamsText = value ? String(value) : '';
+                                 }
+                             }
+                         }"
+                         x-init="syncFromForm(); $watch('form.route_params', () => syncFromForm())">
+                        <label for="{{ $modalIdPrefix }}_route_params">{{ ucfirst(__('Core::menuItem.route_params')) }}</label>
+                        <input id="{{ $modalIdPrefix }}_route_params"
+                               name="route_params"
+                               type="text"
+                               class="form-control"
+                               :class="{ 'is-invalid': errors.route_params }"
+                               placeholder='{"action":"edit","id":"{auth_id}"}'
+                               x-model="routeParamsText"
+                               @input="form.route_params = routeParamsText; markBulkField('route_params')">
+                        <small class="form-text text-muted">{{ __('JSON optionnel, ex : {"action":"edit","id":"{auth_id}"}') }}</small>
+                        <div class="invalid-feedback d-block" x-show="errors.route_params" x-text="errors.route_params?.[0]"></div>
                     </div>
 
                     <div class="form-group col-12 col-md-6" x-show="canEditField('reference')">

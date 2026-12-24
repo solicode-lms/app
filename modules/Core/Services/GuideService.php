@@ -228,7 +228,7 @@ class GuideService
             'users.' => 'gestion-acces-menus',
             'roles.' => 'gestion-acces-menus',
             'permissions.' => 'gestion-acces-menus',
-            'menuItems.' => 'gestion-acces-menus',
+            'menuItems.' => 'gestion-menus',
             'sysModules.' => 'gestion-acces-menus',
             'sysControllers.' => 'gestion-acces-menus',
             'sysModels.' => 'gestion-acces-menus',

@@ -224,6 +224,17 @@ class GuideAideAccessTest extends TestCase
             ->assertJsonPath('activeAnchor', 'validation-pairs-n1')
             ->assertJsonPath('activeStepSlug', 'validation-pairs-n1');
 
+        // Résolution contextuelle sur Core::menuItem -> admin / gestion-menus
+        $resMenuItems = $this->actingAs($admin)
+            ->getJson(route('core.guides.show', [
+                'route' => 'menuItems.index',
+            ]));
+
+        $resMenuItems->assertOk()
+            ->assertJsonPath('slug', 'admin')
+            ->assertJsonPath('activeAnchor', 'gestion-menus')
+            ->assertJsonPath('activeStepSlug', 'gestion-menus');
+
         $this->actingAs($admin)
             ->getJson(route('core.guides.show', ['slug' => 'guide-inexistant']))
             ->assertNotFound();

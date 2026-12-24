@@ -117,7 +117,7 @@ class GuideServiceTest extends TestCase
         $this->assertStringContainsString('https://example.org/docs', $parsed['html']);
     }
 
-    public function test_load_guide_steps_and_render_guide_across_all_seven_guides_and_32_files(): void
+    public function test_load_guide_steps_and_render_guide_across_all_seven_guides_and_33_files(): void
     {
         $uid = Str::upper(Str::random(6));
         $admin = $this->makeUser('ALL-' . $uid, [Role::ADMIN_ROLE]);
@@ -164,6 +164,7 @@ class GuideServiceTest extends TestCase
                 '02-pilotage-macro-filiere-ua.md',
                 '03-pilotage-audit-pv.md',
                 '04-consultation-guides.md',
+                '05-gestion-menus.md',
             ],
             'evaluateur' => [
                 '01-consultation-realisations-projets.md',
@@ -213,7 +214,7 @@ class GuideServiceTest extends TestCase
             }
         }
 
-        $this->assertSame(32, $totalStepFiles);
+        $this->assertSame(33, $totalStepFiles);
     }
 
     public function test_resolve_context_for_route_covers_seven_roles_multi_role_priority_and_subcontexts(): void
@@ -268,7 +269,8 @@ class GuideServiceTest extends TestCase
 
         $ctxAdminMenus = $this->guideService->resolveContextForRoute($admin, 'menuItems.index');
         $this->assertSame('admin', $ctxAdminMenus['guide']);
-        $this->assertSame('gestion-acces-menus', $ctxAdminMenus['anchor']);
+        $this->assertSame('gestion-menus', $ctxAdminMenus['anchor']);
+        $this->assertSame('gestion-menus', $ctxAdminMenus['stepSlug']);
 
         // 3. Isolation multi-rôles via ActiveRoleService
         $multiUser = $this->makeUser('MUL-' . $uid, [Role::ADMIN_FORMATEUR_ROLE, Role::FORMATEUR_ROLE]);

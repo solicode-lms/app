@@ -1,0 +1,10 @@
+{
+  "module": "Core",
+  "models": {
+    "MenuItem": {
+      "version": null,
+      "mode": "manual-core",
+      "updated_at": "2026-12-24T12:10:03.947Z"
+    }
+  }
+}
