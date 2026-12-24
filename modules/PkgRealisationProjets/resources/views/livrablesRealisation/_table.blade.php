@@ -160,6 +160,8 @@
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
                                 <div class="actions-secondary-group">
+                                    @section('livrablesRealisation-actions-secondary')
+                                    @show
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">

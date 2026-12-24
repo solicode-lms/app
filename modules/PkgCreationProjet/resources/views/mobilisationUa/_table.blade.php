@@ -60,7 +60,11 @@
                         </td>
 
                         <td>
-                                <span x-text="item.uniteApprentissage_code || '—'"></span>
+                                @if(view()->exists('PkgCreationProjet::mobilisationUa.custom.columns.unite_apprentissage_id'))
+                                    @include('PkgCreationProjet::mobilisationUa.custom.columns.unite_apprentissage_id')
+                                @else
+                                    <span x-text="item.unite_apprentissage_id || '—'"></span>
+                                @endif
                         </td>
 
                         <td class="text-right wrappable crud-actions-cell">

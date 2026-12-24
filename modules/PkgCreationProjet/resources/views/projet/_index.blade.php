@@ -326,6 +326,7 @@
         'channel' => 'projet.affectationProjets',
         'modalIdPrefix' => 'projet-affectationProjets',
         'lockedFields' => ['projet_id'],
+        'editableFields' => [],
         'projets' => $projets ?? collect(),
         'groupes' => $groupes ?? collect(),
         'sousGroupes' => $sousGroupes ?? collect(),
@@ -336,10 +337,36 @@
         'channel' => 'projet.affectationProjets',
         'modalIdPrefix' => 'projet-affectationProjets',
     ])
+    @include('PkgRealisationProjets::realisationProjet._fields', [
+        'channel' => 'affectationProjet.realisationProjets',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets',
+        'lockedFields' => ['affectation_projet_id'],
+        'editableFields' => [],
+        'affectationProjets' => $affectationProjets ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
+    ])
+    @include('PkgRealisationProjets::realisationProjet._show', [
+        'channel' => 'affectationProjet.realisationProjets',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets',
+    ])
+    @include('PkgRealisationProjets::livrablesRealisation._fields', [
+        'channel' => 'realisationProjet.livrablesRealisations',
+        'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+        'lockedFields' => ['realisation_projet_id'],
+        'editableFields' => [],
+        'livrables' => $livrables ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+    ])
+    @include('PkgRealisationProjets::livrablesRealisation._show', [
+        'channel' => 'realisationProjet.livrablesRealisations',
+        'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+    ])
     @include('PkgCreationProjet::mobilisationUa._fields', [
         'channel' => 'projet.mobilisationUas',
         'modalIdPrefix' => 'projet-mobilisationUas',
         'lockedFields' => ['projet_id'],
+        'editableFields' => [],
         'uniteApprentissages' => $uniteApprentissages ?? collect(),
         'projets' => $projets ?? collect(),
     ])
@@ -347,10 +374,29 @@
         'channel' => 'projet.mobilisationUas',
         'modalIdPrefix' => 'projet-mobilisationUas',
     ])
+    @include('PkgCreationTache::tache._fields', [
+        'channel' => 'mobilisationUa.taches',
+        'modalIdPrefix' => 'mobilisationUa-taches',
+        'lockedFields' => ['mobilisation_ua_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+        'equipeProjets' => $equipeProjets ?? collect(),
+        'phaseProjets' => $phaseProjets ?? collect(),
+        'phaseEvaluations' => $phaseEvaluations ?? collect(),
+        'chapitres' => $chapitres ?? collect(),
+        'mobilisationUas' => $mobilisationUas ?? collect(),
+        'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
+        'livrables' => $livrables ?? collect(),
+    ])
+    @include('PkgCreationTache::tache._show', [
+        'channel' => 'mobilisationUa.taches',
+        'modalIdPrefix' => 'mobilisationUa-taches',
+    ])
     @include('PkgCreationProjet::equipeProjet._fields', [
         'channel' => 'projet.equipeProjets',
         'modalIdPrefix' => 'projet-equipeProjets',
         'lockedFields' => ['projet_id'],
+        'editableFields' => [],
         'sysColors' => $sysColors ?? collect(),
         'projets' => $projets ?? collect(),
         'apprenants' => $apprenants ?? collect(),
@@ -360,9 +406,28 @@
         'modalIdPrefix' => 'projet-equipeProjets',
     ])
     @include('PkgCreationTache::tache._fields', [
+        'channel' => 'equipeProjet.taches',
+        'modalIdPrefix' => 'equipeProjet-taches',
+        'lockedFields' => ['equipe_projet_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+        'equipeProjets' => $equipeProjets ?? collect(),
+        'phaseProjets' => $phaseProjets ?? collect(),
+        'phaseEvaluations' => $phaseEvaluations ?? collect(),
+        'chapitres' => $chapitres ?? collect(),
+        'mobilisationUas' => $mobilisationUas ?? collect(),
+        'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
+        'livrables' => $livrables ?? collect(),
+    ])
+    @include('PkgCreationTache::tache._show', [
+        'channel' => 'equipeProjet.taches',
+        'modalIdPrefix' => 'equipeProjet-taches',
+    ])
+    @include('PkgCreationTache::tache._fields', [
         'channel' => 'projet.taches',
         'modalIdPrefix' => 'projet-taches',
         'lockedFields' => ['projet_id'],
+        'editableFields' => [],
         'projets' => $projets ?? collect(),
         'equipeProjets' => $equipeProjets ?? collect(),
         'phaseProjets' => $phaseProjets ?? collect(),
@@ -380,6 +445,7 @@
         'channel' => 'projet.livrables',
         'modalIdPrefix' => 'projet-livrables',
         'lockedFields' => ['projet_id'],
+        'editableFields' => [],
         'natureLivrables' => $natureLivrables ?? collect(),
         'projets' => $projets ?? collect(),
         'taches' => $taches ?? collect(),
@@ -392,6 +458,7 @@
         'channel' => 'projet.resources',
         'modalIdPrefix' => 'projet-resources',
         'lockedFields' => ['projet_id'],
+        'editableFields' => [],
         'projets' => $projets ?? collect(),
     ])
     @include('PkgCreationProjet::resource._show', [

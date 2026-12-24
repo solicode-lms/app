@@ -310,6 +310,7 @@
         'channel' => 'mobilisationUa.taches',
         'modalIdPrefix' => 'mobilisationUa-taches',
         'lockedFields' => ['mobilisation_ua_id'],
+        'editableFields' => [],
         'projets' => $projets ?? collect(),
         'equipeProjets' => $equipeProjets ?? collect(),
         'phaseProjets' => $phaseProjets ?? collect(),

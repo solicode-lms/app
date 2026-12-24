@@ -51,6 +51,7 @@ class BaseAffectationProjetService extends Base3Service
     protected array $manyToOneMeta = ['projet' => 'titre', 'groupe' => 'code', 'sousGroupe' => 'nom', 'anneeFormation' => 'titre'];
     protected array $manyToManyMeta = ['evaluateurs' => 'nom'];
     protected string $labelAttribute = 'id';
+    protected array $readOnlyFields = ['projet_id', 'groupe_id'];
 
     protected array $inlineEditableFields = [
         'date_debut',

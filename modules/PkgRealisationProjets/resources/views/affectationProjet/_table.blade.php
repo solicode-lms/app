@@ -159,6 +159,7 @@
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
                                 <div class="actions-secondary-group">
+                                    @section('affectationProjet-actions-secondary')
                                     <template x-if="permissions.edit">
                                         <a :href="'{{ route('affectationProjets.exportPV', ['id' => ':id']) }}'.replace(':id', item.id)"
                                            data-toggle="tooltip"
@@ -167,6 +168,7 @@
                                             <i class="fas fa-file-excel"></i>
                                         </a>
                                     </template>
+                                    @show
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">

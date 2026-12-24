@@ -51,6 +51,7 @@ class BaseRealisationProjetService extends Base3Service
     protected array $dateTimeFields = ['cache_date_premiere_soumission', 'cache_date_lancement', 'date_debut', 'date_fin', 'cache_date_validation_prototype'];
     protected array $manyToOneMeta = ['affectationProjet' => 'id', 'apprenant' => 'nom', 'etatsRealisationProjet' => 'code'];
     protected string $labelAttribute = 'id';
+    protected array $readOnlyFields = ['affectation_projet_id', 'apprenant_id'];
 
     protected array $inlineEditableFields = [
         'etats_realisation_projet_id',

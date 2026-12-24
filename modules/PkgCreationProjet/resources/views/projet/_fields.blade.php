@@ -55,6 +55,7 @@
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => true,
         'localStorageKey' => 'gapp_defaults_projet',
+        'localStorageFields' => ['is_auto_insert_chapitres', 'is_auto_calcule_note_realisation'],
         'defaultFields' => [
             'filiere_id' => '',
             'ordre' => '',

@@ -15,6 +15,9 @@
         'bulkTitlePrefix' => __('PkgRealisationProjets::livrablesRealisation.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'livrablesRealisation_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
@@ -69,9 +72,9 @@
                             id="{{ $modalIdPrefix }}_livrable_id"
                             name="livrable_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.livrable_id }"
+                            :class="{ 'is-invalid': errors.livrable_id, 'bg-light': isReadOnly('livrable_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('livrable_id')"
+                            :disabled="isLocked('livrable_id') || isReadOnly('livrable_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($livrables ?? collect()) as $livrable)
@@ -105,8 +108,10 @@
                             name="lien"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.lien }"
+                            :class="{ 'is-invalid': errors.lien, 'bg-light': isReadOnly('lien') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('lien')"
+                            :disabled="isLocked('lien')"
                             placeholder="{{ __('PkgRealisationProjets::livrablesRealisation.lien') }}"
                             x-model="form.lien"
                             @input="markBulkField('lien')"
@@ -136,8 +141,10 @@
                             name="titre"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.titre }"
+                            :class="{ 'is-invalid': errors.titre, 'bg-light': isReadOnly('titre') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('titre')"
+                            :disabled="isLocked('titre')"
                             placeholder="{{ __('PkgRealisationProjets::livrablesRealisation.titre') }}"
                             x-model="form.titre"
                             @input="markBulkField('titre')"
@@ -166,7 +173,9 @@
                             name="description"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.description }"
+                            :class="{ 'is-invalid': errors.description, 'bg-light': isReadOnly('description') }"
+                            :readonly="isReadOnly('description')"
+                            :disabled="isLocked('description')"
                             x-model="form.description"
                             @input="markBulkField('description')"
                         ></textarea>
@@ -194,9 +203,9 @@
                             id="{{ $modalIdPrefix }}_realisation_projet_id"
                             name="realisation_projet_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.realisation_projet_id }"
+                            :class="{ 'is-invalid': errors.realisation_projet_id, 'bg-light': isReadOnly('realisation_projet_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('realisation_projet_id')"
+                            :disabled="isLocked('realisation_projet_id') || isReadOnly('realisation_projet_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($realisationProjets ?? collect()) as $realisationProjet)
@@ -215,7 +224,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">

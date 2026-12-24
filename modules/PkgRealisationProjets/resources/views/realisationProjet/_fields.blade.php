@@ -24,6 +24,9 @@
         'bulkTitlePrefix' => __('PkgRealisationProjets::realisationProjet.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'realisationProjet_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => ['affectation_projet_id', 'apprenant_id'],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => true,
         'defaultFields' => [
@@ -102,9 +105,9 @@
                             id="{{ $modalIdPrefix }}_affectation_projet_id"
                             name="affectation_projet_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.affectation_projet_id }"
+                            :class="{ 'is-invalid': errors.affectation_projet_id, 'bg-light': isReadOnly('affectation_projet_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('affectation_projet_id')"
+                            :disabled="isLocked('affectation_projet_id') || isReadOnly('affectation_projet_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($affectationProjets ?? collect()) as $affectationProjet)
@@ -137,9 +140,9 @@
                             id="{{ $modalIdPrefix }}_apprenant_id"
                             name="apprenant_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.apprenant_id }"
+                            :class="{ 'is-invalid': errors.apprenant_id, 'bg-light': isReadOnly('apprenant_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('apprenant_id')"
+                            :disabled="isLocked('apprenant_id') || isReadOnly('apprenant_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($apprenants ?? collect()) as $apprenant)
@@ -172,9 +175,9 @@
                             id="{{ $modalIdPrefix }}_etats_realisation_projet_id"
                             name="etats_realisation_projet_id"
                             class="form-control select2 select2Color"
-                            :class="{ 'is-invalid': errors.etats_realisation_projet_id }"
+                            :class="{ 'is-invalid': errors.etats_realisation_projet_id, 'bg-light': isReadOnly('etats_realisation_projet_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('etats_realisation_projet_id')"
+                            :disabled="isLocked('etats_realisation_projet_id') || isReadOnly('etats_realisation_projet_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($etatsRealisationProjets ?? collect()) as $etatsRealisationProjet)
@@ -208,7 +211,9 @@
                             type="number"
                             step="0.01"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.note_cache }"
+                            :class="{ 'is-invalid': errors.note_cache, 'bg-light': isReadOnly('note_cache') }"
+                            :readonly="isReadOnly('note_cache')"
+                            :disabled="isLocked('note_cache')"
                             placeholder="{{ __('PkgRealisationProjets::realisationProjet.note_cache') }}"
                             x-model="form.note_cache"
                             @input="markBulkField('note_cache')"
@@ -238,8 +243,10 @@
                             name="date_debut"
                             type="text"
                             class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.date_debut }"
+                            :class="{ 'is-invalid': errors.date_debut, 'bg-light': isReadOnly('date_debut') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('date_debut')"
+                            :disabled="isLocked('date_debut')"
                             placeholder="YYYY-MM-DD HH:mm"
                             x-model="form.date_debut"
                             @input="markBulkField('date_debut')"
@@ -268,7 +275,9 @@
                             name="date_fin"
                             type="text"
                             class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.date_fin }"
+                            :class="{ 'is-invalid': errors.date_fin, 'bg-light': isReadOnly('date_fin') }"
+                            :readonly="isReadOnly('date_fin')"
+                            :disabled="isLocked('date_fin')"
                             placeholder="YYYY-MM-DD HH:mm"
                             x-model="form.date_fin"
                             @input="markBulkField('date_fin')"
@@ -298,7 +307,9 @@
                             type="number"
                             step="0.01"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.bareme_cache }"
+                            :class="{ 'is-invalid': errors.bareme_cache, 'bg-light': isReadOnly('bareme_cache') }"
+                            :readonly="isReadOnly('bareme_cache')"
+                            :disabled="isLocked('bareme_cache')"
                             placeholder="{{ __('PkgRealisationProjets::realisationProjet.bareme_cache') }}"
                             x-model="form.bareme_cache"
                             @input="markBulkField('bareme_cache')"
@@ -328,7 +339,9 @@
                             type="number"
                             step="0.01"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.progression_execution_cache }"
+                            :class="{ 'is-invalid': errors.progression_execution_cache, 'bg-light': isReadOnly('progression_execution_cache') }"
+                            :readonly="isReadOnly('progression_execution_cache')"
+                            :disabled="isLocked('progression_execution_cache')"
                             placeholder="{{ __('PkgRealisationProjets::realisationProjet.progression_execution_cache') }}"
                             x-model="form.progression_execution_cache"
                             @input="markBulkField('progression_execution_cache')"
@@ -343,7 +356,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">

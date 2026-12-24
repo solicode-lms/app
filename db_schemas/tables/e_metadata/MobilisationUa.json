@@ -638,5 +638,11 @@
         "value_float": 0,
         "e_data_field_reference": "MobilisationUa_unite_apprentissage_id",
         "e_metadata_definition_reference": "immutableOnEdit"
+    },
+    {
+        "reference": "MobilisationUa_unite_apprentissage_id_viewTableCustomView",
+        "value_string": "unite_apprentissage_id",
+        "e_data_field_reference": "MobilisationUa_unite_apprentissage_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
     }
 ]

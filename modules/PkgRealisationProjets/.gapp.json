@@ -1,0 +1,20 @@
+{
+  "module": "PkgRealisationProjets",
+  "models": {
+    "LivrablesRealisation": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T17:02:52.603Z"
+    },
+    "RealisationProjet": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T17:03:05.096Z"
+    },
+    "AffectationProjet": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T17:03:13.964Z"
+    }
+  }
+}

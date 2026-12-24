@@ -317,6 +317,7 @@
         'channel' => 'realisationProjet.livrablesRealisations',
         'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
         'lockedFields' => ['realisation_projet_id'],
+        'editableFields' => [],
         'livrables' => $livrables ?? collect(),
         'realisationProjets' => $realisationProjets ?? collect(),
     ])

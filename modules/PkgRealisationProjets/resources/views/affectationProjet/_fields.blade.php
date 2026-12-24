@@ -24,6 +24,9 @@
         'bulkTitlePrefix' => __('PkgRealisationProjets::affectationProjet.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'affectationProjet_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => ['projet_id', 'groupe_id'],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => true,
         'defaultFields' => [
@@ -104,9 +107,9 @@
                             id="{{ $modalIdPrefix }}_projet_id"
                             name="projet_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.projet_id }"
+                            :class="{ 'is-invalid': errors.projet_id, 'bg-light': isReadOnly('projet_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('projet_id')"
+                            :disabled="isLocked('projet_id') || isReadOnly('projet_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($projets ?? collect()) as $projet)
@@ -139,12 +142,12 @@
                             id="{{ $modalIdPrefix }}_groupe_id"
                             name="groupe_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.groupe_id }"
+                            :class="{ 'is-invalid': errors.groupe_id, 'bg-light': isReadOnly('groupe_id') }"
                             :required="mode !== 'bulk'"
                             data-target-dynamic-dropdown="#sous_groupe_id"
                             data-target-dynamic-dropdown-api-url="{{ route('sousGroupes.getData') }}"
                             data-target-dynamic-dropdown-filter="groupe_id"
-                            :disabled="isLocked('groupe_id')"
+                            :disabled="isLocked('groupe_id') || isReadOnly('groupe_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($groupes ?? collect()) as $groupe)
@@ -177,9 +180,9 @@
                             id="{{ $modalIdPrefix }}_annee_formation_id"
                             name="annee_formation_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.annee_formation_id }"
+                            :class="{ 'is-invalid': errors.annee_formation_id, 'bg-light': isReadOnly('annee_formation_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('annee_formation_id')"
+                            :disabled="isLocked('annee_formation_id') || isReadOnly('annee_formation_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($anneeFormations ?? collect()) as $anneeFormation)
@@ -213,8 +216,10 @@
                             name="date_debut"
                             type="text"
                             class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.date_debut }"
+                            :class="{ 'is-invalid': errors.date_debut, 'bg-light': isReadOnly('date_debut') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('date_debut')"
+                            :disabled="isLocked('date_debut')"
                             placeholder="YYYY-MM-DD HH:mm"
                             x-model="form.date_debut"
                             @input="markBulkField('date_debut')"
@@ -243,7 +248,9 @@
                             name="date_fin"
                             type="text"
                             class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.date_fin }"
+                            :class="{ 'is-invalid': errors.date_fin, 'bg-light': isReadOnly('date_fin') }"
+                            :readonly="isReadOnly('date_fin')"
+                            :disabled="isLocked('date_fin')"
                             placeholder="YYYY-MM-DD HH:mm"
                             x-model="form.date_fin"
                             @input="markBulkField('date_fin')"
@@ -273,8 +280,10 @@
                             name="seuil_blocage_minutes"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.seuil_blocage_minutes }"
+                            :class="{ 'is-invalid': errors.seuil_blocage_minutes, 'bg-light': isReadOnly('seuil_blocage_minutes') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('seuil_blocage_minutes')"
+                            :disabled="isLocked('seuil_blocage_minutes')"
                             placeholder="{{ __('PkgRealisationProjets::affectationProjet.seuil_blocage_minutes') }}"
                             x-model="form.seuil_blocage_minutes"
                             @input="markBulkField('seuil_blocage_minutes')"
@@ -304,8 +313,10 @@
                             name="seuil_live_coding"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.seuil_live_coding }"
+                            :class="{ 'is-invalid': errors.seuil_live_coding, 'bg-light': isReadOnly('seuil_live_coding') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('seuil_live_coding')"
+                            :disabled="isLocked('seuil_live_coding')"
                             placeholder="{{ __('PkgRealisationProjets::affectationProjet.seuil_live_coding') }}"
                             x-model="form.seuil_live_coding"
                             @input="markBulkField('seuil_live_coding')"
@@ -334,7 +345,9 @@
                             name="echelle_note_cible"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.echelle_note_cible }"
+                            :class="{ 'is-invalid': errors.echelle_note_cible, 'bg-light': isReadOnly('echelle_note_cible') }"
+                            :readonly="isReadOnly('echelle_note_cible')"
+                            :disabled="isLocked('echelle_note_cible')"
                             placeholder="{{ __('PkgRealisationProjets::affectationProjet.echelle_note_cible') }}"
                             x-model="form.echelle_note_cible"
                             @input="markBulkField('echelle_note_cible')"
@@ -362,6 +375,8 @@
                             id="{{ $modalIdPrefix }}_evaluateurs"
                             name="evaluateurs[]"
                             class="form-control select2"
+                            :class="{ 'is-invalid': errors.evaluateurs, 'bg-light': isReadOnly('evaluateurs') }"
+                            :disabled="isLocked('evaluateurs') || isReadOnly('evaluateurs')"
                             multiple="multiple"
                         >
                             @foreach(($evaluateurs ?? collect()) as $evaluateur)
@@ -394,7 +409,9 @@
                             name="description"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.description }"
+                            :class="{ 'is-invalid': errors.description, 'bg-light': isReadOnly('description') }"
+                            :readonly="isReadOnly('description')"
+                            :disabled="isLocked('description')"
                             x-model="form.description"
                             @input="markBulkField('description')"
                         ></textarea>
@@ -408,7 +425,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">

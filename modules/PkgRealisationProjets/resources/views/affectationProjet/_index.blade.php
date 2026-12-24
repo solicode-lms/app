@@ -321,6 +321,7 @@
         'channel' => 'affectationProjet.realisationProjets',
         'modalIdPrefix' => 'affectationProjet-realisationProjets',
         'lockedFields' => ['affectation_projet_id'],
+        'editableFields' => [],
         'affectationProjets' => $affectationProjets ?? collect(),
         'apprenants' => $apprenants ?? collect(),
         'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
@@ -328,6 +329,18 @@
     @include('PkgRealisationProjets::realisationProjet._show', [
         'channel' => 'affectationProjet.realisationProjets',
         'modalIdPrefix' => 'affectationProjet-realisationProjets',
+    ])
+    @include('PkgRealisationProjets::livrablesRealisation._fields', [
+        'channel' => 'realisationProjet.livrablesRealisations',
+        'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+        'lockedFields' => ['realisation_projet_id'],
+        'editableFields' => [],
+        'livrables' => $livrables ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+    ])
+    @include('PkgRealisationProjets::livrablesRealisation._show', [
+        'channel' => 'realisationProjet.livrablesRealisations',
+        'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
     ])
 @endif
 @show

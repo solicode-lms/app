@@ -11,6 +11,7 @@ use Modules\Core\Controllers\Base\CrudController;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgApprenants\Services\SousGroupeService;
+use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationProjet\Services\ProjetService;
 use Modules\PkgEvaluateurs\Services\EvaluateurService;
 use Modules\PkgFormation\Services\AnneeFormationService;
@@ -19,6 +20,7 @@ use Modules\PkgRealisationProjets\App\Imports\AffectationProjetImport;
 use Modules\PkgRealisationProjets\App\Requests\AffectationProjetRequest;
 use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
+use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité AffectationProjet.
@@ -61,6 +63,8 @@ class BaseAffectationProjetController extends CrudController
     protected AnneeFormationService $anneeFormationService;
     protected EvaluateurService $evaluateurService;
     protected ApprenantService $apprenantService;
+    protected LivrableService $livrableService;
+    protected RealisationProjetService $realisationProjetService;
 
     /**
      * Initialise les services nécessaires à l'entité AffectationProjet et à ses sélecteurs relationnels.
@@ -72,7 +76,9 @@ class BaseAffectationProjetController extends CrudController
         SousGroupeService $sousGroupeService,
         AnneeFormationService $anneeFormationService,
         EvaluateurService $evaluateurService,
-        ApprenantService $apprenantService
+        ApprenantService $apprenantService,
+        LivrableService $livrableService,
+        RealisationProjetService $realisationProjetService
     ) {
         parent::__construct();
         $this->service = $affectationProjetService;
@@ -83,6 +89,8 @@ class BaseAffectationProjetController extends CrudController
         $this->anneeFormationService = $anneeFormationService;
         $this->evaluateurService = $evaluateurService;
         $this->apprenantService = $apprenantService;
+        $this->livrableService = $livrableService;
+        $this->realisationProjetService = $realisationProjetService;
     }
 
     /**
@@ -118,6 +126,9 @@ class BaseAffectationProjetController extends CrudController
             'apprenants' => $this->apprenantService->all(),
             'etatsRealisationProjets' => EtatsRealisationProjet::with('sysColor')->orderBy('ordre')->get(),
             'realisationProjetPermissions' => $this->buildEntityPermissions('realisationProjet'),
+            'livrables' => $this->livrableService->all(),
+            'realisationProjets' => $this->realisationProjetService->all(),
+            'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
         ];
     }
 
