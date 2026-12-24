@@ -580,8 +580,8 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
         $this->assertCount(2, $res->payload['columns']);
         // P1 (rt2) en premier, P2 (rt1) en second
-        $this->assertSame('Priorité 1', $res->payload['rows'][0][0]['badges'][0]['value']);
-        $this->assertSame('Priorité 2', $res->payload['rows'][1][0]['badges'][0]['value']);
+        $this->assertSame('Live Coding · Tuto', $res->payload['rows'][0][0]['badges'][0]['value']);
+        $this->assertSame('Tâche normale', $res->payload['rows'][1][0]['badges'][0]['value']);
 
         // Refus 403 si un autre formateur tente passerPairsEnValideIntermediaire
         $this->actingAs($ctx['userFormateur2'])
@@ -970,5 +970,95 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resKpi->etat);
         $this->assertSame('50 %', $resKpi->payload['display']);
         $this->assertStringContainsString($tacheProto->titre, $resKpi->payload['highlight']);
+    }
+
+    public function test_seuil_live_coding_widget_action_et_edition_tache_declenchent_live_coding(): void
+    {
+        $ctx = $this->seedContext();
+
+        // 1. Endpoint depuis le widget encadrement-tache-en-cours (1/2 = 50%, seuil initial 60% -> abaissé à 50%)
+        $tache1 = Tache::create([
+            'titre' => 'Tâche LC Widget ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'seuil_live_coding' => 60,
+            'reference' => 'TCH-LCW-' . $ctx['uid'],
+        ]);
+        $ta1 = TacheAffectation::create([
+            'tache_id' => $tache1->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 60,
+            'pourcentage_realisation_cache' => 50,
+            'reference' => 'TA-LCW-' . $ctx['uid'],
+        ]);
+        $rt1A = RealisationTache::create([
+            'tache_id' => $tache1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'reference' => 'RT-LCW-1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-LCW-2-' . $ctx['uid'],
+        ]);
+
+        // Refus 403 pour un formateur d'un autre projet
+        $this->actingAs($ctx['userFormateur2'])
+            ->postJson(route('tacheAffectations.updateSeuilLiveCoding', ['id' => $ta1->id]), [
+                'seuil_live_coding' => 50,
+            ])
+            ->assertStatus(403);
+
+        // Succès formateur1 -> priorité TacheAffectation sur Tache + lancement immédiat READY_FOR_LIVE_CODING
+        $this->actingAs($ctx['userFormateur1'])
+            ->postJson(route('tacheAffectations.updateSeuilLiveCoding', ['id' => $ta1->id]), [
+                'seuil_live_coding' => 50,
+            ])
+            ->assertOk()
+            ->assertJsonPath('seuil', 50)
+            ->assertJsonPath('live_coding_lance', true);
+
+        $this->assertSame(50, $ta1->fresh(['tache', 'affectationProjet'])->getSeuilLiveCoding());
+        $this->assertTrue((bool) $rt1A->fresh()->is_live_coding);
+        $this->assertSame('READY_FOR_LIVE_CODING', $rt1A->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
+
+        // 2. Changement de seuil_live_coding directement sur la Tâche via TacheService::update -> lance le Live Coding
+        $tache2 = Tache::create([
+            'titre' => 'Tâche LC Form ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 2,
+            'is_live_coding_task' => true,
+            'seuil_live_coding' => 70,
+            'reference' => 'TCH-LCF-' . $ctx['uid'],
+        ]);
+        $ta2 = app(\Modules\PkgRealisationTache\Services\TacheAffectationService::class)
+            ->getOrCreateTacheAffectation($tache2, $ctx['affActif']);
+        $rt2A = RealisationTache::create([
+            'tache_id' => $tache2->id,
+            'tache_affectation_id' => $ta2->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'reference' => 'RT-LCF-1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache2->id,
+            'tache_affectation_id' => $ta2->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-LCF-2-' . $ctx['uid'],
+        ]);
+
+        app(\Modules\PkgCreationTache\Services\TacheService::class)->update($tache2->id, [
+            'seuil_live_coding' => 40,
+        ]);
+
+        $this->assertSame(40, $ta2->fresh(['tache', 'affectationProjet'])->getSeuilLiveCoding());
+        $this->assertTrue((bool) $rt2A->fresh()->is_live_coding);
+        $this->assertSame('READY_FOR_LIVE_CODING', $rt2A->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
     }
 }

@@ -121,6 +121,7 @@ class WidgetHeaderSlugAndGuideButtonTest extends TestCase
             $this->assertStringContainsString('data-widget-guide-info-btn="1"', $html);
             $this->assertStringContainsString('fa-info-circle', $html);
             $this->assertStringNotContainsString('fa-question-circle', $html);
+            $this->assertStringNotContainsString('>' . __('Guide') . '<', $html);
             $this->assertStringContainsString('data-widget-literacy-box="1"', $html);
 
             // Le slug est affiché uniquement dans le panneau info (x-show="showHelp"), jamais dans le header avant clic
@@ -141,11 +142,62 @@ class WidgetHeaderSlugAndGuideButtonTest extends TestCase
                 $this->assertStringContainsString('data-widget-zone-toggle="indicators"', $html);
                 $this->assertStringContainsString('data-widget-zone-toggle="actions"', $html);
                 $this->assertStringContainsString('data-widget-collapse-toggle="1"', $html);
+                $this->assertStringContainsString('fa-angle-double-down', $html);
+                $this->assertStringNotContainsString('fa-expand-alt', $html);
                 $this->assertStringNotContainsString('data-widget-cycle-mode-btn="1"', $html);
             } else {
                 $this->assertStringNotContainsString('data-widget-zone-indicators="1"', $html);
             }
         }
+
+        // Passage à 2 colonnes depuis le widget de droite : remonte en tête devant le widget de gauche
+        $role->givePermissionTo([
+            'index-widgetUtilisateur',
+            'update-widgetUtilisateur',
+            'edit-widgetUtilisateur',
+        ]);
+        $wLeft = Widget::create([
+            'reference' => 'LeftTableWidget_' . $uid,
+            'name' => 'Left Widget',
+            'label' => 'Left Widget',
+            'type' => WidgetTypeEnum::TABLE->value,
+            'section' => 'suivi_taches',
+            'ordre' => 1,
+            'is_active' => true,
+            'is_default_visible' => true,
+        ]);
+        $wRight = Widget::create([
+            'reference' => 'RightTableWidget_' . $uid,
+            'name' => 'Right Widget',
+            'label' => 'Right Widget',
+            'type' => WidgetTypeEnum::TABLE->value,
+            'section' => 'suivi_taches',
+            'ordre' => 2,
+            'is_active' => true,
+            'is_default_visible' => true,
+        ]);
+        $wLeft->roles()->sync([$role->id]);
+        $wRight->roles()->sync([$role->id]);
+
+        $svc = app(\Modules\PkgWidgets\Services\WidgetUtilisateurService::class);
+        $svc->savePreference($user, $wLeft->id, ['ordre' => 1, 'visible' => true, 'parametres' => ['col_span' => 1]]);
+        $svc->savePreference($user, $wRight->id, ['ordre' => 2, 'visible' => true, 'parametres' => ['col_span' => 1]]);
+
+        $resp = $this->actingAs($user)
+            ->postJson(route('widgetUtilisateurs.savePreference'), [
+                'widget_id' => $wRight->id,
+                'parametres' => ['col_span' => 2],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $orderedIds = $resp->json('ordered_widget_ids');
+        $this->assertIsArray($orderedIds);
+        $posRight = array_search($wRight->id, $orderedIds, true);
+        $posLeft = array_search($wLeft->id, $orderedIds, true);
+        $this->assertNotFalse($posRight);
+        $this->assertNotFalse($posLeft);
+        $this->assertLessThan($posLeft, $posRight);
 
         // Vérification aussi de la vue error.blade.php (handler absent du registre)
         $orphanWidget = new Widget([
