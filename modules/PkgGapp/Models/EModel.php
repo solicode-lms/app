@@ -8,10 +8,6 @@ class EModel extends BaseEModel
 {
     protected bool $allowReferenceUpdate = false;
 
-    protected $with = [
-        'ePackage',
-    ];
-
     public function getIcone()
     {
         $iconMetadata = $this->eMetadata()

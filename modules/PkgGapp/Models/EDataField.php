@@ -8,11 +8,6 @@ class EDataField extends BaseEDataField
 {
     protected bool $allowReferenceUpdate = false;
 
-    protected $with = [
-        'eModel',
-        'eRelationship',
-    ];
-
     public function getOrder()
     {
         return $this->eMetadata()

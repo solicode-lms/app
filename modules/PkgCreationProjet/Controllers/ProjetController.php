@@ -5,7 +5,6 @@ namespace Modules\PkgCreationProjet\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Helpers\JsonResponseHelper;
-use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgCreationProjet\Controllers\Base\BaseProjetController;
 
 class ProjetController extends BaseProjetController
@@ -27,8 +26,7 @@ class ProjetController extends BaseProjetController
     }
 
     /**
-     * Transmet les collections scopées du formateur, les sessions pré-sérialisées (sans DataCalcul)
-     * et les préférences utilisateur du package `PkgCreationProjet` à la vue index.
+     * Transmet les collections scopées du formateur (filières, groupes et sessions pré-filtrées si 1 filière).
      *
      * @return array<string, mixed>
      */
@@ -37,32 +35,10 @@ class ProjetController extends BaseProjetController
         $baseData = parent::indexViewData();
         $collections = $this->projetService->getFormateurSelectCollections();
 
-        $userId = (int) (Auth::id() ?? 0);
-        $params = $userId > 0
-            ? app(UserPackageParametreService::class)->getParametres($userId, 'PkgCreationProjet')
-            : [];
-
-        $sessionFormationsMap = ($baseData['sessionFormations'] ?? collect())
-            ->mapWithKeys(static fn ($session) => [
-                (string) $session->id => [
-                    'id' => (int) $session->id,
-                    'titre' => (string) ($session->titre ?? ''),
-                    'description_projet' => (string) ($session->description_projet ?? ''),
-                    'contraintes_projet' => (string) ($session->contraintes_projet ?? ''),
-                    'filiere_id' => $session->filiere_id ? (int) $session->filiere_id : null,
-                ],
-            ])
-            ->all();
-
         return array_merge($baseData, [
             'filieres' => $collections['filieres'],
             'groupes' => $collections['groupes'],
-            'formateurGroupesByFiliere' => $collections['groupesByFiliere'],
-            'sessionFormationsMap' => $sessionFormationsMap,
-            'projetUserPreferences' => [
-                'is_auto_insert_chapitres' => (bool) ($params['is_auto_insert_chapitres'] ?? false),
-                'is_auto_calcule_note_realisation' => (bool) ($params['is_auto_calcule_note_realisation'] ?? false),
-            ],
+            'sessionFormations' => $collections['sessionFormations'],
         ]);
     }
 

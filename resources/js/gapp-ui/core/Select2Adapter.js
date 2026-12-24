@@ -201,41 +201,102 @@ export class Select2Adapter {
     }
 
     /**
-     * Met à jour dynamiquement les options d'un `<select class="select2">` lors d'une cascade filtre.
+     * Mémorise les options initiales d'un `<select>` avant tout filtrage dynamique côté client.
+     * @param {HTMLSelectElement} selectEl
+     */
+    static cacheInitialOptions(selectEl) {
+        if (!selectEl || Array.isArray(selectEl._gappInitialOptions)) {
+            return;
+        }
+        selectEl._gappInitialOptions = Array.from(selectEl.options)
+            .filter((opt) => opt.value !== '')
+            .map((opt) => ({
+                id: opt.value,
+                toString: opt.textContent.trim(),
+                ...(opt.dataset?.color ? { color: opt.dataset.color } : {}),
+            }));
+    }
+
+    /**
+     * Restaure les options initiales mémorisées sur un `<select>` (utile en ouverture Édition après Création).
+     * @param {HTMLSelectElement} selectEl
+     * @param {any} selectedValue
+     */
+    static restoreInitialOptions(selectEl, selectedValue = '') {
+        if (!selectEl || !Array.isArray(selectEl._gappInitialOptions)) {
+            return selectedValue;
+        }
+        return Select2Adapter.updateOptions(selectEl, selectEl._gappInitialOptions, selectedValue);
+    }
+
+    /**
+     * Met à jour dynamiquement les options d'un `<select class="select2">` lors d'une cascade filtre ou formulaire.
      * @param {HTMLSelectElement} selectEl
      * @param {Array<Record<string, any>>} items
+     * @param {any} selectedValue
+     * @returns {string | string[]}
      */
-    static updateOptions(selectEl, items = []) {
-        if (!selectEl) return;
+    static updateOptions(selectEl, items = [], selectedValue = '') {
+        if (!selectEl) {
+            return selectEl?.hasAttribute?.('multiple') ? [] : '';
+        }
+
+        Select2Adapter.cacheInitialOptions(selectEl);
 
         const $ = window.jQuery;
-        const placeholder = selectEl.dataset.placeholder || '';
+        const isMultiple = selectEl.hasAttribute('multiple');
+        const placeholder = selectEl.dataset.placeholder || (isMultiple ? '' : 'Sélectionnez une option');
         const fragment = document.createDocumentFragment();
 
-        const emptyOpt = document.createElement('option');
-        emptyOpt.value = '';
-        emptyOpt.textContent = placeholder;
-        fragment.appendChild(emptyOpt);
+        if (!isMultiple) {
+            const emptyOpt = document.createElement('option');
+            emptyOpt.value = '';
+            emptyOpt.textContent = placeholder;
+            fragment.appendChild(emptyOpt);
+        }
+
+        const validValues = new Set();
+        const desiredList = Array.isArray(selectedValue)
+            ? selectedValue.map(String)
+            : (selectedValue !== null && selectedValue !== undefined && selectedValue !== '' ? [String(selectedValue)] : []);
 
         items.forEach((item) => {
+            const val = String(item.id ?? item.value ?? '');
+            if (val === '') return;
+            validValues.add(val);
             const option = document.createElement('option');
-            option.value = String(item.id ?? item.value ?? '');
-            option.textContent = String(item.toString ?? item.label ?? item.nom ?? item.titre ?? option.value);
-            const color = item.color ?? item.hex ?? item.sysColor_hex ?? item.sys_color_hex ?? null;
+            option.value = val;
+            option.textContent = String(item.toString ?? item.label ?? item.nom ?? item.titre ?? val);
+            const color = item.color ?? item.hex ?? item.sysColor_hex ?? item.sys_color_hex ?? item.sys_color?.hex ?? null;
             if (color) {
                 option.dataset.color = String(color);
+            }
+            if (isMultiple && desiredList.includes(val)) {
+                option.selected = true;
             }
             fragment.appendChild(option);
         });
 
+        const nextVal = isMultiple
+            ? desiredList.filter((v) => validValues.has(v))
+            : (desiredList[0] && validValues.has(desiredList[0]) ? desiredList[0] : '');
+
         selectEl.dataset.gappSyncing = '1';
         selectEl.innerHTML = '';
         selectEl.appendChild(fragment);
+        if (!isMultiple) {
+            selectEl.value = nextVal;
+        }
         if ($ && $(selectEl).hasClass('select2-hidden-accessible')) {
-            $(selectEl).val('').trigger('change.select2');
-        } else {
-            selectEl.value = '';
+            $(selectEl).val(nextVal).trigger('change.select2');
         }
         delete selectEl.dataset.gappSyncing;
+
+        const rootScope = selectEl.closest('.iziModal') || selectEl.parentElement;
+        if (rootScope) {
+            Select2Adapter.syncDisabled(rootScope, 'select.select2');
+        }
+
+        return nextVal;
     }
 }

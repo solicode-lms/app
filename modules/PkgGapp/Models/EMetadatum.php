@@ -9,12 +9,6 @@ class EMetadatum extends BaseEMetadatum
 {
     protected bool $allowReferenceUpdate = false;
 
-    protected $with = [
-        'eModel',
-        'eDataField',
-        'eMetadataDefinition',
-    ];
-
     public function generateReference(): string
     {
         $objetReference = '';

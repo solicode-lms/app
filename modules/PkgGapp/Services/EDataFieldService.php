@@ -47,6 +47,38 @@ class EDataFieldService extends BaseEDataFieldService
         return $query->orderBy('displayOrder', 'asc');
     }
 
+    public function all(array $columns = ['*']): \Illuminate\Database\Eloquent\Collection
+    {
+        if ($columns === ['*']) {
+            return $this->model->withScope(
+                fn () => $this->applyOwnershipScope(
+                    $this->model->newQuery()->withoutGlobalScope('dynamicAttributes')
+                )
+                    ->select(['id', 'name', 'e_model_id', 'reference'])
+                    ->with('eModel:id,name')
+                    ->orderBy('e_model_id')
+                    ->orderBy('name')
+                    ->get()
+            );
+        }
+
+        return $this->model->withScope(
+            fn () => $this->defaultSort($this->applyOwnershipScope($this->model->newQuery()))
+                ->with('eModel:id,name')
+                ->get($columns)
+        );
+    }
+
+    public function getByIds(array $ids, array $columns = ['*']): \Illuminate\Support\Collection
+    {
+        return $this->model->withScope(function () use ($ids, $columns) {
+            return $this->model::withoutGlobalScope('dynamicAttributes')
+                ->with('eModel:id,name')
+                ->whereIn('id', $ids)
+                ->get($columns === ['*'] ? ['id', 'name', 'e_model_id'] : $columns);
+        });
+    }
+
     public function update($idOrItem, array $data)
     {
         $entity = parent::update($idOrItem, $data);

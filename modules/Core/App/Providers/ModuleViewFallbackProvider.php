@@ -8,9 +8,11 @@ use Illuminate\Support\ServiceProvider;
 class ModuleViewFallbackProvider extends ServiceProvider
 {
     /**
-     * Liste des vues déjà traitées.
+     * Cache des chemins compilés normalisés des vues custom.
+     *
+     * @var array<string, string>
      */
-    private $processedViews = [];
+    private array $compiledPathCache = [];
 
     /**
      * Bootstrap any application services.
@@ -19,37 +21,42 @@ class ModuleViewFallbackProvider extends ServiceProvider
     {
         // Intercepter les vues pour les namespaces correspondant à "Pkg*::*" et "Core::*"
         View::composer(['Pkg*::*', 'Core::*'], function ($view) {
-            $originalView = $view->getName(); // Exemple : "PkgUtilisateur::ville.index"
+            $originalView = $view->getName();
 
-            // Éviter de retraiter la même vue
-            if (in_array($originalView, $this->processedViews)) {
+            $segments = explode('.', $originalView);
+            $namespaceAndFirstSegment = explode('::', $segments[0]);
+
+            if (count($namespaceAndFirstSegment) !== 2) {
                 return;
             }
 
-            // Marquer la vue comme traitée
-            $this->processedViews[] = $originalView;
+            $namespace = $namespaceAndFirstSegment[0];
+            $firstSegment = $namespaceAndFirstSegment[1];
+            $fallbackView = $namespace . '::' . $firstSegment . '.custom.' . implode('.', array_slice($segments, 1));
 
-            // Construire le chemin du fallback
-            $segments = explode('.', $originalView); // Découpe "PkgUtilisateur::ville.index" en segments
-            $namespaceAndFirstSegment = explode('::', $segments[0]); // Découpe "PkgUtilisateur::ville"
-
-            if (count($namespaceAndFirstSegment) === 2) {
-                $namespace = $namespaceAndFirstSegment[0]; // "PkgUtilisateur"
-                $firstSegment = $namespaceAndFirstSegment[1]; // "ville"
-
-                // Construire le chemin avec "custom" ajouté après le premier segment
-                $fallbackView = $namespace . '::' . $firstSegment . '.custom.' . implode('.', array_slice($segments, 1));
-                
-                // Exemple : "PkgUtilisateur::ville.custom.index"
-            } else {
-                $fallbackView = $originalView; // Pas de modification si le format est incorrect
+            if (!view()->exists($fallbackView)) {
+                return;
             }
 
-            // Vérifier si une vue personnalisée existe
-            if (view()->exists($fallbackView)) {
-                // Utiliser la vue personnalisée
-                $view->setPath(view($fallbackView)->getPath());
+            $fallbackPath = view($fallbackView)->getPath();
+            if ($view->getPath() === $fallbackPath) {
+                return;
             }
+
+            // Éviter la récursion si la vue custom active appelle elle-même @extends / @include sur la vue de base
+            $compiledFallback = $this->compiledPathCache[$fallbackPath] ??= str_replace(
+                '\\',
+                '/',
+                app('blade.compiler')->getCompiledPath($fallbackPath)
+            );
+
+            foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 25) as $frame) {
+                if (isset($frame['file']) && str_replace('\\', '/', $frame['file']) === $compiledFallback) {
+                    return;
+                }
+            }
+
+            $view->setPath($fallbackPath);
         });
     }
 }

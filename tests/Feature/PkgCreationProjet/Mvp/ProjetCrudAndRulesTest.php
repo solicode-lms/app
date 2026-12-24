@@ -53,7 +53,8 @@ class ProjetCrudAndRulesTest extends TestCase
 
         $html = $this->actingAs($admin)->get('/admin/PkgCreationProjet/projets')->assertOk()->getContent();
         $this->assertStringContainsString('dataGrid', $html);
-        $this->assertStringContainsString('gappProjetInit', $html);
+        $this->assertStringContainsString('data-target-dynamic-dropdown="#session_formation_id, #groupe_id"', $html);
+        $this->assertStringNotContainsString('gappProjetInit', $html);
         $this->assertMatchesRegularExpression('/<thead>.*?<th>\s*' . preg_quote(ucfirst(__('PkgCreationProjet::livrable.plural')), '/') . '\s*<\/th>/s', $html);
         $this->assertDoesNotMatchRegularExpression('/<div id="projet-data-container"[^>]*>.*?<thead>.*?<th>\s*' . preg_quote(ucfirst(__('PkgCreationProjet::projet.plural')), '/') . '\s*<\/th>/s', $html);
         $this->assertStringNotContainsString('labelProjet', $html);
@@ -257,13 +258,19 @@ class ProjetCrudAndRulesTest extends TestCase
         $this->assertSame('', (string) ($createMulti['groupe_id'] ?? ''));
         $this->assertSame('', (string) ($createMulti['filiere_id'] ?? ''));
 
+        $sessionFil1 = $this->createSessionFormationFixture($filiere, $annee);
+        $sessionFil2 = $this->createSessionFormationFixture($otherFiliere, $annee);
+
         $this->actingAs($single['user']);
-        $scopedGroupes = app(ProjetService::class)->getFormateurSelectCollections()['groupes']->pluck('id')->all();
+        $collectionsSingle = app(ProjetService::class)->getFormateurSelectCollections();
+        $scopedGroupes = $collectionsSingle['groupes']->pluck('id')->all();
         $this->assertContains($groupe1->id, $scopedGroupes);
         $this->assertNotContains($groupe2b->id, $scopedGroupes);
 
-        $sessionFil1 = $this->createSessionFormationFixture($filiere, $annee);
-        $sessionFil2 = $this->createSessionFormationFixture($otherFiliere, $annee);
+        $preloadedSessions = $collectionsSingle['sessionFormations']->pluck('id')->all();
+        $this->assertContains($sessionFil1->id, $preloadedSessions);
+        $this->assertNotContains($sessionFil2->id, $preloadedSessions);
+
         $sessResp = $this->actingAs($single['user'])
             ->getJson("/admin/PkgSessions/sessionFormations/getData?filter=filiere_id&value={$filiere->id}")
             ->assertOk();
@@ -271,10 +278,24 @@ class ProjetCrudAndRulesTest extends TestCase
         $this->assertContains($sessionFil1->id, $returnedSessionIds);
         $this->assertNotContains($sessionFil2->id, $returnedSessionIds);
 
+        $grpResp = $this->actingAs($single['user'])
+            ->getJson("/admin/PkgApprenants/groupes/getData?filter=filiere_id&value={$filiere->id}")
+            ->assertOk();
+        $returnedGroupeIds = collect($grpResp->json())->pluck('id')->all();
+        $this->assertContains($groupe1->id, $returnedGroupeIds);
+        $this->assertNotContains($groupe1b->id, $returnedGroupeIds);
+
+        $calcResp = $this->actingAs($single['user'])
+            ->postJson('/admin/PkgCreationProjet/projets/data-calcul', [
+                'session_formation_id' => $sessionFil1->id,
+            ])
+            ->assertOk();
+        $this->assertSame($sessionFil1->titre, $calcResp->json('entity.titre'));
+
         $htmlResp = $this->actingAs($single['user'])->get('/admin/PkgCreationProjet/projets')->assertOk();
         $htmlResp->assertSee('localStorageFields', false);
-        $htmlResp->assertSee('sessionFormationsMap', false);
-        $htmlResp->assertSee('syncSelect2Disabled', false);
+        $htmlResp->assertSee('data-target-dynamic-dropdown="#session_formation_id, #groupe_id"', false);
+        $htmlResp->assertSee('session_formation_id', false);
         $htmlResp->assertSee('affectationProjet-realisationProjets-form-modal', false);
         $htmlResp->assertSee('realisationProjet-livrablesRealisations-form-modal', false);
     }

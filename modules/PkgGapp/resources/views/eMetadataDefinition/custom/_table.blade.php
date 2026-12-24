@@ -195,4 +195,4 @@
         </nav>
     </div>
 </div>
-@show
+@endsection

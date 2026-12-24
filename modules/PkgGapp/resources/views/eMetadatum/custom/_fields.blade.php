@@ -46,10 +46,15 @@
 @endphp
 
 @section('eMetadatum-form')
+@once
+<script>
+    window.__gappMetadataGuides = @json($metadataGuides);
+</script>
+@endonce
 <div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
     <div x-data="{
             ...entityFormModal(@js($formModalConfig)),
-            metadataGuides: @js($metadataGuides),
+            metadataGuides: window.__gappMetadataGuides || {},
             get currentGuide() {
                 const id = this.form?.e_metadata_definition_id;
                 return id ? (this.metadataGuides[String(id)] || null) : null;
@@ -306,4 +311,4 @@
         </form>
     </div>
 </div>
-@show
+@endsection

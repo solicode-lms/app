@@ -152,10 +152,10 @@ class ProjetService extends BaseProjetService
     }
 
     /**
-     * Retourne uniquement les groupes enseignés par le formateur connecté et leurs filières
-     * (ou toutes les collections pour admin/root).
+     * Retourne les groupes, filières et sessions scopés pour le formateur connecté
+     * (sessions pré-filtrées dès l'ouverture lorsqu'il n'a qu'une seule filière).
      *
-     * @return array{filieres: \Illuminate\Support\Collection, groupes: \Illuminate\Support\Collection, groupesByFiliere: array<string, array<int, array<string, mixed>>>}
+     * @return array{filieres: \Illuminate\Support\Collection, groupes: \Illuminate\Support\Collection, sessionFormations: \Illuminate\Support\Collection, groupesByFiliere: array<string, array<int, array<string, mixed>>>}
      */
     public function getFormateurSelectCollections(): array
     {
@@ -175,6 +175,11 @@ class ProjetService extends BaseProjetService
             $filieres = app(FiliereService::class)->all();
         }
 
+        $sessionService = app(SessionFormationService::class);
+        $sessionFormations = ($isFormateurScoped && $filieres->count() === 1)
+            ? $sessionService->getData('filiere_id', $filieres->first()->id)
+            : $sessionService->all();
+
         $groupesByFiliere = $groupes
             ->groupBy('filiere_id')
             ->mapWithKeys(static fn ($items, $filiereId) => [
@@ -188,6 +193,7 @@ class ProjetService extends BaseProjetService
         return [
             'filieres' => $filieres,
             'groupes' => $groupes,
+            'sessionFormations' => $sessionFormations,
             'groupesByFiliere' => $groupesByFiliere,
         ];
     }

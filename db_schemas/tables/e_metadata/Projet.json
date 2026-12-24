@@ -971,12 +971,10 @@
     },
     {
         "reference": "Projet_filiere_id_dynamicDropdown",
-        "value_boolean": 0,
-        "value_float": 0,
         "value_json": {
-            "targetDynamicDropdown": "#session_formation_id",
-            "targetDynamicDropdownApiUrl": "route('sessionFormations.getData')",
-            "targetDynamicDropdownFilter": "filiere_id"
+            "targetDynamicDropdown": "#session_formation_id, #groupe_id",
+            "targetDynamicDropdownApiUrl": "route('sessionFormations.getData') . ',' . route('groupes.getData')",
+            "targetDynamicDropdownFilter": "filiere_id, filiere_id"
         },
         "e_data_field_reference": "Projet_filiere_id",
         "e_metadata_definition_reference": "dynamicDropdown"
@@ -1201,5 +1199,17 @@
         "value_boolean": 1,
         "e_data_field_reference": "Projet_session_formation_id",
         "e_metadata_definition_reference": "immutableOnEdit"
+    },
+    {
+        "reference": "Projet_session_formation_id_computedTargets",
+        "value_json": {
+            "targets": [
+                "titre",
+                "travail_a_faire",
+                "critere_de_travail"
+            ]
+        },
+        "e_data_field_reference": "Projet_session_formation_id",
+        "e_metadata_definition_reference": "computedTargets"
     }
 ]

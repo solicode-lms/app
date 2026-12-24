@@ -120,4 +120,4 @@
         </div>
     </div>
 </div>
-@show
+@endsection

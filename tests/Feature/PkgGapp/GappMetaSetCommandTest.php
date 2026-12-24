@@ -19,7 +19,7 @@ class GappMetaSetCommandTest extends TestCase
     {
         $this->afterApplicationCreated(function () {
             try {
-                if (!Schema::hasTable('e_models') || !Schema::hasTable('e_metadata')) {
+                if (!Schema::hasTable('e_models') || !Schema::hasTable('e_metadata') || !EModel::query()->exists()) {
                     config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
                     DB::purge('mysql');
                 }

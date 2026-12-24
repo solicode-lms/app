@@ -18,11 +18,16 @@
 @endphp
 
 @section('eMetadatum-show')
+@once
+<script>
+    window.__gappMetadataGuides = window.__gappMetadataGuides || @json($metadataGuides);
+</script>
+@endonce
 <div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
     <div id="{{ $modalIdPrefix }}-crud-show"
          x-data="{
             ...entityDetailModal(@js($detailModalConfig)),
-            metadataGuides: @js($metadataGuides),
+            metadataGuides: window.__gappMetadataGuides || {},
             get currentGuide() {
                 const id = this.item?.e_metadata_definition_id;
                 return id ? (this.metadataGuides[String(id)] || null) : null;
@@ -109,4 +114,4 @@
         </div>
     </div>
 </div>
-@show
+@endsection

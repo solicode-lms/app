@@ -51,7 +51,9 @@
         'lockedFields' => $lockedFields,
         'immutableFields' => ['filiere_id', 'groupe_id', 'session_formation_id'],
         'readOnlyFields' => [],
-        'computedFields' => [],
+        'computedFields' => [
+            'session_formation_id' => ['targets' => ['titre', 'travail_a_faire', 'critere_de_travail']],
+        ],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => true,
         'localStorageKey' => 'gapp_defaults_projet',
@@ -176,9 +178,9 @@
                             class="form-control select2"
                             :class="{ 'is-invalid': errors.filiere_id, 'bg-light': isReadOnly('filiere_id') }"
                             :required="mode !== 'bulk'"
-                            data-target-dynamic-dropdown="#session_formation_id"
-                            data-target-dynamic-dropdown-api-url="{{ route('sessionFormations.getData') }}"
-                            data-target-dynamic-dropdown-filter="filiere_id"
+                            data-target-dynamic-dropdown="#session_formation_id, #groupe_id"
+                            data-target-dynamic-dropdown-api-url="{{ route('sessionFormations.getData') . ',' . route('groupes.getData') }}"
+                            data-target-dynamic-dropdown-filter="filiere_id, filiere_id"
                             :disabled="isLocked('filiere_id') || isReadOnly('filiere_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
