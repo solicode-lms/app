@@ -75,6 +75,13 @@ export class Select2Adapter {
                 } : {}),
             });
 
+            $select.on('select2:open.gappSelect2Z', () => {
+                const modalZ = $modal.length
+                    ? (parseInt(window.getComputedStyle($modal[0]).zIndex || '1050', 10) || 1050)
+                    : 1050;
+                $('.select2-container--open').css('z-index', modalZ + 10);
+            });
+
             $select.on('change.gappSelect2', () => {
                 if (selectEl.dataset.gappSyncing === '1') {
                     return;

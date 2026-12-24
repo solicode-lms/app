@@ -244,7 +244,7 @@
     const $ = window.jQuery;
     if ($ && $.fn) {
         if (sessionEl) {
-            $(sessionEl).on('select2:select select2:clear', function() {
+            $(sessionEl).on('select2:select select2:clear change', function() {
                 if (sessionEl.dataset.gappSyncing === '1') return;
                 const alpine = getAlpineComponent();
                 const rawVal = $(sessionEl).val();
@@ -262,7 +262,7 @@
         }
 
         if (filiereEl) {
-            $(filiereEl).on('select2:select select2:clear', function() {
+            $(filiereEl).on('select2:select select2:clear change', function() {
                 if (filiereEl.dataset.gappSyncing === '1') return;
                 const alpine = getAlpineComponent();
                 const rawVal = $(filiereEl).val();
@@ -283,6 +283,7 @@
         if (!matchesChannel(event.detail)) return;
         lastLoadedFiliere = undefined;
         const defaults = event.detail?.defaults || {};
+        const hasDefaultFiliere = defaults.filiere_id !== undefined && defaults.filiere_id !== null && String(defaults.filiere_id) !== '';
         const hasDefaultGroupe = defaults.groupe_id !== undefined && defaults.groupe_id !== null && String(defaults.groupe_id) !== '';
 
         setTimeout(() => {
@@ -291,33 +292,44 @@
             if (alpine && alpine.form) {
                 alpine.form.is_auto_insert_chapitres = Boolean(userPreferences.is_auto_insert_chapitres);
                 alpine.form.is_auto_calcule_note_realisation = Boolean(userPreferences.is_auto_calcule_note_realisation);
-            }
+                alpine.form.session_formation_id = '';
+                alpine.form.titre = '';
+                alpine.form.travail_a_faire = '';
+                alpine.form.critere_de_travail = '';
 
-            if (!hasDefaultGroupe) {
-                if (alpine && alpine.form) {
-                    alpine.form.filiere_id = '';
-                    alpine.form.groupe_id = '';
-                    alpine.form.session_formation_id = '';
-                }
-                setSelectValue(filiereEl, '');
-                applySelectOptions(groupeEl, initialGroupes, '');
-                applySelectOptions(sessionEl, [], '');
-                return;
-            }
-
-            if (alpine && alpine.form) {
-                if (defaults.filiere_id !== undefined && defaults.filiere_id !== null) {
+                if (hasDefaultFiliere) {
                     alpine.form.filiere_id = Number(defaults.filiere_id) || defaults.filiere_id;
                     setSelectValue(filiereEl, defaults.filiere_id);
+                } else {
+                    alpine.form.filiere_id = '';
+                    setSelectValue(filiereEl, '');
                 }
-                alpine.form.groupe_id = Number(defaults.groupe_id) || defaults.groupe_id;
-                setSelectValue(groupeEl, defaults.groupe_id);
+
+                if (hasDefaultGroupe) {
+                    alpine.form.groupe_id = Number(defaults.groupe_id) || defaults.groupe_id;
+                    setSelectValue(groupeEl, defaults.groupe_id);
+                } else {
+                    alpine.form.groupe_id = '';
+                    setSelectValue(groupeEl, '');
+                }
+            }
+
+            syncSummernoteField(travailEl, '');
+            syncSummernoteField(critereEl, '');
+
+            if ($ && $.fn && $.fn.select2) {
+                [filiereEl, groupeEl, sessionEl].forEach((el) => {
+                    if (el && $(el).data('select2')) {
+                        $(el).prop('disabled', Boolean(el.disabled)).trigger('change.select2');
+                    }
+                });
             }
 
             const fid = alpine?.form?.filiere_id || filiereEl?.value || '';
             if (fid) {
                 refreshDependentsByFiliere(fid, true);
             } else {
+                applySelectOptions(groupeEl, initialGroupes, '');
                 applySelectOptions(sessionEl, [], '');
             }
         }, 40);

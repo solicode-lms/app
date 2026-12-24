@@ -193,8 +193,8 @@ class ProjetService extends BaseProjetService
     }
 
     /**
-     * Pré-sélectionne `filiere_id` et `groupe_id` uniquement si le formateur n'a qu'un seul groupe.
-     * S'il a plusieurs groupes, il garde le choix de la filière et du groupe à la création.
+     * Pré-sélectionne et verrouille `filiere_id` si le formateur n'a qu'une seule filière,
+     * et `groupe_id` s'il n'a qu'un seul groupe.
      *
      * @return array{defaults: array<string, mixed>, lockedFields: array<int, string>}
      */
@@ -207,14 +207,29 @@ class ProjetService extends BaseProjetService
             return $config;
         }
 
-        $formateur = Formateur::with('groupes')->where('user_id', $user->id)->first();
+        $formateur = Formateur::with('groupes.filiere')->where('user_id', $user->id)->first();
         $groupes = $formateur?->groupes ?? collect();
+        $filieres = $groupes->pluck('filiere')->filter()->unique('id')->values();
+
+        if ($filieres->count() === 1) {
+            $uniqueFiliere = $filieres->first();
+            $config['defaults']['filiere_id'] = (int) $uniqueFiliere->id;
+            if (!in_array('filiere_id', $config['lockedFields'], true)) {
+                $config['lockedFields'][] = 'filiere_id';
+            }
+        }
 
         if ($groupes->count() === 1) {
             $uniqueGroupe = $groupes->first();
             $config['defaults']['groupe_id'] = (int) $uniqueGroupe->id;
+            if (!in_array('groupe_id', $config['lockedFields'], true)) {
+                $config['lockedFields'][] = 'groupe_id';
+            }
             if ($uniqueGroupe->filiere_id) {
                 $config['defaults']['filiere_id'] = (int) $uniqueGroupe->filiere_id;
+                if (!in_array('filiere_id', $config['lockedFields'], true)) {
+                    $config['lockedFields'][] = 'filiere_id';
+                }
             }
         }
 

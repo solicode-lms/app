@@ -38,6 +38,7 @@ export function entityFormModal(config = {}) {
         editableFields: Array.isArray(config.editableFields) ? config.editableFields : [],
         editOnFullScreen: Boolean(config.editOnFullScreen),
         localStorageKey: config.localStorageKey || null,
+        localStorageFields: Array.isArray(config.localStorageFields) ? config.localStorageFields : null,
         form: { ...defaultFields },
         errors: {},
         generalError: '',
@@ -297,7 +298,20 @@ export function entityFormModal(config = {}) {
             if (!this.localStorageKey) return {};
             try {
                 const raw = window.localStorage.getItem(this.localStorageKey);
-                return raw ? JSON.parse(raw) : {};
+                const parsed = raw ? JSON.parse(raw) : {};
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    return {};
+                }
+                if (!Array.isArray(this.localStorageFields)) {
+                    return parsed;
+                }
+                const filtered = {};
+                this.localStorageFields.forEach((key) => {
+                    if (Object.prototype.hasOwnProperty.call(parsed, key)) {
+                        filtered[key] = parsed[key];
+                    }
+                });
+                return filtered;
             } catch (_) {
                 return {};
             }
@@ -306,9 +320,12 @@ export function entityFormModal(config = {}) {
         saveLocalDefaults() {
             if (!this.localStorageKey || this.mode !== 'create') return;
             try {
+                const allowedKeys = Array.isArray(this.localStorageFields)
+                    ? this.localStorageFields
+                    : Object.keys(this.form);
                 const snapshot = {};
-                Object.keys(this.form).forEach((key) => {
-                    if (!this.isLocked(key)) {
+                allowedKeys.forEach((key) => {
+                    if (Object.prototype.hasOwnProperty.call(this.form, key) && !this.isLocked(key)) {
                         snapshot[key] = this.form[key];
                     }
                 });

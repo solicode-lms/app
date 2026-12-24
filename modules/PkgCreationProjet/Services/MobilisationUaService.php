@@ -2,6 +2,7 @@
 
 namespace Modules\PkgCreationProjet\Services;
 
+use Illuminate\Database\Eloquent\Model;
 use Modules\PkgCompetences\Models\UniteApprentissage;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\Models\Projet;
@@ -20,6 +21,44 @@ class MobilisationUaService extends BaseMobilisationUaService
     use Traits\MobilisationUa\MobilisationUaCrudTrait;
     use Traits\MobilisationUa\MobilisationUaRelationsTrait;
     use Traits\MobilisationUa\MobilisationUaDataCalculTrait;
+
+    /**
+     * Affiche `__toString()` (`Code-Nom`) dans le filtre `unite_apprentissage_id`.
+     */
+    public function initFieldsFilterable(): void
+    {
+        parent::initFieldsFilterable();
+
+        foreach ($this->fieldsFilterable as &$filter) {
+            if (($filter['field'] ?? null) === 'unite_apprentissage_id' && isset($filter['options']) && is_array($filter['options'])) {
+                $filter['options'] = array_map(static function (array $opt): array {
+                    $opt['label'] = (string) ($opt['label'] ?? '');
+
+                    return $opt;
+                }, $filter['options']);
+            }
+        }
+        unset($filter);
+    }
+
+    /**
+     * Enrichit la sérialisation avec le nom, le libellé complet (`Code-Nom`) et les barèmes de l'UA.
+     *
+     * @return array<string, mixed>
+     */
+    public function serializeItem(Model $item): array
+    {
+        $item->loadMissing('uniteApprentissage');
+        $data = parent::serializeItem($item);
+        $ua = $item->uniteApprentissage;
+
+        $data['uniteApprentissage_nom'] = $ua?->nom;
+        $data['uniteApprentissage_toString'] = $ua ? (string) $ua : null;
+        $data['bareme_evaluation_prototype'] = $item->bareme_evaluation_prototype;
+        $data['bareme_evaluation_projet'] = $item->bareme_evaluation_projet;
+
+        return $data;
+    }
 
     /**
      * Retourne les unités d'apprentissage filtrées par la filière du projet si renseignée.

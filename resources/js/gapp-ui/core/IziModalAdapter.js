@@ -147,9 +147,13 @@ export class IziModalAdapter {
 
         // Force le z-index de l'élément modal au-dessus de son propre overlay (dynamicZIndex - 2)
         element.style.zIndex = String(dynamicZIndex);
+        $el.css('z-index', dynamicZIndex);
         const instance = $el.data('iziModal');
         if (instance?.$overlay) {
             instance.$overlay.css('z-index', dynamicZIndex - 2);
+        }
+        if (instance?.$navigate) {
+            instance.$navigate.css('z-index', dynamicZIndex - 1);
         }
 
         if (options.fullscreen) {
