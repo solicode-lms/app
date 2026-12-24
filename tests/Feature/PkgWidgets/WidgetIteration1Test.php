@@ -177,7 +177,7 @@ class WidgetIteration1Test extends TestCase
             'TODO', 'IN_PROGRESS', 'PAUSED', 'REVISION_NECESSAIRE',
             'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'TO_APPROVE',
             'EN_EVALUATION', 'VALIDE_INTERMEDIAIRE', 'APPROVED',
-            'NOT_VALIDATED', 'EN_REMEDIATION', 'ABSENT',
+            'NOT_VALIDATED', 'BESOIN_AIDE', 'ABSENT',
         ];
         $etats = [];
         foreach ($workflowCodes as $idx => $code) {
@@ -752,11 +752,11 @@ class WidgetIteration1Test extends TestCase
             'reference' => 'RT-VOL-' . $ctx['uid'],
         ]);
 
-        // Apprenant 2 demande volontairement l'aide EN_REMEDIATION
+        // Apprenant 2 demande volontairement l'aide BESOIN_AIDE
         $this->actingAs($ctx['apprenants'][2]['user'])
             ->postJson(route('realisationTaches.demanderAideRemediation', ['id' => $rtVolontaire->id]))
             ->assertOk()
-            ->assertJsonPath('workflow_code', 'EN_REMEDIATION');
+            ->assertJsonPath('workflow_code', 'BESOIN_AIDE');
 
         // W-05 montre le Live Coding prêt à valider pour le formateur
         $w05 = app(LiveCodingTutorielWidget::class);
@@ -772,15 +772,16 @@ class WidgetIteration1Test extends TestCase
         $this->assertSame($ctx['etats']['APPROVED']->id, $rtChoisi->fresh()->etat_realisation_tache_id);
         $this->assertSame($ctx['etats']['VALIDE_INTERMEDIAIRE']->id, $rtPairSoumis->fresh()->etat_realisation_tache_id);
         $this->assertNotNull($ctx['affectation']->fresh()->date_fin_live_coding_collectif);
+        $this->assertNotNull($ta->fresh()->date_fin_live_coding_collectif);
 
-        // Après 35 min (> 30 min), W-06 promeut rtRetardataire en EN_REMEDIATION sans jamais annuler rtVolontaire
+        // Après 35 min (> 30 min), W-06 promeut rtRetardataire en BESOIN_AIDE sans jamais annuler rtVolontaire
         Carbon::setTestNow(Carbon::parse('2026-12-07 09:35:00'));
 
         $w06 = app(RemediationBlocageWidget::class);
         $resW06 = $w06->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW06->etat);
-        $this->assertSame($ctx['etats']['EN_REMEDIATION']->id, $rtRetardataire->fresh()->etat_realisation_tache_id);
-        $this->assertSame($ctx['etats']['EN_REMEDIATION']->id, $rtVolontaire->fresh()->etat_realisation_tache_id);
+        $this->assertSame($ctx['etats']['BESOIN_AIDE']->id, $rtRetardataire->fresh()->etat_realisation_tache_id);
+        $this->assertSame($ctx['etats']['BESOIN_AIDE']->id, $rtVolontaire->fresh()->etat_realisation_tache_id);
 
         $sources = array_map(fn ($row) => $row[2]['value'], $resW06->payload['rows']);
         $this->assertContains('Auto post-Validation Live Coding', $sources);

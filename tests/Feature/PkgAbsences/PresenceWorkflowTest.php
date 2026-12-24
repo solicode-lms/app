@@ -499,7 +499,7 @@ class PresenceWorkflowTest extends TestCase
         $wfInProgress = WorkflowTache::where('code', 'IN_PROGRESS')->firstOrFail();
         $wfAbsent = WorkflowTache::where('code', 'ABSENT')->firstOrFail();
         $wfToApprove = WorkflowTache::where('code', 'TO_APPROVE')->firstOrFail();
-        $wfRemediation = WorkflowTache::where('code', 'EN_REMEDIATION')->firstOrFail();
+        $wfRemediation = WorkflowTache::where('code', 'BESOIN_AIDE')->firstOrFail();
 
         $creerEtat = function (int $formateurId, WorkflowTache $wf, string $nom) use ($color): EtatRealisationTache {
             return EtatRealisationTache::create([
@@ -514,7 +514,7 @@ class PresenceWorkflowTest extends TestCase
         $etatInProgress = $creerEtat($ctx['formateur']->id, $wfInProgress, 'En cours test');
         $etatAbsent = $creerEtat($ctx['formateur']->id, $wfAbsent, 'Absent test');
         $etatToApprove = $creerEtat($ctx['formateur']->id, $wfToApprove, 'À valider test');
-        $etatRemediation = $creerEtat($ctx['formateur']->id, $wfRemediation, 'En remédiation test');
+        $etatRemediation = $creerEtat($ctx['formateur']->id, $wfRemediation, "Besoin d'aide test");
 
         $autreFormateur = Formateur::create([
             'matricule' => 'MAT-F2-' . Str::random(6),
@@ -636,7 +636,7 @@ class PresenceWorkflowTest extends TestCase
         $this->assertSame(0, PresenceTacheAbsence::where('presence_id', $presence->id)->count());
 
         // 4. Test du paramétrage sur PresenceService ($workflowCodesTachesABasculerSurAbsence)
-        $this->presenceService->setWorkflowCodesTachesABasculerSurAbsence(['IN_PROGRESS', 'EN_REMEDIATION']);
+        $this->presenceService->setWorkflowCodesTachesABasculerSurAbsence(['IN_PROGRESS', 'BESOIN_AIDE']);
         try {
             $this->presenceService->validerPresence($presence->id, false, $ctx['formateur']->id);
             $this->assertSame($etatAbsent->id, $rtEnCours1->fresh()->etat_realisation_tache_id);

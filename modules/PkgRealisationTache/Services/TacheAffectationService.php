@@ -267,6 +267,12 @@ class TacheAffectationService extends BaseTacheAffectationService
         $slot1ByAffectation = [];
         $slot2ByAffectation = [];
 
+        $affIdsAvecTaDate = $tacheAffectations
+            ->filter(fn ($taItem) => !empty($taItem->date_fin_live_coding_collectif))
+            ->pluck('affectation_projet_id')
+            ->unique()
+            ->all();
+
         foreach ($tacheAffectations as $ta) {
             $realisationTaches = $ta->realisationTaches;
             $actives = $realisationTaches->filter(
@@ -289,7 +295,9 @@ class TacheAffectationService extends BaseTacheAffectationService
 
             $selectedCode = optional($selectedRt?->etatRealisationTache?->workflowTache)->code;
             $isRunning = in_array($selectedCode, ['READY_FOR_LIVE_CODING', 'IN_LIVE_CODING'], true);
-            $isCollectifValide = (bool) ($ta->affectationProjet?->date_fin_live_coding_collectif);
+            $isCollectifValide = !empty($ta->date_fin_live_coding_collectif)
+                || (!in_array((int) $ta->affectation_projet_id, array_map('intval', $affIdsAvecTaDate), true)
+                    && !empty($ta->affectationProjet?->date_fin_live_coding_collectif));
             $hasLiveCoding = $realisationTaches->contains(fn ($rt) => (bool) $rt->is_live_coding);
             $estTerminee = $activesCount === 0 || $realiseesCount >= $activesCount;
 
@@ -389,7 +397,7 @@ class TacheAffectationService extends BaseTacheAffectationService
                 $etatOrder = match ($code) {
                     'IN_PROGRESS' => 0,
                     'TODO' => 1,
-                    'PAUSED', 'ABSENT', 'EN_REMEDIATION' => 2,
+                    'PAUSED', 'ABSENT', 'BESOIN_AIDE', 'EN_REMEDIATION' => 2,
                     default => 3,
                 };
 

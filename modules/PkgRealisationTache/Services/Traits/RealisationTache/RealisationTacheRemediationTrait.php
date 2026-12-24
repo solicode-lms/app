@@ -9,85 +9,127 @@ use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 
 /**
- * Trait dédié à la gestion des remédiations pédagogiques sur les tâches :
- * - Résolution ou activation dans la table `remediations`.
- * - Détection d'une remédiation antérieure lors d'une reprise de travail.
+ * Trait dédié au suivi d'accompagnement (`suivi_accompagnements`) sur les tâches :
+ * - Ouverture / réactivation lors du passage à BESOIN_AIDE (sans clôture sur retour IN_PROGRESS / PAUSED).
+ * - Clôture sur validation finale (APPROVED / VALIDEE) ou via marquerAccompagnementTraite().
  */
 trait RealisationTacheRemediationTrait
 {
+    protected function getSuiviAccompagnementTable(): ?string
+    {
+        if (Schema::hasTable('suivi_accompagnements')) {
+            return 'suivi_accompagnements';
+        }
+        if (Schema::hasTable('remediations')) {
+            return 'remediations';
+        }
+
+        return null;
+    }
+
     /**
-     * Synchronise l'état de remédiation dans la table `remediations` suite à la mise à jour d'une tâche.
-     *
-     * @param RealisationTache $realisationTache
-     * @return void
+     * Synchronise le suivi d'accompagnement suite à la mise à jour d'une tâche.
      */
     protected function synchroniserRemediationApresUpdate(RealisationTache $realisationTache): void
     {
-        if (!Schema::hasTable('remediations')) {
+        $table = $this->getSuiviAccompagnementTable();
+        if (!$table) {
             return;
         }
 
         $nouvelEtat = EtatRealisationTache::with('workflowTache')->find($realisationTache->etat_realisation_tache_id);
         $wfCode = optional($nouvelEtat?->workflowTache)->code;
+        $hasEstTraite = Schema::hasColumn($table, 'est_traite');
+        $hasTraiteLe = Schema::hasColumn($table, 'traite_le');
 
-        if (in_array($wfCode, ['VALIDEE', 'APPROVED'])) {
-            // Remédiation résolue
-            DB::table('remediations')
-                ->where('realisation_tache_id', $realisationTache->id)
-                ->where('est_resolu', 0)
-                ->update([
-                    'est_resolu' => 1,
-                    'updated_at' => now(),
-                ]);
-        } elseif ($wfCode === 'EN_REMEDIATION') {
-            $existsRem = DB::table('remediations')
+        if (in_array($wfCode, ['VALIDEE', 'APPROVED'], true)) {
+            $update = [
+                'est_resolu' => 1,
+                'updated_at' => now(),
+            ];
+            if ($hasEstTraite) {
+                $update['est_traite'] = 1;
+            }
+            if ($hasTraiteLe) {
+                $update['traite_le'] = now();
+            }
+
+            $query = DB::table($table)->where('realisation_tache_id', $realisationTache->id);
+            if ($hasEstTraite) {
+                $query->where('est_traite', 0);
+            } else {
+                $query->where('est_resolu', 0);
+            }
+            $query->update($update);
+        } elseif (in_array($wfCode, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)) {
+            $existsSuivi = DB::table($table)
                 ->where('realisation_tache_id', $realisationTache->id)
                 ->exists();
 
-            if (!$existsRem) {
-                $formateurId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur_id ?? 1;
-                DB::table('remediations')->insert([
+            if (!$existsSuivi) {
+                $formateurId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur_id
+                    ?? $nouvelEtat?->formateur_id
+                    ?? 1;
+
+                $payload = [
                     'realisation_tache_id' => $realisationTache->id,
                     'formateur_id' => $formateurId,
                     'type_remediation' => 'INDIVIDUELLE',
-                    'diagnostic' => "Consolidation didactique requise",
+                    'diagnostic' => "Accompagnement requis (Besoin d'aide)",
                     'est_resolu' => 0,
-                    'reference' => 'REM_' . $realisationTache->id . '_' . date('Ymd') . '_' . uniqid(),
+                    'reference' => 'SUIVI_' . $realisationTache->id . '_' . date('Ymd') . '_' . uniqid(),
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+                if ($hasEstTraite) {
+                    $payload['est_traite'] = 0;
+                }
+                if ($hasTraiteLe) {
+                    $payload['traite_le'] = null;
+                }
+
+                DB::table($table)->insert($payload);
             } else {
-                DB::table('remediations')
-                    ->where('realisation_tache_id', $realisationTache->id)
-                    ->where('est_resolu', 1)
-                    ->update([
-                        'est_resolu' => 0,
-                        'updated_at' => now(),
-                    ]);
+                $update = [
+                    'est_resolu' => 0,
+                    'updated_at' => now(),
+                ];
+                if ($hasEstTraite) {
+                    $update['est_traite'] = 0;
+                }
+                if ($hasTraiteLe) {
+                    $update['traite_le'] = null;
+                }
+
+                $query = DB::table($table)->where('realisation_tache_id', $realisationTache->id);
+                if ($hasEstTraite) {
+                    $query->where(fn ($q) => $q->where('est_traite', 1)->orWhere('est_resolu', 1));
+                } else {
+                    $query->where('est_resolu', 1);
+                }
+                $query->update($update);
             }
         }
+        // Ne jamais clôturer `est_traite` lors d'un retour vers IN_PROGRESS, PAUSED ou ABSENT.
     }
 
     /**
-     * Vérifie si une tâche était en remédiation avant un épisode d'absence.
-     *
-     * @param RealisationTache $realisationTache
-     * @return bool
+     * Vérifie si une tâche possède un suivi d'accompagnement encore ouvert.
      */
     public function verifierSiTacheEnRemediationAvantAbsence(RealisationTache $realisationTache): bool
     {
-        $etaitEnRemediation = false;
+        $table = $this->getSuiviAccompagnementTable();
+        $etaitEnSuivi = false;
 
-        // 1. Vérification dans la table remediations
-        if (Schema::hasTable('remediations')) {
-            $etaitEnRemediation = DB::table('remediations')
+        if ($table) {
+            $hasEstTraite = Schema::hasColumn($table, 'est_traite');
+            $etaitEnSuivi = DB::table($table)
                 ->where('realisation_tache_id', $realisationTache->id)
-                ->where('est_resolu', 0)
+                ->where($hasEstTraite ? 'est_traite' : 'est_resolu', 0)
                 ->exists();
         }
 
-        // 2. Vérification de secours dans l'historique des changements d'état
-        if (!$etaitEnRemediation) {
+        if (!$etaitEnSuivi) {
             $dernierChangement = HistoriqueRealisationTache::where('realisation_tache_id', $realisationTache->id)
                 ->where('changement', 'like', '%État%')
                 ->where('changement', 'not like', '%Absent%')
@@ -96,10 +138,13 @@ trait RealisationTacheRemediationTrait
 
             if ($dernierChangement) {
                 $chg = mb_strtolower($dernierChangement->changement);
-                $etaitEnRemediation = (str_contains($chg, 'remédiation') || str_contains($chg, 'remediation'));
+                $etaitEnSuivi = str_contains($chg, "besoin d'aide")
+                    || str_contains($chg, 'besoin_aide')
+                    || str_contains($chg, 'remédiation')
+                    || str_contains($chg, 'remediation');
             }
         }
 
-        return $etaitEnRemediation;
+        return $etaitEnSuivi;
     }
 }

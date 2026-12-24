@@ -195,7 +195,7 @@
     "name": "PkgTableauBord",
     "tables": [
       "log_activite_formateurs",
-      "remediations",
+      "suivi_accompagnements",
       "bordereaux_officiels"
     ]
   },

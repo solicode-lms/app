@@ -2,10 +2,6 @@
 
 namespace Modules\PkgWidgets\Widgets\SuiviTaches;
 
-
-use Modules\PkgWidgets\Widgets\AbstractWidget;
-use Modules\PkgWidgets\Widgets\WidgetDataResult;
-use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgRealisationTache\Models\RealisationTache;
@@ -13,10 +9,13 @@ use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
+use Modules\PkgWidgets\Widgets\AbstractWidget;
+use Modules\PkgWidgets\Widgets\WidgetDataResult;
+use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Throwable;
 
 /**
- * Widget W-06 : File de remédiation & blocages (Formateur) + self-service aide/reprise (Apprenant).
+ * Widget W-06 : Besoin d'aide & Blocages (Formateur) + self-service aide/reprise (Apprenant).
  */
 class RemediationBlocageWidget extends AbstractWidget
 {
@@ -27,22 +26,22 @@ class RemediationBlocageWidget extends AbstractWidget
 
     public function defaultName(): string
     {
-        return 'Remédiation & Blocages';
+        return "Besoin d'aide & Blocages";
     }
 
     public function defaultLabel(): string
     {
-        return 'Apprenants à accompagner (Remédiation / Inactivité)';
+        return "Apprenants à accompagner (Besoin d'aide / Blocages)";
     }
 
     public function defaultDefinitionMetier(): ?string
     {
-        return 'Regroupe les tâches EN_REMEDIATION (bascule auto post-Live Coding et demandes volontaires) et les inactivités en séance ; permet aussi à l\'apprenant de demander de l\'aide ou de reprendre après absence.';
+        return "Regroupe les demandes Besoin d'aide (BESOIN_AIDE et suivis ouverts non encore marqués Traités par le formateur) ainsi que les inactivités en séance ; permet aussi à l'apprenant de demander de l'aide ou de reprendre librement en cours.";
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'EN_REMEDIATION (auto > seuil_blocage_minutes ou demande apprenant) + Inactifs séance sans activité';
+        return "Suivis ouverts (est_traite = false) + BESOIN_AIDE (auto > seuil_blocage_minutes ou demande apprenant) + Inactifs séance";
     }
 
     public function defaultIcon(): string
@@ -106,7 +105,7 @@ class RemediationBlocageWidget extends AbstractWidget
 
         $formateurId = $isAdmin ? null : $user->formateur?->id;
         if (!$isAdmin && !$formateurId) {
-            return WidgetDataResult::nonCalculable(__('Profil formateur manquant pour charger les remédiations.'));
+            return WidgetDataResult::nonCalculable(__("Profil formateur manquant pour charger les demandes d'accompagnement."));
         }
 
         try {
@@ -117,7 +116,7 @@ class RemediationBlocageWidget extends AbstractWidget
         }
 
         if ($stats['total'] === 0) {
-            return WidgetDataResult::aucunEnregistrement(__('Aucun apprenant en remédiation ou blocage actuellement.'));
+            return WidgetDataResult::aucunEnregistrement(__('Aucun apprenant à accompagner ou en blocage actuellement.'));
         }
 
         $rows = array_map(static function (array $item): array {
@@ -127,16 +126,59 @@ class RemediationBlocageWidget extends AbstractWidget
                 default => '#6c757d',
             };
 
-            return [
-                $item['apprenant_nom'],
-                $item['tache_titre'],
-                ['type' => 'badge', 'value' => $item['source'], 'bg' => $sourceBg, 'color' => '#ffffff'],
-                [
+            $isInactif = ($item['source'] === 'Inactif (> seuil séance)');
+            $tacheCell = !$isInactif && !empty($item['etat_nom'])
+                ? [
+                    'type' => 'stack',
+                    'title' => $item['tache_titre'],
+                    'badges' => [[
+                        'type' => 'badge',
+                        'value' => $item['etat_nom'],
+                        'bg' => ($item['etat_code'] ?? '') === 'BESOIN_AIDE' ? '#fd7e14' : '#17a2b8',
+                        'color' => '#ffffff',
+                    ]],
+                ]
+                : $item['tache_titre'];
+
+            $editUrl = route('realisationTaches.index', [
+                'contextKey' => 'realisationTache.index',
+                'action' => 'edit',
+                'id' => $item['realisation_tache_id'],
+            ]);
+
+            $actionCell = !$isInactif
+                ? [
+                    'type' => 'actions',
+                    'items' => [
+                        [
+                            'type' => 'action',
+                            'label' => __('Traité'),
+                            'icon' => 'fas fa-check',
+                            'class' => 'btn btn-xs btn-success',
+                            'url' => route('realisationTaches.marquerAccompagne', ['id' => $item['realisation_tache_id']]),
+                        ],
+                        [
+                            'type' => 'link',
+                            'label' => __('Voir'),
+                            'icon' => 'fas fa-external-link-alt',
+                            'class' => 'btn btn-xs btn-outline-secondary',
+                            'external' => true,
+                            'url' => $editUrl,
+                        ],
+                    ],
+                ]
+                : [
                     'type' => 'link',
                     'label' => $item['duree_label'] ? __('Accompagner (:d)', ['d' => $item['duree_label']]) : __('Accompagner'),
                     'external' => true,
-                    'url' => route('realisationTaches.index', ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $item['realisation_tache_id']]),
-                ],
+                    'url' => $editUrl,
+                ];
+
+            return [
+                $item['apprenant_nom'],
+                $tacheCell,
+                ['type' => 'badge', 'value' => $item['source'], 'bg' => $sourceBg, 'color' => '#ffffff'],
+                $actionCell,
             ];
         }, $stats['items']);
 
@@ -160,7 +202,7 @@ class RemediationBlocageWidget extends AbstractWidget
                 ->with(['tache', 'etatRealisationTache.workflowTache', 'realisationProjet.affectationProjet.projet'])
                 ->whereHas('realisationProjet', fn ($q) => $q->where('apprenant_id', $apprenantId))
                 ->whereHas('etatRealisationTache.workflowTache', function ($q) {
-                    $q->whereIn('code', ['TODO', 'IN_PROGRESS', 'PAUSED', 'REVISION_NECESSAIRE', 'ABSENT', 'EN_REMEDIATION']);
+                    $q->whereIn('code', ['TODO', 'IN_PROGRESS', 'PAUSED', 'REVISION_NECESSAIRE', 'ABSENT', 'BESOIN_AIDE']);
                 });
 
             if (!empty($scopeFilters['projet_ids'])) {
@@ -190,11 +232,12 @@ class RemediationBlocageWidget extends AbstractWidget
                     'class' => 'btn btn-xs btn-primary',
                     'url' => route('realisationTaches.reprendreDepuisAbsent', ['id' => $rt->id]),
                 ],
-                'EN_REMEDIATION' => [
-                    'type' => 'badge',
-                    'value' => __('Aide demandée (EN_REMEDIATION)'),
-                    'bg' => '#fd7e14',
-                    'color' => '#ffffff',
+                'BESOIN_AIDE' => [
+                    'type' => 'action',
+                    'label' => __('Reprendre en cours'),
+                    'icon' => 'fas fa-play',
+                    'class' => 'btn btn-xs btn-primary',
+                    'url' => route('realisationTaches.reprendreDepuisBesoinAide', ['id' => $rt->id]),
                 ],
                 default => [
                     'type' => 'action',
@@ -205,10 +248,14 @@ class RemediationBlocageWidget extends AbstractWidget
                 ],
             };
 
+            $etatBadge = $code === 'BESOIN_AIDE'
+                ? ['type' => 'badge', 'value' => __("Besoin d'aide"), 'bg' => '#fd7e14', 'color' => '#ffffff']
+                : ['type' => 'badge', 'value' => $rt->etatRealisationTache?->nom ?? $code, 'bg' => '#6c757d', 'color' => '#ffffff'];
+
             $rows[] = [
                 $rt->tache?->titre ?? 'Tâche',
                 $rt->realisationProjet?->affectationProjet?->projet?->titre ?? '-',
-                ['type' => 'badge', 'value' => $rt->etatRealisationTache?->nom ?? $code, 'bg' => '#6c757d', 'color' => '#ffffff'],
+                $etatBadge,
                 $action,
             ];
         }

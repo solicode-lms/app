@@ -22,7 +22,7 @@ class SituationPedagogiqueUnitTest extends TestCase
         ], array_keys($map));
 
         $this->assertContains('IN_PROGRESS', $map[SituationPedagogiqueService::SITUATION_TRAVAIL]);
-        $this->assertContains('EN_REMEDIATION', $map[SituationPedagogiqueService::SITUATION_BLOCAGE]);
+        $this->assertContains('BESOIN_AIDE', $map[SituationPedagogiqueService::SITUATION_BLOCAGE]);
         $this->assertContains('TO_APPROVE', $map[SituationPedagogiqueService::SITUATION_ATTENTE]);
         $this->assertContains('APPROVED', $map[SituationPedagogiqueService::SITUATION_TERMINEE]);
         $this->assertContains('PAUSED', $map[SituationPedagogiqueService::SITUATION_PAUSE_ABSENCE]);

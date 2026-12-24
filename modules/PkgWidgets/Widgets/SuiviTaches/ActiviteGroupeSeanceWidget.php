@@ -174,6 +174,15 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
             $item['url_toutes_taches'] = $this->safeRoute('realisationTaches.index', $allParams) ?? '#';
         }
 
+        if (!empty($item['remediation_taches'])) {
+            $item['remediation_taches'] = array_map(function (array $rem): array {
+                $rem['url_marquer_accompagne'] = !empty($rem['id'])
+                    ? ($this->safeRoute('realisationTaches.marquerAccompagne', ['id' => $rem['id']]) ?? '#')
+                    : '#';
+                return $rem;
+            }, $item['remediation_taches']);
+        }
+
         return $item;
     }
 

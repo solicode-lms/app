@@ -17,7 +17,7 @@ class LiveCodingService extends BaseLiveCodingService
      * Enregistre automatiquement une tentative de Live Coding lors de l'évaluation formateur.
      *
      * @param RealisationTache $realisationTache
-     * @param string $etatWorkflowCode ('APPROVED', 'NOT_VALIDATED', 'EN_REMEDIATION')
+     * @param string $etatWorkflowCode ('APPROVED', 'NOT_VALIDATED', 'BESOIN_AIDE')
      * @return LiveCoding|null
      */
     public function enregistrerTentativeLiveCoding(RealisationTache $realisationTache, string $etatWorkflowCode): ?LiveCoding

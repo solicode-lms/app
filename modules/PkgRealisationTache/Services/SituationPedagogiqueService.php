@@ -30,11 +30,11 @@ class SituationPedagogiqueService
         self::SITUATION_TRAVAIL => [
             'IN_PROGRESS', 
             'REVISION_NECESSAIRE', 
-            'EN_REMEDIATION', 
+            'BESOIN_AIDE', 
             'IN_LIVE_CODING', 
         ],
         self::SITUATION_BLOCAGE => [
-            'EN_REMEDIATION', 
+            'BESOIN_AIDE', 
             'REVISION_NECESSAIRE', 
             'LATE', 
         ],

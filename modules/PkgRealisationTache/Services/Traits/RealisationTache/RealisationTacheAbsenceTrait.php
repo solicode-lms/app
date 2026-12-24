@@ -43,33 +43,8 @@ trait RealisationTacheAbsenceTrait
             ]);
         }
 
-        // 2. Transition depuis ABSENT vers IN_PROGRESS par un apprenant
-        $etatActuelCode = optional($realisationTache->etatRealisationTache?->workflowTache)->code;
-        $isTransitionDepuisAbsent = ($etatActuelCode === 'ABSENT');
-        $isAutoRedirectionVersRemediation = false;
-
-        if (!$isFormateur && $isTransitionDepuisAbsent && $codeEtatDemande === 'IN_PROGRESS') {
-            // Vérifier si la tâche était en remédiation avant l'absence via le trait dédié
-            if (method_exists($this, 'verifierSiTacheEnRemediationAvantAbsence') && $this->verifierSiTacheEnRemediationAvantAbsence($realisationTache)) {
-                $formateurId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur_id;
-                $etatRemediation = EtatRealisationTache::whereHas('workflowTache', fn($q) =>
-                    $q->where('code', 'EN_REMEDIATION')
-                )->where(function ($q) use ($formateurId) {
-                    if ($formateurId) {
-                        $q->where('formateur_id', $formateurId)->orWhereNull('formateur_id');
-                    } else {
-                        $q->whereNull('formateur_id');
-                    }
-                })->orderByRaw('formateur_id IS NULL ASC')->first();
-
-                if ($etatRemediation) {
-                    $data['etat_realisation_tache_id'] = $etatRemediation->id;
-                    $isAutoRedirectionVersRemediation = true;
-                }
-            }
-        }
-
-        return $isAutoRedirectionVersRemediation;
+        // 2. La reprise depuis ABSENT vers IN_PROGRESS est libre (aucune redirection forcée vers BESOIN_AIDE)
+        return false;
     }
 
     /**

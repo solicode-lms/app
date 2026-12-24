@@ -13,7 +13,7 @@ use Modules\PkgTableauBord\Services\ParametrePedagogiqueService;
 trait RemediationWidgetInterventionTrait
 {
     /**
-     * Calcule le KPI IND-105 (Intervention & Remédiation Ciblée) sans fallback fictif.
+     * Calcule le KPI IND-105 (Intervention & Accompagnement Ciblé) sans fallback fictif.
      *
      * @param array<string, mixed> $scope
      * @return array<string, mixed>
@@ -24,7 +24,7 @@ trait RemediationWidgetInterventionTrait
         if (($detail['etat_donnee'] ?? '') !== 'DISPONIBLE') {
             return [
                 'etat' => $detail['etat_donnee'] ?? 'AUCUN_ENREGISTREMENT',
-                'message_etat' => $detail['message_etat'] ?? __('Aucune donnée de remédiation sur ce périmètre.'),
+                'message_etat' => $detail['message_etat'] ?? __('Aucune donnée d\'accompagnement sur ce périmètre.'),
                 'data' => [],
             ];
         }
@@ -47,7 +47,7 @@ trait RemediationWidgetInterventionTrait
     }
 
     /**
-     * Analyse détaillée IND-105 (consomme la table `remediations` + tâches `EN_REMEDIATION`).
+     * Analyse détaillée IND-105 (consomme la table `suivi_accompagnements` + tâches `BESOIN_AIDE`).
      *
      * @param array<string, mixed> $filters
      * @return array<string, mixed>
@@ -94,14 +94,20 @@ trait RemediationWidgetInterventionTrait
             ];
         }
 
-        $hasRemediationsTable = Schema::hasTable('remediations');
+        $suiviTable = Schema::hasTable('suivi_accompagnements')
+            ? 'suivi_accompagnements'
+            : (Schema::hasTable('remediations') ? 'remediations' : null);
+
         $totalBloques = RealisationTache::query()
             ->whereHas('realisationProjet', fn ($q) => $q->whereIn('affectation_projet_id', $affIds))
-            ->whereHas('etatRealisationTache.workflowTache', fn ($q) => $q->where('code', 'EN_REMEDIATION'))
+            ->whereHas('etatRealisationTache.workflowTache', fn ($q) => $q->whereIn('code', ['BESOIN_AIDE', 'EN_REMEDIATION']))
             ->count();
 
-        $remediations = $hasRemediationsTable
-            ? DB::table('remediations as rem')
+        $hasEstTraite = $suiviTable && Schema::hasColumn($suiviTable, 'est_traite');
+        $hasConstat = $suiviTable && Schema::hasColumn($suiviTable, 'constat_accompagnement');
+
+        $remediations = $suiviTable
+            ? DB::table($suiviTable . ' as rem')
                 ->join('realisation_taches as rt', 'rt.id', '=', 'rem.realisation_tache_id')
                 ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
                 ->join('apprenants as a', 'a.id', '=', 'rp.apprenant_id')
@@ -111,7 +117,8 @@ trait RemediationWidgetInterventionTrait
                     'rem.id',
                     'rem.type_remediation',
                     'rem.diagnostic',
-                    'rem.est_resolu',
+                    $hasConstat ? 'rem.constat_accompagnement' : DB::raw('NULL as constat_accompagnement'),
+                    $hasEstTraite ? 'rem.est_traite as est_traite_flag' : 'rem.est_resolu as est_traite_flag',
                     'rem.created_at',
                     'rp.apprenant_id',
                     'rp.affectation_projet_id',
@@ -126,7 +133,7 @@ trait RemediationWidgetInterventionTrait
         $apprenantsRemediesIds = $remediations->pluck('apprenant_id')->unique()->all();
         $totalRemedies = count($apprenantsRemediesIds);
         $totalAutonomes = max(0, $totalApprenants - $totalRemedies);
-        $totalResolus = $remediations->where('est_resolu', 1)->pluck('apprenant_id')->unique()->count();
+        $totalResolus = $remediations->where('est_traite_flag', 1)->pluck('apprenant_id')->unique()->count();
 
         $tauxAutonomie = round(($totalAutonomes / $totalApprenants) * 100, 1);
         $tauxResolution = $totalRemedies > 0 ? round(($totalResolus / $totalRemedies) * 100, 1) : null;
@@ -139,8 +146,9 @@ trait RemediationWidgetInterventionTrait
                     : trim(($rem->prenom ?? '') . ' ' . ($rem->nom ?? 'Apprenant')),
                 'tache_titre' => $rem->tache_titre,
                 'type_remediation' => $rem->type_remediation,
-                'diagnostic' => $rem->diagnostic,
-                'est_resolu' => (bool) $rem->est_resolu,
+                'diagnostic' => $rem->constat_accompagnement ?: $rem->diagnostic,
+                'est_resolu' => (bool) $rem->est_traite_flag,
+                'est_traite' => (bool) $rem->est_traite_flag,
             ];
         })->all();
 

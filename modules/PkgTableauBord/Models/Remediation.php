@@ -6,6 +6,8 @@ use Modules\PkgTableauBord\Models\Base\BaseRemediation;
 
 class Remediation extends BaseRemediation
 {
+    protected $table = 'suivi_accompagnements';
+
     const TYPE_INDIVIDUELLE = 'INDIVIDUELLE';
     const TYPE_TRINOME = 'TRINOME_ENTRAIDE';
     const TYPE_TRINOME_SOUTIEN = 'TRINOME_SOUTIEN';
@@ -25,10 +27,21 @@ class Remediation extends BaseRemediation
 
     protected $casts = [
         'est_resolu' => 'boolean',
+        'est_traite' => 'boolean',
+        'traite_le' => 'datetime',
     ];
+
+    public function getFillable()
+    {
+        return array_values(array_unique(array_merge(parent::getFillable(), [
+            'est_traite',
+            'traite_le',
+            'constat_accompagnement',
+        ])));
+    }
 
     public function generateReference(): string
     {
-        return 'REM_' . ($this->realisation_tache_id ?? 0) . '_' . date('Ymd') . '_' . uniqid();
+        return 'SUIVI_' . ($this->realisation_tache_id ?? 0) . '_' . date('Ymd') . '_' . uniqid();
     }
 }

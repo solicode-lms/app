@@ -330,8 +330,8 @@ class WidgetUtilisateurV3Test extends TestCase
         ]);
 
         $wfRemed = WorkflowTache::firstOrCreate(
-            ['code' => 'EN_REMEDIATION'],
-            ['ordre' => 91, 'titre' => 'En remédiation', 'sys_color_id' => $colorDanger->id, 'reference' => 'EN_REMEDIATION']
+            ['code' => 'BESOIN_AIDE'],
+            ['ordre' => 91, 'titre' => "Besoin d'aide", 'sys_color_id' => $colorDanger->id, 'reference' => 'BESOIN_AIDE']
         );
         $wfLate = WorkflowTache::firstOrCreate(
             ['code' => 'LATE'],

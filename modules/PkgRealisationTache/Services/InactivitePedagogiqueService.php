@@ -269,7 +269,7 @@ class InactivitePedagogiqueService
 
     /**
      * Identifie la tâche prioritaire d'un apprenant inactif selon les règles métier Solicode :
-     * 1. Tâche en cours de travail (IN_PROGRESS, REVISION_NECESSAIRE, EN_REMEDIATION, PAUSED, ABSENT)
+     * 1. Tâche en cours de travail (IN_PROGRESS, REVISION_NECESSAIRE, BESOIN_AIDE, PAUSED, ABSENT)
      * 2. Première tâche TODO ordonnée
      * 3. Dernière tâche mise à jour
      *
@@ -298,7 +298,7 @@ class InactivitePedagogiqueService
 
         // Priorité 1 : Tâche en cours de travail ou absence
         $tache = $baseTaskQuery()->whereHas('etatRealisationTache.workflowTache', function ($q) {
-            $q->whereIn('code', ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'EN_REMEDIATION', 'PAUSED', 'ABSENT']);
+            $q->whereIn('code', ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'BESOIN_AIDE', 'PAUSED', 'ABSENT']);
         })->first();
 
         // Priorité 2 : Première tâche TODO à faire
@@ -359,7 +359,7 @@ class InactivitePedagogiqueService
             ])
             ->get();
 
-        $activeCodes = ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'EN_REMEDIATION', 'PAUSED', 'ABSENT'];
+        $activeCodes = ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'BESOIN_AIDE', 'PAUSED', 'ABSENT'];
         $bestByApprenant = [];
 
         foreach ($rows as $row) {

@@ -183,7 +183,7 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         ]);
 
         $sysColor = SysColor::first() ?? SysColor::create(['name' => 'info', 'hex' => '#17a2b8', 'reference' => 'info-' . $uid]);
-        $workflowCodes = ['TODO', 'IN_PROGRESS', 'TO_APPROVE', 'EN_EVALUATION', 'EN_REMEDIATION', 'VALIDE_INTERMEDIAIRE', 'APPROVED'];
+        $workflowCodes = ['TODO', 'IN_PROGRESS', 'TO_APPROVE', 'EN_EVALUATION', 'BESOIN_AIDE', 'VALIDE_INTERMEDIAIRE', 'APPROVED'];
         $etats = [];
         foreach ($workflowCodes as $idx => $code) {
             $wf = WorkflowTache::firstOrCreate(
@@ -493,12 +493,12 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $ta2 = TacheAffectation::create(['tache_id' => $tN2Lc->id, 'affectation_projet_id' => $ctx['affectation1']->id, 'reference' => 'TA2-' . $uid]);
         $ta3 = TacheAffectation::create(['tache_id' => $tN3->id, 'affectation_projet_id' => $ctx['affectation1']->id, 'reference' => 'TA3-' . $uid]);
 
-        // A1 : Grand problème (EN_REMEDIATION)
+        // A1 : Grand problème (BESOIN_AIDE)
         RealisationTache::create([
             'tache_id' => $tN1->id,
             'tache_affectation_id' => $ta1->id,
             'realisation_projet_id' => $ctx['rps'][1]->id,
-            'etat_realisation_tache_id' => $ctx['etats']['EN_REMEDIATION']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['BESOIN_AIDE']->id,
             'reference' => 'RT-A1-' . $uid,
         ]);
 

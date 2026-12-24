@@ -9,6 +9,14 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('realisationTaches.demanderAideRemediation');
 
+        Route::post('realisationTaches/{id}/reprendre-besoin-aide', [RealisationTacheController::class, 'reprendreDepuisBesoinAide'])
+            ->whereNumber('id')
+            ->name('realisationTaches.reprendreDepuisBesoinAide');
+
+        Route::post('realisationTaches/{id}/marquer-accompagne', [RealisationTacheController::class, 'marquerAccompagne'])
+            ->whereNumber('id')
+            ->name('realisationTaches.marquerAccompagne');
+
         Route::post('realisationTaches/{id}/reprendre-depuis-absent', [RealisationTacheController::class, 'reprendreDepuisAbsent'])
             ->whereNumber('id')
             ->name('realisationTaches.reprendreDepuisAbsent');

@@ -109,7 +109,7 @@ trait RealisationTacheJobTrait
                 // Sprint 2 : Indicateur 02 (R_gating) - Enregistrement évaluation prototype (phaseEvaluation = N2)
                 $isPrototype = $realisationTache->isPrototype();
 
-                if ($isPrototype && in_array($etatWorkflowCode, ['APPROVED', 'NOT_VALIDATED', 'EN_REMEDIATION'])) {
+                if ($isPrototype && in_array($etatWorkflowCode, ['APPROVED', 'NOT_VALIDATED', 'BESOIN_AIDE', 'EN_REMEDIATION'])) {
                     app(\Modules\PkgRealisationTache\Services\LiveCodingService::class)
                         ->enregistrerTentativeLiveCoding($realisationTache, $etatWorkflowCode);
                 }

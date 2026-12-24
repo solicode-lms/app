@@ -3,6 +3,8 @@
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\InactivitePedagogiqueService;
@@ -161,11 +163,30 @@ trait RealisationTacheWidgetQueryTrait
     }
 
     /**
-     * W-06 : Unifie les tâches EN_REMEDIATION (auto post-Live Coding + demande volontaire) et l'inactivité séance.
+     * W-06 : Unifie les suivis ouverts (`suivi_accompagnements.est_traite = false` / `BESOIN_AIDE`) et l'inactivité séance.
      */
     public function getRemediationEtBlocages(?int $formateurId = null, array $scopeFilters = []): array
     {
         $this->synchroniserRemediationPostLiveCoding($formateurId);
+
+        $suiviTable = $this->getSuiviAccompagnementTable();
+        $openSuiviRtIds = [];
+        $anySuiviRtIds = [];
+        if ($suiviTable) {
+            $flagCol = Schema::hasColumn($suiviTable, 'est_traite') ? 'est_traite' : 'est_resolu';
+            $suiviRows = DB::table($suiviTable)
+                ->select('realisation_tache_id', DB::raw("MIN({$flagCol}) as min_flag"))
+                ->groupBy('realisation_tache_id')
+                ->get();
+
+            foreach ($suiviRows as $row) {
+                $rtId = (int) $row->realisation_tache_id;
+                $anySuiviRtIds[] = $rtId;
+                if ((int) $row->min_flag === 0) {
+                    $openSuiviRtIds[] = $rtId;
+                }
+            }
+        }
 
         $remediationQuery = RealisationTache::query()
             ->with([
@@ -175,7 +196,18 @@ trait RealisationTacheWidgetQueryTrait
                 'realisationProjet.affectationProjet.projet',
                 'historiqueRealisationTaches' => fn ($q) => $q->latest('dateModification')->latest('id'),
             ])
-            ->whereHas('etatRealisationTache.workflowTache', fn ($q) => $q->where('code', 'EN_REMEDIATION'))
+            ->where(function ($q) use ($openSuiviRtIds, $anySuiviRtIds) {
+                if (!empty($openSuiviRtIds)) {
+                    $q->whereIn('id', $openSuiviRtIds)
+                        ->orWhere(function ($sub) use ($anySuiviRtIds) {
+                            $sub->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', ['BESOIN_AIDE', 'EN_REMEDIATION']))
+                                ->when(!empty($anySuiviRtIds), fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
+                        });
+                } else {
+                    $q->whereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereIn('code', ['BESOIN_AIDE', 'EN_REMEDIATION']))
+                        ->when(!empty($anySuiviRtIds), fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
+                }
+            })
             ->orderByDesc('updated_at')
             ->orderByDesc('id');
 
@@ -206,17 +238,22 @@ trait RealisationTacheWidgetQueryTrait
             }
             $remediationCount++;
 
-            $latestHistory = $rt->historiqueRealisationTaches->first()?->changement ?? '';
-            if (Str::contains($latestHistory, self::HISTORIQUE_TAG_AUTO_POST_LC)) {
+            $historiesText = $rt->historiqueRealisationTaches
+                ->take(3)
+                ->pluck('changement')
+                ->implode(' ');
+
+            if (Str::contains($historiesText, self::HISTORIQUE_TAG_AUTO_POST_LC)) {
                 $source = 'Auto post-Validation Live Coding';
                 $autoCount++;
-            } elseif (Str::contains($latestHistory, self::HISTORIQUE_TAG_DEMANDE_APPRENANT)) {
+            } elseif (Str::contains($historiesText, self::HISTORIQUE_TAG_DEMANDE_APPRENANT)) {
                 $source = 'Demande Apprenant';
                 $demandeCount++;
             } else {
-                $source = 'Remédiation Formateur';
+                $source = 'Accompagnement Formateur';
             }
 
+            $etatCode = optional($rt->etatRealisationTache?->workflowTache)->code;
             $items[] = [
                 'realisation_tache_id' => $rt->id,
                 'apprenant_id' => $apprenantId,
@@ -224,6 +261,8 @@ trait RealisationTacheWidgetQueryTrait
                 'tache_ordre' => $rt->tache?->ordre !== null ? (int) $rt->tache->ordre : null,
                 'tache_titre' => $rt->tache?->titre ?? 'Tâche',
                 'projet_titre' => $rt->realisationProjet?->affectationProjet?->projet?->titre ?? '-',
+                'etat_code' => $etatCode,
+                'etat_nom' => $rt->etatRealisationTache?->nom ?? $etatCode,
                 'source' => $source,
                 'gravite' => $source === 'Auto post-Validation Live Coding' ? 'haute' : 'moyenne',
                 'duree_label' => null,

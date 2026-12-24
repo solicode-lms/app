@@ -3,6 +3,8 @@
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\PkgAbsences\Models\Presence;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
@@ -85,6 +87,29 @@ trait RealisationTacheWidgetDebutSeanceTrait
             ->selectRaw('realisation_projets.apprenant_id as apprenant_id, MAX(historique_realisation_taches.dateModification) as last_date')
             ->pluck('last_date', 'apprenant_id');
 
+        $openSuiviRtIds = [];
+        $closedSuiviRtIds = [];
+        $suiviTable = $this->getSuiviAccompagnementTable();
+        if ($suiviTable) {
+            $flagCol = Schema::hasColumn($suiviTable, 'est_traite') ? 'est_traite' : 'est_resolu';
+            $suiviRows = DB::table($suiviTable)
+                ->join('realisation_taches as rt', 'rt.id', '=', "{$suiviTable}.realisation_tache_id")
+                ->join('realisation_projets as rp', 'rp.id', '=', 'rt.realisation_projet_id')
+                ->whereIn('rp.affectation_projet_id', $affectationIds)
+                ->select("{$suiviTable}.realisation_tache_id", DB::raw("MIN({$flagCol}) as min_flag"))
+                ->groupBy("{$suiviTable}.realisation_tache_id")
+                ->get();
+
+            foreach ($suiviRows as $suiviRow) {
+                $rtId = (int) $suiviRow->realisation_tache_id;
+                if ((int) $suiviRow->min_flag === 0) {
+                    $openSuiviRtIds[$rtId] = true;
+                } else {
+                    $closedSuiviRtIds[$rtId] = true;
+                }
+            }
+        }
+
         $parApprenant = [];
         foreach ($realisationProjets as $rp) {
             $apprenant = $rp->apprenant;
@@ -142,6 +167,21 @@ trait RealisationTacheWidgetDebutSeanceTrait
                     $parApprenant[$aid]['dernier_statut_nom'] = $statutNom;
                 }
 
+                $isBesoinAideOuvert = isset($openSuiviRtIds[$rt->id])
+                    || (in_array($code, ['BESOIN_AIDE', 'EN_REMEDIATION'], true) && !isset($closedSuiviRtIds[$rt->id]));
+
+                if ($isBesoinAideOuvert) {
+                    $parApprenant[$aid]['has_remediation'] = true;
+                    $parApprenant[$aid]['remediation_taches'][] = [
+                        'id' => $rt->id,
+                        'tache_id' => $rt->tache_id,
+                        'titre' => $rt->tache?->titre ?? 'Tâche',
+                        'projet_titre' => $projetTitre,
+                        'etat_code' => $code,
+                        'etat_nom' => $statutNom,
+                    ];
+                }
+
                 if (in_array($code, ['IN_PROGRESS', 'IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true)) {
                     $parcours = $this->resolveParcoursNiveau($rt->tache);
                     $parApprenant[$aid]['in_progress'][] = [
@@ -160,15 +200,6 @@ trait RealisationTacheWidgetDebutSeanceTrait
                         'is_live_coding_prototype' => $parcours['is_live_coding_prototype'],
                     ];
                 } else {
-                    if ($code === 'EN_REMEDIATION') {
-                        $parApprenant[$aid]['has_remediation'] = true;
-                        $parApprenant[$aid]['remediation_taches'][] = [
-                            'id' => $rt->id,
-                            'tache_id' => $rt->tache_id,
-                            'titre' => $rt->tache?->titre ?? 'Tâche',
-                            'projet_titre' => $projetTitre,
-                        ];
-                    }
                     if (!$parApprenant[$aid]['fallback_tache_id'] || ($code === 'ABSENT' && $parApprenant[$aid]['fallback_statut'] !== 'ABSENT')) {
                         $parApprenant[$aid]['fallback_tache_id'] = $rt->id;
                         $parApprenant[$aid]['fallback_statut'] = $code;

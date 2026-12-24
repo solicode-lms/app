@@ -24,7 +24,7 @@ class RealisationTacheController extends BaseRealisationTacheController
     }
 
     /**
-     * Demande volontaire d'aide / passage en EN_REMEDIATION depuis le tableau de bord.
+     * Demande volontaire d'aide / passage en BESOIN_AIDE depuis le tableau de bord.
      *
      * @DynamicPermissionIgnore
      */
@@ -36,9 +36,57 @@ class RealisationTacheController extends BaseRealisationTacheController
 
             return response()->json([
                 'success' => true,
-                'message' => __('La tâche a été passée en remédiation (demande d’aide enregistrée).'),
+                'message' => __("La tâche est passée en Besoin d'aide (demande d’accompagnement enregistrée)."),
                 'realisation_tache_id' => $rt->id,
                 'workflow_code' => optional($rt->etatRealisationTache?->workflowTache)->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Permet à l'apprenant de reprendre en cours (IN_PROGRESS) depuis BESOIN_AIDE tout en gardant le suivi ouvert.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function reprendreDepuisBesoinAide(int $id): JsonResponse
+    {
+        try {
+            $rt = $this->realisationTacheService->reprendreDepuisBesoinAide($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La tâche a été reprise en cours.'),
+                'realisation_tache_id' => $rt->id,
+                'workflow_code' => optional($rt->etatRealisationTache?->workflowTache)->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Clôture explicite du suivi d'accompagnement par le Formateur (`est_traite = true`).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function marquerAccompagne(int $id): JsonResponse
+    {
+        try {
+            $result = $this->realisationTacheService->marquerAccompagnementTraite($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Accompagnement marqué comme traité.'),
+                'realisation_tache_id' => $result['realisation_tache']->id,
+                'workflow_code' => optional($result['realisation_tache']->etatRealisationTache?->workflowTache)->code,
+                'est_traite' => $result['est_traite'],
+                'traite_le' => $result['traite_le'],
             ]);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);

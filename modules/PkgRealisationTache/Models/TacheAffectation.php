@@ -8,7 +8,15 @@ class TacheAffectation extends BaseTacheAffectation
 {
     protected $casts = [
         'apprenant_live_coding_cache' => 'array',
+        'date_fin_live_coding_collectif' => 'datetime',
     ];
+
+    public function getFillable()
+    {
+        return array_values(array_unique(array_merge(parent::getFillable(), [
+            'date_fin_live_coding_collectif',
+        ])));
+    }
 
     /**
      * Retourne le seuil effectif de réalisation pour déclencher le Live Coding.

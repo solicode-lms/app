@@ -397,7 +397,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 ['name' => 'realisation_projets', 'userCol' => null],
                 ['name' => 'live_codings', 'userCol' => null],
                 ['name' => 'revision_taches', 'userCol' => null],
-                ['name' => 'remediations', 'userCol' => null],
+                ['name' => 'suivi_accompagnements', 'userCol' => null],
                 ['name' => 'realisation_micro_competences', 'userCol' => null],
                 ['name' => 'alignement_uas', 'userCol' => null],
             ];

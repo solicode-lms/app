@@ -59,9 +59,11 @@ trait DashboardIndicateur06Trait
             ];
         }
 
-        // Vérifier si une remédiation a déjà été prise en charge
-        $hasTable = Schema::hasTable('remediations');
-        $hasRemediation = $hasTable && DB::table('remediations')
+        // Vérifier si un suivi d'accompagnement a déjà été pris en charge
+        $suiviTable = Schema::hasTable('suivi_accompagnements')
+            ? 'suivi_accompagnements'
+            : (Schema::hasTable('remediations') ? 'remediations' : null);
+        $hasRemediation = $suiviTable && DB::table($suiviTable)
             ->where('realisation_tache_id', $tacheEnCours->id)
             ->exists();
 
@@ -128,9 +130,9 @@ trait DashboardIndicateur06Trait
             $maintenant = now();
 
             foreach ($realisationsProjet as $rp) {
-                // Tâche actuellement en état de remédiation ET dont la tâche a fait l'objet d'un Live Coding valide
+                // Tâche actuellement en état Besoin d'aide ET dont la tâche a fait l'objet d'un Live Coding valide
                 $tacheRemediation = $rp->realisationTaches->first(function ($rt) use ($tachesEligibles) {
-                    return optional($rt->etatRealisationTache?->workflowTache)->code === 'EN_REMEDIATION'
+                    return in_array(optional($rt->etatRealisationTache?->workflowTache)->code, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)
                         && in_array($rt->tache_id, $tachesEligibles);
                 });
 
@@ -155,38 +157,40 @@ trait DashboardIndicateur06Trait
                         'nom' => $nomComplet,
                         'nom_complet' => $nomComplet,
                         'avatar' => 'https://ui-avatars.com/api/?name=' . urlencode($nomComplet ?: 'A') . '&background=fee2e2&color=991b1b',
-                        'depassement_formate' => $diffMinutes > 0 ? ('+' . $diffMinutes . ' min') : 'En remédiation',
+                        'depassement_formate' => $diffMinutes > 0 ? ('+' . $diffMinutes . ' min') : "Besoin d'aide",
                         'tache_id' => $tacheRemediation->id,
                         'tache_titre' => $tacheRemediation->tache->titre ?? 'Tutoriel',
-                        'wf_code' => 'EN_REMEDIATION',
-                        'wf_label' => $tacheRemediation->etatRealisationTache?->nom ?? 'En remédiation',
+                        'wf_code' => 'BESOIN_AIDE',
+                        'wf_label' => $tacheRemediation->etatRealisationTache?->nom ?? "Besoin d'aide",
                     ];
                 }
             }
         }
 
-        // Récupérer toutes les remédiations enregistrées pour cette affectation
-        $remediationsQuery = DB::table('remediations')
-            ->join('realisation_taches', 'realisation_taches.id', '=', 'remediations.realisation_tache_id')
-            ->join('realisation_projets', 'realisation_projets.id', '=', 'realisation_taches.realisation_projet_id')
-            ->where('realisation_projets.affectation_projet_id', $affectationProjet->id);
+        $suiviTable = Schema::hasTable('suivi_accompagnements')
+            ? 'suivi_accompagnements'
+            : (Schema::hasTable('remediations') ? 'remediations' : null);
+        $hasEstTraite = $suiviTable && Schema::hasColumn($suiviTable, 'est_traite');
+        $flagCol = $hasEstTraite ? 'est_traite' : 'est_resolu';
 
-        if (!empty($tachesEligibles)) {
-            $remediationsQuery->whereIn('realisation_taches.tache_id', $tachesEligibles);
-        } else {
-            $remediationsQuery->whereRaw('1 = 0');
+        // Récupérer tous les suivis enregistrés pour cette affectation
+        $allRemediations = collect();
+        if ($suiviTable && !empty($tachesEligibles)) {
+            $allRemediations = DB::table($suiviTable)
+                ->join('realisation_taches', 'realisation_taches.id', '=', "{$suiviTable}.realisation_tache_id")
+                ->join('realisation_projets', 'realisation_projets.id', '=', 'realisation_taches.realisation_projet_id')
+                ->where('realisation_projets.affectation_projet_id', $affectationProjet->id)
+                ->whereIn('realisation_taches.tache_id', $tachesEligibles)
+                ->select("{$suiviTable}.*", "{$suiviTable}.{$flagCol} as est_traite_flag", 'realisation_projets.apprenant_id', 'realisation_taches.tache_id')
+                ->get();
         }
-
-        $allRemediations = Schema::hasTable('remediations')
-            ? $remediationsQuery->select('remediations.*', 'realisation_projets.apprenant_id', 'realisation_taches.tache_id')->get()
-            : collect();
 
         $apprenantIdsRemedies = $allRemediations->pluck('apprenant_id')->unique()->values()->toArray();
         $totalApprenantsAyantEuRemediation = count($apprenantIdsRemedies);
         $totalAutonomes = max(0, $totalApprenants - $totalApprenantsAyantEuRemediation);
 
         $nbEnRemediationActive = count($apprenantsEnRemediation);
-        $totalResolus = $allRemediations->where('est_resolu', 1)->pluck('apprenant_id')->unique()->count();
+        $totalResolus = $allRemediations->where('est_traite_flag', 1)->pluck('apprenant_id')->unique()->count();
 
         // 1. Taux d'Autonomie Initiale : (N_autonomes / N_total) * 100
         $tauxAutonomie = $totalApprenants > 0 ? round(($totalAutonomes / $totalApprenants) * 100, 1) : 100.0;
@@ -337,7 +341,7 @@ trait DashboardIndicateur06Trait
         $formateurId = $affectation->projet->formateur_id ?? 1;
         $etatRemediation = DB::table('etat_realisation_taches')
             ->join('workflow_taches', 'workflow_taches.id', '=', 'etat_realisation_taches.workflow_tache_id')
-            ->where('workflow_taches.code', 'EN_REMEDIATION')
+            ->whereIn('workflow_taches.code', ['BESOIN_AIDE', 'EN_REMEDIATION'])
             ->where(function ($q) use ($formateurId) {
                 $q->where('etat_realisation_taches.formateur_id', $formateurId)
                   ->orWhereNull('etat_realisation_taches.formateur_id');
@@ -348,6 +352,12 @@ trait DashboardIndicateur06Trait
         if (!$etatRemediation) {
             return [];
         }
+
+        $suiviTable = Schema::hasTable('suivi_accompagnements')
+            ? 'suivi_accompagnements'
+            : (Schema::hasTable('remediations') ? 'remediations' : null);
+        $hasEstTraite = $suiviTable && Schema::hasColumn($suiviTable, 'est_traite');
+        $hasTraiteLe = $suiviTable && Schema::hasColumn($suiviTable, 'traite_le');
 
         // Charger toutes les réalisations de tâches de l'affectation
         $realisationsProjet = RealisationProjet::where('affectation_projet_id', $affectation->id)
@@ -363,9 +373,8 @@ trait DashboardIndicateur06Trait
             // 1. RÈGLE STRICTE : Il doit exister au moins une réalisation avec is_live_coding = true
             $demos = $tasks->where('is_live_coding', 1);
             if ($demos->isEmpty()) {
-                // Aucun apprenant n'a fait de Live Coding sur cette tâche -> Ne jamais mettre en remédiation
-                // Nettoyage de sécurité : si une tâche a été mise en remédiation par erreur sans live coding, on la rétablit à TODO
-                $invalides = $tasks->filter(fn($t) => optional($t->etatRealisationTache?->workflowTache)->code === 'EN_REMEDIATION');
+                // Aucun apprenant n'a fait de Live Coding sur cette tâche -> Ne jamais mettre en besoin d'aide auto
+                $invalides = $tasks->filter(fn($t) => in_array(optional($t->etatRealisationTache?->workflowTache)->code, ['BESOIN_AIDE', 'EN_REMEDIATION'], true));
                 if ($invalides->isNotEmpty()) {
                     $etatTodoId = DB::table('etat_realisation_taches')
                         ->join('workflow_taches', 'workflow_taches.id', '=', 'etat_realisation_taches.workflow_tache_id')
@@ -389,7 +398,6 @@ trait DashboardIndicateur06Trait
             });
 
             if (!$demoTerminee) {
-                // Le Live Coding est encore en cours ou non finalisé par le démonstrateur
                 continue;
             }
 
@@ -398,16 +406,14 @@ trait DashboardIndicateur06Trait
             $echeanceSeuil = Carbon::parse($dateFinLC)->addMinutes($seuilMinutes);
 
             if (now()->lessThanOrEqualTo($echeanceSeuil)) {
-                // Encore dans la fenêtre d'autonomie
                 continue;
             }
 
-            // 4. Identifier les autres apprenants (is_live_coding = 0) non terminés pour cette tâche
-            // RÈGLE STRICTE : Ne JAMAIS mettre une tâche à l'état "Non validée" (NOT_VALIDATED) en remédiation
+            // 4. Identifier les autres apprenants actifs (hors TODO et hors NOT_VALIDATED) pour cette tâche
             $autresNonTermines = $tasks->filter(function ($t) {
                 if ($t->is_live_coding) return false;
                 $code = optional($t->etatRealisationTache?->workflowTache)->code;
-                return in_array($code, ['TODO', 'IN_PROGRESS', 'REVISION_NECESSAIRE', 'PAUSED']);
+                return in_array($code, ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'PAUSED']);
             });
 
             foreach ($autresNonTermines as $rt) {
@@ -420,7 +426,7 @@ trait DashboardIndicateur06Trait
 
                 DB::table('historique_realisation_taches')->insert([
                     'dateModification' => now(),
-                    'changement' => 'État : En remédiation (Automatique post-Live Coding > ' . $seuilMinutes . ' min)',
+                    'changement' => "État : Besoin d'aide (Automatique post-Live Coding > {$seuilMinutes} min)",
                     'reference' => 'HIST_AUTO_REM_' . $rt->id . '_' . uniqid(),
                     'user_id' => $affectation->projet->formateur?->user_id ?? 1,
                     'isFeedback' => 0,
@@ -429,25 +435,39 @@ trait DashboardIndicateur06Trait
                     'updated_at' => now(),
                 ]);
 
-                // Traçabilité pérenne dans la table 'remediations' (est_resolu = 0)
-                if (Schema::hasTable('remediations')) {
-                    $existsRem = DB::table('remediations')->where('realisation_tache_id', $rt->id)->exists();
+                // Traçabilité pérenne dans la table 'suivi_accompagnements'
+                if ($suiviTable) {
+                    $existsRem = DB::table($suiviTable)->where('realisation_tache_id', $rt->id)->exists();
                     if (!$existsRem) {
-                        DB::table('remediations')->insert([
+                        $insert = [
                             'realisation_tache_id' => $rt->id,
                             'formateur_id' => $affectation->projet->formateur_id ?? 1,
                             'type_remediation' => 'INDIVIDUELLE',
                             'diagnostic' => "Dépassement du seuil d'autonomie post-Live Coding (> {$seuilMinutes} min)",
                             'est_resolu' => 0,
-                            'reference' => 'REM_' . $rt->id . '_' . date('Ymd') . '_' . uniqid(),
+                            'reference' => 'SUIVI_' . $rt->id . '_' . date('Ymd') . '_' . uniqid(),
                             'created_at' => now(),
                             'updated_at' => now(),
-                        ]);
+                        ];
+                        if ($hasEstTraite) {
+                            $insert['est_traite'] = 0;
+                        }
+                        if ($hasTraiteLe) {
+                            $insert['traite_le'] = null;
+                        }
+                        DB::table($suiviTable)->insert($insert);
                     } else {
-                        DB::table('remediations')
+                        $update = ['est_resolu' => 0, 'updated_at' => now()];
+                        if ($hasEstTraite) {
+                            $update['est_traite'] = 0;
+                        }
+                        if ($hasTraiteLe) {
+                            $update['traite_le'] = null;
+                        }
+                        DB::table($suiviTable)
                             ->where('realisation_tache_id', $rt->id)
-                            ->where('est_resolu', 1)
-                            ->update(['est_resolu' => 0, 'updated_at' => now()]);
+                            ->where($hasEstTraite ? 'est_traite' : 'est_resolu', 1)
+                            ->update($update);
                     }
                 }
 
@@ -470,7 +490,11 @@ trait DashboardIndicateur06Trait
      */
     public function getIndicateurInterventionDetail(array $filters = []): array
     {
-        $hasTableRemediations = Schema::hasTable('remediations');
+        $suiviTable = Schema::hasTable('suivi_accompagnements')
+            ? 'suivi_accompagnements'
+            : (Schema::hasTable('remediations') ? 'remediations' : null);
+        $hasEstTraite = $suiviTable && Schema::hasColumn($suiviTable, 'est_traite');
+        $flagCol = $hasEstTraite ? 'est_traite' : 'est_resolu';
         $seuilDefaut = 30;
 
         // Recherche de l'affectation projet cible
@@ -577,9 +601,9 @@ trait DashboardIndicateur06Trait
                 $nomComplet = trim(($apprenant->prenom ?? '') . ' ' . ($apprenant->nom ?? '')) ?: 'Apprenant #' . $apprenant->id;
                 $avatar = 'https://ui-avatars.com/api/?name=' . urlencode($nomComplet) . '&background=fee2e2&color=991b1b';
 
-                // Chercher la tâche actuellement en état EN_REMEDIATION ET dont la tâche a fait l'objet d'un Live Coding valide
+                // Chercher la tâche actuellement en état BESOIN_AIDE ET dont la tâche a fait l'objet d'un Live Coding valide
                 $tacheRemediation = $rp->realisationTaches->first(function ($rt) use ($tachesEligibles) {
-                    return optional($rt->etatRealisationTache?->workflowTache)->code === 'EN_REMEDIATION'
+                    return in_array(optional($rt->etatRealisationTache?->workflowTache)->code, ['BESOIN_AIDE', 'EN_REMEDIATION'], true)
                         && in_array($rt->tache_id, $tachesEligibles);
                 });
 
@@ -603,7 +627,7 @@ trait DashboardIndicateur06Trait
                     $minutesRetard = max(1, (int) $echeanceSeuilTache->diffInMinutes($maintenant));
                     $retardFormate = '+' . ($minutesRetard < 60 ? "{$minutesRetard} min" : sprintf('%dh%02d', intdiv($minutesRetard, 60), $minutesRetard % 60));
                 } else {
-                    $retardFormate = 'En remédiation';
+                    $retardFormate = "Besoin d'aide";
                 }
 
                 $apprenantsEnRemediation[] = [
@@ -613,11 +637,11 @@ trait DashboardIndicateur06Trait
                     'avatar' => $avatar,
                     'realisation_tache_id' => $tacheRemediation->id,
                     'tache_titre' => $tacheRemediation->tache->titre ?? 'Tutoriel',
-                    'wf_code' => 'EN_REMEDIATION',
-                    'wf_label' => $tacheRemediation->etatRealisationTache?->nom ?? 'En remédiation',
-                    'statut_didactique' => 'EN_REMEDIATION',
+                    'wf_code' => 'BESOIN_AIDE',
+                    'wf_label' => $tacheRemediation->etatRealisationTache?->nom ?? "Besoin d'aide",
+                    'statut_didactique' => 'BESOIN_AIDE',
                     'badge_statut' => [
-                        'label' => 'En remédiation (' . $retardFormate . ')',
+                        'label' => "Besoin d'aide (" . $retardFormate . ')',
                         'class' => 'bg-rose-50 text-rose-700 border-rose-200'
                     ],
                     'retard_formate' => $retardFormate,
@@ -626,28 +650,24 @@ trait DashboardIndicateur06Trait
             }
         }
 
-        // Récupérer toutes les remédiations enregistrées pour cette affectation
-        $remediationsQuery = DB::table('remediations')
-            ->join('realisation_taches', 'realisation_taches.id', '=', 'remediations.realisation_tache_id')
-            ->join('realisation_projets', 'realisation_projets.id', '=', 'realisation_taches.realisation_projet_id')
-            ->where('realisation_projets.affectation_projet_id', $affectation->id);
-
-        if (!empty($tachesEligibles)) {
-            $remediationsQuery->whereIn('realisation_taches.tache_id', $tachesEligibles);
-        } else {
-            $remediationsQuery->whereRaw('1 = 0');
+        // Récupérer tous les suivis enregistrés pour cette affectation
+        $allRemediations = collect();
+        if ($suiviTable && !empty($tachesEligibles)) {
+            $allRemediations = DB::table($suiviTable)
+                ->join('realisation_taches', 'realisation_taches.id', '=', "{$suiviTable}.realisation_tache_id")
+                ->join('realisation_projets', 'realisation_projets.id', '=', 'realisation_taches.realisation_projet_id')
+                ->where('realisation_projets.affectation_projet_id', $affectation->id)
+                ->whereIn('realisation_taches.tache_id', $tachesEligibles)
+                ->select("{$suiviTable}.*", "{$suiviTable}.{$flagCol} as est_traite_flag", 'realisation_projets.apprenant_id', 'realisation_taches.tache_id')
+                ->get();
         }
-
-        $allRemediations = Schema::hasTable('remediations')
-            ? $remediationsQuery->select('remediations.*', 'realisation_projets.apprenant_id', 'realisation_taches.tache_id')->get()
-            : collect();
 
         $apprenantIdsRemedies = $allRemediations->pluck('apprenant_id')->unique()->values()->toArray();
         $totalApprenantsAyantEuRemediation = count($apprenantIdsRemedies);
         $totalAutonomes = max(0, $totalApprenants - $totalApprenantsAyantEuRemediation);
 
         $nbEnRemediationActive = count($apprenantsEnRemediation);
-        $totalResolus = $allRemediations->where('est_resolu', 1)->pluck('apprenant_id')->unique()->count();
+        $totalResolus = $allRemediations->where('est_traite_flag', 1)->pluck('apprenant_id')->unique()->count();
 
         // 1. Taux d'Autonomie Initiale : (N_autonomes / N_total) * 100
         $tauxAutonomie = $totalApprenants > 0 ? round(($totalAutonomes / $totalApprenants) * 100, 1) : 100.0;
@@ -655,17 +675,18 @@ trait DashboardIndicateur06Trait
         // 2. Taux de Résolution des Remédiations : (N_résolus / N_remédiés) * 100
         $tauxResolution = $totalApprenantsAyantEuRemediation > 0 ? round(($totalResolus / $totalApprenantsAyantEuRemediation) * 100, 1) : 100.0;
 
-        // Extraction des remédiations résolues avec succès pour l'affichage de l'historique
+        // Extraction des suivis traités avec succès pour l'affichage de l'historique
         $apprenantsRemediationsResolues = [];
-        if (Schema::hasTable('remediations') && !empty($tachesEligibles)) {
-            $rowsResolues = DB::table('remediations')
-                ->join('realisation_taches', 'realisation_taches.id', '=', 'remediations.realisation_tache_id')
+        if ($suiviTable && !empty($tachesEligibles)) {
+            $hasTraiteLe = Schema::hasColumn($suiviTable, 'traite_le');
+            $rowsResolues = DB::table($suiviTable)
+                ->join('realisation_taches', 'realisation_taches.id', '=', "{$suiviTable}.realisation_tache_id")
                 ->join('realisation_projets', 'realisation_projets.id', '=', 'realisation_taches.realisation_projet_id')
                 ->join('apprenants', 'apprenants.id', '=', 'realisation_projets.apprenant_id')
                 ->join('taches', 'taches.id', '=', 'realisation_taches.tache_id')
                 ->where('realisation_projets.affectation_projet_id', $affectation->id)
                 ->whereIn('realisation_taches.tache_id', $tachesEligibles)
-                ->where('remediations.est_resolu', 1)
+                ->where("{$suiviTable}.{$flagCol}", 1)
                 ->select(
                     'apprenants.id as apprenant_id',
                     'apprenants.nom',
@@ -673,8 +694,8 @@ trait DashboardIndicateur06Trait
                     'apprenants.matricule',
                     'taches.titre as tache_titre',
                     'realisation_taches.id as realisation_tache_id',
-                    'remediations.diagnostic',
-                    'remediations.updated_at as date_resolution'
+                    "{$suiviTable}.diagnostic",
+                    $hasTraiteLe ? DB::raw("COALESCE({$suiviTable}.traite_le, {$suiviTable}.updated_at) as date_resolution") : "{$suiviTable}.updated_at as date_resolution"
                 )
                 ->get();
 
@@ -788,22 +809,34 @@ trait DashboardIndicateur06Trait
      */
     public function enregistrerRemediation(int $realisationTacheId, int $formateurId, string $type = 'INDIVIDUELLE', ?string $diagnostic = null): ?Remediation
     {
-        if (!Schema::hasTable('remediations')) {
+        $suiviTable = Schema::hasTable('suivi_accompagnements')
+            ? 'suivi_accompagnements'
+            : (Schema::hasTable('remediations') ? 'remediations' : null);
+
+        if (!$suiviTable) {
             return null;
         }
 
-        $reference = 'REM_' . $realisationTacheId . '_' . date('Ymd') . '_' . uniqid();
-
-        $id = DB::table('remediations')->insertGetId([
+        $reference = 'SUIVI_' . $realisationTacheId . '_' . date('Ymd') . '_' . uniqid();
+        $now = now();
+        $payload = [
             'realisation_tache_id' => $realisationTacheId,
             'formateur_id' => $formateurId,
             'type_remediation' => $type,
             'diagnostic' => $diagnostic ?: 'Consolidation syntaxique et accompagnement post-Live Coding.',
             'est_resolu' => true,
             'reference' => $reference,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+        if (Schema::hasColumn($suiviTable, 'est_traite')) {
+            $payload['est_traite'] = true;
+        }
+        if (Schema::hasColumn($suiviTable, 'traite_le')) {
+            $payload['traite_le'] = $now;
+        }
+
+        $id = DB::table($suiviTable)->insertGetId($payload);
 
         return Remediation::find($id);
     }

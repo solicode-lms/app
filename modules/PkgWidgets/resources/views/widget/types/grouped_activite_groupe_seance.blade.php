@@ -601,7 +601,7 @@
                                                         <span class="badge badge-secondary">{{ $item['groupe_nom'] }}</span>
                                                     @endif
                                                     @if(!empty($item['has_remediation']))
-                                                        <span class="badge badge-danger">{{ __('Remédiation') }}</span>
+                                                        <span class="badge" style="background-color: #fd7e14; color: #ffffff;">{{ __("Besoin d'aide") }}</span>
                                                     @endif
                                                     @if((int) ($item['in_progress_count'] ?? 0) > 1)
                                                         <span class="badge" style="background-color: #fd7e14; color: #ffffff;">{{ $item['in_progress_count'] }} {{ __('tâches en cours') }}</span>
@@ -616,7 +616,15 @@
                                                 @if(!empty($item['remediation_taches']))
                                                     <div class="mt-1 small text-danger">
                                                         @foreach($item['remediation_taches'] as $rem)
-                                                            <div><i class="fas fa-life-ring mr-1"></i>{{ $rem['titre'] }}@if(!$hasProjectFilter && !empty($rem['projet_titre']) && $rem['projet_titre'] !== '-') <span class="text-muted">· {{ $rem['projet_titre'] }}</span>@endif</div>
+                                                            <div>
+                                                                <i class="fas fa-life-ring mr-1"></i>{{ $rem['titre'] }}
+                                                                @if(!empty($rem['etat_code']) && $rem['etat_code'] !== 'BESOIN_AIDE')
+                                                                    <span class="badge badge-info">{{ $rem['etat_nom'] ?? $rem['etat_code'] }}</span>
+                                                                @endif
+                                                                @if(!$hasProjectFilter && !empty($rem['projet_titre']) && $rem['projet_titre'] !== '-')
+                                                                    <span class="text-muted">· {{ $rem['projet_titre'] }}</span>
+                                                                @endif
+                                                            </div>
                                                         @endforeach
                                                     </div>
                                                 @endif
@@ -636,7 +644,42 @@
                                                 @endif
                                             </td>
                                             <td class="align-middle text-nowrap">
-                                                <div class="d-flex align-items-center" style="gap: 4px;">
+                                                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
+                                                    @foreach(($item['remediation_taches'] ?? []) as $rem)
+                                                        @if(!empty($rem['url_marquer_accompagne']) && $rem['url_marquer_accompagne'] !== '#')
+                                                            <button type="button"
+                                                                    class="btn btn-xs btn-success"
+                                                                    data-marquer-accompagne-btn="1"
+                                                                    data-widget-action-url="{{ $rem['url_marquer_accompagne'] }}"
+                                                                    @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
+                                                                    @click.stop.prevent="
+                                                                        const b = $el;
+                                                                        if (b.disabled) return;
+                                                                        b.disabled = true;
+                                                                        fetch(b.dataset.widgetActionUrl || '', {
+                                                                            method: 'POST',
+                                                                            headers: {
+                                                                                'Accept': 'application/json',
+                                                                                'Content-Type': 'application/json',
+                                                                                'X-Requested-With': 'XMLHttpRequest',
+                                                                                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                                                                            },
+                                                                            body: '{}'
+                                                                        })
+                                                                        .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                                                                        .then(function (d) {
+                                                                            if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
+                                                                            window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                                                                        })
+                                                                        .catch(function (e) {
+                                                                            if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
+                                                                        })
+                                                                        .finally(function () { b.disabled = false; });
+                                                                    ">
+                                                                <i class="fas fa-check mr-1"></i>{{ __('Traité') }}
+                                                            </button>
+                                                        @endif
+                                                    @endforeach
                                                     <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
                                                         <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
                                                     </a>

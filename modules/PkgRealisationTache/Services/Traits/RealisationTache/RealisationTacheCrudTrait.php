@@ -118,15 +118,15 @@ trait RealisationTacheCrudTrait
             }
         }
 
-        // 🔄 Règle métier : Transition depuis l'état ABSENT et gestion des remédiations (délégué au trait)
+        // 🔄 Règle métier : Transition depuis l'état ABSENT (délégué au trait)
         $isAutoRedirectionVersRemediation = $this->gererReglesAbsenceAvantUpdate($realisationTache, $data, $isFormateur);
 
         if (!$isFormateur && !empty($data["etat_realisation_tache_id"])) {
             $etatFinalCible = \Modules\PkgRealisationTache\Models\EtatRealisationTache::find($data["etat_realisation_tache_id"]);
             $codeFinalCible = optional($etatFinalCible?->workflowTache)->code;
-            $isDemandeRemediationVolontaire = ($codeFinalCible === 'EN_REMEDIATION');
+            $isDemandeRemediationVolontaire = in_array($codeFinalCible, ['BESOIN_AIDE', 'EN_REMEDIATION'], true);
 
-            // Vérifier les permissions formateur de l'état cible (hors demande volontaire EN_REMEDIATION)
+            // Vérifier les permissions formateur de l'état cible (hors demande volontaire BESOIN_AIDE)
             if ($etatFinalCible) {
                 if (
                     $etatFinalCible->is_editable_only_by_formateur
@@ -227,10 +227,10 @@ trait RealisationTacheCrudTrait
             }
         }
 
-        // 🔄 Synchronisation automatique de la remédiation dans la table remediations (délégué au trait)
+        // 🔄 Synchronisation automatique du suivi d'accompagnement dans la table suivi_accompagnements (délégué au trait)
         $this->synchroniserRemediationApresUpdate($realisationTache);
 
-        // 🔄 Synchronisation des remédiations post-Live Coding (sans jamais annuler les demandes volontaires EN_REMEDIATION)
+        // 🔄 Synchronisation post-Live Coding (sans jamais annuler les demandes volontaires BESOIN_AIDE)
         if ($realisationTache->wasChanged('etat_realisation_tache_id') || $realisationTache->wasChanged('is_live_coding')) {
             $formateurId = $realisationTache->realisationProjet?->affectationProjet?->projet?->formateur_id;
             if (method_exists($this, 'synchroniserRemediationPostLiveCoding')) {
