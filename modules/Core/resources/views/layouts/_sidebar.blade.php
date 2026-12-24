@@ -1,7 +1,7 @@
 {{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-featureDomain', 'index-feature', 'index-sysColor', 'index-sysController', 'index-sysModel', 'index-sysModule', 'index-userModelFilter'])
+@accessiblePermissions(['index-featureDomain', 'index-feature', 'index-menuItem', 'index-sysColor', 'index-sysController', 'index-sysModel', 'index-sysModule', 'index-userModelFilter'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
@@ -20,6 +20,15 @@
                    class="nav-link {{ Request::is('admin/Core/features') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-plug"></i>
                     <p>{{__('Core::feature.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+            @can('index-menuItem')
+            <li class="nav-item" id="menu-menuItems">
+                <a href="{{ route('menuItems.index') }}" 
+                   class="nav-link {{ Request::is('admin/Core/menuItems') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('Core::menuItem.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -92,6 +101,14 @@
                 <a href="{{ route('features.index') }}" class="nav-link {{ Request::is('admin/Core/features') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-plug"></i>
                     <p>{{__('Core::feature.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+            @can('index-menuItem') 
+            <li class="nav-item" id="menu-menuItems">
+                <a href="{{ route('menuItems.index') }}" class="nav-link {{ Request::is('admin/Core/menuItems') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('Core::menuItem.plural')}}</p>
                 </a>
             </li>
             @endcan

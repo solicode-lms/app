@@ -2,9 +2,9 @@
   "module": "Core",
   "models": {
     "MenuItem": {
-      "version": null,
-      "mode": "manual-core",
-      "updated_at": "2026-12-24T12:10:03.947Z"
+      "version": "0.4.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T13:43:19.340Z"
     }
   }
 }

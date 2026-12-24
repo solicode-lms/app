@@ -1,0 +1,1 @@
+@extends('Core::menuItem._table')

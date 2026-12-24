@@ -3,25 +3,21 @@
 namespace Modules\Core\Controllers;
 
 use Illuminate\Http\Request;
-use Modules\Core\App\Requests\MenuItemRequest;
-use Modules\Core\Controllers\Base\CrudController;
+use Modules\Core\Controllers\Base\BaseMenuItemController;
 use Modules\Core\Menus\MenuRegistry;
 use Modules\Core\Models\MenuItem;
 use Modules\Core\Models\SysModule;
-use Modules\Core\Services\MenuItemService;
 use Modules\PkgAutorisation\Models\Role;
 
-class MenuItemController extends CrudController
+/**
+ * Contrôleur applicatif MenuItem — actions métier de gestion des menus par rôle.
+ *
+ * @gapp-version V3
+ */
+class MenuItemController extends BaseMenuItemController
 {
-    protected string $entitySlug = 'menuItem';
-    protected string $viewPrefix = 'Core::menuItem';
-    protected string $routePrefix = 'menuItems';
-    protected string $bulkIdsKey = 'menuItem_ids';
-    protected string $formRequestClass = MenuItemRequest::class;
-    protected string $singularTranslationKey = 'Core::menuItem.singular';
-    protected string $pluralTranslationKey = 'Core::menuItem.plural';
+    protected array $filterableFields = ['role_id', 'parent_id', 'is_active', 'sys_module_id'];
 
-    protected array $filterableFields = ['role_id', 'is_active', 'sys_module_id'];
     protected array $nullableFields = [
         'parent_id',
         'sys_module_id',
@@ -32,7 +28,7 @@ class MenuItemController extends CrudController
         'ordre',
         'reference',
     ];
-    protected array $booleanFields = ['is_active', 'is_custom'];
+
     protected array $defaultFormValues = [
         'role_id' => '',
         'parent_id' => '',
@@ -40,32 +36,14 @@ class MenuItemController extends CrudController
         'label' => '',
         'icon' => 'fas fa-circle',
         'route_name' => '',
-        'route_params' => null,
+        'route_params' => '',
         'url_pattern' => '',
         'permission_name' => '',
         'ordre' => 100,
         'is_active' => true,
         'is_custom' => true,
+        'reference' => '',
     ];
-
-    protected MenuItemService $menuItemService;
-
-    public function __construct(MenuItemService $menuItemService)
-    {
-        parent::__construct();
-        $this->service = $menuItemService;
-        $this->menuItemService = $menuItemService;
-    }
-
-    public function store(MenuItemRequest $request)
-    {
-        return $this->handleStore($request->validated());
-    }
-
-    public function update(MenuItemRequest $request, string $id)
-    {
-        return $this->handleUpdate($request->validated(), $id);
-    }
 
     /**
      * Synchronise les entrées manquantes depuis `MenuRegistry` (pour tous les rôles ou un rôle ciblé)
@@ -212,8 +190,9 @@ class MenuItemController extends CrudController
                 ->orderBy('role_id')
                 ->orderBy('ordre')
                 ->get(),
-            'sysModules' => SysModule::query()->orderBy('ordre')->get(),
+            'sysModules' => SysModule::with('sysColor')->orderBy('ordre')->get(),
             'explicitRoleNames' => array_keys(MenuRegistry::all()),
+            'reorderUrl' => route('menuItems.reorder'),
         ];
     }
 }

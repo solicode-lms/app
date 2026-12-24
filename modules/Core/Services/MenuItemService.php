@@ -3,7 +3,6 @@
 namespace Modules\Core\Services;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,14 +15,17 @@ use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Menus\MenuRegistry;
 use Modules\Core\Models\MenuItem;
 use Modules\Core\Models\SysModule;
+use Modules\Core\Services\Base\BaseMenuItemService;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 
 /**
  * Service métier de gestion des menus dynamiques par rôle (`menu_items`).
+ *
+ * @gapp-version V3
  */
-class MenuItemService extends Base3Service
+class MenuItemService extends BaseMenuItemService
 {
     public const ADMIN_PERMISSIONS = [
         'index-menuItem',
@@ -37,8 +39,6 @@ class MenuItemService extends Base3Service
 
     protected ?string $ordreGroupColumn = 'role_id';
 
-    protected array $index_with_relations = ['role', 'parent', 'sysModule'];
-
     protected array $fieldsSearchable = [
         'label',
         'route_name',
@@ -46,32 +46,6 @@ class MenuItemService extends Base3Service
         'url_pattern',
         'reference',
     ];
-
-    protected array $booleanFields = ['is_active', 'is_custom'];
-
-    protected array $manyToOneMeta = [
-        'role' => 'name',
-        'parent' => 'label',
-        'sysModule' => 'name',
-    ];
-
-    protected array $inlineEditableFields = [
-        'ordre',
-        'label',
-        'is_active',
-    ];
-
-    protected array $inlineFieldTypes = [
-        'ordre' => 'number',
-        'label' => 'string',
-        'is_active' => 'boolean',
-    ];
-
-    public function __construct()
-    {
-        parent::__construct(new MenuItem());
-        $this->title = __('Core::menuItem.plural');
-    }
 
     public function createInstance(array $data = [])
     {
@@ -170,6 +144,21 @@ class MenuItemService extends Base3Service
         return $this->model->getFillable();
     }
 
+    public function serializeItem(Model $item): array
+    {
+        $data = parent::serializeItem($item);
+
+        if (is_array($data['route_params'] ?? null)) {
+            $data['route_params'] = $data['route_params'] === []
+                ? ''
+                : (json_encode($data['route_params'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '');
+        } elseif (($data['route_params'] ?? null) === null) {
+            $data['route_params'] = '';
+        }
+
+        return $data;
+    }
+
     public function dataCalcul(array $data): array
     {
         if (empty($data['reference']) && !empty($data['label'])) {
@@ -195,7 +184,7 @@ class MenuItemService extends Base3Service
 
         if (
             !array_key_exists('is_custom', $data)
-            && !empty(array_intersect(array_keys($data), ['label', 'ordre', 'is_active']))
+            && !empty(array_intersect(array_keys($data), ['label', 'ordre', 'is_active', 'parent_id', 'icon', 'route_name', 'permission_name', 'role_id']))
         ) {
             $data['is_custom'] = true;
         }
@@ -230,7 +219,7 @@ class MenuItemService extends Base3Service
 
         if (
             !array_key_exists('is_custom', $changes)
-            && !empty(array_intersect(array_keys($changes), ['label', 'ordre', 'is_active']))
+            && !empty(array_intersect(array_keys($changes), ['label', 'ordre', 'is_active', 'parent_id', 'icon', 'route_name', 'permission_name', 'role_id']))
             && !(bool) $updated->is_custom
         ) {
             $updated->forceFill(['is_custom' => true])->save();
@@ -342,7 +331,6 @@ class MenuItemService extends Base3Service
             ->map(static fn (MenuItem $item) => $item->id)
             ->all();
 
-        // Passe 1 : parents (et éléments racine), Passe 2 : enfants
         $sortedEntries = collect($entries)->sortBy(
             static fn (array $entry) => empty($entry['parent_reference']) ? 0 : 1
         );
@@ -672,7 +660,6 @@ class MenuItemService extends Base3Service
                         $formattedChildren[] = $this->formatItem($child, $user);
                     }
 
-                    // Élagage : ne pas afficher un groupe parent dont tous les enfants sont inaccessibles
                     if (empty($formattedChildren)) {
                         continue;
                     }
@@ -687,7 +674,6 @@ class MenuItemService extends Base3Service
                     continue;
                 }
 
-                // Élagage : un groupe sans route et sans enfant actif n'est pas affiché
                 if (empty($rootItem->route_name)) {
                     continue;
                 }

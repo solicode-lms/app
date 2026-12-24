@@ -462,8 +462,14 @@ class MenuItemByRoleTest extends TestCase
             ->assertSee("Rétablir le menu d'origine")
             ->assertDontSee('Initialiser')
             ->assertDontSee('Découvrir')
-            ->assertDontSee('Réinitialiser')
+            ->assertDontSee('Réinitialiser le menu')
             ->assertDontSee('data-guide-button="inline"', false)
+            ->assertSee('Rôle et structure')
+            ->assertSee('Affichage et statut')
+            ->assertSee('Navigation et droits')
+            ->assertSee('openBulkEdit()', false)
+            ->assertSee('bulk-check', false)
+            ->assertSee('inlineEdit.value = true; commitInlineEdit()', false)
             ->assertSee('openShow(item)', false)
             ->assertSee('openEdit(item)', false)
             ->assertSee('deleteItem(item)', false)
@@ -768,5 +774,81 @@ class MenuItemByRoleTest extends TestCase
             ->postJson(route('menuItems.resetForRole'), ['role_id' => $customRole->id])
             ->assertStatus(400)
             ->assertJsonPath('success', false);
+    }
+
+    public function test_menu_item_inline_boolean_edit_bulk_update_and_edit_payload_work(): void
+    {
+        $this->requireMenuItemsTable();
+        $this->menuItemService->syncFromCode();
+
+        $uid = Str::upper(Str::random(6));
+        $adminUser = $this->createUserWithRoles('V3-' . $uid, [Role::ADMIN_ROLE]);
+        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
+
+        $evaluateurRole = Role::where('name', Role::EVALUATEUR_ROLE)->firstOrFail();
+        $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
+
+        $monProfil = MenuItem::where('reference', 'menu:evaluateur:mon-profil')->firstOrFail();
+        $editPayload = $this->actingAs($adminUser)
+            ->getJson(route('menuItems.edit', ['menuItem' => $monProfil->id]))
+            ->assertOk()
+            ->json('item.route_params');
+        $this->assertIsString($editPayload);
+        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], json_decode($editPayload, true));
+
+        $itemA = MenuItem::create([
+            'role_id' => $apprenantRole->id,
+            'label' => 'Test Inline A ' . $uid,
+            'icon' => 'fas fa-circle',
+            'ordre' => 910,
+            'is_active' => false,
+            'is_custom' => false,
+            'reference' => 'menu-test-inline-a-' . strtolower($uid),
+        ]);
+        $itemB = MenuItem::create([
+            'role_id' => $apprenantRole->id,
+            'label' => 'Test Inline B ' . $uid,
+            'icon' => 'fas fa-circle',
+            'ordre' => 911,
+            'is_active' => false,
+            'is_custom' => false,
+            'reference' => 'menu-test-inline-b-' . strtolower($uid),
+        ]);
+
+        // Inline boolean PATCH Non -> Oui puis Oui -> Non
+        $this->actingAs($adminUser)
+            ->patchJson(route('menuItems.patchInline', ['id' => $itemA->id]), [
+                'changes' => ['is_active' => true],
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('item.is_active', true);
+
+        $itemA->refresh();
+        $this->assertTrue((bool) $itemA->is_active);
+        $this->assertTrue((bool) $itemA->is_custom);
+
+        $this->actingAs($adminUser)
+            ->patchJson(route('menuItems.patchInline', ['id' => $itemA->id]), [
+                'changes' => ['is_active' => false],
+            ])
+            ->assertOk()
+            ->assertJsonPath('item.is_active', false);
+
+        $this->assertFalse((bool) $itemA->fresh()->is_active);
+
+        // Bulk Edit sur is_active sans fournir role_id ni label
+        $this->actingAs($adminUser)
+            ->postJson(route('menuItems.bulkUpdate'), [
+                'menuItem_ids' => [$itemA->id, $itemB->id],
+                'fields_modifiables' => ['is_active'],
+                'is_active' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertTrue((bool) $itemA->fresh()->is_active);
+        $this->assertTrue((bool) $itemB->fresh()->is_active);
     }
 }

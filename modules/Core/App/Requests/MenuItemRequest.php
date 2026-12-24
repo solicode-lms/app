@@ -2,17 +2,12 @@
 
 namespace Modules\Core\App\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Core\App\Requests\Base\BaseMenuItemRequest;
 use Modules\Core\Models\MenuItem;
 
-class MenuItemRequest extends FormRequest
+class MenuItemRequest extends BaseMenuItemRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     public function rules(): array
     {
         $routeParam = $this->route('menuItem') ?? $this->route('id');

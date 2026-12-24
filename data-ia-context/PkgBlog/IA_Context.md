@@ -8,7 +8,7 @@ Package **prototype officiel du générateur Gapp V3** servant de référence vi
 
 ## 3. Cadre & Mécanismes Réutilisables
 - **Cadre suivi :** [cadre-gapp-service](../cadres/gapp-service/cadre-gapp-service.md) + [cadre-gapp-crud-v3](../cadres/gapp-crud-v3/cadre-gapp-crud-v3.md) (`// Gapp v3`, `{{-- Gapp v3 --}}`, `Base3Service`, `CrudController`).
-- **Spécifique au prototype :** Toute évolution dans `PkgBlog` est pilotée via le skill `gapp-prototype` et consignée dans `modules/PkgBlog/issue-gapp.md`.
+- **Spécifique au prototype :** Toute évolution dans `PkgBlog` est pilotée via le skill `gapp-prototype` et consignée dans `modules/PkgBlog/issue-gapp.md`. En `v0.4.0` (`T-029`, `modules/PkgBlog/.gapp.json`), `Article` porte les boutons inline booléens `[Oui]` `[Non]` + annulation (`table.ejs`) avec spinner non bloquant.
 
 ## 4. À Compléter via `ia-context-dev`
 - Exécuter `/ia-context-dev` sur `PkgBlog` pour détailler `database.md` et `use-cases.md`.
