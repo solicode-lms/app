@@ -1,5 +1,3 @@
-@extends('PkgAutorisation::user._fields')
-
 @php
     $channel = $channel ?? 'user';
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
@@ -291,4 +289,4 @@
         </div>
     </div>
 </div>
-@endsection
+@show

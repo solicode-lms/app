@@ -1,5 +1,3 @@
-@extends('PkgAutorisation::user._index')
-
 @php
     $isMany = $isMany ?? false;
     $channel = $channel ?? 'user';
@@ -574,4 +572,4 @@
     </script>
     @endpush
 @endif
-@endsection
+@show
