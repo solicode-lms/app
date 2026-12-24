@@ -668,6 +668,16 @@ abstract class Base3Service implements ServiceInterface
     }
 
     /**
+     * Retourne la liste des champs non modifiables après création (`immutableOnEdit`).
+     *
+     * @return array<int, string>
+     */
+    public function getImmutableOnEditFields(): array
+    {
+        return $this->immutableOnEditFields;
+    }
+
+    /**
      * Vérifie que les champs déclarés immuables après création ne sont pas modifiés lors d'un `update()`.
      *
      * @throws BlException
