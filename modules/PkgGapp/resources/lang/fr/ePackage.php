@@ -1,9 +1,8 @@
 <?php
-
 return [
-    'singular' => 'Package',
-    'plural' => 'Packages',
-    'code' => 'code',
-    'name' => 'nom',
+    'singular' => 'EPackage',
+    'plural' => 'EPackages',
+    'reference' => 'reference',
+    'name' => 'name',
     'description' => 'description',
 ];

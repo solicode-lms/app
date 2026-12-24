@@ -1,178 +1,331 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'eDataField';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'true' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : false,
-        entity_name: 'eDataField',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'eDataField.index' }}', 
-        filterFormSelector: '#eDataField-crud-filter-form',
-        crudSelector: '#eDataField-crud',
-        tableSelector: '#eDataField-data-container',
-        formSelector: '#eDataFieldForm',
-        indexUrl: '{{ route('eDataFields.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('eDataFields.create') }}',
-        editUrl: '{{ route('eDataFields.edit',  ['eDataField' => ':id']) }}',
-        fieldMetaUrl: '{{ route('eDataFields.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('eDataFields.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('eDataFields.show',  ['eDataField' => ':id']) }}',
-        getEntityUrl: '{{ route("eDataFields.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('eDataFields.store') }}', 
-        updateAttributesUrl: '{{ route('eDataFields.updateAttributes') }}', 
-        deleteUrl: '{{ route('eDataFields.destroy',  ['eDataField' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-eDataField')),
-        calculationUrl:  '{{ route('eDataFields.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgGapp::eDataField.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgGapp::eDataField.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $eDataField_title }}'
+    $package = __('PkgGapp::PkgGapp.name');
+    $titre = __('PkgGapp::eDataField.singular');
+    $eDataFieldPermissions = $eDataFieldPermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['name', 'e_model_id', 'data_type'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+        ...(!$isMany ? [[
+            'field' => 'e_model_id',
+            'placeholder' => __('PkgGapp::eModel.plural'),
+            'options' => ($eModels ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->name])->all(),
+        ]] : []),
+        [
+            'field' => 'data_type',
+            'placeholder' => ucfirst(__('PkgGapp::eDataField.data_type')),
+            'options' => [],
+        ],
+        [
+            'field' => 'calculable',
+            'placeholder' => ucfirst(__('PkgGapp::eDataField.calculable')),
+            'options' => [
+                ['id' => '1', 'label' => __('Oui')],
+                ['id' => '0', 'label' => __('Non')],
+            ],
+        ],
+    ];
+
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
+    $gridConfig = [
+        'entity' => 'eDataField',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => !$isMany,
+        'urls' => [
+            'index' => route('eDataFields.index'),
+            'show' => route('eDataFields.show', ['eDataField' => ':id']),
+            'destroy' => route('eDataFields.destroy', ['eDataField' => ':id']),
+            'bulkDelete' => route('eDataFields.bulkDelete'),
+            'fieldMeta' => route('eDataFields.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('eDataFields.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('eDataFields.dataCalcul'),
+            'updateAttributes' => route('eDataFields.updateAttributes'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
+        'viewType' => $defaultViewType,
+        'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
+        'permissions' => $eDataFieldPermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($eDataField_scope)) {
+        $v1Scope = $scope ?? ($eDataField_scope ?? []);
+        $channel = 'eDataField-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($eDataField_editableFields ?? []);
+        $eModels = $eModels ?? ($eDataField_relationData['eModels'] ?? collect());
+        $eRelationships = $eRelationships ?? ($eDataField_relationData['eRelationships'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['perPage'] = $eDataFields_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($eDataFields_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($eDataFields_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($eDataFields_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $eDataField_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $eDataField_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $eDataField_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $eDataField_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $eDataFields_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="eDataField-crud" class="crud">
-    @section('eDataField-crud-header')
-    @php
-        $package = __("PkgGapp::PkgGapp.name");
-       $titre = __("PkgGapp::eDataField.singular");
-    @endphp
-    <x-crud-header 
-        id="eDataField-crud-header" icon="fas fa-th"  
-        iconColor="text-info"
-        title="{{ $eDataField_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('eDataField-crud-table')
-    <section id="eDataField-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('eDataField-crud-stats-bar')
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
+@section('eDataField-index')
+<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    @if(!$isMany)
+        <x-crud-header
+            id="{{ $channelSlug }}-crud-header"
+            icon="fas fa-th"
+            iconColor="text-info"
+            title="{{ $eDataField_title ?? __('PkgGapp::eDataField.plural') }}"
+            :breadcrumbs="[
+                ['label' => $package, 'url' => '#'],
+                ['label' => $titre]
+            ]"
+        />
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'content crud-table' }}">
+        <div class="{{ $isMany ? '' : 'container-fluid' }}">
+            <div class="card card-outline card-info {{ $isMany ? 'mb-0 shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
                 <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
+                    <div class="row align-items-center">
                         <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$eDataFields_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
+                            <x-crud-stats-v3 />
                         </div>
+
                         <div class="col-sm-4">
                             <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
+                                <div class="actions d-flex align-items-center justify-content-end crud-action">
+                                    @can('create-eDataField')
+                                        <a href="{{ route('eDataFields.create') }}"
+                                           @click.prevent="openCreate()"
+                                           data-toggle="tooltip"
+                                           title="{{ __('Core::msg.add') }}"
+                                           class="btn btn-sm btn-outline-info mr-2">
+                                            <i class="fas fa-plus"></i>
+                                            @if($isMany)
+                                                <span class="ml-1">{{ __('Core::msg.add') }}</span>
+                                            @endif
+                                        </a>
+                                    @endcan
+
+                                    @if(!$isMany)
+                                        @canany(['import-eDataField', 'export-eDataField'])
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" id="{{ $channelSlug }}-exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="fas fa-download"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="{{ $channelSlug }}-exportDropdown">
+                                                    @can('export-eDataField')
+                                                        <a class="dropdown-item" href="{{ route('eDataFields.export', ['format' => 'xlsx']) }}">
+                                                            <i class="fas fa-file-excel mr-1"></i> {{ __('Exporter') }} (XLSX)
+                                                        </a>
+                                                        <a class="dropdown-item" href="{{ route('eDataFields.export', ['format' => 'csv']) }}">
+                                                            <i class="fas fa-file-csv mr-1"></i> {{ __('Exporter') }} (CSV)
+                                                        </a>
+                                                    @endcan
+                                                    @can('import-eDataField')
+                                                        <form class="dropdown-item mb-0" action="{{ route('eDataFields.import') }}" method="post" enctype="multipart/form-data" id="{{ $channelSlug }}-importForm">
+                                                            @csrf
+                                                            <label for="{{ $channelSlug }}-uploadImport" class="mb-0" style="cursor: pointer;">
+                                                                <i class="fas fa-file-upload mr-1"></i> {{ __('Importer') }}
+                                                            </label>
+                                                            <input type="file" id="{{ $channelSlug }}-uploadImport" name="file" style="display:none;" onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            </div>
+                                        @endcanany
+
+                                        <template x-if="viewTypes.length > 1">
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i :class="(viewTypes.find(v => v.type === viewType)?.icon) || 'fas fa-table'"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right">
+                                                    <template x-for="vt in viewTypes" :key="vt.type">
+                                                        <button type="button"
+                                                                class="dropdown-item"
+                                                                :class="{ 'active': viewType === vt.type }"
+                                                                @click="setViewType(vt.type)">
+                                                            <i :class="vt.icon + ' mr-2'"></i>
+                                                            <span x-text="vt.label"></span>
+                                                        </button>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    @endif
                                 </div>
-                                <x-crud-actions
-                                    :instanceItem="$eDataField_instance"
-                                    :createPermission="'create-eDataField'"
-                                    :createRoute="route('eDataFields.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-eDataField'"
-                                    :importRoute="route('eDataFields.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-eDataField'"
-                                    :exportXlsxRoute="route('eDataFields.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('eDataFields.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$eDataField_viewTypes"
-                                    :viewType="$eDataField_viewType"
-                                    :total="$eDataFields_total"
-                                />
                             </div>
-
-
-                        
                         </div>
                     </div>
                 </div>
-                @show
-                @section('eDataField-crud-filters')
+
+                <!-- Barre de recherche & filtres dynamiques stateless (Select2) -->
                 <div class="card-header">
-                    <form id="eDataField-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($eDataFields_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($eDataFields_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
-                            @endforeach
-                        </x-filter-group>
-                        @section('eDataField-crud-search-bar')
-                        <div id="eDataField-crud-search-bar"
-                            class="{{ count($eDataFields_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('eDataFields_search')"
-                                name="eDataFields_search"
-                                id="eDataFields_search"
-                                placeholder="Recherche ..."
-                            />
+                    <div class="row align-items-center">
+                        <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0') : 'col-md-6 mx-auto' }}">
+                            <div class="input-group input-group-sm p-0">
+                                <input
+                                    type="text"
+                                    x-model="search"
+                                    @keydown.enter.prevent="fetchItems()"
+                                    @keydown.escape="clearSearch()"
+                                    id="{{ $channelSlug }}-search"
+                                    class="form-control crud-search-input"
+                                    placeholder="{{ __('Core::msg.search') }} ..."
+                                    autocomplete="off"
+                                >
+                                <div class="input-group-append">
+                                    <button
+                                        type="button"
+                                        x-show="search && search.length > 0"
+                                        x-cloak
+                                        @click="clearSearch()"
+                                        class="btn btn-default"
+                                        title="{{ __('Effacer la recherche') }}"
+                                    >
+                                        <i class="fas fa-times text-muted"></i>
+                                    </button>
+                                    <button type="button" @click="fetchItems()" class="btn btn-default" title="{{ __('Core::msg.search') }}">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        @show
-                    </form>
+
+                        @foreach($resolvedFilters as $filter)
+                            @php
+                                $fieldKey = $filter['field'];
+                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0';
+                                $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                                $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            @endphp
+                            <div class="{{ $colClass }}">
+                                <select class="form-control form-control-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                        data-gapp-filter="{{ $fieldKey }}"
+                                        data-placeholder="{{ $placeholder }}"
+                                        @if(!empty($filter['targetDynamicDropdown']))
+                                            data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                            data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                            data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                        @endif>
+                                    <option value=""></option>
+                                    @foreach(($filter['options'] ?? []) as $opt)
+                                        <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
-                @show
-                <div id="eDataField-data-container" class="data-container">
-                    @if($eDataField_viewType != "widgets")
-                    @include("PkgGapp::eDataField._$eDataField_viewType")
-                    @endif
+
+                <div x-show="viewType === 'table'">
+                    @include('PkgGapp::eDataField._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
-                @section('eDataField-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
+
+                <div x-show="viewType === 'widgets'" x-cloak>
+                    @include('PkgGapp::eDataField._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                </div>
+
+                <!-- Barre d'actions groupées -->
+                <div class="crud-bulk-action align-items-center justify-content-between"
+                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>
                     <span>
-                    @can("edit-eDataField")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('eDataFields.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
-                    </button>
-                    @endcan
-                    @can('destroy-eDataField')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('eDataFields.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
-                    @endcan
+                        @can('edit-eDataField')
+                            <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
+                                <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
+                            </button>
+                        @endcan
+                        @can('destroy-eDataField')
+                            <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
+                                <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
+                            </button>
+                        @endcan
                     </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="eDataField-data-container-out" >
-        @if($eDataField_viewType == "widgets")
-        @include("PkgGapp::eDataField._$eDataField_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('PkgGapp::eDataField._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'eModels' => $eModels ?? collect(),
+        'eRelationships' => $eRelationships ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgGapp::eDataField._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    @include('PkgGapp::eMetadatum._fields', [
+        'channel' => 'eDataField.eMetadata',
+        'modalIdPrefix' => 'eDataField-eMetadata',
+        'lockedFields' => ['e_data_field_id'],
+        'editableFields' => [],
+        'eModels' => $eModels ?? collect(),
+        'eDataFields' => $eDataFields ?? collect(),
+        'eMetadataDefinitions' => $eMetadataDefinitions ?? collect(),
+    ])
+    @include('PkgGapp::eMetadatum._show', [
+        'channel' => 'eDataField.eMetadata',
+        'modalIdPrefix' => 'eDataField-eMetadata',
+    ])
+@endif
+@show

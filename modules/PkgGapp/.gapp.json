@@ -1,0 +1,35 @@
+{
+  "module": "PkgGapp",
+  "models": {
+    "EMetadatum": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T18:02:10.058Z"
+    },
+    "EDataField": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T18:02:32.683Z"
+    },
+    "EMetadataDefinition": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T18:02:44.104Z"
+    },
+    "ERelationship": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T18:03:07.678Z"
+    },
+    "EModel": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T18:03:22.744Z"
+    },
+    "EPackage": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T18:03:32.976Z"
+    }
+  }
+}

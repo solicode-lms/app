@@ -1,1 +1,0 @@
-@extends('PkgGapp::eRelationship.show')

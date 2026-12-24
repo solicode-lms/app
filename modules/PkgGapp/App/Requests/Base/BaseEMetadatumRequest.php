@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -52,20 +52,20 @@ class BaseEMetadatumRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'value_boolean.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_boolean')]),
-            'value_string.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_string')]),
+            'value_boolean.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_boolean')]),
+            'value_string.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_string')]),
             'value_string.max' => __('validation.value_stringMax'),
-            'value_integer.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_integer')]),
-            'value_float.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_float')]),
-            'value_date.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_date')]),
-            'value_datetime.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_datetime')]),
-            'value_enum.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_enum')]),
+            'value_integer.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_integer')]),
+            'value_float.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_float')]),
+            'value_date.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_date')]),
+            'value_datetime.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_datetime')]),
+            'value_enum.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_enum')]),
             'value_enum.max' => __('validation.value_enumMax'),
-            'value_json.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_json')]),
-            'value_text.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.value_text')]),
-            'e_model_id.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.e_model_id')]),
-            'e_data_field_id.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.e_data_field_id')]),
-            'e_metadata_definition_id.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadatum.e_metadata_definition_id')])
+            'value_json.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_json')]),
+            'value_text.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.value_text')]),
+            'e_model_id.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.e_model_id')]),
+            'e_data_field_id.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.e_data_field_id')]),
+            'e_metadata_definition_id.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadatum.e_metadata_definition_id')])
         ];
     }
 

@@ -1,14 +1,14 @@
 <?php
- 
 
 namespace Modules\PkgGapp\Services;
+
 use Modules\PkgGapp\Services\Base\BaseEModelService;
 
 /**
- * Classe EModelService pour gérer la persistance de l'entité EModel.
+ * Service métier EModel — réservé aux personnalisations et règles du développeur.
+ *
+ * @gapp-version V3
  */
 class EModelService extends BaseEModelService
 {
-   
-   
 }

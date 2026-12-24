@@ -1,176 +1,201 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'eDataField';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'eDataField',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgGapp::eDataField.singular'),
+        'urls' => [
+            'show' => route('eDataFields.show', ['eDataField' => ':id']),
+            'destroy' => route('eDataFields.destroy', ['eDataField' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('eDataField-show')
-<div id="eDataField-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.name')) }}</small>
-@include('PkgGapp::eDataField.custom.fields.name',['entity' => $itemEDataField])
+<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
+        <div class="px-1 pt-1 pb-2">
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.name')) }}</small>
+                        <strong x-text="item.name || '—'"></strong>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemEDataField->eModel)
-                  {{ $itemEDataField->eModel }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.data_type')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEDataField->data_type) && $itemEDataField->data_type !== '')
-        {{ $itemEDataField->data_type }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.default_value')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEDataField->default_value) && $itemEDataField->default_value !== '')
-        {{ $itemEDataField->default_value }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.column_name')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEDataField->column_name) && $itemEDataField->column_name !== '')
-        {{ $itemEDataField->column_name }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eRelationship.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemEDataField->eRelationship)
-                  {{ $itemEDataField->eRelationship }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.singular')) }}</small>
+                        <span x-text="item.eModel_name || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.field_order')) }}</small>
-                  <span>
-                    @if(! is_null($itemEDataField->field_order))
-                      {{ $itemEDataField->field_order }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-2 col-lg-2 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.db_primaryKey')) }}</small>
-                  @if($itemEDataField->db_primaryKey)
-                  <span class="badge badge-success">{{ __('Oui') }}</span>
-                  @else
-                  <span class="badge badge-secondary">{{ __('Non') }}</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-2 col-lg-2 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.db_nullable')) }}</small>
-                  @if($itemEDataField->db_nullable)
-                  <span class="badge badge-success">{{ __('Oui') }}</span>
-                  @else
-                  <span class="badge badge-secondary">{{ __('Non') }}</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-2 col-lg-2 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.db_unique')) }}</small>
-                  @if($itemEDataField->db_unique)
-                  <span class="badge badge-success">{{ __('Oui') }}</span>
-                  @else
-                  <span class="badge badge-secondary">{{ __('Non') }}</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-2 col-lg-2 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.calculable')) }}</small>
-                  @if($itemEDataField->calculable)
-                  <span class="badge badge-success">{{ __('Oui') }}</span>
-                  @else
-                  <span class="badge badge-secondary">{{ __('Non') }}</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-eMetadatum') && $itemEDataField->eMetadata->isNotEmpty())  
-                  || auth()->user()?->can('create-eMetadatum')
-                  || (auth()->user()?->can('edit-eMetadatum')  && $itemEDataField->eMetadata->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgGapp::eMetadatum.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgGapp::eMetadatum._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'eDataField.show_' . $itemEDataField->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.calculable_sql')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemEDataField->calculable_sql) && $itemEDataField->calculable_sql !== '')
-                    {!! $itemEDataField->calculable_sql !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
+
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.data_type')) }}</small>
+                        <span x-text="item.data_type || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.default_value')) }}</small>
+                        <span x-text="item.default_value || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.column_name')) }}</small>
+                        <span x-text="item.column_name || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eRelationship.singular')) }}</small>
+                        <span x-text="item.eRelationship_name || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.field_order')) }}</small>
+                        <strong x-text="item.field_order ?? '—'"></strong>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-2 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.db_primaryKey')) }}</small>
+                        <span class="badge"
+                              :class="item.db_primaryKey ? 'badge-success' : 'badge-secondary'"
+                              x-text="item.db_primaryKey ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-2 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.db_nullable')) }}</small>
+                        <span class="badge"
+                              :class="item.db_nullable ? 'badge-success' : 'badge-secondary'"
+                              x-text="item.db_nullable ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-2 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.db_unique')) }}</small>
+                        <span class="badge"
+                              :class="item.db_unique ? 'badge-success' : 'badge-secondary'"
+                              x-text="item.db_unique ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-2 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.calculable')) }}</small>
+                        <span class="badge"
+                              :class="item.calculable ? 'badge-success' : 'badge-secondary'"
+                              x-text="item.calculable ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgGapp::eDataField.calculable_sql')) }}</small>
+                        <div class="richtext-preview" x-html="item.calculable_sql ? item.calculable_sql : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgGapp::eDataField.description')) }}</small>
+                        <div class="richtext-preview" x-html="item.description ? item.description : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
             </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.description')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemEDataField->description) && $itemEDataField->description !== '')
-                    {!! $itemEDataField->description !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
+
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.eMetadata_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.eMetadata_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgGapp::eMetadatum.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="eMetadatum in relations.eMetadata_preview" :key="eMetadatum.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="eMetadatum.id || ('#' + eMetadatum.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="eMetadatum.value_boolean ? 'badge-success' : 'badge-secondary'"
+                                              x-text="eMetadatum.value_boolean ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('eDataFields.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-eDataField')
-          <x-action-button :entity="$itemEDataField" actionName="edit">
-          @can('update', $itemEDataField)
-              <a href="{{ route('eDataFields.edit', ['eDataField' => $itemEDataField->id]) }}" data-id="{{$itemEDataField->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+            <div>
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                </button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="button"
+                        class="btn btn-info ml-2"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                </button>
+            </div>
         </div>
+    </div>
 </div>
-<script>
-    window.modalTitle   = '{{ __("PkgGapp::eDataField.singular") }} : {{ $itemEDataField }}';
-    window.showUIId = 'eDataField-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
 @show

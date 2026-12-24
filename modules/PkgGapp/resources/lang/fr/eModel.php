@@ -1,15 +1,12 @@
 <?php
-
-
 return [
-    'singular' => 'Entité',
-    'plural' => 'Entités',
-    'code' => 'code',
-    'name' => 'nom',
-    'table_name' => 'nom de table',
-    'icon' => 'icône',
-    'is_pivot_table' => 'est une table de pivot',
+    'singular' => 'EModel',
+    'plural' => 'EModels',
+    'reference' => 'reference',
+    'name' => 'name',
+    'table_name' => 'table_name',
+    'icon' => 'icon',
+    'is_pivot_table' => 'is_pivot_table',
     'description' => 'description',
-    'e_package_id' => 'id du paquet',
-    'icone' => 'icône'
+    'e_package_id' => 'e_package_id',
 ];

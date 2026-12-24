@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -46,16 +46,16 @@ class BaseEMetadataDefinitionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadataDefinition.name')]),
+            'name.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadataDefinition.name')]),
             'name.max' => __('validation.nameMax'),
-            'groupe.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadataDefinition.groupe')]),
+            'groupe.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadataDefinition.groupe')]),
             'groupe.max' => __('validation.groupeMax'),
-            'type.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadataDefinition.type')]),
+            'type.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadataDefinition.type')]),
             'type.max' => __('validation.typeMax'),
-            'scope.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadataDefinition.scope')]),
+            'scope.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadataDefinition.scope')]),
             'scope.max' => __('validation.scopeMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadataDefinition.description')]),
-            'default_value.required' => __('validation.required', ['attribute' => __('PkgGapp::EMetadataDefinition.default_value')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadataDefinition.description')]),
+            'default_value.required' => __('validation.required', ['attribute' => __('PkgGapp::eMetadataDefinition.default_value')])
         ];
     }
 

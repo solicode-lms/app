@@ -1,158 +1,156 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'eMetadatum';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'eMetadatum',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgGapp::eMetadatum.singular'),
+        'urls' => [
+            'show' => route('eMetadata.show', ['eMetadatum' => ':id']),
+            'destroy' => route('eMetadata.destroy', ['eMetadatum' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('eMetadatum-show')
-<div id="eMetadatum-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_boolean')) }}</small>
-                  @if($itemEMetadatum->value_boolean)
-                  <span class="badge badge-success">{{ __('Oui') }}</span>
-                  @else
-                  <span class="badge badge-secondary">{{ __('Non') }}</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_string')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEMetadatum->value_string) && $itemEMetadatum->value_string !== '')
-        {{ $itemEMetadatum->value_string }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
+        <div class="px-1 pt-1 pb-2">
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_integer')) }}</small>
-                  <span>
-                    @if(! is_null($itemEMetadatum->value_integer))
-                      {{ $itemEMetadatum->value_integer }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_float')) }}</small>
-                  <span>
-                  @if(! is_null($itemEMetadatum->value_float))
-                  {{ number_format($itemEMetadatum->value_float, 2, '.', '') }}
-                  @else
-                  —
-                  @endif
-                  </span>
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_date')) }}</small>
-                  <span>
-                    @if ($itemEMetadatum->value_date)
-                    {{ \Carbon\Carbon::parse($itemEMetadatum->value_date)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_datetime')) }}</small>
-                  <span>
-                    @if ($itemEMetadatum->value_datetime)
-                    {{ \Carbon\Carbon::parse($itemEMetadatum->value_datetime)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_enum')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEMetadatum->value_enum) && $itemEMetadatum->value_enum !== '')
-        {{ $itemEMetadatum->value_enum }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_json')) }}</small>
-                  @if(! is_null($itemEMetadatum->value_json))
-                    <pre class="border rounded p-2 bg-light" style="overflow:auto;">
-                  {!! json_encode($itemEMetadatum->value_json, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE) !!}
-                    </pre>
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_text')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemEMetadatum->value_text) && $itemEMetadatum->value_text !== '')
-                    {!! $itemEMetadatum->value_text !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemEMetadatum->eModel)
-                  {{ $itemEMetadatum->eModel }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemEMetadatum->eDataField)
-                  {{ $itemEMetadatum->eDataField }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_boolean')) }}</small>
+                        <span class="badge"
+                              :class="item.value_boolean ? 'badge-success' : 'badge-secondary'"
+                              x-text="item.value_boolean ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.singular')) }}</small>
-@include('PkgGapp::eMetadatum.custom.fields.eMetadataDefinition',['entity' => $itemEMetadatum])
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_string')) }}</small>
+                        <span x-text="item.value_string || '—'"></span>
+                    </div>
                 </div>
-            </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_integer')) }}</small>
+                        <strong x-text="item.value_integer ?? '—'"></strong>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_float')) }}</small>
+                        <strong x-text="item.value_float ?? '—'"></strong>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_date')) }}</small>
+                        <span x-text="item.value_date || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_datetime')) }}</small>
+                        <span x-text="item.value_datetime || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_enum')) }}</small>
+                        <span x-text="item.value_enum || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.value_json')) }}</small>
+                        <span x-text="item.value_json || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgGapp::eMetadatum.value_text')) }}</small>
+                        <div class="richtext-preview" x-html="item.value_text ? item.value_text : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.singular')) }}</small>
+                        <span x-text="item.eModel_name || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.singular')) }}</small>
+                        <span x-text="item.eDataField_name || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.singular')) }}</small>
+                        <span x-text="item.eMetadataDefinition_name || '—'"></span>
+                    </div>
+                </div>
+
+
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('eMetadata.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-eMetadatum')
-          <x-action-button :entity="$itemEMetadatum" actionName="edit">
-          @can('update', $itemEMetadatum)
-              <a href="{{ route('eMetadata.edit', ['eMetadatum' => $itemEMetadatum->id]) }}" data-id="{{$itemEMetadatum->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+            <div>
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                </button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="button"
+                        class="btn btn-info ml-2"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                </button>
+            </div>
         </div>
+    </div>
 </div>
-<script>
-    window.modalTitle   = '{{ __("PkgGapp::eMetadatum.singular") }} : {{ $itemEMetadatum }}';
-    window.showUIId = 'eMetadatum-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
 @show

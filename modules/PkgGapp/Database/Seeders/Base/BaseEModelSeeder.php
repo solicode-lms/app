@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseEModelSeeder extends Seeder
 {
     public static int $order = 38;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,14 +82,14 @@ class BaseEModelSeeder extends Seeder
                 }
 
 
-                $eModelData =[
-                        "name" => isset($row["name"]) && $row["name"] !== "" ? $row["name"] : null,
-                        "table_name" => isset($row["table_name"]) && $row["table_name"] !== "" ? $row["table_name"] : null,
-                        "icon" => isset($row["icon"]) && $row["icon"] !== "" ? $row["icon"] : null,
-                        "is_pivot_table" => isset($row["is_pivot_table"]) && $row["is_pivot_table"] !== "" ? $row["is_pivot_table"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "e_package_id" => $e_package_id,
-                    "reference" => $row["reference"] ?? null ,
+                $eModelData = [
+                        'name' => isset($row['name']) && $row['name'] !== '' ? $row['name'] : null,
+                        'table_name' => isset($row['table_name']) && $row['table_name'] !== '' ? $row['table_name'] : null,
+                        'icon' => isset($row['icon']) && $row['icon'] !== '' ? $row['icon'] : null,
+                        'is_pivot_table' => isset($row['is_pivot_table']) && $row['is_pivot_table'] !== '' ? (bool) $row['is_pivot_table'] : false,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'e_package_id' => $e_package_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $eModel = null;

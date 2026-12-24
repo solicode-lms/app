@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseEMetadataDefinitionSeeder extends Seeder
 {
     public static int $order = 36;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -77,14 +77,14 @@ class BaseEMetadataDefinitionSeeder extends Seeder
 
 
 
-                $eMetadataDefinitionData =[
-                        "name" => isset($row["name"]) && $row["name"] !== "" ? $row["name"] : null,
-                        "groupe" => isset($row["groupe"]) && $row["groupe"] !== "" ? $row["groupe"] : null,
-                        "type" => isset($row["type"]) && $row["type"] !== "" ? $row["type"] : null,
-                        "scope" => isset($row["scope"]) && $row["scope"] !== "" ? $row["scope"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "default_value" => isset($row["default_value"]) && $row["default_value"] !== "" ? $row["default_value"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $eMetadataDefinitionData = [
+                        'name' => isset($row['name']) && $row['name'] !== '' ? $row['name'] : null,
+                        'groupe' => isset($row['groupe']) && $row['groupe'] !== '' ? $row['groupe'] : null,
+                        'type' => isset($row['type']) && $row['type'] !== '' ? $row['type'] : null,
+                        'scope' => isset($row['scope']) && $row['scope'] !== '' ? $row['scope'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'default_value' => isset($row['default_value']) && $row['default_value'] !== '' ? $row['default_value'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $eMetadataDefinition = null;

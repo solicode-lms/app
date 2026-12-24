@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -46,15 +46,15 @@ class BaseEModelRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('validation.required', ['attribute' => __('PkgGapp::EModel.name')]),
+            'name.required' => __('validation.required', ['attribute' => __('PkgGapp::eModel.name')]),
             'name.max' => __('validation.nameMax'),
-            'table_name.required' => __('validation.required', ['attribute' => __('PkgGapp::EModel.table_name')]),
+            'table_name.required' => __('validation.required', ['attribute' => __('PkgGapp::eModel.table_name')]),
             'table_name.max' => __('validation.table_nameMax'),
-            'icon.required' => __('validation.required', ['attribute' => __('PkgGapp::EModel.icon')]),
+            'icon.required' => __('validation.required', ['attribute' => __('PkgGapp::eModel.icon')]),
             'icon.max' => __('validation.iconMax'),
-            'is_pivot_table.required' => __('validation.required', ['attribute' => __('PkgGapp::EModel.is_pivot_table')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgGapp::EModel.description')]),
-            'e_package_id.required' => __('validation.required', ['attribute' => __('PkgGapp::EModel.e_package_id')])
+            'is_pivot_table.required' => __('validation.required', ['attribute' => __('PkgGapp::eModel.is_pivot_table')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgGapp::eModel.description')]),
+            'e_package_id.required' => __('validation.required', ['attribute' => __('PkgGapp::eModel.e_package_id')])
         ];
     }
 

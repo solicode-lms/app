@@ -1,22 +1,19 @@
 <?php
-
-
 return [
-    'singular' => 'Champ',
-    'plural' => 'Champs',
-    'code' => 'code',
-    'name' => 'nom',
-    'column_name' => 'nom colonne / relation',
-    'data_type' => 'type de données',
-    'field_order' => 'Ordre',
-    'db_nullable' => 'nullable',
-    'db_primaryKey' => 'clé primaire',
-    'db_unique' => 'unique',
-    'default_value' => 'valeur par défaut',
-    'description' => 'description',
-    'e_model_id' => 'entité',
+    'singular' => 'EDataField',
+    'plural' => 'EDataFields',
+    'name' => 'name',
+    'e_model_id' => 'e_model_id',
+    'data_type' => 'data_type',
+    'default_value' => 'default_value',
+    'column_name' => 'column_name',
+    'e_relationship_id' => 'e_relationship_id',
+    'field_order' => 'field_order',
+    'reference' => 'reference',
+    'db_primaryKey' => 'db_primaryKey',
+    'db_nullable' => 'db_nullable',
+    'db_unique' => 'db_unique',
     'calculable' => 'calculable',
-    'calculable_sql' => 'Requête SQL de champs calculable',
-    'displayOrder' => '#',
-    'displayInTable' => 'InTable'
+    'calculable_sql' => 'calculable_sql',
+    'description' => 'description',
 ];

@@ -1,14 +1,12 @@
 <?php
-
-
 return [
-    'singular' => 'Déclaration métaDonnée',
-    'plural' => 'Déclarations métaDonnées',
-    'code' => 'code',
-    'name' => 'nom',
+    'singular' => 'EMetadataDefinition',
+    'plural' => 'EMetadataDefinitions',
+    'reference' => 'reference',
+    'name' => 'name',
     'groupe' => 'groupe',
     'type' => 'type',
-    'scope' => 'portée',
+    'scope' => 'scope',
     'description' => 'description',
-    'default_value' => 'valeur par défaut',
+    'default_value' => 'default_value',
 ];
