@@ -1,0 +1,25 @@
+# Index des Packages : `data-ia-context`
+
+> Consulter uniquement le `IA_Context.md` du package ciblé avant toute analyse, conception ou modification.
+
+- **`Core`** — Socle technique (`BaseModel`, `BaseService`, `Base3Service`, `CrudController`, `BlException`, `JobManager`) ➔ [IA_Context.md](./Core/IA_Context.md)
+- **`PkgAbsences`** — Planification des séances (`EmploiTemp`, `SeancePlanning`, `SeanceFormation`) et suivi des présences (`Presence`) ➔ [IA_Context.md](./PkgAbsences/IA_Context.md)
+- **`PkgApprenants`** — Apprenants, groupes, sous-groupes, niveaux scolaires et nationalités ➔ [IA_Context.md](./PkgApprenants/IA_Context.md)
+- **`PkgApprentissage`** — Suivi et calcul en cascade de la progression pédagogique APC (5 paliers) ➔ [IA_Context.md](./PkgApprentissage/IA_Context.md)
+- **`PkgAutorisation`** — Utilisateurs (`User`), profils (`Profile`), rôles et permissions Spatie ➔ [IA_Context.md](./PkgAutorisation/IA_Context.md)
+- **`PkgBlog`** — Package prototype du générateur Gapp V3 (`Article`, `Categorie`, `Tag`) ➔ [IA_Context.md](./PkgBlog/IA_Context.md)
+- **`PkgCompetences`** — Référentiel des compétences, micro-compétences, unités d'apprentissage et chapitres ➔ [IA_Context.md](./PkgCompetences/IA_Context.md)
+- **`PkgCreationProjet`** — Conception des projets pédagogiques, livrables attendus, ressources et équipes ➔ [IA_Context.md](./PkgCreationProjet/IA_Context.md)
+- **`PkgCreationTache`** — Définition des tâches, phases, priorités et critères Live Coding ➔ [IA_Context.md](./PkgCreationTache/IA_Context.md)
+- **`PkgEvaluateurs`** — Évaluateurs externes/internes et grilles d'évaluation des projets et tâches ➔ [IA_Context.md](./PkgEvaluateurs/IA_Context.md)
+- **`PkgFormation`** — Référentiel académique (filières, modules, années de formation, spécialités, formateurs) ➔ [IA_Context.md](./PkgFormation/IA_Context.md)
+- **`PkgGapp`** — Métadonnées et moteur de génération de code Gapp ➔ [IA_Context.md](./PkgGapp/IA_Context.md)
+- **`PkgNotification`** — Notifications utilisateurs et alertes applicatives ➔ [IA_Context.md](./PkgNotification/IA_Context.md)
+- **`PkgPasserQcm`** — Passation interactive d'examens QCM côté apprenant (timer et brouillons AJAX) ➔ [IA_Context.md](./PkgPasserQcm/IA_Context.md)
+- **`PkgQcm`** — Conception des questionnaires QCM, questions, propositions et résultats ➔ [IA_Context.md](./PkgQcm/IA_Context.md)
+- **`PkgRealisationProjets`** — Affectation des projets aux groupes, réalisations globales et calcul d'échelle de notes ➔ [IA_Context.md](./PkgRealisationProjets/IA_Context.md)
+- **`PkgRealisationTache`** — Exécution des tâches, workflow, historiques, révisions, live coding et inactivité ➔ [IA_Context.md](./PkgRealisationTache/IA_Context.md)
+- **`PkgSessions`** — Sessions de formation, alignements d'unités d'apprentissage et livrables de session ➔ [IA_Context.md](./PkgSessions/IA_Context.md)
+- **`PkgStatistiques`** — Agrégations et vues statistiques transversales ➔ [IA_Context.md](./PkgStatistiques/IA_Context.md)
+- **`PkgTableauBord`** — 9 indicateurs décisionnels, remédiations, bordereaux OFPPT et logs formateurs ➔ [IA_Context.md](./PkgTableauBord/IA_Context.md)
+- **`PkgWidgets`** — Catalogue V3 des widgets (`1 Widget = 1 Classe PHP`) et préférences utilisateurs ➔ [IA_Context.md](./PkgWidgets/IA_Context.md)
