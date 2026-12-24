@@ -262,8 +262,19 @@ class ProjetCrudAndRulesTest extends TestCase
         $this->assertContains($groupe1->id, $scopedGroupes);
         $this->assertNotContains($groupe2b->id, $scopedGroupes);
 
+        $sessionFil1 = $this->createSessionFormationFixture($filiere, $annee);
+        $sessionFil2 = $this->createSessionFormationFixture($otherFiliere, $annee);
+        $sessResp = $this->actingAs($single['user'])
+            ->getJson("/admin/PkgSessions/sessionFormations/getData?filter=filiere_id&value={$filiere->id}")
+            ->assertOk();
+        $returnedSessionIds = collect($sessResp->json())->pluck('id')->all();
+        $this->assertContains($sessionFil1->id, $returnedSessionIds);
+        $this->assertNotContains($sessionFil2->id, $returnedSessionIds);
+
         $htmlResp = $this->actingAs($single['user'])->get('/admin/PkgCreationProjet/projets')->assertOk();
         $htmlResp->assertSee('localStorageFields', false);
+        $htmlResp->assertSee('sessionFormationsMap', false);
+        $htmlResp->assertSee('syncSelect2Disabled', false);
         $htmlResp->assertSee('affectationProjet-realisationProjets-form-modal', false);
         $htmlResp->assertSee('realisationProjet-livrablesRealisations-form-modal', false);
     }

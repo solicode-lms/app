@@ -44,12 +44,18 @@
 <script>
 (function() {
     const channelName = @json($channel);
-    const modalEl = document.getElementById(@json($modalIdPrefix . '-form-modal'));
-    const filiereEl = document.getElementById(@json($modalIdPrefix . '_filiere_id'));
-    const groupeEl = document.getElementById(@json($modalIdPrefix . '_groupe_id'));
-    const sessionEl = document.getElementById(@json($modalIdPrefix . '_session_formation_id'));
-    const travailEl = document.getElementById(@json($modalIdPrefix . '_travail_a_faire'));
-    const critereEl = document.getElementById(@json($modalIdPrefix . '_critere_de_travail'));
+    const modalId = @json($modalIdPrefix . '-form-modal');
+    const filiereId = @json($modalIdPrefix . '_filiere_id');
+    const groupeId = @json($modalIdPrefix . '_groupe_id');
+    const sessionId = @json($modalIdPrefix . '_session_formation_id');
+    const travailId = @json($modalIdPrefix . '_travail_a_faire');
+    const critereId = @json($modalIdPrefix . '_critere_de_travail');
+    const modalEl = document.getElementById(modalId);
+    const getFiliereEl = () => document.getElementById(filiereId);
+    const getGroupeEl = () => document.getElementById(groupeId);
+    const getSessionEl = () => document.getElementById(sessionId);
+    const getTravailEl = () => document.getElementById(travailId);
+    const getCritereEl = () => document.getElementById(critereId);
     const sessionsGetDataUrl = @json(route('sessionFormations.getData'));
     const sessionShowBaseUrl = @json(route('sessionFormations.show', ['sessionFormation' => ':id']));
     const groupesByFiliere = @json($resolvedGroupesByFiliere);
@@ -61,11 +67,13 @@
     }
     modalEl.dataset.gappProjetInit = '1';
 
-    const initialSessions = sessionEl
-        ? Array.from(sessionEl.options).filter((o) => o.value !== '').map((o) => ({ id: o.value, toString: o.textContent.trim() }))
+    const initSessionEl = getSessionEl();
+    const initGroupeEl = getGroupeEl();
+    const initialSessions = initSessionEl
+        ? Array.from(initSessionEl.options).filter((o) => o.value !== '').map((o) => ({ id: o.value, toString: o.textContent.trim() }))
         : [];
-    const initialGroupes = groupeEl
-        ? Array.from(groupeEl.options).filter((o) => o.value !== '').map((o) => ({ id: o.value, toString: o.textContent.trim() }))
+    const initialGroupes = initGroupeEl
+        ? Array.from(initGroupeEl.options).filter((o) => o.value !== '').map((o) => ({ id: o.value, toString: o.textContent.trim() }))
         : [];
 
     let lastLoadedFiliere = undefined;
@@ -82,6 +90,34 @@
     function matchesChannel(detail) {
         if (!detail) return true;
         return detail.channel ? detail.channel === channelName : detail.entity === 'projet';
+    }
+
+    function syncSelect2Disabled(selectEl) {
+        if (!selectEl) return;
+        const $ = window.jQuery;
+        const alpine = getAlpineComponent();
+        const fieldName = (selectEl.getAttribute('name') || '').replace(/\[\]$/, '');
+        const lockedByAlpine = Boolean(alpine && fieldName && typeof alpine.isLocked === 'function' && alpine.isLocked(fieldName));
+        const readOnlyByAlpine = Boolean(alpine && fieldName && typeof alpine.isReadOnly === 'function' && alpine.isReadOnly(fieldName));
+        const isDisabled = Boolean(selectEl.disabled || lockedByAlpine || readOnlyByAlpine);
+        selectEl.disabled = isDisabled;
+
+        if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
+            const $select = $(selectEl);
+            $select.prop('disabled', isDisabled);
+            const select2Instance = $select.data('select2');
+            if (select2Instance?.options && typeof select2Instance.options.set === 'function') {
+                select2Instance.options.set('disabled', isDisabled);
+            }
+            const container = selectEl.nextElementSibling;
+            if (container && container.classList.contains('select2-container')) {
+                container.classList.toggle('select2-container--disabled', isDisabled);
+                const selection = container.querySelector('.select2-selection');
+                if (selection) {
+                    selection.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
+                }
+            }
+        }
     }
 
     function applySelectOptions(selectEl, items, desiredValue) {
@@ -113,10 +149,10 @@
         selectEl.appendChild(fragment);
         selectEl.value = nextVal;
         if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
-            $(selectEl).prop('disabled', Boolean(selectEl.disabled));
             $(selectEl).val(nextVal).trigger('change.select2');
         }
         delete selectEl.dataset.gappSyncing;
+        syncSelect2Disabled(selectEl);
 
         const alpine = getAlpineComponent();
         const fieldName = (selectEl.getAttribute('name') || '').replace(/\[\]$/, '');
@@ -135,6 +171,7 @@
             $(selectEl).val(val).trigger('change.select2');
         }
         delete selectEl.dataset.gappSyncing;
+        syncSelect2Disabled(selectEl);
     }
 
     function syncSummernoteField(textareaEl, htmlValue) {
@@ -185,15 +222,17 @@
 
         if (sessionData.filiere_id && !alpine.form.filiere_id) {
             alpine.form.filiere_id = Number(sessionData.filiere_id);
-            setSelectValue(filiereEl, sessionData.filiere_id);
+            setSelectValue(getFiliereEl(), sessionData.filiere_id);
         }
 
-        syncSummernoteField(travailEl, alpine.form.travail_a_faire);
-        syncSummernoteField(critereEl, alpine.form.critere_de_travail);
+        syncSummernoteField(getTravailEl(), alpine.form.travail_a_faire);
+        syncSummernoteField(getCritereEl(), alpine.form.critere_de_travail);
     }
 
     async function refreshDependentsByFiliere(filiereId, preserveValues = false) {
         const key = String(filiereId || '');
+        const sessionEl = getSessionEl();
+        const groupeEl = getGroupeEl();
         if (!key) {
             lastLoadedFiliere = undefined;
             applySelectOptions(sessionEl, [], '');
@@ -209,9 +248,16 @@
         const desiredSession = preserveValues ? (alpine?.form?.session_formation_id ?? sessionEl?.value ?? '') : '';
         const desiredGroupe = preserveValues ? (alpine?.form?.groupe_id ?? groupeEl?.value ?? '') : '';
 
-        // Groupes filtrés exclusivement parmi les groupes enseignés par le formateur
+        // Groupes et sessions filtrés immédiatement en local (0 ms), puis confirmés via l'API sessions
         const scopedGroupes = Array.isArray(groupesByFiliere[key]) ? groupesByFiliere[key] : [];
-        applySelectOptions(groupeEl, scopedGroupes, desiredGroupe);
+        const fallbackGroupe = (!desiredGroupe && scopedGroupes.length === 1) ? scopedGroupes[0].id : desiredGroupe;
+        applySelectOptions(groupeEl, scopedGroupes, fallbackGroupe);
+
+        const localScopedSessions = initialSessions.filter((s) => {
+            const meta = sessionFormationsMap[String(s.id)];
+            return meta && meta.filiere_id !== null && String(meta.filiere_id) === key;
+        });
+        applySelectOptions(sessionEl, localScopedSessions, desiredSession);
 
         const params = new URLSearchParams({ filter: 'filiere_id', value: key }).toString();
         try {
@@ -234,7 +280,7 @@
                         };
                     }
                 });
-                applySelectOptions(sessionEl, list, desiredSession);
+                applySelectOptions(getSessionEl(), list, desiredSession);
             }
         } catch (err) {
             console.warn('Chargement des sessions de la filière impossible:', err);
@@ -243,40 +289,38 @@
 
     const $ = window.jQuery;
     if ($ && $.fn) {
-        if (sessionEl) {
-            $(sessionEl).on('select2:select select2:clear change', function() {
-                if (sessionEl.dataset.gappSyncing === '1') return;
-                const alpine = getAlpineComponent();
-                const rawVal = $(sessionEl).val();
-                const nextVal = (rawVal === '' || rawVal === null || rawVal === undefined)
+        $(modalEl).on('select2:select select2:clear change', `#${sessionId}`, function() {
+            const sessionEl = this;
+            if (sessionEl.dataset.gappSyncing === '1') return;
+            const alpine = getAlpineComponent();
+            const rawVal = $(sessionEl).val();
+            const nextVal = (rawVal === '' || rawVal === null || rawVal === undefined)
+                ? ''
+                : (/^\d+$/.test(String(rawVal)) ? Number(rawVal) : rawVal);
+
+            if (alpine && alpine.form) {
+                alpine.form.session_formation_id = nextVal;
+            }
+            if (nextVal !== '') {
+                applySessionSelection(nextVal);
+            }
+        });
+
+        $(modalEl).on('select2:select select2:clear change', `#${filiereId}`, function() {
+            const filiereEl = this;
+            if (filiereEl.dataset.gappSyncing === '1') return;
+            const alpine = getAlpineComponent();
+            const rawVal = $(filiereEl).val();
+            if (alpine && alpine.form) {
+                alpine.form.filiere_id = (rawVal === '' || rawVal === null || rawVal === undefined)
                     ? ''
                     : (/^\d+$/.test(String(rawVal)) ? Number(rawVal) : rawVal);
-
-                if (alpine && alpine.form) {
-                    alpine.form.session_formation_id = nextVal;
-                }
-                if (nextVal !== '') {
-                    applySessionSelection(nextVal);
-                }
-            });
-        }
-
-        if (filiereEl) {
-            $(filiereEl).on('select2:select select2:clear change', function() {
-                if (filiereEl.dataset.gappSyncing === '1') return;
-                const alpine = getAlpineComponent();
-                const rawVal = $(filiereEl).val();
-                if (alpine && alpine.form) {
-                    alpine.form.filiere_id = (rawVal === '' || rawVal === null || rawVal === undefined)
-                        ? ''
-                        : (/^\d+$/.test(String(rawVal)) ? Number(rawVal) : rawVal);
-                }
-                if (alpine && alpine.mode === 'create') {
-                    lastLoadedFiliere = undefined;
-                    refreshDependentsByFiliere(rawVal, false);
-                }
-            });
-        }
+            }
+            if (alpine && alpine.mode === 'create') {
+                lastLoadedFiliere = undefined;
+                refreshDependentsByFiliere(rawVal, false);
+            }
+        });
     }
 
     window.addEventListener('gapp:open-create', (event) => {
@@ -286,8 +330,23 @@
         const hasDefaultFiliere = defaults.filiere_id !== undefined && defaults.filiere_id !== null && String(defaults.filiere_id) !== '';
         const hasDefaultGroupe = defaults.groupe_id !== undefined && defaults.groupe_id !== null && String(defaults.groupe_id) !== '';
 
+        // Filtrage synchrone immédiat des sessions dès l'ouverture (évite toute fuite d'une autre filière)
+        const immediateFid = hasDefaultFiliere ? String(defaults.filiere_id) : '';
+        if (immediateFid) {
+            const immediateSessions = initialSessions.filter((s) => {
+                const meta = sessionFormationsMap[String(s.id)];
+                return meta && meta.filiere_id !== null && String(meta.filiere_id) === immediateFid;
+            });
+            applySelectOptions(getSessionEl(), immediateSessions, '');
+        } else {
+            applySelectOptions(getSessionEl(), [], '');
+        }
+
         setTimeout(() => {
             const alpine = getAlpineComponent();
+            const filiereEl = getFiliereEl();
+            const groupeEl = getGroupeEl();
+            const sessionEl = getSessionEl();
 
             if (alpine && alpine.form) {
                 alpine.form.is_auto_insert_chapitres = Boolean(userPreferences.is_auto_insert_chapitres);
@@ -314,16 +373,12 @@
                 }
             }
 
-            syncSummernoteField(travailEl, '');
-            syncSummernoteField(critereEl, '');
+            syncSummernoteField(getTravailEl(), '');
+            syncSummernoteField(getCritereEl(), '');
 
-            if ($ && $.fn && $.fn.select2) {
-                [filiereEl, groupeEl, sessionEl].forEach((el) => {
-                    if (el && $(el).data('select2')) {
-                        $(el).prop('disabled', Boolean(el.disabled)).trigger('change.select2');
-                    }
-                });
-            }
+            [filiereEl, groupeEl, sessionEl].forEach((el) => {
+                syncSelect2Disabled(el);
+            });
 
             const fid = alpine?.form?.filiere_id || filiereEl?.value || '';
             if (fid) {
@@ -339,8 +394,11 @@
         if (!matchesChannel(event.detail)) return;
         setTimeout(() => {
             const alpine = getAlpineComponent();
-            applySelectOptions(sessionEl, initialSessions, alpine?.form?.session_formation_id ?? '');
-            applySelectOptions(groupeEl, initialGroupes, alpine?.form?.groupe_id ?? '');
+            applySelectOptions(getSessionEl(), initialSessions, alpine?.form?.session_formation_id ?? '');
+            applySelectOptions(getGroupeEl(), initialGroupes, alpine?.form?.groupe_id ?? '');
+            syncSelect2Disabled(getFiliereEl());
+            syncSelect2Disabled(getGroupeEl());
+            syncSelect2Disabled(getSessionEl());
         }, 40);
     });
 
@@ -352,13 +410,9 @@
                 is_auto_calcule_note_realisation: Boolean(event.detail.item.is_auto_calcule_note_realisation),
             };
             setTimeout(() => {
-                if ($ && $.fn && $.fn.select2) {
-                    [filiereEl, groupeEl, sessionEl].forEach((el) => {
-                        if (el && $(el).data('select2')) {
-                            $(el).prop('disabled', Boolean(el.disabled)).trigger('change.select2');
-                        }
-                    });
-                }
+                [getFiliereEl(), getGroupeEl(), getSessionEl()].forEach((el) => {
+                    syncSelect2Disabled(el);
+                });
             }, 30);
         }
     });

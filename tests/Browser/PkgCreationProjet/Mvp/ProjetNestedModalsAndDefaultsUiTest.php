@@ -60,6 +60,11 @@ class ProjetNestedModalsAndDefaultsUiTest extends DuskTestCase
             'titre' => 'Session Fil1 ' . strtoupper($suffix),
             'code' => 'SF1-' . strtoupper($suffix),
             'filiere_id' => $filiere->id,
+            'annee_formation_id' => $annee->id,
+            'objectifs_pedagogique' => '<p>Objectifs session ' . $suffix . '</p>',
+            'titre_prototype' => 'Prototype ' . strtoupper($suffix),
+            'description_prototype' => '<p>Description prototype ' . $suffix . '</p>',
+            'titre_projet' => 'Projet Session ' . strtoupper($suffix),
             'description_projet' => '<p>Description Session ' . $suffix . '</p>',
             'contraintes_projet' => '<p>Contraintes Session ' . $suffix . '</p>',
             'reference' => 'sf1-' . $suffix,
@@ -68,6 +73,13 @@ class ProjetNestedModalsAndDefaultsUiTest extends DuskTestCase
             'titre' => 'Session AutreFil ' . strtoupper($suffix),
             'code' => 'SF2-' . strtoupper($suffix),
             'filiere_id' => $otherFiliere->id,
+            'annee_formation_id' => $annee->id,
+            'objectifs_pedagogique' => '<p>Objectifs autre ' . $suffix . '</p>',
+            'titre_prototype' => 'Prototype Autre ' . strtoupper($suffix),
+            'description_prototype' => '<p>Description prototype autre ' . $suffix . '</p>',
+            'titre_projet' => 'Projet Autre ' . strtoupper($suffix),
+            'description_projet' => '<p>Description Autre ' . $suffix . '</p>',
+            'contraintes_projet' => '<p>Contraintes Autre ' . $suffix . '</p>',
             'reference' => 'sf2-' . $suffix,
         ]);
 
@@ -143,7 +155,7 @@ class ProjetNestedModalsAndDefaultsUiTest extends DuskTestCase
             'bareme_evaluation_projet' => 2,
             'reference' => 'mob-n3-' . $suffix,
         ]);
-        $affectation = AffectationProjet::create([
+        $affectation = AffectationProjet::withoutEvents(static fn () => AffectationProjet::create([
             'projet_id' => $projetInit->id,
             'groupe_id' => $groupe->id,
             'annee_formation_id' => $annee->id,
@@ -151,7 +163,7 @@ class ProjetNestedModalsAndDefaultsUiTest extends DuskTestCase
             'seuil_blocage_minutes' => 30,
             'seuil_live_coding' => 50,
             'reference' => 'aff-n3-' . $suffix,
-        ]);
+        ]));
         $etat = EtatsRealisationProjet::query()->first();
         $realisation = RealisationProjet::create([
             'affectation_projet_id' => $affectation->id,
