@@ -1,6 +1,6 @@
 {
-  "generator_version": "0.3.0",
-  "updated_at": "2026-12-24T12:24:09.272Z",
+  "generator_version": "0.4.0",
+  "updated_at": "2026-12-24T13:28:21.822Z",
   "db_state": {
     "migrations_count": 257,
     "last_migration": "2026_12_23_122313_drop_label_projets_table",

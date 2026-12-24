@@ -2,19 +2,19 @@
   "module": "PkgBlog",
   "models": {
     "Article": {
-      "version": "0.3.0",
+      "version": "0.4.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T12:10:03.938Z"
+      "updated_at": "2026-12-24T13:28:07.024Z"
     },
     "Categorie": {
-      "version": "0.3.0",
+      "version": "0.4.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T12:10:03.939Z"
+      "updated_at": "2026-12-24T13:28:14.286Z"
     },
     "Tag": {
-      "version": "0.3.0",
+      "version": "0.4.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T12:10:03.943Z"
+      "updated_at": "2026-12-24T13:28:21.824Z"
     }
   }
 }

@@ -301,7 +301,7 @@ export function dataGrid(config = {}) {
                 if (detail.traitement_token) {
                     await this.trackJobIfNeeded(detail);
                 } else {
-                    await this.fetchItems(false);
+                    await this.fetchItems(false, { silent: true }).catch(() => {});
                     await this.refreshNotifications();
                 }
             });
@@ -310,7 +310,7 @@ export function dataGrid(config = {}) {
                 const detail = event.detail || {};
                 const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
                 if (matches) {
-                    await this.fetchItems(false);
+                    await this.fetchItems(false, { silent: true }).catch(() => {});
                     await this.refreshNotifications();
                 }
             });
@@ -365,7 +365,7 @@ export function dataGrid(config = {}) {
             this._autoRefresh = new AutoRefreshController({
                 intervalMs: Number(this.refreshInterval),
                 shouldPause: () => this.shouldPauseAutoRefresh(),
-                onTick: () => this.fetchItems(false, { silent: true }),
+                onTick: () => this.fetchItems(false, { silent: true, rethrow: true }),
             });
             this._autoRefresh.start();
         },
@@ -581,7 +581,10 @@ export function dataGrid(config = {}) {
                 }
             } catch (error) {
                 if (silent) {
-                    throw error;
+                    if (options?.rethrow) {
+                        throw error;
+                    }
+                    return;
                 }
                 Notifier.error(error.message || 'Impossible de charger les données.');
             } finally {
@@ -607,13 +610,14 @@ export function dataGrid(config = {}) {
         },
 
         async startInlineEdit(item, field) {
-            if (!this.canInlineEdit(item, field) || this.inlineEdit.saving) {
+            if (!this.canInlineEdit(item, field)) {
                 return;
             }
             if (this.isInlineEditing(item.id, field)) {
                 return;
             }
 
+            this._fetchGeneration += 1;
             this.cancelInlineEdit();
 
             try {
@@ -622,27 +626,23 @@ export function dataGrid(config = {}) {
                     return;
                 }
 
+                const type = meta.type || 'string';
+                const normalizedValue = type === 'boolean'
+                    ? Boolean(meta.value === true || meta.value === 1 || meta.value === '1' || meta.value === 'true')
+                    : (meta.value ?? '');
+
                 this.inlineEdit = {
                     itemId: item.id,
                     field,
-                    type: meta.type || 'string',
-                    value: meta.value ?? '',
+                    type,
+                    value: normalizedValue,
                     etag: meta.etag || null,
                     options: Array.isArray(meta.options) ? meta.options : [],
                     saving: false,
                     error: '',
                 };
 
-                window.addEventListener('gapp-widget-pref-changing', () => {
-                this._fetchGeneration += 1;
-            });
-
-            window.addEventListener('gapp-widget-pref-saved', () => {
-                this._fetchGeneration += 1;
-                this.lastVersion = null;
-            });
-
-            this.$nextTick(() => {
+                this.$nextTick(() => {
                     const input = this.$el.querySelector(`[data-gapp-inline-input="${item.id}-${field}"]`);
                     if (input && typeof input.focus === 'function') {
                         input.focus();
@@ -657,8 +657,8 @@ export function dataGrid(config = {}) {
             const { itemId, field, value, etag, saving } = this.inlineEdit;
             if (!itemId || !field || saving) return;
 
-            this.inlineEdit.saving = true;
-            this.inlineEdit.error = '';
+            this._fetchGeneration += 1;
+            this.cancelInlineEdit();
 
             try {
                 const res = await InlineCellEditor.patch(this.urls.patchInline, itemId, field, value, etag);
@@ -668,25 +668,22 @@ export function dataGrid(config = {}) {
                         this.items.splice(idx, 1, res.item);
                     }
                 }
-                this.cancelInlineEdit();
                 Notifier.success('Modification enregistrée.');
 
                 if (res?.traitement_token) {
-                    await this.trackJobIfNeeded(res);
+                    this.trackJobIfNeeded(res).catch(() => {});
                 } else {
-                    await this.fetchItems(false);
+                    this.fetchItems(false, { silent: true }).catch(() => {});
                 }
             } catch (error) {
                 if (error.status === 409) {
                     Notifier.warning('Conflit de version détecté. Rechargement des données.');
-                    this.cancelInlineEdit();
-                    await this.fetchItems(false);
+                    this.fetchItems(false, { silent: true }).catch(() => {});
                     return;
                 }
                 const fieldErr = error.errors?.[field]?.[0];
-                this.inlineEdit.error = fieldErr || error.message || 'Erreur de validation.';
-                this.inlineEdit.saving = false;
-                Notifier.error(this.inlineEdit.error);
+                Notifier.error(fieldErr || error.message || 'Erreur de validation.');
+                this.fetchItems(false, { silent: true }).catch(() => {});
             }
         },
 
@@ -809,7 +806,7 @@ export function dataGrid(config = {}) {
                 if (res?.traitement_token) {
                     await this.trackJobIfNeeded(res);
                 } else {
-                    await this.fetchItems(false);
+                    await this.fetchItems(false, { silent: true }).catch(() => {});
                 }
             } catch (error) {
                 Notifier.error(error.message || 'Impossible de mettre à jour les attributs.');
@@ -903,7 +900,7 @@ export function dataGrid(config = {}) {
                         target_ordre: targetOrdre,
                     });
                     Notifier.success(res.message || 'Ordre mis à jour.');
-                    await this.fetchItems(false);
+                    await this.fetchItems(false, { silent: true }).catch(() => {});
                 } catch (error) {
                     Notifier.error(error.message || 'Impossible de réordonner les éléments.');
                 } finally {
@@ -951,7 +948,7 @@ export function dataGrid(config = {}) {
                     },
                     onDone: async () => {
                         this.jobProgress = { active: false, label: '', progress: 100 };
-                        await this.fetchItems(false);
+                        await this.fetchItems(false, { silent: true }).catch(() => {});
                         await this.refreshNotifications();
                     },
                     onError: (msg) => {
@@ -961,7 +958,7 @@ export function dataGrid(config = {}) {
                 });
             } catch (_) {
                 this.jobProgress = { active: false, label: '', progress: 0 };
-                await this.fetchItems(false);
+                await this.fetchItems(false, { silent: true }).catch(() => {});
             }
         },
 
@@ -1147,7 +1144,7 @@ export function dataGrid(config = {}) {
             const overlay = document.createElement('div');
             overlay.className = 'gapp-loading-overlay d-none';
             overlay.setAttribute('aria-hidden', 'true');
-            overlay.innerHTML = '<div class="text-center text-info"><i class="fas fa-spinner fa-spin fa-2x"></i><div class="small mt-1 font-weight-bold">Chargement...</div></div>';
+            overlay.innerHTML = '<span class="text-info d-inline-flex align-items-center small font-weight-bold"><i class="fas fa-spinner fa-spin mr-1"></i><span>Mise à jour...</span></span>';
             host.appendChild(overlay);
         },
 
@@ -1223,7 +1220,7 @@ export function dataGrid(config = {}) {
                 if (res?.traitement_token) {
                     await this.trackJobIfNeeded(res);
                 } else {
-                    await this.fetchItems(false);
+                    await this.fetchItems(false, { silent: true }).catch(() => {});
                     await this.refreshNotifications();
                 }
             } catch (error) {
@@ -1250,7 +1247,7 @@ export function dataGrid(config = {}) {
                 if (res?.traitement_token) {
                     await this.trackJobIfNeeded(res);
                 } else {
-                    await this.fetchItems(false);
+                    await this.fetchItems(false, { silent: true }).catch(() => {});
                     await this.refreshNotifications();
                 }
             } catch (error) {
