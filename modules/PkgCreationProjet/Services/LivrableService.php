@@ -2,6 +2,10 @@
 
 namespace Modules\PkgCreationProjet\Services;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCreationProjet\Services\Base\BaseLivrableService;
 
 /**
@@ -11,6 +15,36 @@ use Modules\PkgCreationProjet\Services\Base\BaseLivrableService;
  */
 class LivrableService extends BaseLivrableService
 {
+    /**
+     * Scopage multi-rôles stateless :
+     * - Formateur : livrables de ses propres projets (via `parent::applyOwnershipScope`).
+     * - Apprenant : livrables non masqués des projets qui lui sont affectés.
+     */
+    protected function applyOwnershipScope(Builder $query): Builder
+    {
+        if (!$this->shouldScopeByOwnership()) {
+            return $query;
+        }
+
+        $user = Auth::user();
+        $isAdmin = $user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']);
+        if (!$user || $isAdmin) {
+            return $query;
+        }
+
+        if ($user->hasRole(Role::APPRENANT_ROLE) && !$user->hasRole(Role::FORMATEUR_ROLE)) {
+            return $query
+                ->where(static function (Builder $q) {
+                    $q->whereNull('is_affichable_seulement_par_formateur')
+                        ->orWhere('is_affichable_seulement_par_formateur', false);
+                })
+                ->whereHas('projet.affectationProjets.realisationProjets.apprenant', static function (Builder $q) use ($user) {
+                    $q->where('user_id', $user->id);
+                });
+        }
+
+        return parent::applyOwnershipScope($query);
+    }
     /**
      * Hook appelé après la création d’un livrable.
      */

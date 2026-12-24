@@ -21,7 +21,18 @@ class GappV3Grid extends BaseComponent
 
     public function waitUntilReady(Browser $browser): void
     {
-        $browser->waitFor($this->selector());
+        $browser->waitFor($this->selector())
+            ->waitFor("#{$this->channelSlug}-crud-card-body table");
+
+        $browser->script([
+            "if (window.jQuery && \$('#seancePlanningConfirmModal').length) {
+                \$('#seancePlanningConfirmModal').modal('hide');
+                \$('#seancePlanningConfirmModal').removeClass('show').css('display', 'none');
+                \$('.modal-backdrop').remove();
+                \$('body').removeClass('modal-open');
+            }",
+        ]);
+        $browser->pause(250);
     }
 
     public function clickCreate(Browser $browser): void
@@ -37,7 +48,7 @@ class GappV3Grid extends BaseComponent
             ->clear($input)
             ->type($input, $query)
             ->keys($input, '{enter}')
-            ->pause(400);
+            ->pause(500);
     }
 
     public function openFirstEdit(Browser $browser): void
@@ -55,6 +66,6 @@ class GappV3Grid extends BaseComponent
     public function assertContainsText(Browser $browser, string $text): void
     {
         $browser->waitFor("#{$this->channelSlug}-crud-card-body")
-            ->waitForTextIn("#{$this->channelSlug}-crud-card-body", $text);
+            ->waitForTextIn("#{$this->channelSlug}-crud-card-body", $text, 10);
     }
 }

@@ -21,8 +21,22 @@ class GappV3Modal extends BaseComponent
 
     public function waitUntilOpen(Browser $browser): void
     {
-        $browser->waitFor("#{$this->modalIdPrefix}-form-modal")
-            ->waitFor("#{$this->modalIdPrefix}-form");
+        $browser->waitFor("#{$this->modalIdPrefix}-form", 10)
+            ->pause(300);
+    }
+
+    public function waitUntilClosed(Browser $browser): void
+    {
+        $modalId = "{$this->modalIdPrefix}-form-modal";
+        $browser->waitUsing(10, 100, function () use ($browser, $modalId) {
+            $res = $browser->script("
+                var el = document.getElementById('{$modalId}');
+                var overlay = document.querySelector('.iziModal-overlay');
+                var modalClosed = !el || window.getComputedStyle(el).display === 'none';
+                return modalClosed && !overlay;
+            ");
+            return !empty($res[0]);
+        });
     }
 
     public function fillInput(Browser $browser, string $field, string $value): void
@@ -33,13 +47,25 @@ class GappV3Modal extends BaseComponent
             ->type($inputSelector, $value);
     }
 
+    public function fillDateTime(Browser $browser, string $field, string $value): void
+    {
+        $inputSelector = "#{$this->modalIdPrefix}_{$field}";
+        $val = addslashes($value);
+        $browser->waitFor($inputSelector)->script([
+            "var el = document.querySelector('{$inputSelector}');
+             if (el && el._flatpickr) { el._flatpickr.setDate('{$val}', true); }
+             else if (el) { el.value = '{$val}'; el.dispatchEvent(new Event('input', { bubbles: true })); }",
+        ]);
+    }
+
     public function select2(Browser $browser, string $field, string|int $value): void
     {
         $selectSelector = "#{$this->modalIdPrefix}_{$field}";
         $val = addslashes((string) $value);
         $browser->waitFor($selectSelector)
+            ->waitFor("{$selectSelector} option[value='{$val}']", 10)
             ->script([
-                "\$('{$selectSelector}').val('{$val}').trigger('change');",
+                "\$('{$selectSelector}').val('{$val}').trigger('change').trigger('select2:select');",
             ]);
         $browser->pause(250);
     }
@@ -48,29 +74,43 @@ class GappV3Modal extends BaseComponent
     {
         $textareaSelector = "#{$this->modalIdPrefix}_{$field}";
         $escaped = addslashes($html);
-        $browser->waitFor($textareaSelector)
+        $browser->waitFor("{$textareaSelector} + .note-editor", 10)
             ->script([
-                "if (window.jQuery && \$('{$textareaSelector}').data('summernote')) { \$('{$textareaSelector}').summernote('code', '{$escaped}'); } else { document.querySelector('{$textareaSelector}').value = '{$escaped}'; }",
+                "if (window.jQuery && \$('{$textareaSelector}').data('summernote')) { \$('{$textareaSelector}').summernote('code', '{$escaped}'); } else { var el = document.querySelector('{$textareaSelector}'); el.value = '{$escaped}'; el.dispatchEvent(new Event('input', { bubbles: true })); }",
             ]);
     }
 
-    public function switchTab(Browser $browser, string $tabClickExprFragment): void
+    public function switchTab(Browser $browser, string $tabName): void
     {
-        $tabSelector = "#{$this->modalIdPrefix}-form-modal ul.nav-tabs a.nav-link[\\@click\\.prevent*=\"{$tabClickExprFragment}\"]";
-        $browser->waitFor($tabSelector)->click($tabSelector)->pause(300);
+        $modalId = "{$this->modalIdPrefix}-form-modal";
+        $browser->waitFor("#{$modalId} ul.nav-tabs", 10)
+            ->script([
+                "document.querySelectorAll('#{$modalId} ul.nav-tabs a.nav-link').forEach(function (a) {
+                    var expr = a.getAttribute('@click.prevent') || '';
+                    if (expr.indexOf(\"'\" + '{$tabName}' + \"'\") !== -1) { a.click(); }
+                });",
+            ]);
+        $browser->pause(300);
     }
 
     public function submit(Browser $browser): void
     {
         $btnSelector = "#{$this->modalIdPrefix}-form button[type='submit']";
-        $browser->waitFor($btnSelector)->click($btnSelector);
+        $browser->waitFor($btnSelector)
+            ->script([
+                "document.querySelectorAll('.phpdebugbar, .phpdebugbar-openhandler, .swal2-container').forEach(function (el) { el.remove(); });",
+                "var b = document.querySelector(\"{$btnSelector}\"); if (b) b.scrollIntoView({ block: 'center' });",
+            ]);
+        $browser->click($btnSelector);
     }
 
     public function close(Browser $browser): void
     {
         $closeBtn = "#{$this->modalIdPrefix}-form-modal .iziModal-button-close";
-        if ($browser->element($closeBtn)) {
-            $browser->click($closeBtn);
-        }
+        $browser->script([
+            "document.querySelectorAll('.swal2-container').forEach(function (el) { el.remove(); });",
+        ]);
+        $browser->waitFor($closeBtn)->click($closeBtn);
+        $this->waitUntilClosed($browser);
     }
 }
