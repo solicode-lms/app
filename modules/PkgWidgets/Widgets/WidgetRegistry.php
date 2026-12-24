@@ -3,12 +3,10 @@
 namespace Modules\PkgWidgets\Widgets;
 
 use Modules\PkgWidgets\Widgets\AutoFormation\UaNonAligneeWidget;
-use Modules\PkgWidgets\Widgets\Kpi\TachesAFaireApprenantsWidget;
 use Modules\PkgWidgets\Widgets\Kpi\TachesEnCoursApprenantsWidget;
 use Modules\PkgWidgets\Widgets\Notifications\NotificationsUaNonAligneeWidget;
 use Modules\PkgWidgets\Widgets\Planning\AbsentsJourWidget;
 use Modules\PkgWidgets\Widgets\Planning\SeancesNonFermeesWidget;
-use Modules\PkgWidgets\Widgets\Progression\ApprenantsAucuneProgressionSemaineWidget;
 use Modules\PkgWidgets\Widgets\Progression\SuiviCompetencesWidget;
 use Modules\PkgWidgets\Widgets\Recherche\AmorcageRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\ChargeLogistiqueRechercheWidget;
@@ -19,7 +17,6 @@ use Modules\PkgWidgets\Widgets\Recherche\InterventionRemediationRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\PlanificationUaRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
-use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsEnBlocageWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsSansTacheAFaireWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheEnCoursWidget;
@@ -52,8 +49,6 @@ class WidgetRegistry
         TachesAEvaluerWidget::class,
         RemediationBlocageWidget::class,
         TachesEnCoursApprenantsWidget::class,
-        TachesAFaireApprenantsWidget::class,
-        ApprenantsEnBlocageWidget::class,
         UaNonAligneeWidget::class,
         NotificationsUaNonAligneeWidget::class,
         TachesEnCoursAFaireWidget::class,
@@ -61,7 +56,6 @@ class WidgetRegistry
         ProjetsEnCoursWidget::class,
         TachesEnCoursWidget::class,
         SuiviCompetencesWidget::class,
-        ApprenantsAucuneProgressionSemaineWidget::class,
         ApprenantsSansTacheAFaireWidget::class,
         AmorcageRechercheWidget::class,
         GatingRechercheWidget::class,
