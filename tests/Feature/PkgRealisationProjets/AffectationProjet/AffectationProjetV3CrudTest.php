@@ -241,10 +241,11 @@ class AffectationProjetV3CrudTest extends TestCase
         });
 
         // Mode création : exclut groupeSameFiliere1 (déjà affecté) et groupeOtherFiliere (autre filière), garde groupeSameFiliere2
-        $createGroupes = $this->actingAs($root)
+        $createPayload = $this->actingAs($root)
             ->getJson("/admin/PkgRealisationProjets/affectationProjets/groupes-by-projet?projet_id={$projet->id}")
-            ->assertOk()
-            ->json('items');
+            ->assertOk();
+        $createPayload->assertJsonPath('default_groupe_id', $groupeSameFiliere1->id);
+        $createGroupes = $createPayload->json('items');
 
         $idsCreate = collect($createGroupes)->pluck('id')->all();
         $this->assertContains($groupeSameFiliere2->id, $idsCreate);

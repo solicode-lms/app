@@ -70,9 +70,11 @@ class AffectationProjetController extends BaseAffectationProjetController
         $affectationId = $request->query('affectation_id');
 
         $groupes = $this->groupeService->all();
+        $defaultGroupeId = null;
 
         if (!empty($projetId)) {
             $projet = Projet::find($projetId);
+            $defaultGroupeId = $projet?->groupe_id ? (int) $projet->groupe_id : null;
 
             if ($projet && $projet->filiere_id) {
                 $groupes = $groupes->filter(static fn (Groupe $groupe) => (int) $groupe->filiere_id === (int) $projet->filiere_id);
@@ -88,6 +90,7 @@ class AffectationProjetController extends BaseAffectationProjetController
         }
 
         return response()->json([
+            'default_groupe_id' => $defaultGroupeId,
             'items' => $groupes
                 ->map(static fn (Groupe $groupe) => [
                     'id' => (int) $groupe->id,

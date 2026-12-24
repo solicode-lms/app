@@ -11,12 +11,14 @@
 <script>
 (function() {
     const channelName = @json($channel);
-    const modalEl = document.getElementById(@json($modalIdPrefix . '-form-modal'));
-    const projetEl = document.getElementById(@json($modalIdPrefix . '_projet_id'));
-    const groupeEl = document.getElementById(@json($modalIdPrefix . '_groupe_id'));
-    const sousGroupeEl = document.getElementById(@json($modalIdPrefix . '_sous_groupe_id'));
-    const seuilBlocageEl = document.getElementById(@json($modalIdPrefix . '_seuil_blocage_minutes'));
-    const seuilLiveEl = document.getElementById(@json($modalIdPrefix . '_seuil_live_coding'));
+    const modalId = @json($modalIdPrefix . '-form-modal');
+    const prefix = @json($modalIdPrefix);
+    const modalEl = document.getElementById(modalId);
+    const getProjetEl = () => document.getElementById(`${prefix}_projet_id`);
+    const getGroupeEl = () => document.getElementById(`${prefix}_groupe_id`);
+    const getSousGroupeEl = () => document.getElementById(`${prefix}_sous_groupe_id`);
+    const getSeuilBlocageEl = () => document.getElementById(`${prefix}_seuil_blocage_minutes`);
+    const getSeuilLiveEl = () => document.getElementById(`${prefix}_seuil_live_coding`);
     const groupesByProjetUrl = @json(route('affectationProjets.groupesByProjet'));
     const sousGroupesGetDataUrl = @json(route('sousGroupes.getData'));
     const seuilMoyenVal = @json((string) $seuilMoyen);
@@ -31,6 +33,11 @@
     let lastGroupeKey = undefined;
     let pendingGroupesReq = 0;
 
+    function matchesChannel(detail) {
+        if (!detail) return true;
+        return detail.channel ? detail.channel === channelName : detail.entity === 'affectationProjet';
+    }
+
     function getAlpineComponent() {
         const xRoot = modalEl ? modalEl.querySelector('[x-data]') : null;
         if (!xRoot) return null;
@@ -40,13 +47,39 @@
         return xRoot._x_dataStack ? xRoot._x_dataStack[0] : null;
     }
 
+    function syncSelect2Disabled(selectEl) {
+        if (!selectEl) return;
+        const $ = window.jQuery;
+        const alpine = getAlpineComponent();
+        const fieldName = (selectEl.getAttribute('name') || '').replace(/\[\]$/, '');
+        const lockedByAlpine = Boolean(alpine && fieldName && typeof alpine.isLocked === 'function' && alpine.isLocked(fieldName));
+        const readOnlyByAlpine = Boolean(alpine && fieldName && typeof alpine.isReadOnly === 'function' && alpine.isReadOnly(fieldName));
+        const isDisabled = Boolean(selectEl.disabled || lockedByAlpine || readOnlyByAlpine);
+        selectEl.disabled = isDisabled;
+
+        if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
+            const $select = $(selectEl);
+            $select.prop('disabled', isDisabled);
+            const select2Instance = $select.data('select2');
+            if (select2Instance?.options && typeof select2Instance.options.set === 'function') {
+                select2Instance.options.set('disabled', isDisabled);
+            }
+            const container = selectEl.nextElementSibling;
+            if (container && container.classList.contains('select2-container')) {
+                container.classList.toggle('select2-container--disabled', isDisabled);
+                const selection = container.querySelector('.select2-selection');
+                if (selection) {
+                    selection.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
+                }
+            }
+        }
+    }
+
     function enhanceSeuilBlocage() {
+        const seuilBlocageEl = getSeuilBlocageEl();
         if (!seuilBlocageEl || seuilBlocageEl.dataset.gappEnhanced === '1') return;
         seuilBlocageEl.dataset.gappEnhanced = '1';
         seuilBlocageEl.min = '1';
-
-        const group = seuilBlocageEl.closest('.form-group');
-        if (!group) return;
 
         if (!seuilBlocageEl.parentElement.classList.contains('input-group')) {
             const wrapper = document.createElement('div');
@@ -72,30 +105,25 @@
                 btn.addEventListener('click', () => {
                     localStorage.setItem(STORAGE_BLOCAGE_KEY, seuilMoyenVal);
                     const alpine = getAlpineComponent();
+                    const el = getSeuilBlocageEl();
                     if (alpine && alpine.form) {
                         alpine.form.seuil_blocage_minutes = seuilMoyenVal;
                     }
-                    seuilBlocageEl.value = seuilMoyenVal;
-                    seuilBlocageEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    if (el) {
+                        el.value = seuilMoyenVal;
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
                 });
             }
         }
-
-        seuilBlocageEl.addEventListener('input', function() {
-            if (this.value) {
-                localStorage.setItem(STORAGE_BLOCAGE_KEY, this.value);
-            }
-        });
     }
 
     function enhanceSeuilLiveCoding() {
+        const seuilLiveEl = getSeuilLiveEl();
         if (!seuilLiveEl || seuilLiveEl.dataset.gappEnhanced === '1') return;
         seuilLiveEl.dataset.gappEnhanced = '1';
         seuilLiveEl.min = '1';
         seuilLiveEl.max = '100';
-
-        const group = seuilLiveEl.closest('.form-group');
-        if (!group) return;
 
         if (!seuilLiveEl.parentElement.classList.contains('input-group')) {
             const wrapper = document.createElement('div');
@@ -113,16 +141,10 @@
             helper.textContent = 'Pourcentage par défaut de réalisation requis pour lancer le Live coding sur ce groupe (défaut : 50%).';
             wrapper.insertAdjacentElement('afterend', helper);
         }
-
-        seuilLiveEl.addEventListener('input', function() {
-            if (this.value) {
-                localStorage.setItem(STORAGE_LIVE_KEY, this.value);
-            }
-        });
     }
 
     function applySelectOptions(selectEl, items, desiredValue, labelFn) {
-        if (!selectEl) return;
+        if (!selectEl) return '';
         const $ = window.jQuery;
         const placeholder = selectEl.dataset.placeholder || 'Sélectionnez une option';
         const fragment = document.createDocumentFragment();
@@ -150,12 +172,48 @@
         selectEl.appendChild(fragment);
         selectEl.value = nextVal;
         if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
-            $(selectEl).val(nextVal).trigger('change');
+            $(selectEl).val(nextVal).trigger('change.select2');
         }
         delete selectEl.dataset.gappSyncing;
+        syncSelect2Disabled(selectEl);
+
+        const alpine = getAlpineComponent();
+        const fieldName = (selectEl.getAttribute('name') || '').replace(/\[\]$/, '');
+        if (alpine && alpine.form && fieldName) {
+            alpine.form[fieldName] = nextVal === '' ? '' : (/^\d+$/.test(nextVal) ? Number(nextVal) : nextVal);
+        }
+
+        return nextVal;
     }
 
-    async function loadGroupesForProjet(projetId, affectationId, desiredGroupeId) {
+    async function loadSousGroupesForGroupe(groupeId, desiredSousGroupeId) {
+        const sousGroupeEl = getSousGroupeEl();
+        if (!sousGroupeEl) return;
+        if (!groupeId) {
+            applySelectOptions(sousGroupeEl, [], '', (item, val) => item.toString ?? item.nom ?? val);
+            return;
+        }
+        const params = new URLSearchParams({ filter: 'groupe_id', value: String(groupeId) });
+        try {
+            const res = await fetch(sousGroupesGetDataUrl + '?' + params.toString(), {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (!res.ok) return;
+            const items = await res.json();
+            applySelectOptions(
+                getSousGroupeEl(),
+                Array.isArray(items) ? items : [],
+                desiredSousGroupeId,
+                (item, val) => item.toString ?? item.nom ?? val
+            );
+        } catch (err) {
+            console.warn('Chargement sousGroupes impossible:', err);
+        }
+    }
+
+    async function loadGroupesForProjet(projetId, affectationId, desiredGroupeId, desiredSousGroupeId = '') {
+        const groupeEl = getGroupeEl();
         if (!groupeEl) return;
         const key = String(projetId || '') + ':' + String(affectationId || '');
         if (lastGroupeKey === key) return;
@@ -173,39 +231,24 @@
             });
             if (!res.ok || reqId !== pendingGroupesReq) return;
             const data = await res.json();
-            applySelectOptions(
-                groupeEl,
-                Array.isArray(data.items) ? data.items : [],
-                desiredGroupeId,
+            const items = Array.isArray(data.items) ? data.items : [];
+            const resolvedDesired = (desiredGroupeId !== null && desiredGroupeId !== undefined && String(desiredGroupeId) !== '')
+                ? desiredGroupeId
+                : (data.default_groupe_id ?? '');
+
+            const appliedGroupe = applySelectOptions(
+                getGroupeEl(),
+                items,
+                resolvedDesired,
                 (item, val) => item.label ?? val
             );
+            if (appliedGroupe) {
+                loadSousGroupesForGroupe(appliedGroupe, desiredSousGroupeId);
+            } else {
+                applySelectOptions(getSousGroupeEl(), [], '', (item, val) => item.toString ?? item.nom ?? val);
+            }
         } catch (err) {
             console.warn('Chargement groupesByProjet impossible:', err);
-        }
-    }
-
-    async function loadSousGroupesForGroupe(groupeId, desiredSousGroupeId) {
-        if (!sousGroupeEl) return;
-        if (!groupeId) {
-            applySelectOptions(sousGroupeEl, [], '', (item, val) => item.toString ?? item.nom ?? val);
-            return;
-        }
-        const params = new URLSearchParams({ filter: 'groupe_id', value: String(groupeId) });
-        try {
-            const res = await fetch(sousGroupesGetDataUrl + '?' + params.toString(), {
-                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-            });
-            if (!res.ok) return;
-            const items = await res.json();
-            applySelectOptions(
-                sousGroupeEl,
-                Array.isArray(items) ? items : [],
-                desiredSousGroupeId,
-                (item, val) => item.toString ?? item.nom ?? val
-            );
-        } catch (err) {
-            console.warn('Chargement sousGroupes impossible:', err);
         }
     }
 
@@ -214,69 +257,74 @@
         if (!alpine || alpine.mode !== 'create' || !alpine.form) return;
 
         const storedBlocage = localStorage.getItem(STORAGE_BLOCAGE_KEY);
+        const seuilBlocageEl = getSeuilBlocageEl();
         if (storedBlocage !== null && storedBlocage.trim() !== '') {
             alpine.form.seuil_blocage_minutes = storedBlocage;
             if (seuilBlocageEl) seuilBlocageEl.value = storedBlocage;
         }
 
         const storedLive = localStorage.getItem(STORAGE_LIVE_KEY);
+        const seuilLiveEl = getSeuilLiveEl();
         if (storedLive !== null && storedLive.trim() !== '') {
             alpine.form.seuil_live_coding = storedLive;
             if (seuilLiveEl) seuilLiveEl.value = storedLive;
         }
     }
 
-    enhanceSeuilBlocage();
-    enhanceSeuilLiveCoding();
-
-    if (projetEl) {
-        const onProjetChange = () => {
-            if (projetEl.dataset.gappSyncing === '1') return;
-            const alpine = getAlpineComponent();
-            const affectationId = alpine && alpine.mode === 'edit' ? alpine.editId : '';
-            lastGroupeKey = undefined;
-            loadGroupesForProjet(projetEl.value, affectationId, '');
-        };
-        projetEl.addEventListener('change', onProjetChange);
-        if (window.jQuery) {
-            window.jQuery(projetEl).on('change.select2', onProjetChange);
-        }
+    function enhanceAll() {
+        enhanceSeuilBlocage();
+        enhanceSeuilLiveCoding();
     }
 
-    if (groupeEl) {
-        const onGroupeChange = () => {
-            if (groupeEl.dataset.gappSyncing === '1') return;
-            loadSousGroupesForGroupe(groupeEl.value, '');
-        };
-        groupeEl.addEventListener('change', onGroupeChange);
-        if (window.jQuery) {
-            window.jQuery(groupeEl).on('change.select2', onGroupeChange);
-        }
+    document.addEventListener('DOMContentLoaded', enhanceAll);
+
+    const $ = window.jQuery;
+    if ($ && $.fn) {
+        $(modalEl).on('input', `#${prefix}_seuil_blocage_minutes`, function() {
+            if (this.value) localStorage.setItem(STORAGE_BLOCAGE_KEY, this.value);
+        });
+        $(modalEl).on('input', `#${prefix}_seuil_live_coding`, function() {
+            if (this.value) localStorage.setItem(STORAGE_LIVE_KEY, this.value);
+        });
+
+        $(modalEl).on('select2:select select2:clear change', `#${prefix}_projet_id`, function() {
+            if (this.dataset.gappSyncing === '1') return;
+            const alpine = getAlpineComponent();
+            const affectationId = alpine && alpine.mode === 'edit' ? (alpine.entityId || '') : '';
+            lastGroupeKey = undefined;
+            loadGroupesForProjet($(this).val(), affectationId, '');
+        });
+
+        $(modalEl).on('select2:select select2:clear change', `#${prefix}_groupe_id`, function() {
+            if (this.dataset.gappSyncing === '1') return;
+            loadSousGroupesForGroupe($(this).val(), '');
+        });
     }
 
     window.addEventListener('gapp:open-create', (event) => {
-        if (event?.detail?.channel && event.detail.channel !== channelName) return;
+        if (!matchesChannel(event.detail)) return;
         lastGroupeKey = undefined;
         setTimeout(() => {
+            enhanceAll();
             applyStoredDefaultsOnCreate();
             const alpine = getAlpineComponent();
-            const pid = alpine?.form?.projet_id || projetEl?.value || '';
+            const pid = alpine?.form?.projet_id || getProjetEl()?.value || '';
             loadGroupesForProjet(pid, '', alpine?.form?.groupe_id || '');
         }, 40);
     });
 
     window.addEventListener('gapp:open-edit', (event) => {
-        if (event?.detail?.channel && event.detail.channel !== channelName) return;
+        if (!matchesChannel(event.detail)) return;
         lastGroupeKey = undefined;
         setTimeout(() => {
+            enhanceAll();
             const detailItem = event?.detail?.item || {};
             const alpine = getAlpineComponent();
-            const pid = detailItem.projet_id ?? alpine?.form?.projet_id ?? projetEl?.value ?? '';
+            const pid = detailItem.projet_id ?? alpine?.form?.projet_id ?? getProjetEl()?.value ?? '';
             const gid = detailItem.groupe_id ?? alpine?.form?.groupe_id ?? '';
             const sgid = detailItem.sous_groupe_id ?? alpine?.form?.sous_groupe_id ?? '';
-            const affectationId = alpine && alpine.mode === 'edit' ? alpine.editId : (detailItem.id ?? '');
-            loadGroupesForProjet(pid, affectationId, gid);
-            loadSousGroupesForGroupe(gid, sgid);
+            const affectationId = alpine && alpine.mode === 'edit' ? (alpine.entityId ?? '') : (detailItem.id ?? '');
+            loadGroupesForProjet(pid, affectationId, gid, sgid);
         }, 40);
     });
 })();

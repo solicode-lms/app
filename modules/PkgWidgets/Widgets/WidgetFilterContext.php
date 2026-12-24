@@ -428,11 +428,13 @@ class WidgetFilterContext
                 ->map(fn (Projet $p) => ['id' => (string) $p->id, 'label' => $p->titre])
                 ->values()->all();
 
+            $hasMultipleGroupes = $allGroupes->count() > 1;
+
             return [
                 'enabled' => true,
                 'roleScope' => 'formateur',
-                'canFilterFiliere' => true,
-                'canFilterGroupe' => $allGroupes->count() > 1,
+                'canFilterFiliere' => $hasMultipleGroupes && count($filieres) > 1,
+                'canFilterGroupe' => $hasMultipleGroupes,
                 'canFilterApprenant' => true,
                 'canFilterProjet' => true,
                 'isAnonymized' => false,

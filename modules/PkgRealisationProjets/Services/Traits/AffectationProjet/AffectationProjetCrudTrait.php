@@ -101,6 +101,13 @@ trait AffectationProjetCrudTrait
      */
     public function beforeCreateRules(array &$data)
     {
+        if (empty($data['groupe_id']) && !empty($data['projet_id'])) {
+            $projetGroupeId = \Modules\PkgCreationProjet\Models\Projet::where('id', $data['projet_id'])->value('groupe_id');
+            if ($projetGroupeId) {
+                $data['groupe_id'] = (int) $projetGroupeId;
+            }
+        }
+
         // Vérification des champs obligatoires
         if (empty($data['groupe_id']) || empty($data['projet_id'])) {
             throw new \InvalidArgumentException("Le groupe et le projet sont obligatoires.");
