@@ -1,12 +1,17 @@
 <?php
+
 return [
-    'singular' => 'EMetadataDefinition',
-    'plural' => 'EMetadataDefinitions',
-    'reference' => 'reference',
-    'name' => 'name',
+    'singular' => 'Déclaration métaDonnée',
+    'plural' => 'Déclarations métaDonnées',
+    'code' => 'code',
+    'reference' => 'référence',
+    'name' => 'nom',
     'groupe' => 'groupe',
     'type' => 'type',
-    'scope' => 'scope',
+    'scope' => 'portée',
     'description' => 'description',
-    'default_value' => 'default_value',
+    'default_value' => 'valeur par défaut',
+    'supported_v3' => 'Support V3',
+    'aide_saisie' => 'Aide à la saisie',
+    'example_value' => 'Exemple',
 ];

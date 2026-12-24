@@ -1,30 +1,36 @@
 @php
-    $fieldName = $entity->name;
+    $fieldName = $entity->name ?? '';
+    $primaryKey = '';
+    $fallbackKey = '';
 
-    switch ($entity->data_type) {
+    switch ($entity->data_type ?? '') {
         case 'ManyToOne':
-            $primaryKey = $entity->eRelationship->targetEModel->ePackage->name
-                . '::' . lcfirst($entity->eRelationship->targetEModel->name) . '.plural';
-
-            $fallbackKey = 'Core::msg.' . lcfirst($entity->eRelationship->targetEModel->name) . '.plural';
+            $target = $entity->eRelationship?->targetEModel;
+            if ($target && $target->ePackage) {
+                $primaryKey = $target->ePackage->name . '::' . lcfirst($target->name) . '.plural';
+                $fallbackKey = 'Core::msg.' . lcfirst($target->name) . '.plural';
+            }
             break;
 
         case 'HasMany':
-            $primaryKey = $entity->eRelationship->sourceEModel->ePackage->name
-                . '::' . lcfirst($entity->eRelationship->sourceEModel->name) . '.plural';
-
-            $fallbackKey = 'Core::msg.' . lcfirst($entity->eRelationship->sourceEModel->name) . '.plural';
+            $source = $entity->eRelationship?->sourceEModel;
+            if ($source && $source->ePackage) {
+                $primaryKey = $source->ePackage->name . '::' . lcfirst($source->name) . '.plural';
+                $fallbackKey = 'Core::msg.' . lcfirst($source->name) . '.plural';
+            }
             break;
 
         default:
-            $primaryKey = $entity->eModel->ePackage->name
-                . '::' . lcfirst($entity->eModel->name) . '.' . $fieldName;
-
-            $fallbackKey = 'Core::msg.' . $fieldName;
+            if ($entity->eModel && $entity->eModel->ePackage) {
+                $primaryKey = $entity->eModel->ePackage->name . '::' . lcfirst($entity->eModel->name) . '.' . $fieldName;
+                $fallbackKey = 'Core::msg.' . $fieldName;
+            }
             break;
     }
 
-    $label = __($primaryKey) !== $primaryKey ? __($primaryKey) : __($fallbackKey);
+    $label = ($primaryKey !== '' && __($primaryKey) !== $primaryKey)
+        ? __($primaryKey)
+        : (($fallbackKey !== '' && __($fallbackKey) !== $fallbackKey) ? __($fallbackKey) : $fieldName);
 @endphp
 
 {{ ucfirst($label) }}
