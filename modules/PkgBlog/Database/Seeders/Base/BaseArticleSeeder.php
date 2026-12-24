@@ -22,7 +22,7 @@ use Modules\PkgBlog\Services\ArticleService;
 
 class BaseArticleSeeder extends Seeder
 {
-    public static int $order = 130;
+    public static int $order = 126;
 
     // Permissions V3 spécifiques pour chaque type de fonctionnalité
     protected array $featurePermissions = [

@@ -22,7 +22,7 @@ use Modules\PkgBlog\Services\CategorieService;
 
 class BaseCategorieSeeder extends Seeder
 {
-    public static int $order = 128;
+    public static int $order = 124;
 
     // Permissions V3 spécifiques pour chaque type de fonctionnalité
     protected array $featurePermissions = [

@@ -1,1 +1,0 @@
-@extends('PkgAutorisation::user._edit')

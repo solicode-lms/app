@@ -1,6 +1,6 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
-@extends('layouts.admin')
+@extends('layouts.admin-v3')
 @section('title', curd_index_title('PkgAutorisation::user'))
 @section('content')
     @include('PkgAutorisation::user._index')

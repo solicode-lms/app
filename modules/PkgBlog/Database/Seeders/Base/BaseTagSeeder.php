@@ -22,7 +22,7 @@ use Modules\PkgBlog\Services\TagService;
 
 class BaseTagSeeder extends Seeder
 {
-    public static int $order = 129;
+    public static int $order = 125;
 
     // Permissions V3 spécifiques pour chaque type de fonctionnalité
     protected array $featurePermissions = [

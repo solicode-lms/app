@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,18 +47,18 @@ class BaseUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::User.name')]),
+            'name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::user.name')]),
             'name.max' => __('validation.nameMax'),
-            'email.required' => __('validation.required', ['attribute' => __('PkgAutorisation::User.email')]),
+            'email.required' => __('validation.required', ['attribute' => __('PkgAutorisation::user.email')]),
             'email.max' => __('validation.emailMax'),
-            'email_verified_at.required' => __('validation.required', ['attribute' => __('PkgAutorisation::User.email_verified_at')]),
-            'password.required' => __('validation.required', ['attribute' => __('PkgAutorisation::User.password')]),
+            'email_verified_at.required' => __('validation.required', ['attribute' => __('PkgAutorisation::user.email_verified_at')]),
+            'password.required' => __('validation.required', ['attribute' => __('PkgAutorisation::user.password')]),
             'password.max' => __('validation.passwordMax'),
-            'must_change_password.required' => __('validation.required', ['attribute' => __('PkgAutorisation::User.must_change_password')]),
-            'remember_token.required' => __('validation.required', ['attribute' => __('PkgAutorisation::User.remember_token')]),
+            'must_change_password.required' => __('validation.required', ['attribute' => __('PkgAutorisation::user.must_change_password')]),
+            'remember_token.required' => __('validation.required', ['attribute' => __('PkgAutorisation::user.remember_token')]),
             'remember_token.max' => __('validation.remember_tokenMax'),
-            'roles.required' => __('validation.required', ['attribute' => __('PkgAutorisation::User.roles')]),
-            'roles.array' => __('validation.array', ['attribute' => __('PkgAutorisation::User.roles')])
+            'roles.required' => __('validation.required', ['attribute' => __('PkgAutorisation::role.plural')]),
+            'roles.array' => __('validation.array', ['attribute' => __('PkgAutorisation::role.plural')])
         ];
     }
 

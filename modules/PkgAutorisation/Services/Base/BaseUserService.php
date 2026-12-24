@@ -1,421 +1,296 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgAutorisation\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Modules\Core\Services\Base3Service;
 use Modules\PkgAutorisation\Models\User;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
 
 /**
- * Classe UserService pour gérer la persistance de l'entité User.
+ * Service de base généré par Gapp pour l'entité User.
+ *
+ * @gapp-version V3
  */
-class BaseUserService extends BaseService
+class BaseUserService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour users.
+     * Colonnes recherchables et éditables par défaut pour User.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'name',
         'email',
         'email_verified_at',
         'password',
         'must_change_password',
         'remember_token',
-        'reference'
+        'reference',
     ];
 
+    protected array $index_with_relations = ['roles'];
+    protected array $manyToManyFields = ['roles'];
+    protected array $booleanFields = ['must_change_password'];
+    protected array $dateTimeFields = ['email_verified_at'];
+    protected array $manyToManyMeta = ['roles' => 'name'];
+    protected string $labelAttribute = 'name';
 
+    protected array $inlineEditableFields = [
+        'name',
+        'email',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-        
-        ];
-    }
-
-
-    /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
+    protected array $inlineFieldTypes = [
+        'name' => 'string',
+        'email' => 'string',
+    ];
 
     /**
-     * Constructeur de la classe UserService.
+     * Constructeur de BaseUserService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new User());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgAutorisation::user.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
      *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * @return array<string, mixed>
      */
-    public function dataCalcul($data)
+    public function getRelationsSummary(User $user, int $limit = 10): array
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $user = $this->find($data['id']);
-            $user->fill($data);
-        } else {
-            $user = $this->createInstance($data);
-        }
+        $apprenantsCount = $user->apprenants()->toBase()->count();
+        $apprenantsPreview = $user->apprenants()
+            ->with(['equipeProjets:id,nom', 'sousGroupes:id,nom', 'groupes:id,code'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'nom', 'nom_arab', 'prenom', 'prenom_arab', 'profile_image', 'cin', 'date_naissance', 'sexe', 'nationalite_id', 'lieu_naissance', 'diplome', 'adresse', 'niveaux_scolaire_id', 'tele_num', 'user_id', 'reference', 'matricule', 'date_inscription', 'actif'])
+            ->map(static fn ($apprenant) => [
+                'id' => $apprenant->id,
+                'nom' => $apprenant->nom,
+                'nom_arab' => $apprenant->nom_arab,
+                'prenom' => $apprenant->prenom,
+                'prenom_arab' => $apprenant->prenom_arab,
+                'profile_image' => $apprenant->profile_image,
+                'cin' => $apprenant->cin,
+                'sexe' => $apprenant->sexe,
+                'lieu_naissance' => $apprenant->lieu_naissance,
+                'diplome' => $apprenant->diplome,
+                'adresse' => $apprenant->adresse,
+                'tele_num' => $apprenant->tele_num,
+                'reference' => $apprenant->reference,
+                'matricule' => $apprenant->matricule,
+                'actif' => (bool) $apprenant->actif,
+                'date_naissance' => $apprenant->date_naissance
+                    ? Carbon::parse($apprenant->date_naissance)->format('Y-m-d H:i')
+                    : null,
+                'date_inscription' => $apprenant->date_inscription
+                    ? Carbon::parse($apprenant->date_inscription)->format('Y-m-d H:i')
+                    : null,
+                'equipeProjets' => $apprenant->equipeProjets->pluck('nom')->values()->all(),
+                'sousGroupes' => $apprenant->sousGroupes->pluck('nom')->values()->all(),
+                'groupes' => $apprenant->groupes->pluck('code')->values()->all(),
+            ])
+            ->values()
+            ->all();
 
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($user->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $user->hasManyInputsToUpdate = [
-            ];
+        $formateursCount = $user->formateurs()->toBase()->count();
+        $formateursPreview = $user->formateurs()
+            ->with(['specialites:id,nom', 'groupes:id,code'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'matricule', 'nom', 'prenom', 'prenom_arab', 'nom_arab', 'email', 'tele_num', 'adresse', 'diplome', 'echelle', 'echelon', 'profile_image', 'user_id', 'reference'])
+            ->map(static fn ($formateur) => [
+                'id' => $formateur->id,
+                'matricule' => $formateur->matricule,
+                'nom' => $formateur->nom,
+                'prenom' => $formateur->prenom,
+                'prenom_arab' => $formateur->prenom_arab,
+                'nom_arab' => $formateur->nom_arab,
+                'email' => $formateur->email,
+                'tele_num' => $formateur->tele_num,
+                'adresse' => $formateur->adresse,
+                'diplome' => $formateur->diplome,
+                'echelle' => $formateur->echelle,
+                'echelon' => $formateur->echelon,
+                'profile_image' => $formateur->profile_image,
+                'reference' => $formateur->reference,
+                'specialites' => $formateur->specialites->pluck('nom')->values()->all(),
+                'groupes' => $formateur->groupes->pluck('code')->values()->all(),
+            ])
+            ->values()
+            ->all();
 
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($user->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($user->id, $data);
-            }
-        }
+        $genereParBordereauxOfficielsCount = $user->genereParBordereauxOfficiels()->toBase()->count();
+        $genereParBordereauxOfficielsPreview = $user->genereParBordereauxOfficiels()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'module_id', 'groupe_id', 'annee_formation_id', 'nb_apprenants', 'taux_conformite_calcul', 'statut', 'date_scellement', 'hash_signature', 'genere_par_user_id'])
+            ->map(static fn ($bordereauxOfficiel) => [
+                'id' => $bordereauxOfficiel->id,
+                'reference' => $bordereauxOfficiel->reference,
+                'nb_apprenants' => $bordereauxOfficiel->nb_apprenants,
+                'taux_conformite_calcul' => $bordereauxOfficiel->taux_conformite_calcul,
+                'statut' => $bordereauxOfficiel->statut,
+                'hash_signature' => $bordereauxOfficiel->hash_signature,
+                'date_scellement' => $bordereauxOfficiel->date_scellement
+                    ? Carbon::parse($bordereauxOfficiel->date_scellement)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-        return $user;
+        $evaluateursCount = $user->evaluateurs()->toBase()->count();
+        $evaluateursPreview = $user->evaluateurs()
+            ->with(['affectationProjets:id,id'])
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'nom', 'prenom', 'email', 'organism', 'telephone', 'user_id', 'reference'])
+            ->map(static fn ($evaluateur) => [
+                'id' => $evaluateur->id,
+                'nom' => $evaluateur->nom,
+                'prenom' => $evaluateur->prenom,
+                'email' => $evaluateur->email,
+                'organism' => $evaluateur->organism,
+                'telephone' => $evaluateur->telephone,
+                'reference' => $evaluateur->reference,
+                'affectationProjets' => $evaluateur->affectationProjets->pluck('id')->values()->all(),
+            ])
+            ->values()
+            ->all();
+
+        $profilesCount = $user->profiles()->toBase()->count();
+        $profilesPreview = $user->profiles()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'user_id', 'phone', 'address', 'profile_picture', 'bio'])
+            ->map(static fn ($profile) => [
+                'id' => $profile->id,
+                'phone' => $profile->phone,
+                'address' => $profile->address,
+                'profile_picture' => $profile->profile_picture,
+                'bio' => $profile->bio,
+            ])
+            ->values()
+            ->all();
+
+        $historiqueRealisationTachesCount = $user->historiqueRealisationTaches()->toBase()->count();
+        $historiqueRealisationTachesPreview = $user->historiqueRealisationTaches()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'changement', 'dateModification', 'realisation_tache_id', 'user_id', 'reference', 'isFeedback'])
+            ->map(static fn ($historiqueRealisationTache) => [
+                'id' => $historiqueRealisationTache->id,
+                'changement' => $historiqueRealisationTache->changement,
+                'reference' => $historiqueRealisationTache->reference,
+                'isFeedback' => (bool) $historiqueRealisationTache->isFeedback,
+                'dateModification' => $historiqueRealisationTache->dateModification
+                    ? Carbon::parse($historiqueRealisationTache->dateModification)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
+        $notificationsCount = $user->notifications()->toBase()->count();
+        $notificationsPreview = $user->notifications()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'title', 'type', 'message', 'sent_at', 'is_read', 'user_id', 'data'])
+            ->map(static fn ($notification) => [
+                'id' => $notification->id,
+                'title' => $notification->title,
+                'type' => $notification->type,
+                'message' => $notification->message,
+                'data' => $notification->data,
+                'is_read' => (bool) $notification->is_read,
+                'sent_at' => $notification->sent_at
+                    ? Carbon::parse($notification->sent_at)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
+        $userModelFiltersCount = $user->userModelFilters()->toBase()->count();
+        $userModelFiltersPreview = $user->userModelFilters()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'user_id', 'model_name', 'context_key', 'filters'])
+            ->map(static fn ($userModelFilter) => [
+                'id' => $userModelFilter->id,
+                'model_name' => $userModelFilter->model_name,
+                'context_key' => $userModelFilter->context_key,
+                'filters' => $userModelFilter->filters,
+            ])
+            ->values()
+            ->all();
+
+        $widgetUtilisateursCount = $user->widgetUtilisateurs()->toBase()->count();
+        $widgetUtilisateursPreview = $user->widgetUtilisateurs()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'user_id', 'widget_id', 'titre', 'sous_titre', 'visible', 'is_expanded', 'parametres'])
+            ->map(static fn ($widgetUtilisateur) => [
+                'id' => $widgetUtilisateur->id,
+                'ordre' => $widgetUtilisateur->ordre,
+                'titre' => $widgetUtilisateur->titre,
+                'sous_titre' => $widgetUtilisateur->sous_titre,
+                'parametres' => $widgetUtilisateur->parametres,
+                'visible' => (bool) $widgetUtilisateur->visible,
+                'is_expanded' => (bool) $widgetUtilisateur->is_expanded,
+            ])
+            ->values()
+            ->all();
+
+        $userPackageParametresCount = $user->userPackageParametres()->toBase()->count();
+        $userPackageParametresPreview = $user->userPackageParametres()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'user_id', 'package', 'parametres'])
+            ->map(static fn ($userPackageParametre) => [
+                'id' => $userPackageParametre->id,
+                'package' => $userPackageParametre->package,
+                'parametres' => $userPackageParametre->parametres,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'apprenants_count' => $apprenantsCount,
+            'apprenants_preview' => $apprenantsPreview,
+            'formateurs_count' => $formateursCount,
+            'formateurs_preview' => $formateursPreview,
+            'genereParBordereauxOfficiels_count' => $genereParBordereauxOfficielsCount,
+            'genereParBordereauxOfficiels_preview' => $genereParBordereauxOfficielsPreview,
+            'evaluateurs_count' => $evaluateursCount,
+            'evaluateurs_preview' => $evaluateursPreview,
+            'profiles_count' => $profilesCount,
+            'profiles_preview' => $profilesPreview,
+            'historiqueRealisationTaches_count' => $historiqueRealisationTachesCount,
+            'historiqueRealisationTaches_preview' => $historiqueRealisationTachesPreview,
+            'notifications_count' => $notificationsCount,
+            'notifications_preview' => $notificationsPreview,
+            'userModelFilters_count' => $userModelFiltersCount,
+            'userModelFilters_preview' => $userModelFiltersPreview,
+            'widgetUtilisateurs_count' => $widgetUtilisateursCount,
+            'widgetUtilisateurs_preview' => $widgetUtilisateursPreview,
+            'userPackageParametres_count' => $userPackageParametresCount,
+            'userPackageParametres_preview' => $userPackageParametresPreview,
+        ];
     }
-
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('user');
-        $this->fieldsFilterable = [];
-        
-
-
-
-    }
-
-
-    /**
-     * Crée une nouvelle instance de user.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
-
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getUserStats(): array
-    {
-
-        $stats = $this->initStats();
-
-        
-
-        return $stats;
-    }
-
 
     public function initPassword(int $userId)
     {
         $user = $this->find($userId);
         if (!$user) {
-            return false; 
+            return false;
         }
-        $value =  $user->save();
-        $this->pushServiceMessage("info","Traitement title", "message : résultat de traitement");
+        $value = $user->save();
+        $this->pushServiceMessage('info', 'Traitement', 'Résultat du traitement');
         return $value;
-    }
-    
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
-        return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
-        ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgAutorisation::user._table',
-            default => 'PkgAutorisation::user._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('user_view_type', $default_view_type);
-        $user_viewType = $this->viewState->get('user_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('user_view_type') === 'widgets') {
-            $this->viewState->set("scope.user.visible", 1);
-        }else{
-            $this->viewState->remove("scope.user.visible");
-        }
-        
-        // Récupération des données
-        $users_data = $this->paginate($params);
-        $users_stats = $this->getuserStats();
-        $users_total = $this->count();
-        $users_filters = $this->getFieldsFilterable();
-        $user_instance = $this->createInstance();
-        $user_viewTypes = $this->getViewTypes();
-        $user_partialViewName = $this->getPartialViewName($user_viewType);
-        $user_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.user.stats', $users_stats);
-    
-        $users_permissions = [
-            'initPassword-user' => Auth::user()->can('initPassword-user'),           
-            
-            'edit-user' => Auth::user()->can('edit-user'),
-            'destroy-user' => Auth::user()->can('destroy-user'),
-            'show-user' => Auth::user()->can('show-user'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $users_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($users_data as $item) {
-                $users_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
-
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('user');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'user_viewTypes',
-            'user_viewType',
-            'users_data',
-            'users_stats',
-            'users_total',
-            'users_filters',
-            'user_instance',
-            'user_title',
-            'contextKey',
-            'users_permissions',
-            'users_permissionsByItem',
-            'scopeVariables'
-        );
-    
-        return [
-            'users_data' => $users_data,
-            'users_stats' => $users_stats,
-            'users_total' => $users_total,
-            'users_filters' => $users_filters,
-            'user_instance' => $user_instance,
-            'user_viewType' => $user_viewType,
-            'user_viewTypes' => $user_viewTypes,
-            'user_partialViewName' => $user_partialViewName,
-            'contextKey' => $contextKey,
-            'user_compact_value' => $compact_value,
-            'users_permissions' => $users_permissions,
-            'users_permissionsByItem' => $users_permissionsByItem
-        ];
-    }
-
-    public function bulkUpdateJob($token, $user_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $user_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($user_ids as $id) {
-            $user = $this->find($id);
-            $this->authorize('update', $user);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'name',
-            'email',
-            'roles'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(User $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgAutorisation\App\Requests\UserRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'user',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'name':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'email':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'roles':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(User $e, array $changes): User
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(User $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'name':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'email':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'roles':
-                    // fallback string simple
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }
