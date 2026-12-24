@@ -56,6 +56,10 @@ trait RemediationWidgetInterventionTrait
     {
         $query = AffectationProjet::query()->with(['groupe', 'projet']);
 
+        if (!empty($filters['formateur_id'])) {
+            $formateurId = (int) $filters['formateur_id'];
+            $query->whereHas('projet', fn (Builder $q) => $q->where('formateur_id', $formateurId));
+        }
         if (!empty($filters['affectation_id'])) {
             $query->where('id', (int) $filters['affectation_id']);
         }

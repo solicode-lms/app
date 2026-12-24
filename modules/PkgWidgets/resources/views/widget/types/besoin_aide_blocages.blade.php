@@ -283,13 +283,20 @@
                 </table>
             </div>
 
-            @if(!empty($payload['link']))
-                <div class="card-footer py-2 d-flex justify-content-end align-items-center small">
-                    <a href="{{ $payload['link'] }}"
-                       class="text-info font-weight-bold"
-                       target="_blank" rel="noopener">
-                        {{ $payload['link_label'] ?? __('Journal complet') }} <i class="fas fa-arrow-circle-right ml-1"></i>
-                    </a>
+            @if(!empty($payload['is_truncated']) || (!empty($payload['link']) && !empty($payload['link_label'])))
+                <div class="card-footer py-2 d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">
+                        @if(!empty($payload['is_truncated']))
+                            {{ __('Affichage limité aux :limit premiers sur :total.', ['limit' => $payload['display_limit'] ?? 50, 'total' => $payload['total_items_count'] ?? $rowsCount]) }}
+                        @endif
+                    </span>
+                    @if(!empty($payload['link']) && !empty($payload['link_label']))
+                        <a href="{{ $payload['link'] }}"
+                           class="text-info font-weight-bold ml-auto"
+                           target="_blank" rel="noopener">
+                            {{ $payload['link_label'] }} <i class="fas fa-arrow-circle-right ml-1"></i>
+                        </a>
+                    @endif
                 </div>
             @endif
         </div>

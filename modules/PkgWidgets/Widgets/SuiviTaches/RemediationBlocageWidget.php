@@ -77,7 +77,7 @@ class RemediationBlocageWidget extends AbstractWidget
 
     public function defaultCrudRoute(): ?string
     {
-        return $this->safeRoute('realisationTaches.index');
+        return null;
     }
 
     public function defaultOrder(): int
@@ -297,8 +297,12 @@ class RemediationBlocageWidget extends AbstractWidget
         }, $treatedItems);
 
         $journalUrl = null;
-        if (app(InterventionRemediationRechercheWidget::class)->canAccessDetail($user)) {
+        if (
+            app(InterventionRemediationRechercheWidget::class)->canAccessDetail($user)
+            || ($this->canAccessDetail($user) && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]))
+        ) {
             $journalUrl = $this->safeRoute('admin.PkgTableauBord.indicateurs.intervention', array_filter([
+                'from' => 'widgets',
                 'filiere_id' => $context?->filiereId,
                 'groupe_id' => $context?->groupeId,
                 'projet_id' => $context?->projetId,

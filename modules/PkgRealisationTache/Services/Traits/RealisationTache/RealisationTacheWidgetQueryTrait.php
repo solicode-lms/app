@@ -208,6 +208,10 @@ trait RealisationTacheWidgetQueryTrait
                         ->when(!empty($anySuiviRtIds), fn ($q2) => $q2->whereNotIn('id', $anySuiviRtIds));
                 }
             })
+            ->where(function ($q) {
+                $q->whereNull('etat_realisation_tache_id')
+                    ->orWhereHas('etatRealisationTache.workflowTache', fn ($wf) => $wf->whereNotIn('code', ['APPROVED', 'VALIDE_INTERMEDIAIRE']));
+            })
             ->orderByDesc('updated_at')
             ->orderByDesc('id');
 
@@ -222,20 +226,18 @@ trait RealisationTacheWidgetQueryTrait
         }
 
         $items = [];
-        $seenApprenantIds = [];
+        $seenRtIds = [];
         $autoCount = 0;
         $demandeCount = 0;
         $remediationCount = 0;
 
         foreach ($remediationQuery->get() as $rt) {
-            $apprenant = $rt->realisationProjet?->apprenant;
-            $apprenantId = $apprenant?->id;
-            if ($apprenantId && in_array($apprenantId, $seenApprenantIds, true)) {
+            if (in_array((int) $rt->id, $seenRtIds, true)) {
                 continue;
             }
-            if ($apprenantId) {
-                $seenApprenantIds[] = $apprenantId;
-            }
+            $seenRtIds[] = (int) $rt->id;
+            $apprenant = $rt->realisationProjet?->apprenant;
+            $apprenantId = $apprenant?->id;
             $remediationCount++;
 
             $historiesText = $rt->historiqueRealisationTaches
@@ -283,8 +285,7 @@ trait RealisationTacheWidgetQueryTrait
 
         $candidateMetaByRtId = [];
         foreach (($inactivite['metadata'] ?? []) as $tacheId => $meta) {
-            $aid = $meta['apprenant_id'] ?? null;
-            if ((int) ($meta['duree_minutes'] ?? 0) < 30 || ($aid && in_array($aid, $seenApprenantIds, true))) {
+            if ((int) ($meta['duree_minutes'] ?? 0) < 30 || in_array((int) $tacheId, $seenRtIds, true)) {
                 continue;
             }
             $candidateMetaByRtId[(int) $tacheId] = $meta;
@@ -314,6 +315,7 @@ trait RealisationTacheWidgetQueryTrait
                 continue;
             }
 
+            $seenRtIds[] = (int) $rt->id;
             $inactifsCount++;
             $inactifEtatCode = optional($rt->etatRealisationTache?->workflowTache)->code;
             $items[] = [

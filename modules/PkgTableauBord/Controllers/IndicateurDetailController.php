@@ -26,6 +26,7 @@ use Modules\PkgWidgets\Widgets\Recherche\InterventionRemediationRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\PlanificationUaRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
 
 class IndicateurDetailController extends AdminController
 {
@@ -64,7 +65,11 @@ class IndicateurDetailController extends AdminController
 
         if ($indicateurKey !== null) {
             $widgetClass = self::INDICATEUR_WIDGET_MAP[$indicateurKey] ?? null;
-            if (!$widgetClass || !app($widgetClass)->canAccessDetail($user)) {
+            $allowFormateurIntervention = $indicateurKey === 'intervention'
+                && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
+                && app(RemediationBlocageWidget::class)->canAccessDetail($user);
+
+            if (!$allowFormateurIntervention && (!$widgetClass || !app($widgetClass)->canAccessDetail($user))) {
                 abort(403, "Accès refusé. L'analyse détaillée de cet indicateur n'est pas activée pour votre profil.");
             }
         }

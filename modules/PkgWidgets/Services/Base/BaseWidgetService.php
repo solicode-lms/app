@@ -101,13 +101,15 @@ class BaseWidgetService extends Base3Service
         $widgetUtilisateursPreview = $widget->widgetUtilisateurs()
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'ordre', 'user_id', 'widget_id', 'titre', 'sous_titre', 'visible'])
+            ->get(['id', 'ordre', 'user_id', 'widget_id', 'titre', 'sous_titre', 'visible', 'is_expanded', 'parametres'])
             ->map(static fn ($widgetUtilisateur) => [
                 'id' => $widgetUtilisateur->id,
                 'ordre' => $widgetUtilisateur->ordre,
                 'titre' => $widgetUtilisateur->titre,
                 'sous_titre' => $widgetUtilisateur->sous_titre,
+                'parametres' => $widgetUtilisateur->parametres,
                 'visible' => (bool) $widgetUtilisateur->visible,
+                'is_expanded' => (bool) $widgetUtilisateur->is_expanded,
             ])
             ->values()
             ->all();

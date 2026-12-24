@@ -204,17 +204,31 @@
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'is_active')">
                             <template x-if="isInlineEditing(item.id, 'is_active')">
-                                <div class="d-inline-flex align-items-center">
-                                    <select class="form-control form-control-sm"
-                                            :data-gapp-inline-input="item.id + '-is_active'"
-                                            x-model="inlineEdit.value"
+                                <div class="d-inline-flex align-items-center"
+                                     tabindex="-1"
+                                     :data-gapp-inline-input="item.id + '-is_active'"
+                                     @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="btn-group" role="group">
+                                        <button type="button"
+                                                class="btn btn-xs"
+                                                :class="inlineEdit.value ? 'btn-success' : 'btn-outline-success'"
+                                                @click="inlineEdit.value = true; commitInlineEdit()"
+                                                :disabled="inlineEdit.saving">
+                                            {{ __('Oui') }}
+                                        </button>
+                                        <button type="button"
+                                                class="btn btn-xs"
+                                                :class="!inlineEdit.value ? 'btn-secondary' : 'btn-outline-secondary'"
+                                                @click="inlineEdit.value = false; commitInlineEdit()"
+                                                :disabled="inlineEdit.saving">
+                                            {{ __('Non') }}
+                                        </button>
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-xs btn-default ml-1"
+                                            @click="cancelInlineEdit()"
                                             :disabled="inlineEdit.saving"
-                                            @change="commitInlineEdit()"
-                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                        <option :value="true">{{ __('Oui') }}</option>
-                                        <option :value="false">{{ __('Non') }}</option>
-                                    </select>
-                                    <button type="button" class="btn btn-xs btn-default ml-1" @click="cancelInlineEdit()">
+                                            title="{{ __('Core::msg.cancel') }}">
                                         <i class="fas fa-times"></i>
                                     </button>
                                 </div>
@@ -238,6 +252,15 @@
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
                                 <div class="actions-secondary-group">
+                                    @section('widget-actions-secondary')
+                                    @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['widget-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">
@@ -272,6 +295,13 @@
                     </tr>
                 </template>
                 @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['widget-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
             </tbody>
         </table>
     </div>
@@ -313,3 +343,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['widget-actions-secondary'], $this->sections['widget-table-tbody'], $this->sections['widget-table']);
+        }, $__env, $__env))();
+    }
+@endphp

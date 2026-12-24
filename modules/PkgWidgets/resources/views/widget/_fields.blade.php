@@ -15,6 +15,9 @@
         'bulkTitlePrefix' => __('PkgWidgets::widget.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'widget_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
@@ -76,7 +79,9 @@
                             name="ordre"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.ordre }"
+                            :class="{ 'is-invalid': errors.ordre, 'bg-light': isReadOnly('ordre') }"
+                            :readonly="isReadOnly('ordre')"
+                            :disabled="isLocked('ordre')"
                             placeholder="{{ __('PkgWidgets::widget.ordre') }}"
                             x-model="form.ordre"
                             @input="markBulkField('ordre')"
@@ -105,7 +110,9 @@
                             name="icon"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.icon }"
+                            :class="{ 'is-invalid': errors.icon, 'bg-light': isReadOnly('icon') }"
+                            :readonly="isReadOnly('icon')"
+                            :disabled="isLocked('icon')"
                             placeholder="{{ __('PkgWidgets::widget.icon') }}"
                             x-model="form.icon"
                             @input="markBulkField('icon')"
@@ -135,8 +142,10 @@
                             name="name"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.name }"
+                            :class="{ 'is-invalid': errors.name, 'bg-light': isReadOnly('name') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('name')"
+                            :disabled="isLocked('name')"
                             placeholder="{{ __('PkgWidgets::widget.name') }}"
                             x-model="form.name"
                             @input="markBulkField('name')"
@@ -165,7 +174,9 @@
                             name="label"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.label }"
+                            :class="{ 'is-invalid': errors.label, 'bg-light': isReadOnly('label') }"
+                            :readonly="isReadOnly('label')"
+                            :disabled="isLocked('label')"
                             placeholder="{{ __('PkgWidgets::widget.label') }}"
                             x-model="form.label"
                             @input="markBulkField('label')"
@@ -194,7 +205,9 @@
                             name="definition_metier"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.definition_metier }"
+                            :class="{ 'is-invalid': errors.definition_metier, 'bg-light': isReadOnly('definition_metier') }"
+                            :readonly="isReadOnly('definition_metier')"
+                            :disabled="isLocked('definition_metier')"
                             x-model="form.definition_metier"
                             @input="markBulkField('definition_metier')"
                         ></textarea>
@@ -223,8 +236,10 @@
                             name="type"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.type }"
+                            :class="{ 'is-invalid': errors.type, 'bg-light': isReadOnly('type') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('type')"
+                            :disabled="isLocked('type')"
                             placeholder="{{ __('PkgWidgets::widget.type') }}"
                             x-model="form.type"
                             @input="markBulkField('type')"
@@ -253,7 +268,9 @@
                             name="formule_label"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.formule_label }"
+                            :class="{ 'is-invalid': errors.formule_label, 'bg-light': isReadOnly('formule_label') }"
+                            :readonly="isReadOnly('formule_label')"
+                            :disabled="isLocked('formule_label')"
                             placeholder="{{ __('PkgWidgets::widget.formule_label') }}"
                             x-model="form.formule_label"
                             @input="markBulkField('formule_label')"
@@ -282,7 +299,9 @@
                             name="section"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.section }"
+                            :class="{ 'is-invalid': errors.section, 'bg-light': isReadOnly('section') }"
+                            :readonly="isReadOnly('section')"
+                            :disabled="isLocked('section')"
                             placeholder="{{ __('PkgWidgets::widget.section') }}"
                             x-model="form.section"
                             @input="markBulkField('section')"
@@ -311,8 +330,10 @@
                             <input
                                 type="checkbox"
                                 class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('is_default_visible') }"
                                 id="{{ $modalIdPrefix }}_is_default_visible"
                                 name="is_default_visible"
+                                :disabled="isLocked('is_default_visible') || isReadOnly('is_default_visible')"
                                 x-model="form.is_default_visible"
                                 @change="markBulkField('is_default_visible')"
                             >
@@ -342,8 +363,10 @@
                             <input
                                 type="checkbox"
                                 class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('is_active') }"
                                 id="{{ $modalIdPrefix }}_is_active"
                                 name="is_active"
+                                :disabled="isLocked('is_active') || isReadOnly('is_active')"
                                 x-model="form.is_active"
                                 @change="markBulkField('is_active')"
                             >
@@ -372,8 +395,8 @@
                             id="{{ $modalIdPrefix }}_sys_color_id"
                             name="sys_color_id"
                             class="form-control select2 select2Color"
-                            :class="{ 'is-invalid': errors.sys_color_id }"
-                            :disabled="isLocked('sys_color_id')"
+                            :class="{ 'is-invalid': errors.sys_color_id, 'bg-light': isReadOnly('sys_color_id') }"
+                            :disabled="isLocked('sys_color_id') || isReadOnly('sys_color_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($sysColors ?? collect()) as $sysColor)
@@ -405,6 +428,8 @@
                             id="{{ $modalIdPrefix }}_roles"
                             name="roles[]"
                             class="form-control select2"
+                            :class="{ 'is-invalid': errors.roles, 'bg-light': isReadOnly('roles') }"
+                            :disabled="isLocked('roles') || isReadOnly('roles')"
                             multiple="multiple"
                         >
                             @foreach(($roles ?? collect()) as $role)
@@ -423,7 +448,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
@@ -436,3 +461,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['widget-form']);
+        }, $__env, $__env))();
+    }
+@endphp

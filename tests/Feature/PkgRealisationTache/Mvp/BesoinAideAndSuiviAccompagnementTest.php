@@ -172,9 +172,22 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $this->assertNotContains('En cours', $actionLabels);
         $this->assertContains('Traité', $actionLabels);
 
-        // Tâche déjà validée (APPROVED) : refus 422
+        // Deuxième tâche en BESOIN_AIDE pour le même apprenant : W-06 compte les 2 tâches (et non 1 apprenant)
         $rt2 = $ctx['rts2'][0];
+        $this->actingAs($ctx['app1User'])
+            ->postJson(route('realisationTaches.demanderAideRemediation', ['id' => $rt2->id]))
+            ->assertOk();
+
+        $resW06Two = $w06->getData($ctx['formateurUser']);
+        $this->assertSame(2, $resW06Two->payload['count']);
+        $journalUrl = (string) ($resW06Two->payload['link'] ?? '');
+        $this->assertStringContainsString('/admin/PkgTableauBord/indicateurs/intervention', $journalUrl);
+        $this->assertStringNotContainsString('/admin/PkgRealisationTache/realisationTaches', $journalUrl);
+        $this->actingAs($ctx['formateurUser'])->get($journalUrl)->assertOk();
+
+        // Tâche déjà validée (APPROVED) : exclue de À accompagner et refus 422 sur En cours
         $rt2->update(['etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id]);
+        $this->assertSame(1, $w06->getData($ctx['formateurUser'])->payload['count']);
 
         $this->actingAs($ctx['formateurUser'])
             ->postJson(route('realisationTaches.mettreEnCoursDepuisWidget', ['id' => $rt2->id]))
