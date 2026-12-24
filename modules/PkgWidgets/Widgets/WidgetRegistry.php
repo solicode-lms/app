@@ -21,7 +21,6 @@ use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsEnBlocageWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsSansTacheAFaireWidget;
-use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsSansTacheEnCoursWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheEnCoursWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheKpiWidget;
@@ -56,7 +55,6 @@ class WidgetRegistry
         TachesAFaireApprenantsWidget::class,
         ApprenantsEnBlocageWidget::class,
         UaNonAligneeWidget::class,
-        ApprenantsSansTacheEnCoursWidget::class,
         NotificationsUaNonAligneeWidget::class,
         TachesEnCoursAFaireWidget::class,
         TachesEnValidationEnCoursWidget::class,

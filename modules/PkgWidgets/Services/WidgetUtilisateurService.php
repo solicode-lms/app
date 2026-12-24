@@ -134,6 +134,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 
         $catalogQuery = Widget::query()
             ->where('is_active', true)
+            ->where('reference', '!=', 'ApprenantsSansTacheEnCoursWidget')
             ->with(['sysColor', 'roles:id,name']);
 
         if (!empty($roleIds)) {

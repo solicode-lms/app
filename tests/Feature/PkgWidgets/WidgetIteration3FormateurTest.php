@@ -262,6 +262,7 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertArrayHasKey('EncadrementTacheKpiWidget', $all);
         $this->assertArrayHasKey('EncadrementTacheEnCoursWidget', $all);
         $this->assertArrayNotHasKey('LiveCodingTutorielWidget', $all);
+        $this->assertArrayNotHasKey('ApprenantsSansTacheEnCoursWidget', $all);
     }
 
     public function test_projets_actifs_formateur_widget_filtre_par_realisation_non_done_et_context(): void
