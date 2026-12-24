@@ -725,7 +725,7 @@
     },
     {
         "reference": "menu_items_hasMany_menu_items_parent_id_editHasMany",
-        "value_boolean": 0,
+        "value_boolean": 1,
         "e_data_field_reference": "menu_items_hasMany_menu_items_parent_id",
         "e_metadata_definition_reference": "editHasMany"
     },
@@ -750,20 +750,9 @@
     {
         "reference": "menu_items_viewFormGroups",
         "value_json": {
-            "affichage": {
-                "icon": "fas fa-palette",
-                "label": "Affichage et statut",
-                "order": 2
-            },
-            "structure": {
-                "icon": "fas fa-sitemap",
-                "label": "Rôle et structure",
+            "general": {
+                "label": "Général",
                 "order": 1
-            },
-            "navigation": {
-                "icon": "fas fa-route",
-                "label": "Navigation et droits",
-                "order": 3
             }
         },
         "e_model_reference": "menu_items",
@@ -807,25 +796,25 @@
     },
     {
         "reference": "MenuItem_ordre_viewFormFieldOrder",
-        "value_integer": 30,
+        "value_integer": 15,
         "e_data_field_reference": "MenuItem_ordre",
         "e_metadata_definition_reference": "viewFormFieldOrder"
     },
     {
         "reference": "MenuItem_role_id_viewFormFieldGroup",
-        "value_string": "structure",
+        "value_string": "general",
         "e_data_field_reference": "MenuItem_role_id",
         "e_metadata_definition_reference": "viewFormFieldGroup"
     },
     {
         "reference": "MenuItem_role_id_viewFormFieldOrder",
-        "value_integer": 10,
+        "value_integer": 5,
         "e_data_field_reference": "MenuItem_role_id",
         "e_metadata_definition_reference": "viewFormFieldOrder"
     },
     {
         "reference": "MenuItem_label_viewFormFieldGroup",
-        "value_string": "affichage",
+        "value_string": "structure",
         "e_data_field_reference": "MenuItem_label",
         "e_metadata_definition_reference": "viewFormFieldGroup"
     },
@@ -1154,5 +1143,28 @@
         "value_integer": 50,
         "e_data_field_reference": "MenuItem_permission_name",
         "e_metadata_definition_reference": "viewTableFieldOrder"
+    },
+    {
+        "reference": "menu_items_viewShowGroups",
+        "value_json": {
+            "details": {
+                "label": "Détails",
+                "order": 1
+            }
+        },
+        "e_model_reference": "menu_items",
+        "e_metadata_definition_reference": "viewShowGroups"
+    },
+    {
+        "reference": "MenuItem_label_viewShowFieldGroup",
+        "value_string": "details",
+        "e_data_field_reference": "MenuItem_label",
+        "e_metadata_definition_reference": "viewShowFieldGroup"
+    },
+    {
+        "reference": "MenuItem_label_viewShowFieldOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "MenuItem_label",
+        "e_metadata_definition_reference": "viewShowFieldOrder"
     }
 ]

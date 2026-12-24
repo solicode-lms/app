@@ -15,6 +15,9 @@
         'bulkTitlePrefix' => __('PkgCreationTache::tache.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'tache_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => true,
         'defaultFields' => [
@@ -82,7 +85,9 @@
                             name="ordre"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.ordre }"
+                            :class="{ 'is-invalid': errors.ordre, 'bg-light': isReadOnly('ordre') }"
+                            :readonly="isReadOnly('ordre')"
+                            :disabled="isLocked('ordre')"
                             placeholder="{{ __('PkgCreationTache::tache.ordre') }}"
                             x-model="form.ordre"
                             @input="markBulkField('ordre')"
@@ -111,7 +116,9 @@
                             name="priorite"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.priorite }"
+                            :class="{ 'is-invalid': errors.priorite, 'bg-light': isReadOnly('priorite') }"
+                            :readonly="isReadOnly('priorite')"
+                            :disabled="isLocked('priorite')"
                             placeholder="{{ __('PkgCreationTache::tache.priorite') }}"
                             x-model="form.priorite"
                             @input="markBulkField('priorite')"
@@ -141,8 +148,10 @@
                             name="titre"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.titre }"
+                            :class="{ 'is-invalid': errors.titre, 'bg-light': isReadOnly('titre') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('titre')"
+                            :disabled="isLocked('titre')"
                             placeholder="{{ __('PkgCreationTache::tache.titre') }}"
                             x-model="form.titre"
                             @input="markBulkField('titre')"
@@ -171,9 +180,9 @@
                             id="{{ $modalIdPrefix }}_projet_id"
                             name="projet_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.projet_id }"
+                            :class="{ 'is-invalid': errors.projet_id, 'bg-light': isReadOnly('projet_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('projet_id')"
+                            :disabled="isLocked('projet_id') || isReadOnly('projet_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($projets ?? collect()) as $projet)
@@ -206,7 +215,9 @@
                             name="description"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.description }"
+                            :class="{ 'is-invalid': errors.description, 'bg-light': isReadOnly('description') }"
+                            :readonly="isReadOnly('description')"
+                            :disabled="isLocked('description')"
                             x-model="form.description"
                             @input="markBulkField('description')"
                         ></textarea>
@@ -238,8 +249,10 @@
                             <input
                                 type="checkbox"
                                 class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('is_live_coding_task') }"
                                 id="{{ $modalIdPrefix }}_is_live_coding_task"
                                 name="is_live_coding_task"
+                                :disabled="isLocked('is_live_coding_task') || isReadOnly('is_live_coding_task')"
                                 x-model="form.is_live_coding_task"
                                 @change="markBulkField('is_live_coding_task')"
                             >
@@ -268,8 +281,8 @@
                             id="{{ $modalIdPrefix }}_chapitre_id"
                             name="chapitre_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.chapitre_id }"
-                            :disabled="isLocked('chapitre_id')"
+                            :class="{ 'is-invalid': errors.chapitre_id, 'bg-light': isReadOnly('chapitre_id') }"
+                            :disabled="isLocked('chapitre_id') || isReadOnly('chapitre_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($chapitres ?? collect()) as $chapitre)
@@ -308,7 +321,9 @@
                             type="number"
                             step="0.01"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.note }"
+                            :class="{ 'is-invalid': errors.note, 'bg-light': isReadOnly('note') }"
+                            :readonly="isReadOnly('note')"
+                            :disabled="isLocked('note')"
                             placeholder="{{ __('PkgCreationTache::tache.note') }}"
                             x-model="form.note"
                             @input="markBulkField('note')"
@@ -336,8 +351,8 @@
                             id="{{ $modalIdPrefix }}_phase_evaluation_id"
                             name="phase_evaluation_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.phase_evaluation_id }"
-                            :disabled="isLocked('phase_evaluation_id')"
+                            :class="{ 'is-invalid': errors.phase_evaluation_id, 'bg-light': isReadOnly('phase_evaluation_id') }"
+                            :disabled="isLocked('phase_evaluation_id') || isReadOnly('phase_evaluation_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($phaseEvaluations ?? collect()) as $phaseEvaluation)
@@ -369,6 +384,8 @@
                             id="{{ $modalIdPrefix }}_livrables"
                             name="livrables[]"
                             class="form-control select2"
+                            :class="{ 'is-invalid': errors.livrables, 'bg-light': isReadOnly('livrables') }"
+                            :disabled="isLocked('livrables') || isReadOnly('livrables')"
                             multiple="multiple"
                         >
                             @foreach(($livrables ?? collect()) as $livrable)
@@ -400,8 +417,8 @@
                             id="{{ $modalIdPrefix }}_mobilisation_ua_id"
                             name="mobilisation_ua_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.mobilisation_ua_id }"
-                            :disabled="isLocked('mobilisation_ua_id')"
+                            :class="{ 'is-invalid': errors.mobilisation_ua_id, 'bg-light': isReadOnly('mobilisation_ua_id') }"
+                            :disabled="isLocked('mobilisation_ua_id') || isReadOnly('mobilisation_ua_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($mobilisationUas ?? collect()) as $mobilisationUa)
@@ -433,8 +450,8 @@
                             id="{{ $modalIdPrefix }}_projet_origine_note_id"
                             name="projet_origine_note_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.projet_origine_note_id }"
-                            :disabled="isLocked('projet_origine_note_id')"
+                            :class="{ 'is-invalid': errors.projet_origine_note_id, 'bg-light': isReadOnly('projet_origine_note_id') }"
+                            :disabled="isLocked('projet_origine_note_id') || isReadOnly('projet_origine_note_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($projetOrigineNotes ?? collect()) as $projet)
@@ -472,7 +489,9 @@
                             name="dateDebut"
                             type="text"
                             class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.dateDebut }"
+                            :class="{ 'is-invalid': errors.dateDebut, 'bg-light': isReadOnly('dateDebut') }"
+                            :readonly="isReadOnly('dateDebut')"
+                            :disabled="isLocked('dateDebut')"
                             placeholder="YYYY-MM-DD HH:mm"
                             x-model="form.dateDebut"
                             @input="markBulkField('dateDebut')"
@@ -501,7 +520,9 @@
                             name="dateFin"
                             type="text"
                             class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.dateFin }"
+                            :class="{ 'is-invalid': errors.dateFin, 'bg-light': isReadOnly('dateFin') }"
+                            :readonly="isReadOnly('dateFin')"
+                            :disabled="isLocked('dateFin')"
                             placeholder="YYYY-MM-DD HH:mm"
                             x-model="form.dateFin"
                             @input="markBulkField('dateFin')"
@@ -529,8 +550,8 @@
                             id="{{ $modalIdPrefix }}_equipe_projet_id"
                             name="equipe_projet_id"
                             class="form-control select2 select2Color"
-                            :class="{ 'is-invalid': errors.equipe_projet_id }"
-                            :disabled="isLocked('equipe_projet_id')"
+                            :class="{ 'is-invalid': errors.equipe_projet_id, 'bg-light': isReadOnly('equipe_projet_id') }"
+                            :disabled="isLocked('equipe_projet_id') || isReadOnly('equipe_projet_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($equipeProjets ?? collect()) as $equipeProjet)
@@ -566,7 +587,9 @@
                             name="seuil_live_coding"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.seuil_live_coding }"
+                            :class="{ 'is-invalid': errors.seuil_live_coding, 'bg-light': isReadOnly('seuil_live_coding') }"
+                            :readonly="isReadOnly('seuil_live_coding')"
+                            :disabled="isLocked('seuil_live_coding')"
                             placeholder="{{ __('PkgCreationTache::tache.seuil_live_coding') }}"
                             x-model="form.seuil_live_coding"
                             @input="markBulkField('seuil_live_coding')"
@@ -581,7 +604,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
@@ -594,3 +617,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['tache-form']);
+        }, $__env, $__env))();
+    }
+@endphp
