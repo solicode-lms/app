@@ -256,6 +256,8 @@ trait RealisationTacheWidgetQueryTrait
             $etatCode = optional($rt->etatRealisationTache?->workflowTache)->code;
             $items[] = [
                 'realisation_tache_id' => $rt->id,
+                'tache_id' => $rt->tache_id,
+                'affectation_projet_id' => $rt->realisationProjet?->affectation_projet_id,
                 'apprenant_id' => $apprenantId,
                 'apprenant_nom' => $this->formatApprenantNom($apprenant),
                 'tache_ordre' => $rt->tache?->ordre !== null ? (int) $rt->tache->ordre : null,
@@ -315,6 +317,8 @@ trait RealisationTacheWidgetQueryTrait
             $inactifsCount++;
             $items[] = [
                 'realisation_tache_id' => $rt->id,
+                'tache_id' => $rt->tache_id,
+                'affectation_projet_id' => $rt->realisationProjet?->affectation_projet_id,
                 'apprenant_id' => $aid,
                 'apprenant_nom' => $this->formatApprenantNom($rt->realisationProjet?->apprenant),
                 'tache_titre' => $rt->tache?->titre ?? 'Tâche',

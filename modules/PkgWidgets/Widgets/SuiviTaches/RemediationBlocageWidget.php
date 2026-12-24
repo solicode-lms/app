@@ -140,11 +140,13 @@ class RemediationBlocageWidget extends AbstractWidget
                 ]
                 : $item['tache_titre'];
 
-            $editUrl = route('realisationTaches.index', [
+            $editUrl = route('realisationTaches.index', array_filter([
                 'contextKey' => 'realisationTache.index',
+                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
+                'filter.realisationTache.tache_id' => $item['tache_id'] ?? null,
                 'action' => 'edit',
                 'id' => $item['realisation_tache_id'],
-            ]);
+            ], static fn ($v) => $v !== null));
 
             $actionCell = !$isInactif
                 ? [

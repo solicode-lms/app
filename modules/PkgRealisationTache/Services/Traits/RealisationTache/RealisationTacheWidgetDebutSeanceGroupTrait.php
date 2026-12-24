@@ -192,6 +192,7 @@ trait RealisationTacheWidgetDebutSeanceGroupTrait
                 'projet_id' => $task['projet_id'] ?? null,
                 'projet_titre' => $task['projet_titre'] ?? '-',
                 'groupe_ids' => [],
+                'affectation_projet_ids' => [],
                 'tuto_url' => $task['tuto_url'] ?? null,
                 'parcours_code' => $code,
                 'parcours_label' => $task['parcours_label'] ?? $this->parcoursMeta($code)['label'],
@@ -200,6 +201,9 @@ trait RealisationTacheWidgetDebutSeanceGroupTrait
             ];
             if (!empty($task['groupe_id'])) {
                 $enCoursByLevel[$code][$taskKey]['groupe_ids'][(int) $task['groupe_id']] = true;
+            }
+            if (!empty($task['affectation_projet_id'])) {
+                $enCoursByLevel[$code][$taskKey]['affectation_projet_ids'][(int) $task['affectation_projet_id']] = true;
             }
             $enCoursByLevel[$code][$taskKey]['apprenants'][] = $item;
         }
@@ -237,6 +241,7 @@ trait RealisationTacheWidgetDebutSeanceGroupTrait
                 $cnt = count($tacheGroup['apprenants']);
                 $levelApprenantsCount += $cnt;
                 $gIds = array_keys($tacheGroup['groupe_ids']);
+                $affIds = array_keys($tacheGroup['affectation_projet_ids']);
 
                 $taches[] = [
                     'tache_id' => $tacheGroup['tache_id'],
@@ -244,6 +249,7 @@ trait RealisationTacheWidgetDebutSeanceGroupTrait
                     'projet_id' => $tacheGroup['projet_id'],
                     'projet_titre' => $tacheGroup['projet_titre'],
                     'groupe_id' => count($gIds) === 1 ? (int) $gIds[0] : null,
+                    'affectation_projet_id' => count($affIds) === 1 ? (int) $affIds[0] : null,
                     'tuto_url' => $tacheGroup['tuto_url'],
                     'parcours_code' => $levelCode,
                     'parcours_label' => $tacheGroup['parcours_label'],

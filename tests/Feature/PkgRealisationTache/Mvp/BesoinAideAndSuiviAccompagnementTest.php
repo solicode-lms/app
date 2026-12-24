@@ -84,6 +84,10 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $resW06 = $w06->getData($ctx['formateurUser']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW06->etat);
         $this->assertSame(1, $resW06->payload['count']);
+        $voirUrl = $resW06->payload['rows'][0][3]['items'][1]['url'];
+        $this->assertStringContainsString('contextKey=realisationTache.index', $voirUrl);
+        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation']->id, $voirUrl);
+        $this->assertStringContainsString('tache_id=' . $rt->tache_id, $voirUrl);
 
         // 3. Apprenant interdit (403) de marquer Traité ; Formateur autorisé (200)
         $this->actingAs($ctx['app1User'])
@@ -180,6 +184,73 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $this->assertSame(0, (int) $suivi->est_traite);
     }
 
+    public function test_index_realisation_taches_filtre_par_affectation_projet_et_tache_et_prefiltre_select(): void
+    {
+        $ctx = $this->createContext();
+        [$rtProjet1] = $ctx['rts1'];
+        [$rtTache2Projet1] = $ctx['rts2'];
+
+        // Second projet pour le même formateur afin de vérifier l'isolation du <select name="tache_id">
+        $projet2 = $this->createProjetFixture([
+            'filiere_id' => $ctx['filiere']->id,
+            'groupe_id' => $ctx['groupe']->id,
+            'formateur_id' => $ctx['formateur']->id,
+        ]);
+        $tacheAutreProjet = Tache::create([
+            'ordre' => 1,
+            'priorite' => 1,
+            'titre' => 'Tâche Autre Projet Isolée ' . Str::random(5),
+            'projet_id' => $projet2->id,
+            'reference' => 'tache-iso-' . Str::random(5),
+        ]);
+        $aff2 = $this->createAffectationFixture($projet2, $ctx['groupe'], AnneeFormation::query()->first());
+        $taAutre = TacheAffectation::create([
+            'tache_id' => $tacheAutreProjet->id,
+            'affectation_projet_id' => $aff2->id,
+            'reference' => 'ta-iso-' . Str::random(5),
+        ]);
+        $rpAutre = RealisationProjet::create([
+            'affectation_projet_id' => $aff2->id,
+            'apprenant_id' => $ctx['app1Model']->id,
+            'etats_realisation_projet_id' => EtatsRealisationProjet::query()->first()->id,
+            'date_debut' => now(),
+            'date_fin' => now()->addDays(7),
+            'reference' => 'rp-iso-' . Str::random(5),
+        ]);
+        Model::withoutEvents(static fn () => RealisationTache::create([
+            'tache_id' => $tacheAutreProjet->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'realisation_projet_id' => $rpAutre->id,
+            'tache_affectation_id' => $taAutre->id,
+            'reference' => 'rt-iso-' . Str::random(5),
+        ]));
+
+        $url = route('realisationTaches.index', [
+            'contextKey' => 'realisationTache.index',
+            'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $ctx['affectation']->id,
+            'filter.realisationTache.tache_id' => $rtProjet1->tache_id,
+        ]);
+
+        $response = $this->actingAs($ctx['formateurUser'])->get($url);
+        $response->assertOk();
+        $html = $response->getContent();
+
+        // Seules les tâches du projet 1 sont présentes dans <select id="filter_tache_id">
+        $this->assertStringContainsString('<select id="filter_tache_id"', $html);
+        if (preg_match('/<select id="filter_tache_id"[^>]*>(.*?)<\/select>/s', $html, $m)) {
+            $selectHtml = $m[1];
+            $this->assertStringContainsString('value="' . $rtProjet1->tache_id . '"', $selectHtml);
+            $this->assertStringContainsString('value="' . $rtTache2Projet1->tache_id . '"', $selectHtml);
+            $this->assertStringNotContainsString('value="' . $tacheAutreProjet->id . '"', $selectHtml);
+        } else {
+            $this->fail('Select #filter_tache_id introuvable dans la réponse.');
+        }
+
+        // La liste ne contient que les réalisations du projet 1 + tâche 1
+        $this->assertStringContainsString('realisationTache-row-' . $rtProjet1->id, $html);
+        $this->assertStringNotContainsString('realisationTache-row-' . $rtTache2Projet1->id, $html);
+    }
+
     private function createContext(int $learnersCount = 1): array
     {
         $filiere = Filiere::query()->first() ?? $this->createFiliereFixture('BA');
@@ -260,9 +331,11 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $rts1 = [];
         $rts2 = [];
         $appUsers = [];
+        $app1Model = null;
         for ($i = 0; $i < $learnersCount; $i++) {
             $appCtx = $this->createApprenantWithUser($groupe, ['index-realisationTache', 'update-realisationTache']);
             $appUsers[] = $appCtx['user'];
+            $app1Model ??= $appCtx['apprenant'];
             $rp = RealisationProjet::create([
                 'affectation_projet_id' => $affectation->id,
                 'apprenant_id' => $appCtx['apprenant']->id,
@@ -292,6 +365,10 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
             'formateur' => $formateurCtx['formateur'],
             'formateurUser' => $formateurCtx['user'],
             'app1User' => $appUsers[0],
+            'app1Model' => $app1Model,
+            'filiere' => $filiere,
+            'groupe' => $groupe,
+            'affectation' => $affectation,
             'ta1' => $ta1,
             'ta2' => $ta2,
             'etats' => $etats,

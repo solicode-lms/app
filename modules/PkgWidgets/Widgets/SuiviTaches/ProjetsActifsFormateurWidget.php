@@ -124,8 +124,8 @@ class ProjetsActifsFormateurWidget extends AbstractWidget
             ]) ?? '#';
 
             $tachesUrl = $this->safeRoute('realisationTaches.index', [
-                'filter.realisationTache.realisationProjet.affectationProjet.projet_id' => $item['projet_id'],
-                'filter.realisationTache.realisationProjet.affectationProjet.groupe_id' => $item['groupe_id'],
+                'contextKey' => 'realisationTache.index',
+                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['id'],
             ]) ?? '#';
 
             $rows[] = [

@@ -15,18 +15,20 @@
                 }
             }
 
-            function iconLivrable($type) {
-                return [
-                    'code' => 'fas fa-code-branch',
-                    'rapport' => 'fas fa-file-alt',
-                    'présentation' => 'fas fa-chalkboard',
-                    'documentation' => 'fas fa-book',
-                    'prototype' => 'fas fa-cube',
-                    'vidéo' => 'fas fa-video',
-                    'diagramme' => 'fas fa-project-diagram',
-                    'test' => 'fas fa-vial',
-                    'code-chapitre' => 'fas fa-file-code',
-                ][strtolower($type)] ?? 'fas fa-file';
+            if (!function_exists('iconLivrable')) {
+                function iconLivrable($type) {
+                    return [
+                        'code' => 'fas fa-code-branch',
+                        'rapport' => 'fas fa-file-alt',
+                        'présentation' => 'fas fa-chalkboard',
+                        'documentation' => 'fas fa-book',
+                        'prototype' => 'fas fa-cube',
+                        'vidéo' => 'fas fa-video',
+                        'diagramme' => 'fas fa-project-diagram',
+                        'test' => 'fas fa-vial',
+                        'code-chapitre' => 'fas fa-file-code',
+                    ][strtolower($type)] ?? 'fas fa-file';
+                }
             }
 
             if (!function_exists('getGithubDevUrl')) {

@@ -1071,4 +1071,65 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertTrue((bool) $rt2A->fresh()->is_live_coding);
         $this->assertSame('READY_FOR_LIVE_CODING', $rt2A->fresh('etatRealisationTache.workflowTache')->etatRealisationTache->workflowTache->code);
     }
+
+    public function test_widgets_liens_realisation_taches_portent_affectation_projet_id_et_tache_id(): void
+    {
+        $ctx = $this->seedContext();
+
+        $tache = Tache::create([
+            'titre' => 'Tâche Liens ' . $ctx['uid'],
+            'projet_id' => $ctx['projet1']->id,
+            'ordre' => 1,
+            'is_live_coding_task' => true,
+            'seuil_live_coding' => 50,
+            'reference' => 'TCH-LNK-' . $ctx['uid'],
+        ]);
+        $ta = TacheAffectation::create([
+            'tache_id' => $tache->id,
+            'affectation_projet_id' => $ctx['affActif']->id,
+            'seuil_live_coding' => 50,
+            'reference' => 'TA-LNK-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp1']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-LNK1-' . $ctx['uid'],
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tache->id,
+            'tache_affectation_id' => $ta->id,
+            'realisation_projet_id' => $ctx['rp2']->id,
+            'etat_realisation_tache_id' => $ctx['etats']['TO_APPROVE']->id,
+            'reference' => 'RT-LNK2-' . $ctx['uid'],
+        ]);
+
+        // 1. ProjetsActifsFormateurWidget : Voir tâches en cours
+        $resProjets = app(ProjetsActifsFormateurWidget::class)->getData($ctx['userFormateur1']);
+        $urlProjets = $resProjets->payload['rows'][0][1]['items'][1]['url'];
+        $this->assertStringContainsString('contextKey=realisationTache.index', $urlProjets);
+        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affActif']->id, $urlProjets);
+        $this->assertStringNotContainsString('affectationProjet.projet_id', $urlProjets);
+
+        // 2. EncadrementTacheEnCoursWidget : Consulter
+        $resEnc = app(EncadrementTacheEnCoursWidget::class)->getData($ctx['userFormateur1']);
+        $urlConsulter = $resEnc->payload['rows'][0][1]['items'][0]['url'];
+        $this->assertStringContainsString('contextKey=realisationTache.index', $urlConsulter);
+        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affActif']->id, $urlConsulter);
+        $this->assertStringContainsString('tache_id=' . $tache->id, $urlConsulter);
+        $this->assertStringNotContainsString('affectationProjet.projet_id', $urlConsulter);
+
+        // 3. TachesAEvaluerWidget : Éditer, Afficher, Liste du groupe
+        $resEval = app(TachesAEvaluerWidget::class)->getData($ctx['userFormateur1']);
+        $evalActions = $resEval->payload['rows'][0][1]['items'];
+        foreach ([1, 2, 3] as $actionIdx) {
+            $u = $evalActions[$actionIdx]['url'];
+            $this->assertStringContainsString('contextKey=realisationTache.index', $u);
+            $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affActif']->id, $u);
+            $this->assertStringContainsString('tache_id=' . $tache->id, $u);
+            $this->assertStringNotContainsString('affectationProjet.projet_id', $u);
+        }
+        $this->assertStringContainsString('RealisationProjet.AffectationProjet.Groupe_id=' . $ctx['groupe1']->id, $evalActions[3]['url']);
+    }
 }

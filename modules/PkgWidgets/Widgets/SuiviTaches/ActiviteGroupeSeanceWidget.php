@@ -158,18 +158,26 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
     private function enrichApprenantItem(array $item): array
     {
         $apprenantId = $item['apprenant_id'] ?? null;
-        $item['url_taches_en_cours'] = $this->safeRoute('realisationTaches.index', [
+        $tachesEnCoursParams = array_filter([
+            'contextKey' => 'realisationTache.index',
+            'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
             'filter.realisationTache.RealisationProjet.Apprenant_id' => $apprenantId,
             'filter.realisationTache.etatRealisationTache.WorkflowTache.Code' => 'IN_PROGRESS',
-        ]) ?? '#';
+        ], static fn ($v) => $v !== null);
+        if (empty($tachesEnCoursParams['filter.realisationTache.RealisationProjet.Affectation_projet_id']) && !empty($item['groupe_id'])) {
+            $tachesEnCoursParams['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $item['groupe_id'];
+        }
+        $item['url_taches_en_cours'] = $this->safeRoute('realisationTaches.index', $tachesEnCoursParams) ?? '#';
 
         $item['url_toutes_taches'] = null;
         if ((int) ($item['in_progress_count'] ?? 0) === 0) {
-            $allParams = [
+            $allParams = array_filter([
+                'contextKey' => 'realisationTache.index',
+                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
                 'filter.realisationTache.RealisationProjet.Apprenant_id' => $apprenantId,
-            ];
-            if (!empty($item['projet_id'])) {
-                $allParams['filter.realisationTache.realisationProjet.affectationProjet.projet_id'] = $item['projet_id'];
+            ], static fn ($v) => $v !== null);
+            if (empty($allParams['filter.realisationTache.RealisationProjet.Affectation_projet_id']) && !empty($item['groupe_id'])) {
+                $allParams['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $item['groupe_id'];
             }
             $item['url_toutes_taches'] = $this->safeRoute('realisationTaches.index', $allParams) ?? '#';
         }
@@ -199,11 +207,10 @@ class ActiviteGroupeSeanceWidget extends AbstractWidget
                 'contextKey' => 'realisationTache.index',
                 'filter.realisationTache.tache_id' => $tache['tache_id'],
             ];
-            if (!empty($tache['projet_id'])) {
-                $params['filter.realisationTache.realisationProjet.affectationProjet.projet_id'] = $tache['projet_id'];
-            }
-            if (!empty($tache['groupe_id'])) {
-                $params['filter.realisationTache.realisationProjet.affectationProjet.groupe_id'] = $tache['groupe_id'];
+            if (!empty($tache['affectation_projet_id'])) {
+                $params['filter.realisationTache.RealisationProjet.Affectation_projet_id'] = $tache['affectation_projet_id'];
+            } elseif (!empty($tache['groupe_id'])) {
+                $params['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $tache['groupe_id'];
             }
 
             $tache['url_liste_groupe'] = $this->safeRoute('realisationTaches.index', $params) ?? '#';

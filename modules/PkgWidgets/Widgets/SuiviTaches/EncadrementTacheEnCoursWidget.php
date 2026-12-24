@@ -170,8 +170,8 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
 
                 $encFilterParams = array_filter([
                     'contextKey' => 'realisationTache.index',
+                    'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $lcItem['affectation_projet_id'] ?? null,
                     'filter.realisationTache.tache_id' => $lcItem['tache_id'] ?? null,
-                    'filter.realisationTache.realisationProjet.affectationProjet.projet_id' => $lcItem['projet_id'] ?? null,
                     'action' => 'edit',
                     'id' => $appRow['realisation_tache_id'],
                 ], fn ($v) => $v !== null);

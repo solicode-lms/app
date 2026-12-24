@@ -234,16 +234,14 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ];
             }
 
-            $baseFilterParams = [
+            $baseFilterParams = array_filter([
                 'contextKey' => 'realisationTache.index',
-                'filter.realisationTache.tache_id' => $item['tache_id'],
-            ];
-            if (!empty($item['projet_id'])) {
-                $baseFilterParams['filter.realisationTache.realisationProjet.affectationProjet.projet_id'] = $item['projet_id'];
-            }
+                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
+                'filter.realisationTache.tache_id' => $item['tache_id'] ?? null,
+            ], static fn ($v) => $v !== null);
             $groupListParams = $baseFilterParams;
             if (!empty($item['groupe_id'])) {
-                $groupListParams['filter.realisationTache.realisationProjet.affectationProjet.groupe_id'] = $item['groupe_id'];
+                $groupListParams['filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id'] = $item['groupe_id'];
             }
 
             $actions = [

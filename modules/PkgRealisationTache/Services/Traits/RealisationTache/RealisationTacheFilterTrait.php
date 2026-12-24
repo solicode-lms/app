@@ -230,8 +230,19 @@ trait RealisationTacheFilterTrait
         $taches = match (true) {
             Auth::user()->hasRole(Role::FORMATEUR_ROLE) => $tacheService->getTacheByFormateurId($sessionState->get("formateur_id")),
             Auth::user()->hasRole(Role::APPRENANT_ROLE) => $tacheService->getTacheByApprenantId($sessionState->get("apprenant_id")),
-            default => Tache::all(),
+            default => !empty($affectationProjetId)
+                ? $tacheService->getTacheByAffectationProjetId((int) $affectationProjetId)
+                : Tache::all(),
         };
+
+        if (!empty($affectationProjetId)) {
+            $selectedProjetId = AffectationProjet::whereKey($affectationProjetId)->value('projet_id');
+            if ($selectedProjetId) {
+                $taches = collect($taches)->filter(function ($tache) use ($selectedProjetId) {
+                    return (int) $tache->projet_id === (int) $selectedProjetId;
+                })->values();
+            }
+        }
 
         if (!empty($equipeProjetId)) {
             $taches = collect($taches)->filter(function($tache) use ($equipeProjetId) {

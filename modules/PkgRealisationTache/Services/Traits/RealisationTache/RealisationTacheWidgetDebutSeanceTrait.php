@@ -129,6 +129,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'groupe_id' => $groupeId,
                 'groupe_nom' => $groupeNom,
                 'projet_ids' => [],
+                'affectation_projet_ids' => [],
                 'projet_titre' => $projetTitre,
                 'in_progress' => [],
                 'has_remediation' => false,
@@ -150,6 +151,9 @@ trait RealisationTacheWidgetDebutSeanceTrait
             }
             if ($projetId) {
                 $parApprenant[$aid]['projet_ids'][(int) $projetId] = true;
+            }
+            if ($rp->affectation_projet_id) {
+                $parApprenant[$aid]['affectation_projet_ids'][(int) $rp->affectation_projet_id] = true;
             }
             if ($rp->created_at && (!$parApprenant[$aid]['rp_created_at'] || Carbon::parse($rp->created_at)->lt(Carbon::parse($parApprenant[$aid]['rp_created_at'])))) {
                 $parApprenant[$aid]['rp_created_at'] = $rp->created_at;
@@ -190,6 +194,7 @@ trait RealisationTacheWidgetDebutSeanceTrait
                         'titre' => $rt->tache?->titre ?? 'Tâche',
                         'tuto_url' => $rt->tache?->chapitre?->lien ?: null,
                         'projet_id' => $projetId,
+                        'affectation_projet_id' => $rp->affectation_projet_id,
                         'projet_titre' => $projetTitre,
                         'groupe_id' => $groupeId,
                         'etat_code' => $code,
@@ -268,12 +273,14 @@ trait RealisationTacheWidgetDebutSeanceTrait
             }
 
             $uniqueProjetIds = array_keys($entry['projet_ids']);
+            $uniqueAffectationIds = array_keys($entry['affectation_projet_ids']);
             $items[] = [
                 'apprenant_id' => $entry['apprenant_id'],
                 'apprenant_nom' => $entry['apprenant_nom'],
                 'groupe_id' => $entry['groupe_id'],
                 'groupe_nom' => $entry['groupe_nom'],
                 'projet_id' => count($uniqueProjetIds) === 1 ? (int) $uniqueProjetIds[0] : null,
+                'affectation_projet_id' => count($uniqueAffectationIds) === 1 ? (int) $uniqueAffectationIds[0] : null,
                 'projet_titre' => $entry['projet_titre'],
                 'in_progress_count' => $count,
                 'regular_in_progress_count' => $regularCount,

@@ -636,8 +636,11 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         );
         // Doublon A2 porte parcours_code sur ses tâches
         $this->assertSame(['N1', 'N3'], array_column($groups['grands_problemes'][1]['in_progress_taches'], 'parcours_code'));
-        // A3 (0 tâche) a Tâches en cours + Toutes ses tâches (filtré projet_id unique)
-        $this->assertStringContainsString('projet_id=' . $ctx['projet']->id, (string) $groups['grands_problemes'][2]['url_toutes_taches']);
+        // A3 (0 tâche) a Tâches en cours + Toutes ses tâches (filtré Affectation_projet_id unique + contextKey)
+        $this->assertStringContainsString('contextKey=realisationTache.index', (string) $groups['grands_problemes'][2]['url_toutes_taches']);
+        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation1']->id, (string) $groups['grands_problemes'][2]['url_toutes_taches']);
+        $this->assertStringNotContainsString('affectationProjet.projet_id', (string) $groups['grands_problemes'][2]['url_toutes_taches']);
+        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation1']->id, (string) $groups['grands_problemes'][2]['url_taches_en_cours']);
 
         // A4 (60 min) dans sans_tache_30min
         $this->assertCount(1, $groups['sans_tache_30min']);
@@ -646,8 +649,9 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         // En cours par niveau : N1 puis N2 (avec Live Coding Prototype)
         $this->assertSame(['N1', 'N2'], array_column($groups['en_cours_par_niveau'], 'code'));
         $this->assertTrue($groups['en_cours_par_niveau'][1]['taches'][0]['is_live_coding_prototype']);
+        $this->assertStringContainsString('contextKey=realisationTache.index', $groups['en_cours_par_niveau'][1]['taches'][0]['url_liste_groupe']);
         $this->assertStringContainsString('tache_id=' . $tN2Lc->id, $groups['en_cours_par_niveau'][1]['taches'][0]['url_liste_groupe']);
-        $this->assertStringContainsString('groupe_id=' . $ctx['groupe1']->id, $groups['en_cours_par_niveau'][1]['taches'][0]['url_liste_groupe']);
+        $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation1']->id, $groups['en_cours_par_niveau'][1]['taches'][0]['url_liste_groupe']);
 
         // Transition (A7 = 29 min) et Absents (A8)
         $this->assertCount(1, $groups['transition_moins_30min']);
