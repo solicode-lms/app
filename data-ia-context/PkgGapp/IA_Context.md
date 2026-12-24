@@ -1,17 +1,24 @@
 # `PkgGapp` — Contexte IA
 
 ## 1. Mission & Périmètre
-Moteur interne de métadonnées et de génération de code **Gapp** (modèles, champs, relations et définitions de métadonnées pilotant `gapp meta:sync` et `gapp make:crud`).
+Moteur interne de métadonnées et de génération de code **Gapp** (`100 % V3` depuis `gapp3` `0.5.0`) : gestion des packages, modèles, champs, relations, définitions et valeurs de métadonnées, guide interactif de saisie MetaData et audit des personnalisations développeur.
 
 ## 2. Entités & Liens Inter-Packages
-- **Modèles (`modules/PkgGapp/Models/`) :** `EPackage`, `EModel`, `EDataField`, `ERelationship`, `EMetadataDefinition`, `EMetadatum`.
+- **`EPackage`** (`e_packages`, V3) : Regroupe les modèles d'un module Laravel (`hasMany` ➔ `EModel`).
+- **`EModel`** (`e_models`, V3) : Entité cible d'un package (`table_name`, `is_pivot_table`, attribut dynamique `icone`, audit V1/V3 + `Affichage`/`Traitement`, `hasMany` ➔ `EDataField`, `EMetadatum`, `ERelationship`).
+- **`EDataField`** (`e_data_fields`, V3) : Champ ou relation d'un modèle (`data_type`, `calculable`, attributs dynamiques `displayOrder` et `displayInTable`, `hasMany` ➔ `EMetadatum`).
+- **`ERelationship`** (`e_relationships`, V3) : Relation entre `sourceEModel` et `targetEModel` (`hasMany` ➔ `EDataField`).
+- **`EMetadataDefinition`** (`e_metadata_definitions`, V3) : Catalogue des `96` définitions de métadonnées (`groupe`, `type`, `scope`, `default_value`, `hasMany` ➔ `EMetadatum`).
+- **`EMetadatum`** (`e_metadata`, V3) : Valeur typée rattachée à un `EModel` ou un `EDataField` selon sa `EMetadataDefinition`.
 
 ## 3. Cadre & Mécanismes Réutilisables
-- **Cadre suivi :** [cadre-gapp-service](../cadres/gapp-service/cadre-gapp-service.md) + [cadre-gapp-crud-v1](../cadres/gapp-crud-v1/cadre-gapp-crud-v1.md).
-- **Synchronisation CLI `gapp meta:sync` (non-conversationnelle) :** `E:/laravel-builders/gapp3` charge automatiquement depuis `db_schemas/` si `e_metadata` est vide et aucune définition DB ne diverge ; en cas d'écart sur une BDD non vide, stoppe en mode non-interactif (code `2`) sans décision autonome afin de laisser le Concepteur trancher (`--export-db` vs `--from-json`).
-- **Suppression propre `gapp delete:crud` :** supprime les fichiers CRUD (dont `Traits/` et `*.custom.php` avec `--force`), nettoie `PkgGapp` BDD + `db_schemas/modules.json` + JSON (`--with-metadata`), génère une migration `Schema::dropIfExists` (`--drop-migration`) et alerte sur les références transversales restantes.
-- **Garde `EditHasMany` V1/V3 (`ContextGenerator::isModelCrudV3`) :** `gapp make:crud` n'injecte un onglet `EditHasMany` dans `_fields.blade.php` que si la vue `_index.blade.php` enfant porte déjà `{{-- Gapp v3 --}}` (évite les erreurs `ViewState`/`ContextState` sur un parent V3 lié à un enfant encore V1).
-- **Chaîne V1 ➔ V3 (`agent-gapp` ➔ `agent-solicode-lms`) :** archivage ciblé des fichiers custom/modifiés V1 dans `_archive/v1/<PkgNom>/<Model>/` (`manifeste-v1.md`), génération V3 neuve via `gapp make:crud <Model> . -i` (`gapp-make-crud`), puis adaptation métier/V3 depuis `_archive/v1/` (`upgrate-v1-a-v3`).
+- **Cadre suivi :** [cadre-gapp-service](../cadres/gapp-service/cadre-gapp-service.md) + [cadre-gapp-crud-v3](../cadres/gapp-crud-v3/cadre-gapp-crud-v3.md).
+- **Services spécialisés ajoutés :**
+  - `MetadataGuideService` + `App/Data/metadata_guides.php` : fournit le statut `supported_v3`, l'aide à la saisie et l'exemple prêt à appliquer de chaque définition (`getAllGuidesKeyedByDefinitionId()`).
+  - `CrudCustomizationAnalyzerService` : inspecte sur disque `modules/<Pkg>/` pour chaque `EModel` et `EPackage` la version `.gapp.json`, les verrous `Base`, les surcharges **Affichage** (`custom/` hors stubs `@extends` d'une ligne) et **Traitement** (`Service`, `Traits/`, `Controller`, `*.custom.php`, `Model`, `Request`).
+- **Commandes Artisan & CLI Gapp :** `php artisan gapp:meta-set` (`GappMetaSetCommand`), `gapp meta:status .`, `gapp meta:sync`, `gapp meta:export .`, `gapp make:crud <Model> .`, `gapp delete:crud`. `GappCommands` est appelé depuis `EDataFieldService`, `EMetadatumService` et `EMetadataDefinitionService` (court-circuité sous `app()->runningUnitTests()`).
 
-## 4. À Compléter via `ia-context-dev`
-- Exécuter `/ia-context-dev` sur `PkgGapp` pour détailler `database.md` et `use-cases.md`.
+## 4. Détails à la Demande
+- Structure BDD locale : [database.md](./database.md)
+- Cas d'utilisation métier : [use-cases.md](./use-cases.md)
+- UI & Paramétrage V3 : [ui-et-parametrage.md](./ui-et-parametrage.md)
