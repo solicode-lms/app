@@ -101,11 +101,6 @@
             "folderPath": "solicode-lms\\develop\\issues",
             "isFolderOnly": true,
             "color": "foldercolorizer.color_ff8700"
-        },
-        {
-            "folderPath": "solicode-lms\\.agents\\",
-            "isFolderOnly": true,
-            "color": "foldercolorizer.color_ff8700"
         }
     ],
     "hide-files.files": []

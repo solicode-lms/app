@@ -22,9 +22,29 @@ php artisan serve
 
 ## Assistant IA & Workbench
 
-La configuration de l'agent IA (`solicode-lms`), ses règles et ses compétences sont documentées dans [README.ia.md](README.ia.md).
+La configuration IA (`solicode-lms`, `gapp`), les règles et les skills sont portés par le Hub `ai-lms-workbench` via le workspace multi-racine `ai-lms-workbench.code-workspace` (voir [README.ia.md](README.ia.md)).
+Le dossier `data-ia-context/` est suivi directement comme sous-dossier de ce dépôt.
 
-```powershell
-# Synchronisation du workspace IA :
-node .base-agents/skills/agent-dev/scripts/sync-agent.cjs
+---
+
+## Git : Merger la branche actuelle dans `main`
+
+Pour intégrer la branche de travail courante (ex. `feat/crud-v3-creation-projet`) dans `main` :
+
+```bash
+# 1. Vérifier que le dépôt courant est propre et commiter les derniers changements
+git status
+
+# 2. Basculer sur main et récupérer les dernières mises à jour distantes
+git checkout main
+git pull origin main
+
+# 3. Merger la branche actuelle dans main (remplacer <branche-actuelle> si besoin)
+git merge --no-ff feat/crud-v3-creation-projet
+
+# 4. Vérifier et pousser main vers origin
+git push origin main
+
+# 5. (Optionnel) Supprimer l'ancienne branche locale si elle n'est plus utile
+git branch -d feat/crud-v3-creation-projet
 ```
