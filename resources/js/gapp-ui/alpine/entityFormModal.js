@@ -82,10 +82,11 @@ export function entityFormModal(config = {}) {
                 }
             };
 
-            RichTextAdapter.initIn(this.$el, syncField);
-            Select2Adapter.initIn(this.$el, syncField);
-            DateTimeAdapter.initIn(this.$el, syncField);
-            this.$el.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
+            const formRoot = this.formRootEl();
+            RichTextAdapter.initIn(formRoot, syncField);
+            Select2Adapter.initIn(formRoot, syncField, 'select.select2:not([data-gapp-filter])');
+            DateTimeAdapter.initIn(formRoot, syncField);
+            formRoot?.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
                 this.parseDynamicDropdownTargets(sourceEl).forEach((tgt) => {
                     const targetEl = this.resolveDynamicTargetElement(tgt.selector);
                     if (targetEl) {
@@ -114,7 +115,7 @@ export function entityFormModal(config = {}) {
 
             this.$watch('mode', () => {
                 this.$nextTick(() => {
-                    Select2Adapter.syncDisabled(this.$el);
+                    Select2Adapter.syncDisabled(this.formRootEl(), 'select.select2:not([data-gapp-filter])');
                 });
             });
 
@@ -137,6 +138,10 @@ export function entityFormModal(config = {}) {
             });
         },
 
+        formRootEl() {
+            return this.$el?.querySelector('form.crud-form') || this.$el;
+        },
+
         matchesChannel(detail = {}) {
             return detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
         },
@@ -157,9 +162,10 @@ export function entityFormModal(config = {}) {
 
         syncFormAdapters() {
             this.$nextTick(() => {
-                RichTextAdapter.syncFromForm(this.$el, this.form);
-                Select2Adapter.syncFromForm(this.$el, this.form, 'select.select2', this.defaultLabels || {});
-                DateTimeAdapter.syncFromForm(this.$el, this.form);
+                const formRoot = this.formRootEl();
+                RichTextAdapter.syncFromForm(formRoot, this.form);
+                Select2Adapter.syncFromForm(formRoot, this.form, 'select.select2:not([data-gapp-filter])', this.defaultLabels || {});
+                DateTimeAdapter.syncFromForm(formRoot, this.form);
             });
         },
 
@@ -198,9 +204,10 @@ export function entityFormModal(config = {}) {
         },
 
         resolveDynamicTargetElement(selector) {
-            if (!this.$el || !selector) return null;
+            const formRoot = this.formRootEl();
+            if (!formRoot || !selector) return null;
             try {
-                const direct = this.$el.querySelector(selector);
+                const direct = formRoot.querySelector(selector);
                 if (direct) return direct;
             } catch (_) {
                 // Sélecteur non standard
@@ -208,15 +215,16 @@ export function entityFormModal(config = {}) {
             if (selector.startsWith('#')) {
                 const rawName = selector.slice(1).trim();
                 if (rawName) {
-                    return this.$el.querySelector(`[name="${rawName}"], [name="${rawName}[]"]`);
+                    return formRoot.querySelector(`[name="${rawName}"], [name="${rawName}[]"]`);
                 }
             }
             return null;
         },
 
         restoreAllDynamicDropdownInitialOptions() {
-            if (!this.$el) return;
-            this.$el.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
+            const formRoot = this.formRootEl();
+            if (!formRoot) return;
+            formRoot.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
                 this.parseDynamicDropdownTargets(sourceEl).forEach((tgt) => {
                     const targetEl = this.resolveDynamicTargetElement(tgt.selector);
                     if (!targetEl) return;
@@ -227,8 +235,9 @@ export function entityFormModal(config = {}) {
         },
 
         async handleDynamicDropdowns(sourceField, value, options = {}) {
-            if (!this.$el || !sourceField) return;
-            const sourceEl = this.$el.querySelector(`[name="${sourceField}"], [name="${sourceField}[]"]`);
+            const formRoot = this.formRootEl();
+            if (!formRoot || !sourceField) return;
+            const sourceEl = formRoot.querySelector(`[name="${sourceField}"], [name="${sourceField}[]"]`);
             if (!sourceEl || !sourceEl.dataset?.targetDynamicDropdown) return;
 
             const targets = this.parseDynamicDropdownTargets(sourceEl);
@@ -305,8 +314,9 @@ export function entityFormModal(config = {}) {
         },
 
         initializeCreateDynamicDropdowns() {
-            if (!this.$el) return;
-            this.$el.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
+            const formRoot = this.formRootEl();
+            if (!formRoot) return;
+            formRoot.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
                 const sourceField = (sourceEl.getAttribute('name') || '').replace(/\[\]$/, '');
                 if (!sourceField) return;
                 this.handleDynamicDropdowns(sourceField, this.form[sourceField], {
@@ -360,8 +370,10 @@ export function entityFormModal(config = {}) {
 
         bindDataCalculInputs() {
             const $ = window.jQuery;
+            const formRoot = this.formRootEl();
+            if (!formRoot) return;
             Object.keys(this.computedFields || {}).forEach((triggerField) => {
-                const el = this.$el.querySelector(`[name="${triggerField}"], [name="${triggerField}[]"]`);
+                const el = formRoot.querySelector(`[name="${triggerField}"], [name="${triggerField}[]"]`);
                 if (!el) return;
 
                 const readValue = () => {
@@ -394,7 +406,7 @@ export function entityFormModal(config = {}) {
 
             if (!this.urls.dataCalcul) return;
 
-            this.$el.querySelectorAll('[data-calcul="true"]').forEach((el) => {
+            formRoot.querySelectorAll('[data-calcul="true"]').forEach((el) => {
                 const fieldName = (el.getAttribute('name') || '').replace(/\[\]$/, '');
                 if (fieldName && Object.prototype.hasOwnProperty.call(this.computedFields || {}, fieldName)) {
                     return;
@@ -529,8 +541,9 @@ export function entityFormModal(config = {}) {
             this.errors = {};
             this.generalError = '';
             this.submitting = false;
-            RichTextAdapter.syncErrors(this.$el, {});
-            Select2Adapter.syncErrors(this.$el, {});
+            const formRoot = this.formRootEl();
+            RichTextAdapter.syncErrors(formRoot, {});
+            Select2Adapter.syncErrors(formRoot, {}, 'select.select2:not([data-gapp-filter])');
         },
 
         resetForm(values = {}) {
@@ -546,9 +559,10 @@ export function entityFormModal(config = {}) {
             this.form = next;
 
             this.$nextTick(() => {
-                RichTextAdapter.syncFromForm(this.$el, this.form);
-                Select2Adapter.syncFromForm(this.$el, this.form, 'select.select2', this.defaultLabels || {});
-                DateTimeAdapter.syncFromForm(this.$el, this.form);
+                const formRoot = this.formRootEl();
+                RichTextAdapter.syncFromForm(formRoot, this.form);
+                Select2Adapter.syncFromForm(formRoot, this.form, 'select.select2:not([data-gapp-filter])', this.defaultLabels || {});
+                DateTimeAdapter.syncFromForm(formRoot, this.form);
             });
         },
 
@@ -675,9 +689,10 @@ export function entityFormModal(config = {}) {
         focusFirstError() {
             this.$nextTick(() => {
                 this.activeTab = 'main';
-                RichTextAdapter.syncErrors(this.$el, this.errors);
-                Select2Adapter.syncErrors(this.$el, this.errors);
-                const firstInvalid = this.$el.querySelector('.is-invalid, .richText_is_invalid');
+                const formRoot = this.formRootEl();
+                RichTextAdapter.syncErrors(formRoot, this.errors);
+                Select2Adapter.syncErrors(formRoot, this.errors, 'select.select2:not([data-gapp-filter])');
+                const firstInvalid = formRoot?.querySelector('.is-invalid, .richText_is_invalid');
                 if (firstInvalid) {
                     firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     if (typeof firstInvalid.focus === 'function') {
@@ -691,8 +706,9 @@ export function entityFormModal(config = {}) {
             if (this.submitting) return;
             this.errors = {};
             this.generalError = '';
-            RichTextAdapter.syncErrors(this.$el, {});
-            Select2Adapter.syncErrors(this.$el, {});
+            const formRoot = this.formRootEl();
+            RichTextAdapter.syncErrors(formRoot, {});
+            Select2Adapter.syncErrors(formRoot, {}, 'select.select2:not([data-gapp-filter])');
 
             if (this.mode === 'bulk' && this.bulkFields.length === 0) {
                 this.generalError = 'Veuillez cocher au moins un champ à modifier.';

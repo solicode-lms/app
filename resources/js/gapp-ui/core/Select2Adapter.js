@@ -36,6 +36,39 @@ export class Select2Adapter {
     }
 
     /**
+     * Exclut les filtres `data-gapp-filter` lorsque le sélecteur formulaire générique est utilisé.
+     * @param {string} selector
+     * @returns {string}
+     */
+    static resolveSelector(selector = 'select.select2') {
+        return selector === 'select.select2'
+            ? 'select.select2:not([data-gapp-filter])'
+            : selector;
+    }
+
+    /**
+     * Ferme proprement toutes les instances Select2 ouvertes dans `rootEl`.
+     * @param {Document | HTMLElement} rootEl
+     */
+    static closeAll(rootEl = document) {
+        const $ = window.jQuery;
+        if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl || typeof rootEl.querySelectorAll !== 'function') {
+            return;
+        }
+
+        rootEl.querySelectorAll('select.select2-hidden-accessible').forEach((selectEl) => {
+            try {
+                const $el = $(selectEl);
+                if ($el.data('select2') && typeof $el.select2 === 'function') {
+                    $el.select2('close');
+                }
+            } catch (_) {
+                // Ignorer une instance Select2 déjà détruite ou détachée
+            }
+        });
+    }
+
+    /**
      * Initialise Select2 sur tous les `<select class="select2">` correspondant au sélecteur dans `rootEl`.
      * @param {HTMLElement} rootEl
      * @param {(fieldName: string, value: any) => void} onChange
@@ -43,13 +76,13 @@ export class Select2Adapter {
      */
     static initIn(rootEl, onChange, selector = 'select.select2') {
         const $ = window.jQuery;
-        if (!$ || !$.fn || typeof $.fn.select2 !== 'function') {
+        if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl || typeof rootEl.querySelectorAll !== 'function') {
             return;
         }
 
-        const $modal = $(rootEl).closest('.iziModal');
+        const resolvedSelector = Select2Adapter.resolveSelector(selector);
 
-        rootEl.querySelectorAll(selector).forEach((selectEl) => {
+        rootEl.querySelectorAll(resolvedSelector).forEach((selectEl) => {
             const $select = $(selectEl);
             const rawName = selectEl.dataset.gappFilter || selectEl.getAttribute('name') || '';
             const fieldName = rawName.replace(/\[\]$/, '');
@@ -59,6 +92,7 @@ export class Select2Adapter {
                 return;
             }
 
+            const $modal = $select.closest('.iziModal, .modal');
             const isMultiple = selectEl.hasAttribute('multiple');
             const placeholder = selectEl.dataset.placeholder || 'Sélectionnez une option';
             const usesColor = selectEl.classList.contains('select2Color')
@@ -75,11 +109,24 @@ export class Select2Adapter {
                 } : {}),
             });
 
+            $select.off('select2:open.gappSelect2Z change.gappSelect2');
+
             $select.on('select2:open.gappSelect2Z', () => {
-                const modalZ = $modal.length
-                    ? (parseInt(window.getComputedStyle($modal[0]).zIndex || '1050', 10) || 1050)
-                    : 1050;
-                $('.select2-container--open').css('z-index', modalZ + 10);
+                const $activeModal = $select.closest('.iziModal, .modal');
+                const s2Data = $select.data('select2');
+                const $dropdown = s2Data?.$dropdown;
+                const $target = ($dropdown && $dropdown.length)
+                    ? $dropdown
+                    : (s2Data?.$container?.filter('.select2-container--open')?.length
+                        ? s2Data.$container
+                        : $('.select2-container--open'));
+
+                if ($activeModal.length) {
+                    const modalZ = parseInt(window.getComputedStyle($activeModal[0]).zIndex || '1050', 10) || 1050;
+                    $target.css('z-index', modalZ + 10);
+                } else {
+                    $target.css('z-index', 1040);
+                }
             });
 
             $select.on('change.gappSelect2', () => {
@@ -109,11 +156,13 @@ export class Select2Adapter {
      */
     static syncFromForm(rootEl, form = {}, selector = 'select.select2', labels = {}) {
         const $ = window.jQuery;
-        if (!$ || !$.fn || typeof $.fn.select2 !== 'function') {
+        if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl || typeof rootEl.querySelectorAll !== 'function') {
             return;
         }
 
-        rootEl.querySelectorAll(selector).forEach((selectEl) => {
+        const resolvedSelector = Select2Adapter.resolveSelector(selector);
+
+        rootEl.querySelectorAll(resolvedSelector).forEach((selectEl) => {
             const $select = $(selectEl);
             const rawName = selectEl.dataset.gappFilter || selectEl.getAttribute('name') || '';
             const fieldName = rawName.replace(/\[\]$/, '');
@@ -140,7 +189,7 @@ export class Select2Adapter {
             delete selectEl.dataset.gappSyncing;
         });
 
-        Select2Adapter.syncDisabled(rootEl, selector);
+        Select2Adapter.syncDisabled(rootEl, resolvedSelector);
     }
 
     /**
@@ -150,11 +199,13 @@ export class Select2Adapter {
      */
     static syncDisabled(rootEl, selector = 'select.select2') {
         const $ = window.jQuery;
-        if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl) {
+        if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl || typeof rootEl.querySelectorAll !== 'function') {
             return;
         }
 
-        rootEl.querySelectorAll(selector).forEach((selectEl) => {
+        const resolvedSelector = Select2Adapter.resolveSelector(selector);
+
+        rootEl.querySelectorAll(resolvedSelector).forEach((selectEl) => {
             const $select = $(selectEl);
             if (!$select.hasClass('select2-hidden-accessible')) return;
 
@@ -181,9 +232,16 @@ export class Select2Adapter {
      * Applique l'état `.is-invalid` sur les conteneurs Select2 en cas d'erreur 422.
      * @param {HTMLElement} rootEl
      * @param {Record<string, any>} errors
+     * @param {string} selector
      */
-    static syncErrors(rootEl, errors = {}) {
-        rootEl.querySelectorAll('select.select2').forEach((selectEl) => {
+    static syncErrors(rootEl, errors = {}, selector = 'select.select2') {
+        if (!rootEl || typeof rootEl.querySelectorAll !== 'function') {
+            return;
+        }
+
+        const resolvedSelector = Select2Adapter.resolveSelector(selector);
+
+        rootEl.querySelectorAll(resolvedSelector).forEach((selectEl) => {
             const rawName = selectEl.getAttribute('name') || '';
             const fieldName = rawName.replace(/\[\]$/, '');
             const container = selectEl.nextElementSibling;
@@ -292,9 +350,12 @@ export class Select2Adapter {
         }
         delete selectEl.dataset.gappSyncing;
 
-        const rootScope = selectEl.closest('.iziModal') || selectEl.parentElement;
+        const rootScope = selectEl.parentElement || selectEl.closest('.iziModal, .modal');
         if (rootScope) {
-            Select2Adapter.syncDisabled(rootScope, 'select.select2');
+            const scopeSelector = selectEl.hasAttribute('data-gapp-filter')
+                ? 'select.select2[data-gapp-filter]'
+                : 'select.select2';
+            Select2Adapter.syncDisabled(rootScope, scopeSelector);
         }
 
         return nextVal;

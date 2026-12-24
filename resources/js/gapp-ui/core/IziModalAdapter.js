@@ -1,3 +1,5 @@
+import { Select2Adapter } from './Select2Adapter';
+
 /**
  * Adaptateur générique d'iziModal pour les composants Alpine.js de gapp-ui.
  * Conserve l'UX SoliLMS (couleurs AdminLTE #17a2b8, plein écran, pile parent/enfant N-niveaux).
@@ -99,6 +101,7 @@ export class IziModalAdapter {
         const $ = window.jQuery;
         if (!$ || !element) return;
 
+        Select2Adapter.closeAll();
         IziModalAdapter.ensureInit(element, options);
         const $el = $(element);
 
@@ -197,6 +200,7 @@ export class IziModalAdapter {
      * @param {HTMLElement} element
      */
     static handleClosed(element) {
+        Select2Adapter.closeAll();
         const $ = window.jQuery;
         const index = IziModalAdapter.activeStack.findIndex((item) => item.element === element);
         if (index === -1) return;
@@ -214,6 +218,7 @@ export class IziModalAdapter {
     }
 
     static close(element) {
+        Select2Adapter.closeAll();
         const $ = window.jQuery;
         if (!$ || !element) return;
         IziModalAdapter.handleClosed(element);

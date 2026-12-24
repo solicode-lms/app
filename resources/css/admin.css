@@ -228,11 +228,14 @@ input[type="checkbox"] {
         }
 
 
-/* Select2 */
-
-/* https://stackoverflow.com/questions/31620292/bootstrap-modal-with-select2-z-index */
+/* Select2 : sous les modales (1050) sur la page, au-dessus de leur modale parente dans .iziModal/.modal */
 .select2-container--open {
-    z-index: 9999999 !important;
+    z-index: 1040;
+}
+
+.iziModal .select2-container--open,
+.modal .select2-container--open {
+    z-index: 1065;
 }
 
 .select2-container--default {
