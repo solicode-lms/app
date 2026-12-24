@@ -48,3 +48,24 @@ git push origin main
 # 5. (Optionnel) Supprimer l'ancienne branche locale si elle n'est plus utile
 git branch -d feat/crud-v3-creation-projet
 ```
+
+---
+
+## Git : `git pull` sur un autre poste (après suppression des sous-modules)
+
+Ce dépôt ne contient désormais **aucun sous-module Git** : `data-ia-context/` est suivi comme sous-dossier natif, et `.agents`, `.base-agents`, `data-projets` et `data-realisation` ont été supprimés.
+
+Sur un autre poste qui possède encore ces anciens sous-modules, un `git pull` normal risque d'échouer (`untracked working tree files would be overwritten` ou refus de remplacement de sous-module).
+
+Exécutez ces commandes (PowerShell) **après avoir sauvegardé d'éventuelles modifications locales dans `data-ia-context/`** :
+
+```powershell
+# 1. Désinscrire et supprimer les anciens sous-modules locaux
+foreach ($d in @('.agents', '.base-agents', 'data-ia-context', 'data-projets', 'data-realisation')) {
+  git submodule deinit -f $d 2>$null
+  Remove-Item -Recurse -Force $d, ".git\modules\$d" -ErrorAction SilentlyContinue
+}
+
+# 2. Récupérer la branche distante (remplacer <branche> par main ou la branche active)
+git pull origin <branche>
+```
