@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseLivrableSeeder extends Seeder
 {
     public static int $order = 35;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,13 +87,13 @@ class BaseLivrableSeeder extends Seeder
                 }
 
 
-                $livrableData =[
-                        "nature_livrable_id" => $nature_livrable_id,
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "projet_id" => $projet_id,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "is_affichable_seulement_par_formateur" => isset($row["is_affichable_seulement_par_formateur"]) && $row["is_affichable_seulement_par_formateur"] !== "" ? $row["is_affichable_seulement_par_formateur"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $livrableData = [
+                        'nature_livrable_id' => $nature_livrable_id,
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'projet_id' => $projet_id,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'is_affichable_seulement_par_formateur' => isset($row['is_affichable_seulement_par_formateur']) && $row['is_affichable_seulement_par_formateur'] !== '' ? (bool) $row['is_affichable_seulement_par_formateur'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $livrable = null;
@@ -102,13 +102,13 @@ class BaseLivrableSeeder extends Seeder
                 } else {
                     $livrable = $livrableService->create($livrableData);
                 }
-                if (!empty($row["taches"])) {
-                    $tacheReferences = array_map('trim', explode('|', $row["taches"]));
-                    $tacheIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $tacheReferences)->pluck('id')->toArray();
+                if ($livrable && !empty($row["taches"])) {
+                    $tacheReferences = array_filter(array_map('trim', explode('|', $row["taches"])));
+                    $tacheIds = \Modules\PkgCreationTache\Models\Tache::whereIn('reference', $tacheReferences)->pluck('id')->toArray();
 
                     if (!empty($tacheIds)) {
                         $livrable->taches()->sync($tacheIds);
-                          $livrable->touch(); // pour lancer Observer
+                        $livrable->touch();
                     }
                 }
             }

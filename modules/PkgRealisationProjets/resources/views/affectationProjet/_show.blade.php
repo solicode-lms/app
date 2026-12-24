@@ -1,227 +1,258 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'affectationProjet';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'affectationProjet',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgRealisationProjets::affectationProjet.singular'),
+        'urls' => [
+            'show' => route('affectationProjets.show', ['affectationProjet' => ':id']),
+            'destroy' => route('affectationProjets.destroy', ['affectationProjet' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('affectationProjet-show')
-<div id="affectationProjet-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::projet.singular')) }}</small>
-
-                {{-- Affichage texte classique --}}
-                @if($itemAffectationProjet->projet)
-                  {{ $itemAffectationProjet->projet }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
+        <div class="px-1 pt-1 pb-2">
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::projet.singular')) }}</small>
+                        <span x-text="item.projet_titre || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::groupe.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemAffectationProjet->groupe)
-                  {{ $itemAffectationProjet->groupe }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::groupe.singular')) }}</small>
+                        <span x-text="item.groupe_code || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::sousGroupe.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemAffectationProjet->sousGroupe)
-                  {{ $itemAffectationProjet->sousGroupe }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::sousGroupe.singular')) }}</small>
+                        <span x-text="item.sousGroupe_nom || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.cache_date_lancement')) }}</small>
-                  <span>
-                    @if ($itemAffectationProjet->cache_date_lancement)
-                    {{ \Carbon\Carbon::parse($itemAffectationProjet->cache_date_lancement)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemAffectationProjet->anneeFormation)
-                  {{ $itemAffectationProjet->anneeFormation }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.cache_date_lancement')) }}</small>
+                        <span x-text="item.cache_date_lancement || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_debut')) }}</small>
-                  <span>
-                    @if ($itemAffectationProjet->date_debut)
-                    {{ \Carbon\Carbon::parse($itemAffectationProjet->date_debut)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_fin_live_coding_collectif')) }}</small>
-                  <span>
-                    @if ($itemAffectationProjet->date_fin_live_coding_collectif)
-                    {{ \Carbon\Carbon::parse($itemAffectationProjet->date_fin_live_coding_collectif)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_fin')) }}</small>
-                  <span>
-                    @if ($itemAffectationProjet->date_fin)
-                    {{ \Carbon\Carbon::parse($itemAffectationProjet->date_fin)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.seuil_blocage_minutes')) }}</small>
-                  <span>
-                    @if(! is_null($itemAffectationProjet->seuil_blocage_minutes))
-                      {{ $itemAffectationProjet->seuil_blocage_minutes }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.seuil_live_coding')) }}</small>
-                  <span>
-                    @if(! is_null($itemAffectationProjet->seuil_live_coding))
-                      {{ $itemAffectationProjet->seuil_live_coding }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.echelle_note_cible')) }}</small>
-                  <span>
-                    @if(! is_null($itemAffectationProjet->echelle_note_cible))
-                      {{ $itemAffectationProjet->echelle_note_cible }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgEvaluateurs::evaluateur.plural')) }}</small>
-                  <!-- Valeurs many-to-many -->
-                  @if($itemAffectationProjet->evaluateurs->isNotEmpty())
-                  <div>
-                    @foreach($itemAffectationProjet->evaluateurs as $evaluateur)
-                      <span class="badge badge-info mr-1">
-                        {{ $evaluateur }}
-                      </span>
-                    @endforeach
-                  </div>
-                  @else
-                  <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-realisationProjet') && $itemAffectationProjet->realisationProjets->isNotEmpty())  
-                  || auth()->user()?->can('create-realisationProjet')
-                  || (auth()->user()?->can('edit-realisationProjet')  && $itemAffectationProjet->realisationProjets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationProjets::realisationProjet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationProjets::realisationProjet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'affectationProjet.show_' . $itemAffectationProjet->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.description')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemAffectationProjet->description) && $itemAffectationProjet->description !== '')
-                    {!! $itemAffectationProjet->description !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-affectationQcmProjet') && $itemAffectationProjet->affectationQcmProjets->isNotEmpty())  
-                  || auth()->user()?->can('create-affectationQcmProjet')
-                  || (auth()->user()?->can('edit-affectationQcmProjet')  && $itemAffectationProjet->affectationQcmProjets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgQcm::affectationQcmProjet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgQcm::affectationQcmProjet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'affectationProjet.show_' . $itemAffectationProjet->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-tacheAffectation') && $itemAffectationProjet->tacheAffectations->isNotEmpty())  
-                  || auth()->user()?->can('create-tacheAffectation')
-                  || (auth()->user()?->can('edit-tacheAffectation')  && $itemAffectationProjet->tacheAffectations->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationTache::tacheAffectation.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationTache::tacheAffectation._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'affectationProjet.show_' . $itemAffectationProjet->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}</small>
+                        <span x-text="item.anneeFormation_titre || '—'"></span>
+                    </div>
+                </div>
 
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_debut')) }}</small>
+                        <span x-text="item.date_debut || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_fin_live_coding_collectif')) }}</small>
+                        <span x-text="item.date_fin_live_coding_collectif || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.date_fin')) }}</small>
+                        <span x-text="item.date_fin || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.seuil_blocage_minutes')) }}</small>
+                        <strong x-text="item.seuil_blocage_minutes ?? '—'"></strong>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.seuil_live_coding')) }}</small>
+                        <strong x-text="item.seuil_live_coding ?? '—'"></strong>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.echelle_note_cible')) }}</small>
+                        <strong x-text="item.echelle_note_cible ?? '—'"></strong>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgEvaluateurs::evaluateur.plural')) }}</small>
+                        <template x-if="(item.evaluateurs_items || []).length === 0">
+                            <span class="text-muted">—</span>
+                        </template>
+                        <template x-for="relItem in (item.evaluateurs_items || [])" :key="relItem.id">
+                            <span class="badge badge-info mr-1" x-text="relItem.nom"></span>
+                        </template>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.description')) }}</small>
+                        <div class="richtext-preview" x-html="item.description ? item.description : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::realisationProjet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.realisationProjets_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.realisationProjets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationProjets::realisationProjet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="realisationProjet in relations.realisationProjets_preview" :key="realisationProjet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="realisationProjet.id || ('#' + realisationProjet.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="realisationProjet.cache_est_valide_prototype_premier_essai ? 'badge-success' : 'badge-secondary'"
+                                              x-text="realisationProjet.cache_est_valide_prototype_premier_essai ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::affectationQcmProjet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.affectationQcmProjets_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.affectationQcmProjets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgQcm::affectationQcmProjet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="affectationQcmProjet in relations.affectationQcmProjets_preview" :key="affectationQcmProjet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="affectationQcmProjet.id || ('#' + affectationQcmProjet.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="affectationQcmProjet.saise_automatique_note_qcm ? 'badge-success' : 'badge-secondary'"
+                                              x-text="affectationQcmProjet.saise_automatique_note_qcm ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::tacheAffectation.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.tacheAffectations_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.tacheAffectations_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationTache::tacheAffectation.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="tacheAffectation in relations.tacheAffectations_preview" :key="tacheAffectation.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="tacheAffectation.id || ('#' + tacheAffectation.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('affectationProjets.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-affectationProjet')
-          <x-action-button :entity="$itemAffectationProjet" actionName="edit">
-          @can('update', $itemAffectationProjet)
-              <a href="{{ route('affectationProjets.edit', ['affectationProjet' => $itemAffectationProjet->id]) }}" data-id="{{$itemAffectationProjet->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+            <div>
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                </button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="button"
+                        class="btn btn-info ml-2"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                </button>
+            </div>
         </div>
+    </div>
 </div>
-<script>
-    window.modalTitle   = '{{ __("PkgRealisationProjets::affectationProjet.singular") }} : {{ $itemAffectationProjet }}';
-    window.showUIId = 'affectationProjet-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['affectationProjet-show']);
+        }, $__env, $__env))();
+    }
+@endphp

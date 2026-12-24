@@ -5,6 +5,33 @@ import Swal from 'sweetalert2';
  */
 export class Notifier {
     /**
+     * Calcule un z-index supérieur à toute modale ouverte (iziModal / V1 / Bootstrap).
+     * @returns {number}
+     */
+    static resolveTopZIndex() {
+        let maxZ = 200000;
+        if (typeof document === 'undefined') {
+            return maxZ;
+        }
+
+        document.querySelectorAll('.iziModal, .dynamic-modal, .modal.show').forEach((node) => {
+            const z = parseInt(window.getComputedStyle(node).zIndex, 10);
+            if (!Number.isNaN(z) && z >= maxZ) {
+                maxZ = z + 100;
+            }
+        });
+
+        return maxZ;
+    }
+
+    static elevateSwalContainer(popup) {
+        const container = popup?.closest('.swal2-container');
+        if (container) {
+            container.style.zIndex = String(Notifier.resolveTopZIndex());
+        }
+    }
+
+    /**
      * Affiche un toast non bloquant en haut à droite.
      * @param {'success'|'error'|'warning'|'info'} icon
      * @param {string} message
@@ -18,6 +45,7 @@ export class Notifier {
             showConfirmButton: false,
             timer: 3200,
             timerProgressBar: true,
+            didOpen: (popup) => Notifier.elevateSwalContainer(popup),
         });
     }
 
@@ -40,6 +68,7 @@ export class Notifier {
             text: message,
             confirmButtonText: 'OK',
             confirmButtonColor: '#17a2b8',
+            didOpen: (popup) => Notifier.elevateSwalContainer(popup),
         });
     }
 
@@ -59,6 +88,7 @@ export class Notifier {
             confirmButtonText: options.confirmButtonText || 'Oui, supprimer',
             cancelButtonText: options.cancelButtonText || 'Annuler',
             reverseButtons: true,
+            didOpen: (popup) => Notifier.elevateSwalContainer(popup),
         });
 
         return Boolean(result.isConfirmed);

@@ -21,18 +21,14 @@
         "active-lms-gapp.code-workspace": true,
         ".gitignore": true,
         ".gitattributes": true,
-        ".env.example": true,
         "scratch": true,
         "logs": true,
         "node_modules": true,
         "silimium_tests": true,
         "stubs": true,
         "tests": true,
-        ".env.dusk.local": true,
-        ".env.testing": true,
         "postcss.config.js": true,
         ".editorconfig": true,
-        ".env": true,
         ".gitmodules": true,
         "debug.ps1": true
     },
@@ -99,11 +95,6 @@
         },
         {
             "folderPath": "solicode-lms\\develop\\issues",
-            "isFolderOnly": true,
-            "color": "foldercolorizer.color_ff8700"
-        },
-        {
-            "folderPath": "solicode-lms\\.agents\\",
             "isFolderOnly": true,
             "color": "foldercolorizer.color_ff8700"
         }

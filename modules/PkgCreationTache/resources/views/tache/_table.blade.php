@@ -1,110 +1,307 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'tache';
+@endphp
 
 @section('tache-table')
-<div class="card-body p-0 crud-card-body" id="taches-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $taches_permissions['edit-tache'] || $taches_permissions['destroy-tache'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="5"  field="ordre" modelname="tache" label="{!!ucfirst(__('PkgCreationTache::tache.ordre'))!!}" />
-                <x-sortable-column :sortable="true" width="9"  field="priorite" modelname="tache" label="{!!ucfirst(__('PkgCreationTache::tache.priorite'))!!}" />
-                <x-sortable-column :sortable="true" width="40"  field="titre" modelname="tache" label="{!!ucfirst(__('PkgCreationTache::tache.titre'))!!}" />
-                <x-sortable-column :sortable="true" width="10"  field="note" modelname="tache" label="{!!ucfirst(__('PkgCreationTache::tache.note'))!!}" />
-                <x-sortable-column :sortable="true" width="18"  field="livrables" modelname="tache" label="{!!ucfirst(__('PkgCreationProjet::livrable.plural'))!!}" />
-                <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('tache-table-tbody')
-            @foreach ($taches_data as $tache)
-                @php
-                    $isEditable = $taches_permissions['edit-tache'] && $taches_permissionsByItem['update'][$tache->id];
-                @endphp
-                <tr id="tache-row-{{$tache->id}}" data-id="{{$tache->id}}">
-                    <x-checkbox-row :item="$tache" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 5%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$tache->id}}" data-field="ordre">
-                            <div class="sortable-button d-flex justify-content-left align-items-center" style="height: 100%;  min-height: 26px;">
-                            <i class="fas fa-th-list" title="{{ $tache->ordre }}"  data-toggle="tooltip" ></i>  
-                        </div>
-
-                    </td>
-                    <td style="max-width: 9%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$tache->id}}" data-field="priorite">
-                        {{ $tache->priorite }}
-
-                    </td>
-                    <td style="max-width: 40%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$tache->id}}" data-field="titre" >
-                        @include('PkgCreationTache::tache.custom.fields.titre', ['entity' => $tache])
-                    </td>
-                    <td style="max-width: 10%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$tache->id}}" data-field="note" >
-                        @include('PkgCreationTache::tache.custom.fields.note', ['entity' => $tache])
-                    </td>
-                    <td style="max-width: 18%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$tache->id}}" data-field="livrables">
-                        <ul>
-                            @foreach ($tache->livrables as $livrable)
-                                <li @if(strlen($livrable) > 30) data-toggle="tooltip" title="{{$livrable}}"  @endif>@limit($livrable, 30)</li>
-                            @endforeach
-                        </ul>
-                    </td>
-                    <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
-                        <div class="crud-actions-wrapper">
-                        <div class="actions-secondary-group">
-
-                        </div>
-
-                        <div class="actions-main-group">
-                        @if($taches_permissions['edit-tache'])
-                        <x-action-button :entity="$tache" actionName="edit">
-                        @if($taches_permissionsByItem['update'][$tache->id])
-                            <a href="{{ route('taches.edit', ['tache' => $tache->id]) }}" data-id="{{$tache->id}}" class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($taches_permissions['show-tache'])
-                        <x-action-button :entity="$tache" actionName="show">
-                        @if($taches_permissionsByItem['view'][$tache->id])
-                            <a href="{{ route('taches.show', ['tache' => $tache->id]) }}" data-id="{{$tache->id}}" class="btn btn-default btn-sm context-state showEntity btn-action-main">
-                                <i class="fas fa-info-circle"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-
-                        <x-action-button :entity="$tache" actionName="delete">
-                        @if($taches_permissions['destroy-tache'])
-                        @if($taches_permissionsByItem['delete'][$tache->id])
-                            <form class="context-state" action="{{ route('taches.destroy',['tache' => $tache->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$tache->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                        </div>
-                        </div>
-                    </td>
+<div id="{{ $channelSlug }}-data-container" class="data-container">
+    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
+        <table class="table table-striped text-nowrap" style="width: 100%;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 40px;">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    <th style="width: 70px;" :class="sortClass('ordre')" @click="toggleSort('ordre')">
+                        {{ ucfirst(__('PkgCreationTache::tache.ordre')) }}
+                    </th>
+                    <th :class="sortClass('priorite')" @click="toggleSort('priorite')">
+                        {{ ucfirst(__('PkgCreationTache::tache.priorite')) }}
+                    </th>
+                    <th :class="sortClass('titre')" @click="toggleSort('titre')">
+                        {{ ucfirst(__('PkgCreationTache::tache.titre')) }}
+                    </th>
+                    <th :class="sortClass('note')" @click="toggleSort('note')">
+                        {{ ucfirst(__('PkgCreationTache::tache.note')) }}
+                    </th>
+                    <th>
+                        {{ ucfirst(__('PkgCreationProjet::livrable.plural')) }}
+                    </th>
+                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @section('tache-table-tbody')
+                <template x-if="!loading && items.length === 0">
+                    <tr>
+                        <td colspan="{{ $isMany ? 7 : 7 }}" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                            <span>{{ __('Aucun enregistrement trouvé.') }}</span>
+                            <template x-if="hasActiveFilters">
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-xs btn-outline-info" @click="resetFilters()">
+                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
+                                    </button>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template x-for="item in items" :key="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" data-gapp-drag-item :data-id="item.id" :class="dragRowClass(item)" @dragover="dragOverOrdre($event, item)" @drop="dropOrdre($event, item)">
+                        <td class="text-center">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input
+                                    type="checkbox"
+                                    class="row-checkbox"
+                                    :value="item.id"
+                                    x-model.number="selectedIds"
+                                >
+                            </template>
+                        </td>
+
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'ordre') }"
+                            data-gapp-inline-field="ordre"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'ordre')">
+                            <template x-if="isInlineEditing(item.id, 'ordre')">
+                                <div class="input-group input-group-sm">
+                                    <input type="number"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-ordre'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'ordre')">
+                                <div class="sortable-button d-flex justify-content-left align-items-center"
+                                     :class="{ 'is-draggable': canDragOrdre(item) }"
+                                     :draggable="canDragOrdre(item)"
+                                     @dragstart="dragStartOrdre($event, item)"
+                                     @dragend="dragEndOrdre()"
+                                     style="height: 100%; min-height: 26px;">
+                                    <i class="fas fa-th-list mr-2 text-muted" :title="item.ordre" data-toggle="tooltip"></i>
+                                    <span x-text="item.ordre ?? '—'"></span>
+                                </div>
+                            </template>
+                        </td>
+
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'priorite') }"
+                            data-gapp-inline-field="priorite"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'priorite')">
+                            <template x-if="isInlineEditing(item.id, 'priorite')">
+                                <div class="input-group input-group-sm">
+                                    <input type="number"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-priorite'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'priorite')">
+                                <span x-text="item.priorite || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'titre') }"
+                            data-gapp-inline-field="titre"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'titre')">
+                            <template x-if="isInlineEditing(item.id, 'titre')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-titre'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'titre')">
+                                <span x-text="item.titre || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'note') }"
+                            data-gapp-inline-field="note"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'note')">
+                            <template x-if="isInlineEditing(item.id, 'note')">
+                                <div class="input-group input-group-sm">
+                                    <input type="number"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-note'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'note')">
+                                <span x-text="item.note || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td style="white-space: normal; max-width: 240px;">
+                                <template x-if="(item.livrables_items || []).length === 0">
+                                    <span class="text-muted">—</span>
+                                </template>
+                                <template x-for="sub in (item.livrables_items || [])" :key="sub.id">
+                                    <span class="badge badge-info mr-1 mb-1" x-text="sub.titre"></span>
+                                </template>
+                        </td>
+
+                        <td class="text-right wrappable crud-actions-cell">
+                            <div class="crud-actions-wrapper">
+                                <div class="actions-secondary-group">
+                                    @section('tache-actions-secondary')
+                                    @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['tache-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
+                                </div>
+                                <div class="actions-main-group">
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                           @click.prevent="openEdit(item)"
+                                           class="btn btn-sm btn-default btn-action-main"
+                                           title="{{ __('Core::msg.edit') }}">
+                                            <i class="fas fa-pen-square"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="openShow(item)"
+                                           class="btn btn-default btn-sm btn-action-main"
+                                           title="{{ __('Core::msg.show') }}">
+                                            <i class="fas fa-info-circle"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="deleteItem(item)"
+                                                class="btn btn-sm btn-danger btn-action-delete"
+                                                title="{{ __('Core::msg.delete') }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+                @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['tache-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
+        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
+            <span class="mr-2">{{ __('Afficher') }}</span>
+            <select class="form-control form-control-sm w-auto mr-2"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span>
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
+                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    </li>
+                </template>
+
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
 @show
-
-<div class="card-footer">
-    @section('tache-crud-pagination')
-    <ul class="pagination m-0 d-flex justify-content-center">
-        {{ $taches_data->onEachSide(1)->links() }}
-    </ul>
-    @show
-</div>
-<script>
-    window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['tache-actions-secondary'], $this->sections['tache-table-tbody'], $this->sections['tache-table']);
+        }, $__env, $__env))();
+    }
+@endphp

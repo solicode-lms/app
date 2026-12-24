@@ -1,7 +1,6 @@
 <?php
 
-
 return [
     'name' => 'Gapp',
-    'icon' => 'fas fa-database'
+    'icon' => 'fas fa-database',
 ];

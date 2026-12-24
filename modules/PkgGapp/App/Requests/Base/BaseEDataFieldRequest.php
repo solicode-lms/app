@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -53,23 +53,23 @@ class BaseEDataFieldRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.name')]),
+            'name.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.name')]),
             'name.max' => __('validation.nameMax'),
-            'e_model_id.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.e_model_id')]),
-            'data_type.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.data_type')]),
+            'e_model_id.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.e_model_id')]),
+            'data_type.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.data_type')]),
             'data_type.max' => __('validation.data_typeMax'),
-            'default_value.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.default_value')]),
+            'default_value.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.default_value')]),
             'default_value.max' => __('validation.default_valueMax'),
-            'column_name.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.column_name')]),
+            'column_name.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.column_name')]),
             'column_name.max' => __('validation.column_nameMax'),
-            'e_relationship_id.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.e_relationship_id')]),
-            'field_order.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.field_order')]),
-            'db_primaryKey.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.db_primaryKey')]),
-            'db_nullable.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.db_nullable')]),
-            'db_unique.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.db_unique')]),
-            'calculable.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.calculable')]),
-            'calculable_sql.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.calculable_sql')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgGapp::EDataField.description')])
+            'e_relationship_id.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.e_relationship_id')]),
+            'field_order.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.field_order')]),
+            'db_primaryKey.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.db_primaryKey')]),
+            'db_nullable.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.db_nullable')]),
+            'db_unique.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.db_unique')]),
+            'calculable.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.calculable')]),
+            'calculable_sql.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.calculable_sql')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgGapp::eDataField.description')])
         ];
     }
 

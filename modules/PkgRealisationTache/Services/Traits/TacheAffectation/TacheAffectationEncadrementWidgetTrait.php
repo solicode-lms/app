@@ -2,8 +2,11 @@
 
 namespace Modules\PkgRealisationTache\Services\Traits\TacheAffectation;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Modules\Core\Exceptions\BlException;
 use Modules\PkgApprentissage\Models\RealisationCompetence;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
@@ -265,6 +268,64 @@ trait TacheAffectationEncadrementWidgetTrait
             'active_count' => ($lcStats['active_count'] ?? 0) + count(array_filter($items, fn ($i) => ($i['mode'] ?? '') === 'encadrement_actif')),
             'seuil_atteint_count' => $lcStats['seuil_atteint_count'] ?? 0,
             'items' => $items,
+        ];
+    }
+
+    /**
+     * Met à jour le seuil Live Coding d'une TacheAffectation depuis le widget d'encadrement
+     * puis recalcule la progression et lance le Live Coding si le seuil est atteint.
+     *
+     * @return array<string, mixed>
+     */
+    public function updateSeuilLiveCodingDepuisWidget(int $tacheAffectationId, int $seuil, $user): array
+    {
+        if (!$user) {
+            throw new AuthorizationException(__('Authentification requise.'));
+        }
+
+        if ($seuil < 0 || $seuil > 100) {
+            throw new BlException(__('Le seuil Live Coding doit être compris entre 0 et 100 %.'));
+        }
+
+        $ta = $this->model->newQuery()
+            ->with(['tache', 'affectationProjet.projet', 'realisationTaches.etatRealisationTache.workflowTache'])
+            ->find($tacheAffectationId);
+
+        if (!$ta) {
+            throw new BlException(__('Affectation de tâche introuvable.'));
+        }
+
+        $isAdmin = $user->hasAnyRole([Role::ADMIN_ROLE, 'root']);
+        if (!$isAdmin) {
+            $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::EVALUATEUR_ROLE]);
+            $ownerFormateurId = $ta->affectationProjet?->projet?->formateur_id;
+            if (!$isFormateur || ($ownerFormateurId && $user->formateur?->id !== $ownerFormateurId && !$user->hasRole(Role::EVALUATEUR_ROLE))) {
+                throw new AuthorizationException(__("Vous n'êtes pas autorisé à modifier le seuil Live Coding de cette tâche."));
+            }
+        }
+
+        if (!$ta->tache?->is_live_coding_task) {
+            throw new BlException(__("Cette tâche n'est pas configurée pour le Live Coding."));
+        }
+
+        $ta->update(['seuil_live_coding' => $seuil]);
+        $ta->setRelation('tache', $ta->tache);
+
+        $this->mettreAjourTacheProgression($ta);
+        $this->lancerLiveCodingSiEligible($ta);
+        $ta->refresh();
+
+        $isLaunched = $ta->realisationTaches()->where('is_live_coding', true)->exists();
+        $selectedApprenant = is_array($ta->apprenant_live_coding_cache)
+            ? ($ta->apprenant_live_coding_cache['apprenant'] ?? null)
+            : null;
+
+        return [
+            'tache_affectation' => $ta,
+            'seuil' => $ta->getSeuilLiveCoding(),
+            'progression' => (float) ($ta->pourcentage_realisation_cache ?? 0),
+            'live_coding_lance' => $isLaunched,
+            'selected_apprenant' => $selectedApprenant,
         ];
     }
 }

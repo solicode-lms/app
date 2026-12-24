@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\PkgCreationTache\Models\Base;
@@ -18,7 +18,6 @@ use Modules\PkgCompetences\Models\PhaseEvaluation;
 use Modules\PkgCompetences\Models\Chapitre;
 use Modules\PkgCreationProjet\Models\MobilisationUa;
 use Modules\PkgCreationProjet\Models\Livrable;
-use Modules\PkgCreationProjet\Models\LabelProjet;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
 
@@ -61,8 +60,7 @@ class BaseTache extends BaseModel
         'ordre', 'priorite', 'titre', 'projet_id', 'description', 'dateDebut', 'dateFin', 'reference', 'note', 'equipe_projet_id', 'phase_projet_id', 'is_live_coding_task', 'phase_evaluation_id', 'chapitre_id', 'seuil_live_coding', 'mobilisation_ua_id', 'projet_origine_note_id'
     ];
     public $manyToMany = [
-        'Livrable' => ['relation' => 'livrables' , "foreign_key" => "livrable_id" ],
-        'LabelProjet' => ['relation' => 'labelProjets' , "foreign_key" => "label_projet_id" ]
+        'Livrable' => ['relation' => 'livrables' , "foreign_key" => "livrable_id" ]
     ];
     public $manyToOne = [
         'projet' => [
@@ -175,15 +173,6 @@ class BaseTache extends BaseModel
     public function livrables()
     {
         return $this->belongsToMany(Livrable::class, 'livrable_tache');
-    }
-    /**
-     * Relation ManyToMany pour LabelProjets.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
-     */
-    public function labelProjets()
-    {
-        return $this->belongsToMany(LabelProjet::class, 'label_tache');
     }
 
     /**

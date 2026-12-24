@@ -1,80 +1,81 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgRealisationProjets\App\Imports\Base;
 
-use Modules\PkgRealisationProjets\Models\RealisationProjet;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Illuminate\Support\Facades\Log;
+use Modules\PkgRealisationProjets\Models\RealisationProjet;
 
 class BaseRealisationProjetImport implements ToModel, WithHeadingRow
 {
     /**
      * Vérifie si un enregistrement avec la même référence existe.
-     *
-     * @param string $reference Référence unique de l'enregistrement.
-     * @return RealisationProjet|null
      */
-    private function findExistingRecord($reference): ?RealisationProjet
+    private function findExistingRecord(?string $reference): ?RealisationProjet
     {
-        if($reference == null) return null;
+        if ($reference === null || $reference === '') {
+            return null;
+        }
+
         return RealisationProjet::where('reference', $reference)->first();
     }
 
     /**
-     * TODO : Il faut importer ManyToOne et ManyToMany By reference
-     * Crée ou met à jour un enregistrement à partir des données importées.
+     * Crée ou met à jour un enregistrement à partir d'une ligne importée.
      *
-     * @param array $row Ligne de données importée.
-     * @return RealisationProjet|null
+     * @param array<string, mixed> $row
      */
-    public function model(array $row)
+    public function model(array $row): ?RealisationProjet
     {
-        // Convertir en tableau indexé pour gérer les colonnes par position
         $values = array_values($row);
-        $reference = $values[5] ?? null; // La colonne "reference"
-
-
-        // Vérifier si l'enregistrement existe
+        $reference = $values[15] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
-            // Mise à jour de l'enregistrement existant
             $existingRecord->update([
-                'nom' => $values[0] ?? $existingRecord->nom,
-                'noteMin' => $values[1] ?? $existingRecord->noteMin,
-                'noteMax' => $values[2] ?? $existingRecord->noteMax,
-                'formateur_id' => $values[3] ?? $existingRecord->formateur_id,
-                'description' => $values[4] ?? $existingRecord->description,
+                'affectation_projet_id' => $values[0] ?? $existingRecord->affectation_projet_id,
+                'apprenant_id' => $values[1] ?? $existingRecord->apprenant_id,
+                'etats_realisation_projet_id' => $values[2] ?? $existingRecord->etats_realisation_projet_id,
+                'cache_date_premiere_soumission' => $values[3] ?? $existingRecord->cache_date_premiere_soumission,
+                'progression_validation_cache' => $values[4] ?? $existingRecord->progression_validation_cache,
+                'cache_date_lancement' => $values[5] ?? $existingRecord->cache_date_lancement,
+                'note_cache' => $values[6] ?? $existingRecord->note_cache,
+                'date_debut' => $values[7] ?? $existingRecord->date_debut,
+                'cache_nombre_tentatives_prototype' => $values[8] ?? $existingRecord->cache_nombre_tentatives_prototype,
+                'date_fin' => $values[9] ?? $existingRecord->date_fin,
+                'cache_est_valide_prototype_premier_essai' => $values[10] ?? $existingRecord->cache_est_valide_prototype_premier_essai,
+                'cache_date_validation_prototype' => $values[11] ?? $existingRecord->cache_date_validation_prototype,
+                'bareme_cache' => $values[12] ?? $existingRecord->bareme_cache,
+                'progression_execution_cache' => $values[13] ?? $existingRecord->progression_execution_cache,
+                'rapport' => $values[14] ?? $existingRecord->rapport,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
-            return null; // Retourner null pour éviter la création d'un doublon
+
+            return null;
         }
 
-        // Création d'un nouvel enregistrement
         return new RealisationProjet([
-             'affectation_projet_id' => $values[0] ?? null,
-             'apprenant_id' => $values[1] ?? null,
-             'etats_realisation_projet_id' => $values[2] ?? null,
-             'cache_date_premiere_soumission' => $values[3] ?? null,
-             'progression_validation_cache' => $values[4] ?? null,
-             'cache_date_lancement' => $values[5] ?? null,
-             'note_cache' => $values[6] ?? null,
-             'date_debut' => $values[7] ?? null,
-             'cache_nombre_tentatives_prototype' => $values[8] ?? null,
-             'date_fin' => $values[9] ?? null,
-             'cache_est_valide_prototype_premier_essai' => $values[10] ?? null,
-             'cache_date_validation_prototype' => $values[11] ?? null,
-             'bareme_cache' => $values[12] ?? null,
-             'progression_execution_cache' => $values[13] ?? null,
-             'rapport' => $values[14] ?? null,
-             'reference' => $reference,
+            'affectation_projet_id' => $values[0] ?? null,
+            'apprenant_id' => $values[1] ?? null,
+            'etats_realisation_projet_id' => $values[2] ?? null,
+            'cache_date_premiere_soumission' => $values[3] ?? null,
+            'progression_validation_cache' => $values[4] ?? null,
+            'cache_date_lancement' => $values[5] ?? null,
+            'note_cache' => $values[6] ?? null,
+            'date_debut' => $values[7] ?? null,
+            'cache_nombre_tentatives_prototype' => $values[8] ?? null,
+            'date_fin' => $values[9] ?? null,
+            'cache_est_valide_prototype_premier_essai' => $values[10] ?? null,
+            'cache_date_validation_prototype' => $values[11] ?? null,
+            'bareme_cache' => $values[12] ?? null,
+            'progression_execution_cache' => $values[13] ?? null,
+            'rapport' => $values[14] ?? null,
+            'reference' => $reference,
         ]);
-
-
     }
 }

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\PkgAutorisation\Models\Base;
@@ -21,6 +21,7 @@ use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgNotification\Models\Notification;
 use Modules\Core\Models\UserModelFilter;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
+use Modules\Core\Models\UserPackageParametre;
 
 /**
  * Classe BaseUser
@@ -141,6 +142,15 @@ class BaseUser extends BaseModel
     public function widgetUtilisateurs(): HasMany
     {
         return $this->hasMany(WidgetUtilisateur::class, 'user_id', 'id');
+    }
+    /**
+     * Relation HasMany pour Users.
+     *
+     * @return HasMany
+     */
+    public function userPackageParametres(): HasMany
+    {
+        return $this->hasMany(UserPackageParametre::class, 'user_id', 'id');
     }
 
 

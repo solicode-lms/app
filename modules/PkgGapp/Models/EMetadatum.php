@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Modules\PkgGapp\Models;
 
 use Modules\PkgGapp\App\Enums\FieldTypeEnum;
@@ -10,22 +9,19 @@ class EMetadatum extends BaseEMetadatum
 {
     protected bool $allowReferenceUpdate = false;
 
-    protected $with = [
-       'eModel',
-       'eDataField',
-       'eMetadataDefinition'
-    ];
     public function generateReference(): string
     {
-        $objet_reference = "";
-        if($this->eDataField != null) {
-            $objet_reference = $this->eDataField->reference;
+        $objetReference = '';
+        if ($this->eDataField !== null) {
+            $objetReference = (string) $this->eDataField->reference;
         }
-        if($this->eModel != null) {
-            $objet_reference = $this->eModel->reference;
+        if ($this->eModel !== null) {
+            $objetReference = (string) $this->eModel->reference;
         }
 
-        return $objet_reference . "_" . $this->eMetadataDefinition->reference ;
+        $defReference = $this->eMetadataDefinition ? (string) $this->eMetadataDefinition->reference : '';
+
+        return $objetReference . '_' . $defReference;
     }
 
     /**
@@ -35,38 +31,29 @@ class EMetadatum extends BaseEMetadatum
      */
     public function getValue()
     {
-
         if (!$this->eMetadataDefinition) {
             return null;
         }
-        
-        switch ($this->eMetadataDefinition->type) {
-            case FieldTypeEnum::STRING->value:
-                return $this->value_string;
-            case FieldTypeEnum::INTEGER->value:
-                return $this->value_integer;
-            case FieldTypeEnum::FLOAT->value:
-                return $this->value_float;
-            case FieldTypeEnum::BOOLEAN->value:
-                return $this->value_boolean;
-            case FieldTypeEnum::DATE->value:
-                return $this->value_date;
-            case FieldTypeEnum::DATETIME->value:
-                return $this->value_datetime;
-            case FieldTypeEnum::ENUM->value:
-                return $this->value_enum;
-            case FieldTypeEnum::JSON->value:
-                return "JSON";
-            case FieldTypeEnum::TEXT->value:
-                return $this->value_text;
-            default:
-                return null;
-        }
+
+        $type = ucfirst(strtolower((string) $this->eMetadataDefinition->type));
+
+        return match ($type) {
+            FieldTypeEnum::STRING->value => $this->value_string,
+            FieldTypeEnum::INTEGER->value => $this->value_integer,
+            FieldTypeEnum::FLOAT->value => $this->value_float,
+            FieldTypeEnum::BOOLEAN->value => $this->value_boolean,
+            FieldTypeEnum::DATE->value => $this->value_date,
+            FieldTypeEnum::DATETIME->value => $this->value_datetime,
+            FieldTypeEnum::ENUM->value => $this->value_enum,
+            FieldTypeEnum::JSON->value => 'JSON',
+            FieldTypeEnum::TEXT->value => $this->value_text,
+            'Object' => $this->value_text,
+            default => null,
+        };
     }
 
     public function __toString()
     {
-        return $this->reference . " : " . $this->getValue();
+        return (string) $this->reference . ' : ' . (string) $this->getValue();
     }
-
 }

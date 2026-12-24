@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,13 +47,13 @@ class BaseMobilisationUaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::MobilisationUa.unite_apprentissage_id')]),
-            'bareme_evaluation_prototype.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::MobilisationUa.bareme_evaluation_prototype')]),
-            'bareme_evaluation_projet.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::MobilisationUa.bareme_evaluation_projet')]),
-            'criteres_evaluation_prototype.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::MobilisationUa.criteres_evaluation_prototype')]),
-            'criteres_evaluation_projet.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::MobilisationUa.criteres_evaluation_projet')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::MobilisationUa.description')]),
-            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::MobilisationUa.projet_id')])
+            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::mobilisationUa.unite_apprentissage_id')]),
+            'bareme_evaluation_prototype.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::mobilisationUa.bareme_evaluation_prototype')]),
+            'bareme_evaluation_projet.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::mobilisationUa.bareme_evaluation_projet')]),
+            'criteres_evaluation_prototype.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::mobilisationUa.criteres_evaluation_prototype')]),
+            'criteres_evaluation_projet.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::mobilisationUa.criteres_evaluation_projet')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::mobilisationUa.description')]),
+            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::mobilisationUa.projet_id')])
         ];
     }
 

@@ -1,59 +1,47 @@
 <?php
 
-
 namespace Modules\PkgCreationProjet\Controllers;
 
-
+use Illuminate\Http\Request;
 use Modules\PkgCreationProjet\Controllers\Base\BaseEquipeProjetController;
 
+/**
+ * Contrôleur applicatif EquipeProjet — réservé aux personnalisations métier du développeur.
+ *
+ * @gapp-version V3
+ */
 class EquipeProjetController extends BaseEquipeProjetController
 {
-    protected function dataForCreateView()
+    /**
+     * Retourne les apprenants du groupe associé au projet sélectionné.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function apprenantsByProjet(Request $request)
     {
-        $viewData = parent::dataForCreateView();
-        
-        $projet_id = $this->viewState->get('scope.equipeProjet.projet_id');
-        
-        if ($projet_id) {
-            $projet = $this->projetService->find($projet_id);
-            if ($projet && $projet->groupe_id) {
-                // Le groupe vient directement du projet
-                $groupe_id = $projet->groupe_id;
-                
-                // Filtrer les apprenants appartenant à ce groupe
-                $apprenants = $this->apprenantService->all()->filter(function($apprenant) use ($groupe_id) {
-                    return $apprenant->groupes->where('id', $groupe_id)->isNotEmpty();
-                });
-                
-                $viewData['apprenants'] = $apprenants;
-            }
+        if (!auth()->user()?->canAny([
+            'index-equipeProjet',
+            'show-equipeProjet',
+            'create-equipeProjet',
+            'edit-equipeProjet',
+            'update-equipeProjet',
+        ])) {
+            abort(403, 'Permission refusée.');
         }
-        
-        return $viewData;
-    }
 
-    protected function dataForEditView(string $id)
-    {
-        $viewData = parent::dataForEditView($id);
-        
-        $equipeProjet = $viewData['itemEquipeProjet'];
-        $projet_id = $equipeProjet->projet_id;
-        
-        if ($projet_id) {
-            $projet = $this->projetService->find($projet_id);
-            if ($projet && $projet->groupe_id) {
-                // Le groupe vient directement du projet
-                $groupe_id = $projet->groupe_id;
-                
-                $apprenants = $this->apprenantService->all()->filter(function($apprenant) use ($groupe_id) {
-                    return $apprenant->groupes->where('id', $groupe_id)->isNotEmpty();
-                });
-                
-                $viewData['apprenants'] = $apprenants;
-            }
-        }
-        
-        return $viewData;
-    }
+        $projetId = $request->query('projet_id');
+        $projetId = is_numeric($projetId) ? (int) $projetId : null;
 
+        $apprenants = $this->equipeProjetService
+            ->getApprenantsForProjet($projetId)
+            ->map(static fn ($apprenant) => [
+                'id' => (int) $apprenant->id,
+                'label' => (string) $apprenant,
+            ])
+            ->values();
+
+        return response()->json([
+            'apprenants' => $apprenants,
+        ]);
+    }
 }

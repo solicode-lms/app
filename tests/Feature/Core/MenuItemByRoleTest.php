@@ -95,6 +95,7 @@ class MenuItemByRoleTest extends TestCase
         $this->assertTrue(Route::has('menuItems.index'));
         $this->assertTrue(Route::has('menuItems.syncFromCode'));
         $this->assertTrue(Route::has('menuItems.generateForRole'));
+        $this->assertTrue(Route::has('menuItems.resetForRole'));
         $this->assertTrue(Route::has('menuItems.reorder'));
 
         $registry = MenuRegistry::all();
@@ -447,11 +448,43 @@ class MenuItemByRoleTest extends TestCase
             ->get(route('menuItems.index'))
             ->assertForbidden();
 
-        // Admin autorisé (index HTML + JSON + store + inline + sync + generate + reorder + destroy)
+        // Admin autorisé (index HTML + JSON + store + inline + sync + generate + reset + reorder + destroy)
+        $indexViewSource = file_get_contents(base_path('modules/Core/resources/views/menuItem/_index.blade.php'));
+        $this->assertNotFalse($indexViewSource);
+        $this->assertStringNotContainsString('<x-guide-aide-button', $indexViewSource);
+
+        $tableViewSource = file_get_contents(base_path('modules/Core/resources/views/menuItem/_table.blade.php'));
+        $this->assertNotFalse($tableViewSource);
+        $this->assertStringContainsString('{{-- Gapp v3 --}}', $tableViewSource);
+        $this->assertStringContainsString("@include('Core::menuItem.custom.columns.menu_principal')", $tableViewSource);
+
         $this->actingAs($adminUser)
             ->get(route('menuItems.index'))
             ->assertOk()
-            ->assertSee('Synchroniser depuis le code');
+            ->assertSee('id="btn-update-role-menus"', false)
+            ->assertSee('Mettre à jour les écrans')
+            ->assertSee('id="btn-reset-menu-for-role"', false)
+            ->assertSee("Rétablir le menu d'origine")
+            ->assertDontSee('Initialiser')
+            ->assertDontSee('Découvrir')
+            ->assertDontSee('Réinitialiser le menu')
+            ->assertDontSee('data-guide-button="inline"', false)
+            ->assertDontSee("toggleSort('icon')", false)
+            ->assertDontSee("toggleSort('route_name')", false)
+            ->assertDontSee("toggleSort('permission_name')", false)
+            ->assertSee('fas fa-sitemap mr-1', false)
+            ->assertSee('fas fa-key mr-1', false)
+            ->assertSee('Rôle et structure')
+            ->assertSee('Affichage et statut')
+            ->assertSee('Navigation et droits')
+            ->assertSee('openBulkEdit()', false)
+            ->assertSee('bulk-check', false)
+            ->assertSee('inlineEdit.value = true; commitInlineEdit()', false)
+            ->assertSee('openShow(item)', false)
+            ->assertSee('openEdit(item)', false)
+            ->assertSee('deleteItem(item)', false)
+            ->assertSee('data-guide-slug="admin"', false)
+            ->assertSee('data-guide-section="gestion-menus"', false);
 
         $roleTarget = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
 
@@ -470,15 +503,18 @@ class MenuItemByRoleTest extends TestCase
         $createdId = $storeRes->json('item.id');
         $this->assertNotNull($createdId);
 
-        $this->actingAs($adminUser)
+        $syncRes = $this->actingAs($adminUser)
             ->postJson(route('menuItems.syncFromCode'))
             ->assertOk()
             ->assertJsonPath('success', true);
+        $this->assertStringContainsString('Écrans mis à jour pour tous les rôles', (string) $syncRes->json('message'));
 
-        $this->actingAs($adminUser)
+        $genRes = $this->actingAs($adminUser)
             ->postJson(route('menuItems.generateForRole'), ['role_id' => $roleTarget->id])
             ->assertOk()
             ->assertJsonPath('success', true);
+        $this->assertStringContainsString('Écrans mis à jour pour ' . $roleTarget->name, (string) $genRes->json('message'));
+        $this->assertStringContainsString('en masqué', (string) $genRes->json('message'));
 
         $this->actingAs($adminUser)
             ->postJson(route('menuItems.reorder'), ['ordered_keys' => [$createdId]])
@@ -505,5 +541,324 @@ class MenuItemByRoleTest extends TestCase
         $seeder->run();
         $countAfterSecond = MenuItem::count();
         $this->assertSame($countAfterFirst, $countAfterSecond);
+    }
+
+    public function test_update_validates_parent_id_preserves_route_params_and_validates_json(): void
+    {
+        $this->requireMenuItemsTable();
+        $this->menuItemService->syncFromCode();
+
+        $uid = Str::upper(Str::random(6));
+        $adminUser = $this->createUserWithRoles('UPD-' . $uid, [Role::ADMIN_ROLE]);
+        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
+
+        $evaluateurRole = Role::where('name', Role::EVALUATEUR_ROLE)->firstOrFail();
+        $formateurRole = Role::where('name', Role::FORMATEUR_ROLE)->firstOrFail();
+
+        $monProfil = MenuItem::where('reference', 'menu:evaluateur:mon-profil')->firstOrFail();
+        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], $monProfil->route_params);
+
+        // 1. PUT partiel sans route_params ni is_active : préserve route_params et is_active = true
+        $this->actingAs($adminUser)
+            ->putJson(route('menuItems.update', ['menuItem' => $monProfil->id]), [
+                'label' => 'Mon Profil Modifié',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $monProfil->refresh();
+        $this->assertSame('Mon Profil Modifié', $monProfil->label);
+        $this->assertTrue((bool) $monProfil->is_active);
+        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], $monProfil->route_params);
+
+        // 2. Refus si parent_id === id
+        $this->actingAs($adminUser)
+            ->putJson(route('menuItems.update', ['menuItem' => $monProfil->id]), [
+                'parent_id' => $monProfil->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['parent_id']);
+
+        // 3. Refus si parent appartient à un autre rôle
+        $formateurGroup = MenuItem::where('role_id', $formateurRole->id)->whereNull('parent_id')->firstOrFail();
+        $this->actingAs($adminUser)
+            ->putJson(route('menuItems.update', ['menuItem' => $monProfil->id]), [
+                'parent_id' => $formateurGroup->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['parent_id']);
+
+        // 4. Refus si parent est lui-même un sous-menu (non racine)
+        $formateurChild = MenuItem::where('role_id', $formateurRole->id)->whereNotNull('parent_id')->firstOrFail();
+        $formateurDashboard = MenuItem::where('reference', 'menu:formateur:dashboard')->firstOrFail();
+        $this->actingAs($adminUser)
+            ->putJson(route('menuItems.update', ['menuItem' => $formateurDashboard->id]), [
+                'parent_id' => $formateurChild->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['parent_id']);
+
+        // 5. Refus si route_params est un JSON invalide
+        $this->actingAs($adminUser)
+            ->putJson(route('menuItems.update', ['menuItem' => $monProfil->id]), [
+                'route_params' => '{invalid-json',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['route_params']);
+
+        // 6. Succès avec route_params JSON valide
+        $this->actingAs($adminUser)
+            ->putJson(route('menuItems.update', ['menuItem' => $monProfil->id]), [
+                'role_id' => $evaluateurRole->id,
+                'label' => 'Mon Profil JSON',
+                'route_params' => '{"action":"show","id":"{auth_id}"}',
+            ])
+            ->assertOk();
+
+        $this->assertEquals(['action' => 'show', 'id' => '{auth_id}'], $monProfil->fresh()->route_params);
+    }
+
+    public function test_sync_from_code_for_single_role_does_not_affect_other_roles(): void
+    {
+        $this->requireMenuItemsTable();
+        $this->menuItemService->syncFromCode();
+
+        $uid = Str::upper(Str::random(6));
+        $adminUser = $this->createUserWithRoles('SYNC1-' . $uid, [Role::ADMIN_ROLE]);
+        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
+
+        $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
+        $formateurRole = Role::where('name', Role::FORMATEUR_ROLE)->firstOrFail();
+
+        MenuItem::where('reference', 'menu:apprenant:mes-projets')->delete();
+        MenuItem::where('reference', 'menu:formateur:projets')->delete();
+
+        $this->actingAs($adminUser)
+            ->postJson(route('menuItems.syncFromCode'), ['role_id' => $apprenantRole->id])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertNotNull(MenuItem::where('reference', 'menu:apprenant:mes-projets')->first());
+        $this->assertNull(MenuItem::where('reference', 'menu:formateur:projets')->first());
+    }
+
+    public function test_generate_for_role_on_explicit_roles_creates_extra_routes_inactive_without_duplicates(): void
+    {
+        $this->requireMenuItemsTable();
+
+        $uid = Str::upper(Str::random(6));
+        $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
+        $formateurRole = Role::where('name', Role::FORMATEUR_ROLE)->firstOrFail();
+
+        MenuItem::whereIn('role_id', [$apprenantRole->id, $formateurRole->id])->delete();
+        $this->menuItemService->syncFromCode();
+
+        $this->grantPermissions($apprenantRole, [
+            'index-widgetUtilisateur',
+            'index-realisationProjet',
+            'index-realisationTache',
+            'index-realisationModule',
+            'index-presence',
+        ]);
+        $this->grantPermissions($formateurRole, [
+            'index-widgetUtilisateur',
+            'index-seanceFormation',
+            'index-presence',
+            'index-projet',
+            'index-role',
+        ]);
+
+        $createdApp = $this->menuItemService->generateForRole($apprenantRole);
+        $this->assertGreaterThanOrEqual(2, $createdApp);
+
+        // Zéro doublon avec MenuRegistry
+        $this->assertSame(
+            1,
+            MenuItem::where('role_id', $apprenantRole->id)->where('route_name', 'realisationProjets.index')->count()
+        );
+        $this->assertSame(
+            1,
+            MenuItem::where('role_id', $apprenantRole->id)->where('route_name', 'widgetUtilisateurs.index')->count()
+        );
+
+        // Route découverte hors MenuRegistry créée inactive avec son groupe inactif
+        $extraPresence = MenuItem::where('role_id', $apprenantRole->id)->where('route_name', 'presences.index')->firstOrFail();
+        $this->assertFalse((bool) $extraPresence->is_active);
+        $extraGroup = MenuItem::findOrFail($extraPresence->parent_id);
+        $this->assertFalse((bool) $extraGroup->is_active);
+
+        // Sidebar apprenant inchangée (4 entrées)
+        $apprenantUser = $this->createUserWithRoles('GEN-APP-' . $uid, [Role::APPRENANT_ROLE]);
+        Auth::login($apprenantUser);
+        $tree = $this->menuItemService->getSidebarTreeForUser($apprenantUser);
+        $this->assertCount(1, $tree);
+        $this->assertSame([
+            'Tableau de bord',
+            'Mes Projets',
+            'Mes Tâches',
+            'Mes notes et Modules',
+        ], collect($tree[0]['items'])->pluck('label')->all());
+
+        // Formateur : route hors MenuRegistry créée inactive sans doublon
+        $createdFrm = $this->menuItemService->generateForRole($formateurRole);
+        $this->assertGreaterThanOrEqual(2, $createdFrm);
+        $extraRoleItem = MenuItem::where('role_id', $formateurRole->id)->where('route_name', 'roles.index')->firstOrFail();
+        $this->assertFalse((bool) $extraRoleItem->is_active);
+        $this->assertSame(
+            1,
+            MenuItem::where('role_id', $formateurRole->id)->where('route_name', 'projets.index')->count()
+        );
+    }
+
+    public function test_reset_role_from_code_and_auto_activation_of_inactive_parent(): void
+    {
+        $this->requireMenuItemsTable();
+        $this->menuItemService->syncFromCode();
+
+        $uid = Str::upper(Str::random(6));
+        $adminUser = $this->createUserWithRoles('RST-' . $uid, [Role::ADMIN_ROLE]);
+        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
+
+        $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
+
+        // Personnalisation d'une entrée MenuRegistry
+        $dashboard = MenuItem::where('reference', 'menu:apprenant:dashboard')->firstOrFail();
+        $this->menuItemService->update($dashboard->id, [
+            'label' => 'Accueil Custom',
+            'is_active' => false,
+        ]);
+
+        // Création d'un groupe inactif + sous-menu inactif hors MenuRegistry
+        $inactiveGroup = MenuItem::create([
+            'role_id' => $apprenantRole->id,
+            'label' => 'Groupe Découvert',
+            'icon' => 'fas fa-folder',
+            'ordre' => 200,
+            'is_active' => false,
+            'is_custom' => false,
+            'reference' => 'menu:apprenant:group:decouvert-' . strtolower($uid),
+        ]);
+        $inactiveChild = MenuItem::create([
+            'role_id' => $apprenantRole->id,
+            'parent_id' => $inactiveGroup->id,
+            'label' => 'Sous-menu Découvert',
+            'icon' => 'fas fa-circle',
+            'route_name' => 'presences.index',
+            'ordre' => 201,
+            'is_active' => false,
+            'is_custom' => false,
+            'reference' => 'menu:apprenant:decouvert-child-' . strtolower($uid),
+        ]);
+
+        // Activer le sous-menu inactif via applyInlinePatch : active aussi le parent
+        Auth::login($adminUser);
+        $this->menuItemService->applyInlinePatch($inactiveChild, ['is_active' => true]);
+        $this->assertTrue((bool) $inactiveChild->fresh()->is_active);
+        $this->assertTrue((bool) $inactiveGroup->fresh()->is_active);
+
+        // Réinitialisation du rôle apprenant via endpoint
+        $resetRes = $this->actingAs($adminUser)
+            ->postJson(route('menuItems.resetForRole'), ['role_id' => $apprenantRole->id])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertSame("Menu d'origine rétabli pour {$apprenantRole->name}.", $resetRes->json('message'));
+
+        $dashboard->refresh();
+        $this->assertSame('Tableau de bord', $dashboard->label);
+        $this->assertTrue((bool) $dashboard->is_active);
+        $this->assertFalse((bool) $dashboard->is_custom);
+
+        $this->assertFalse((bool) $inactiveGroup->fresh()->is_active);
+        $this->assertFalse((bool) $inactiveChild->fresh()->is_active);
+
+        // Rôle personnalisé absent de MenuRegistry : refus propre
+        $customRole = Role::create([
+            'name' => 'custom-no-reset-' . strtolower($uid),
+            'guard_name' => 'web',
+            'reference' => 'custom-no-reset-' . strtolower($uid),
+        ]);
+        $this->actingAs($adminUser)
+            ->postJson(route('menuItems.resetForRole'), ['role_id' => $customRole->id])
+            ->assertStatus(400)
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_menu_item_inline_boolean_edit_bulk_update_and_edit_payload_work(): void
+    {
+        $this->requireMenuItemsTable();
+        $this->menuItemService->syncFromCode();
+
+        $uid = Str::upper(Str::random(6));
+        $adminUser = $this->createUserWithRoles('V3-' . $uid, [Role::ADMIN_ROLE]);
+        $adminRole = Role::where('name', Role::ADMIN_ROLE)->firstOrFail();
+        $this->grantPermissions($adminRole, MenuItemService::ADMIN_PERMISSIONS);
+
+        $evaluateurRole = Role::where('name', Role::EVALUATEUR_ROLE)->firstOrFail();
+        $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
+
+        $monProfil = MenuItem::where('reference', 'menu:evaluateur:mon-profil')->firstOrFail();
+        $editPayload = $this->actingAs($adminUser)
+            ->getJson(route('menuItems.edit', ['menuItem' => $monProfil->id]))
+            ->assertOk()
+            ->json('item.route_params');
+        $this->assertIsString($editPayload);
+        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], json_decode($editPayload, true));
+
+        $itemA = MenuItem::create([
+            'role_id' => $apprenantRole->id,
+            'label' => 'Test Inline A ' . $uid,
+            'icon' => 'fas fa-circle',
+            'ordre' => 910,
+            'is_active' => false,
+            'is_custom' => false,
+            'reference' => 'menu-test-inline-a-' . strtolower($uid),
+        ]);
+        $itemB = MenuItem::create([
+            'role_id' => $apprenantRole->id,
+            'label' => 'Test Inline B ' . $uid,
+            'icon' => 'fas fa-circle',
+            'ordre' => 911,
+            'is_active' => false,
+            'is_custom' => false,
+            'reference' => 'menu-test-inline-b-' . strtolower($uid),
+        ]);
+
+        // Inline boolean PATCH Non -> Oui puis Oui -> Non
+        $this->actingAs($adminUser)
+            ->patchJson(route('menuItems.patchInline', ['id' => $itemA->id]), [
+                'changes' => ['is_active' => true],
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('item.is_active', true);
+
+        $itemA->refresh();
+        $this->assertTrue((bool) $itemA->is_active);
+        $this->assertTrue((bool) $itemA->is_custom);
+
+        $this->actingAs($adminUser)
+            ->patchJson(route('menuItems.patchInline', ['id' => $itemA->id]), [
+                'changes' => ['is_active' => false],
+            ])
+            ->assertOk()
+            ->assertJsonPath('item.is_active', false);
+
+        $this->assertFalse((bool) $itemA->fresh()->is_active);
+
+        // Bulk Edit sur is_active sans fournir role_id ni label
+        $this->actingAs($adminUser)
+            ->postJson(route('menuItems.bulkUpdate'), [
+                'menuItem_ids' => [$itemA->id, $itemB->id],
+                'fields_modifiables' => ['is_active'],
+                'is_active' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertTrue((bool) $itemA->fresh()->is_active);
+        $this->assertTrue((bool) $itemB->fresh()->is_active);
     }
 }

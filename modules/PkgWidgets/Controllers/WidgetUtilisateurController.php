@@ -213,11 +213,19 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         }
 
         $preference = $this->widgetUtilisateurService->savePreference($user, (int) $validated['widget_id'], $attributes);
+        $orderedWidgetIds = array_key_exists('col_span', $attributes['parametres'] ?? [])
+            ? $this->widgetUtilisateurService->resolveEntriesForUser($user)
+                ->pluck('widget_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->values()
+                ->all()
+            : null;
 
         return response()->json([
             'success' => true,
             'message' => __('Préférence enregistrée.'),
             'item' => $this->serializeItem($preference->fresh(['user', 'widget.sysColor'])),
+            'ordered_widget_ids' => $orderedWidgetIds,
         ]);
     }
 

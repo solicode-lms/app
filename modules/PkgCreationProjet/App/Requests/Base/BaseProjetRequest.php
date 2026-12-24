@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -52,19 +52,19 @@ class BaseProjetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'filiere_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.filiere_id')]),
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.ordre')]),
-            'groupe_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.groupe_id')]),
-            'session_formation_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.session_formation_id')]),
-            'titre.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.titre')]),
+            'filiere_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.filiere_id')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.ordre')]),
+            'groupe_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.groupe_id')]),
+            'session_formation_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.session_formation_id')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'travail_a_faire.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.travail_a_faire')]),
-            'critere_de_travail.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.critere_de_travail')]),
-            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.formateur_id')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.description')]),
-            'is_auto_insert_chapitres.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.is_auto_insert_chapitres')]),
-            'is_auto_calcule_note_realisation.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.is_auto_calcule_note_realisation')]),
-            'is_session_formation.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Projet.is_session_formation')])
+            'travail_a_faire.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.travail_a_faire')]),
+            'critere_de_travail.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.critere_de_travail')]),
+            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.formateur_id')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.description')]),
+            'is_auto_insert_chapitres.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.is_auto_insert_chapitres')]),
+            'is_auto_calcule_note_realisation.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.is_auto_calcule_note_realisation')]),
+            'is_session_formation.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::projet.is_session_formation')])
         ];
     }
 

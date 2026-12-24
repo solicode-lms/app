@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseTacheSeeder extends Seeder
 {
     public static int $order = 50;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -112,24 +112,24 @@ class BaseTacheSeeder extends Seeder
                 }
 
 
-                $tacheData =[
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "priorite" => isset($row["priorite"]) && $row["priorite"] !== "" ? $row["priorite"] : null,
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "projet_id" => $projet_id,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "dateDebut" => isset($row["dateDebut"]) && $row["dateDebut"] !== "" ? $row["dateDebut"] : null,
-                        "dateFin" => isset($row["dateFin"]) && $row["dateFin"] !== "" ? $row["dateFin"] : null,
-                        "note" => isset($row["note"]) && $row["note"] !== "" ? $row["note"] : null,
-                        "equipe_projet_id" => $equipe_projet_id,
-                        "phase_projet_id" => $phase_projet_id,
-                        "is_live_coding_task" => isset($row["is_live_coding_task"]) && $row["is_live_coding_task"] !== "" ? $row["is_live_coding_task"] : null,
-                        "phase_evaluation_id" => $phase_evaluation_id,
-                        "chapitre_id" => $chapitre_id,
-                        "seuil_live_coding" => isset($row["seuil_live_coding"]) && $row["seuil_live_coding"] !== "" ? $row["seuil_live_coding"] : null,
-                        "mobilisation_ua_id" => $mobilisation_ua_id,
-                        "projet_origine_note_id" => $projet_origine_note_id,
-                    "reference" => $row["reference"] ?? null ,
+                $tacheData = [
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'priorite' => isset($row['priorite']) && $row['priorite'] !== '' ? $row['priorite'] : null,
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'projet_id' => $projet_id,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'dateDebut' => isset($row['dateDebut']) && $row['dateDebut'] !== '' ? $row['dateDebut'] : null,
+                        'dateFin' => isset($row['dateFin']) && $row['dateFin'] !== '' ? $row['dateFin'] : null,
+                        'note' => isset($row['note']) && $row['note'] !== '' ? $row['note'] : null,
+                        'equipe_projet_id' => $equipe_projet_id,
+                        'phase_projet_id' => $phase_projet_id,
+                        'is_live_coding_task' => isset($row['is_live_coding_task']) && $row['is_live_coding_task'] !== '' ? (bool) $row['is_live_coding_task'] : false,
+                        'phase_evaluation_id' => $phase_evaluation_id,
+                        'chapitre_id' => $chapitre_id,
+                        'seuil_live_coding' => isset($row['seuil_live_coding']) && $row['seuil_live_coding'] !== '' ? $row['seuil_live_coding'] : null,
+                        'mobilisation_ua_id' => $mobilisation_ua_id,
+                        'projet_origine_note_id' => $projet_origine_note_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $tache = null;
@@ -138,22 +138,13 @@ class BaseTacheSeeder extends Seeder
                 } else {
                     $tache = $tacheService->create($tacheData);
                 }
-                if (!empty($row["livrables"])) {
-                    $livrableReferences = array_map('trim', explode('|', $row["livrables"]));
-                    $livrableIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $livrableReferences)->pluck('id')->toArray();
+                if ($tache && !empty($row["livrables"])) {
+                    $livrableReferences = array_filter(array_map('trim', explode('|', $row["livrables"])));
+                    $livrableIds = \Modules\PkgCreationProjet\Models\Livrable::whereIn('reference', $livrableReferences)->pluck('id')->toArray();
 
                     if (!empty($livrableIds)) {
                         $tache->livrables()->sync($livrableIds);
-                          $tache->touch(); // pour lancer Observer
-                    }
-                }
-                if (!empty($row["labelProjets"])) {
-                    $labelProjetReferences = array_map('trim', explode('|', $row["labelProjets"]));
-                    $labelProjetIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $labelProjetReferences)->pluck('id')->toArray();
-
-                    if (!empty($labelProjetIds)) {
-                        $tache->labelProjets()->sync($labelProjetIds);
-                          $tache->touch(); // pour lancer Observer
+                        $tache->touch();
                     }
                 }
             }

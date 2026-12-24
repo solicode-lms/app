@@ -228,11 +228,14 @@ input[type="checkbox"] {
         }
 
 
-/* Select2 */
-
-/* https://stackoverflow.com/questions/31620292/bootstrap-modal-with-select2-z-index */
+/* Select2 : sous les modales (1050) sur la page, au-dessus de leur modale parente dans .iziModal/.modal */
 .select2-container--open {
-    z-index: 9999999 !important;
+    z-index: 1040;
+}
+
+.iziModal .select2-container--open,
+.modal .select2-container--open {
+    z-index: 1065;
 }
 
 .select2-container--default {
@@ -544,6 +547,20 @@ tr.gapp-drag-over,
 .gapp-widget-card-shell {
     border-radius: 0.25rem;
 }
+.gapp-widget-card-shell .card-header::after {
+    content: none;
+    display: none;
+}
+.gapp-widget-card-shell .card-header .card-title {
+    min-width: 0;
+}
+.gapp-widget-card-shell .card-header .card-tools {
+    margin-left: auto;
+    margin-right: 0;
+    padding-right: 26px;
+    float: none;
+    flex-shrink: 0;
+}
 .gapp-widget-hide-btn {
     position: absolute;
     top: 6px;
@@ -571,4 +588,53 @@ tr.gapp-drag-over,
     background-color: #ffffff;
     z-index: 2;
     box-shadow: inset 0 -1px 0 #dee2e6;
+}
+
+/* SweetAlert2 toujours au premier plan devant toutes les modales iziModal empilées */
+.swal2-container {
+    z-index: 200000 !important;
+}
+
+/* Overlay de chargement AJAX dans les grilles DataGrid (autonomes & EditHasMany) */
+.data-container {
+    position: relative;
+}
+
+.gapp-loading-overlay {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.94);
+    border: 1px solid #d2e3ea;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    pointer-events: none;
+}
+
+/* Pilule non bloquante de chargement dans les modales iziModal */
+.iziModal .iziModal-loader {
+    pointer-events: none;
+    background: transparent;
+}
+
+.gapp-modal-loading-pill {
+    position: absolute;
+    top: 8px;
+    right: 76px;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #0c5460;
+    background-color: rgba(255, 255, 255, 0.94);
+    border: 1px solid #d2e3ea;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    pointer-events: none;
 }

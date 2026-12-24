@@ -2,162 +2,329 @@
 
 namespace Modules\PkgCreationProjet\Services;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgCreationProjet\Services\Base\BaseProjetService;
-use Modules\PkgSessions\Models\SessionFormation;
-use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgCreationProjet\Services\Traits\Projet\ProjetActionsTrait;
 use Modules\PkgCreationProjet\Services\Traits\Projet\ProjetCalculTrait;
-use Modules\PkgCreationProjet\Services\Traits\Projet\ProjetRelationsTrait;
 use Modules\PkgCreationProjet\Services\Traits\Projet\ProjetCrudTrait;
+use Modules\PkgCreationProjet\Services\Traits\Projet\ProjetRelationsTrait;
+use Modules\PkgCreationTache\Models\PhaseProjet;
+use Modules\PkgCreationTache\Models\Tache;
+use Modules\PkgCompetences\Models\PhaseEvaluation;
+use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgFormation\Services\FiliereService;
+use Modules\PkgFormation\Services\FormateurService;
+use Modules\PkgSessions\Models\SessionFormation;
+use Modules\PkgSessions\Services\SessionFormationService;
 
 /**
- * Classe ProjetService pour gérer la persistance de l'entité Projet.
- * 
- * Architecture modulaire via Traits :
- * @uses Traits\Projet\ProjetCrudTrait Gestion du cycle de vie CRUD et Hooks (beforeCreateRules, afterCreateRules).
- * @uses Traits\Projet\ProjetActionsTrait Actions métier spécifiques (import, export, génération de contenu).
- * @uses Traits\Projet\ProjetCalculTrait Calculs et enrichissement de données (statistiques, agrégations).
- * @uses Traits\Projet\ProjetRelationsTrait Gestion des relations complexes et synchronisations avec entités liées.
- * 
- * @see docs/1.scenarios/PkgCreationProjet/Projet/creation_projet_libre.scenario.mmd Scénario: Création Projet Libre
+ * Service métier Projet — architecture V3 (Base3Service / V1CompatibilityTrait) et traits métier.
+ *
+ * @gapp-version V3
  */
 class ProjetService extends BaseProjetService
 {
+    use ProjetCrudTrait;
+    use ProjetActionsTrait;
+    use ProjetCalculTrait;
+    use ProjetRelationsTrait;
 
-    protected $paginationLimit = 40;
-
-    use ProjetCrudTrait,
-        ProjetActionsTrait,
-        ProjetCalculTrait,
-        ProjetRelationsTrait;
+    protected int $paginationLimit = 40;
 
     protected array $index_with_relations = [
         'filiere',
         'formateur',
+        'sessionFormation',
         'livrables',
         'resources',
-        'taches',
-        'affectationProjets',
-        'affectationProjets.groupe'
+        'mobilisationUas.uniteApprentissage.microCompetence.competence',
+        'affectationProjets.groupe',
     ];
 
-
-
     /**
-     * Initialisation des champs filtrables personnalisés.
-     * Surcharge de la méthode définie dans BaseProjetService.
+     * Initialise les filtres métier stateless (Filière chaînée, Groupe via affectations, Formateur).
+     * Sans filtre Session de formation selon arbitrage Concepteur.
      */
-    public function initFieldsFilterable()
+    public function initFieldsFilterable(): void
     {
-        $scopeVariables = $this->viewState->getScopeVariables('projet');
         $this->fieldsFilterable = [];
+        $user = Auth::user();
 
-        // 1. Filtre Filiere (dynamique vers SessionFormation)
-        if (!array_key_exists('filiere_id', $scopeVariables)) {
-            $filiereService = new \Modules\PkgFormation\Services\FiliereService();
-            $filiereIds = $this->getAvailableFilterValues('filiere_id');
-            $filieres = $filiereService->getByIds($filiereIds);
+        $filiereService = new FiliereService();
+        $filiereIds = $this->getAvailableFilterValues('filiere_id');
+        $filieres = $filiereService->getByIds($filiereIds);
 
-            if ($filieres->count() > 1 || \Illuminate\Support\Facades\Auth::user()->hasRole('admin')) {
-                $this->fieldsFilterable[] = $this->generateRelationFilter(
-                    __("PkgFormation::filiere.plural"),
-                    'filiere_id',
-                    \Modules\PkgFormation\Models\Filiere::class,
-                    'code',
-                    'id',
-                    $filieres,
-                    "[name='session_formation_id'],[name='affectationProjets.groupe_id']",       // Sélecteurs cibles à rafraîchir
-                    route('sessionFormations.getData') . "," . route('groupes.getData'),         // Routes API
-                    "filiere_id,filiere_id"                                                      // Clés des paramètres de filtre
-                );
-            }
-        }
-
-
-        // 4. Filtre Groupe (via AffectationProjet)
-        if (!array_key_exists('affectationProjets.groupe_id', $scopeVariables)) {
-            $groupeService = new \Modules\PkgApprenants\Services\GroupeService();
-            $groupeIds = $this->getAvailableFilterValues('affectationProjets.groupe_id');
-            $groupes = $groupeService->getByIds($groupeIds);
-
-            $user = \Illuminate\Support\Facades\Auth::user();
-            $showGroupeFilter = $user->hasRole('admin');
-
-            if (!$showGroupeFilter) {
-                // Vérifier si le formateur enseigne à plusieurs groupes
-                $formateur = \Modules\PkgFormation\Models\Formateur::where('user_id', $user->id)->first();
-                if ($formateur && $formateur->groupes()->count() > 1) {
-                    $showGroupeFilter = true;
-                }
-            }
-
-            if ($showGroupeFilter) {
-                $this->fieldsFilterable[] = $this->generateRelationFilter(
-                    __("PkgApprenants::groupe.singular"),
-                    'affectationProjets.groupe_id',
-                    \Modules\PkgApprenants\Models\Groupe::class, 
-                    'code',
-                    'id',
-                    $groupes
-                );
-            }
-        }
-
-
-
-        // 2. Filtre Session Formation
-        if (!array_key_exists('session_formation_id', $scopeVariables)) {
-            $sessionFormationService = new \Modules\PkgSessions\Services\SessionFormationService();
-            $sessionFormationIds = $this->getAvailableFilterValues('session_formation_id');
-            $sessionFormations = $sessionFormationService->getByIds($sessionFormationIds);
-
-            $this->fieldsFilterable[] = $this->generateRelationFilter(
-                __("PkgSessions::sessionFormation.plural"), 
-                'session_formation_id', 
-                \Modules\PkgSessions\Models\SessionFormation::class, 
+        if ($filieres->count() > 1 || ($user && $user->hasRole('admin'))) {
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgFormation::filiere.plural'),
+                'filiere_id',
+                Filiere::class,
                 'code',
-                'id',
-                $sessionFormations
+                $filieres,
+                "[name='affectationProjets.groupe_id']",
+                route('groupes.getData'),
+                'filiere_id'
             );
         }
-        
-        // 3. Filtre Formateur
-        if (!array_key_exists('formateur_id', $scopeVariables)) {
-            $formateurService = new \Modules\PkgFormation\Services\FormateurService();
+
+        $groupeService = new GroupeService();
+        $groupeIds = $this->getAvailableFilterValues('affectationProjets.groupe_id');
+        $groupes = $groupeService->getByIds($groupeIds);
+
+        $showGroupeFilter = $user && $user->hasRole('admin');
+        if (!$showGroupeFilter && $user) {
+            $formateur = Formateur::where('user_id', $user->id)->first();
+            if ($formateur && $formateur->groupes()->count() > 1) {
+                $showGroupeFilter = true;
+            }
+        }
+
+        if ($showGroupeFilter) {
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgApprenants::groupe.singular'),
+                'affectationProjets.groupe_id',
+                Groupe::class,
+                'code',
+                $groupes
+            );
+        }
+
+        if (!$this->shouldScopeByOwnership()) {
+            $formateurService = new FormateurService();
             $formateurIds = $this->getAvailableFilterValues('formateur_id');
             $formateurs = $formateurService->getByIds($formateurIds);
 
-            $this->fieldsFilterable[] = $this->generateRelationFilter(
-                __("PkgFormation::formateur.plural"), 
-                'formateur_id', 
-                \Modules\PkgFormation\Models\Formateur::class, 
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgFormation::formateur.plural'),
+                'formateur_id',
+                Formateur::class,
                 'nom',
-                'id',
                 $formateurs
             );
         }
+    }
 
-      
+    /**
+     * Retourne les statistiques métier de Gestion des Projets (sans N+1).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getIndexStats(): array
+    {
+        $baseQuery = $this->applyOwnershipScope($this->model->newQuery());
+        $total = $this->totalFilteredCount !== null ? $this->totalFilteredCount : (clone $baseQuery)->count();
+        $affected = (clone $baseQuery)->whereHas('affectationProjets')->count();
+        $unassigned = (clone $baseQuery)->whereDoesntHave('affectationProjets')->count();
+        $evaluated = (clone $baseQuery)->whereHas('mobilisationUas')->count();
+
+        return [
+            [
+                'icon' => 'fas fa-database',
+                'label' => __('Total'),
+                'code' => 'total',
+                'value' => $total,
+            ],
+            [
+                'icon' => 'fas fa-calendar-check',
+                'label' => __('Affectés'),
+                'code' => 'affected',
+                'value' => $affected,
+            ],
+            [
+                'icon' => 'fas fa-hourglass-half',
+                'label' => __('Non affectés'),
+                'code' => 'unassigned',
+                'value' => $unassigned,
+            ],
+            [
+                'icon' => 'fas fa-seedling',
+                'label' => __('Évalués (N2/N3)'),
+                'code' => 'evaluated',
+                'value' => $evaluated,
+            ],
+        ];
+    }
+
+    /**
+     * Retourne les groupes, filières et sessions scopés pour le formateur connecté
+     * (sessions pré-filtrées dès l'ouverture lorsqu'il n'a qu'une seule filière).
+     *
+     * @return array{filieres: \Illuminate\Support\Collection, groupes: \Illuminate\Support\Collection, sessionFormations: \Illuminate\Support\Collection, groupesByFiliere: array<string, array<int, array<string, mixed>>>}
+     */
+    public function getFormateurSelectCollections(): array
+    {
+        $user = Auth::user();
+        $isFormateurScoped = $user
+            && $user->hasRole('formateur')
+            && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']));
+
+        if ($isFormateurScoped) {
+            $formateur = Formateur::with(['groupes' => fn ($q) => $q->with('filiere')->orderBy('code')])
+                ->where('user_id', $user->id)
+                ->first();
+            $groupes = $formateur?->groupes ?? collect();
+            $filieres = $groupes->pluck('filiere')->filter()->unique('id')->values();
+        } else {
+            $groupes = app(GroupeService::class)->all();
+            $filieres = app(FiliereService::class)->all();
+        }
+
+        $sessionService = app(SessionFormationService::class);
+        $sessionFormations = ($isFormateurScoped && $filieres->count() === 1)
+            ? $sessionService->getData('filiere_id', $filieres->first()->id)
+            : $sessionService->all();
+
+        $groupesByFiliere = $groupes
+            ->groupBy('filiere_id')
+            ->mapWithKeys(static fn ($items, $filiereId) => [
+                (string) $filiereId => $items->map(static fn ($g) => [
+                    'id' => (int) $g->id,
+                    'toString' => (string) $g,
+                ])->values()->all(),
+            ])
+            ->all();
+
+        return [
+            'filieres' => $filieres,
+            'groupes' => $groupes,
+            'sessionFormations' => $sessionFormations,
+            'groupesByFiliere' => $groupesByFiliere,
+        ];
+    }
+
+    /**
+     * Pré-sélectionne et verrouille `filiere_id` si le formateur n'a qu'une seule filière,
+     * et `groupe_id` s'il n'a qu'un seul groupe.
+     *
+     * @return array{defaults: array<string, mixed>, lockedFields: array<int, string>}
+     */
+    public function getOwnedDefaultValues(): array
+    {
+        $config = parent::getOwnedDefaultValues();
+
+        $user = Auth::user();
+        if (!$user || !$user->hasRole('formateur') || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['admin', 'root']))) {
+            return $config;
+        }
+
+        $formateur = Formateur::with('groupes.filiere')->where('user_id', $user->id)->first();
+        $groupes = $formateur?->groupes ?? collect();
+        $filieres = $groupes->pluck('filiere')->filter()->unique('id')->values();
+
+        if ($filieres->count() === 1) {
+            $uniqueFiliere = $filieres->first();
+            $config['defaults']['filiere_id'] = (int) $uniqueFiliere->id;
+            if (!in_array('filiere_id', $config['lockedFields'], true)) {
+                $config['lockedFields'][] = 'filiere_id';
+            }
+        }
+
+        if ($groupes->count() === 1) {
+            $uniqueGroupe = $groupes->first();
+            $config['defaults']['groupe_id'] = (int) $uniqueGroupe->id;
+            if (!in_array('groupe_id', $config['lockedFields'], true)) {
+                $config['lockedFields'][] = 'groupe_id';
+            }
+            if ($uniqueGroupe->filiere_id) {
+                $config['defaults']['filiere_id'] = (int) $uniqueGroupe->filiere_id;
+                if (!in_array('filiere_id', $config['lockedFields'], true)) {
+                    $config['lockedFields'][] = 'filiere_id';
+                }
+            }
+        }
+
+        return $config;
+    }
+
+    /**
+     * Sérialise les champs enrichis attendus par la carte Projet et la colonne Livrables V3.
+     *
+     * @return array<string, mixed>
+     */
+    public function serializeItem(Model $item): array
+    {
+        $item->loadMissing([
+            'filiere',
+            'formateur',
+            'sessionFormation',
+            'livrables',
+            'resources',
+            'mobilisationUas.uniteApprentissage.microCompetence.competence',
+            'affectationProjets.groupe',
+        ]);
+
+        $data = parent::serializeItem($item);
+
+        $data['sessionFormation_titre'] = $item->sessionFormation?->titre;
+        $data['formateur_label'] = $item->formateur ? (string) $item->formateur : null;
+
+        $data['affectationProjets_items'] = ($item->affectationProjets ?? collect())
+            ->map(static function ($aff) {
+                $debut = $aff->date_debut ? Carbon::parse($aff->date_debut) : null;
+                $fin = $aff->date_fin ? Carbon::parse($aff->date_fin) : null;
+
+                return [
+                    'id' => (int) $aff->id,
+                    'groupe_code' => $aff->groupe?->code ?? '—',
+                    'date_debut_full' => $debut ? $debut->format('d/m/Y') : '--',
+                    'date_fin_full' => $fin ? $fin->format('d/m/Y') : '--',
+                    'date_debut_short' => $debut ? $debut->format('d/m') : null,
+                    'date_fin_short' => $fin ? $fin->format('d/m') : null,
+                    'realisation_url' => '/admin/PkgRealisationProjets/realisationProjets?filter.realisationProjet.affectation_projet_id=' . $aff->id,
+                ];
+            })
+            ->values()
+            ->all();
+
+        $data['mobilisationUas_items'] = ($item->mobilisationUas ?? collect())
+            ->map(static function ($mob) {
+                $ua = $mob->uniteApprentissage;
+                $comp = $ua?->microCompetence?->competence;
+
+                return [
+                    'id' => (int) $mob->id,
+                    'ua_code' => $ua?->code,
+                    'ua_nom' => $ua?->nom,
+                    'comp_code' => $comp?->code,
+                    'comp_nom' => $comp?->nom,
+                ];
+            })
+            ->values()
+            ->all();
+
+        $data['resources_items'] = ($item->resources ?? collect())
+            ->map(static fn ($res) => [
+                'id' => (int) $res->id,
+                'nom' => (string) $res->nom,
+            ])
+            ->values()
+            ->all();
+
+        $data['livrables_items'] = ($item->livrables ?? collect())
+            ->map(static fn ($liv) => [
+                'id' => (int) $liv->id,
+                'label' => (string) $liv,
+            ])
+            ->values()
+            ->all();
+
+        return $data;
     }
 
     /**
      * Retourne la configuration des tâches à générer pour un projet donné.
-     * Cette configuration définit l'ordre et les propriétés des tâches en fonction
-     * des phases de projet définies en base de données.
-     *
-     * @param mixed $session La session de formation (pour les titres/descriptions dynamiques).
-     * @return array
      */
-    public static function getTasksConfig($session)
+    public static function getTasksConfig($session): array
     {
         $tasksConfig = [];
-
-        // Récupérer les phases d'évaluation nécessaires
-        $phasesEval = \Modules\PkgCompetences\Models\PhaseEvaluation::pluck('id', 'code')->toArray();
-
-        // Utilisation du modèle dans PkgCreationTache comme défini par l'utilisateur
-        $phasesProjet = \Modules\PkgCreationTache\Models\PhaseProjet::orderBy('ordre')->get();
+        $phasesEval = PhaseEvaluation::pluck('id', 'code')->toArray();
+        $phasesProjet = PhaseProjet::orderBy('ordre')->get();
 
         foreach ($phasesProjet as $phase) {
             switch ($phase->reference) {
@@ -179,9 +346,9 @@ class ProjetService extends BaseProjetService
 
                 case 'PROTOTYPE':
                     $tasksConfig[] = [
-                        'titre' => optional($session)->titre_prototype ? "Prototype : " . optional($session)->titre_prototype : 'Prototype',
-                        'description' => trim((optional($session)->description_prototype ?? '') . "</br><b>Contraintes</b>" . (optional($session)->contraintes_prototype ?? '')),
-                        'phase_evaluation_id' => null, // Pas d'évaluation sur le prototype statique seul
+                        'titre' => optional($session)->titre_prototype ? 'Prototype : ' . optional($session)->titre_prototype : 'Prototype',
+                        'description' => trim((optional($session)->description_prototype ?? '') . '</br><b>Contraintes</b>' . (optional($session)->contraintes_prototype ?? '')),
+                        'phase_evaluation_id' => null,
                         'phase_projet_id' => $phase->id,
                     ];
                     break;
@@ -190,34 +357,18 @@ class ProjetService extends BaseProjetService
                     $tasksConfig[] = [
                         'titre' => 'Live Coding (Prototype)',
                         'description' => 'Validation des compétences via Live Coding sur le prototype.',
-                        'phase_evaluation_id' => $phasesEval['N2'] ?? null, // C'est ici qu'on évaluation N2 (Adapter)
-                        // Note calculée automatiquement dans TacheService
+                        'phase_evaluation_id' => $phasesEval['N2'] ?? null,
                         'phase_projet_id' => $phase->id,
                     ];
-                    break;
-
-                case 'CONCEPTION':
-                    // Tâche supprimée selon la demande
                     break;
 
                 case 'REALISATION':
                     $tasksConfig[] = [
                         'titre' => 'Réalisation',
-                        'description' => trim((optional($session)->description_projet ?? '') . "</br><b>Contraintes</b>" . (optional($session)->contraintes_projet ?? '')),
+                        'description' => trim((optional($session)->description_projet ?? '') . '</br><b>Contraintes</b>' . (optional($session)->contraintes_projet ?? '')),
                         'phase_evaluation_id' => $phasesEval['N3'] ?? null,
-                        // Note calculée automatiquement dans TacheService
                         'phase_projet_id' => $phase->id,
                     ];
-                    break;
-
-                case 'BESOINS':
-                    // Tâche optionnelle ou future
-                    break;
-
-                case 'LIVRAISON':
-                case 'PRESENTATION':
-                case 'CLOTURE':
-                    // Pas de tâches automatiques pour l'instant
                     break;
             }
         }
@@ -226,86 +377,60 @@ class ProjetService extends BaseProjetService
     }
 
     /**
-     * Corrige et assigne les phases de projet aux tâches existantes qui n'en ont pas.
-     * Utile pour la migration des anciens projets vers la nouvelle structure par phases.
-     *
-     * Règles d'assignation :
-     * - Tâches N1 -> Phase APPRENTISSAGE
-     * - Tâches N2 -> Phase PROTOTYPE
-     * - Tâches N3 -> Phase REALISATION
-     * - Titre 'Analyse' -> Phase ANALYSE
-     * - Titre 'Conception' -> Phase CONCEPTION
-     * - Titre 'Présentation' -> Phase PRESENTATION
-     *
-     * @param int $projetId L'identifiant du projet à corriger.
-     * @return void
+     * Corrige et assigne les phases de projet aux tâches existantes sans phase définie.
      */
-    public function fixPhasesForExistingTasks($projetId)
+    public function fixPhasesForExistingTasks($projetId): void
     {
-        // 1. Récupération des IDs des Phases Projet
-        $phases = \Modules\PkgCreationTache\Models\PhaseProjet::all()->pluck('id', 'reference');
+        $phases = PhaseProjet::all()->pluck('id', 'reference');
+        $phaseEvaluations = PhaseEvaluation::all()->pluck('id', 'code');
 
-        // 2. Récupération des IDs des Phases Evaluation
-        $phaseEvaluations = \Modules\PkgCompetences\Models\PhaseEvaluation::all()->pluck('id', 'code');
-
-        // 3. Mise à jour par Niveau d'Evaluation (Prioritaire)
-        if (isset($phaseEvaluations['N1']) && isset($phases['APPRENTISSAGE'])) {
-            \Modules\PkgCreationTache\Models\Tache::where('projet_id', $projetId)
+        if (isset($phaseEvaluations['N1'], $phases['APPRENTISSAGE'])) {
+            Tache::where('projet_id', $projetId)
                 ->where('phase_evaluation_id', $phaseEvaluations['N1'])
                 ->update(['phase_projet_id' => $phases['APPRENTISSAGE']]);
         }
 
-        if (isset($phaseEvaluations['N2']) && isset($phases['PROTOTYPE'])) {
-            \Modules\PkgCreationTache\Models\Tache::where('projet_id', $projetId)
+        if (isset($phaseEvaluations['N2'], $phases['PROTOTYPE'])) {
+            Tache::where('projet_id', $projetId)
                 ->where('phase_evaluation_id', $phaseEvaluations['N2'])
                 ->update(['phase_projet_id' => $phases['PROTOTYPE']]);
         }
 
-        if (isset($phaseEvaluations['N3']) && isset($phases['REALISATION'])) {
-            \Modules\PkgCreationTache\Models\Tache::where('projet_id', $projetId)
+        if (isset($phaseEvaluations['N3'], $phases['REALISATION'])) {
+            Tache::where('projet_id', $projetId)
                 ->where('phase_evaluation_id', $phaseEvaluations['N3'])
                 ->update(['phase_projet_id' => $phases['REALISATION']]);
         }
 
-        // 4. Mise à jour par Titre (pour les tâches sans phase d'éval ou spécifiques)
-        // Note : On ne surcharge pas si déjà défini, ou on force selon la logique. Ici on cible celles sans phase ou mal définies.
-
         if (isset($phases['ANALYSE'])) {
-            \Modules\PkgCreationTache\Models\Tache::where('projet_id', $projetId)
-                ->whereNull('phase_projet_id') // On cible celles qui restent
+            Tache::where('projet_id', $projetId)
+                ->whereNull('phase_projet_id')
                 ->where('titre', 'like', '%Analyse%')
                 ->update(['phase_projet_id' => $phases['ANALYSE']]);
         }
 
         if (isset($phases['CONCEPTION'])) {
-            \Modules\PkgCreationTache\Models\Tache::where('projet_id', $projetId)
+            Tache::where('projet_id', $projetId)
                 ->whereNull('phase_projet_id')
                 ->where('titre', 'like', '%Conception%')
                 ->update(['phase_projet_id' => $phases['CONCEPTION']]);
         }
 
         if (isset($phases['PRESENTATION'])) {
-            \Modules\PkgCreationTache\Models\Tache::where('projet_id', $projetId)
+            Tache::where('projet_id', $projetId)
                 ->whereNull('phase_projet_id')
                 ->where('titre', 'like', '%Présentation%')
                 ->update(['phase_projet_id' => $phases['PRESENTATION']]);
         }
-
-        // Optionnel : Cas par défaut pour tout ce qui reste -> BESOINS ou autre ?
     }
 
     /**
      * Calcule le barème du projet (somme des notes de ses tâches).
-     *
-     * @param int $projetId
-     * @return float
      */
     public function getBareme(int $projetId): float
     {
         $projet = $this->model->find($projetId);
-        if ($projet) {
-            return (float) $projet->taches()->sum('note');
-        }
-        return 0.0;
+
+        return $projet ? (float) $projet->taches()->sum('note') : 0.0;
     }
 }

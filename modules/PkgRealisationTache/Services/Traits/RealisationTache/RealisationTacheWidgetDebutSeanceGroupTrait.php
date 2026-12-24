@@ -147,10 +147,11 @@ trait RealisationTacheWidgetDebutSeanceGroupTrait
             $parGroupeMap[$gid]['presents_count']++;
 
             $count = (int) $item['in_progress_count'];
+            $regularCount = (int) ($item['regular_in_progress_count'] ?? $count);
             $hasRemediation = (bool) ($item['has_remediation'] ?? false);
             $minutes = (int) ($item['sans_tache_minutes'] ?? 0);
 
-            $isGrandProbleme = $count > 1
+            $isGrandProbleme = $regularCount > 1
                 || $hasRemediation
                 || ($count === 0 && $minutes > self::SEUIL_GRAND_PROBLEME_SANS_TACHE_MINUTES);
 

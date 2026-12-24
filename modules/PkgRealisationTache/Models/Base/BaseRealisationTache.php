@@ -15,7 +15,6 @@ use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
-use Modules\PkgCreationProjet\Models\LabelProjet;
 use Modules\PkgEvaluateurs\Models\EvaluationRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgApprentissage\Models\RealisationChapitre;
@@ -94,9 +93,7 @@ class BaseRealisationTache extends BaseModel
     protected $fillable = [
         'tache_id', 'etat_realisation_tache_id', 'realisation_projet_id', 'dateDebut', 'dateFin', 'remarque_evaluateur', 'note', 'is_live_coding', 'cache_nombre_revisions', 'cache_date_entree_file', 'remarques_formateur', 'cache_date_debut_live_coding', 'remarques_apprenant', 'cache_delai_attente_minutes', 'cache_session_live_coding_id', 'tache_affectation_id', 'reference'
     ];
-    public $manyToMany = [
-        'LabelProjet' => ['relation' => 'labelProjets' , "foreign_key" => "label_projet_id" ]
-    ];
+    public $manyToMany = [];
     public $manyToOne = [
         'tache' => [
             'model' => "Modules\\PkgCreationTache\\Models\\Tache",
@@ -158,16 +155,6 @@ class BaseRealisationTache extends BaseModel
     public function tacheAffectation(): BelongsTo
     {
         return $this->belongsTo(TacheAffectation::class, 'tache_affectation_id', 'id');
-    }
-
-    /**
-     * Relation ManyToMany pour LabelProjets.
-     *
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
-     */
-    public function labelProjets()
-    {
-        return $this->belongsToMany(LabelProjet::class, 'label_realisation_tache');
     }
 
     /**

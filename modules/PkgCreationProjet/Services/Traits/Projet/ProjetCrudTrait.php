@@ -17,22 +17,26 @@ trait ProjetCrudTrait
     {
         $projet = parent::createInstance($data);
 
-        // Pré-remplir la filière et le groupe par défaut pour le formateur
+        // Pré-remplir le groupe et la filière uniquement si le formateur n'a qu'un seul groupe
         $user = \Illuminate\Support\Facades\Auth::user();
-        if ($user && $user->hasRole('formateur')) {
-            $formateur = \Modules\PkgFormation\Models\Formateur::where('user_id', $user->id)->first();
-            if ($formateur) {
-                $groupes = $formateur->groupes;
-                
-                // Si un seul groupe, on le sélectionne par défaut
-                if ($groupes->count() === 1) {
-                    $projet->groupe_id = $groupes->first()->id;
-                }
-                
-                // Si une seule filière parmi tous ses groupes, on la sélectionne
-                $filiereIds = $groupes->pluck('filiere_id')->unique();
-                if ($filiereIds->count() === 1) {
-                    $projet->filiere_id = $filiereIds->first();
+        if ($user) {
+            $paramService = app(\Modules\Core\Services\UserPackageParametreService::class);
+            $params = $paramService->getParametres((int) $user->id, 'PkgCreationProjet');
+            if (array_key_exists('is_auto_insert_chapitres', $params)) {
+                $projet->is_auto_insert_chapitres = (bool) $params['is_auto_insert_chapitres'];
+            }
+            if (array_key_exists('is_auto_calcule_note_realisation', $params)) {
+                $projet->is_auto_calcule_note_realisation = (bool) $params['is_auto_calcule_note_realisation'];
+            }
+
+            if ($user->hasRole('formateur') && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']))) {
+                $formateur = \Modules\PkgFormation\Models\Formateur::with('groupes')->where('user_id', $user->id)->first();
+                if ($formateur && $formateur->groupes->count() === 1) {
+                    $uniqueGroupe = $formateur->groupes->first();
+                    $projet->groupe_id = $uniqueGroupe->id;
+                    if ($uniqueGroupe->filiere_id) {
+                        $projet->filiere_id = $uniqueGroupe->filiere_id;
+                    }
                 }
             }
         }
@@ -56,9 +60,12 @@ trait ProjetCrudTrait
             $data['ordre'] = 1;
         }
 
-        // Si formateur_id n'est pas spécifié, on le lit depuis sessionState (hérité de BaseService)
+        // Si formateur_id n'est pas spécifié, résolution stateless depuis l'utilisateur connecté
         if (empty($data['formateur_id'])) {
-            $formateurId = $this->sessionState->get('formateur_id');
+            $formateurId = session('formateur_id')
+                ?: (\Illuminate\Support\Facades\Auth::id()
+                    ? \Modules\PkgFormation\Models\Formateur::where('user_id', \Illuminate\Support\Facades\Auth::id())->value('id')
+                    : null);
             if ($formateurId) {
                 $data['formateur_id'] = $formateurId;
             }
@@ -103,6 +110,19 @@ trait ProjetCrudTrait
         // 🔹 Règle de Sécurité : Réordonnancement global
         // Garantit que l'ordre des tâches respecte l'ordre des phases (ex: Analyse < Apprentissage)
         $this->reorderTasksByPhase($projet->id);
+
+        // Enregistre les préférences de création du formateur pour PkgCreationProjet
+        $userId = \Illuminate\Support\Facades\Auth::id();
+        if ($userId) {
+            app(\Modules\Core\Services\UserPackageParametreService::class)->setParametres(
+                (int) $userId,
+                'PkgCreationProjet',
+                [
+                    'is_auto_insert_chapitres' => (bool) $projet->is_auto_insert_chapitres,
+                    'is_auto_calcule_note_realisation' => (bool) $projet->is_auto_calcule_note_realisation,
+                ]
+            );
+        }
     }
 
     /**
@@ -160,17 +180,22 @@ trait ProjetCrudTrait
      * Interdit la modification de la session de formation une fois
      * que celle-ci a été définie lors de la création.
      *
-     * @param  array  $projet  Les données du projet à mettre à jour.
+     * @param  array     $projet  Les données du projet à mettre à jour.
+     * @param  int|null  $id      L'identifiant du projet (passé par executeRules).
      * @return void
      *
-     * @throws BlException Si on tente de changer la session de formation.
+     * @throws BlException Si on tente de changer la session de formation, filière ou groupe.
      */
-    public function beforeUpdateRules($projet)
+    public function beforeUpdateRules($projet, ?int $id = null)
     {
         // Empêcher la modification de la filière, du groupe et de la session de formation
-        $original = $this->model->find($projet['id'] ?? null);
+        $original = $this->model->find($id ?? ($projet['id'] ?? null));
         
         if ($original) {
+            if (array_key_exists('session_formation_id', $projet) && $projet['session_formation_id'] === '') {
+                $projet['session_formation_id'] = null;
+            }
+
             $champsProteges = [
                 'session_formation_id' => 'La session de formation',
                 'filiere_id' => 'La filière',
@@ -178,8 +203,12 @@ trait ProjetCrudTrait
             ];
             
             foreach ($champsProteges as $champ => $libelle) {
-                if (isset($projet[$champ]) && $original->{$champ} != $projet[$champ]) {
-                    throw new BlException("$libelle ne peut pas être modifiée une fois le projet créé.");
+                if (array_key_exists($champ, $projet)) {
+                    $incoming = $projet[$champ] === '' ? null : $projet[$champ];
+                    $existing = $original->{$champ} === '' ? null : $original->{$champ};
+                    if ((string) ($existing ?? '') !== (string) ($incoming ?? '')) {
+                        throw new BlException("$libelle ne peut pas être modifiée une fois le projet créé.");
+                    }
                 }
             }
         }

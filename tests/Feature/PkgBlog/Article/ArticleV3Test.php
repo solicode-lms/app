@@ -578,4 +578,99 @@ class ArticleV3Test extends TestCase
             ->assertJsonPath('widgetViewConfig.subtitle_field', 'contenu')
             ->assertJsonStructure(['data' => [['id', 'label', 'toString']]]);
     }
+
+    public function test_article_v3_inline_boolean_buttons_and_bulk_update_est_publie(): void
+    {
+        $user = $this->createRootUser();
+        $suffix = Str::lower(Str::random(6));
+        $cat = Categorie::create([
+            'nom' => 'BoolCat ' . $suffix,
+            'reference' => 'bool-cat-' . $suffix,
+        ]);
+
+        $art1 = Article::create([
+            'titre' => 'Bool Art 1 ' . $suffix,
+            'est_publie' => false,
+            'categorie_id' => $cat->id,
+            'reference' => 'bool-art-1-' . $suffix,
+        ]);
+        $art2 = Article::create([
+            'titre' => 'Bool Art 2 ' . $suffix,
+            'est_publie' => false,
+            'categorie_id' => $cat->id,
+            'reference' => 'bool-art-2-' . $suffix,
+        ]);
+
+        // 1. La vue table expose les 2 boutons directs [Oui]/[Non] sans <select> pour est_publie
+        $html = $this->actingAs($user)->get('/admin/PkgBlog/articles')->assertOk()->getContent();
+        $this->assertStringContainsString('inlineEdit.value = true; commitInlineEdit()', $html);
+        $this->assertStringContainsString('inlineEdit.value = false; commitInlineEdit()', $html);
+        $this->assertStringContainsString('@keydown.escape.prevent="cancelInlineEdit()"', $html);
+
+        // 2. PATCH inline est_publie : false -> true
+        $metaFalse = $this->actingAs($user)
+            ->getJson("/admin/PkgBlog/articles/{$art1->id}/field/est_publie/meta")
+            ->assertOk()
+            ->assertJsonPath('writable', true)
+            ->assertJsonPath('type', 'boolean');
+
+        $this->assertFalse((bool) $metaFalse->json('value'));
+        $etag1 = (string) $metaFalse->json('etag');
+
+        $this->actingAs($user)
+            ->withHeaders(['If-Match' => $etag1])
+            ->patchJson("/admin/PkgBlog/articles/{$art1->id}/inline", [
+                'changes' => ['est_publie' => true],
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('item.est_publie', true);
+
+        $this->assertTrue((bool) Article::find($art1->id)?->est_publie);
+
+        // 3. PATCH inline est_publie : true -> false
+        $metaTrue = $this->actingAs($user)
+            ->getJson("/admin/PkgBlog/articles/{$art1->id}/field/est_publie/meta")
+            ->assertOk()
+            ->assertJsonPath('type', 'boolean');
+
+        $this->assertTrue((bool) $metaTrue->json('value'));
+        $etag2 = (string) $metaTrue->json('etag');
+
+        $this->actingAs($user)
+            ->withHeaders(['If-Match' => $etag2])
+            ->patchJson("/admin/PkgBlog/articles/{$art1->id}/inline", [
+                'changes' => ['est_publie' => false],
+            ])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('item.est_publie', false);
+
+        $this->assertFalse((bool) Article::find($art1->id)?->est_publie);
+
+        // 4. Bulk update sur est_publie : false -> true puis true -> false
+        $this->actingAs($user)
+            ->postJson('/admin/PkgBlog/articles/bulk-update', [
+                'article_ids' => [$art1->id, $art2->id],
+                'fields_modifiables' => ['est_publie'],
+                'est_publie' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertTrue((bool) Article::find($art1->id)?->est_publie);
+        $this->assertTrue((bool) Article::find($art2->id)?->est_publie);
+
+        $this->actingAs($user)
+            ->postJson('/admin/PkgBlog/articles/bulk-update', [
+                'article_ids' => [$art1->id, $art2->id],
+                'fields_modifiables' => ['est_publie'],
+                'est_publie' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertFalse((bool) Article::find($art1->id)?->est_publie);
+        $this->assertFalse((bool) Article::find($art2->id)?->est_publie);
+    }
 }

@@ -548,10 +548,10 @@ class WidgetIteration2RechercheTest extends TestCase
         $responseAppr->assertOk();
         $this->assertStringContainsString("Périmètre d&#039;analyse", $responseAppr->getContent());
 
-        // 2. Formateur avec 1 groupe : Filière + Projet visibles, Groupe masqué
+        // 2. Formateur avec 1 groupe : Filière et Groupe masqués, Projet visible
         $formateurOptSingle = WidgetFilterContext::optionsForUser($ctx['userFormateur']);
         $this->assertTrue($formateurOptSingle['enabled']);
-        $this->assertTrue($formateurOptSingle['canFilterFiliere']);
+        $this->assertFalse($formateurOptSingle['canFilterFiliere']);
         $this->assertFalse($formateurOptSingle['canFilterGroupe']);
         $this->assertTrue($formateurOptSingle['canFilterProjet']);
         $this->assertContains((string) $ctx['filiere1']->id, array_column($formateurOptSingle['filieres'], 'id'));

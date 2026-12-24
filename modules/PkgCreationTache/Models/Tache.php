@@ -1,13 +1,12 @@
 <?php
- 
 
 namespace Modules\PkgCreationTache\Models;
+
 use Modules\PkgCreationTache\Models\Base\BaseTache;
 
 class Tache extends BaseTache
-{ 
-
-     protected $with = [];
+{
+    protected $with = [];
 
     public function __toString()
     {
@@ -16,7 +15,7 @@ class Tache extends BaseTache
 
     public function generateReference(): string
     {
-         return  $this->projet->reference . "-" .  $this->titre;
+        return ($this->projet?->reference ?? 'PRJ') . '-' . ($this->titre ?? '');
     }
 
     /**

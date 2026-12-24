@@ -113,9 +113,9 @@ trait RealisationTacheFilterTrait
             "id",
             "id",
             $affectationProjets,
-            "[name='tache_id'],[name='etat_realisation_tache_id'],[name='label_projet_id'],[name='tache.equipe_projet_id']",
-            route('taches.getData') . "," . route('etatRealisationTaches.getData') . "," . route('labelProjets.getData') . "," . route('equipeProjets.getData'),
-            "projet.affectationProjets.id,formateur.projets.affectationProjets.id,projet.affectationProjets.id,projet.affectationProjets.id"
+            "[name='tache_id'],[name='etat_realisation_tache_id'],[name='tache.equipe_projet_id']",
+            route('taches.getData') . "," . route('etatRealisationTaches.getData') . "," . route('equipeProjets.getData'),
+            "projet.affectationProjets.id,formateur.projets.affectationProjets.id,projet.affectationProjets.id"
         );
 
         // --- FILTRE EQUIPE PROJET ---

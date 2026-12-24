@@ -268,9 +268,12 @@
                      'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
                  },
                  body: JSON.stringify({ widget_id: wid, parametres: params })
-             }).then(() => {
+             }).then(r => r.json().catch(() => ({}))).then((res) => {
                  if (window.__gappWidgetDisplayModes && window.__gappWidgetDisplayModes[wid]) {
                      window.__gappWidgetDisplayModes[wid].pending = false;
+                 }
+                 if (Array.isArray(res?.ordered_widget_ids)) {
+                     window.dispatchEvent(new CustomEvent('gapp-widget-reordered', { detail: { orderedWidgetIds: res.ordered_widget_ids } }));
                  }
                  window.dispatchEvent(new CustomEvent('gapp-widget-pref-saved', { detail: { widgetId: wid } }));
              }).catch(function () {});
@@ -334,20 +337,20 @@
      }"
      x-init="restoreUiState(); $watch('widgetQuery', () => saveUiState()); const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
     {{-- Zone 1 : Titre --}}
-    <div class="card-header d-flex align-items-center justify-content-between flex-wrap" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }}; gap: 0.35rem;">
-        <h3 class="card-title mb-0">
+    <div class="card-header d-flex align-items-center justify-content-between flex-nowrap" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }}; gap: 0.35rem;">
+        <h3 class="card-title mb-0 text-truncate pr-2">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
             {{ $title }}
         </h3>
-        <div class="card-tools d-flex align-items-center pr-4">
+        <div class="card-tools d-flex align-items-center ml-auto flex-nowrap pr-4">
             @if($canExpand)
                 <button type="button"
                         class="btn btn-tool"
                         style="color: {{ $textColor }};"
                         x-show="showActions"
-                        :title="expanded ? '{{ __('Réduire') }}' : '{{ __('Agrandir') }}'"
+                        :title="expanded ? '{{ __('Réduire la hauteur de la liste') }}' : '{{ __('Déplier toute la liste') }}'"
                         @click.stop="toggleExpand()">
-                    <i class="fas" :class="expanded ? 'fa-compress-alt' : 'fa-expand-alt'"></i>
+                    <i class="fas" :class="expanded ? 'fa-angle-double-up' : 'fa-angle-double-down'"></i>
                 </button>
             @endif
             @include('PkgWidgets::widget.types._data_literacy_header')
@@ -357,7 +360,7 @@
                         style="color: {{ $textColor }};"
                         :title="colSpan === 2 ? '{{ __('Passer à 1 colonne') }}' : '{{ __('Passer à 2 colonnes') }}'"
                         @click.stop="toggleColSpan()">
-                    <i class="fas fa-arrows-alt-h"></i>
+                    <i class="fas fa-columns"></i>
                 </button>
             @endif
             @include('PkgWidgets::widget.types._display_mode_controls')

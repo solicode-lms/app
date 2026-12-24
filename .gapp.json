@@ -1,0 +1,10 @@
+{
+  "generator_version": "0.5.0",
+  "updated_at": "2026-12-24T19:04:02.120Z",
+  "db_state": {
+    "migrations_count": 257,
+    "last_migration": "2026_12_23_122313_drop_label_projets_table",
+    "schemas_hash": "8e26bdbe7c6185f7155e4148c3bd232ad20756d64e78462b55ab465a229d1827",
+    "updated_at": "2026-12-24T19:03:42.934Z"
+  }
+}

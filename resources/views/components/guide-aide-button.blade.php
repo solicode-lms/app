@@ -16,9 +16,9 @@
                 @unless($hasCustomClickHandler)
                     onclick="if (typeof window.openSoliLmsGuide === 'function') { window.openSoliLmsGuide(@js($resolvedGuide), @js($resolvedSection), @js($extraContext)); }"
                 @endunless
-                title="{{ __('Consulter le guide utilisateur') }}">
-            <i class="far fa-question-circle mr-1"></i>
-            <span>{{ $label }}</span>
+                title="{{ __('Consulter le guide utilisateur') }}"
+                aria-label="{{ $label }}">
+            <i class="far fa-question-circle"></i>
         </button>
     </li>
 @else
@@ -30,8 +30,8 @@
             @unless($hasCustomClickHandler)
                 onclick="if (typeof window.openSoliLmsGuide === 'function') { window.openSoliLmsGuide(@js($resolvedGuide), @js($resolvedSection), @js($extraContext)); }"
             @endunless
-            title="{{ __('Aide contextuelle') }}">
-        <i class="far fa-question-circle mr-1"></i>
-        <span>{{ $label }}</span>
+            title="{{ $label }}"
+            aria-label="{{ $label }}">
+        <i class="far fa-question-circle"></i>
     </button>
 @endif

@@ -146,10 +146,7 @@ trait AffectationProjetGetterTrait
      */
     public function getDataHasEvaluateurs(string $filter, $value)
     {
-
-
-        //  TODO : $query = $this->newQuery();
-        $query = $this->allQuery(); // Créer une nouvelle requête
+        $query = $this->defaultSort($this->applyOwnershipScope($this->model->newQuery()));
 
 
         // Ajouter la condition : présence d’au moins un évaluateur

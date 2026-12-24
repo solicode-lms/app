@@ -1,224 +1,120 @@
 <?php
+// Gapp v3
+
 
 
 namespace Modules\PkgGapp\Controllers\Base;
 
-use Modules\Core\Controllers\Base\AdminController;
-use Modules\PkgGapp\App\Requests\ERelationshipRequest;
-use Modules\PkgGapp\Services\ERelationshipService;
-use Modules\PkgGapp\Services\EModelService;
-
-
-use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel;
+use Modules\Core\Controllers\Base\CrudController;
 use Modules\PkgGapp\App\Exports\ERelationshipExport;
 use Modules\PkgGapp\App\Imports\ERelationshipImport;
-use Modules\Core\Services\ContextState;
+use Modules\PkgGapp\App\Requests\ERelationshipRequest;
+use Modules\PkgGapp\Services\EDataFieldService;
+use Modules\PkgGapp\Services\EMetadataDefinitionService;
+use Modules\PkgGapp\Services\EModelService;
+use Modules\PkgGapp\Services\ERelationshipService;
 
-class BaseERelationshipController extends AdminController
+/**
+ * Contrôleur de base généré par Gapp pour l'entité ERelationship.
+ *
+ * @gapp-version V3
+ */
+class BaseERelationshipController extends CrudController
 {
-    protected $eRelationshipService;
-    protected $eModelService;
+    protected string $entitySlug = 'eRelationship';
+    protected string $viewPrefix = 'PkgGapp::eRelationship';
+    protected string $routePrefix = 'eRelationships';
+    protected string $bulkIdsKey = 'eRelationship_ids';
+    protected string $formRequestClass = ERelationshipRequest::class;
+    protected string $singularTranslationKey = 'PkgGapp::eRelationship.singular';
+    protected string $pluralTranslationKey = 'PkgGapp::eRelationship.plural';
 
-    public function __construct(ERelationshipService $eRelationshipService, EModelService $eModelService)
-    {
+    protected array $filterableFields = ['type', 'source_e_model_id', 'target_e_model_id'];
+    protected array $nullableFields = ['description', 'column_name', 'referenced_table', 'referenced_column', 'through', 'with_column', 'morph_name'];
+    protected array $booleanFields = ['cascade_on_delete', 'is_cascade'];
+    protected array $defaultFormValues = [
+        'name' => '',
+        'type' => '',
+        'source_e_model_id' => '',
+        'target_e_model_id' => '',
+        'cascade_on_delete' => false,
+        'is_cascade' => false,
+        'description' => '',
+        'column_name' => '',
+        'referenced_table' => '',
+        'referenced_column' => '',
+        'through' => '',
+        'with_column' => '',
+        'morph_name' => '',
+    ];
+
+    protected ?string $exportClass = ERelationshipExport::class;
+    protected ?string $importClass = ERelationshipImport::class;
+
+    protected ERelationshipService $eRelationshipService;
+    protected EModelService $eModelService;
+    protected EDataFieldService $eDataFieldService;
+    protected EMetadataDefinitionService $eMetadataDefinitionService;
+
+    /**
+     * Initialise les services nécessaires à l'entité ERelationship et à ses sélecteurs relationnels.
+     */
+    public function __construct(
+        ERelationshipService $eRelationshipService,
+        EModelService $eModelService,
+        EDataFieldService $eDataFieldService,
+        EMetadataDefinitionService $eMetadataDefinitionService
+    ) {
         parent::__construct();
+        $this->service = $eRelationshipService;
         $this->eRelationshipService = $eRelationshipService;
         $this->eModelService = $eModelService;
-        $this->eModelService = $eModelService;
-
-    }
-
-
-    public function index(Request $request)
-    {
-        // Extraire les paramètres de recherche, page, et filtres
-        $eRelationships_params = array_merge(
-            $request->only(['page','sort']),
-            ['search' => $request->get('eRelationships_search', '')],
-            $request->except(['eRelationships_search', 'page', 'sort'])
-        );
-    
-        // Paginer les eRelationships
-        $eRelationships_data = $this->eRelationshipService->paginate($eRelationships_params);
-    
-        // Récupérer les statistiques et les champs filtrables
-        $eRelationships_stats = $this->eRelationshipService->geteRelationshipStats();
-        $eRelationships_filters = $this->eRelationshipService->getFieldsFilterable();
-    
-        // Retourner la vue ou les données pour une requête AJAX
-        if ($request->ajax()) {
-            return view('PkgGapp::eRelationship._table', compact('eRelationships_data', 'eRelationships_stats', 'eRelationships_filters'))->render();
-        }
-    
-        return view('PkgGapp::eRelationship.index', compact('eRelationships_data', 'eRelationships_stats', 'eRelationships_filters'));
+        $this->eDataFieldService = $eDataFieldService;
+        $this->eMetadataDefinitionService = $eMetadataDefinitionService;
     }
 
     /**
-     * Retourne le formulaire de création.
-     */
-    public function create()
-    {
-        $itemERelationship = $this->eRelationshipService->createInstance();
-        $eModels = $this->eModelService->all();
-        $eModels = $this->eModelService->all();
-
-
-        if (request()->ajax()) {
-            return view('PkgGapp::eRelationship._fields', compact('itemERelationship', 'eModels', 'eModels'));
-        }
-        return view('PkgGapp::eRelationship.create', compact('itemERelationship', 'eModels', 'eModels'));
-    }
-
-    /**
-     * Stocke une nouvelle filière.
+     * Crée un(e) eRelationship validé(e) par `ERelationshipRequest` via `CrudController::handleStore()`.
      */
     public function store(ERelationshipRequest $request)
     {
-        $validatedData = $request->validated();
-        $eRelationship = $this->eRelationshipService->create($validatedData);
-
-
-
-
-        if ($request->ajax()) {
-            return response()->json(['success' => true, 'message' => 
-             __('Core::msg.addSuccess', [
-                'entityToString' => $eRelationship,
-                'modelName' => __('PkgGapp::eRelationship.singular')])
-            ]);
-        }
-
-        return redirect()->route('eRelationships.index')->with(
-            'success',
-            __('Core::msg.addSuccess', [
-                'entityToString' => $eRelationship,
-                'modelName' => __('PkgGapp::eRelationship.singular')
-            ])
-        );
+        return $this->handleStore($request->validated());
     }
 
     /**
-     * Affiche les détails d'une filière.
-     */
-    public function show(string $id)
-    {
-        $itemERelationship = $this->eRelationshipService->find($id);
-        $eModels = $this->eModelService->all();
-        $eModels = $this->eModelService->all();
-
-
-        if (request()->ajax()) {
-            return view('PkgGapp::eRelationship._fields', compact('itemERelationship', 'eModels', 'eModels'));
-        }
-
-        return view('PkgGapp::eRelationship.show', compact('itemERelationship'));
-    }
-
-    /**
-     * Retourne le formulaire d'édition d'une filière.
-     */
-    public function edit(string $id)
-    {
-
-        $itemERelationship = $this->eRelationshipService->find($id);
-        $eModels = $this->eModelService->all();
-        $eModels = $this->eModelService->all();
-
-        // Utilisé dans l'édition des relation HasMany
-        $this->contextState->set('eRelationship_id', $id);
-
-
-        if (request()->ajax()) {
-            return view('PkgGapp::eRelationship._fields', compact('itemERelationship', 'eModels', 'eModels'));
-        }
-
-        return view('PkgGapp::eRelationship.edit', compact('itemERelationship', 'eModels', 'eModels'));
-    }
-
-    /**
-     * Met à jour une filière existante.
+     * Met à jour un(e) eRelationship validé(e) par `ERelationshipRequest` via `CrudController::handleUpdate()`.
      */
     public function update(ERelationshipRequest $request, string $id)
     {
-
-        $validatedData = $request->validated();
-        $eRelationship = $this->eRelationshipService->update($id, $validatedData);
-
-
-        if ($request->ajax()) {
-            return response()->json(['success' => true, 'message' => 
-            __('Core::msg.updateSuccess', [
-                'entityToString' => $eRelationship,
-                'modelName' =>  __('PkgGapp::eRelationship.singular')])
-            ]);
-        }
-
-        return redirect()->route('eRelationships.index')->with(
-            'success',
-            __('Core::msg.updateSuccess', [
-                'entityToString' => $eRelationship,
-                'modelName' =>  __('PkgGapp::eRelationship.singular')
-                ])
-        );
+        return $this->handleUpdate($request->validated(), $id);
     }
 
     /**
-     * Supprime une filière.
+     * Fournit les collections relationnelles nécessaires aux filtres Select2 et modales.
+     *
+     * @return array<string, mixed>
      */
-    public function destroy(Request $request, string $id)
+    protected function indexViewData(): array
     {
-
-        $eRelationship = $this->eRelationshipService->destroy($id);
-
-        if ($request->ajax()) {
-            return response()->json(['success' => true, 'message' => 
-            __('Core::msg.deleteSuccess', [
-                'entityToString' => $eRelationship,
-                'modelName' =>  __('PkgGapp::eRelationship.singular')])
-            ]);
-        }
-
-        return redirect()->route('eRelationships.index')->with(
-            'success',
-            __('Core::msg.deleteSuccess', [
-                'entityToString' => $eRelationship,
-                'modelName' =>  __('PkgGapp::eRelationship.singular')
-                ])
-        );
+        return [
+            'sourceEModels' => $this->eModelService->all(),
+            'targetEModels' => $this->eModelService->all(),
+            'eModels' => $this->eModelService->all(),
+            'eRelationships' => $this->eRelationshipService->all(),
+            'eDataFieldPermissions' => $this->buildEntityPermissions('eDataField'),
+            'eDataFields' => $this->eDataFieldService->all(),
+            'eMetadataDefinitions' => $this->eMetadataDefinitionService->all(),
+            'eMetadatumPermissions' => $this->buildEntityPermissions('eMetadatum'),
+        ];
     }
 
-    public function export()
+    /**
+     * Retourne le résumé des relations HasMany pour la modale Détail.
+     *
+     * @return array<string, mixed>
+     */
+    protected function showRelations($item): array
     {
-        $eRelationships_data = $this->eRelationshipService->all();
-        return Excel::download(new ERelationshipExport($eRelationships_data), 'eRelationship_export.xlsx');
-    }
-
-    public function import(Request $request)
-    {
-        $request->validate([
-            'file' => 'required|mimes:xlsx,xls,csv',
-        ]);
-
-        try {
-            Excel::import(new ERelationshipImport, $request->file('file'));
-        } catch (\InvalidArgumentException $e) {
-            return redirect()->route('eRelationships.index')->withError('Invalid format or missing data.');
-        }
-
-        return redirect()->route('eRelationships.index')->with(
-            'success', __('Core::msg.importSuccess', [
-            'modelNames' =>  __('PkgGapp::eRelationship.plural')
-            ]));
-
-
-
-    }
-
-    // Il permet d'afficher les information en format JSON pour une utilisation avec Ajax
-    public function getERelationships()
-    {
-        $eRelationships = $this->eRelationshipService->all();
-        return response()->json($eRelationships);
+        return $this->eRelationshipService->getRelationsSummary($item);
     }
 }

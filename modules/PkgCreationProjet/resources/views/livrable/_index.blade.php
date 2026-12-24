@@ -1,178 +1,310 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'livrable';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'false' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : false,
-        entity_name: 'livrable',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'livrable.index' }}', 
-        filterFormSelector: '#livrable-crud-filter-form',
-        crudSelector: '#livrable-crud',
-        tableSelector: '#livrable-data-container',
-        formSelector: '#livrableForm',
-        indexUrl: '{{ route('livrables.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('livrables.create') }}',
-        editUrl: '{{ route('livrables.edit',  ['livrable' => ':id']) }}',
-        fieldMetaUrl: '{{ route('livrables.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('livrables.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('livrables.show',  ['livrable' => ':id']) }}',
-        getEntityUrl: '{{ route("livrables.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('livrables.store') }}', 
-        updateAttributesUrl: '{{ route('livrables.updateAttributes') }}', 
-        deleteUrl: '{{ route('livrables.destroy',  ['livrable' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-livrable')),
-        calculationUrl:  '{{ route('livrables.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgCreationProjet::livrable.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgCreationProjet::livrable.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $livrable_title }}'
+    $package = __('PkgCreationProjet::PkgCreationProjet.name');
+    $titre = __('PkgCreationProjet::livrable.singular');
+    $livrablePermissions = $livrablePermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['nature_livrable_id', 'titre'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+        ...(!$isMany ? [[
+            'field' => 'nature_livrable_id',
+            'placeholder' => __('PkgCreationProjet::natureLivrable.plural'),
+            'options' => ($natureLivrables ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->nom])->all(),
+        ]] : []),
+        ...(!$isMany ? [[
+            'field' => 'projet_id',
+            'placeholder' => __('PkgCreationProjet::projet.plural'),
+            'options' => ($projets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->titre])->all(),
+        ]] : []),
+    ];
+
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
+    $gridConfig = [
+        'entity' => 'livrable',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => !$isMany,
+        'urls' => [
+            'index' => route('livrables.index'),
+            'show' => route('livrables.show', ['livrable' => ':id']),
+            'destroy' => route('livrables.destroy', ['livrable' => ':id']),
+            'bulkDelete' => route('livrables.bulkDelete'),
+            'fieldMeta' => route('livrables.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('livrables.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('livrables.dataCalcul'),
+            'updateAttributes' => route('livrables.updateAttributes'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
+        'viewType' => $defaultViewType,
+        'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
+        'permissions' => $livrablePermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($livrable_scope)) {
+        $v1Scope = $scope ?? ($livrable_scope ?? []);
+        $channel = 'livrable-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($livrable_editableFields ?? []);
+        $natureLivrables = $natureLivrables ?? ($livrable_relationData['natureLivrables'] ?? collect());
+        $projets = $projets ?? ($livrable_relationData['projets'] ?? collect());
+        $taches = $taches ?? ($livrable_relationData['taches'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['perPage'] = $livrables_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($livrables_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($livrables_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($livrables_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $livrable_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $livrable_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $livrable_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $livrable_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $livrables_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="livrable-crud" class="crud">
-    @section('livrable-crud-header')
-    @php
-        $package = __("PkgCreationProjet::PkgCreationProjet.name");
-       $titre = __("PkgCreationProjet::livrable.singular");
-    @endphp
-    <x-crud-header 
-        id="livrable-crud-header" icon="fas fa-file-alt"  
-        iconColor="text-info"
-        title="{{ $livrable_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('livrable-crud-table')
-    <section id="livrable-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('livrable-crud-stats-bar')
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
+@section('livrable-index')
+<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    @if(!$isMany)
+        <x-crud-header
+            id="{{ $channelSlug }}-crud-header"
+            icon="fas fa-file-alt"
+            iconColor="text-info"
+            title="{{ $livrable_title ?? __('PkgCreationProjet::livrable.plural') }}"
+            :breadcrumbs="[
+                ['label' => $package, 'url' => '#'],
+                ['label' => $titre]
+            ]"
+        />
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'content crud-table' }}">
+        <div class="{{ $isMany ? '' : 'container-fluid' }}">
+            <div class="card card-outline card-info {{ $isMany ? 'mb-0 shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
                 <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
+                    <div class="row align-items-center">
                         <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$livrables_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
+                            <x-crud-stats-v3 />
                         </div>
+
                         <div class="col-sm-4">
                             <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
+                                <div class="actions d-flex align-items-center justify-content-end crud-action">
+                                    @can('create-livrable')
+                                        <a href="{{ route('livrables.create') }}"
+                                           @click.prevent="openCreate()"
+                                           data-toggle="tooltip"
+                                           title="{{ __('Core::msg.add') }}"
+                                           class="btn btn-sm btn-outline-info mr-2">
+                                            <i class="fas fa-plus"></i>
+                                            @if($isMany)
+                                                <span class="ml-1">{{ __('Core::msg.add') }}</span>
+                                            @endif
+                                        </a>
+                                    @endcan
+
+                                    @if(!$isMany)
+                                        @canany(['import-livrable', 'export-livrable'])
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" id="{{ $channelSlug }}-exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="fas fa-download"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="{{ $channelSlug }}-exportDropdown">
+                                                    @can('export-livrable')
+                                                        <a class="dropdown-item" href="{{ route('livrables.export', ['format' => 'xlsx']) }}">
+                                                            <i class="fas fa-file-excel mr-1"></i> {{ __('Exporter') }} (XLSX)
+                                                        </a>
+                                                        <a class="dropdown-item" href="{{ route('livrables.export', ['format' => 'csv']) }}">
+                                                            <i class="fas fa-file-csv mr-1"></i> {{ __('Exporter') }} (CSV)
+                                                        </a>
+                                                    @endcan
+                                                    @can('import-livrable')
+                                                        <form class="dropdown-item mb-0" action="{{ route('livrables.import') }}" method="post" enctype="multipart/form-data" id="{{ $channelSlug }}-importForm">
+                                                            @csrf
+                                                            <label for="{{ $channelSlug }}-uploadImport" class="mb-0" style="cursor: pointer;">
+                                                                <i class="fas fa-file-upload mr-1"></i> {{ __('Importer') }}
+                                                            </label>
+                                                            <input type="file" id="{{ $channelSlug }}-uploadImport" name="file" style="display:none;" onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            </div>
+                                        @endcanany
+
+                                        <template x-if="viewTypes.length > 1">
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i :class="(viewTypes.find(v => v.type === viewType)?.icon) || 'fas fa-table'"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right">
+                                                    <template x-for="vt in viewTypes" :key="vt.type">
+                                                        <button type="button"
+                                                                class="dropdown-item"
+                                                                :class="{ 'active': viewType === vt.type }"
+                                                                @click="setViewType(vt.type)">
+                                                            <i :class="vt.icon + ' mr-2'"></i>
+                                                            <span x-text="vt.label"></span>
+                                                        </button>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    @endif
                                 </div>
-                                <x-crud-actions
-                                    :instanceItem="$livrable_instance"
-                                    :createPermission="'create-livrable'"
-                                    :createRoute="route('livrables.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-livrable'"
-                                    :importRoute="route('livrables.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-livrable'"
-                                    :exportXlsxRoute="route('livrables.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('livrables.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$livrable_viewTypes"
-                                    :viewType="$livrable_viewType"
-                                    :total="$livrables_total"
-                                />
                             </div>
-
-
-                        
                         </div>
                     </div>
                 </div>
-                @show
-                @section('livrable-crud-filters')
+
+                <!-- Barre de recherche & filtres dynamiques stateless (Select2) -->
                 <div class="card-header">
-                    <form id="livrable-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($livrables_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($livrables_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
-                            @endforeach
-                        </x-filter-group>
-                        @section('livrable-crud-search-bar')
-                        <div id="livrable-crud-search-bar"
-                            class="{{ count($livrables_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('livrables_search')"
-                                name="livrables_search"
-                                id="livrables_search"
-                                placeholder="Recherche ..."
-                            />
+                    <div class="row align-items-center">
+                        <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0') : 'col-md-6 mx-auto' }}">
+                            <div class="input-group input-group-sm p-0">
+                                <input
+                                    type="text"
+                                    x-model="search"
+                                    @keydown.enter.prevent="fetchItems()"
+                                    @keydown.escape="clearSearch()"
+                                    id="{{ $channelSlug }}-search"
+                                    class="form-control crud-search-input"
+                                    placeholder="{{ __('Core::msg.search') }} ..."
+                                    autocomplete="off"
+                                >
+                                <div class="input-group-append">
+                                    <button
+                                        type="button"
+                                        x-show="search && search.length > 0"
+                                        x-cloak
+                                        @click="clearSearch()"
+                                        class="btn btn-default"
+                                        title="{{ __('Effacer la recherche') }}"
+                                    >
+                                        <i class="fas fa-times text-muted"></i>
+                                    </button>
+                                    <button type="button" @click="fetchItems()" class="btn btn-default" title="{{ __('Core::msg.search') }}">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        @show
-                    </form>
+
+                        @foreach($resolvedFilters as $filter)
+                            @php
+                                $fieldKey = $filter['field'];
+                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0';
+                                $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                                $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            @endphp
+                            <div class="{{ $colClass }}">
+                                <select class="form-control form-control-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                        data-gapp-filter="{{ $fieldKey }}"
+                                        data-placeholder="{{ $placeholder }}"
+                                        @if(!empty($filter['targetDynamicDropdown']))
+                                            data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                            data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                            data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                        @endif>
+                                    <option value=""></option>
+                                    @foreach(($filter['options'] ?? []) as $opt)
+                                        <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
-                @show
-                <div id="livrable-data-container" class="data-container">
-                    @if($livrable_viewType != "widgets")
-                    @include("PkgCreationProjet::livrable._$livrable_viewType")
-                    @endif
+
+                <div x-show="viewType === 'table'">
+                    @include('PkgCreationProjet::livrable._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
-                @section('livrable-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
+
+                <div x-show="viewType === 'widgets'" x-cloak>
+                    @include('PkgCreationProjet::livrable._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                </div>
+
+                <!-- Barre d'actions groupées -->
+                <div class="crud-bulk-action align-items-center justify-content-between"
+                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>
                     <span>
-                    @can("edit-livrable")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('livrables.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
-                    </button>
-                    @endcan
-                    @can('destroy-livrable')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('livrables.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
-                    @endcan
+                        @can('edit-livrable')
+                            <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
+                                <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
+                            </button>
+                        @endcan
+                        @can('destroy-livrable')
+                            <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
+                                <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
+                            </button>
+                        @endcan
                     </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="livrable-data-container-out" >
-        @if($livrable_viewType == "widgets")
-        @include("PkgCreationProjet::livrable._$livrable_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('PkgCreationProjet::livrable._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'natureLivrables' => $natureLivrables ?? collect(),
+        'projets' => $projets ?? collect(),
+        'taches' => $taches ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgCreationProjet::livrable._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+@endif
+@show

@@ -1,15 +1,19 @@
 <?php
+
 namespace Modules\PkgCreationProjet\Services;
 
+use Modules\Core\App\Exceptions\BlException;
+use Modules\Core\Services\SysColorService;
+use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
+use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgCreationProjet\Services\Base\BaseEquipeProjetService;
+use Modules\PkgNotification\Enums\NotificationType;
+use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\RealisationTache;
-use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
-use Modules\PkgNotification\Services\NotificationService;
-use Modules\PkgNotification\Enums\NotificationType;
-use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
  * Classe EquipeProjetService pour gérer la persistance de l'entité EquipeProjet.
@@ -19,19 +23,58 @@ class EquipeProjetService extends BaseEquipeProjetService
     /**
      * Réalisations de tâches en état TODO à supprimer après mise à jour, indexées par ID d'équipe.
      *
-     * @var array<int|string, array<\Modules\PkgRealisationTache\Models\RealisationTache>>
+     * @var array<int|string, array<RealisationTache>>
      */
     protected array $realisationsASupprimerParEquipe = [];
+
+    /**
+     * Retourne les apprenants actifs filtrés par le groupe associé au projet si défini.
+     *
+     * @return \Illuminate\Support\Collection<int, \Modules\PkgApprenants\Models\Apprenant>
+     */
+    public function getApprenantsForProjet(?int $projetId = null)
+    {
+        $apprenants = app(ApprenantService::class)->all();
+
+        if ($projetId) {
+            $groupeId = Projet::where('id', $projetId)->value('groupe_id');
+            if ($groupeId) {
+                $apprenants = $apprenants->filter(static function ($apprenant) use ($groupeId) {
+                    return $apprenant->groupes->where('id', $groupeId)->isNotEmpty();
+                })->values();
+            }
+        }
+
+        return $apprenants;
+    }
+
+    /**
+     * Enrichit les données relationnelles en contexte V1 parent (ex: `projet._edit`) sans ViewState métier.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function prepareDataForIndexView(array $params = []): array
+    {
+        $result = parent::prepareDataForIndexView($params);
+        $scope = $result['equipeProjet_compact_value']['equipeProjet_scope'] ?? [];
+        $projetId = isset($scope['projet_id']) && $scope['projet_id'] !== '' ? (int) $scope['projet_id'] : null;
+
+        $result['equipeProjet_compact_value']['equipeProjet_relationData']['sysColors'] =
+            app(SysColorService::class)->all();
+        $result['equipeProjet_compact_value']['equipeProjet_relationData']['apprenants'] =
+            $this->getApprenantsForProjet($projetId);
+
+        return $result;
+    }
 
     /**
      * Règle exécutée avant la mise à jour d'une EquipeProjet.
      * Vérifie que le retrait éventuel d'apprenants est autorisé :
      * seules les réalisations en état 'TODO' peuvent être supprimées.
-     * Si une réalisation a progressé au-delà de 'TODO', une BlException est levée pour bloquer l'enregistrement.
      *
-     * @param array $data
+     * @param array<string, mixed> $data
      * @param int|string $id
-     * @return void
      * @throws BlException
      */
     public function beforeUpdateRules(array &$data, $id): void
@@ -39,7 +82,7 @@ class EquipeProjetService extends BaseEquipeProjetService
         if (array_key_exists('apprenants', $data)) {
             $equipe = $this->find($id);
             if ($equipe) {
-                $anciensIds = $equipe->apprenants()->pluck('apprenants.id')->map(fn($v) => (int)$v)->toArray();
+                $anciensIds = $equipe->apprenants()->pluck('apprenants.id')->map(static fn ($v) => (int) $v)->toArray();
                 $nouveauxIds = array_map('intval', (array) ($data['apprenants'] ?? []));
                 $apprenantsRetiresIds = array_values(array_diff($anciensIds, $nouveauxIds));
 
@@ -52,11 +95,11 @@ class EquipeProjetService extends BaseEquipeProjetService
 
                         foreach ($apprenantsRetiresIds as $apprenantId) {
                             $realisations = RealisationTache::whereIn('tache_id', $tacheIds)
-                                ->whereHas('realisationProjet', function ($q) use ($apprenantId, $equipe) {
+                                ->whereHas('realisationProjet', static function ($q) use ($apprenantId, $equipe) {
                                     $q->where('apprenant_id', $apprenantId)
-                                      ->whereHas('affectationProjet', function ($ap) use ($equipe) {
-                                          $ap->where('projet_id', $equipe->projet_id);
-                                      });
+                                        ->whereHas('affectationProjet', static function ($ap) use ($equipe) {
+                                            $ap->where('projet_id', $equipe->projet_id);
+                                        });
                                 })
                                 ->with(['etatRealisationTache.workflowTache', 'tache', 'realisationProjet.apprenant'])
                                 ->get();
@@ -65,15 +108,14 @@ class EquipeProjetService extends BaseEquipeProjetService
                                 continue;
                             }
 
-                            // Vérifier si des réalisations ne sont pas à l'état TODO
-                            $nonTodoRealisations = $realisations->filter(function ($rt) {
+                            $nonTodoRealisations = $realisations->filter(static function ($rt) {
                                 return $rt->etatRealisationTache?->workflowTache?->code !== 'TODO';
                             });
 
                             if ($nonTodoRealisations->isNotEmpty()) {
                                 $apprenant = $realisations->first()->realisationProjet?->apprenant;
                                 $nomApprenant = $apprenant ? "{$apprenant->nom} {$apprenant->prenom}" : "l'apprenant #{$apprenantId}";
-                                $detailsTaches = $nonTodoRealisations->map(function ($rt) {
+                                $detailsTaches = $nonTodoRealisations->map(static function ($rt) {
                                     $etatNom = $rt->etatRealisationTache?->nom ?? 'Non défini';
                                     return "« {$rt->tache->titre} » (état : {$etatNom})";
                                 })->implode(', ');
@@ -81,7 +123,6 @@ class EquipeProjetService extends BaseEquipeProjetService
                                 $erreursBloquantes[] = "{$nomApprenant} : {$detailsTaches}";
                             }
 
-                            // Si toutes les réalisations sont à l'état TODO, on les mémorise pour suppression dans afterUpdateRules
                             foreach ($realisations as $rt) {
                                 $realisationsASupprimer[] = $rt;
                             }
@@ -107,27 +148,24 @@ class EquipeProjetService extends BaseEquipeProjetService
 
     /**
      * Hook exécuté après la création d'une EquipeProjet.
-     *
-     * @param EquipeProjet $item
-     * @return void
      */
-    public function afterCreateRules($item)
+    public function afterCreateRules($item): void
     {
-        $this->affecterTachesEquipeAuxApprenants($item);
+        if ($item instanceof EquipeProjet) {
+            $this->affecterTachesEquipeAuxApprenants($item);
+        }
     }
 
     /**
      * Hook exécuté après la mise à jour d'une EquipeProjet.
      *
      * @param EquipeProjet $item
-     * @param int|null $id
-     * @return void
+     * @param int|string|null $id
      */
-    public function afterUpdateRules($item, $id = null)
+    public function afterUpdateRules($item, $id = null): void
     {
         $equipeId = $id ?? $item->id;
 
-        // 1. Suppression des réalisations en état TODO pour les apprenants retirés
         if (!empty($this->realisationsASupprimerParEquipe[$equipeId])) {
             $realisationTacheService = app(RealisationTacheService::class);
             foreach ($this->realisationsASupprimerParEquipe[$equipeId] as $rt) {
@@ -136,15 +174,13 @@ class EquipeProjetService extends BaseEquipeProjetService
             unset($this->realisationsASupprimerParEquipe[$equipeId]);
         }
 
-        // 2. Affectation automatique aux apprenants membres actuels / nouveaux
-        $this->affecterTachesEquipeAuxApprenants($item);
+        if ($item instanceof EquipeProjet) {
+            $this->affecterTachesEquipeAuxApprenants($item);
+        }
     }
 
     /**
      * Affecte automatiquement les tâches spécifiques de l'équipe aux apprenants membres.
-     *
-     * @param EquipeProjet $equipeProjet
-     * @return void
      */
     public function affecterTachesEquipeAuxApprenants(EquipeProjet $equipeProjet): void
     {
@@ -172,9 +208,8 @@ class EquipeProjetService extends BaseEquipeProjetService
             : null;
 
         foreach ($apprenants as $apprenant) {
-            // Retrouver la réalisation de projet de l'apprenant pour ce projet
             $realisationProjet = RealisationProjet::where('apprenant_id', $apprenant->id)
-                ->whereHas('affectationProjet', function ($q) use ($projetId) {
+                ->whereHas('affectationProjet', static function ($q) use ($projetId) {
                     $q->where('projet_id', $projetId);
                 })
                 ->first();

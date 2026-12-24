@@ -1,1 +1,0 @@
-@extends('PkgCreationProjet::projet.show')

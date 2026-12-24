@@ -23,7 +23,7 @@
                         </template>
                     </th>
                     <th :class="sortClass('titre')" @click="toggleSort('titre')">
-                        {{ ucfirst(__('PkgBlog::article.titre')) }}
+                        {{ __('Article') }}
                     </th>
                     <th class="text-center" :class="sortClass('est_publie')" @click="toggleSort('est_publie')">
                         {{ ucfirst(__('PkgBlog::article.est_publie')) }}
@@ -92,7 +92,14 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'titre')">
-                                <span x-text="item.titre || '—'"></span>
+                                @if(view()->exists('PkgBlog::article.custom.columns.article'))
+                                    @include('PkgBlog::article.custom.columns.article')
+                                @else
+                                    <div class="d-flex flex-column" style="gap: 2px;">
+                                        <span class="font-weight-bold" x-text="item.titre || '—'"></span>
+                                        <span class="small text-muted" x-show="item.date_publication" x-text="item.date_publication || '—'"></span>
+                                    </div>
+                                @endif
                             </template>
                         </td>
 
@@ -102,17 +109,31 @@
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'est_publie')">
                             <template x-if="isInlineEditing(item.id, 'est_publie')">
-                                <div class="d-inline-flex align-items-center">
-                                    <select class="form-control form-control-sm"
-                                            :data-gapp-inline-input="item.id + '-est_publie'"
-                                            x-model="inlineEdit.value"
+                                <div class="d-inline-flex align-items-center"
+                                     tabindex="-1"
+                                     :data-gapp-inline-input="item.id + '-est_publie'"
+                                     @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="btn-group" role="group">
+                                        <button type="button"
+                                                class="btn btn-xs"
+                                                :class="inlineEdit.value ? 'btn-success' : 'btn-outline-success'"
+                                                @click="inlineEdit.value = true; commitInlineEdit()"
+                                                :disabled="inlineEdit.saving">
+                                            {{ __('Oui') }}
+                                        </button>
+                                        <button type="button"
+                                                class="btn btn-xs"
+                                                :class="!inlineEdit.value ? 'btn-secondary' : 'btn-outline-secondary'"
+                                                @click="inlineEdit.value = false; commitInlineEdit()"
+                                                :disabled="inlineEdit.saving">
+                                            {{ __('Non') }}
+                                        </button>
+                                    </div>
+                                    <button type="button"
+                                            class="btn btn-xs btn-default ml-1"
+                                            @click="cancelInlineEdit()"
                                             :disabled="inlineEdit.saving"
-                                            @change="commitInlineEdit()"
-                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                        <option :value="true">{{ __('Oui') }}</option>
-                                        <option :value="false">{{ __('Non') }}</option>
-                                    </select>
-                                    <button type="button" class="btn btn-xs btn-default ml-1" @click="cancelInlineEdit()">
+                                            title="{{ __('Core::msg.cancel') }}">
                                         <i class="fas fa-times"></i>
                                     </button>
                                 </div>
@@ -158,6 +179,8 @@
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
                                 <div class="actions-secondary-group">
+                                    @section('article-actions-secondary')
+                                    @show
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">

@@ -16,7 +16,4 @@
         :aria-expanded="showHelp ? 'true' : 'false'"
         @click.stop="showHelp = !showHelp">
     <i class="fas fa-info-circle"></i>
-    @if(!$isSmallBox)
-        <span class="d-none d-xl-inline small ml-1">{{ __('Guide') }}</span>
-    @endif
 </button>

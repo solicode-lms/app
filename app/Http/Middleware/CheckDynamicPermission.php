@@ -39,9 +39,14 @@ class CheckDynamicPermission
         $permission = "{$method}-{$controller}";
      
         // ForcePasswordChange
-        if (Auth::check() && Auth::user()->must_change_password &&  $controller != 'profile') {
+        if (
+            Auth::check()
+            && !session()->has('impersonated_by_id')
+            && Auth::user()->must_change_password
+            && $controller != 'profile'
+        ) {
             return redirect()
-            ->route('profiles.index',['action' => 'edit' , 'id'=> Auth::user()->profile->id]);
+                ->route('profiles.index', ['action' => 'edit', 'id' => Auth::user()->profile->id]);
         }
 
         // Bypass les vérifications si l'utilisateur est Super Admin

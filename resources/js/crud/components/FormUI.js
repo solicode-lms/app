@@ -359,9 +359,34 @@ export class FormUI  {
 
 
 
-    initializeSelect2_in_modal() {
-        
+    static isGappUiManaged(el) {
+        if (!el) return false;
+        return Boolean(
+            el.closest('[data-gapp-modal], [x-data*="dataGrid"], [x-data*="entityFormModal"]')
+            || el.hasAttribute('data-gapp-filter')
+        );
+    }
 
+    static bindSelect2ZIndex($el, $modal) {
+        $el.off('select2:open.v1Select2Z').on('select2:open.v1Select2Z', () => {
+            const s2Data = $el.data('select2');
+            const $dropdown = s2Data?.$dropdown;
+            const $target = ($dropdown && $dropdown.length)
+                ? $dropdown
+                : (s2Data?.$container?.filter('.select2-container--open')?.length
+                    ? s2Data.$container
+                    : $('.select2-container--open'));
+
+            if ($modal.length) {
+                const modalZ = parseInt(window.getComputedStyle($modal[0]).zIndex || '1050', 10) || 1050;
+                $target.css('z-index', modalZ + 10);
+            } else {
+                $target.css('z-index', 1040);
+            }
+        });
+    }
+
+    initializeSelect2_in_modal() {
         //  TODO Il faut ajouter  allowClear: true si le champs nullable
         function formatColor(option) {
             if (!option.id) {
@@ -381,27 +406,36 @@ export class FormUI  {
             return option.text;
         }
 
-        $(`.select2`).each(function () {
+        const selector = `${this.formSelector} .select2`;
+        $(selector).each(function () {
             const $el = $(this);
-            if (!$el.is('select')) return;
+            if (!$el.is('select') || FormUI.isGappUiManaged(this)) return;
 
-            let placeholder = $(this).data('label') || "Sélectionnez une option"; // Récupérer data-label ou valeur par défaut
+            const $modal = $el.closest('.iziModal, .modal');
+            const $dropdownParent = $modal.length ? $modal : $(document.body);
 
-            $(this).select2({
+            if ($el.hasClass('select2-hidden-accessible')) {
+                const currentParent = $el.data('select2')?.options?.get('dropdownParent');
+                const currentParentEl = currentParent && currentParent[0] ? currentParent[0] : currentParent;
+                if (currentParentEl === $dropdownParent[0]) {
+                    return;
+                }
+                $el.select2('destroy');
+            }
+
+            const placeholder = $el.data('label') || "Sélectionnez une option"; // Récupérer data-label ou valeur par défaut
+
+            $el.select2({
                 placeholder: placeholder, // Utiliser data-label comme placeholder
                 width: '100%',
                 allowClear: true,
+                dropdownParent: $dropdownParent,
                 templateResult: formatColor,
                 templateSelection: formatColor
             });
+
+            FormUI.bindSelect2ZIndex($el, $modal);
         });
-
-
-     
-        // Initialise les éléments Select2 avec thème Bootstrap 4
-        // $(`.select2bs4`).select2({
-        //     theme: 'bootstrap4',
-        // });
     }
 
     static initSelect2Color(){
@@ -426,18 +460,32 @@ export class FormUI  {
 
         // Initialiser les .select2Color
         $('.select2Color').each(function () {
-
             const $el = $(this);
-            if (!$el.is('select')) return;
+            if (!$el.is('select') || FormUI.isGappUiManaged(this)) return;
+
+            const $modal = $el.closest('.iziModal, .modal');
+            const $dropdownParent = $modal.length ? $modal : $(document.body);
+
+            if ($el.hasClass('select2-hidden-accessible')) {
+                const currentParent = $el.data('select2')?.options?.get('dropdownParent');
+                const currentParentEl = currentParent && currentParent[0] ? currentParent[0] : currentParent;
+                if (currentParentEl === $dropdownParent[0]) {
+                    $el.data('initialized', true);
+                    return;
+                }
+                $el.select2('destroy');
+                $el.data('initialized', false);
+            }
 
             if (!$el.data('initialized')) {
                 $el.select2({
                     templateResult: formatColor,
                     templateSelection: formatColor,
-                    width: '100%'
+                    width: '100%',
+                    dropdownParent: $dropdownParent
                 });
+                FormUI.bindSelect2ZIndex($el, $modal);
                 $el.data('initialized', true);
-                console.log($el.data('initialized'));
             }
         });
 
@@ -463,22 +511,25 @@ export class FormUI  {
 
         // Initialise les éléments Select2
         $('.select2').each(function() {
-
             const $el = $(this);
-            if (!$el.is('select')) return;
+            if (!$el.is('select') || FormUI.isGappUiManaged(this)) return;
             if ($el.hasClass('select2-hidden-accessible')) return; // Déjà initialisé
 
-            let placeholder = $(this).data('label') || "Sélectionnez une option"; // Récupérer data-label ou valeur par défaut
+            const $modal = $el.closest('.iziModal, .modal');
+            const $dropdownParent = $modal.length ? $modal : $(document.body);
+            const placeholder = $el.data('label') || "Sélectionnez une option"; // Récupérer data-label ou valeur par défaut
 
-            let select2Config = {
+            const select2Config = {
                 placeholder: placeholder, // Utiliser data-label comme placeholder
                 width: '100%',
                 allowClear: true,
+                dropdownParent: $dropdownParent,
                 templateResult: formatColor,
                 templateSelection: formatColor
             };
 
-            $(this).select2(select2Config);
+            $el.select2(select2Config);
+            FormUI.bindSelect2ZIndex($el, $modal);
         });
     }
     static initializeRichText() {

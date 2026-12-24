@@ -15,5 +15,11 @@ return [
     'is_live_coding_task' => 'Mode live coding',
     'seuil_live_coding' => 'Seuil Live coding (%)',
     'projet_origine_note' => 'La note provient du projet',
-    'mobilisation_ua_id' => 'aaa'
+    'projet_origine_note_id' => 'La note provient du projet',
+    'mobilisation_ua_id' => 'Unité d\'apprentissage',
+    'equipe_projet_id' => 'Équipe',
+    'phase_projet_id' => 'Phase du projet',
+    'phase_evaluation_id' => 'Phase d\'évaluation',
+    'chapitre_id' => 'Chapitre',
+    'reference' => 'Référence',
 ];

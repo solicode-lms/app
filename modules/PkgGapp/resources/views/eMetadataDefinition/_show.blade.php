@@ -1,110 +1,137 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'eMetadataDefinition';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'eMetadataDefinition',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgGapp::eMetadataDefinition.singular'),
+        'urls' => [
+            'show' => route('eMetadataDefinitions.show', ['eMetadataDefinition' => ':id']),
+            'destroy' => route('eMetadataDefinitions.destroy', ['eMetadataDefinition' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('eMetadataDefinition-show')
-<div id="eMetadataDefinition-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.name')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEMetadataDefinition->name) && $itemEMetadataDefinition->name !== '')
-        {{ $itemEMetadataDefinition->name }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
+        <div class="px-1 pt-1 pb-2">
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.groupe')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEMetadataDefinition->groupe) && $itemEMetadataDefinition->groupe !== '')
-        {{ $itemEMetadataDefinition->groupe }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.name')) }}</small>
+                        <strong x-text="item.name || '—'"></strong>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.type')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEMetadataDefinition->type) && $itemEMetadataDefinition->type !== '')
-        {{ $itemEMetadataDefinition->type }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.groupe')) }}</small>
+                        <span x-text="item.groupe || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.scope')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemEMetadataDefinition->scope) && $itemEMetadataDefinition->scope !== '')
-        {{ $itemEMetadataDefinition->scope }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.type')) }}</small>
+                        <span x-text="item.type || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.description')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemEMetadataDefinition->description) && $itemEMetadataDefinition->description !== '')
-                    {!! $itemEMetadataDefinition->description !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.default_value')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemEMetadataDefinition->default_value) && $itemEMetadataDefinition->default_value !== '')
-                    {!! $itemEMetadataDefinition->default_value !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-eMetadatum') && $itemEMetadataDefinition->eMetadata->isNotEmpty())  
-                  || auth()->user()?->can('create-eMetadatum')
-                  || (auth()->user()?->can('edit-eMetadatum')  && $itemEMetadataDefinition->eMetadata->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgGapp::eMetadatum.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgGapp::eMetadatum._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'eMetadataDefinition.show_' . $itemEMetadataDefinition->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.scope')) }}</small>
+                        <span x-text="item.scope || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgGapp::eMetadataDefinition.description')) }}</small>
+                        <div class="richtext-preview" x-html="item.description ? item.description : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgGapp::eMetadataDefinition.default_value')) }}</small>
+                        <div class="richtext-preview" x-html="item.default_value ? item.default_value : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
+
 
             </div>
-        </div>
-        <div class="card-footer">
-          <a href="{{ route('eMetadataDefinitions.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-eMetadataDefinition')
-          <x-action-button :entity="$itemEMetadataDefinition" actionName="edit">
-          @can('update', $itemEMetadataDefinition)
-              <a href="{{ route('eMetadataDefinitions.edit', ['eMetadataDefinition' => $itemEMetadataDefinition->id]) }}" data-id="{{$itemEMetadataDefinition->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.eMetadata_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.eMetadata_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgGapp::eMetadatum.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="eMetadatum in relations.eMetadata_preview" :key="eMetadatum.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="eMetadatum.id || ('#' + eMetadatum.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="eMetadatum.value_boolean ? 'badge-success' : 'badge-secondary'"
+                                              x-text="eMetadatum.value_boolean ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+            </div>
         </div>
+
+        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+            <div>
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                </button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="button"
+                        class="btn btn-info ml-2"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
-<script>
-    window.modalTitle   = '{{ __("PkgGapp::eMetadataDefinition.singular") }} : {{ $itemEMetadataDefinition }}';
-    window.showUIId = 'eMetadataDefinition-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
 @show

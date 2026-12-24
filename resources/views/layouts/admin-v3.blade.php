@@ -78,6 +78,7 @@
 
         <!-- Content Wrapper. Contains page content -->
         <div class="content-wrapper">
+            @include('layouts._impersonation_banner')
             @yield('content')
         </div>
 

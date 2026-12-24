@@ -33,12 +33,32 @@ export class ModalUI {
 
     }
 
+    static closeOpenSelect2() {
+        const $ = window.jQuery;
+        if (!$ || !$.fn || typeof $.fn.select2 !== 'function') {
+            return;
+        }
+
+        document.querySelectorAll('select.select2-hidden-accessible').forEach((selectEl) => {
+            try {
+                const $el = $(selectEl);
+                if ($el.data('select2') && typeof $el.select2 === 'function') {
+                    $el.select2('close');
+                }
+            } catch (_) {
+                // Ignorer une instance Select2 déjà détruite ou détachée
+            }
+        });
+    }
+
     /**
      * Supprime l'ancienne modale et crée une nouvelle.
      * @param {string} title - Titre de la modale.
      * @param {boolean} showLoading - Afficher un spinner de chargement.
      */
     showModal(title = "titre test", showLoading = false) {
+
+        ModalUI.closeOpenSelect2();
 
         // Supprimer l'ancienne modale si elle existe déjà
         this.destroy();
@@ -158,6 +178,7 @@ export class ModalUI {
      * Ferme la modale actuellement ouverte.
      */
     close() {
+        ModalUI.closeOpenSelect2();
 
         // const modal = document.getElementById(this.currentModalId);
 
@@ -173,6 +194,7 @@ export class ModalUI {
      * Ferme toutes les modales ouvertes.
      */
     closeAll() {
+        ModalUI.closeOpenSelect2();
         $(".dynamic-modal").each(function () {
             $(this).iziModal("close");
             $(this).iziModal('destroy');
@@ -211,6 +233,7 @@ export class ModalUI {
     }
 
     handleClose() {
+        ModalUI.closeOpenSelect2();
 
         this.restoreParentModal();
         

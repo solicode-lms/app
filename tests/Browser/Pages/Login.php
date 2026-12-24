@@ -1,30 +1,24 @@
 <?php
+
 namespace Tests\Browser\Pages;
 
 use Laravel\Dusk\Browser;
 
 class Login extends Page
 {
-    public function url()
+    public function url(): string
     {
-        return '/login'; // ou '/admin/login' si c’est différent
+        return '/login';
     }
 
-    // public function login(Browser $browser, $email, $password)
-    // {
-    //     $browser->visit($this->url())
-    //             ->type('email', $email)
-    //             ->type('password', $password)
-    //             ->press('Sign In') // ou 'Login' selon le bouton
-    //             ->assertPathIs('/admin'); // ou autre chemin après login
-    // }
-
-    public function loginAs(Browser $browser, $email, $password)
+    public function loginAs(Browser $browser, string $email, string $password): void
     {
         $browser->visit($this->url())
-                ->type('email', $email)
-                ->type('password', $password)
-                ->press('Sign In') // adapte selon ton bouton
-                ->assertAuthenticated();
+            ->waitFor('#email')
+            ->type('#email', $email)
+            ->type('#password', $password)
+            ->click('button[type="submit"]')
+            ->waitUntilMissing('#email')
+            ->assertAuthenticated();
     }
 }

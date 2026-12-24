@@ -1,1 +1,0 @@
-@extends('PkgGapp::eMetadataDefinition._edit')

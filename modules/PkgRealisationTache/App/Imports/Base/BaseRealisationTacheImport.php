@@ -73,7 +73,6 @@ class BaseRealisationTacheImport implements ToModel, WithHeadingRow
              'cache_delai_attente_minutes' => $values[13] ?? null,
              'cache_session_live_coding_id' => $values[14] ?? null,
              'tache_affectation_id' => $values[15] ?? null,
-             'labelProjets' => $values[16] ?? null,
              'reference' => $reference,
         ]);
 

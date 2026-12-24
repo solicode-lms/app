@@ -1,6 +1,5 @@
 <?php
 
-
 return [
     'singular' => 'Réalisation de Projet',
     'plural' => 'Réalisations des Projets',
@@ -15,5 +14,11 @@ return [
     'bareme_cache' => 'Barème',
     'progression_execution_cache' => 'Progression d’exécution',
     'progression_validation_cache' => 'Progression',
-    'livrables' => "Livrables"
+    'livrables' => 'Livrables',
+    'cache_date_premiere_soumission' => 'Première soumission',
+    'cache_date_lancement' => 'Date de lancement',
+    'cache_nombre_tentatives_prototype' => 'Tentatives prototype',
+    'cache_est_valide_prototype_premier_essai' => 'Validé 1er essai',
+    'cache_date_validation_prototype' => 'Validation prototype',
+    'reference' => 'Référence',
 ];

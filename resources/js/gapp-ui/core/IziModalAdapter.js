@@ -1,3 +1,5 @@
+import { Select2Adapter } from './Select2Adapter';
+
 /**
  * Adaptateur générique d'iziModal pour les composants Alpine.js de gapp-ui.
  * Conserve l'UX SoliLMS (couleurs AdminLTE #17a2b8, plein écran, pile parent/enfant N-niveaux).
@@ -99,6 +101,7 @@ export class IziModalAdapter {
         const $ = window.jQuery;
         if (!$ || !element) return;
 
+        Select2Adapter.closeAll();
         IziModalAdapter.ensureInit(element, options);
         const $el = $(element);
 
@@ -147,14 +150,49 @@ export class IziModalAdapter {
 
         // Force le z-index de l'élément modal au-dessus de son propre overlay (dynamicZIndex - 2)
         element.style.zIndex = String(dynamicZIndex);
+        $el.css('z-index', dynamicZIndex);
         const instance = $el.data('iziModal');
         if (instance?.$overlay) {
             instance.$overlay.css('z-index', dynamicZIndex - 2);
+        }
+        if (instance?.$navigate) {
+            instance.$navigate.css('z-index', dynamicZIndex - 1);
         }
 
         if (options.fullscreen) {
             $el.iziModal('setFullscreen', true);
         }
+
+        IziModalAdapter.scrollToTop(element);
+    }
+
+    /**
+     * Replace la barre de défilement de la modale tout en haut.
+     * @param {HTMLElement} element
+     */
+    static scrollToTop(element) {
+        if (!element) return;
+        const reset = () => {
+            element.scrollTop = 0;
+            const wrap = element.closest('.iziModal-wrap');
+            if (wrap) {
+                wrap.scrollTop = 0;
+            }
+            const content = element.querySelector('.iziModal-content');
+            if (content) {
+                content.scrollTop = 0;
+            }
+            const body = element.querySelector('.iziModal-body');
+            if (body) {
+                body.scrollTop = 0;
+            }
+        };
+
+        reset();
+        if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(reset);
+        }
+        setTimeout(reset, 60);
     }
 
     /**
@@ -162,6 +200,7 @@ export class IziModalAdapter {
      * @param {HTMLElement} element
      */
     static handleClosed(element) {
+        Select2Adapter.closeAll();
         const $ = window.jQuery;
         const index = IziModalAdapter.activeStack.findIndex((item) => item.element === element);
         if (index === -1) return;
@@ -179,6 +218,7 @@ export class IziModalAdapter {
     }
 
     static close(element) {
+        Select2Adapter.closeAll();
         const $ = window.jQuery;
         if (!$ || !element) return;
         IziModalAdapter.handleClosed(element);
@@ -198,11 +238,20 @@ export class IziModalAdapter {
     }
 
     static setLoading(element, isLoading) {
-        const $ = window.jQuery;
-        if (!$ || !element) return;
-        const $el = $(element);
-        if ($el.data('iziModal')) {
-            $el.iziModal(isLoading ? 'startLoading' : 'stopLoading');
+        if (!element) return;
+
+        let pill = element.querySelector('.gapp-modal-loading-pill');
+        if (isLoading) {
+            if (!pill) {
+                pill = document.createElement('div');
+                pill.className = 'gapp-modal-loading-pill';
+                pill.setAttribute('aria-live', 'polite');
+                pill.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i><span>Requête en cours...</span>';
+                element.appendChild(pill);
+            }
+            pill.style.display = 'inline-flex';
+        } else if (pill) {
+            pill.style.display = 'none';
         }
     }
 

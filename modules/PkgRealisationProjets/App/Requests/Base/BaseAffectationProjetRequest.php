@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -54,21 +54,21 @@ class BaseAffectationProjetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.projet_id')]),
-            'groupe_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.groupe_id')]),
-            'sous_groupe_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.sous_groupe_id')]),
-            'cache_date_lancement.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.cache_date_lancement')]),
-            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.annee_formation_id')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.date_debut')]),
-            'date_fin_live_coding_collectif.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.date_fin_live_coding_collectif')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.date_fin')]),
-            'seuil_blocage_minutes.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.seuil_blocage_minutes')]),
-            'seuil_live_coding.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.seuil_live_coding')]),
-            'is_formateur_evaluateur.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.is_formateur_evaluateur')]),
-            'echelle_note_cible.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.echelle_note_cible')]),
-            'evaluateurs.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.evaluateurs')]),
-            'evaluateurs.array' => __('validation.array', ['attribute' => __('PkgRealisationProjets::AffectationProjet.evaluateurs')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::AffectationProjet.description')])
+            'projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.projet_id')]),
+            'groupe_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.groupe_id')]),
+            'sous_groupe_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.sous_groupe_id')]),
+            'cache_date_lancement.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.cache_date_lancement')]),
+            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.annee_formation_id')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.date_debut')]),
+            'date_fin_live_coding_collectif.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.date_fin_live_coding_collectif')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.date_fin')]),
+            'seuil_blocage_minutes.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.seuil_blocage_minutes')]),
+            'seuil_live_coding.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.seuil_live_coding')]),
+            'is_formateur_evaluateur.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.is_formateur_evaluateur')]),
+            'echelle_note_cible.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.echelle_note_cible')]),
+            'evaluateurs.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluateur.plural')]),
+            'evaluateurs.array' => __('validation.array', ['attribute' => __('PkgEvaluateurs::evaluateur.plural')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.description')])
         ];
     }
 

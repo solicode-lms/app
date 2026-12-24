@@ -276,7 +276,12 @@ class CrudController extends Admin3Controller
         $this->authorize('update', $existing);
 
         $owned = $this->resolveOwnedFormConfig();
-        $payload = array_merge($this->prepareMutationPayload($validatedData), $owned['defaults']);
+        $prepared = $this->prepareMutationPayload($validatedData);
+        $immutable = method_exists($this->service, 'getImmutableOnEditFields')
+            ? $this->service->getImmutableOnEditFields()
+            : [];
+        $ownedDefaults = array_diff_key($owned['defaults'], array_flip($immutable));
+        $payload = array_merge($prepared, $ownedDefaults);
         $entity = $this->service->update($id, $payload);
 
         return response()->json($this->appendJobToken([

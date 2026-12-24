@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -50,7 +50,6 @@ class BaseTacheExport implements FromCollection, WithHeadings, ShouldAutoSize, W
                 'livrables' => 'livrables',
                 'mobilisation_ua_reference' => 'mobilisation_ua_reference',
                 'projet_origine_note_reference' => 'projet_reference',
-                'labelProjets' => 'labelProjets',
             ];
         } else {
             return [
@@ -72,7 +71,6 @@ class BaseTacheExport implements FromCollection, WithHeadings, ShouldAutoSize, W
                     'livrables' => __('PkgCreationProjet::livrable.plural'),
                 'mobilisation_ua_reference' => __('PkgCreationProjet::mobilisationUa.singular'),
                 'projet_origine_note_reference' => __('PkgCreationProjet::projet.singular'),
-                    'labelProjets' => __('PkgCreationProjet::labelProjet.plural'),
             ];
         }
     }
@@ -104,9 +102,6 @@ class BaseTacheExport implements FromCollection, WithHeadings, ShouldAutoSize, W
                     ->implode('|'),
                 'mobilisation_ua_reference' => $tache->mobilisationUa?->reference,
                 'projet_reference' => $tache->projetOrigineNote?->reference,
-                'labelProjets' => $tache->labelProjets
-                    ->pluck('reference')
-                    ->implode('|'),
             ];
         });
     }

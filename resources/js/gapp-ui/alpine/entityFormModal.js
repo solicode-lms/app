@@ -31,16 +31,26 @@ export function entityFormModal(config = {}) {
         bulkIds: [],
         bulkFields: [],
         lockedFields: Array.isArray(config.lockedFields) ? config.lockedFields : [],
+        immutableFields: Array.isArray(config.immutableFields) ? config.immutableFields : [],
+        readOnlyFields: Array.isArray(config.readOnlyFields) ? config.readOnlyFields : [],
+        computedFields: (config.computedFields && typeof config.computedFields === 'object' && !Array.isArray(config.computedFields)) ? config.computedFields : {},
+        optionDefaults: (config.optionDefaults && typeof config.optionDefaults === 'object') ? config.optionDefaults : {},
         editableFields: Array.isArray(config.editableFields) ? config.editableFields : [],
         editOnFullScreen: Boolean(config.editOnFullScreen),
         localStorageKey: config.localStorageKey || null,
+        localStorageFields: Array.isArray(config.localStorageFields) ? config.localStorageFields : null,
         form: { ...defaultFields },
         errors: {},
         generalError: '',
+        isOpen: false,
         submitting: false,
         calculating: false,
+        defaultLabels: {},
         _bulkReady: false,
         _calculTimer: null,
+        _calculGeneration: 0,
+        _lastComputedSig: null,
+        _dropdownGenerations: {},
 
         init() {
             this.modalEl = this.$el.closest('.iziModal');
@@ -52,22 +62,62 @@ export function entityFormModal(config = {}) {
                 });
 
                 this.modalEl.addEventListener('gapp:modal-closed', () => {
+                    this.isOpen = false;
                     this._bulkReady = false;
+                    this._calculGeneration += 1;
+                    clearTimeout(this._calculTimer);
+                    this.calculating = false;
                     this.resetValidation();
                     this.activeTab = 'main';
                     this.clearChildScopes();
+                    IziModalAdapter.setLoading(this.modalEl, false);
                 });
             }
 
             const syncField = (fieldName, value) => {
                 this.form[fieldName] = value;
                 this.markBulkField(fieldName);
+                if (this.isOpen && this.mode === 'create') {
+                    this.handleDynamicDropdowns(fieldName, value);
+                }
             };
 
-            RichTextAdapter.initIn(this.$el, syncField);
-            Select2Adapter.initIn(this.$el, syncField);
-            DateTimeAdapter.initIn(this.$el, syncField);
+            const formRoot = this.formRootEl();
+            RichTextAdapter.initIn(formRoot, syncField);
+            Select2Adapter.initIn(formRoot, syncField, 'select.select2:not([data-gapp-filter])');
+            DateTimeAdapter.initIn(formRoot, syncField);
+            formRoot?.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
+                this.parseDynamicDropdownTargets(sourceEl).forEach((tgt) => {
+                    const targetEl = this.resolveDynamicTargetElement(tgt.selector);
+                    if (targetEl) {
+                        Select2Adapter.cacheInitialOptions(targetEl);
+                    }
+                });
+            });
             this.bindDataCalculInputs();
+
+            this.$watch('submitting', (val) => {
+                if (this.modalEl) {
+                    IziModalAdapter.setLoading(this.modalEl, Boolean(val || this.calculating));
+                }
+            });
+            this.$watch('calculating', (val) => {
+                if (this.modalEl) {
+                    IziModalAdapter.setLoading(this.modalEl, Boolean(this.submitting || val));
+                }
+            });
+
+            this.$watch('activeTab', () => {
+                if (this.modalEl) {
+                    IziModalAdapter.scrollToTop(this.modalEl);
+                }
+            });
+
+            this.$watch('mode', () => {
+                this.$nextTick(() => {
+                    Select2Adapter.syncDisabled(this.formRootEl(), 'select.select2:not([data-gapp-filter])');
+                });
+            });
 
             window.addEventListener('gapp:open-create', (event) => {
                 if (this.matchesChannel(event.detail)) {
@@ -88,12 +138,35 @@ export function entityFormModal(config = {}) {
             });
         },
 
+        formRootEl() {
+            return this.$el?.querySelector('form.crud-form') || this.$el;
+        },
+
         matchesChannel(detail = {}) {
             return detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
         },
 
         isLocked(field) {
-            return this.lockedFields.includes(field);
+            return this.lockedFields.includes(field)
+                || ((this.mode === 'edit' || this.mode === 'bulk') && this.immutableFields.includes(field));
+        },
+
+        isReadOnly(field) {
+            return this.mode !== 'bulk' && this.readOnlyFields.includes(field);
+        },
+
+        setOptionDefaults(field, map) {
+            if (!field) return;
+            this.optionDefaults[field] = (map && typeof map === 'object') ? map : {};
+        },
+
+        syncFormAdapters() {
+            this.$nextTick(() => {
+                const formRoot = this.formRootEl();
+                RichTextAdapter.syncFromForm(formRoot, this.form);
+                Select2Adapter.syncFromForm(formRoot, this.form, 'select.select2:not([data-gapp-filter])', this.defaultLabels || {});
+                DateTimeAdapter.syncFromForm(formRoot, this.form);
+            });
         },
 
         canEditField(field) {
@@ -104,10 +177,241 @@ export function entityFormModal(config = {}) {
             return this.editableFields.includes(field);
         },
 
+        resolveComputedTargets(triggerField) {
+            const cfg = this.computedFields?.[triggerField];
+            if (Array.isArray(cfg)) return cfg;
+            if (cfg && Array.isArray(cfg.targets)) return cfg.targets;
+            return [];
+        },
+
+        parseDynamicDropdownTargets(sourceEl) {
+            if (!sourceEl) return [];
+            const rawSelectors = sourceEl.dataset.targetDynamicDropdown || '';
+            const rawUrls = sourceEl.dataset.targetDynamicDropdownApiUrl || '';
+            const rawFilters = sourceEl.dataset.targetDynamicDropdownFilter || '';
+            if (!rawSelectors || !rawUrls || !rawFilters) return [];
+
+            const selectors = rawSelectors.split(',').map((s) => s.trim()).filter(Boolean);
+            const urls = rawUrls.split(',').map((u) => u.trim()).filter(Boolean);
+            const filters = rawFilters.split(',').map((f) => f.trim()).filter(Boolean);
+            if (!selectors.length || !urls.length || !filters.length) return [];
+
+            return selectors.map((selector, idx) => ({
+                selector,
+                apiUrl: urls[idx] || urls[0],
+                filterParam: filters[idx] || filters[0],
+            }));
+        },
+
+        resolveDynamicTargetElement(selector) {
+            const formRoot = this.formRootEl();
+            if (!formRoot || !selector) return null;
+            try {
+                const direct = formRoot.querySelector(selector);
+                if (direct) return direct;
+            } catch (_) {
+                // Sélecteur non standard
+            }
+            if (selector.startsWith('#')) {
+                const rawName = selector.slice(1).trim();
+                if (rawName) {
+                    return formRoot.querySelector(`[name="${rawName}"], [name="${rawName}[]"]`);
+                }
+            }
+            return null;
+        },
+
+        restoreAllDynamicDropdownInitialOptions() {
+            const formRoot = this.formRootEl();
+            if (!formRoot) return;
+            formRoot.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
+                this.parseDynamicDropdownTargets(sourceEl).forEach((tgt) => {
+                    const targetEl = this.resolveDynamicTargetElement(tgt.selector);
+                    if (!targetEl) return;
+                    const targetField = (targetEl.getAttribute('name') || '').replace(/\[\]$/, '');
+                    Select2Adapter.restoreInitialOptions(targetEl, targetField ? this.form[targetField] : '');
+                });
+            });
+        },
+
+        async handleDynamicDropdowns(sourceField, value, options = {}) {
+            const formRoot = this.formRootEl();
+            if (!formRoot || !sourceField) return;
+            const sourceEl = formRoot.querySelector(`[name="${sourceField}"], [name="${sourceField}[]"]`);
+            if (!sourceEl || !sourceEl.dataset?.targetDynamicDropdown) return;
+
+            const targets = this.parseDynamicDropdownTargets(sourceEl);
+            if (!targets.length) return;
+
+            const normalizedSource = value === null || value === undefined ? '' : String(value).trim();
+            const isInitialLockedSource = Boolean(options.initial && this.isLocked(sourceField));
+
+            await Promise.all(targets.map(async (tgt) => {
+                const targetEl = this.resolveDynamicTargetElement(tgt.selector);
+                if (!targetEl) return;
+
+                const targetField = (targetEl.getAttribute('name') || '').replace(/\[\]$/, '');
+                if (!targetField || this.isLocked(targetField)) {
+                    return;
+                }
+
+                Select2Adapter.cacheInitialOptions(targetEl);
+                const isMultiple = targetEl.hasAttribute('multiple');
+
+                if (normalizedSource === '') {
+                    this._dropdownGenerations[targetField] = (this._dropdownGenerations[targetField] || 0) + 1;
+                    this.form[targetField] = isMultiple ? [] : '';
+                    Select2Adapter.updateOptions(targetEl, [], this.form[targetField]);
+                    return;
+                }
+
+                if (isInitialLockedSource && Array.isArray(targetEl._gappInitialOptions) && targetEl._gappInitialOptions.length > 0) {
+                    Select2Adapter.restoreInitialOptions(targetEl, this.form[targetField]);
+                    return;
+                }
+
+                const gen = (this._dropdownGenerations[targetField] || 0) + 1;
+                this._dropdownGenerations[targetField] = gen;
+
+                const preservedValue = options.preserveTargetValue ? this.form[targetField] : (isMultiple ? [] : '');
+                if (!options.preserveTargetValue) {
+                    this.form[targetField] = isMultiple ? [] : '';
+                    Select2Adapter.updateOptions(targetEl, [], this.form[targetField]);
+                }
+
+                try {
+                    const response = await HttpClient.get(tgt.apiUrl, {
+                        filter: tgt.filterParam,
+                        value: normalizedSource,
+                    });
+                    if (gen !== this._dropdownGenerations[targetField] || !this.isOpen || this.mode !== 'create') {
+                        return;
+                    }
+                    const items = Array.isArray(response)
+                        ? response
+                        : (Array.isArray(response?.data) ? response.data : []);
+                    const applied = Select2Adapter.updateOptions(targetEl, items, preservedValue);
+                    this.form[targetField] = isMultiple
+                        ? applied
+                        : (applied === '' ? '' : (/^\d+$/.test(String(applied)) ? Number(applied) : applied));
+
+                    window.dispatchEvent(new CustomEvent('gapp:dynamic-dropdown-updated', {
+                        detail: {
+                            entity: this.entity,
+                            channel: this.channel,
+                            sourceField,
+                            targetField,
+                            items,
+                        },
+                    }));
+                } catch (_) {
+                    if (gen === this._dropdownGenerations[targetField]) {
+                        this.form[targetField] = isMultiple ? [] : '';
+                        Select2Adapter.updateOptions(targetEl, [], this.form[targetField]);
+                    }
+                }
+            }));
+        },
+
+        initializeCreateDynamicDropdowns() {
+            const formRoot = this.formRootEl();
+            if (!formRoot) return;
+            formRoot.querySelectorAll('[data-target-dynamic-dropdown]').forEach((sourceEl) => {
+                const sourceField = (sourceEl.getAttribute('name') || '').replace(/\[\]$/, '');
+                if (!sourceField) return;
+                this.handleDynamicDropdowns(sourceField, this.form[sourceField], {
+                    initial: true,
+                    preserveTargetValue: true,
+                });
+            });
+        },
+
+        handleComputedTrigger(triggerField, rawValue) {
+            if (this.mode === 'bulk') return;
+            const targets = this.resolveComputedTargets(triggerField);
+            if (targets.length === 0) return;
+
+            const normalizedVal = (rawValue === null || rawValue === undefined) ? '' : rawValue;
+            const sig = `${triggerField}::${String(normalizedVal)}`;
+            if (this._lastComputedSig === sig) {
+                return;
+            }
+            this._lastComputedSig = sig;
+            queueMicrotask(() => {
+                if (this._lastComputedSig === sig) {
+                    this._lastComputedSig = null;
+                }
+            });
+
+            if (String(normalizedVal) === '') {
+                this._calculGeneration += 1;
+                targets.forEach((target) => {
+                    const fallback = defaultFields[target];
+                    this.form[target] = Array.isArray(fallback) ? [...fallback] : (fallback ?? '');
+                });
+                this.syncFormAdapters();
+                return;
+            }
+
+            const preset = this.optionDefaults?.[triggerField]?.[String(normalizedVal)];
+            if (preset && typeof preset === 'object') {
+                this._calculGeneration += 1;
+                targets.forEach((target) => {
+                    if (preset[target] !== undefined) {
+                        this.form[target] = preset[target];
+                    }
+                });
+                this.syncFormAdapters();
+                return;
+            }
+
+            this.runDataCalcul(targets);
+        },
+
         bindDataCalculInputs() {
+            const $ = window.jQuery;
+            const formRoot = this.formRootEl();
+            if (!formRoot) return;
+            Object.keys(this.computedFields || {}).forEach((triggerField) => {
+                const el = formRoot.querySelector(`[name="${triggerField}"], [name="${triggerField}[]"]`);
+                if (!el) return;
+
+                const readValue = () => {
+                    if ($ && $.fn && $.fn.select2 && $(el).hasClass('select2-hidden-accessible')) {
+                        return $(el).val();
+                    }
+                    if (el.type === 'checkbox') return el.checked;
+                    return el.value;
+                };
+
+                const onTrigger = () => {
+                    if (el.dataset.gappSyncing === '1') return;
+                    const val = readValue();
+                    const normalized = (val === '' || val === null || val === undefined)
+                        ? ''
+                        : (/^\d+$/.test(String(val)) ? Number(val) : val);
+                    this.form[triggerField] = normalized;
+                    this.handleComputedTrigger(triggerField, normalized);
+                };
+
+                if ($ && el.tagName === 'SELECT') {
+                    $(el).on('change.gappComputed select2:select.gappComputed select2:clear.gappComputed', onTrigger);
+                } else {
+                    const evt = el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio'
+                        ? 'change'
+                        : 'input';
+                    el.addEventListener(evt, onTrigger);
+                }
+            });
+
             if (!this.urls.dataCalcul) return;
 
-            this.$el.querySelectorAll('[data-calcul="true"]').forEach((el) => {
+            formRoot.querySelectorAll('[data-calcul="true"]').forEach((el) => {
+                const fieldName = (el.getAttribute('name') || '').replace(/\[\]$/, '');
+                if (fieldName && Object.prototype.hasOwnProperty.call(this.computedFields || {}, fieldName)) {
+                    return;
+                }
+
                 const evt = el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio'
                     ? 'change'
                     : 'input';
@@ -115,37 +419,40 @@ export function entityFormModal(config = {}) {
                 el.addEventListener(evt, () => {
                     clearTimeout(this._calculTimer);
                     this._calculTimer = setTimeout(() => {
-                        this.runDataCalcul();
+                        this.runDataCalcul(null);
                     }, 500);
                 });
             });
         },
 
-        async runDataCalcul() {
+        async runDataCalcul(targetKeys = null) {
             if (!this.urls.dataCalcul || this.mode === 'bulk') return;
+            const generation = ++this._calculGeneration;
             this.calculating = true;
             try {
                 const response = await HttpClient.post(this.urls.dataCalcul, {
                     id: this.entityId,
                     ...this.form,
                 });
+                if (generation !== this._calculGeneration || !this.isOpen) {
+                    return;
+                }
                 const computed = response?.entity;
                 if (computed && typeof computed === 'object') {
-                    Object.keys(defaultFields).forEach((key) => {
+                    const keys = Array.isArray(targetKeys) ? targetKeys : Object.keys(defaultFields);
+                    keys.forEach((key) => {
                         if (computed[key] !== undefined && computed[key] !== null) {
                             this.form[key] = computed[key];
                         }
                     });
-                    this.$nextTick(() => {
-                        RichTextAdapter.syncFromForm(this.$el, this.form);
-                        Select2Adapter.syncFromForm(this.$el, this.form);
-                        DateTimeAdapter.syncFromForm(this.$el, this.form);
-                    });
+                    this.syncFormAdapters();
                 }
             } catch (_) {
                 // Erreur silencieuse sur recalcul temps réel
             } finally {
-                this.calculating = false;
+                if (generation === this._calculGeneration) {
+                    this.calculating = false;
+                }
             }
         },
 
@@ -153,7 +460,20 @@ export function entityFormModal(config = {}) {
             if (!this.localStorageKey) return {};
             try {
                 const raw = window.localStorage.getItem(this.localStorageKey);
-                return raw ? JSON.parse(raw) : {};
+                const parsed = raw ? JSON.parse(raw) : {};
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    return {};
+                }
+                if (!Array.isArray(this.localStorageFields)) {
+                    return parsed;
+                }
+                const filtered = {};
+                this.localStorageFields.forEach((key) => {
+                    if (Object.prototype.hasOwnProperty.call(parsed, key)) {
+                        filtered[key] = parsed[key];
+                    }
+                });
+                return filtered;
             } catch (_) {
                 return {};
             }
@@ -162,9 +482,12 @@ export function entityFormModal(config = {}) {
         saveLocalDefaults() {
             if (!this.localStorageKey || this.mode !== 'create') return;
             try {
+                const allowedKeys = Array.isArray(this.localStorageFields)
+                    ? this.localStorageFields
+                    : Object.keys(this.form);
                 const snapshot = {};
-                Object.keys(this.form).forEach((key) => {
-                    if (!this.isLocked(key)) {
+                allowedKeys.forEach((key) => {
+                    if (Object.prototype.hasOwnProperty.call(this.form, key) && !this.isLocked(key)) {
                         snapshot[key] = this.form[key];
                     }
                 });
@@ -183,13 +506,27 @@ export function entityFormModal(config = {}) {
             }
         },
 
-        notifyChildScopes(parentId) {
+        notifyChildScopes(parentId, explicitLabel = null) {
             if (!this.editHasMany || !this.hasMany.length) return;
+            const resolvedLabel = explicitLabel
+                || this.form?.label
+                || this.form?.titre
+                || this.form?.nom
+                || this.form?.code
+                || (parentId ? `#${parentId}` : '');
+
+            window.__gappLastChildScopes = window.__gappLastChildScopes || {};
+
             this.hasMany.forEach((child) => {
+                const scope = parentId ? { [child.foreignKey]: parentId } : {};
+                const scopeLabels = parentId && resolvedLabel ? { [child.foreignKey]: String(resolvedLabel) } : {};
+                window.__gappLastChildScopes[child.channel] = { scope, scopeLabels };
+
                 window.dispatchEvent(new CustomEvent('gapp:scope-changed', {
                     detail: {
                         channel: child.channel,
-                        scope: parentId ? { [child.foreignKey]: parentId } : {},
+                        scope,
+                        scopeLabels,
                     },
                 }));
             });
@@ -204,8 +541,9 @@ export function entityFormModal(config = {}) {
             this.errors = {};
             this.generalError = '';
             this.submitting = false;
-            RichTextAdapter.syncErrors(this.$el, {});
-            Select2Adapter.syncErrors(this.$el, {});
+            const formRoot = this.formRootEl();
+            RichTextAdapter.syncErrors(formRoot, {});
+            Select2Adapter.syncErrors(formRoot, {}, 'select.select2:not([data-gapp-filter])');
         },
 
         resetForm(values = {}) {
@@ -221,19 +559,22 @@ export function entityFormModal(config = {}) {
             this.form = next;
 
             this.$nextTick(() => {
-                RichTextAdapter.syncFromForm(this.$el, this.form);
-                Select2Adapter.syncFromForm(this.$el, this.form);
-                DateTimeAdapter.syncFromForm(this.$el, this.form);
+                const formRoot = this.formRootEl();
+                RichTextAdapter.syncFromForm(formRoot, this.form);
+                Select2Adapter.syncFromForm(formRoot, this.form, 'select.select2:not([data-gapp-filter])', this.defaultLabels || {});
+                DateTimeAdapter.syncFromForm(formRoot, this.form);
             });
         },
 
         openCreate(detail = {}) {
             this._bulkReady = false;
+            this.isOpen = true;
             this.mode = 'create';
             this.activeTab = 'main';
             this.entityId = null;
             this.bulkIds = [];
             this.bulkFields = [];
+            this.defaultLabels = detail.defaultLabels && typeof detail.defaultLabels === 'object' ? { ...detail.defaultLabels } : {};
             this.lockedFields = [...new Set([
                 ...(Array.isArray(config.lockedFields) ? config.lockedFields : []),
                 ...(Array.isArray(detail.lockedFields) ? detail.lockedFields : []),
@@ -243,6 +584,10 @@ export function entityFormModal(config = {}) {
             }
             this.resetValidation();
             this.resetForm({ ...this.restoreLocalDefaults(), ...(detail.defaults || {}) });
+
+            this.$nextTick(() => {
+                this.initializeCreateDynamicDropdowns();
+            });
 
             IziModalAdapter.open(this.modalEl, {
                 title: this.createTitle,
@@ -254,11 +599,13 @@ export function entityFormModal(config = {}) {
 
         async openEdit(detail = {}) {
             this._bulkReady = false;
+            this.isOpen = true;
             this.mode = 'edit';
             this.activeTab = 'main';
             this.entityId = detail.item?.id || detail.id;
             this.bulkIds = [];
             this.bulkFields = [];
+            this.defaultLabels = {};
             this.lockedFields = [...new Set([
                 ...(Array.isArray(config.lockedFields) ? config.lockedFields : []),
                 ...(Array.isArray(detail.lockedFields) ? detail.lockedFields : []),
@@ -269,6 +616,7 @@ export function entityFormModal(config = {}) {
             this.resetValidation();
 
             const itemLabel = detail.item?.label || detail.item?.code || detail.item?.nom || detail.item?.titre || `#${this.entityId}`;
+            this.restoreAllDynamicDropdownInitialOptions();
             IziModalAdapter.open(this.modalEl, {
                 title: `${this.editTitlePrefix} : ${itemLabel}`,
                 headerColor: config.headerColor || '#17a2b8',
@@ -276,7 +624,7 @@ export function entityFormModal(config = {}) {
                 fullscreen: this.editOnFullScreen,
             });
 
-            this.notifyChildScopes(this.entityId);
+            this.notifyChildScopes(this.entityId, itemLabel);
 
             if (detail.item && Object.keys(defaultFields).every((k) => k in detail.item)) {
                 this.resetForm(detail.item);
@@ -291,11 +639,12 @@ export function entityFormModal(config = {}) {
                     this.resetForm(loaded);
                     const loadedLabel = loaded.label || loaded.code || loaded.nom || loaded.titre || `#${this.entityId}`;
                     IziModalAdapter.setTitle(this.modalEl, `${this.editTitlePrefix} : ${loadedLabel}`);
+                    this.notifyChildScopes(this.entityId, loadedLabel);
                 } catch (error) {
                     Notifier.error(error.message || "Impossible de charger l'élément.");
                     this.close();
                 } finally {
-                    IziModalAdapter.setLoading(this.modalEl, false);
+                    IziModalAdapter.setLoading(this.modalEl, Boolean(this.submitting || this.calculating));
                 }
             }
         },
@@ -305,6 +654,7 @@ export function entityFormModal(config = {}) {
             if (ids.length === 0) return;
 
             this._bulkReady = false;
+            this.isOpen = true;
             this.mode = 'bulk';
             this.activeTab = 'main';
             this.entityId = null;
@@ -339,9 +689,10 @@ export function entityFormModal(config = {}) {
         focusFirstError() {
             this.$nextTick(() => {
                 this.activeTab = 'main';
-                RichTextAdapter.syncErrors(this.$el, this.errors);
-                Select2Adapter.syncErrors(this.$el, this.errors);
-                const firstInvalid = this.$el.querySelector('.is-invalid, .richText_is_invalid');
+                const formRoot = this.formRootEl();
+                RichTextAdapter.syncErrors(formRoot, this.errors);
+                Select2Adapter.syncErrors(formRoot, this.errors, 'select.select2:not([data-gapp-filter])');
+                const firstInvalid = formRoot?.querySelector('.is-invalid, .richText_is_invalid');
                 if (firstInvalid) {
                     firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     if (typeof firstInvalid.focus === 'function') {
@@ -355,8 +706,9 @@ export function entityFormModal(config = {}) {
             if (this.submitting) return;
             this.errors = {};
             this.generalError = '';
-            RichTextAdapter.syncErrors(this.$el, {});
-            Select2Adapter.syncErrors(this.$el, {});
+            const formRoot = this.formRootEl();
+            RichTextAdapter.syncErrors(formRoot, {});
+            Select2Adapter.syncErrors(formRoot, {}, 'select.select2:not([data-gapp-filter])');
 
             if (this.mode === 'bulk' && this.bulkFields.length === 0) {
                 this.generalError = 'Veuillez cocher au moins un champ à modifier.';
@@ -400,6 +752,9 @@ export function entityFormModal(config = {}) {
                 }));
 
                 // Comportement configurable après création : basculer en édition ('edit') ou fermer ('close')
+                if (!this.isOpen) {
+                    return;
+                }
                 if (this.mode === 'create' && this.afterCreateAction === 'edit' && response.item?.id) {
                     this.mode = 'edit';
                     this.entityId = response.item.id;

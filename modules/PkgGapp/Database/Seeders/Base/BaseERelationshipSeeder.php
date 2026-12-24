@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseERelationshipSeeder extends Seeder
 {
     public static int $order = 39;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,21 +87,21 @@ class BaseERelationshipSeeder extends Seeder
                 }
 
 
-                $eRelationshipData =[
-                        "name" => isset($row["name"]) && $row["name"] !== "" ? $row["name"] : null,
-                        "type" => isset($row["type"]) && $row["type"] !== "" ? $row["type"] : null,
-                        "source_e_model_id" => $source_e_model_id,
-                        "target_e_model_id" => $target_e_model_id,
-                        "cascade_on_delete" => isset($row["cascade_on_delete"]) && $row["cascade_on_delete"] !== "" ? $row["cascade_on_delete"] : null,
-                        "is_cascade" => isset($row["is_cascade"]) && $row["is_cascade"] !== "" ? $row["is_cascade"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "column_name" => isset($row["column_name"]) && $row["column_name"] !== "" ? $row["column_name"] : null,
-                        "referenced_table" => isset($row["referenced_table"]) && $row["referenced_table"] !== "" ? $row["referenced_table"] : null,
-                        "referenced_column" => isset($row["referenced_column"]) && $row["referenced_column"] !== "" ? $row["referenced_column"] : null,
-                        "through" => isset($row["through"]) && $row["through"] !== "" ? $row["through"] : null,
-                        "with_column" => isset($row["with_column"]) && $row["with_column"] !== "" ? $row["with_column"] : null,
-                        "morph_name" => isset($row["morph_name"]) && $row["morph_name"] !== "" ? $row["morph_name"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $eRelationshipData = [
+                        'name' => isset($row['name']) && $row['name'] !== '' ? $row['name'] : null,
+                        'type' => isset($row['type']) && $row['type'] !== '' ? $row['type'] : null,
+                        'source_e_model_id' => $source_e_model_id,
+                        'target_e_model_id' => $target_e_model_id,
+                        'cascade_on_delete' => isset($row['cascade_on_delete']) && $row['cascade_on_delete'] !== '' ? (bool) $row['cascade_on_delete'] : false,
+                        'is_cascade' => isset($row['is_cascade']) && $row['is_cascade'] !== '' ? (bool) $row['is_cascade'] : false,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'column_name' => isset($row['column_name']) && $row['column_name'] !== '' ? $row['column_name'] : null,
+                        'referenced_table' => isset($row['referenced_table']) && $row['referenced_table'] !== '' ? $row['referenced_table'] : null,
+                        'referenced_column' => isset($row['referenced_column']) && $row['referenced_column'] !== '' ? $row['referenced_column'] : null,
+                        'through' => isset($row['through']) && $row['through'] !== '' ? $row['through'] : null,
+                        'with_column' => isset($row['with_column']) && $row['with_column'] !== '' ? $row['with_column'] : null,
+                        'morph_name' => isset($row['morph_name']) && $row['morph_name'] !== '' ? $row['morph_name'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $eRelationship = null;

@@ -1,14 +1,15 @@
 <?php
 
-
 return [
     'singular' => 'Champ',
     'plural' => 'Champs',
     'code' => 'code',
+    'reference' => 'référence',
     'name' => 'nom',
     'column_name' => 'nom colonne / relation',
     'data_type' => 'type de données',
     'field_order' => 'Ordre',
+    'e_relationship_id' => 'relation',
     'db_nullable' => 'nullable',
     'db_primaryKey' => 'clé primaire',
     'db_unique' => 'unique',
@@ -18,5 +19,6 @@ return [
     'calculable' => 'calculable',
     'calculable_sql' => 'Requête SQL de champs calculable',
     'displayOrder' => '#',
-    'displayInTable' => 'InTable'
+    'displayInTable' => 'InTable',
+    'custom_ui' => 'Personnalisation UI',
 ];

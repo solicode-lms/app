@@ -30,9 +30,7 @@ trait JobTrait
         
         $jobManager = new JobManager();
         $jobManager->init($methodName, $this->modelName, $this->moduleName);
-        $this->crudJobToken = $jobManager->getToken();
-
-        
+        $token = $jobManager->getToken();
 
         // Dispatch du job générique
         dispatch(new TraitementCrudJob(
@@ -41,10 +39,14 @@ trait JobTrait
             ucfirst($this->modelName),
             $methodName,
             $id,
-            $jobManager->getToken()
+            $token
         ));
 
-        return $jobManager->getToken();
+        if (method_exists($this, 'setCrudJobToken')) {
+            $this->setCrudJobToken($token);
+        }
+
+        return $token;
     }
 
 

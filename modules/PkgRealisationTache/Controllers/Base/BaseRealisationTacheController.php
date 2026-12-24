@@ -4,7 +4,6 @@
 
 namespace Modules\PkgRealisationTache\Controllers\Base;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
-use Modules\PkgCreationProjet\Services\LabelProjetService;
 use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
@@ -34,17 +33,15 @@ use Modules\Core\Services\ContextState;
 class BaseRealisationTacheController extends AdminController
 {
     protected $realisationTacheService;
-    protected $labelProjetService;
     protected $etatRealisationTacheService;
     protected $realisationProjetService;
     protected $tacheAffectationService;
     protected $tacheService;
 
-    public function __construct(RealisationTacheService $realisationTacheService, LabelProjetService $labelProjetService, EtatRealisationTacheService $etatRealisationTacheService, RealisationProjetService $realisationProjetService, TacheAffectationService $tacheAffectationService, TacheService $tacheService) {
+    public function __construct(RealisationTacheService $realisationTacheService, EtatRealisationTacheService $etatRealisationTacheService, RealisationProjetService $realisationProjetService, TacheAffectationService $tacheAffectationService, TacheService $tacheService) {
         parent::__construct();
         $this->service  =  $realisationTacheService;
         $this->realisationTacheService = $realisationTacheService;
-        $this->labelProjetService = $labelProjetService;
         $this->etatRealisationTacheService = $etatRealisationTacheService;
         $this->realisationProjetService = $realisationProjetService;
         $this->tacheAffectationService = $tacheAffectationService;
@@ -116,19 +113,14 @@ class BaseRealisationTacheController extends AdminController
         $value = $itemRealisationTache->getNestedValue('tache.projet.formateur_id');
         $key = 'scope.etatRealisationTache.formateur_id';
         $this->viewState->set($key, $value);
-        // scopeDataInEditContext
-        $value = $itemRealisationTache->getNestedValue('tache.projet_id');
-        $key = 'scope.labelProjet.projet_id';
-        $this->viewState->set($key, $value);
 
         $taches = $this->tacheService->all();
         $etatRealisationTaches = $this->etatRealisationTacheService->all();
         $realisationProjets = $this->realisationProjetService->all();
         $tacheAffectations = $this->tacheAffectationService->all();
-        $labelProjets = $this->labelProjetService->all();
 
         $bulkEdit = false;
-        return compact('bulkEdit' ,'itemRealisationTache', 'taches', 'etatRealisationTaches', 'realisationProjets', 'tacheAffectations', 'labelProjets');
+        return compact('bulkEdit' ,'itemRealisationTache', 'taches', 'etatRealisationTaches', 'realisationProjets', 'tacheAffectations');
 
     }
     /**
@@ -170,16 +162,11 @@ class BaseRealisationTacheController extends AdminController
         $value = $itemRealisationTache->getNestedValue('tache.projet.formateur_id');
         $key = 'scope.etatRealisationTache.formateur_id';
         $this->viewState->set($key, $value);
-        // scopeDataInEditContext
-        $value = $itemRealisationTache->getNestedValue('tache.projet_id');
-        $key = 'scope.labelProjet.projet_id';
-        $this->viewState->set($key, $value);
  
         $taches = $this->tacheService->getAllForSelect($itemRealisationTache->tache);
         $etatRealisationTaches = $this->etatRealisationTacheService->getAllForSelect($itemRealisationTache->etatRealisationTache);
         $realisationProjets = $this->realisationProjetService->getAllForSelect($itemRealisationTache->realisationProjet);
         $tacheAffectations = $this->tacheAffectationService->getAllForSelect($itemRealisationTache->tacheAffectation);
-        $labelProjets = $this->labelProjetService->getAllForSelect($itemRealisationTache->labelProjets);
 
         $bulkEdit = true;
 
@@ -187,9 +174,9 @@ class BaseRealisationTacheController extends AdminController
         $itemRealisationTache = $this->realisationTacheService->createInstance();
         
         if (request()->ajax()) {
-            return view('PkgRealisationTache::realisationTache._fields', compact('bulkEdit', 'realisationTache_ids', 'itemRealisationTache', 'taches', 'etatRealisationTaches', 'realisationProjets', 'tacheAffectations', 'labelProjets'));
+            return view('PkgRealisationTache::realisationTache._fields', compact('bulkEdit', 'realisationTache_ids', 'itemRealisationTache', 'taches', 'etatRealisationTaches', 'realisationProjets', 'tacheAffectations'));
         }
-        return view('PkgRealisationTache::realisationTache.bulk-edit', compact('bulkEdit', 'realisationTache_ids', 'itemRealisationTache', 'taches', 'etatRealisationTaches', 'realisationProjets', 'tacheAffectations', 'labelProjets'));
+        return view('PkgRealisationTache::realisationTache.bulk-edit', compact('bulkEdit', 'realisationTache_ids', 'itemRealisationTache', 'taches', 'etatRealisationTaches', 'realisationProjets', 'tacheAffectations'));
     }
     /**
      */
@@ -322,16 +309,11 @@ class BaseRealisationTacheController extends AdminController
         $value = $itemRealisationTache->getNestedValue('tache.projet.formateur_id');
         $key = 'scope.etatRealisationTache.formateur_id';
         $this->viewState->set($key, $value);
-        // scopeDataInEditContext
-        $value = $itemRealisationTache->getNestedValue('tache.projet_id');
-        $key = 'scope.labelProjet.projet_id';
-        $this->viewState->set($key, $value);
 
         $taches = $this->tacheService->getAllForSelect($itemRealisationTache->tache);
         $etatRealisationTaches = $this->etatRealisationTacheService->getAllForSelect($itemRealisationTache->etatRealisationTache);
         $realisationProjets = $this->realisationProjetService->getAllForSelect($itemRealisationTache->realisationProjet);
         $tacheAffectations = $this->tacheAffectationService->getAllForSelect($itemRealisationTache->tacheAffectation);
-        $labelProjets = $this->labelProjetService->getAllForSelect($itemRealisationTache->labelProjets);
 
 
         $this->viewState->set('scope.evaluationRealisationTache.realisation_tache_id', $id);
@@ -399,7 +381,7 @@ class BaseRealisationTacheController extends AdminController
 
         $bulkEdit = false;
 
-        $viewData = array_merge(compact('bulkEdit' , 'itemRealisationTache','taches', 'etatRealisationTaches', 'realisationProjets', 'tacheAffectations', 'labelProjets'),$evaluationRealisationTache_compact_value, $historiqueRealisationTache_compact_value, $realisationChapitre_compact_value, $realisationUaProjet_compact_value, $realisationUaPrototype_compact_value, $liveCoding_compact_value, $presenceTacheAbsence_compact_value, $remediation_compact_value, $revisionTache_compact_value);
+        $viewData = array_merge(compact('bulkEdit' , 'itemRealisationTache','taches', 'etatRealisationTaches', 'realisationProjets', 'tacheAffectations'),$evaluationRealisationTache_compact_value, $historiqueRealisationTache_compact_value, $realisationChapitre_compact_value, $realisationUaProjet_compact_value, $realisationUaPrototype_compact_value, $liveCoding_compact_value, $presenceTacheAbsence_compact_value, $remediation_compact_value, $revisionTache_compact_value);
 
         return $viewData;
 
@@ -734,10 +716,6 @@ class BaseRealisationTacheController extends AdminController
         $value = $itemRealisationTache->getNestedValue('tache.projet.formateur_id');
         $key = 'scope.etatRealisationTache.formateur_id';
         $this->viewState->set($key, $value);
-        // scopeDataInEditContext
-        $value = $itemRealisationTache->getNestedValue('tache.projet_id');
-        $key = 'scope.labelProjet.projet_id';
-        $this->viewState->set($key, $value);
 
         $data = $this->service->buildFieldMeta($itemRealisationTache, $field);
         return response()->json(
@@ -758,10 +736,6 @@ class BaseRealisationTacheController extends AdminController
         // scopeDataInEditContext
         $value = $itemRealisationTache->getNestedValue('tache.projet.formateur_id');
         $key = 'scope.etatRealisationTache.formateur_id';
-        $this->viewState->set($key, $value);
-        // scopeDataInEditContext
-        $value = $itemRealisationTache->getNestedValue('tache.projet_id');
-        $key = 'scope.labelProjet.projet_id';
         $this->viewState->set($key, $value);
 
         // Vérification ETag

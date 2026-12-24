@@ -172,5 +172,16 @@
         "value_boolean": 1,
         "e_data_field_reference": "AffectationProjetEvaluateur_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "affectation_projet_evaluateur_viewTableGroups",
+        "value_json": {
+            "grp": {
+                "label": "Test",
+                "order": 1
+            }
+        },
+        "e_model_reference": "affectation_projet_evaluateur",
+        "e_metadata_definition_reference": "viewTableGroups"
     }
 ]

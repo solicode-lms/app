@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -46,14 +46,14 @@ class BaseLivrableRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nature_livrable_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Livrable.nature_livrable_id')]),
-            'titre.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Livrable.titre')]),
+            'nature_livrable_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::livrable.nature_livrable_id')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::livrable.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Livrable.projet_id')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Livrable.description')]),
-            'is_affichable_seulement_par_formateur.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Livrable.is_affichable_seulement_par_formateur')]),
-            'taches.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::Livrable.taches')]),
-            'taches.array' => __('validation.array', ['attribute' => __('PkgCreationProjet::Livrable.taches')])
+            'projet_id.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::livrable.projet_id')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::livrable.description')]),
+            'is_affichable_seulement_par_formateur.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::livrable.is_affichable_seulement_par_formateur')]),
+            'taches.required' => __('validation.required', ['attribute' => __('PkgCreationTache::tache.plural')]),
+            'taches.array' => __('validation.array', ['attribute' => __('PkgCreationTache::tache.plural')])
         ];
     }
 

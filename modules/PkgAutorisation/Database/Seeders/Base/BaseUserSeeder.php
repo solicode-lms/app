@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -23,12 +23,12 @@ class BaseUserSeeder extends Seeder
 {
     public static int $order = 2;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -77,14 +77,14 @@ class BaseUserSeeder extends Seeder
 
 
 
-                $userData =[
-                        "name" => isset($row["name"]) && $row["name"] !== "" ? $row["name"] : null,
-                        "email" => isset($row["email"]) && $row["email"] !== "" ? $row["email"] : null,
-                        "email_verified_at" => isset($row["email_verified_at"]) && $row["email_verified_at"] !== "" ? $row["email_verified_at"] : null,
-                        "password" => isset($row["password"]) && $row["password"] !== "" ? $row["password"] : null,
-                        "must_change_password" => isset($row["must_change_password"]) && $row["must_change_password"] !== "" ? $row["must_change_password"] : null,
-                        "remember_token" => isset($row["remember_token"]) && $row["remember_token"] !== "" ? $row["remember_token"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $userData = [
+                        'name' => isset($row['name']) && $row['name'] !== '' ? $row['name'] : null,
+                        'email' => isset($row['email']) && $row['email'] !== '' ? $row['email'] : null,
+                        'email_verified_at' => isset($row['email_verified_at']) && $row['email_verified_at'] !== '' ? $row['email_verified_at'] : null,
+                        'password' => isset($row['password']) && $row['password'] !== '' ? $row['password'] : null,
+                        'must_change_password' => isset($row['must_change_password']) && $row['must_change_password'] !== '' ? (bool) $row['must_change_password'] : false,
+                        'remember_token' => isset($row['remember_token']) && $row['remember_token'] !== '' ? $row['remember_token'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $user = null;
@@ -93,13 +93,13 @@ class BaseUserSeeder extends Seeder
                 } else {
                     $user = $userService->create($userData);
                 }
-                if (!empty($row["roles"])) {
-                    $roleReferences = array_map('trim', explode('|', $row["roles"]));
+                if ($user && !empty($row["roles"])) {
+                    $roleReferences = array_filter(array_map('trim', explode('|', $row["roles"])));
                     $roleIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $roleReferences)->pluck('id')->toArray();
 
                     if (!empty($roleIds)) {
                         $user->roles()->sync($roleIds);
-                          $user->touch(); // pour lancer Observer
+                        $user->touch();
                     }
                 }
             }

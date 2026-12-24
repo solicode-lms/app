@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseLivrablesRealisationSeeder extends Seeder
 {
     public static int $order = 46;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,13 +87,13 @@ class BaseLivrablesRealisationSeeder extends Seeder
                 }
 
 
-                $livrablesRealisationData =[
-                        "livrable_id" => $livrable_id,
-                        "lien" => isset($row["lien"]) && $row["lien"] !== "" ? $row["lien"] : null,
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "realisation_projet_id" => $realisation_projet_id,
-                    "reference" => $row["reference"] ?? null ,
+                $livrablesRealisationData = [
+                        'livrable_id' => $livrable_id,
+                        'lien' => isset($row['lien']) && $row['lien'] !== '' ? $row['lien'] : null,
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'realisation_projet_id' => $realisation_projet_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $livrablesRealisation = null;

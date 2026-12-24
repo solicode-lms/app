@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseEMetadatumSeeder extends Seeder
 {
     public static int $order = 41;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -92,20 +92,20 @@ class BaseEMetadatumSeeder extends Seeder
                 }
 
 
-                $eMetadatumData =[
-                        "value_boolean" => isset($row["value_boolean"]) && $row["value_boolean"] !== "" ? $row["value_boolean"] : null,
-                        "value_string" => isset($row["value_string"]) && $row["value_string"] !== "" ? $row["value_string"] : null,
-                        "value_integer" => isset($row["value_integer"]) && $row["value_integer"] !== "" ? $row["value_integer"] : null,
-                        "value_float" => isset($row["value_float"]) && $row["value_float"] !== "" ? $row["value_float"] : null,
-                        "value_date" => isset($row["value_date"]) && $row["value_date"] !== "" ? $row["value_date"] : null,
-                        "value_datetime" => isset($row["value_datetime"]) && $row["value_datetime"] !== "" ? $row["value_datetime"] : null,
-                        "value_enum" => isset($row["value_enum"]) && $row["value_enum"] !== "" ? $row["value_enum"] : null,
-                        "value_json" => isset($row["value_json"]) && $row["value_json"] !== "" ? $row["value_json"] : null,
-                        "value_text" => isset($row["value_text"]) && $row["value_text"] !== "" ? $row["value_text"] : null,
-                        "e_model_id" => $e_model_id,
-                        "e_data_field_id" => $e_data_field_id,
-                        "e_metadata_definition_id" => $e_metadata_definition_id,
-                    "reference" => $row["reference"] ?? null ,
+                $eMetadatumData = [
+                        'value_boolean' => isset($row['value_boolean']) && $row['value_boolean'] !== '' ? (bool) $row['value_boolean'] : false,
+                        'value_string' => isset($row['value_string']) && $row['value_string'] !== '' ? $row['value_string'] : null,
+                        'value_integer' => isset($row['value_integer']) && $row['value_integer'] !== '' ? $row['value_integer'] : null,
+                        'value_float' => isset($row['value_float']) && $row['value_float'] !== '' ? $row['value_float'] : null,
+                        'value_date' => isset($row['value_date']) && $row['value_date'] !== '' ? $row['value_date'] : null,
+                        'value_datetime' => isset($row['value_datetime']) && $row['value_datetime'] !== '' ? $row['value_datetime'] : null,
+                        'value_enum' => isset($row['value_enum']) && $row['value_enum'] !== '' ? $row['value_enum'] : null,
+                        'value_json' => isset($row['value_json']) && $row['value_json'] !== '' ? $row['value_json'] : null,
+                        'value_text' => isset($row['value_text']) && $row['value_text'] !== '' ? $row['value_text'] : null,
+                        'e_model_id' => $e_model_id,
+                        'e_data_field_id' => $e_data_field_id,
+                        'e_metadata_definition_id' => $e_metadata_definition_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $eMetadatum = null;

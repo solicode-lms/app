@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseEDataFieldSeeder extends Seeder
 {
     public static int $order = 40;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,21 +87,21 @@ class BaseEDataFieldSeeder extends Seeder
                 }
 
 
-                $eDataFieldData =[
-                        "name" => isset($row["name"]) && $row["name"] !== "" ? $row["name"] : null,
-                        "e_model_id" => $e_model_id,
-                        "data_type" => isset($row["data_type"]) && $row["data_type"] !== "" ? $row["data_type"] : null,
-                        "default_value" => isset($row["default_value"]) && $row["default_value"] !== "" ? $row["default_value"] : null,
-                        "column_name" => isset($row["column_name"]) && $row["column_name"] !== "" ? $row["column_name"] : null,
-                        "e_relationship_id" => $e_relationship_id,
-                        "field_order" => isset($row["field_order"]) && $row["field_order"] !== "" ? $row["field_order"] : null,
-                        "db_primaryKey" => isset($row["db_primaryKey"]) && $row["db_primaryKey"] !== "" ? $row["db_primaryKey"] : null,
-                        "db_nullable" => isset($row["db_nullable"]) && $row["db_nullable"] !== "" ? $row["db_nullable"] : null,
-                        "db_unique" => isset($row["db_unique"]) && $row["db_unique"] !== "" ? $row["db_unique"] : null,
-                        "calculable" => isset($row["calculable"]) && $row["calculable"] !== "" ? $row["calculable"] : null,
-                        "calculable_sql" => isset($row["calculable_sql"]) && $row["calculable_sql"] !== "" ? $row["calculable_sql"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $eDataFieldData = [
+                        'name' => isset($row['name']) && $row['name'] !== '' ? $row['name'] : null,
+                        'e_model_id' => $e_model_id,
+                        'data_type' => isset($row['data_type']) && $row['data_type'] !== '' ? $row['data_type'] : null,
+                        'default_value' => isset($row['default_value']) && $row['default_value'] !== '' ? $row['default_value'] : null,
+                        'column_name' => isset($row['column_name']) && $row['column_name'] !== '' ? $row['column_name'] : null,
+                        'e_relationship_id' => $e_relationship_id,
+                        'field_order' => isset($row['field_order']) && $row['field_order'] !== '' ? $row['field_order'] : null,
+                        'db_primaryKey' => isset($row['db_primaryKey']) && $row['db_primaryKey'] !== '' ? (bool) $row['db_primaryKey'] : false,
+                        'db_nullable' => isset($row['db_nullable']) && $row['db_nullable'] !== '' ? (bool) $row['db_nullable'] : false,
+                        'db_unique' => isset($row['db_unique']) && $row['db_unique'] !== '' ? (bool) $row['db_unique'] : false,
+                        'calculable' => isset($row['calculable']) && $row['calculable'] !== '' ? (bool) $row['calculable'] : false,
+                        'calculable_sql' => isset($row['calculable_sql']) && $row['calculable_sql'] !== '' ? $row['calculable_sql'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $eDataField = null;

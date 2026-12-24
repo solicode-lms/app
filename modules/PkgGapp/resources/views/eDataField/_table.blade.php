@@ -1,110 +1,254 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'eDataField';
+@endphp
 
 @section('eDataField-table')
-<div class="card-body p-0 crud-card-body" id="eDataFields-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $eDataFields_permissions['edit-eDataField'] || $eDataFields_permissions['destroy-eDataField'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="5"  field="displayOrder" modelname="eDataField" label="{!!ucfirst(__('PkgGapp::eDataField.displayOrder'))!!}" />
-                <x-sortable-column :sortable="true" width="15"  field="name" modelname="eDataField" label="{!!ucfirst(__('PkgGapp::eDataField.name'))!!}" />
-                <x-sortable-column :sortable="true" width="15" field="e_model_id" modelname="eDataField" label="{!!ucfirst(__('PkgGapp::eModel.singular'))!!}" />
-                <x-sortable-column :sortable="true" width="10"  field="data_type" modelname="eDataField" label="{!!ucfirst(__('PkgGapp::eDataField.data_type'))!!}" />
-                <x-sortable-column :sortable="true" width="8"  field="displayInTable" modelname="eDataField" label="{!!ucfirst(__('PkgGapp::eDataField.displayInTable'))!!}" />
-                <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('eDataField-table-tbody')
-            @foreach ($eDataFields_data as $eDataField)
-                @php
-                    $isEditable = $eDataFields_permissions['edit-eDataField'] && $eDataFields_permissionsByItem['update'][$eDataField->id];
-                @endphp
-                <tr id="eDataField-row-{{$eDataField->id}}" data-id="{{$eDataField->id}}">
-                    <x-checkbox-row :item="$eDataField" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 5%;white-space: normal;" class=" text-truncate" data-id="{{$eDataField->id}}" data-field="displayOrder">
-                            <div class="sortable-button d-flex justify-content-left align-items-center" style="height: 100%;  min-height: 26px;">
-                            <i class="fas fa-th-list" title="{{ $eDataField->displayOrder }}"  data-toggle="tooltip" ></i>  
-                        </div>
-
-                    </td>
-                    <td style="max-width: 15%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$eDataField->id}}" data-field="name" >
-                        @include('PkgGapp::eDataField.custom.fields.name', ['entity' => $eDataField])
-                    </td>
-                    <td style="max-width: 15%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$eDataField->id}}" data-field="e_model_id">
-                        {{  $eDataField->eModel }}
-
-                    </td>
-                    <td style="max-width: 10%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$eDataField->id}}" data-field="data_type">
-                        {{ $eDataField->data_type }}
-
-                    </td>
-                    <td style="max-width: 8%;white-space: normal;" class=" text-truncate" data-id="{{$eDataField->id}}" data-field="displayInTable">
-                        <span class="{{ $eDataField->displayInTable ? 'text-success' : 'text-danger' }}">
-                            {{ $eDataField->displayInTable ? 'Oui' : 'Non' }}
-                        </span>
-
-                    </td>
-                    <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
-                        <div class="crud-actions-wrapper">
-                        <div class="actions-secondary-group">
-
-                        </div>
-
-                        <div class="actions-main-group">
-                        @if($eDataFields_permissions['edit-eDataField'])
-                        <x-action-button :entity="$eDataField" actionName="edit">
-                        @if($eDataFields_permissionsByItem['update'][$eDataField->id])
-                            <a href="{{ route('eDataFields.edit', ['eDataField' => $eDataField->id]) }}" data-id="{{$eDataField->id}}" class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($eDataFields_permissions['show-eDataField'])
-                        <x-action-button :entity="$eDataField" actionName="show">
-                        @if($eDataFields_permissionsByItem['view'][$eDataField->id])
-                            <a href="{{ route('eDataFields.show', ['eDataField' => $eDataField->id]) }}" data-id="{{$eDataField->id}}" class="btn btn-default btn-sm context-state showEntity btn-action-main">
-                                <i class="fas fa-info-circle"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-
-                        <x-action-button :entity="$eDataField" actionName="delete">
-                        @if($eDataFields_permissions['destroy-eDataField'])
-                        @if($eDataFields_permissionsByItem['delete'][$eDataField->id])
-                            <form class="context-state" action="{{ route('eDataFields.destroy',['eDataField' => $eDataField->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$eDataField->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                        </div>
-                        </div>
-                    </td>
+<div id="{{ $channelSlug }}-data-container" class="data-container">
+    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
+        <table class="table table-striped text-nowrap" style="width: 100%;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 40px;">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    <th :class="sortClass('displayOrder')" @click="toggleSort('displayOrder')">
+                        {{ ucfirst(__('PkgGapp::eDataField.displayOrder')) }}
+                    </th>
+                    <th :class="sortClass('name')" @click="toggleSort('name')">
+                        {{ ucfirst(__('PkgGapp::eDataField.name')) }}
+                    </th>
+                    @if(!$isMany)
+                    <th :class="sortClass('e_model_id')" @click="toggleSort('e_model_id')">
+                        {{ ucfirst(__('PkgGapp::eModel.singular')) }}
+                    </th>
+                    @endif
+                    <th :class="sortClass('data_type')" @click="toggleSort('data_type')">
+                        {{ ucfirst(__('PkgGapp::eDataField.data_type')) }}
+                    </th>
+                    <th class="text-center" :class="sortClass('displayInTable')" @click="toggleSort('displayInTable')">
+                        {{ ucfirst(__('PkgGapp::eDataField.displayInTable')) }}
+                    </th>
+                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @section('eDataField-table-tbody')
+                <template x-if="!loading && items.length === 0">
+                    <tr>
+                        <td colspan="{{ $isMany ? 6 : 7 }}" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                            <span>{{ __('Aucun enregistrement trouvé.') }}</span>
+                            <template x-if="hasActiveFilters">
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-xs btn-outline-info" @click="resetFilters()">
+                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
+                                    </button>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template x-for="item in items" :key="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                        <td class="text-center">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input
+                                    type="checkbox"
+                                    class="row-checkbox"
+                                    :value="item.id"
+                                    x-model.number="selectedIds"
+                                >
+                            </template>
+                        </td>
+
+                        <td>
+                                <span x-text="item.displayOrder || '—'"></span>
+                        </td>
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'name') }"
+                            data-gapp-inline-field="name"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'name')">
+                            <template x-if="isInlineEditing(item.id, 'name')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-name'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'name')">
+                                <span x-text="item.name || '—'"></span>
+                            </template>
+                        </td>
+
+                        @if(!$isMany)
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'e_model_id') }"
+                            data-gapp-inline-field="e_model_id"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'e_model_id')">
+                            <template x-if="isInlineEditing(item.id, 'e_model_id')">
+                                <div class="input-group input-group-sm">
+                                    <select class="form-control form-control-sm"
+                                            :data-gapp-inline-input="item.id + '-e_model_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'e_model_id')">
+                                <span x-text="item.eModel_name || '—'"></span>
+                            </template>
+                        </td>
+                        @endif
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'data_type') }"
+                            data-gapp-inline-field="data_type"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'data_type')">
+                            <template x-if="isInlineEditing(item.id, 'data_type')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-data_type'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'data_type')">
+                                <span x-text="item.data_type || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td class="text-center">
+                                <span class="badge"
+                                      :class="item.displayInTable ? 'badge-success' : 'badge-secondary'"
+                                      x-text="item.displayInTable ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                        </td>
+
+                        <td class="text-right wrappable crud-actions-cell">
+                            <div class="crud-actions-wrapper">
+                                <div class="actions-secondary-group">
+                                    @section('eDataField-actions-secondary')
+                                    @show
+                                </div>
+                                <div class="actions-main-group">
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                           @click.prevent="openEdit(item)"
+                                           class="btn btn-sm btn-default btn-action-main"
+                                           title="{{ __('Core::msg.edit') }}">
+                                            <i class="fas fa-pen-square"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="openShow(item)"
+                                           class="btn btn-default btn-sm btn-action-main"
+                                           title="{{ __('Core::msg.show') }}">
+                                            <i class="fas fa-info-circle"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="deleteItem(item)"
+                                                class="btn btn-sm btn-danger btn-action-delete"
+                                                title="{{ __('Core::msg.delete') }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+                @show
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
+        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
+            <span class="mr-2">{{ __('Afficher') }}</span>
+            <select class="form-control form-control-sm w-auto mr-2"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span>
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
+                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    </li>
+                </template>
+
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
 @show
-
-<div class="card-footer">
-    @section('eDataField-crud-pagination')
-    <ul class="pagination m-0 d-flex justify-content-center">
-        {{ $eDataFields_data->onEachSide(1)->links() }}
-    </ul>
-    @show
-</div>
-<script>
-    window.viewState = @json($viewState);
-</script>

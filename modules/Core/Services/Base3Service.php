@@ -1,5 +1,5 @@
 <?php
-// Gapp v3
+
 
 namespace Modules\Core\Services;
 
@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\User;
 use Modules\Core\App\Helpers\ValidationRuleConverter;
 use Modules\Core\App\Manager\JobManager;
@@ -53,7 +54,10 @@ abstract class Base3Service implements ServiceInterface
     use CrudEditTrait;
     use CrudReadTrait;
     use CrudTrait;
-    use CrudUpdateTrait;
+    use CrudUpdateTrait {
+        update as protected crudUpdate;
+        updateOnlyExistanteAttribute as protected crudUpdateOnlyExistanteAttribute;
+    }
     use FilterTrait;
     use HandleThrowableTrait;
     use JobTrait;
@@ -73,7 +77,7 @@ abstract class Base3Service implements ServiceInterface
     public ?string $moduleName = null;
     protected int $paginationLimit = 25;
     protected ?int $tableRefreshInterval = 30000;
-    protected int $totalFilteredCount = 0;
+    protected ?int $totalFilteredCount = null;
     protected string $title = '';
     protected ?string $ordreGroupColumn = null;
 
@@ -159,6 +163,20 @@ abstract class Base3Service implements ServiceInterface
     protected array $inlineFieldTypes = [];
 
     /**
+     * Champs en lecture seule (exclus de l'édition formulaire et de l'édition inline).
+     *
+     * @var array<int, string>
+     */
+    protected array $readOnlyFields = [];
+
+    /**
+     * Champs non modifiables après création (verrouillés en édition et bloqués en `update()`).
+     *
+     * @var array<int, string>
+     */
+    protected array $immutableOnEditFields = [];
+
+    /**
      * Initialise le service stateless sans instancier ViewStateService.
      */
     public function __construct(Model $model)
@@ -211,6 +229,10 @@ abstract class Base3Service implements ServiceInterface
                     $item->setRelation($relation, collect($data[$relation]));
                 }
             }
+        }
+
+        if (empty($data['annee_formation_id']) && ($currentAnneeId = $this->resolveCurrentAnneeFormationId())) {
+            $item->annee_formation_id = $currentAnneeId;
         }
 
         return $item;
@@ -317,51 +339,82 @@ abstract class Base3Service implements ServiceInterface
     }
 
     /**
-     * Déduit les valeurs par défaut et champs verrouillés à la création pour un modèle `OwnedByUser`.
-     * Surchargeable par les services enfants pour une configuration explicite encore plus simple.
+     * Déduit les valeurs par défaut et champs verrouillés à la création pour un modèle `OwnedByUser`
+     * ainsi que l'année de formation en cours déterminée par le système.
      *
      * @return array{defaults: array<string, mixed>, lockedFields: array<int, string>}
      */
     public function getOwnedDefaultValues(): array
     {
-        if (!$this->shouldScopeByOwnership()) {
-            return ['defaults' => [], 'lockedFields' => []];
-        }
-
-        $user = Auth::user();
-        $fillable = $this->model->getFillable();
-        $manyToOne = property_exists($this->model, 'manyToOne') && is_array($this->model->manyToOne)
-            ? $this->model->manyToOne
-            : [];
-
         $defaults = [];
         $lockedFields = [];
-        $paths = array_values(array_filter(array_map('trim', explode(',', (string) $this->model->ownerRelationPath))));
 
-        foreach ($paths as $path) {
-            $firstSegment = explode('.', $path)[0] ?? '';
-            if ($firstSegment === '') {
-                continue;
-            }
+        if ($this->shouldScopeByOwnership()) {
+            $user = Auth::user();
+            $fillable = $this->model->getFillable();
+            $manyToOne = property_exists($this->model, 'manyToOne') && is_array($this->model->manyToOne)
+                ? $this->model->manyToOne
+                : [];
 
-            $foreignKey = $manyToOne[$firstSegment]['foreign_key'] ?? (Str::snake($firstSegment) . '_id');
-            if (!in_array($foreignKey, $fillable, true)) {
-                continue;
-            }
+            $paths = array_values(array_filter(array_map('trim', explode(',', (string) $this->model->ownerRelationPath))));
 
-            if ($firstSegment === 'user') {
-                $defaults[$foreignKey] = (int) $user->id;
-                $lockedFields[] = $foreignKey;
-            } elseif (method_exists($user, $firstSegment) && $user->{$firstSegment}) {
-                $defaults[$foreignKey] = (int) $user->{$firstSegment}->getKey();
-                $lockedFields[] = $foreignKey;
+            foreach ($paths as $path) {
+                $firstSegment = explode('.', $path)[0] ?? '';
+                if ($firstSegment === '') {
+                    continue;
+                }
+
+                $foreignKey = $manyToOne[$firstSegment]['foreign_key'] ?? (Str::snake($firstSegment) . '_id');
+                if (!in_array($foreignKey, $fillable, true)) {
+                    continue;
+                }
+
+                if ($firstSegment === 'user') {
+                    $defaults[$foreignKey] = (int) $user->id;
+                    $lockedFields[] = $foreignKey;
+                } elseif (method_exists($user, $firstSegment) && $user->{$firstSegment}) {
+                    $defaults[$foreignKey] = (int) $user->{$firstSegment}->getKey();
+                    $lockedFields[] = $foreignKey;
+                }
             }
+        }
+
+        if ($currentAnneeId = $this->resolveCurrentAnneeFormationId()) {
+            $defaults['annee_formation_id'] = $currentAnneeId;
+            $lockedFields[] = 'annee_formation_id';
         }
 
         return [
             'defaults' => $defaults,
             'lockedFields' => array_values(array_unique($lockedFields)),
         ];
+    }
+
+    /**
+     * Résout l'identifiant de l'année de formation en cours si le modèle porte `annee_formation_id`.
+     */
+    protected function resolveCurrentAnneeFormationId(): ?int
+    {
+        $table = $this->model->getTable();
+        if ($table === 'annee_formations' || !in_array('annee_formation_id', $this->model->getFillable(), true)) {
+            return null;
+        }
+
+        if (!class_exists(\Modules\PkgFormation\Services\AnneeFormationService::class)) {
+            return null;
+        }
+
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('annee_formations')) {
+                return null;
+            }
+
+            return (int) app(\Modules\PkgFormation\Services\AnneeFormationService::class)
+                ->getCurrentAnneeFormation()
+                ->getKey();
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**
@@ -578,7 +631,7 @@ abstract class Base3Service implements ServiceInterface
      */
     public function getIndexStats(): array
     {
-        $total = $this->totalFilteredCount > 0 ? $this->totalFilteredCount : $this->count();
+        $total = $this->totalFilteredCount !== null ? $this->totalFilteredCount : $this->count();
 
         return [
             [
@@ -601,10 +654,74 @@ abstract class Base3Service implements ServiceInterface
             return [];
         }
 
-        return array_values(array_intersect(
+        $editable = array_intersect(
             $this->inlineEditableFields,
             $this->getFieldsEditable()
-        ));
+        );
+
+        $excluded = array_merge($this->readOnlyFields, $this->immutableOnEditFields);
+        if (!empty($excluded)) {
+            $editable = array_diff($editable, $excluded);
+        }
+
+        return array_values($editable);
+    }
+
+    /**
+     * Retourne la liste des champs non modifiables après création (`immutableOnEdit`).
+     *
+     * @return array<int, string>
+     */
+    public function getImmutableOnEditFields(): array
+    {
+        return $this->immutableOnEditFields;
+    }
+
+    /**
+     * Vérifie que les champs déclarés immuables après création ne sont pas modifiés lors d'un `update()`.
+     *
+     * @throws BlException
+     */
+    protected function assertImmutableOnEditFields($idOrItem, array $data): void
+    {
+        if (empty($this->immutableOnEditFields)) {
+            return;
+        }
+
+        $entity = is_object($idOrItem) ? $idOrItem : $this->find((int) $idOrItem);
+        if (!$entity) {
+            return;
+        }
+
+        foreach ($this->immutableOnEditFields as $field) {
+            if (!array_key_exists($field, $data)) {
+                continue;
+            }
+
+            $incoming = $data[$field] === '' ? null : $data[$field];
+            $original = $entity->getAttribute($field);
+            $originalNorm = $original === '' ? null : $original;
+
+            if ((string) ($incoming ?? '') !== (string) ($originalNorm ?? '')) {
+                throw new BlException(
+                    __('Le champ « :field » ne peut pas être modifié après création.', ['field' => $field])
+                );
+            }
+        }
+    }
+
+    public function update($idOrItem, array $data)
+    {
+        $this->assertImmutableOnEditFields($idOrItem, $data);
+
+        return $this->crudUpdate($idOrItem, $data);
+    }
+
+    public function updateOnlyExistanteAttribute($idOrItem, array $data)
+    {
+        $this->assertImmutableOnEditFields($idOrItem, $data);
+
+        return $this->crudUpdateOnlyExistanteAttribute($idOrItem, $data);
     }
 
     /**

@@ -34,7 +34,10 @@ abstract class DuskTestCase extends BaseTestCase
         ])->unless($this->hasHeadlessDisabled(), function (Collection $items) {
             return $items->merge([
                 '--disable-gpu',
-                // '--headless=new', // permet de cacher google chrome
+                '--headless=new',
+                '--no-sandbox',
+                '--disable-dev-shm-usage',
+                '--window-size=1920,1080',
             ]);
         })->all());
 

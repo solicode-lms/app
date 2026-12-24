@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -42,9 +42,9 @@ class BaseEPackageRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('validation.required', ['attribute' => __('PkgGapp::EPackage.name')]),
+            'name.required' => __('validation.required', ['attribute' => __('PkgGapp::ePackage.name')]),
             'name.max' => __('validation.nameMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgGapp::EPackage.description')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgGapp::ePackage.description')])
         ];
     }
 

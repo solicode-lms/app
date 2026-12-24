@@ -15,6 +15,9 @@
         'bulkTitlePrefix' => __('PkgBlog::article.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'article_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
@@ -71,8 +74,10 @@
                             name="titre"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.titre }"
+                            :class="{ 'is-invalid': errors.titre, 'bg-light': isReadOnly('titre') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('titre')"
+                            :disabled="isLocked('titre')"
                             placeholder="{{ __('PkgBlog::article.titre') }}"
                             x-model="form.titre"
                             @input="markBulkField('titre')"
@@ -101,7 +106,9 @@
                             name="contenu"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.contenu }"
+                            :class="{ 'is-invalid': errors.contenu, 'bg-light': isReadOnly('contenu') }"
+                            :readonly="isReadOnly('contenu')"
+                            :disabled="isLocked('contenu')"
                             x-model="form.contenu"
                             @input="markBulkField('contenu')"
                         ></textarea>
@@ -129,8 +136,10 @@
                             <input
                                 type="checkbox"
                                 class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('est_publie') }"
                                 id="{{ $modalIdPrefix }}_est_publie"
                                 name="est_publie"
+                                :disabled="isLocked('est_publie') || isReadOnly('est_publie')"
                                 x-model="form.est_publie"
                                 @change="markBulkField('est_publie')"
                             >
@@ -160,7 +169,9 @@
                             name="date_publication"
                             type="text"
                             class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.date_publication }"
+                            :class="{ 'is-invalid': errors.date_publication, 'bg-light': isReadOnly('date_publication') }"
+                            :readonly="isReadOnly('date_publication')"
+                            :disabled="isLocked('date_publication')"
                             placeholder="YYYY-MM-DD HH:mm"
                             x-model="form.date_publication"
                             @input="markBulkField('date_publication')"
@@ -189,9 +200,9 @@
                             id="{{ $modalIdPrefix }}_categorie_id"
                             name="categorie_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.categorie_id }"
+                            :class="{ 'is-invalid': errors.categorie_id, 'bg-light': isReadOnly('categorie_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('categorie_id')"
+                            :disabled="isLocked('categorie_id') || isReadOnly('categorie_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($categories ?? collect()) as $categorie)
@@ -223,6 +234,8 @@
                             id="{{ $modalIdPrefix }}_tags"
                             name="tags[]"
                             class="form-control select2"
+                            :class="{ 'is-invalid': errors.tags, 'bg-light': isReadOnly('tags') }"
+                            :disabled="isLocked('tags') || isReadOnly('tags')"
                             multiple="multiple"
                         >
                             @foreach(($tags ?? collect()) as $tag)
@@ -241,7 +254,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">

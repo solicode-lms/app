@@ -2,5 +2,5 @@
 
 return [
     'name' => 'Autorisation',
-    'icon' => 'fas fa-key'
+    'icon' => 'fas fa-key',
 ];

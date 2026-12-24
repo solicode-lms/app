@@ -1,1 +1,0 @@
-@extends('PkgRealisationProjets::affectationProjet._edit')

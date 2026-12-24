@@ -888,7 +888,7 @@ class WidgetIteration1Test extends TestCase
         $this->assertStringContainsString(route('seanceFormations.show', ['seanceFormation' => $seance->id]), $html0);
         $this->assertStringContainsString(route('seanceFormations.cloturer', ['id' => $seance->id]), $html0);
         $this->assertStringContainsString('data-widget-action-method="POST"', $html0);
-        $this->assertStringContainsString('fa-expand-alt', $html0);
+        $this->assertStringContainsString('fa-angle-double-down', $html0);
         $this->assertStringNotContainsString('fetch("', $html0);
 
         // 2. Apprenant 1 valide sa présence (A_VERIFIER) -> Validés : 1 / 2, action "Valider confirmés" apparaît

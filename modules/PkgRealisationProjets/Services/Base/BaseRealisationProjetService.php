@@ -1,30 +1,33 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgRealisationProjets\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Modules\Core\Services\Base3Service;
+use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgApprenants\Services\ApprenantService;
+use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
+use Modules\PkgRealisationProjets\Services\AffectationProjetService;
+use Modules\PkgRealisationProjets\Services\EtatsRealisationProjetService;
 
 /**
- * Classe RealisationProjetService pour gérer la persistance de l'entité RealisationProjet.
+ * Service de base généré par Gapp pour l'entité RealisationProjet.
+ *
+ * @gapp-version V3
  */
-class BaseRealisationProjetService extends BaseService
+class BaseRealisationProjetService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour realisationProjets.
+     * Colonnes recherchables et éditables par défaut pour RealisationProjet.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'affectation_projet_id',
         'apprenant_id',
         'etats_realisation_projet_id',
@@ -40,484 +43,178 @@ class BaseRealisationProjetService extends BaseService
         'bareme_cache',
         'progression_execution_cache',
         'rapport',
-        'reference'
+        'reference',
     ];
 
+    protected array $index_with_relations = ['affectationProjet', 'apprenant', 'etatsRealisationProjet.sysColor'];
+    protected array $booleanFields = ['cache_est_valide_prototype_premier_essai'];
+    protected array $dateTimeFields = ['cache_date_premiere_soumission', 'cache_date_lancement', 'date_debut', 'date_fin', 'cache_date_validation_prototype'];
+    protected array $manyToOneMeta = ['affectationProjet' => 'id', 'apprenant' => 'nom', 'etatsRealisationProjet' => 'code'];
+    protected string $labelAttribute = 'id';
+    protected array $readOnlyFields = ['affectation_projet_id', 'apprenant_id'];
 
+    protected array $inlineEditableFields = [
+        'etats_realisation_projet_id',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-          'affectation_projet_id' => ['root'],
-          'apprenant_id' => ['root'],
-          'etats_realisation_projet_id' => ['root', 'formateur'],
-          'progression_validation_cache' => ['root'],
-          'note_cache' => ['root'],
-          'date_debut' => ['root'],
-          'date_fin' => ['root'],
-          'bareme_cache' => ['root'],
-          'progression_execution_cache' => ['root']
-        
-        ];
-    }
-
+    protected array $inlineFieldTypes = [
+        'etats_realisation_projet_id' => 'select',
+    ];
 
     /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
-
-    /**
-     * Constructeur de la classe RealisationProjetService.
+     * Constructeur de BaseRealisationProjetService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new RealisationProjet());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgRealisationProjets::realisationProjet.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
+     * Définit la matrice des champs éditables restreints par rôle.
      *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * @return array<string, array<int, string>>
      */
-    public function dataCalcul($data)
+    public function editableFieldsByRoles(): array
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $realisationProjet = $this->find($data['id']);
-            $realisationProjet->fill($data);
-        } else {
-            $realisationProjet = $this->createInstance($data);
-        }
-
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($realisationProjet->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $realisationProjet->hasManyInputsToUpdate = [
-            ];
-
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($realisationProjet->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($realisationProjet->id, $data);
-            }
-        }
-
-        return $realisationProjet;
+        return [
+            'affectation_projet_id' => ['root'],
+            'apprenant_id' => ['root'],
+            'etats_realisation_projet_id' => ['root', 'formateur'],
+            'progression_validation_cache' => ['root'],
+            'note_cache' => ['root'],
+            'date_debut' => ['root'],
+            'date_fin' => ['root'],
+            'bareme_cache' => ['root'],
+            'progression_execution_cache' => ['root'],
+        ];
     }
 
-    public function initFieldsFilterable()
+    /**
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
+     */
+    public function initFieldsFilterable(): void
     {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('realisationProjet');
         $this->fieldsFilterable = [];
-        
-            
-                if (!array_key_exists('affectation_projet_id', $scopeVariables)) {
 
+        if (!$this->shouldScopeByOwnership()) {
+            $affectationProjetService = new AffectationProjetService();
+            $affectationProjetIds = $this->getAvailableFilterValues('affectation_projet_id');
+            $affectationProjets = $affectationProjetService->getByIds($affectationProjetIds);
 
-                    $affectationProjetService = new \Modules\PkgRealisationProjets\Services\AffectationProjetService();
-                    $affectationProjetIds = $this->getAvailableFilterValues('affectation_projet_id');
-                    $affectationProjets = $affectationProjetService->getByIds($affectationProjetIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgRealisationProjets::affectationProjet.plural"), 
-                        'affectation_projet_id', 
-                        \Modules\PkgRealisationProjets\Models\AffectationProjet::class, 
-                        'id',
-                        $affectationProjets
-                    );
-                }
-            
-            
-                if (!array_key_exists('apprenant_id', $scopeVariables)) {
-
-
-                    $apprenantService = new \Modules\PkgApprenants\Services\ApprenantService();
-                    $apprenantIds = $this->getAvailableFilterValues('apprenant_id');
-                    $apprenants = $apprenantService->getByIds($apprenantIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgApprenants::apprenant.plural"), 
-                        'apprenant_id', 
-                        \Modules\PkgApprenants\Models\Apprenant::class, 
-                        'nom',
-                        $apprenants
-                    );
-                }
-            
-            
-                if (!array_key_exists('etats_realisation_projet_id', $scopeVariables)) {
-
-
-                    $etatsRealisationProjetService = new \Modules\PkgRealisationProjets\Services\EtatsRealisationProjetService();
-                    $etatsRealisationProjetIds = $this->getAvailableFilterValues('etats_realisation_projet_id');
-                    $etatsRealisationProjets = $etatsRealisationProjetService->getByIds($etatsRealisationProjetIds);
-
-                    $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                        __("PkgRealisationProjets::etatsRealisationProjet.plural"), 
-                        'etats_realisation_projet_id', 
-                        \Modules\PkgRealisationProjets\Models\EtatsRealisationProjet::class, 
-                        'code',
-                        $etatsRealisationProjets
-                    );
-                }
-            
-
-
-
-    }
-
-
-    /**
-     * Crée une nouvelle instance de realisationProjet.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
-
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getRealisationProjetStats(): array
-    {
-
-        $stats = $this->initStats();
-
-        // Ajouter les statistiques du propriétaire
-        //$contexteState = $this->getContextState();
-        // if ($contexteState !== null) {
-        //     $stats[] = $contexteState;
-        // }
-        
-
-        return $stats;
-    }
-
-    public function getContextState()
-    {
-        $value = $this->viewState->generateTitleFromVariables();
-        return [
-                "icon" => "fas fa-filter",
-                "label" => "Filtre",
-                "value" =>  $value
-        ];
-    }
-
-
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
-        return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
-        ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgRealisationProjets::realisationProjet._table',
-            default => 'PkgRealisationProjets::realisationProjet._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('realisationProjet_view_type', $default_view_type);
-        $realisationProjet_viewType = $this->viewState->get('realisationProjet_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('realisationProjet_view_type') === 'widgets') {
-            $this->viewState->set("scope.realisationProjet.visible", 1);
-        }else{
-            $this->viewState->remove("scope.realisationProjet.visible");
-        }
-        
-        // Récupération des données
-        $realisationProjets_data = $this->paginate($params);
-        $realisationProjets_stats = $this->getrealisationProjetStats();
-        $realisationProjets_total = $this->count();
-        $realisationProjets_filters = $this->getFieldsFilterable();
-        $realisationProjet_instance = $this->createInstance();
-        $realisationProjet_viewTypes = $this->getViewTypes();
-        $realisationProjet_partialViewName = $this->getPartialViewName($realisationProjet_viewType);
-        $realisationProjet_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.realisationProjet.stats', $realisationProjets_stats);
-    
-        $realisationProjets_permissions = [
-
-            'edit-realisationProjet' => Auth::user()->can('edit-realisationProjet'),
-            'destroy-realisationProjet' => Auth::user()->can('destroy-realisationProjet'),
-            'show-realisationProjet' => Auth::user()->can('show-realisationProjet'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $realisationProjets_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($realisationProjets_data as $item) {
-                $realisationProjets_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgRealisationProjets::affectationProjet.plural'),
+                'affectation_projet_id',
+                AffectationProjet::class,
+                'id',
+                $affectationProjets
+            );
         }
 
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('realisationProjet');
+        if (!$this->shouldScopeByOwnership()) {
+            $apprenantService = new ApprenantService();
+            $apprenantIds = $this->getAvailableFilterValues('apprenant_id');
+            $apprenants = $apprenantService->getByIds($apprenantIds);
 
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'realisationProjet_viewTypes',
-            'realisationProjet_viewType',
-            'realisationProjets_data',
-            'realisationProjets_stats',
-            'realisationProjets_total',
-            'realisationProjets_filters',
-            'realisationProjet_instance',
-            'realisationProjet_title',
-            'contextKey',
-            'realisationProjets_permissions',
-            'realisationProjets_permissionsByItem',
-            'scopeVariables'
-        );
-    
-        return [
-            'realisationProjets_data' => $realisationProjets_data,
-            'realisationProjets_stats' => $realisationProjets_stats,
-            'realisationProjets_total' => $realisationProjets_total,
-            'realisationProjets_filters' => $realisationProjets_filters,
-            'realisationProjet_instance' => $realisationProjet_instance,
-            'realisationProjet_viewType' => $realisationProjet_viewType,
-            'realisationProjet_viewTypes' => $realisationProjet_viewTypes,
-            'realisationProjet_partialViewName' => $realisationProjet_partialViewName,
-            'contextKey' => $contextKey,
-            'realisationProjet_compact_value' => $compact_value,
-            'realisationProjets_permissions' => $realisationProjets_permissions,
-            'realisationProjets_permissionsByItem' => $realisationProjets_permissionsByItem
-        ];
-    }
-
-    public function bulkUpdateJob($token, $realisationProjet_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $realisationProjet_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($realisationProjet_ids as $id) {
-            $realisationProjet = $this->find($id);
-            $this->authorize('update', $realisationProjet);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgApprenants::apprenant.plural'),
+                'apprenant_id',
+                Apprenant::class,
+                'nom',
+                $apprenants
+            );
         }
 
-        return "done";
-    }
+        $etatsRealisationProjetService = new EtatsRealisationProjetService();
+        $etatsRealisationProjetIds = $this->getAvailableFilterValues('etats_realisation_projet_id');
+        $etatsRealisationProjets = $etatsRealisationProjetService->getByIds($etatsRealisationProjetIds);
 
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'affectation_projet_id',
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgRealisationProjets::etatsRealisationProjet.plural'),
             'etats_realisation_projet_id',
-            'LivrablesRealisation'
+            EtatsRealisationProjet::class,
+            'code',
+            $etatsRealisationProjets
+        );
+    }
+
+    /**
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRelationsSummary(RealisationProjet $realisationProjet, int $limit = 10): array
+    {
+        $livrablesRealisationsCount = $realisationProjet->livrablesRealisations()->toBase()->count();
+        $livrablesRealisationsPreview = $realisationProjet->livrablesRealisations()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'livrable_id', 'lien', 'titre', 'description', 'realisation_projet_id', 'reference'])
+            ->map(static fn ($livrablesRealisation) => [
+                'id' => $livrablesRealisation->id,
+                'lien' => $livrablesRealisation->lien,
+                'titre' => $livrablesRealisation->titre,
+                'description' => $livrablesRealisation->description,
+                'reference' => $livrablesRealisation->reference,
+            ])
+            ->values()
+            ->all();
+
+        $evaluationRealisationProjetsCount = $realisationProjet->evaluationRealisationProjets()->toBase()->count();
+        $evaluationRealisationProjetsPreview = $realisationProjet->evaluationRealisationProjets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'realisation_projet_id', 'evaluateur_id', 'date_evaluation', 'etat_evaluation_projet_id', 'remarques', 'reference'])
+            ->map(static fn ($evaluationRealisationProjet) => [
+                'id' => $evaluationRealisationProjet->id,
+                'remarques' => $evaluationRealisationProjet->remarques,
+                'reference' => $evaluationRealisationProjet->reference,
+                'date_evaluation' => $evaluationRealisationProjet->date_evaluation
+                    ? Carbon::parse($evaluationRealisationProjet->date_evaluation)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
+        $realisationTachesCount = $realisationProjet->realisationTaches()->toBase()->count();
+        $realisationTachesPreview = $realisationProjet->realisationTaches()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'tache_id', 'etat_realisation_tache_id', 'realisation_projet_id', 'dateDebut', 'dateFin', 'remarque_evaluateur', 'note', 'is_live_coding', 'cache_nombre_revisions', 'cache_date_entree_file', 'remarques_formateur', 'cache_date_debut_live_coding', 'remarques_apprenant', 'cache_delai_attente_minutes', 'cache_session_live_coding_id', 'tache_affectation_id', 'reference'])
+            ->map(static fn ($realisationTache) => [
+                'id' => $realisationTache->id,
+                'remarque_evaluateur' => $realisationTache->remarque_evaluateur,
+                'note' => $realisationTache->note,
+                'cache_nombre_revisions' => $realisationTache->cache_nombre_revisions,
+                'remarques_formateur' => $realisationTache->remarques_formateur,
+                'remarques_apprenant' => $realisationTache->remarques_apprenant,
+                'cache_delai_attente_minutes' => $realisationTache->cache_delai_attente_minutes,
+                'cache_session_live_coding_id' => $realisationTache->cache_session_live_coding_id,
+                'reference' => $realisationTache->reference,
+                'is_live_coding' => (bool) $realisationTache->is_live_coding,
+                'dateDebut' => $realisationTache->dateDebut
+                    ? Carbon::parse($realisationTache->dateDebut)->format('Y-m-d H:i')
+                    : null,
+                'dateFin' => $realisationTache->dateFin
+                    ? Carbon::parse($realisationTache->dateFin)->format('Y-m-d H:i')
+                    : null,
+                'cache_date_entree_file' => $realisationTache->cache_date_entree_file
+                    ? Carbon::parse($realisationTache->cache_date_entree_file)->format('Y-m-d H:i')
+                    : null,
+                'cache_date_debut_live_coding' => $realisationTache->cache_date_debut_live_coding
+                    ? Carbon::parse($realisationTache->cache_date_debut_live_coding)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'livrablesRealisations_count' => $livrablesRealisationsCount,
+            'livrablesRealisations_preview' => $livrablesRealisationsPreview,
+            'evaluationRealisationProjets_count' => $evaluationRealisationProjetsCount,
+            'evaluationRealisationProjets_preview' => $evaluationRealisationProjetsPreview,
+            'realisationTaches_count' => $realisationTachesCount,
+            'realisationTaches_preview' => $realisationTachesPreview,
         ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(RealisationProjet $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgRealisationProjets\App\Requests\RealisationProjetRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'realisation_projet',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'affectation_projet_id':
-                 $values = (new \Modules\PkgRealisationProjets\Services\AffectationProjetService())
-                    ->getAllForSelect($e->affectationProjet)
-                    ->map(fn($entity) => [
-                        'value' => (int) $entity->id,
-                        'label' => (string) $entity,
-                    ])
-                    ->toArray();
-
-                return $this->computeFieldMeta($e, $field, $meta, 'select', [
-                    'required' => true,
-                    'options'  => [
-                        'source' => 'static',
-                        'values' => $values,
-                    ],
-                ]);
-            case 'etats_realisation_projet_id':
-                 $values = (new \Modules\PkgRealisationProjets\Services\EtatsRealisationProjetService())
-                    ->getAllForSelect($e->etatsRealisationProjet)
-                    ->map(fn($entity) => [
-                        'value' => (int) $entity->id,
-                        'label' => (string) $entity,
-                    ])
-                    ->toArray();
-
-                return $this->computeFieldMeta($e, $field, $meta, 'select', [
-                    'required' => true,
-                    'options'  => [
-                        'source' => 'static',
-                        'values' => $values,
-                    ],
-                ]);
-            case 'LivrablesRealisation':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(RealisationProjet $e, array $changes): RealisationProjet
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(RealisationProjet $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'affectation_projet_id':
-                    // Vue custom définie pour ce champ
-                    $html = view('PkgRealisationProjets::realisationProjet.custom.fields.affectationProjet', [
-                        'entity' => $e
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                case 'etats_realisation_projet_id':
-                    // Vue custom définie pour ce champ
-                    $html = view('PkgRealisationProjets::realisationProjet.custom.fields.etatsRealisationProjet', [
-                        'entity' => $e
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                case 'LivrablesRealisation':
-                    // Vue custom définie pour ce champ
-                    $html = view('PkgRealisationProjets::realisationProjet.custom.fields.livrablesRealisations', [
-                        'entity' => $e
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-                    break;
-
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }

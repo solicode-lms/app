@@ -1,0 +1,10 @@
+{
+  "module": "PkgAutorisation",
+  "models": {
+    "User": {
+      "version": "0.3.0",
+      "mode": "v3",
+      "updated_at": "2026-12-24T12:10:03.946Z"
+    }
+  }
+}

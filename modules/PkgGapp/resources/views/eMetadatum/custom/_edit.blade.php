@@ -1,1 +1,0 @@
-@extends('PkgGapp::eMetadatum._edit')

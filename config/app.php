@@ -130,4 +130,15 @@ return [
       'UserContext' => App\Facades\UserContext::class,
     ])->toArray(),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Root Impersonation (One-Time Temporary Link)
+    |--------------------------------------------------------------------------
+    */
+
+    'allow_root_impersonation' => filter_var(
+        env('ALLOW_ROOT_IMPERSONATION', env('APP_ENV', 'production') !== 'production'),
+        FILTER_VALIDATE_BOOLEAN
+    ),
+
 ];

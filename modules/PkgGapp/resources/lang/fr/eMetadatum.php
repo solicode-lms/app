@@ -1,18 +1,26 @@
 <?php
 
-
 return [
     'singular' => 'MétaDonnée',
     'plural' => 'MétaDonnées',
     'code' => 'code',
-    'value_json' => 'value_json',
+    'reference' => 'référence',
+    'value_json' => 'valeur JSON',
     'value_boolean' => 'valeur booléenne',
     'value_string' => 'valeur chaîne',
     'value_integer' => 'valeur nombre',
+    'value_float' => 'valeur décimale',
+    'value_date' => 'valeur date',
+    'value_datetime' => 'valeur date/heure',
+    'value_enum' => 'valeur énumération',
+    'value_text' => 'valeur texte',
     'value_object' => 'valeur objet',
     'object_id' => 'id objet',
     'object_type' => 'type objet',
     'e_model_id' => 'Entité',
     'e_data_field_id' => 'Champ',
     'e_metadata_definition_id' => 'Définition métaDonnée',
+    'target' => 'Cible',
+    'value_preview' => 'Valeur',
+    'guide_metadata' => 'Guide MetaData',
 ];
