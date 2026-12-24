@@ -1126,5 +1126,29 @@
         "description": "Ordre d'affichage par défaut d'un champ dans une colonne groupée viewTableGroups.",
         "created_at": null,
         "updated_at": null
+    },
+    {
+        "id": 95,
+        "reference": "immutableOnEdit",
+        "name": "immutableOnEdit",
+        "type": "Boolean",
+        "scope": "field",
+        "default_value": "false",
+        "groupe": "general",
+        "description": "Indique si le champ devient non modifiable après création.",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 96,
+        "reference": "computedTargets",
+        "name": "computedTargets",
+        "type": "Json",
+        "scope": "field",
+        "default_value": null,
+        "groupe": "general",
+        "description": "Liste les champs cibles recalculés automatiquement lorsque ce champ change.",
+        "created_at": null,
+        "updated_at": null
     }
 ]

@@ -30,6 +30,10 @@
                      'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
                  },
                  body: JSON.stringify({ widget_id: Number(d.expandWidgetId), parametres: params })
+             }).then(r => r.json().catch(() => ({}))).then((res) => {
+                 if (Array.isArray(res?.ordered_widget_ids)) {
+                     window.dispatchEvent(new CustomEvent('gapp-widget-reordered', { detail: { orderedWidgetIds: res.ordered_widget_ids } }));
+                 }
              }).catch(function () {});
          },
          toggleColSpan() {
@@ -45,12 +49,12 @@
              this.saveWidgetParams({ is_collapsed: this.isCollapsed });
          }
      }">
-    <div class="card-header" style="background-color: {{ $bgColor }}; color: {{ $textColor }};">
-        <h3 class="card-title mb-0">
+    <div class="card-header d-flex align-items-center justify-content-between flex-nowrap" style="background-color: {{ $bgColor }}; color: {{ $textColor }}; gap: 0.35rem;">
+        <h3 class="card-title mb-0 text-truncate pr-2">
             <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
             {{ $title }}
         </h3>
-        <div class="card-tools d-flex align-items-center pr-4">
+        <div class="card-tools d-flex align-items-center ml-auto flex-nowrap pr-4">
             @include('PkgWidgets::widget.types._data_literacy_header')
             @if($widgetId && $expandSaveUrl)
                 <button type="button"
@@ -58,7 +62,7 @@
                         style="color: {{ $textColor }};"
                         :title="colSpan === 2 ? '{{ __('Passer à 1 colonne') }}' : '{{ __('Passer à 2 colonnes') }}'"
                         @click.stop="toggleColSpan()">
-                    <i class="fas fa-arrows-alt-h"></i>
+                    <i class="fas fa-columns"></i>
                 </button>
             @endif
             <button type="button" class="btn btn-tool" style="color: {{ $textColor }};" data-card-widget="collapse" @click="toggleCollapse()">

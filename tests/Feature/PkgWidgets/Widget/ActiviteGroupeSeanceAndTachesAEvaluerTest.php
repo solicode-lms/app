@@ -340,12 +340,15 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
 
         $w04 = app(TachesAEvaluerWidget::class);
         $this->assertSame(
-            'Tâches en TO_APPROVE ou EN_EVALUATION triées par Priorité 1/2, nb de pairs décroissant, puis plus ancienne en premier (alerte >= 48h)',
+            'Tâches en TO_APPROVE ou EN_EVALUATION triées par état (Live Coding · Tuto avant Tâche normale), nb de pairs décroissant, puis plus ancienne en premier (alerte >= 48h)',
             $w04->defaultFormuleLabel()
         );
 
         $res = $w04->getData($ctx['userFormateur']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+        $this->assertSame('Live Coding · Tuto', $res->payload['rows'][0][0]['badges'][0]['value']);
+        $this->assertSame('Tâche normale', $res->payload['rows'][1][0]['badges'][0]['value']);
+        $this->assertStringContainsString('Tâche #1 :', $res->payload['rows'][0][0]['subtitle']);
 
         // Ligne 0 (0 pair) : aucun badge "Pairs :"
         $row0Badges = collect($res->payload['rows'][0][0]['badges']);
@@ -901,5 +904,96 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertStringContainsString('data-display-mode="indicators"', $html);
         $this->assertStringContainsString('100 % conformes', $html);
         $this->assertStringContainsString('En Live Coding', $html);
+    }
+
+    public function test_w03_apprenant_en_live_coding_avec_tache_normale_nest_pas_grand_probleme(): void
+    {
+        $ctx = $this->seedActiviteSeanceBase();
+        $uid = $ctx['uid'];
+
+        $tN1 = Tache::create([
+            'titre' => 'Tâche N1 Normale ' . $uid,
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 1,
+            'phase_evaluation_id' => $ctx['phasesEval']['N1']->id,
+            'phase_projet_id' => $ctx['phasesProjet']['APPRENTISSAGE']->id,
+            'reference' => 'TCH-LCGP-1-' . $uid,
+        ]);
+        $tN2Lc = Tache::create([
+            'titre' => 'Tâche N2 LiveCoding ' . $uid,
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 2,
+            'phase_evaluation_id' => $ctx['phasesEval']['N2']->id,
+            'phase_projet_id' => $ctx['phasesProjet']['PROTOTYPE']->id,
+            'is_live_coding_task' => true,
+            'reference' => 'TCH-LCGP-2-' . $uid,
+        ]);
+        $tN3 = Tache::create([
+            'titre' => 'Tâche N3 Parallèle ' . $uid,
+            'projet_id' => $ctx['projet']->id,
+            'ordre' => 3,
+            'phase_evaluation_id' => $ctx['phasesEval']['N3']->id,
+            'phase_projet_id' => $ctx['phasesProjet']['REALISATION']->id,
+            'reference' => 'TCH-LCGP-3-' . $uid,
+        ]);
+
+        $ta1 = TacheAffectation::create(['tache_id' => $tN1->id, 'affectation_projet_id' => $ctx['aff']->id, 'reference' => 'TA-LCGP-1-' . $uid]);
+        $ta2 = TacheAffectation::create(['tache_id' => $tN2Lc->id, 'affectation_projet_id' => $ctx['aff']->id, 'reference' => 'TA-LCGP-2-' . $uid]);
+        $ta3 = TacheAffectation::create(['tache_id' => $tN3->id, 'affectation_projet_id' => $ctx['aff']->id, 'reference' => 'TA-LCGP-3-' . $uid]);
+
+        $wfInLc = WorkflowTache::firstOrCreate(['code' => 'IN_LIVE_CODING'], ['titre' => 'En Live Coding', 'sys_color_id' => $ctx['color']->id, 'reference' => 'WF-INLC2-' . $uid]);
+        $etatInLc = EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfInLc->id, 'formateur_id' => $ctx['formateur']->id],
+            ['nom' => 'En Live Coding', 'sys_color_id' => $ctx['color']->id, 'reference' => 'ET-INLC2-' . $uid]
+        );
+
+        // Apprenant 1 : 1 IN_LIVE_CODING + 1 IN_PROGRESS normale -> NE doit PAS être dans Grands problèmes
+        RealisationTache::create([
+            'tache_id' => $tN2Lc->id,
+            'tache_affectation_id' => $ta2->id,
+            'realisation_projet_id' => $ctx['rps'][1]->id,
+            'etat_realisation_tache_id' => $etatInLc->id,
+            'reference' => 'RT-A1-LC-' . $uid,
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tN1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rps'][1]->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-A1-IP-' . $uid,
+        ]);
+
+        // Apprenant 2 : 2 tâches normales IN_PROGRESS -> DOIT rester dans Grands problèmes
+        RealisationTache::create([
+            'tache_id' => $tN1->id,
+            'tache_affectation_id' => $ta1->id,
+            'realisation_projet_id' => $ctx['rps'][2]->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-A2-IP1-' . $uid,
+        ]);
+        RealisationTache::create([
+            'tache_id' => $tN3->id,
+            'tache_affectation_id' => $ta3->id,
+            'realisation_projet_id' => $ctx['rps'][2]->id,
+            'etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id,
+            'reference' => 'RT-A2-IP2-' . $uid,
+        ]);
+
+        $filterCtx = new WidgetFilterContext(
+            filiereId: null,
+            groupeId: $ctx['groupe1']->id,
+            projetId: $ctx['projet']->id,
+            resolvedGroupeIds: [$ctx['groupe1']->id],
+            resolvedProjetIds: [$ctx['projet']->id],
+            roleScope: 'formateur',
+            hasActiveFilter: true
+        );
+
+        $res = app(ActiviteGroupeSeanceWidget::class)->getData($ctx['userFormateur'], null, $filterCtx);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
+
+        $gpIds = array_column($res->payload['groups']['grands_problemes'], 'apprenant_id');
+        $this->assertNotContains($ctx['apprenants'][1]['model']->id, $gpIds);
+        $this->assertContains($ctx['apprenants'][2]['model']->id, $gpIds);
     }
 }

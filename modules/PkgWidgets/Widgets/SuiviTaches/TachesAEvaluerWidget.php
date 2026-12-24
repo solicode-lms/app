@@ -41,7 +41,7 @@ class TachesAEvaluerWidget extends AbstractWidget
 
     public function defaultFormuleLabel(): ?string
     {
-        return 'Tâches en TO_APPROVE ou EN_EVALUATION triées par Priorité 1/2, nb de pairs décroissant, puis plus ancienne en premier (alerte >= 48h)';
+        return 'Tâches en TO_APPROVE ou EN_EVALUATION triées par état (Live Coding · Tuto avant Tâche normale), nb de pairs décroissant, puis plus ancienne en premier (alerte >= 48h)';
     }
 
     public function defaultIcon(): string
@@ -122,8 +122,8 @@ class TachesAEvaluerWidget extends AbstractWidget
             $rowClasses[$index] = $item['is_over_48h'] ? 'table-danger' : '';
 
             $prioriteBadge = ($item['priorite'] === 1)
-                ? ['type' => 'badge', 'value' => 'Priorité 1', 'bg' => '#6f42c1', 'color' => '#ffffff']
-                : ['type' => 'badge', 'value' => 'Priorité 2', 'bg' => '#17a2b8', 'color' => '#ffffff'];
+                ? ['type' => 'badge', 'value' => __('Live Coding · Tuto'), 'bg' => '#6f42c1', 'color' => '#ffffff']
+                : ['type' => 'badge', 'value' => __('Tâche normale'), 'bg' => '#17a2b8', 'color' => '#ffffff'];
 
             $statutBadge = $item['statut_code'] === 'EN_EVALUATION'
                 ? ['type' => 'badge', 'value' => $item['statut_nom'] ?? 'En évaluation', 'bg' => '#6f42c1', 'color' => '#ffffff']
@@ -287,9 +287,13 @@ class TachesAEvaluerWidget extends AbstractWidget
                 ],
             ];
 
+            $tacheOrdre = $item['tache_ordre'] ?? null;
+            $tacheLibelle = $tacheOrdre !== null
+                ? ('Tâche #' . $tacheOrdre . ' : ' . $item['tache_titre'])
+                : $item['tache_titre'];
             $subtitle = $hasProjectFilter
-                ? $item['tache_titre']
-                : ($item['tache_titre'] . ' · ' . $item['projet_titre'] . ' (' . ($item['groupe_code'] ?? '-') . ')');
+                ? $tacheLibelle
+                : ($tacheLibelle . ' · ' . $item['projet_titre'] . ' (' . ($item['groupe_code'] ?? '-') . ')');
 
             $rows[] = [
                 [
@@ -308,8 +312,8 @@ class TachesAEvaluerWidget extends AbstractWidget
         $over48hCount = count(array_filter($stats['items'], static fn (array $i): bool => !empty($i['is_over_48h'])));
         $indicators = [
             ['label' => __('Total'), 'value' => (int) $stats['total'], 'bg' => '#e9ecef', 'color' => '#212529'],
-            ['label' => __('Priorité 1'), 'value' => (int) ($stats['p1_count'] ?? 0), 'bg' => '#6f42c1', 'color' => '#ffffff'],
-            ['label' => __('Priorité 2'), 'value' => (int) ($stats['p2_count'] ?? 0), 'bg' => '#17a2b8', 'color' => '#ffffff'],
+            ['label' => __('Live Coding · Tuto'), 'value' => (int) ($stats['p1_count'] ?? 0), 'bg' => '#6f42c1', 'color' => '#ffffff'],
+            ['label' => __('Tâche normale'), 'value' => (int) ($stats['p2_count'] ?? 0), 'bg' => '#17a2b8', 'color' => '#ffffff'],
         ];
         if ($over48hCount > 0) {
             $indicators[] = ['label' => __('> 48h'), 'value' => $over48hCount, 'bg' => '#dc3545', 'color' => '#ffffff'];

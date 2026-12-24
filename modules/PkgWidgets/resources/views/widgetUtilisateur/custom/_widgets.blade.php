@@ -15,9 +15,51 @@
          const target = items.find(i => Number(i.widget_id) === Number($event.detail.widgetId));
          if (target) {
              const isTwo = Number($event.detail.colSpan) === 2;
+             target.parametres = { ...(target.parametres || {}), col_span: isTwo ? 2 : 1 };
              target.widget_col_class = target.widget_type === 'card'
                  ? (isTwo ? 'widget col-lg-6 col-md-12 col-12 mb-3' : 'widget col-lg-3 col-md-6 col-12 mb-3')
                  : (isTwo ? 'widget col-lg-12 col-12 mb-3' : 'widget col-lg-6 col-12 mb-3');
+
+             if (isTwo) {
+                 const isCardGroup = target.widget_type === 'card';
+                 const group = items.filter(i => (i.widget_type === 'card') === isCardGroup);
+                 const rowCapacity = isCardGroup ? 4 : 2;
+                 let rowStartIdx = 0;
+                 let used = 0;
+                 for (let idx = 0; idx < group.length; idx++) {
+                     const g = group[idx];
+                     if (Number(g.widget_id) === Number(target.widget_id)) {
+                         if (used > 0 && (used + 2 > rowCapacity)) {
+                             const rowStartWidgetId = Number(group[rowStartIdx].widget_id);
+                             const withoutTarget = items.filter(i => Number(i.widget_id) !== Number(target.widget_id));
+                             const insertPos = withoutTarget.findIndex(i => Number(i.widget_id) === rowStartWidgetId);
+                             if (insertPos !== -1) {
+                                 withoutTarget.splice(insertPos, 0, target);
+                                 items = withoutTarget;
+                             }
+                         }
+                         break;
+                     }
+                     const span = Number(g.parametres?.col_span || (String(g.widget_col_class || '').includes('col-lg-12') || (isCardGroup && String(g.widget_col_class || '').includes('col-lg-6')) ? 2 : 1)) === 2 ? 2 : 1;
+                     if (used + span > rowCapacity) {
+                         rowStartIdx = idx;
+                         used = span;
+                     } else {
+                         used += span;
+                     }
+                     if (used >= rowCapacity) {
+                         rowStartIdx = idx + 1;
+                         used = 0;
+                     }
+                 }
+             }
+         }
+     "
+     @gapp-widget-reordered.window="
+         const orderedIds = Array.isArray($event.detail?.orderedWidgetIds) ? $event.detail.orderedWidgetIds.map(Number) : [];
+         if (orderedIds.length > 0 && Array.isArray(items)) {
+             const rank = new Map(orderedIds.map((id, idx) => [id, idx]));
+             items = [...items].sort((a, b) => (rank.get(Number(a.widget_id)) ?? 9999) - (rank.get(Number(b.widget_id)) ?? 9999));
          }
      ">
     <template x-if="widgetViewConfig?.preview?.active">

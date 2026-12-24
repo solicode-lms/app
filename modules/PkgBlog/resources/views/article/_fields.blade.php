@@ -1,4 +1,5 @@
 {{-- Gapp v3 --}}
+{{-- TODO - Gapp : Support readOnly, immutableOnEdit, computedTargets et Annuler non désactivé pendant submitting --}}
 
 @php
     $channel = $channel ?? 'article';
@@ -15,6 +16,9 @@
         'bulkTitlePrefix' => __('PkgBlog::article.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'article_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
@@ -241,7 +245,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">

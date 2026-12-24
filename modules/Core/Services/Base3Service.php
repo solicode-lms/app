@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\User;
 use Modules\Core\App\Helpers\ValidationRuleConverter;
 use Modules\Core\App\Manager\JobManager;
@@ -53,7 +54,10 @@ abstract class Base3Service implements ServiceInterface
     use CrudEditTrait;
     use CrudReadTrait;
     use CrudTrait;
-    use CrudUpdateTrait;
+    use CrudUpdateTrait {
+        update as protected crudUpdate;
+        updateOnlyExistanteAttribute as protected crudUpdateOnlyExistanteAttribute;
+    }
     use FilterTrait;
     use HandleThrowableTrait;
     use JobTrait;
@@ -157,6 +161,20 @@ abstract class Base3Service implements ServiceInterface
      * @var array<string, string>
      */
     protected array $inlineFieldTypes = [];
+
+    /**
+     * Champs en lecture seule (exclus de l'édition formulaire et de l'édition inline).
+     *
+     * @var array<int, string>
+     */
+    protected array $readOnlyFields = [];
+
+    /**
+     * Champs non modifiables après création (verrouillés en édition et bloqués en `update()`).
+     *
+     * @var array<int, string>
+     */
+    protected array $immutableOnEditFields = [];
 
     /**
      * Initialise le service stateless sans instancier ViewStateService.
@@ -636,10 +654,63 @@ abstract class Base3Service implements ServiceInterface
             return [];
         }
 
-        return array_values(array_intersect(
+        $editable = array_intersect(
             $this->inlineEditableFields,
             $this->getFieldsEditable()
-        ));
+        );
+
+        if (!empty($this->readOnlyFields)) {
+            $editable = array_diff($editable, $this->readOnlyFields);
+        }
+
+        return array_values($editable);
+    }
+
+    /**
+     * Vérifie que les champs déclarés immuables après création ne sont pas modifiés lors d'un `update()`.
+     *
+     * @throws BlException
+     */
+    protected function assertImmutableOnEditFields($idOrItem, array $data): void
+    {
+        if (empty($this->immutableOnEditFields)) {
+            return;
+        }
+
+        $entity = is_object($idOrItem) ? $idOrItem : $this->find((int) $idOrItem);
+        if (!$entity) {
+            return;
+        }
+
+        foreach ($this->immutableOnEditFields as $field) {
+            if (!array_key_exists($field, $data)) {
+                continue;
+            }
+
+            $incoming = $data[$field] === '' ? null : $data[$field];
+            $original = $entity->getAttribute($field);
+            $originalNorm = $original === '' ? null : $original;
+
+            if ((string) ($incoming ?? '') !== (string) ($originalNorm ?? '')) {
+                throw new BlException(
+                    __('Le champ « :field » ne peut pas être modifié après création.', ['field' => $field])
+                );
+            }
+        }
+    }
+
+    public function update($idOrItem, array $data)
+    {
+        $this->assertImmutableOnEditFields($idOrItem, $data);
+
+        return $this->crudUpdate($idOrItem, $data);
+    }
+
+    public function updateOnlyExistanteAttribute($idOrItem, array $data)
+    {
+        $this->assertImmutableOnEditFields($idOrItem, $data);
+
+        return $this->crudUpdateOnlyExistanteAttribute($idOrItem, $data);
     }
 
     /**

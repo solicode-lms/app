@@ -206,7 +206,29 @@ trait TacheCrudTrait
         // 1) Synchroniser les réalisations de compétences si le niveau d'évaluation a changé
         $this->syncRealisationPrototypeOrProjet($tache);
 
-        // 2) Si la note de la tâche a été modifiée, on met à jour la note des tâches en relation avec son projet (projetOrigineNote)
+        // 2) Répercuter un changement de seuil / activation Live Coding et déclencher immédiatement si éligible
+        $seuilChanged = $tache->wasChanged('seuil_live_coding');
+        $lcFlagChanged = $tache->wasChanged('is_live_coding_task');
+        if ($seuilChanged || $lcFlagChanged) {
+            $tacheAffectationService = app(\Modules\PkgRealisationTache\Services\TacheAffectationService::class);
+            $affectations = $tache->tacheAffectations()
+                ->with(['affectationProjet', 'realisationTaches.etatRealisationTache.workflowTache'])
+                ->get();
+
+            foreach ($affectations as $tacheAffectation) {
+                if ($seuilChanged) {
+                    $tacheAffectation->update(['seuil_live_coding' => $tache->seuil_live_coding]);
+                }
+                $tacheAffectation->setRelation('tache', $tache);
+
+                if ($tache->is_live_coding_task) {
+                    $tacheAffectationService->mettreAjourTacheProgression($tacheAffectation);
+                    $tacheAffectationService->lancerLiveCodingSiEligible($tacheAffectation);
+                }
+            }
+        }
+
+        // 3) Si la note de la tâche a été modifiée, on met à jour la note des tâches en relation avec son projet (projetOrigineNote)
         if ($tache->wasChanged('note') && !empty($tache->projet_id)) {
             $projectId = $tache->projet_id;
 

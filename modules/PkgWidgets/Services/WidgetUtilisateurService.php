@@ -477,10 +477,76 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             $values['parametres'] = $existing->parametres;
         }
 
-        return WidgetUtilisateur::updateOrCreate(
+        $saved = WidgetUtilisateur::updateOrCreate(
             ['user_id' => $user->id, 'widget_id' => $widget->id],
             $values
         );
+
+        if ((int) ($attributes['parametres']['col_span'] ?? 0) === 2) {
+            $this->alignRowOrderOnExpand($user, $widget);
+            $saved->refresh();
+        }
+
+        return $saved;
+    }
+
+    /**
+     * Si un widget passe à 2 colonnes depuis la partie droite d'une ligne déjà occupée,
+     * il remonte juste devant le premier widget de sa ligne pour conserver son rang en tête de ligne.
+     */
+    protected function alignRowOrderOnExpand(User $user, Widget $targetWidget): void
+    {
+        $entries = $this->resolveEntriesForUser($user);
+        $targetType = $targetWidget->type instanceof WidgetTypeEnum
+            ? $targetWidget->type->value
+            : (string) ($targetWidget->type ?? 'card');
+        $isCardGroup = $targetType === WidgetTypeEnum::CARD->value;
+
+        $groupVisible = $entries
+            ->filter(static fn (array $entry): bool => ($entry['visible'] ?? false) === true && (($entry['type'] === 'card') === $isCardGroup))
+            ->values();
+
+        $targetIdx = $groupVisible->search(static fn (array $entry): bool => (int) $entry['widget_id'] === (int) $targetWidget->id);
+        if ($targetIdx === false) {
+            return;
+        }
+
+        $rowCapacity = $isCardGroup ? 4 : 2;
+        $rowStartIdx = 0;
+        $used = 0;
+
+        foreach ($groupVisible as $idx => $entry) {
+            $span = ((int) ($entry['parametres']['col_span'] ?? 1)) === 2 ? 2 : 1;
+
+            if ($idx === $targetIdx) {
+                if ($used > 0 && ($used + 2 > $rowCapacity)) {
+                    $rowStartWidgetId = (int) $groupVisible[$rowStartIdx]['widget_id'];
+                    $allIds = $entries->pluck('widget_id')->map(static fn ($id): int => (int) $id)->values()->all();
+                    $reorderedIds = array_values(array_filter(
+                        $allIds,
+                        static fn (int $id): bool => $id !== (int) $targetWidget->id
+                    ));
+                    $insertPos = array_search($rowStartWidgetId, $reorderedIds, true);
+                    if ($insertPos !== false) {
+                        array_splice($reorderedIds, $insertPos, 0, [(int) $targetWidget->id]);
+                        $this->reorderForUser($user, $reorderedIds);
+                    }
+                }
+                return;
+            }
+
+            if ($used + $span > $rowCapacity) {
+                $rowStartIdx = $idx;
+                $used = $span;
+            } else {
+                $used += $span;
+            }
+
+            if ($used >= $rowCapacity) {
+                $rowStartIdx = $idx + 1;
+                $used = 0;
+            }
+        }
     }
 
     /**

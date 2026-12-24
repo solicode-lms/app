@@ -187,9 +187,20 @@ trait RealisationTacheWidgetDebutSeanceTrait
         $over30MinCount = 0;
 
         foreach ($parApprenant as $entry) {
+            usort($entry['in_progress'], static function (array $a, array $b): int {
+                $rank = static fn (array $t): int => in_array($t['etat_code'] ?? '', ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true) ? 0 : 1;
+                return $rank($a) <=> $rank($b);
+            });
+
             $count = count($entry['in_progress']);
+            $regularCount = count(array_filter(
+                $entry['in_progress'],
+                static fn (array $t): bool => ($t['etat_code'] ?? '') === 'IN_PROGRESS'
+            ));
+            $liveCodingCount = $count - $regularCount;
+            $hasLiveCoding = $liveCodingCount > 0;
             $isZero = $count === 0;
-            $isMulti = $count > 1;
+            $isMulti = $regularCount > 1;
             $isAbsent = !empty($absentsAujourdhui[$entry['apprenant_id']]);
 
             if ($isZero) {
@@ -234,6 +245,9 @@ trait RealisationTacheWidgetDebutSeanceTrait
                 'projet_id' => count($uniqueProjetIds) === 1 ? (int) $uniqueProjetIds[0] : null,
                 'projet_titre' => $entry['projet_titre'],
                 'in_progress_count' => $count,
+                'regular_in_progress_count' => $regularCount,
+                'live_coding_count' => $liveCodingCount,
+                'has_live_coding' => $hasLiveCoding,
                 'anomalie_type' => $isZero ? 'ZERO' : ($isMulti ? 'MULTIPLE' : 'OK'),
                 'est_absent_aujourdhui' => $isAbsent,
                 'has_remediation' => (bool) $entry['has_remediation'],

@@ -31,17 +31,24 @@ export function entityFormModal(config = {}) {
         bulkIds: [],
         bulkFields: [],
         lockedFields: Array.isArray(config.lockedFields) ? config.lockedFields : [],
+        immutableFields: Array.isArray(config.immutableFields) ? config.immutableFields : [],
+        readOnlyFields: Array.isArray(config.readOnlyFields) ? config.readOnlyFields : [],
+        computedFields: (config.computedFields && typeof config.computedFields === 'object' && !Array.isArray(config.computedFields)) ? config.computedFields : {},
+        optionDefaults: (config.optionDefaults && typeof config.optionDefaults === 'object') ? config.optionDefaults : {},
         editableFields: Array.isArray(config.editableFields) ? config.editableFields : [],
         editOnFullScreen: Boolean(config.editOnFullScreen),
         localStorageKey: config.localStorageKey || null,
         form: { ...defaultFields },
         errors: {},
         generalError: '',
+        isOpen: false,
         submitting: false,
         calculating: false,
         defaultLabels: {},
         _bulkReady: false,
         _calculTimer: null,
+        _calculGeneration: 0,
+        _lastComputedSig: null,
 
         init() {
             this.modalEl = this.$el.closest('.iziModal');
@@ -53,10 +60,15 @@ export function entityFormModal(config = {}) {
                 });
 
                 this.modalEl.addEventListener('gapp:modal-closed', () => {
+                    this.isOpen = false;
                     this._bulkReady = false;
+                    this._calculGeneration += 1;
+                    clearTimeout(this._calculTimer);
+                    this.calculating = false;
                     this.resetValidation();
                     this.activeTab = 'main';
                     this.clearChildScopes();
+                    IziModalAdapter.setLoading(this.modalEl, false);
                 });
             }
 
@@ -69,6 +81,17 @@ export function entityFormModal(config = {}) {
             Select2Adapter.initIn(this.$el, syncField);
             DateTimeAdapter.initIn(this.$el, syncField);
             this.bindDataCalculInputs();
+
+            this.$watch('submitting', (val) => {
+                if (this.modalEl) {
+                    IziModalAdapter.setLoading(this.modalEl, Boolean(val || this.calculating));
+                }
+            });
+            this.$watch('calculating', (val) => {
+                if (this.modalEl) {
+                    IziModalAdapter.setLoading(this.modalEl, Boolean(this.submitting || val));
+                }
+            });
 
             this.$watch('activeTab', () => {
                 if (this.modalEl) {
@@ -100,7 +123,25 @@ export function entityFormModal(config = {}) {
         },
 
         isLocked(field) {
-            return this.lockedFields.includes(field);
+            return this.lockedFields.includes(field)
+                || (this.mode === 'edit' && this.immutableFields.includes(field));
+        },
+
+        isReadOnly(field) {
+            return this.mode !== 'bulk' && this.readOnlyFields.includes(field);
+        },
+
+        setOptionDefaults(field, map) {
+            if (!field) return;
+            this.optionDefaults[field] = (map && typeof map === 'object') ? map : {};
+        },
+
+        syncFormAdapters() {
+            this.$nextTick(() => {
+                RichTextAdapter.syncFromForm(this.$el, this.form);
+                Select2Adapter.syncFromForm(this.$el, this.form, 'select.select2', this.defaultLabels || {});
+                DateTimeAdapter.syncFromForm(this.$el, this.form);
+            });
         },
 
         canEditField(field) {
@@ -111,10 +152,97 @@ export function entityFormModal(config = {}) {
             return this.editableFields.includes(field);
         },
 
+        resolveComputedTargets(triggerField) {
+            const cfg = this.computedFields?.[triggerField];
+            if (Array.isArray(cfg)) return cfg;
+            if (cfg && Array.isArray(cfg.targets)) return cfg.targets;
+            return [];
+        },
+
+        handleComputedTrigger(triggerField, rawValue) {
+            if (this.mode === 'bulk') return;
+            const targets = this.resolveComputedTargets(triggerField);
+            if (targets.length === 0) return;
+
+            const normalizedVal = (rawValue === null || rawValue === undefined) ? '' : rawValue;
+            const sig = `${triggerField}::${String(normalizedVal)}`;
+            if (this._lastComputedSig === sig) {
+                return;
+            }
+            this._lastComputedSig = sig;
+            queueMicrotask(() => {
+                if (this._lastComputedSig === sig) {
+                    this._lastComputedSig = null;
+                }
+            });
+
+            if (String(normalizedVal) === '') {
+                this._calculGeneration += 1;
+                targets.forEach((target) => {
+                    const fallback = defaultFields[target];
+                    this.form[target] = Array.isArray(fallback) ? [...fallback] : (fallback ?? '');
+                });
+                this.syncFormAdapters();
+                return;
+            }
+
+            const preset = this.optionDefaults?.[triggerField]?.[String(normalizedVal)];
+            if (preset && typeof preset === 'object') {
+                this._calculGeneration += 1;
+                targets.forEach((target) => {
+                    if (preset[target] !== undefined) {
+                        this.form[target] = preset[target];
+                    }
+                });
+                this.syncFormAdapters();
+                return;
+            }
+
+            this.runDataCalcul(targets);
+        },
+
         bindDataCalculInputs() {
+            const $ = window.jQuery;
+            Object.keys(this.computedFields || {}).forEach((triggerField) => {
+                const el = this.$el.querySelector(`[name="${triggerField}"], [name="${triggerField}[]"]`);
+                if (!el) return;
+
+                const readValue = () => {
+                    if ($ && $.fn && $.fn.select2 && $(el).hasClass('select2-hidden-accessible')) {
+                        return $(el).val();
+                    }
+                    if (el.type === 'checkbox') return el.checked;
+                    return el.value;
+                };
+
+                const onTrigger = () => {
+                    if (el.dataset.gappSyncing === '1') return;
+                    const val = readValue();
+                    const normalized = (val === '' || val === null || val === undefined)
+                        ? ''
+                        : (/^\d+$/.test(String(val)) ? Number(val) : val);
+                    this.form[triggerField] = normalized;
+                    this.handleComputedTrigger(triggerField, normalized);
+                };
+
+                if ($ && el.tagName === 'SELECT') {
+                    $(el).on('change.gappComputed select2:select.gappComputed select2:clear.gappComputed', onTrigger);
+                } else {
+                    const evt = el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio'
+                        ? 'change'
+                        : 'input';
+                    el.addEventListener(evt, onTrigger);
+                }
+            });
+
             if (!this.urls.dataCalcul) return;
 
             this.$el.querySelectorAll('[data-calcul="true"]').forEach((el) => {
+                const fieldName = (el.getAttribute('name') || '').replace(/\[\]$/, '');
+                if (fieldName && Object.prototype.hasOwnProperty.call(this.computedFields || {}, fieldName)) {
+                    return;
+                }
+
                 const evt = el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio'
                     ? 'change'
                     : 'input';
@@ -122,37 +250,40 @@ export function entityFormModal(config = {}) {
                 el.addEventListener(evt, () => {
                     clearTimeout(this._calculTimer);
                     this._calculTimer = setTimeout(() => {
-                        this.runDataCalcul();
+                        this.runDataCalcul(null);
                     }, 500);
                 });
             });
         },
 
-        async runDataCalcul() {
+        async runDataCalcul(targetKeys = null) {
             if (!this.urls.dataCalcul || this.mode === 'bulk') return;
+            const generation = ++this._calculGeneration;
             this.calculating = true;
             try {
                 const response = await HttpClient.post(this.urls.dataCalcul, {
                     id: this.entityId,
                     ...this.form,
                 });
+                if (generation !== this._calculGeneration || !this.isOpen) {
+                    return;
+                }
                 const computed = response?.entity;
                 if (computed && typeof computed === 'object') {
-                    Object.keys(defaultFields).forEach((key) => {
+                    const keys = Array.isArray(targetKeys) ? targetKeys : Object.keys(defaultFields);
+                    keys.forEach((key) => {
                         if (computed[key] !== undefined && computed[key] !== null) {
                             this.form[key] = computed[key];
                         }
                     });
-                    this.$nextTick(() => {
-                        RichTextAdapter.syncFromForm(this.$el, this.form);
-                        Select2Adapter.syncFromForm(this.$el, this.form);
-                        DateTimeAdapter.syncFromForm(this.$el, this.form);
-                    });
+                    this.syncFormAdapters();
                 }
             } catch (_) {
                 // Erreur silencieuse sur recalcul temps réel
             } finally {
-                this.calculating = false;
+                if (generation === this._calculGeneration) {
+                    this.calculating = false;
+                }
             }
         },
 
@@ -250,6 +381,7 @@ export function entityFormModal(config = {}) {
 
         openCreate(detail = {}) {
             this._bulkReady = false;
+            this.isOpen = true;
             this.mode = 'create';
             this.activeTab = 'main';
             this.entityId = null;
@@ -276,6 +408,7 @@ export function entityFormModal(config = {}) {
 
         async openEdit(detail = {}) {
             this._bulkReady = false;
+            this.isOpen = true;
             this.mode = 'edit';
             this.activeTab = 'main';
             this.entityId = detail.item?.id || detail.id;
@@ -319,7 +452,7 @@ export function entityFormModal(config = {}) {
                     Notifier.error(error.message || "Impossible de charger l'élément.");
                     this.close();
                 } finally {
-                    IziModalAdapter.setLoading(this.modalEl, false);
+                    IziModalAdapter.setLoading(this.modalEl, Boolean(this.submitting || this.calculating));
                 }
             }
         },
@@ -329,6 +462,7 @@ export function entityFormModal(config = {}) {
             if (ids.length === 0) return;
 
             this._bulkReady = false;
+            this.isOpen = true;
             this.mode = 'bulk';
             this.activeTab = 'main';
             this.entityId = null;
@@ -424,6 +558,9 @@ export function entityFormModal(config = {}) {
                 }));
 
                 // Comportement configurable après création : basculer en édition ('edit') ou fermer ('close')
+                if (!this.isOpen) {
+                    return;
+                }
                 if (this.mode === 'create' && this.afterCreateAction === 'edit' && response.item?.id) {
                     this.mode = 'edit';
                     this.entityId = response.item.id;

@@ -229,11 +229,20 @@ export class IziModalAdapter {
     }
 
     static setLoading(element, isLoading) {
-        const $ = window.jQuery;
-        if (!$ || !element) return;
-        const $el = $(element);
-        if ($el.data('iziModal')) {
-            $el.iziModal(isLoading ? 'startLoading' : 'stopLoading');
+        if (!element) return;
+
+        let pill = element.querySelector('.gapp-modal-loading-pill');
+        if (isLoading) {
+            if (!pill) {
+                pill = document.createElement('div');
+                pill.className = 'gapp-modal-loading-pill';
+                pill.setAttribute('aria-live', 'polite');
+                pill.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i><span>Requête en cours...</span>';
+                element.appendChild(pill);
+            }
+            pill.style.display = 'inline-flex';
+        } else if (pill) {
+            pill.style.display = 'none';
         }
     }
 
