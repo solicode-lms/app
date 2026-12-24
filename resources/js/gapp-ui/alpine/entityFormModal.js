@@ -99,6 +99,12 @@ export function entityFormModal(config = {}) {
                 }
             });
 
+            this.$watch('mode', () => {
+                this.$nextTick(() => {
+                    Select2Adapter.syncDisabled(this.$el);
+                });
+            });
+
             window.addEventListener('gapp:open-create', (event) => {
                 if (this.matchesChannel(event.detail)) {
                     this.openCreate(event.detail);
@@ -124,7 +130,7 @@ export function entityFormModal(config = {}) {
 
         isLocked(field) {
             return this.lockedFields.includes(field)
-                || (this.mode === 'edit' && this.immutableFields.includes(field));
+                || ((this.mode === 'edit' || this.mode === 'bulk') && this.immutableFields.includes(field));
         },
 
         isReadOnly(field) {

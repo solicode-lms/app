@@ -659,8 +659,9 @@ abstract class Base3Service implements ServiceInterface
             $this->getFieldsEditable()
         );
 
-        if (!empty($this->readOnlyFields)) {
-            $editable = array_diff($editable, $this->readOnlyFields);
+        $excluded = array_merge($this->readOnlyFields, $this->immutableOnEditFields);
+        if (!empty($excluded)) {
+            $editable = array_diff($editable, $excluded);
         }
 
         return array_values($editable);

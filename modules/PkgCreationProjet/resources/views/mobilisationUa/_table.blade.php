@@ -59,33 +59,8 @@
                             </template>
                         </td>
 
-                        <td
-                            :class="{ 'editable-cell': canInlineEdit(item, 'unite_apprentissage_id') }"
-                            data-gapp-inline-field="unite_apprentissage_id"
-                            :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'unite_apprentissage_id')">
-                            <template x-if="isInlineEditing(item.id, 'unite_apprentissage_id')">
-                                <div class="input-group input-group-sm">
-                                    <select class="form-control form-control-sm"
-                                            :data-gapp-inline-input="item.id + '-unite_apprentissage_id'"
-                                            x-model="inlineEdit.value"
-                                            :disabled="inlineEdit.saving"
-                                            @change="commitInlineEdit()"
-                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
-                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
-                                        </template>
-                                    </select>
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </template>
-                            <template x-if="!isInlineEditing(item.id, 'unite_apprentissage_id')">
+                        <td>
                                 <span x-text="item.uniteApprentissage_code || '—'"></span>
-                            </template>
                         </td>
 
                         <td class="text-right wrappable crud-actions-cell">

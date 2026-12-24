@@ -42,14 +42,6 @@ class BaseMobilisationUaService extends Base3Service
     protected array $readOnlyFields = ['bareme_evaluation_prototype', 'bareme_evaluation_projet'];
     protected array $immutableOnEditFields = ['unite_apprentissage_id'];
 
-    protected array $inlineEditableFields = [
-        'unite_apprentissage_id',
-    ];
-
-    protected array $inlineFieldTypes = [
-        'unite_apprentissage_id' => 'select',
-    ];
-
     /**
      * Constructeur de BaseMobilisationUaService (mode stateless sans ViewStateService).
      */

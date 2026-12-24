@@ -134,6 +134,23 @@ class ProjetMobilisationUaTest extends TestCase
         $this->assertEquals($expectedProjBareme, (float) $savedMob->bareme_evaluation_projet);
         $this->assertSame('<p>Critère mis à jour</p>', $savedMob->criteres_evaluation_prototype);
 
+        // immutableOnEdit : unite_apprentissage_id exclu de l'édition inline et bloqué en PATCH / PUT
+        $this->actingAs($user)->getJson("/admin/PkgCreationProjet/mobilisationUas/{$mobId}/field/unite_apprentissage_id/meta")
+            ->assertOk()
+            ->assertJsonPath('writable', false);
+
+        $altUa = UniteApprentissage::where('id', '!=', $ua->id)->first();
+        if ($altUa) {
+            $this->actingAs($user)->patchJson("/admin/PkgCreationProjet/mobilisationUas/{$mobId}/inline", [
+                'changes' => ['unite_apprentissage_id' => $altUa->id],
+            ])->assertStatus(422);
+
+            $this->actingAs($user)->putJson("/admin/PkgCreationProjet/mobilisationUas/{$mobId}", [
+                'projet_id' => $projet->id,
+                'unite_apprentissage_id' => $altUa->id,
+            ])->assertStatus(400)->assertJson(['success' => false]);
+        }
+
         $this->assertTrue(Tache::where('projet_id', $projet->id)->where('chapitre_id', $chapitre->id)->exists());
         $this->assertTrue(Tache::where('projet_id', $projet->id)->whereHas('phaseEvaluation', static fn ($q) => $q->where('code', 'N2'))->exists());
         $this->assertTrue(Tache::where('projet_id', $projet->id)->whereHas('phaseEvaluation', static fn ($q) => $q->where('code', 'N3'))->exists());

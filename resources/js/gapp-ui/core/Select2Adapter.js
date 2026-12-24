@@ -129,9 +129,44 @@ export class Select2Adapter {
             }
 
             selectEl.dataset.gappSyncing = '1';
-            $select.prop('disabled', Boolean(selectEl.disabled));
             $select.val(targetValue).trigger('change.select2');
             delete selectEl.dataset.gappSyncing;
+        });
+
+        Select2Adapter.syncDisabled(rootEl, selector);
+    }
+
+    /**
+     * Synchronise l'état `disabled` entre `<select class="select2">` et son conteneur visuel Select2.
+     * @param {HTMLElement} rootEl
+     * @param {string} selector
+     */
+    static syncDisabled(rootEl, selector = 'select.select2') {
+        const $ = window.jQuery;
+        if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl) {
+            return;
+        }
+
+        rootEl.querySelectorAll(selector).forEach((selectEl) => {
+            const $select = $(selectEl);
+            if (!$select.hasClass('select2-hidden-accessible')) return;
+
+            const isDisabled = Boolean(selectEl.disabled);
+            $select.prop('disabled', isDisabled);
+
+            const select2Instance = $select.data('select2');
+            if (select2Instance?.options && typeof select2Instance.options.set === 'function') {
+                select2Instance.options.set('disabled', isDisabled);
+            }
+
+            const container = selectEl.nextElementSibling;
+            if (container && container.classList.contains('select2-container')) {
+                container.classList.toggle('select2-container--disabled', isDisabled);
+                const selection = container.querySelector('.select2-selection');
+                if (selection) {
+                    selection.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
+                }
+            }
         });
     }
 

@@ -118,7 +118,17 @@
         uaEl.appendChild(fragment);
 
         if ($ && $(uaEl).hasClass('select2-hidden-accessible')) {
+            const isDisabled = Boolean(uaEl.disabled);
+            $(uaEl).prop('disabled', isDisabled);
             $(uaEl).val(finalValue).trigger('change.select2');
+            const container = uaEl.nextElementSibling;
+            if (container && container.classList.contains('select2-container')) {
+                container.classList.toggle('select2-container--disabled', isDisabled);
+                const selection = container.querySelector('.select2-selection');
+                if (selection) {
+                    selection.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
+                }
+            }
         } else {
             uaEl.value = finalValue;
         }

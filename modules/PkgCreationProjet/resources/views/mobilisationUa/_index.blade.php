@@ -11,7 +11,7 @@
     $package = __('PkgCreationProjet::PkgCreationProjet.name');
     $titre = __('PkgCreationProjet::mobilisationUa.singular');
     $mobilisationUaPermissions = $mobilisationUaPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['unite_apprentissage_id'];
+    $resolvedInlineFields = $inlineFields ?? [];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [

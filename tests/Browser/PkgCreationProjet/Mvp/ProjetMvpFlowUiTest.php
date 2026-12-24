@@ -207,6 +207,23 @@ class ProjetMvpFlowUiTest extends DuskTestCase
                 $this->assertSame($expectedProj, $baremeState['projVal']);
                 $this->assertTrue($baremeState['protoReadOnly']);
                 $this->assertTrue($baremeState['projReadOnly']);
+
+                // Soumettre la MobilisationUa (afterCreateAction = 'edit') puis vérifier que unite_apprentissage_id devient immutableOnEdit (Select2 désactivé)
+                $mobModal->submit($browser);
+                $browser->waitFor('#projet-mobilisationUas-form-modal ul.nav-tabs', 25);
+                $mobModal->switchTab($browser, 'main');
+                $browser->waitUntil("document.getElementById('projet-mobilisationUas_unite_apprentissage_id')?.disabled === true", 5);
+
+                $uaLockedState = $browser->script("
+                    var selectEl = document.getElementById('projet-mobilisationUas_unite_apprentissage_id');
+                    var container = selectEl ? selectEl.nextElementSibling : null;
+                    return {
+                        disabled: selectEl ? selectEl.disabled === true : false,
+                        select2Disabled: container ? container.classList.contains('select2-container--disabled') : false
+                    };
+                ")[0];
+                $this->assertTrue($uaLockedState['disabled']);
+                $this->assertTrue($uaLockedState['select2Disabled']);
                 $mobModal->close($browser);
 
                 $modal->switchTab($browser, 'livrables');
@@ -223,6 +240,7 @@ class ProjetMvpFlowUiTest extends DuskTestCase
             foreach ($projets as $p) {
                 $p->livrables()->delete();
                 $p->resources()->delete();
+                $p->taches()->each(static fn ($t) => $t->livrables()->detach());
                 $p->taches()->delete();
                 $p->mobilisationUas()->delete();
                 $p->delete();
