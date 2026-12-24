@@ -22,8 +22,9 @@
                             >
                         </template>
                     </th>
+                    {{-- TODO - Gapp : Colonne groupée native viewTableGroups (titre + date_publication) avec partiel custom/columns/ --}}
                     <th :class="sortClass('titre')" @click="toggleSort('titre')">
-                        {{ ucfirst(__('PkgBlog::article.titre')) }}
+                        {{ __('Article') }}
                     </th>
                     <th class="text-center" :class="sortClass('est_publie')" @click="toggleSort('est_publie')">
                         {{ ucfirst(__('PkgBlog::article.est_publie')) }}
@@ -67,6 +68,7 @@
                             </template>
                         </td>
 
+                        {{-- TODO - Gapp : Rendu délégué vers @if(view()->exists('PkgBlog::article.custom.columns.article')) avec fallback --}}
                         <td style="white-space: normal; max-width: 240px;"
                             :class="{ 'editable-cell': canInlineEdit(item, 'titre') }"
                             data-gapp-inline-field="titre"
@@ -92,7 +94,14 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'titre')">
-                                <span x-text="item.titre || '—'"></span>
+                                @if(view()->exists('PkgBlog::article.custom.columns.article'))
+                                    @include('PkgBlog::article.custom.columns.article')
+                                @else
+                                    <div class="d-flex flex-column" style="gap: 2px;">
+                                        <span x-text="item.titre || '—'"></span>
+                                        <span class="small text-muted" x-show="item.date_publication" x-text="item.date_publication"></span>
+                                    </div>
+                                @endif
                             </template>
                         </td>
 
