@@ -39,6 +39,7 @@ class BaseMobilisationUaService extends Base3Service
     protected array $index_with_relations = ['uniteApprentissage', 'projet'];
     protected array $manyToOneMeta = ['uniteApprentissage' => 'code', 'projet' => 'titre'];
     protected string $labelAttribute = 'id';
+    protected array $readOnlyFields = ['bareme_evaluation_prototype', 'bareme_evaluation_projet'];
 
     protected array $inlineEditableFields = [
         'unite_apprentissage_id',

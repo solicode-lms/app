@@ -24,6 +24,11 @@
         'bulkTitlePrefix' => __('PkgCreationProjet::mobilisationUa.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'mobilisationUa_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => ['bareme_evaluation_prototype', 'bareme_evaluation_projet'],
+        'computedFields' => [
+            'unite_apprentissage_id' => ['targets' => ['bareme_evaluation_prototype', 'bareme_evaluation_projet', 'criteres_evaluation_prototype', 'criteres_evaluation_projet']],
+        ],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
@@ -100,10 +105,9 @@
                             id="{{ $modalIdPrefix }}_unite_apprentissage_id"
                             name="unite_apprentissage_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.unite_apprentissage_id }"
+                            :class="{ 'is-invalid': errors.unite_apprentissage_id, 'bg-light': isReadOnly('unite_apprentissage_id') }"
                             :required="mode !== 'bulk'"
-                            data-calcul="true"
-                            :disabled="isLocked('unite_apprentissage_id')"
+                            :disabled="isLocked('unite_apprentissage_id') || isReadOnly('unite_apprentissage_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($uniteApprentissages ?? collect()) as $uniteApprentissage)
@@ -137,7 +141,9 @@
                             type="number"
                             step="0.01"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.bareme_evaluation_prototype }"
+                            :class="{ 'is-invalid': errors.bareme_evaluation_prototype, 'bg-light': isReadOnly('bareme_evaluation_prototype') }"
+                            :readonly="isReadOnly('bareme_evaluation_prototype')"
+                            :disabled="isLocked('bareme_evaluation_prototype')"
                             placeholder="{{ __('PkgCreationProjet::mobilisationUa.bareme_evaluation_prototype') }}"
                             x-model="form.bareme_evaluation_prototype"
                             @input="markBulkField('bareme_evaluation_prototype')"
@@ -167,7 +173,9 @@
                             type="number"
                             step="0.01"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.bareme_evaluation_projet }"
+                            :class="{ 'is-invalid': errors.bareme_evaluation_projet, 'bg-light': isReadOnly('bareme_evaluation_projet') }"
+                            :readonly="isReadOnly('bareme_evaluation_projet')"
+                            :disabled="isLocked('bareme_evaluation_projet')"
                             placeholder="{{ __('PkgCreationProjet::mobilisationUa.bareme_evaluation_projet') }}"
                             x-model="form.bareme_evaluation_projet"
                             @input="markBulkField('bareme_evaluation_projet')"
@@ -196,7 +204,9 @@
                             name="criteres_evaluation_prototype"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.criteres_evaluation_prototype }"
+                            :class="{ 'is-invalid': errors.criteres_evaluation_prototype, 'bg-light': isReadOnly('criteres_evaluation_prototype') }"
+                            :readonly="isReadOnly('criteres_evaluation_prototype')"
+                            :disabled="isLocked('criteres_evaluation_prototype')"
                             x-model="form.criteres_evaluation_prototype"
                             @input="markBulkField('criteres_evaluation_prototype')"
                         ></textarea>
@@ -224,7 +234,9 @@
                             name="criteres_evaluation_projet"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.criteres_evaluation_projet }"
+                            :class="{ 'is-invalid': errors.criteres_evaluation_projet, 'bg-light': isReadOnly('criteres_evaluation_projet') }"
+                            :readonly="isReadOnly('criteres_evaluation_projet')"
+                            :disabled="isLocked('criteres_evaluation_projet')"
                             x-model="form.criteres_evaluation_projet"
                             @input="markBulkField('criteres_evaluation_projet')"
                         ></textarea>
@@ -252,9 +264,9 @@
                             id="{{ $modalIdPrefix }}_projet_id"
                             name="projet_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.projet_id }"
+                            :class="{ 'is-invalid': errors.projet_id, 'bg-light': isReadOnly('projet_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('projet_id')"
+                            :disabled="isLocked('projet_id') || isReadOnly('projet_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($projets ?? collect()) as $projet)
@@ -273,7 +285,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">

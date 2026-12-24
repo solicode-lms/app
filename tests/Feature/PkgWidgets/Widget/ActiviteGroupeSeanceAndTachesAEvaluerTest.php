@@ -348,7 +348,7 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
         $this->assertSame('Live Coding · Tuto', $res->payload['rows'][0][0]['badges'][0]['value']);
         $this->assertSame('Tâche normale', $res->payload['rows'][1][0]['badges'][0]['value']);
-        $this->assertStringContainsString('Tâche #1 :', $res->payload['rows'][0][0]['subtitle']);
+        $this->assertStringContainsString('Tâche #2 :', $res->payload['rows'][0][0]['subtitle']);
 
         // Ligne 0 (0 pair) : aucun badge "Pairs :"
         $row0Badges = collect($res->payload['rows'][0][0]['badges']);
@@ -908,23 +908,30 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
 
     public function test_w03_apprenant_en_live_coding_avec_tache_normale_nest_pas_grand_probleme(): void
     {
-        $ctx = $this->seedActiviteSeanceBase();
+        $ctx = $this->seedBaseContext(2);
         $uid = $ctx['uid'];
+
+        $peN1 = PhaseEvaluation::firstOrCreate(['code' => 'N1'], ['libelle' => 'Imiter', 'ordre' => 1, 'coefficient' => 1, 'reference' => 'PE-N1-LCGP-' . $uid]);
+        $peN2 = PhaseEvaluation::firstOrCreate(['code' => 'N2'], ['libelle' => 'Adapter', 'ordre' => 2, 'coefficient' => 1, 'reference' => 'PE-N2-LCGP-' . $uid]);
+        $peN3 = PhaseEvaluation::firstOrCreate(['code' => 'N3'], ['libelle' => 'Transposer', 'ordre' => 3, 'coefficient' => 1, 'reference' => 'PE-N3-LCGP-' . $uid]);
+        $ppApp = PhaseProjet::firstOrCreate(['code' => 'APPRENTISSAGE'], ['nom' => 'Apprentissage', 'ordre' => 1, 'reference' => 'PP-APP-LCGP-' . $uid]);
+        $ppProto = PhaseProjet::firstOrCreate(['code' => 'PROTOTYPE'], ['nom' => 'Prototype', 'ordre' => 2, 'reference' => 'PP-PRO-LCGP-' . $uid]);
+        $ppReal = PhaseProjet::firstOrCreate(['code' => 'REALISATION'], ['nom' => 'Réalisation', 'ordre' => 4, 'reference' => 'PP-REA-LCGP-' . $uid]);
 
         $tN1 = Tache::create([
             'titre' => 'Tâche N1 Normale ' . $uid,
             'projet_id' => $ctx['projet']->id,
             'ordre' => 1,
-            'phase_evaluation_id' => $ctx['phasesEval']['N1']->id,
-            'phase_projet_id' => $ctx['phasesProjet']['APPRENTISSAGE']->id,
+            'phase_evaluation_id' => $peN1->id,
+            'phase_projet_id' => $ppApp->id,
             'reference' => 'TCH-LCGP-1-' . $uid,
         ]);
         $tN2Lc = Tache::create([
             'titre' => 'Tâche N2 LiveCoding ' . $uid,
             'projet_id' => $ctx['projet']->id,
             'ordre' => 2,
-            'phase_evaluation_id' => $ctx['phasesEval']['N2']->id,
-            'phase_projet_id' => $ctx['phasesProjet']['PROTOTYPE']->id,
+            'phase_evaluation_id' => $peN2->id,
+            'phase_projet_id' => $ppProto->id,
             'is_live_coding_task' => true,
             'reference' => 'TCH-LCGP-2-' . $uid,
         ]);
@@ -932,19 +939,20 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
             'titre' => 'Tâche N3 Parallèle ' . $uid,
             'projet_id' => $ctx['projet']->id,
             'ordre' => 3,
-            'phase_evaluation_id' => $ctx['phasesEval']['N3']->id,
-            'phase_projet_id' => $ctx['phasesProjet']['REALISATION']->id,
+            'phase_evaluation_id' => $peN3->id,
+            'phase_projet_id' => $ppReal->id,
             'reference' => 'TCH-LCGP-3-' . $uid,
         ]);
 
-        $ta1 = TacheAffectation::create(['tache_id' => $tN1->id, 'affectation_projet_id' => $ctx['aff']->id, 'reference' => 'TA-LCGP-1-' . $uid]);
-        $ta2 = TacheAffectation::create(['tache_id' => $tN2Lc->id, 'affectation_projet_id' => $ctx['aff']->id, 'reference' => 'TA-LCGP-2-' . $uid]);
-        $ta3 = TacheAffectation::create(['tache_id' => $tN3->id, 'affectation_projet_id' => $ctx['aff']->id, 'reference' => 'TA-LCGP-3-' . $uid]);
+        $ta1 = TacheAffectation::create(['tache_id' => $tN1->id, 'affectation_projet_id' => $ctx['affectation1']->id, 'reference' => 'TA-LCGP-1-' . $uid]);
+        $ta2 = TacheAffectation::create(['tache_id' => $tN2Lc->id, 'affectation_projet_id' => $ctx['affectation1']->id, 'reference' => 'TA-LCGP-2-' . $uid]);
+        $ta3 = TacheAffectation::create(['tache_id' => $tN3->id, 'affectation_projet_id' => $ctx['affectation1']->id, 'reference' => 'TA-LCGP-3-' . $uid]);
 
-        $wfInLc = WorkflowTache::firstOrCreate(['code' => 'IN_LIVE_CODING'], ['titre' => 'En Live Coding', 'sys_color_id' => $ctx['color']->id, 'reference' => 'WF-INLC2-' . $uid]);
+        $sysColorId = $ctx['etats']['IN_PROGRESS']->sys_color_id;
+        $wfInLc = WorkflowTache::firstOrCreate(['code' => 'IN_LIVE_CODING'], ['titre' => 'En Live Coding', 'sys_color_id' => $sysColorId, 'reference' => 'WF-INLC2-' . $uid]);
         $etatInLc = EtatRealisationTache::firstOrCreate(
             ['workflow_tache_id' => $wfInLc->id, 'formateur_id' => $ctx['formateur']->id],
-            ['nom' => 'En Live Coding', 'sys_color_id' => $ctx['color']->id, 'reference' => 'ET-INLC2-' . $uid]
+            ['nom' => 'En Live Coding', 'sys_color_id' => $sysColorId, 'reference' => 'ET-INLC2-' . $uid]
         );
 
         // Apprenant 1 : 1 IN_LIVE_CODING + 1 IN_PROGRESS normale -> NE doit PAS être dans Grands problèmes

@@ -49,6 +49,9 @@
         'bulkTitlePrefix' => __('PkgCreationProjet::projet.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'projet_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => ['filiere_id', 'groupe_id', 'session_formation_id'],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => true,
         'localStorageKey' => 'gapp_defaults_projet',
@@ -170,13 +173,12 @@
                             id="{{ $modalIdPrefix }}_filiere_id"
                             name="filiere_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.filiere_id }"
+                            :class="{ 'is-invalid': errors.filiere_id, 'bg-light': isReadOnly('filiere_id') }"
                             :required="mode !== 'bulk'"
-                            data-calcul="true"
                             data-target-dynamic-dropdown="#session_formation_id"
                             data-target-dynamic-dropdown-api-url="{{ route('sessionFormations.getData') }}"
                             data-target-dynamic-dropdown-filter="filiere_id"
-                            :disabled="isLocked('filiere_id')"
+                            :disabled="isLocked('filiere_id') || isReadOnly('filiere_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($filieres ?? collect()) as $filiere)
@@ -209,7 +211,9 @@
                             name="ordre"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.ordre }"
+                            :class="{ 'is-invalid': errors.ordre, 'bg-light': isReadOnly('ordre') }"
+                            :readonly="isReadOnly('ordre')"
+                            :disabled="isLocked('ordre')"
                             placeholder="{{ __('PkgCreationProjet::projet.ordre') }}"
                             x-model="form.ordre"
                             @input="markBulkField('ordre')"
@@ -238,9 +242,9 @@
                             id="{{ $modalIdPrefix }}_groupe_id"
                             name="groupe_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.groupe_id }"
+                            :class="{ 'is-invalid': errors.groupe_id, 'bg-light': isReadOnly('groupe_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('groupe_id')"
+                            :disabled="isLocked('groupe_id') || isReadOnly('groupe_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($groupes ?? collect()) as $groupe)
@@ -272,9 +276,8 @@
                             id="{{ $modalIdPrefix }}_session_formation_id"
                             name="session_formation_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.session_formation_id }"
-                            data-calcul="true"
-                            :disabled="isLocked('session_formation_id')"
+                            :class="{ 'is-invalid': errors.session_formation_id, 'bg-light': isReadOnly('session_formation_id') }"
+                            :disabled="isLocked('session_formation_id') || isReadOnly('session_formation_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($sessionFormations ?? collect()) as $sessionFormation)
@@ -308,8 +311,10 @@
                             name="titre"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.titre }"
+                            :class="{ 'is-invalid': errors.titre, 'bg-light': isReadOnly('titre') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('titre')"
+                            :disabled="isLocked('titre')"
                             placeholder="{{ __('PkgCreationProjet::projet.titre') }}"
                             x-model="form.titre"
                             @input="markBulkField('titre')"
@@ -339,8 +344,10 @@
                             name="travail_a_faire"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.travail_a_faire }"
+                            :class="{ 'is-invalid': errors.travail_a_faire, 'bg-light': isReadOnly('travail_a_faire') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('travail_a_faire')"
+                            :disabled="isLocked('travail_a_faire')"
                             x-model="form.travail_a_faire"
                             @input="markBulkField('travail_a_faire')"
                         ></textarea>
@@ -369,8 +376,10 @@
                             name="critere_de_travail"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.critere_de_travail }"
+                            :class="{ 'is-invalid': errors.critere_de_travail, 'bg-light': isReadOnly('critere_de_travail') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('critere_de_travail')"
+                            :disabled="isLocked('critere_de_travail')"
                             x-model="form.critere_de_travail"
                             @input="markBulkField('critere_de_travail')"
                         ></textarea>
@@ -397,8 +406,8 @@
                             id="{{ $modalIdPrefix }}_formateur_id"
                             name="formateur_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.formateur_id }"
-                            :disabled="isLocked('formateur_id')"
+                            :class="{ 'is-invalid': errors.formateur_id, 'bg-light': isReadOnly('formateur_id') }"
+                            :disabled="isLocked('formateur_id') || isReadOnly('formateur_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($formateurs ?? collect()) as $formateur)
@@ -430,8 +439,10 @@
                             <input
                                 type="checkbox"
                                 class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('is_auto_insert_chapitres') }"
                                 id="{{ $modalIdPrefix }}_is_auto_insert_chapitres"
                                 name="is_auto_insert_chapitres"
+                                :disabled="isLocked('is_auto_insert_chapitres') || isReadOnly('is_auto_insert_chapitres')"
                                 x-model="form.is_auto_insert_chapitres"
                                 @change="markBulkField('is_auto_insert_chapitres')"
                             >
@@ -460,8 +471,10 @@
                             <input
                                 type="checkbox"
                                 class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('is_auto_calcule_note_realisation') }"
                                 id="{{ $modalIdPrefix }}_is_auto_calcule_note_realisation"
                                 name="is_auto_calcule_note_realisation"
+                                :disabled="isLocked('is_auto_calcule_note_realisation') || isReadOnly('is_auto_calcule_note_realisation')"
                                 x-model="form.is_auto_calcule_note_realisation"
                                 @change="markBulkField('is_auto_calcule_note_realisation')"
                             >
@@ -477,7 +490,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">

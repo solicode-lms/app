@@ -138,6 +138,7 @@
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
                                 <div class="actions-secondary-group">
+                                    @section('projet-actions-secondary')
                                     <template x-if="permissions.edit">
                                         <a :href="'{{ route('projets.clonerProjet', ['id' => ':id']) }}'.replace(':id', item.id)"
                                            data-toggle="tooltip"
@@ -146,6 +147,7 @@
                                             <i class="fas fa-clone"></i>
                                         </a>
                                     </template>
+                                    @show
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">

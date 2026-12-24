@@ -49,6 +49,7 @@ class BaseProjetService extends Base3Service
     protected array $booleanFields = ['is_auto_insert_chapitres', 'is_auto_calcule_note_realisation', 'is_session_formation'];
     protected array $manyToOneMeta = ['filiere' => 'code', 'groupe' => 'code', 'sessionFormation' => 'code', 'formateur' => 'nom'];
     protected string $labelAttribute = 'titre';
+    protected array $immutableOnEditFields = ['filiere_id', 'groupe_id', 'session_formation_id'];
 
     protected array $inlineEditableFields = [
         'ordre',

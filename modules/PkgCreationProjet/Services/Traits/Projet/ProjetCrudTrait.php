@@ -192,6 +192,10 @@ trait ProjetCrudTrait
         $original = $this->model->find($id ?? ($projet['id'] ?? null));
         
         if ($original) {
+            if (array_key_exists('session_formation_id', $projet) && $projet['session_formation_id'] === '') {
+                $projet['session_formation_id'] = null;
+            }
+
             $champsProteges = [
                 'session_formation_id' => 'La session de formation',
                 'filiere_id' => 'La filière',
@@ -199,8 +203,12 @@ trait ProjetCrudTrait
             ];
             
             foreach ($champsProteges as $champ => $libelle) {
-                if (isset($projet[$champ]) && $original->{$champ} != $projet[$champ]) {
-                    throw new BlException("$libelle ne peut pas être modifiée une fois le projet créé.");
+                if (array_key_exists($champ, $projet)) {
+                    $incoming = $projet[$champ] === '' ? null : $projet[$champ];
+                    $existing = $original->{$champ} === '' ? null : $original->{$champ};
+                    if ((string) ($existing ?? '') !== (string) ($incoming ?? '')) {
+                        throw new BlException("$libelle ne peut pas être modifiée une fois le projet créé.");
+                    }
                 }
             }
         }

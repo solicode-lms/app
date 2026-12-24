@@ -1183,5 +1183,23 @@
         "value_boolean": 1,
         "e_data_field_reference": "Projet_ordre",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Projet_filiere_id_immutableOnEdit",
+        "value_boolean": 1,
+        "e_data_field_reference": "Projet_filiere_id",
+        "e_metadata_definition_reference": "immutableOnEdit"
+    },
+    {
+        "reference": "Projet_groupe_id_immutableOnEdit",
+        "value_boolean": 1,
+        "e_data_field_reference": "Projet_groupe_id",
+        "e_metadata_definition_reference": "immutableOnEdit"
+    },
+    {
+        "reference": "Projet_session_formation_id_immutableOnEdit",
+        "value_boolean": 1,
+        "e_data_field_reference": "Projet_session_formation_id",
+        "e_metadata_definition_reference": "immutableOnEdit"
     }
 ]

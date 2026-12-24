@@ -22,8 +22,27 @@ trait MobilisationUaCrudTrait
      */
     public function beforeCreateRules(array &$data): array
     {
-        if (!empty($data['unite_apprentissage_id']) && empty($data['criteres_evaluation_prototype'])) {
-            $this->enrichDataWithUaCriteriaAndBareme($data);
+        if (!empty($data['unite_apprentissage_id'])) {
+            $ua = UniteApprentissage::with('critereEvaluations.phaseEvaluation')->find($data['unite_apprentissage_id']);
+            if ($ua) {
+                [$criteresPrototype, $baremePrototype] = $this->extractCriteresEtBareme($ua, 'N2');
+                [$criteresProjet, $baremeProjet] = $this->extractCriteresEtBareme($ua, 'N3');
+
+                if (empty($data['criteres_evaluation_prototype'])) {
+                    $data['criteres_evaluation_prototype'] = $this->formatCriteres($criteresPrototype);
+                }
+                if (empty($data['criteres_evaluation_projet'])) {
+                    $data['criteres_evaluation_projet'] = $this->formatCriteres($criteresProjet);
+                }
+
+                // Toujours forcer les barèmes depuis l'UA (avec repli 4 / 2 si total <= 0)
+                if (((float) $baremePrototype + (float) $baremeProjet) <= 0) {
+                    $baremePrototype = 4;
+                    $baremeProjet = 2;
+                }
+                $data['bareme_evaluation_prototype'] = $baremePrototype;
+                $data['bareme_evaluation_projet'] = $baremeProjet;
+            }
         }
 
         // Vérification de l'unicité : interdire la mobilisation en double d'une UA pour un même projet
@@ -49,6 +68,40 @@ trait MobilisationUaCrudTrait
         }
 
         return $data;
+    }
+
+    /**
+     * Règles métier avant mise à jour : protège les barèmes (readOnly) depuis l'UA ou l'original.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function beforeUpdateRules(array &$data, ?int $id = null): void
+    {
+        $original = $this->model->find($id ?? ($data['id'] ?? null));
+        $uaId = !empty($data['unite_apprentissage_id'])
+            ? (int) $data['unite_apprentissage_id']
+            : ($original?->unite_apprentissage_id ? (int) $original->unite_apprentissage_id : null);
+
+        if ($original && $uaId === (int) $original->unite_apprentissage_id) {
+            $data['bareme_evaluation_prototype'] = $original->bareme_evaluation_prototype;
+            $data['bareme_evaluation_projet'] = $original->bareme_evaluation_projet;
+            return;
+        }
+
+        if ($uaId) {
+            $ua = UniteApprentissage::with('critereEvaluations.phaseEvaluation')->find($uaId);
+            if ($ua) {
+                [, $baremePrototype] = $this->extractCriteresEtBareme($ua, 'N2');
+                [, $baremeProjet] = $this->extractCriteresEtBareme($ua, 'N3');
+
+                if (((float) $baremePrototype + (float) $baremeProjet) <= 0) {
+                    $baremePrototype = 4;
+                    $baremeProjet = 2;
+                }
+                $data['bareme_evaluation_prototype'] = $baremePrototype;
+                $data['bareme_evaluation_projet'] = $baremeProjet;
+            }
+        }
     }
 
     /**

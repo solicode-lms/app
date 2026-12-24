@@ -606,5 +606,30 @@
         "value_boolean": 1,
         "e_data_field_reference": "mobilisation_uas_hasMany_taches_mobilisation_ua_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "MobilisationUa_bareme_evaluation_prototype_readOnly",
+        "value_boolean": 1,
+        "e_data_field_reference": "MobilisationUa_bareme_evaluation_prototype",
+        "e_metadata_definition_reference": "readOnly"
+    },
+    {
+        "reference": "MobilisationUa_bareme_evaluation_projet_readOnly",
+        "value_boolean": 1,
+        "e_data_field_reference": "MobilisationUa_bareme_evaluation_projet",
+        "e_metadata_definition_reference": "readOnly"
+    },
+    {
+        "reference": "MobilisationUa_unite_apprentissage_id_computedTargets",
+        "value_json": {
+            "targets": [
+                "bareme_evaluation_prototype",
+                "bareme_evaluation_projet",
+                "criteres_evaluation_prototype",
+                "criteres_evaluation_projet"
+            ]
+        },
+        "e_data_field_reference": "MobilisationUa_unite_apprentissage_id",
+        "e_metadata_definition_reference": "computedTargets"
     }
 ]

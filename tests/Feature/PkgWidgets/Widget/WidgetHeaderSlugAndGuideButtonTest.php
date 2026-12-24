@@ -191,6 +191,14 @@ class WidgetHeaderSlugAndGuideButtonTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true);
 
+        $wReal = Widget::firstOrCreate(
+            ['reference' => 'AbsentsJourWidget'],
+            ['name' => 'Absents du jour', 'label' => 'Absents du jour', 'type' => WidgetTypeEnum::TABLE->value, 'section' => 'suivi_taches', 'ordre' => 1, 'is_active' => true]
+        );
+        $wReal->roles()->syncWithoutDetaching([$role->id]);
+        $renderedReal = app(WidgetService::class)->renderWidget($wReal, null, $user)['html'];
+        $this->assertStringContainsString('fa-columns', $renderedReal);
+
         $orderedIds = $resp->json('ordered_widget_ids');
         $this->assertIsArray($orderedIds);
         $posRight = array_search($wRight->id, $orderedIds, true);

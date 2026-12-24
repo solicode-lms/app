@@ -652,7 +652,7 @@ class WidgetIteration3FormateurTest extends TestCase
         $w04 = app(TachesAEvaluerWidget::class);
         $res = $w04->getData($ctx['userFormateur1'], null, $contextProjet);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
-        $this->assertSame($tache->titre, $res->payload['rows'][0][0]['subtitle']); // Sans Projet/Groupe quand filtré
+        $this->assertSame('Tâche #1 : ' . $tache->titre, $res->payload['rows'][0][0]['subtitle']); // Ordre #1, sans Projet/Groupe quand filtré
         $this->assertSame('action_dropdown', $res->payload['rows'][0][1]['items'][0]['type']);
         $this->assertSame('Val. intermédiaire + Pairs (1)', $res->payload['rows'][0][1]['items'][0]['primary']['label']);
         $this->assertCount(4, $res->payload['rows'][0][1]['items'][0]['items']); // 4 choix dropdown
@@ -975,6 +975,16 @@ class WidgetIteration3FormateurTest extends TestCase
     public function test_seuil_live_coding_widget_action_et_edition_tache_declenchent_live_coding(): void
     {
         $ctx = $this->seedContext();
+
+        $sysColorId = $ctx['etats']['TO_APPROVE']->sys_color_id;
+        $wfReadyLc = WorkflowTache::firstOrCreate(
+            ['code' => 'READY_FOR_LIVE_CODING'],
+            ['titre' => 'READY_FOR_LIVE_CODING', 'ordre' => 5, 'reference' => 'READY_FOR_LIVE_CODING', 'sys_color_id' => $sysColorId]
+        );
+        EtatRealisationTache::firstOrCreate(
+            ['workflow_tache_id' => $wfReadyLc->id, 'formateur_id' => $ctx['formateur1']->id],
+            ['nom' => 'Prêt pour Live Coding', 'sys_color_id' => $sysColorId, 'reference' => 'READY_FOR_LIVE_CODING-F1-' . $ctx['uid']]
+        );
 
         // 1. Endpoint depuis le widget encadrement-tache-en-cours (1/2 = 50%, seuil initial 60% -> abaissé à 50%)
         $tache1 = Tache::create([

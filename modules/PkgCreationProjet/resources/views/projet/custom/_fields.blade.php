@@ -61,13 +61,6 @@
     }
     modalEl.dataset.gappProjetInit = '1';
 
-    // Désactiver DataCalcul V1 sur Projet : le remplissage session s'exécute directement en V3
-    [filiereEl, sessionEl].forEach((el) => {
-        if (el) {
-            el.removeAttribute('data-calcul');
-        }
-    });
-
     const initialSessions = sessionEl
         ? Array.from(sessionEl.options).filter((o) => o.value !== '').map((o) => ({ id: o.value, toString: o.textContent.trim() }))
         : [];
@@ -89,29 +82,6 @@
     function matchesChannel(detail) {
         if (!detail) return true;
         return detail.channel ? detail.channel === channelName : detail.entity === 'projet';
-    }
-
-    function setFieldDisabled(el, disabled) {
-        if (!el) return;
-        el.disabled = Boolean(disabled);
-        const $ = window.jQuery;
-        if ($ && $.fn && $.fn.select2 && $(el).data('select2')) {
-            $(el).prop('disabled', Boolean(disabled));
-        }
-    }
-
-    function syncImmutableFieldsForMode() {
-        const alpine = getAlpineComponent();
-        const isEdit = alpine && alpine.mode === 'edit';
-        [
-            [filiereEl, 'filiere_id'],
-            [groupeEl, 'groupe_id'],
-            [sessionEl, 'session_formation_id'],
-        ].forEach(([el, field]) => {
-            if (!el) return;
-            const lockedByContext = alpine && typeof alpine.isLocked === 'function' ? alpine.isLocked(field) : false;
-            setFieldDisabled(el, isEdit || lockedByContext);
-        });
     }
 
     function applySelectOptions(selectEl, items, desiredValue) {
@@ -143,6 +113,7 @@
         selectEl.appendChild(fragment);
         selectEl.value = nextVal;
         if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
+            $(selectEl).prop('disabled', Boolean(selectEl.disabled));
             $(selectEl).val(nextVal).trigger('change.select2');
         }
         delete selectEl.dataset.gappSyncing;
@@ -315,7 +286,6 @@
         const hasDefaultGroupe = defaults.groupe_id !== undefined && defaults.groupe_id !== null && String(defaults.groupe_id) !== '';
 
         setTimeout(() => {
-            syncImmutableFieldsForMode();
             const alpine = getAlpineComponent();
 
             if (alpine && alpine.form) {
@@ -359,13 +329,7 @@
             const alpine = getAlpineComponent();
             applySelectOptions(sessionEl, initialSessions, alpine?.form?.session_formation_id ?? '');
             applySelectOptions(groupeEl, initialGroupes, alpine?.form?.groupe_id ?? '');
-            syncImmutableFieldsForMode();
         }, 40);
-    });
-
-    window.addEventListener('gapp:open-bulk-edit', (event) => {
-        if (!matchesChannel(event.detail)) return;
-        setTimeout(syncImmutableFieldsForMode, 30);
     });
 
     window.addEventListener('gapp:saved', (event) => {
@@ -375,6 +339,15 @@
                 is_auto_insert_chapitres: Boolean(event.detail.item.is_auto_insert_chapitres),
                 is_auto_calcule_note_realisation: Boolean(event.detail.item.is_auto_calcule_note_realisation),
             };
+            setTimeout(() => {
+                if ($ && $.fn && $.fn.select2) {
+                    [filiereEl, groupeEl, sessionEl].forEach((el) => {
+                        if (el && $(el).data('select2')) {
+                            $(el).prop('disabled', Boolean(el.disabled)).trigger('change.select2');
+                        }
+                    });
+                }
+            }, 30);
         }
     });
 })();

@@ -6,6 +6,30 @@
     $channel = $channel ?? 'mobilisationUa';
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $initialUaDefaults = ($uniteApprentissages ?? collect())
+        ->mapWithKeys(static function ($ua) {
+            $n2 = $ua->critereEvaluations?->filter(static fn ($c) => optional($c->phaseEvaluation)->code === 'N2') ?? collect();
+            $n3 = $ua->critereEvaluations?->filter(static fn ($c) => optional($c->phaseEvaluation)->code === 'N3') ?? collect();
+            $bProto = $n2->sum('bareme');
+            $bProj = $n3->sum('bareme');
+            if (((float) $bProto + (float) $bProj) <= 0) {
+                $bProto = 4;
+                $bProj = 2;
+            }
+
+            $cProtoList = $n2->pluck('intitule')->filter()->values()->all();
+            $cProjList = $n3->pluck('intitule')->filter()->values()->all();
+
+            return [
+                (string) $ua->id => [
+                    'bareme_evaluation_prototype' => $bProto,
+                    'bareme_evaluation_projet' => $bProj,
+                    'criteres_evaluation_prototype' => empty($cProtoList) ? '' : '<ul><li>' . implode('</li><li>', $cProtoList) . '</li></ul>',
+                    'criteres_evaluation_projet' => empty($cProjList) ? '' : '<ul><li>' . implode('</li><li>', $cProjList) . '</li></ul>',
+                ],
+            ];
+        })
+        ->all();
 @endphp
 <script>
 (function() {
@@ -13,21 +37,16 @@
     const modalEl = document.getElementById(@json($modalIdPrefix . '-form-modal'));
     const uaEl = document.getElementById(@json($modalIdPrefix . '_unite_apprentissage_id'));
     const projetEl = document.getElementById(@json($modalIdPrefix . '_projet_id'));
-    const critProtoEl = document.getElementById(@json($modalIdPrefix . '_criteres_evaluation_prototype'));
-    const critProjetEl = document.getElementById(@json($modalIdPrefix . '_criteres_evaluation_projet'));
     const uaByProjetUrl = @json(route('mobilisationUas.uniteApprentissagesByProjet'));
+    const initialUaDefaults = @json($initialUaDefaults);
 
     if (!uaEl || uaEl.dataset.gappMobilisationUaInit === '1') {
         return;
     }
     uaEl.dataset.gappMobilisationUaInit = '1';
 
-    // Remplissage direct V3 des barèmes/critères dès le choix de l'UA (sans attendre DataCalcul)
-    uaEl.removeAttribute('data-calcul');
-
     let lastLoadedProjetKey = undefined;
     let pendingRequestId = 0;
-    let uaDefaultsMap = {};
 
     function getAlpineComponent() {
         const xRoot = modalEl ? modalEl.querySelector('[x-data]') : null;
@@ -38,36 +57,15 @@
         return xRoot._x_dataStack ? xRoot._x_dataStack[0] : null;
     }
 
-    function syncSummernote(textareaEl, html) {
-        if (!textareaEl) return;
-        const $ = window.jQuery;
-        if ($ && $.fn && typeof $.fn.summernote === 'function' && $(textareaEl).data('summernote')) {
-            textareaEl.dataset.gappSyncing = '1';
-            $(textareaEl).summernote('code', html || '');
-            delete textareaEl.dataset.gappSyncing;
-        } else {
-            textareaEl.value = html || '';
+    function pushOptionDefaults(map) {
+        const alpine = getAlpineComponent();
+        if (alpine && typeof alpine.setOptionDefaults === 'function') {
+            alpine.setOptionDefaults('unite_apprentissage_id', map || {});
         }
     }
 
-    function applyUaDefaults(uaId) {
-        const alpine = getAlpineComponent();
-        if (!alpine || !alpine.form || !uaId) {
-            return;
-        }
-
-        const item = uaDefaultsMap[String(uaId)];
-        if (!item) {
-            return;
-        }
-
-        alpine.form.bareme_evaluation_prototype = item.bareme_evaluation_prototype ?? 4;
-        alpine.form.bareme_evaluation_projet = item.bareme_evaluation_projet ?? 2;
-        alpine.form.criteres_evaluation_prototype = item.criteres_evaluation_prototype ?? '';
-        alpine.form.criteres_evaluation_projet = item.criteres_evaluation_projet ?? '';
-
-        syncSummernote(critProtoEl, alpine.form.criteres_evaluation_prototype);
-        syncSummernote(critProjetEl, alpine.form.criteres_evaluation_projet);
+    if (initialUaDefaults && Object.keys(initialUaDefaults).length > 0) {
+        setTimeout(() => pushOptionDefaults(initialUaDefaults), 0);
     }
 
     function applyUaOptions(items, desiredValue) {
@@ -80,17 +78,24 @@
         emptyOpt.textContent = placeholder;
         fragment.appendChild(emptyOpt);
 
-        uaDefaultsMap = {};
+        const uaDefaultsMap = {};
         const validValues = new Set();
         (items || []).forEach((item) => {
             const val = String(item.id ?? '');
             validValues.add(val);
-            uaDefaultsMap[val] = item;
+            uaDefaultsMap[val] = {
+                bareme_evaluation_prototype: item.bareme_evaluation_prototype ?? 4,
+                bareme_evaluation_projet: item.bareme_evaluation_projet ?? 2,
+                criteres_evaluation_prototype: item.criteres_evaluation_prototype ?? '',
+                criteres_evaluation_projet: item.criteres_evaluation_projet ?? '',
+            };
             const option = document.createElement('option');
             option.value = val;
             option.textContent = String(item.label ?? val);
             fragment.appendChild(option);
         });
+
+        pushOptionDefaults(uaDefaultsMap);
 
         const normalizedDesired = desiredValue !== null && desiredValue !== undefined ? String(desiredValue) : '';
         const finalValue = normalizedDesired !== '' && validValues.has(normalizedDesired) ? normalizedDesired : '';
@@ -155,42 +160,20 @@
     }
 
     const $ = window.jQuery;
-    if ($ && $.fn) {
-        const $ua = $(uaEl);
+    if ($ && $.fn && projetEl) {
+        const $projet = $(projetEl);
 
-        $ua.on('select2:select select2:clear', function() {
-            if (uaEl.dataset.gappSyncing === '1') {
+        $projet.on('change.gappMobilisationUa', function() {
+            if (projetEl.dataset.gappSyncing === '1') {
                 return;
             }
-            const alpine = getAlpineComponent();
-            const rawVal = $ua.val();
-            const nextVal = (rawVal === '' || rawVal === null || rawVal === undefined)
-                ? ''
-                : (/^\d+$/.test(String(rawVal)) ? Number(rawVal) : rawVal);
-
-            if (alpine && alpine.form) {
-                alpine.form.unite_apprentissage_id = nextVal;
-            }
-            if (nextVal !== '' && alpine && alpine.mode === 'create') {
-                applyUaDefaults(nextVal);
-            }
+            refreshUaByProjet($projet.val(), null, true);
         });
 
-        if (projetEl) {
-            const $projet = $(projetEl);
-
-            $projet.on('change.gappMobilisationUa', function() {
-                if (projetEl.dataset.gappSyncing === '1') {
-                    return;
-                }
-                refreshUaByProjet($projet.val(), null, true);
-            });
-
-            $projet.on('change.select2', function() {
-                const alpine = getAlpineComponent();
-                refreshUaByProjet($projet.val(), alpine?.form?.unite_apprentissage_id ?? null, false);
-            });
-        }
+        $projet.on('change.select2', function() {
+            const alpine = getAlpineComponent();
+            refreshUaByProjet($projet.val(), alpine?.form?.unite_apprentissage_id ?? null, false);
+        });
     }
 
     window.addEventListener('gapp:open-create', (event) => {
