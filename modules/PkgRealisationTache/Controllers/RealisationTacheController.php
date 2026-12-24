@@ -96,6 +96,53 @@ class RealisationTacheController extends BaseRealisationTacheController
     }
 
     /**
+     * Réouvre un suivi d'accompagnement marqué comme traité (`est_traite = false`).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function reouvrirAccompagne(int $id): JsonResponse
+    {
+        try {
+            $result = $this->realisationTacheService->reouvrirAccompagnement($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Accompagnement réouvert dans la liste à accompagner.'),
+                'realisation_tache_id' => $result['realisation_tache']->id,
+                'workflow_code' => optional($result['realisation_tache']->etatRealisationTache?->workflowTache)->code,
+                'est_traite' => $result['est_traite'],
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Passe une tâche à En cours (`IN_PROGRESS`) depuis le widget Formateur W-06.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function mettreEnCoursDepuisWidget(int $id): JsonResponse
+    {
+        try {
+            $rt = $this->realisationTacheService->mettreEnCoursDepuisWidget($id, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La tâche a été mise en cours.'),
+                'realisation_tache_id' => $rt->id,
+                'workflow_code' => optional($rt->etatRealisationTache?->workflowTache)->code,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
      * Reprise directe d'une tâche marquée ABSENT vers IN_PROGRESS.
      *
      * @DynamicPermissionIgnore

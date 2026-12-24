@@ -104,6 +104,7 @@ trait RemediationWidgetInterventionTrait
             ->count();
 
         $hasEstTraite = $suiviTable && Schema::hasColumn($suiviTable, 'est_traite');
+        $hasTraiteLe = $suiviTable && Schema::hasColumn($suiviTable, 'traite_le');
         $hasConstat = $suiviTable && Schema::hasColumn($suiviTable, 'constat_accompagnement');
 
         $remediations = $suiviTable
@@ -119,6 +120,7 @@ trait RemediationWidgetInterventionTrait
                     'rem.diagnostic',
                     $hasConstat ? 'rem.constat_accompagnement' : DB::raw('NULL as constat_accompagnement'),
                     $hasEstTraite ? 'rem.est_traite as est_traite_flag' : 'rem.est_resolu as est_traite_flag',
+                    $hasTraiteLe ? 'rem.traite_le' : DB::raw('NULL as traite_le'),
                     'rem.created_at',
                     'rp.apprenant_id',
                     'rp.affectation_projet_id',
@@ -149,6 +151,8 @@ trait RemediationWidgetInterventionTrait
                 'diagnostic' => $rem->constat_accompagnement ?: $rem->diagnostic,
                 'est_resolu' => (bool) $rem->est_traite_flag,
                 'est_traite' => (bool) $rem->est_traite_flag,
+                'traite_le' => $rem->traite_le,
+                'traite_le_label' => $rem->traite_le ? \Carbon\Carbon::parse($rem->traite_le)->format('d/m H:i') : null,
             ];
         })->all();
 

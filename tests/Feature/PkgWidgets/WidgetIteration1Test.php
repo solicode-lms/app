@@ -783,7 +783,7 @@ class WidgetIteration1Test extends TestCase
         $this->assertSame($ctx['etats']['BESOIN_AIDE']->id, $rtRetardataire->fresh()->etat_realisation_tache_id);
         $this->assertSame($ctx['etats']['BESOIN_AIDE']->id, $rtVolontaire->fresh()->etat_realisation_tache_id);
 
-        $sources = array_map(fn ($row) => $row[2]['value'], $resW06->payload['rows']);
+        $sources = array_map(fn ($row) => $row[0]['badges'][0]['value'], $resW06->payload['rows']);
         $this->assertContains('Auto post-Validation Live Coding', $sources);
         $this->assertContains('Demande Apprenant', $sources);
     }

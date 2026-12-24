@@ -292,7 +292,7 @@ trait RealisationTacheWidgetQueryTrait
 
         $rtsById = !empty($candidateMetaByRtId)
             ? RealisationTache::withoutGlobalScopes()
-                ->with(['tache', 'realisationProjet.apprenant', 'realisationProjet.affectationProjet.projet'])
+                ->with(['tache', 'etatRealisationTache.workflowTache', 'realisationProjet.apprenant', 'realisationProjet.affectationProjet.projet'])
                 ->whereIn('id', array_keys($candidateMetaByRtId))
                 ->get()
                 ->keyBy('id')
@@ -315,6 +315,7 @@ trait RealisationTacheWidgetQueryTrait
             }
 
             $inactifsCount++;
+            $inactifEtatCode = optional($rt->etatRealisationTache?->workflowTache)->code;
             $items[] = [
                 'realisation_tache_id' => $rt->id,
                 'tache_id' => $rt->tache_id,
@@ -323,11 +324,15 @@ trait RealisationTacheWidgetQueryTrait
                 'apprenant_nom' => $this->formatApprenantNom($rt->realisationProjet?->apprenant),
                 'tache_titre' => $rt->tache?->titre ?? 'Tâche',
                 'projet_titre' => $rt->realisationProjet?->affectationProjet?->projet?->titre ?? '-',
+                'etat_code' => $inactifEtatCode,
+                'etat_nom' => $rt->etatRealisationTache?->nom ?? $inactifEtatCode,
                 'source' => 'Inactif (> seuil séance)',
                 'gravite' => $meta['gravite'] ?? 'moyenne',
                 'duree_label' => $meta['duree_formatee'] ?? null,
             ];
         }
+
+        $treated = $this->getSuivisAccompagnementsTraites($formateurId, $scopeFilters, 20);
 
         return [
             'total' => count($items),
@@ -336,6 +341,8 @@ trait RealisationTacheWidgetQueryTrait
             'demande_apprenant_count' => $demandeCount,
             'inactifs_count' => $inactifsCount,
             'items' => $items,
+            'treated_count' => $treated['total_count'],
+            'treated_items' => $treated['items'],
         ];
     }
 

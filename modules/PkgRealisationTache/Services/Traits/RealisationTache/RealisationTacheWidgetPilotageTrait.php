@@ -18,7 +18,6 @@ use Modules\PkgRealisationTache\Services\TacheAffectationService;
 /**
  * Trait dédié aux actions de pilotage W-03..W-06 sur RealisationTache :
  * - Demande volontaire d'aide BESOIN_AIDE & reprise libre vers IN_PROGRESS (Apprenant)
- * - Clôture explicite d'accompagnement par le Formateur (marquerAccompagnementTraite)
  * - Reprise directe ABSENT -> IN_PROGRESS
  * - Mise en évaluation TO_APPROVE -> EN_EVALUATION
  * - Validation du Live Coding collectif & propagation VALIDE_INTERMEDIAIRE + timer blocage par TacheAffectation
@@ -27,7 +26,6 @@ trait RealisationTacheWidgetPilotageTrait
 {
     public const HISTORIQUE_TAG_DEMANDE_APPRENANT = '[Demande Apprenant]';
     public const HISTORIQUE_TAG_AUTO_POST_LC = '[Auto post-Validation Live Coding]';
-    public const HISTORIQUE_TAG_ACCOMPAGNEMENT_TRAITE = '[Accompagnement Traité]';
 
     /**
      * Transitionne une tâche vers BESOIN_AIDE suite à une demande volontaire d'aide.
@@ -82,82 +80,6 @@ trait RealisationTacheWidgetPilotageTrait
         $this->update($rt->id, ['etat_realisation_tache_id' => $etatInProgress->id]);
 
         return $rt->fresh(['etatRealisationTache.workflowTache']);
-    }
-
-    /**
-     * Clôture explicitement le suivi d'accompagnement par le Formateur (`est_traite = true`, `traite_le = now()`),
-     * sans écraser l'état courant de la tâche.
-     *
-     * @throws AuthorizationException|BlException
-     */
-    public function marquerAccompagnementTraite(int $realisationTacheId, $user): array
-    {
-        $rt = $this->loadRealisationTacheForAction($realisationTacheId);
-        $this->assertUserCanActOnTask($rt, $user, true);
-
-        $now = now();
-        $table = $this->getSuiviAccompagnementTable();
-
-        if ($table) {
-            $hasEstTraite = Schema::hasColumn($table, 'est_traite');
-            $hasTraiteLe = Schema::hasColumn($table, 'traite_le');
-
-            $update = [
-                'est_resolu' => 1,
-                'updated_at' => $now,
-            ];
-            if ($hasEstTraite) {
-                $update['est_traite'] = 1;
-            }
-            if ($hasTraiteLe) {
-                $update['traite_le'] = $now;
-            }
-
-            $exists = DB::table($table)->where('realisation_tache_id', $rt->id)->exists();
-            if ($exists) {
-                DB::table($table)
-                    ->where('realisation_tache_id', $rt->id)
-                    ->update($update);
-            } else {
-                $formateurId = $rt->realisationProjet?->affectationProjet?->projet?->formateur_id
-                    ?? $rt->etatRealisationTache?->formateur_id
-                    ?? $user?->formateur?->id
-                    ?? 1;
-
-                $insert = [
-                    'realisation_tache_id' => $rt->id,
-                    'formateur_id' => $formateurId,
-                    'type_remediation' => 'INDIVIDUELLE',
-                    'diagnostic' => "Accompagnement traité par le formateur",
-                    'est_resolu' => 1,
-                    'reference' => 'SUIVI_' . $rt->id . '_' . date('Ymd') . '_' . uniqid(),
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ];
-                if ($hasEstTraite) {
-                    $insert['est_traite'] = 1;
-                }
-                if ($hasTraiteLe) {
-                    $insert['traite_le'] = $now;
-                }
-
-                DB::table($table)->insert($insert);
-            }
-        }
-
-        HistoriqueRealisationTache::create([
-            'realisation_tache_id' => $rt->id,
-            'dateModification' => $now,
-            'changement' => self::HISTORIQUE_TAG_ACCOMPAGNEMENT_TRAITE . " Accompagnement marqué comme traité par le formateur.",
-            'user_id' => $user?->id,
-            'isFeedback' => false,
-        ]);
-
-        return [
-            'realisation_tache' => $rt->fresh(['etatRealisationTache.workflowTache']),
-            'est_traite' => true,
-            'traite_le' => $now->toDateTimeString(),
-        ];
     }
 
     /**

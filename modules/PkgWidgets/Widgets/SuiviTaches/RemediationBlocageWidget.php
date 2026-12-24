@@ -10,6 +10,7 @@ use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 use Modules\PkgWidgets\Widgets\AbstractWidget;
+use Modules\PkgWidgets\Widgets\Recherche\InterventionRemediationRechercheWidget;
 use Modules\PkgWidgets\Widgets\WidgetDataResult;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Throwable;
@@ -64,6 +65,11 @@ class RemediationBlocageWidget extends AbstractWidget
         return WidgetTypeEnum::TABLE;
     }
 
+    public function view(WidgetTypeEnum $resolvedType): string
+    {
+        return 'PkgWidgets::widget.types.besoin_aide_blocages';
+    }
+
     public function defaultSection(): WidgetSectionEnum
     {
         return WidgetSectionEnum::SUIVI_TACHES;
@@ -115,49 +121,167 @@ class RemediationBlocageWidget extends AbstractWidget
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
-        if ($stats['total'] === 0) {
+        $treatedItems = $stats['treated_items'] ?? [];
+        $treatedCount = (int) ($stats['treated_count'] ?? count($treatedItems));
+
+        if ($stats['total'] === 0 && $treatedCount === 0) {
             return WidgetDataResult::aucunEnregistrement(__('Aucun apprenant à accompagner ou en blocage actuellement.'));
         }
 
-        $rows = array_map(static function (array $item): array {
+        $buildEditUrl = static fn (array $item): string => route('realisationTaches.index', array_filter([
+            'contextKey' => 'realisationTache.index',
+            'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
+            'filter.realisationTache.tache_id' => $item['tache_id'] ?? null,
+            'action' => 'edit',
+            'id' => $item['realisation_tache_id'],
+        ], static fn ($v) => $v !== null));
+
+        $etatBadgeColor = static function (?string $etatCode): array {
+            return match ($etatCode) {
+                'BESOIN_AIDE', 'EN_REMEDIATION' => ['#fd7e14', '#ffffff'],
+                'IN_PROGRESS' => ['#007bff', '#ffffff'],
+                'ABSENT' => ['#dc3545', '#ffffff'],
+                'PAUSED' => ['#ffc107', '#212529'],
+                'REVISION_NECESSAIRE' => ['#6f42c1', '#ffffff'],
+                default => ['#6c757d', '#ffffff'],
+            };
+        };
+
+        $rows = array_map(static function (array $item) use ($buildEditUrl, $etatBadgeColor): array {
             $sourceBg = match ($item['source']) {
                 'Auto post-Validation Live Coding' => '#dc3545',
                 'Demande Apprenant' => '#fd7e14',
-                default => '#6c757d',
+                'Inactif (> seuil séance)' => '#6c757d',
+                default => '#17a2b8',
             };
 
             $isInactif = ($item['source'] === 'Inactif (> seuil séance)');
-            $tacheCell = !$isInactif && !empty($item['etat_nom'])
-                ? [
-                    'type' => 'stack',
-                    'title' => $item['tache_titre'],
-                    'badges' => [[
+            $etatCode = $item['etat_code'] ?? null;
+            [$etatBg, $etatText] = $etatBadgeColor($etatCode);
+
+            $apprenantCell = [
+                'type' => 'stack',
+                'title' => $item['apprenant_nom'],
+                'badges' => [[
+                    'type' => 'badge',
+                    'value' => $item['source'],
+                    'bg' => $sourceBg,
+                    'color' => '#ffffff',
+                ]],
+            ];
+
+            $tacheBadges = [];
+            if (!empty($item['etat_nom'])) {
+                $tacheBadges[] = [
+                    'type' => 'badge',
+                    'value' => $item['etat_nom'],
+                    'bg' => $etatBg,
+                    'color' => $etatText,
+                ];
+            }
+            $tacheCell = [
+                'type' => 'stack',
+                'title' => $item['tache_titre'],
+                'badges' => $tacheBadges,
+                'subtitle' => (!empty($item['projet_titre']) && $item['projet_titre'] !== '-') ? $item['projet_titre'] : null,
+            ];
+
+            $editUrl = $buildEditUrl($item);
+            $actionItems = [];
+
+            if (!$isInactif) {
+                $actionItems[] = [
+                    'type' => 'action',
+                    'label' => __('Traité'),
+                    'icon' => 'fas fa-check',
+                    'class' => 'btn btn-xs btn-success',
+                    'url' => route('realisationTaches.marquerAccompagne', ['id' => $item['realisation_tache_id']]),
+                ];
+            }
+
+            if ($etatCode && !in_array($etatCode, ['IN_PROGRESS', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true)) {
+                $actionItems[] = [
+                    'type' => 'action',
+                    'label' => __('En cours'),
+                    'icon' => 'fas fa-play',
+                    'class' => 'btn btn-xs btn-outline-primary',
+                    'url' => route('realisationTaches.mettreEnCoursDepuisWidget', ['id' => $item['realisation_tache_id']]),
+                ];
+            }
+
+            $actionItems[] = [
+                'type' => 'link',
+                'label' => $isInactif
+                    ? ($item['duree_label'] ? __('Accompagner (:d)', ['d' => $item['duree_label']]) : __('Accompagner'))
+                    : __('Voir'),
+                'icon' => 'fas fa-external-link-alt',
+                'class' => 'btn btn-xs btn-outline-secondary',
+                'external' => true,
+                'url' => $editUrl,
+            ];
+
+            return [
+                $apprenantCell,
+                $tacheCell,
+                [
+                    'type' => 'actions',
+                    'items' => $actionItems,
+                ],
+            ];
+        }, $stats['items']);
+
+        $treatedRows = array_map(static function (array $item) use ($buildEditUrl, $etatBadgeColor): array {
+            $etatCode = $item['etat_code'] ?? null;
+            [$etatBg, $etatText] = $etatBadgeColor($etatCode);
+
+            $apprenantCell = [
+                'type' => 'stack',
+                'title' => $item['apprenant_nom'],
+                'badges' => [
+                    [
                         'type' => 'badge',
-                        'value' => $item['etat_nom'],
-                        'bg' => ($item['etat_code'] ?? '') === 'BESOIN_AIDE' ? '#fd7e14' : '#17a2b8',
+                        'value' => __('Traité'),
+                        'bg' => '#28a745',
                         'color' => '#ffffff',
-                    ]],
-                ]
-                : $item['tache_titre'];
+                    ],
+                    [
+                        'type' => 'badge',
+                        'value' => $item['source'],
+                        'bg' => '#6c757d',
+                        'color' => '#ffffff',
+                    ],
+                ],
+            ];
 
-            $editUrl = route('realisationTaches.index', array_filter([
-                'contextKey' => 'realisationTache.index',
-                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
-                'filter.realisationTache.tache_id' => $item['tache_id'] ?? null,
-                'action' => 'edit',
-                'id' => $item['realisation_tache_id'],
-            ], static fn ($v) => $v !== null));
+            $tacheBadges = [];
+            if (!empty($item['etat_nom'])) {
+                $tacheBadges[] = [
+                    'type' => 'badge',
+                    'value' => $item['etat_nom'],
+                    'bg' => $etatBg,
+                    'color' => $etatText,
+                ];
+            }
 
-            $actionCell = !$isInactif
-                ? [
+            $tacheCell = [
+                'type' => 'stack',
+                'title' => $item['tache_titre'],
+                'badges' => $tacheBadges,
+                'subtitle' => __('Traité le :d', ['d' => $item['traite_le_label'] ?? '—']),
+            ];
+
+            return [
+                $apprenantCell,
+                $tacheCell,
+                [
                     'type' => 'actions',
                     'items' => [
                         [
                             'type' => 'action',
-                            'label' => __('Traité'),
-                            'icon' => 'fas fa-check',
-                            'class' => 'btn btn-xs btn-success',
-                            'url' => route('realisationTaches.marquerAccompagne', ['id' => $item['realisation_tache_id']]),
+                            'label' => __('Rouvrir'),
+                            'icon' => 'fas fa-undo',
+                            'class' => 'btn btn-xs btn-outline-warning',
+                            'url' => route('realisationTaches.reouvrirAccompagne', ['id' => $item['realisation_tache_id']]),
                         ],
                         [
                             'type' => 'link',
@@ -165,29 +289,37 @@ class RemediationBlocageWidget extends AbstractWidget
                             'icon' => 'fas fa-external-link-alt',
                             'class' => 'btn btn-xs btn-outline-secondary',
                             'external' => true,
-                            'url' => $editUrl,
+                            'url' => $buildEditUrl($item),
                         ],
                     ],
-                ]
-                : [
-                    'type' => 'link',
-                    'label' => $item['duree_label'] ? __('Accompagner (:d)', ['d' => $item['duree_label']]) : __('Accompagner'),
-                    'external' => true,
-                    'url' => $editUrl,
-                ];
-
-            return [
-                $item['apprenant_nom'],
-                $tacheCell,
-                ['type' => 'badge', 'value' => $item['source'], 'bg' => $sourceBg, 'color' => '#ffffff'],
-                $actionCell,
+                ],
             ];
-        }, $stats['items']);
+        }, $treatedItems);
+
+        $journalUrl = null;
+        if (app(InterventionRemediationRechercheWidget::class)->canAccessDetail($user)) {
+            $journalUrl = $this->safeRoute('admin.PkgTableauBord.indicateurs.intervention', array_filter([
+                'filiere_id' => $context?->filiereId,
+                'groupe_id' => $context?->groupeId,
+                'projet_id' => $context?->projetId,
+            ], static fn ($v) => $v !== null));
+        } elseif ($user->can('index-remediation')) {
+            $journalUrl = $this->safeRoute('remediations.index');
+        }
 
         return WidgetDataResult::disponible([
             'count' => $stats['total'],
-            'columns' => [__('Apprenant'), __('Tâche'), __('Origine'), __('Action')],
+            'treated_count' => $treatedCount,
+            'default_tab' => $stats['total'] > 0 ? 'active' : 'treated',
+            'indicators' => [
+                ['label' => __('À accompagner'), 'value' => $stats['total'], 'bg' => $stats['total'] > 0 ? '#dc3545' : '#6c757d', 'color' => '#ffffff'],
+                ['label' => __('Traités'), 'value' => $treatedCount, 'bg' => '#28a745', 'color' => '#ffffff'],
+            ],
+            'columns' => [__('Apprenant'), __('Tâche'), __('Action')],
             'rows' => $rows,
+            'treated_rows' => $treatedRows,
+            'link' => $journalUrl,
+            'link_label' => $journalUrl ? __('Journal complet') : null,
         ]);
     }
 

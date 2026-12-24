@@ -17,6 +17,14 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('realisationTaches.marquerAccompagne');
 
+        Route::post('realisationTaches/{id}/reouvrir-accompagne', [RealisationTacheController::class, 'reouvrirAccompagne'])
+            ->whereNumber('id')
+            ->name('realisationTaches.reouvrirAccompagne');
+
+        Route::post('realisationTaches/{id}/mettre-en-cours-widget', [RealisationTacheController::class, 'mettreEnCoursDepuisWidget'])
+            ->whereNumber('id')
+            ->name('realisationTaches.mettreEnCoursDepuisWidget');
+
         Route::post('realisationTaches/{id}/reprendre-depuis-absent', [RealisationTacheController::class, 'reprendreDepuisAbsent'])
             ->whereNumber('id')
             ->name('realisationTaches.reprendreDepuisAbsent');

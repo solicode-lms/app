@@ -100,10 +100,13 @@
                                 <td><span class="badge badge-light border">{{ $rem['type_remediation'] }}</span></td>
                                 <td class="small">{{ $rem['diagnostic'] ?? '--' }}</td>
                                 <td>
-                                    @if($rem['est_resolu'])
-                                        <span class="badge badge-success">{{ __('Résolu') }}</span>
+                                    @if(!empty($rem['est_traite']) || !empty($rem['est_resolu']))
+                                        <span class="badge badge-success">{{ __('Traité') }}</span>
+                                        @if(!empty($rem['traite_le_label']))
+                                            <div class="small text-muted">{{ $rem['traite_le_label'] }}</div>
+                                        @endif
                                     @else
-                                        <span class="badge badge-warning">{{ __('En cours') }}</span>
+                                        <span class="badge badge-warning">{{ __('À accompagner') }}</span>
                                     @endif
                                 </td>
                             </tr>

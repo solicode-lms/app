@@ -19,7 +19,9 @@ use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\TacheAffectation;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgWidgets\Enums\WidgetEtatEnum;
+use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
 use Tests\Concerns\InteractsWithProjetFixtures;
@@ -84,7 +86,7 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $resW06 = $w06->getData($ctx['formateurUser']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW06->etat);
         $this->assertSame(1, $resW06->payload['count']);
-        $voirUrl = $resW06->payload['rows'][0][3]['items'][1]['url'];
+        $voirUrl = collect($resW06->payload['rows'][0][2]['items'] ?? [])->firstWhere('label', 'Voir')['url'];
         $this->assertStringContainsString('contextKey=realisationTache.index', $voirUrl);
         $this->assertStringContainsString('RealisationProjet.Affectation_projet_id=' . $ctx['affectation']->id, $voirUrl);
         $this->assertStringContainsString('tache_id=' . $rt->tache_id, $voirUrl);
@@ -105,10 +107,97 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $this->assertSame(1, (int) $suiviClosed->est_resolu);
         $this->assertNotNull($suiviClosed->traite_le);
 
-        // Alerte disparaît de W-03 Grands problèmes et de W-06
+        // Alerte disparaît de W-03 Grands problèmes et bascule dans l'onglet Traités de W-06
         $resW03After = $w03->getData($ctx['formateurUser']);
         $this->assertSame(0, $resW03After->payload['grands_problemes_count']);
-        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $w06->getData($ctx['formateurUser'])->etat);
+
+        $resW06After = $w06->getData($ctx['formateurUser']);
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW06After->etat);
+        $this->assertSame(0, $resW06After->payload['count']);
+        $this->assertSame(1, $resW06After->payload['treated_count']);
+        $this->assertSame('treated', $resW06After->payload['default_tab']);
+
+        $htmlTreated = $this->renderW06($w06, $ctx['formateurUser']);
+        $this->assertStringContainsString('Traités (1)', $htmlTreated);
+        $this->assertStringContainsString('Rouvrir', $htmlTreated);
+
+        // Réouvrir depuis l'onglet Traités : refusé Apprenant, accepté Formateur
+        $this->actingAs($ctx['app1User'])
+            ->postJson(route('realisationTaches.reouvrirAccompagne', ['id' => $rt->id]))
+            ->assertStatus(403);
+
+        $this->actingAs($ctx['formateurUser'])
+            ->postJson(route('realisationTaches.reouvrirAccompagne', ['id' => $rt->id]))
+            ->assertOk()
+            ->assertJsonPath('est_traite', false);
+
+        $resW06Reopened = $w06->getData($ctx['formateurUser']);
+        $this->assertSame(1, $resW06Reopened->payload['count']);
+        $this->assertSame(0, $resW06Reopened->payload['treated_count']);
+        $this->assertSame('active', $resW06Reopened->payload['default_tab']);
+    }
+
+    public function test_mettre_en_cours_depuis_widget_preserve_suivi_ouvert_et_bloque_tache_validee(): void
+    {
+        $ctx = $this->createContext();
+        $rt = $ctx['rts1'][0];
+
+        $this->actingAs($ctx['app1User'])
+            ->postJson(route('realisationTaches.demanderAideRemediation', ['id' => $rt->id]))
+            ->assertOk();
+
+        $w06 = app(RemediationBlocageWidget::class);
+        $htmlBefore = $this->renderW06($w06, $ctx['formateurUser']);
+        $this->assertStringContainsString('À accompagner (1)', $htmlBefore);
+        $this->assertStringContainsString('En cours', $htmlBefore);
+
+        $this->actingAs($ctx['app1User'])
+            ->postJson(route('realisationTaches.mettreEnCoursDepuisWidget', ['id' => $rt->id]))
+            ->assertStatus(403);
+
+        $this->actingAs($ctx['formateurUser'])
+            ->postJson(route('realisationTaches.mettreEnCoursDepuisWidget', ['id' => $rt->id]))
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'IN_PROGRESS');
+
+        $rtFresh = $rt->fresh('etatRealisationTache.workflowTache');
+        $this->assertSame('IN_PROGRESS', $rtFresh->etatRealisationTache->workflowTache->code);
+
+        $suivi = DB::table('suivi_accompagnements')->where('realisation_tache_id', $rt->id)->first();
+        $this->assertNotNull($suivi);
+        $this->assertSame(0, (int) $suivi->est_traite);
+
+        $resW06After = $w06->getData($ctx['formateurUser']);
+        $actionLabels = array_map(fn ($act) => $act['label'] ?? '', $resW06After->payload['rows'][0][2]['items'] ?? []);
+        $this->assertNotContains('En cours', $actionLabels);
+        $this->assertContains('Traité', $actionLabels);
+
+        // Tâche déjà validée (APPROVED) : refus 422
+        $rt2 = $ctx['rts2'][0];
+        $rt2->update(['etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id]);
+
+        $this->actingAs($ctx['formateurUser'])
+            ->postJson(route('realisationTaches.mettreEnCoursDepuisWidget', ['id' => $rt2->id]))
+            ->assertStatus(422);
+    }
+
+    private function renderW06(RemediationBlocageWidget $w06, $user): string
+    {
+        $roleFormateur = Role::firstOrCreate(['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::FORMATEUR_ROLE]);
+        $widgetModel = Widget::firstOrCreate(
+            ['reference' => $w06->key()],
+            [
+                'name' => $w06->defaultName(),
+                'label' => $w06->defaultLabel(),
+                'type' => $w06->defaultType()->value,
+                'section' => $w06->defaultSection()->value,
+                'is_active' => true,
+            ]
+        );
+        $widgetModel->update(['is_active' => true]);
+        $widgetModel->roles()->syncWithoutDetaching([$roleFormateur->id]);
+
+        return $w06->render($widgetModel, null, $user)['html'];
     }
 
     public function test_reprise_depuis_absent_ne_bloque_plus_vers_besoin_aide(): void
