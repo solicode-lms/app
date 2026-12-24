@@ -257,6 +257,9 @@ class GuideAideAccessTest extends TestCase
         Auth::login($formateur);
         $htmlV3 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
         $this->assertStringContainsString('data-guide-button="navbar"', $htmlV3);
+        $this->assertStringContainsString('<i class="far fa-question-circle"></i>', $htmlV3);
+        $this->assertStringContainsString('aria-label="Aide"', $htmlV3);
+        $this->assertStringNotContainsString('<span>Aide</span>', $htmlV3);
         $this->assertStringContainsString('id="gapp-guide-modal"', $htmlV3);
         $this->assertStringContainsString('id="gapp-guide-mode-toggle"', $htmlV3);
         $this->assertStringContainsString('window.openSoliLmsGuide', $htmlV3);
@@ -268,9 +271,12 @@ class GuideAideAccessTest extends TestCase
             'unreadNotificationCount' => 0,
         ])->render());
         $this->assertStringContainsString('data-guide-button="navbar"', $htmlV1);
+        $this->assertStringContainsString('<i class="far fa-question-circle"></i>', $htmlV1);
+        $this->assertStringContainsString('aria-label="Aide"', $htmlV1);
+        $this->assertStringNotContainsString('<span>Aide</span>', $htmlV1);
         $this->assertStringContainsString('id="gapp-guide-modal"', $htmlV1);
 
-        // Évaluateur voit le bouton ? Aide avec son propre guide
+        // Évaluateur voit le bouton ? avec son propre guide
         Auth::login($evaluateur);
         $htmlEvaluateur = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
         $this->assertStringContainsString('data-guide-button="navbar"', $htmlEvaluateur);
@@ -281,6 +287,10 @@ class GuideAideAccessTest extends TestCase
         $formateurBtn = Blade::render('<x-guide-aide-button guide="formateur" section="affectation-projet-groupe" />');
         $this->assertStringContainsString('data-guide-slug="formateur"', $formateurBtn);
         $this->assertStringContainsString('data-guide-section="affectation-projet-groupe"', $formateurBtn);
+        $this->assertStringContainsString('<i class="far fa-question-circle"></i>', $formateurBtn);
+        $this->assertStringContainsString('aria-label="Aide"', $formateurBtn);
+        $this->assertStringContainsString('title="Aide"', $formateurBtn);
+        $this->assertStringNotContainsString('<span>Aide</span>', $formateurBtn);
 
         Auth::login($apprenant);
         $hiddenBtn = Blade::render('<x-guide-aide-button guide="formateur" section="affectation-projet-groupe" />');

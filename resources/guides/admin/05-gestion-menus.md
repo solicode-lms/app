@@ -2,19 +2,17 @@
 
 > **Rôle cible :** `admin` *(Responsable de Formation / Administration)* · **Publication :** SoliLMS (aide contextuelle `?`)
 
-## Comprendre le modèle `MenuRegistry` actif par défaut
-- Chaque rôle officiel (`apprenant`, `formateur`, `admin-formateur`, `evaluateur`, `surveillant-general`, `chercheur`, `admin`, `root`) possède un menu métier dans **`MenuRegistry`**.
-- Ces entrées officielles sont **actives par défaut** (`is_active = Oui`) et synchronisées sans écraser vos personnalisations (`is_custom = Oui`).
-- Exemple : le rôle `apprenant` garde un menu simple de `4` entrées (`Tableau de bord`, `Mes Projets`, `Mes Tâches`, `Mes notes et Modules`).
+## Filtrer ou choisir un rôle
+- Utilisez le filtre **Rôle** au-dessus du tableau pour afficher uniquement les menus d'un profil précis.
+- Pour lancer une action rapide, sélectionnez **Tous les rôles** ou un **rôle précis** dans le sélecteur en haut à droite de la barre d'outils.
 
-## Initialiser, Découvrir ou Réinitialiser un rôle
-- Choisissez **Tous les rôles** ou un **rôle précis** dans le sélecteur en haut à droite, puis lancez l'action voulue :
-  - **Initialiser :** crée ou met à jour les entrées par défaut depuis `MenuRegistry` (pour tous les rôles ou pour le rôle choisi) et préserve vos réglages `is_custom = Oui`.
-  - **Découvrir :** scanne les permissions `index-*` du rôle choisi et ajoute les écrans manquants hors `MenuRegistry`. Pour un rôle officiel, ces nouveaux écrans et groupes sont créés **inactifs (`is_active = Non`)** afin de ne pas surcharger la barre latérale. Pour un rôle personnalisé, ils sont créés actifs (`is_active = Oui`).
-  - **Réinitialiser :** disponible uniquement pour les rôles définis dans `MenuRegistry`. Restaure les libellés, icônes et ordres par défaut (`is_custom = Non`) et désactive (`is_active = Non`) toute entrée ajoutée hors modèle.
+## Mettre à jour les écrans ou rétablir le menu d'origine
+- **Mettre à jour les écrans :** complète la liste avec les nouveaux écrans autorisés pour le rôle choisi (ou pour tous les rôles si **Tous les rôles** est sélectionné), sans effacer vos choix personnels.
+  - Pour un rôle officiel, les écrans standard sont affichés dans le menu et les écrans supplémentaires trouvés grâce aux permissions restent **masqués** jusqu'à votre activation manuelle.
+  - Pour un rôle personnalisé, les nouveaux écrans sont affichés directement.
+- **Rétablir le menu d'origine :** disponible uniquement pour un rôle officiel sélectionné. Après confirmation, ce bouton annule vos modifications personnelles sur ce rôle et remet en place son menu standard prévu par défaut.
 
-## Éditer, organiser en groupes et réordonner
-- **Groupes et sous-menus (`parent_id`) :** rattachez une entrée à un groupe racine du même rôle (`parent_id`). Si vous activez un sous-menu alors que son groupe parent est inactif, le groupe devient actif automatiquement.
-- **Paramètres de route (`route_params`) :** renseignez un JSON optionnel (ex. `{"action":"edit","id":"{auth_id}"}`) pour passer des paramètres dynamiques à la route.
-- **Icône et libellé :** saisissez la classe FontAwesome dans `Icône` (aperçu en direct à gauche du champ) ou double-cliquez sur le libellé, l'ordre ou le statut `Actif` dans le tableau pour modifier en ligne.
-- **Ordre d'affichage :** glissez-déposez les lignes par la poignée `#` pour réordonner immédiatement les entrées dans la base et dans le menu latéral.
+## Afficher, masquer, modifier ou réordonner les éléments
+- **Afficher ou masquer un écran :** double-cliquez sur le statut `Actif` directement dans le tableau, ou ouvrez la fenêtre de modification d'une ligne. Si vous activez un écran placé dans un dossier masqué, le dossier parent s'active automatiquement.
+- **Ajouter ou modifier un élément :** utilisez le bouton `+` ou l'icône de modification pour régler le nom affiché, le dossier parent du même rôle et l'icône (avec aperçu direct à côté du champ).
+- **Réordonner le menu :** glissez-déposez les lignes par la poignée `#` pour changer immédiatement l'ordre d'affichage dans le menu latéral.

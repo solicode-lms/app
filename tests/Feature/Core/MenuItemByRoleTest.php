@@ -449,12 +449,21 @@ class MenuItemByRoleTest extends TestCase
             ->assertForbidden();
 
         // Admin autorisé (index HTML + JSON + store + inline + sync + generate + reset + reorder + destroy)
+        $indexViewSource = file_get_contents(base_path('modules/Core/resources/views/menuItem/_index.blade.php'));
+        $this->assertNotFalse($indexViewSource);
+        $this->assertStringNotContainsString('<x-guide-aide-button', $indexViewSource);
+
         $this->actingAs($adminUser)
             ->get(route('menuItems.index'))
             ->assertOk()
-            ->assertSee('Initialiser')
-            ->assertSee('Découvrir')
-            ->assertSee('Réinitialiser')
+            ->assertSee('id="btn-update-role-menus"', false)
+            ->assertSee('Mettre à jour les écrans')
+            ->assertSee('id="btn-reset-menu-for-role"', false)
+            ->assertSee("Rétablir le menu d'origine")
+            ->assertDontSee('Initialiser')
+            ->assertDontSee('Découvrir')
+            ->assertDontSee('Réinitialiser')
+            ->assertDontSee('data-guide-button="inline"', false)
             ->assertSee('openShow(item)', false)
             ->assertSee('openEdit(item)', false)
             ->assertSee('deleteItem(item)', false)
@@ -478,15 +487,18 @@ class MenuItemByRoleTest extends TestCase
         $createdId = $storeRes->json('item.id');
         $this->assertNotNull($createdId);
 
-        $this->actingAs($adminUser)
+        $syncRes = $this->actingAs($adminUser)
             ->postJson(route('menuItems.syncFromCode'))
             ->assertOk()
             ->assertJsonPath('success', true);
+        $this->assertStringContainsString('Écrans mis à jour pour tous les rôles', (string) $syncRes->json('message'));
 
-        $this->actingAs($adminUser)
+        $genRes = $this->actingAs($adminUser)
             ->postJson(route('menuItems.generateForRole'), ['role_id' => $roleTarget->id])
             ->assertOk()
             ->assertJsonPath('success', true);
+        $this->assertStringContainsString('Écrans mis à jour pour ' . $roleTarget->name, (string) $genRes->json('message'));
+        $this->assertStringContainsString('en masqué', (string) $genRes->json('message'));
 
         $this->actingAs($adminUser)
             ->postJson(route('menuItems.reorder'), ['ordered_keys' => [$createdId]])
@@ -732,10 +744,11 @@ class MenuItemByRoleTest extends TestCase
         $this->assertTrue((bool) $inactiveGroup->fresh()->is_active);
 
         // Réinitialisation du rôle apprenant via endpoint
-        $this->actingAs($adminUser)
+        $resetRes = $this->actingAs($adminUser)
             ->postJson(route('menuItems.resetForRole'), ['role_id' => $apprenantRole->id])
             ->assertOk()
             ->assertJsonPath('success', true);
+        $this->assertSame("Menu d'origine rétabli pour {$apprenantRole->name}.", $resetRes->json('message'));
 
         $dashboard->refresh();
         $this->assertSame('Tableau de bord', $dashboard->label);

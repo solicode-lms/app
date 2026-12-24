@@ -217,6 +217,41 @@ class GuideServiceTest extends TestCase
         $this->assertSame(33, $totalStepFiles);
     }
 
+    public function test_admin_guides_are_strictly_non_technical(): void
+    {
+        $bannedTerms = [
+            'MenuRegistry',
+            'is_active',
+            'is_custom',
+            'parent_id',
+            'route_params',
+            'must_change_password',
+            'FeatureDomain',
+            'PkgWidgets',
+            'role_widget',
+            'masse_horaire',
+            'BordereauxOfficiel',
+            'Markdown',
+            'JSON',
+            'FontAwesome',
+        ];
+
+        $adminGuideFiles = File::glob(resource_path('guides/admin/*.md'));
+        $this->assertCount(5, $adminGuideFiles);
+
+        foreach ($adminGuideFiles as $filePath) {
+            $content = File::get($filePath);
+            $basename = basename($filePath);
+            foreach ($bannedTerms as $term) {
+                $this->assertStringNotContainsStringIgnoringCase(
+                    $term,
+                    $content,
+                    "Le terme technique '{$term}' ne doit pas apparaître dans {$basename}."
+                );
+            }
+        }
+    }
+
     public function test_resolve_context_for_route_covers_seven_roles_multi_role_priority_and_subcontexts(): void
     {
         $uid = Str::upper(Str::random(6));

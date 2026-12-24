@@ -9,4 +9,4 @@
 ## Contrôler la complétude et générer les `PV d'EFM`
 - Avant l'export de fin de module, lancez le **contrôle de complétude** sur le groupe et le module visés.
 - Si une `UA`, une note ou une épreuve manque, la génération reste bloquée avec une alerte claire.
-- Dès que toutes les données sont complètes, déclenchez la génération automatique et le scellement des notes et des **`PV d'EFM`** (`BordereauxOfficiel`).
+- Dès que toutes les données sont complètes, déclenchez la génération automatique et le scellement des notes, des **`PV d'EFM`** et du **bordereau officiel**.

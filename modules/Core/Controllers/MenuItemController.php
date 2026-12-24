@@ -88,14 +88,20 @@ class MenuItemController extends CrudController
 
         $summary = $this->menuItemService->syncFromCode($onlyRole);
 
-        return response()->json([
-            'success' => true,
-            'message' => __('Synchronisation terminée : :created ajouté(s), :updated mis à jour, :deactivated désactivé(s), :existing inchangé(s).', [
+        $message = $onlyRole !== null
+            ? __('Écrans mis à jour pour :role (:created ajouté(s), :updated actualisé(s)).', [
+                'role' => $onlyRole->name,
                 'created' => $summary['created'],
                 'updated' => $summary['updated'],
-                'deactivated' => $summary['deactivated'],
-                'existing' => $summary['existing'],
-            ]),
+            ])
+            : __('Écrans mis à jour pour tous les rôles (:created ajouté(s), :updated actualisé(s)).', [
+                'created' => $summary['created'],
+                'updated' => $summary['updated'],
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
             'summary' => $summary,
         ]);
     }
@@ -117,12 +123,19 @@ class MenuItemController extends CrudController
         $role = Role::findOrFail((int) $validated['role_id']);
         $created = $this->menuItemService->generateForRole($role);
 
-        return response()->json([
-            'success' => true,
-            'message' => __('Découverte pour :role terminée : :created entrée(s) créée(s).', [
+        $message = MenuRegistry::hasExplicitDefinition($role->name)
+            ? __('Écrans mis à jour pour :role (:created ajouté(s) en masqué).', [
                 'role' => $role->name,
                 'created' => $created,
-            ]),
+            ])
+            : __('Écrans mis à jour pour :role (:created ajouté(s)).', [
+                'role' => $role->name,
+                'created' => $created,
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => $message,
             'created' => $created,
         ]);
     }
@@ -146,11 +159,8 @@ class MenuItemController extends CrudController
 
         return response()->json([
             'success' => true,
-            'message' => __('Réinitialisation pour :role terminée : :created ajouté(s), :updated restauré(s), :deactivated désactivé(s).', [
+            'message' => __("Menu d'origine rétabli pour :role.", [
                 'role' => $role->name,
-                'created' => $summary['created'],
-                'updated' => $summary['updated'],
-                'deactivated' => $summary['deactivated'],
             ]),
             'summary' => $summary,
         ]);
