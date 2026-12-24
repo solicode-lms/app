@@ -119,20 +119,27 @@ class ProjetLivrablesAndResourcesTest extends TestCase
         $initialIds = collect($compact['resources_initialData'])->pluck('id')->all();
         $this->assertContains($resA->id, $initialIds);
         $this->assertNotContains($resB->id, $initialIds);
-        $this->assertNull($resourceService->getTableRefreshInterval());
+        $this->assertSame(30000, $resourceService->getTableRefreshInterval());
         $this->assertIsArray($resourceService->getResourceStats());
 
-        $editHtml = $this->actingAs($admin)->get("/admin/PkgCreationProjet/projets/{$projetA->id}/edit")->assertOk()->getContent();
-        $this->assertStringContainsString("resource-projet-edit-{$projetA->id}-crud", $editHtml);
-        $this->assertStringContainsString("resource-projet-edit-{$projetA->id}-form-modal", $editHtml);
-        $this->assertStringContainsString($resA->nom, $editHtml);
-        $this->assertStringNotContainsString($resB->nom, $editHtml);
-        $this->assertStringContainsString('gapp-ui-context', $editHtml);
+        $compatHtml = view('PkgCreationProjet::resource._index', array_merge($compact, [
+            'contextKey' => 'projet.edit_' . $projetA->id,
+        ]))->render();
+        $this->assertStringContainsString("resource-projet-edit-{$projetA->id}-crud", $compatHtml);
+        $this->assertStringContainsString("resource-projet-edit-{$projetA->id}-form-modal", $compatHtml);
+        $this->assertStringContainsString($resA->nom, $compatHtml);
+        $this->assertStringNotContainsString($resB->nom, $compatHtml);
 
-        $this->actingAs($admin)
-            ->get("/admin/PkgCreationProjet/projets/{$projetA->id}", ['X-Requested-With' => 'XMLHttpRequest'])
-            ->assertOk()
-            ->assertSee("resource-projet-show-{$projetA->id}-crud", false);
+        $indexHtml = $this->actingAs($admin)->get('/admin/PkgCreationProjet/resources')->assertOk()->getContent();
+        $this->assertStringContainsString('gapp-ui-context', $indexHtml);
+
+        $editJson = $this->actingAs($admin)->getJson("/admin/PkgCreationProjet/projets/{$projetA->id}/edit")->assertOk()->json('item');
+        $this->assertContains($resA->id, collect($editJson['resources_items'] ?? [])->pluck('id')->all());
+        $this->assertNotContains($resB->id, collect($editJson['resources_items'] ?? [])->pluck('id')->all());
+
+        $showJson = $this->actingAs($admin)->getJson("/admin/PkgCreationProjet/projets/{$projetA->id}")->assertOk()->json('item');
+        $this->assertContains($resA->id, collect($showJson['resources_items'] ?? [])->pluck('id')->all());
+        $this->assertNotContains($resB->id, collect($showJson['resources_items'] ?? [])->pluck('id')->all());
 
         DB::table('projets')->where('id', $projetA->id)->update(['updated_at' => $oldDate]);
         $this->actingAs($admin)->deleteJson("/admin/PkgCreationProjet/resources/{$resAId}")->assertOk()->assertJson(['success' => true]);

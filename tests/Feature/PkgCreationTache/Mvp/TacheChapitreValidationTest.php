@@ -6,7 +6,9 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Str;
 use Modules\PkgApprentissage\Models\EtatRealisationChapitre;
 use Modules\PkgApprentissage\Models\RealisationChapitre;
+use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgApprentissage\Models\RealisationMicroCompetence;
+use Modules\PkgApprentissage\Models\RealisationModule;
 use Modules\PkgApprentissage\Models\RealisationUa;
 use Modules\PkgCompetences\Models\Chapitre;
 use Modules\PkgCompetences\Models\MicroCompetence;
@@ -61,7 +63,7 @@ class TacheChapitreValidationTest extends TestCase
         ]);
 
         // Apprenant 1 valide le chapitre, Apprenant 2 pas encore -> création autorisée
-        $this->markChapterDoneForApprenant($apprenant1['apprenant']->id, $micro->id, $ua->id, $chapitre->id, $etatDone->id, $suffix . '1');
+        $this->markChapterDoneForApprenant($apprenant1['apprenant']->id, $micro, $ua->id, $chapitre->id, $etatDone->id, $suffix . '1');
 
         $tacheService = app(TacheService::class);
         $created = $tacheService->create([
@@ -75,7 +77,7 @@ class TacheChapitreValidationTest extends TestCase
         $this->assertTrue(Tache::where('projet_id', $projet->id)->where('chapitre_id', $chapitre->id)->exists());
 
         // Apprenant 2 valide aussi le chapitre -> abortCreationIfAllLearnersValidatedChapitre annule la création
-        $this->markChapterDoneForApprenant($apprenant2['apprenant']->id, $micro->id, $ua->id, $chapitre->id, $etatDone->id, $suffix . '2');
+        $this->markChapterDoneForApprenant($apprenant2['apprenant']->id, $micro, $ua->id, $chapitre->id, $etatDone->id, $suffix . '2');
 
         $abortedTitre = 'Tâche Avortée ' . $suffix;
         $tacheService->create([
@@ -91,14 +93,26 @@ class TacheChapitreValidationTest extends TestCase
 
     private function markChapterDoneForApprenant(
         int $apprenantId,
-        int $microCompetenceId,
+        MicroCompetence $micro,
         int $uaId,
         int $chapitreId,
         int $etatDoneId,
         string $tag
     ): void {
+        $rm = RealisationModule::create([
+            'module_id' => $micro->competence->module_id,
+            'apprenant_id' => $apprenantId,
+            'reference' => 'rm-tcv-' . $tag,
+        ]);
+        $rc = RealisationCompetence::create([
+            'competence_id' => $micro->competence_id,
+            'realisation_module_id' => $rm->id,
+            'apprenant_id' => $apprenantId,
+            'reference' => 'rcp-tcv-' . $tag,
+        ]);
         $rmc = RealisationMicroCompetence::create([
-            'micro_competence_id' => $microCompetenceId,
+            'micro_competence_id' => $micro->id,
+            'realisation_competence_id' => $rc->id,
             'apprenant_id' => $apprenantId,
             'reference' => 'rmc-tcv-' . $tag,
         ]);

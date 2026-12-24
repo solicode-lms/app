@@ -22,7 +22,6 @@
                             >
                         </template>
                     </th>
-                    {{-- TODO - Gapp : Colonne groupée native viewTableGroups (titre + date_publication) avec partiel custom/columns/ --}}
                     <th :class="sortClass('titre')" @click="toggleSort('titre')">
                         {{ __('Article') }}
                     </th>
@@ -68,7 +67,6 @@
                             </template>
                         </td>
 
-                        {{-- TODO - Gapp : Rendu délégué vers @if(view()->exists('PkgBlog::article.custom.columns.article')) avec fallback --}}
                         <td style="white-space: normal; max-width: 240px;"
                             :class="{ 'editable-cell': canInlineEdit(item, 'titre') }"
                             data-gapp-inline-field="titre"
@@ -98,8 +96,8 @@
                                     @include('PkgBlog::article.custom.columns.article')
                                 @else
                                     <div class="d-flex flex-column" style="gap: 2px;">
-                                        <span x-text="item.titre || '—'"></span>
-                                        <span class="small text-muted" x-show="item.date_publication" x-text="item.date_publication"></span>
+                                        <span class="font-weight-bold" x-text="item.titre || '—'"></span>
+                                        <span class="small text-muted" x-show="item.date_publication" x-text="item.date_publication || '—'"></span>
                                     </div>
                                 @endif
                             </template>

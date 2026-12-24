@@ -453,6 +453,11 @@ class MenuItemByRoleTest extends TestCase
         $this->assertNotFalse($indexViewSource);
         $this->assertStringNotContainsString('<x-guide-aide-button', $indexViewSource);
 
+        $tableViewSource = file_get_contents(base_path('modules/Core/resources/views/menuItem/_table.blade.php'));
+        $this->assertNotFalse($tableViewSource);
+        $this->assertStringContainsString('{{-- Gapp v3 --}}', $tableViewSource);
+        $this->assertStringContainsString("@include('Core::menuItem.custom.columns.menu_principal')", $tableViewSource);
+
         $this->actingAs($adminUser)
             ->get(route('menuItems.index'))
             ->assertOk()
@@ -464,6 +469,11 @@ class MenuItemByRoleTest extends TestCase
             ->assertDontSee('Découvrir')
             ->assertDontSee('Réinitialiser le menu')
             ->assertDontSee('data-guide-button="inline"', false)
+            ->assertDontSee("toggleSort('icon')", false)
+            ->assertDontSee("toggleSort('route_name')", false)
+            ->assertDontSee("toggleSort('permission_name')", false)
+            ->assertSee('fas fa-sitemap mr-1', false)
+            ->assertSee('fas fa-key mr-1', false)
             ->assertSee('Rôle et structure')
             ->assertSee('Affichage et statut')
             ->assertSee('Navigation et droits')

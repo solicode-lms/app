@@ -31,19 +31,7 @@
                     </th>
                     @endif
                     <th :class="sortClass('label')" @click="toggleSort('label')">
-                        {{ ucfirst(__('Core::menuItem.label')) }}
-                    </th>
-                    <th :class="sortClass('parent_id')" @click="toggleSort('parent_id')">
-                        {{ ucfirst(__('Core::menuItem.singular')) }}
-                    </th>
-                    <th class="text-center" :class="sortClass('icon')" @click="toggleSort('icon')">
-                        {{ ucfirst(__('Core::menuItem.icon')) }}
-                    </th>
-                    <th :class="sortClass('route_name')" @click="toggleSort('route_name')">
-                        {{ ucfirst(__('Core::menuItem.route_name')) }}
-                    </th>
-                    <th :class="sortClass('permission_name')" @click="toggleSort('permission_name')">
-                        {{ ucfirst(__('Core::menuItem.permission_name')) }}
+                        {{ __('Menu') }}
                     </th>
                     <th class="text-center" :class="sortClass('is_active')" @click="toggleSort('is_active')">
                         {{ ucfirst(__('Core::menuItem.is_active')) }}
@@ -55,7 +43,7 @@
                 @section('menuItem-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 9 : 10 }}" class="text-center py-4 text-muted">
+                        <td colspan="{{ $isMany ? 5 : 6 }}" class="text-center py-4 text-muted">
                             <i class="fas fa-inbox fa-lg d-block mb-2"></i>
                             <span>{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -175,123 +163,19 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'label')">
-                                <span x-text="item.label || '—'"></span>
-                            </template>
-                        </td>
-
-                        <td
-                            :class="{ 'editable-cell': canInlineEdit(item, 'parent_id') }"
-                            data-gapp-inline-field="parent_id"
-                            :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'parent_id')">
-                            <template x-if="isInlineEditing(item.id, 'parent_id')">
-                                <div class="input-group input-group-sm">
-                                    <select class="form-control form-control-sm"
-                                            :data-gapp-inline-input="item.id + '-parent_id'"
-                                            x-model="inlineEdit.value"
-                                            :disabled="inlineEdit.saving"
-                                            @change="commitInlineEdit()"
-                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
-                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
-                                        </template>
-                                    </select>
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-times"></i>
-                                        </button>
+                                @if(view()->exists('Core::menuItem.custom.columns.menu_principal'))
+                                    @include('Core::menuItem.custom.columns.menu_principal')
+                                @else
+                                    <div class="d-flex flex-column" style="gap: 2px;">
+                                        <span class="small text-muted" x-show="item.icon">
+                                            <i :class="item.icon"></i>
+                                        </span>
+                                        <span class="small text-muted" x-show="item.label" x-text="item.label || '—'"></span>
+                                        <span class="small text-muted" x-show="item.parent_label" x-text="item.parent_label"></span>
+                                        <span class="small text-muted" x-show="item.route_name" x-text="item.route_name || '—'"></span>
+                                        <span class="small text-muted" x-show="item.permission_name" x-text="item.permission_name || '—'"></span>
                                     </div>
-                                </div>
-                            </template>
-                            <template x-if="!isInlineEditing(item.id, 'parent_id')">
-                                <span x-text="item.parent_label || '—'"></span>
-                            </template>
-                        </td>
-
-                        <td class="text-center" style="white-space: normal; max-width: 240px;"
-                            :class="{ 'editable-cell': canInlineEdit(item, 'icon') }"
-                            data-gapp-inline-field="icon"
-                            :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'icon')">
-                            <template x-if="isInlineEditing(item.id, 'icon')">
-                                <div class="input-group input-group-sm">
-                                    <input type="text"
-                                           class="form-control form-control-sm"
-                                           :data-gapp-inline-input="item.id + '-icon'"
-                                           x-model="inlineEdit.value"
-                                           :disabled="inlineEdit.saving"
-                                           @keydown.enter.prevent="commitInlineEdit()"
-                                           @keydown.escape.prevent="cancelInlineEdit()">
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </template>
-                            <template x-if="!isInlineEditing(item.id, 'icon')">
-                                <i :class="item.icon"></i>
-                            </template>
-                        </td>
-
-                        <td style="white-space: normal; max-width: 240px;"
-                            :class="{ 'editable-cell': canInlineEdit(item, 'route_name') }"
-                            data-gapp-inline-field="route_name"
-                            :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'route_name')">
-                            <template x-if="isInlineEditing(item.id, 'route_name')">
-                                <div class="input-group input-group-sm">
-                                    <input type="text"
-                                           class="form-control form-control-sm"
-                                           :data-gapp-inline-input="item.id + '-route_name'"
-                                           x-model="inlineEdit.value"
-                                           :disabled="inlineEdit.saving"
-                                           @keydown.enter.prevent="commitInlineEdit()"
-                                           @keydown.escape.prevent="cancelInlineEdit()">
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </template>
-                            <template x-if="!isInlineEditing(item.id, 'route_name')">
-                                <span x-text="item.route_name || '—'"></span>
-                            </template>
-                        </td>
-
-                        <td style="white-space: normal; max-width: 240px;"
-                            :class="{ 'editable-cell': canInlineEdit(item, 'permission_name') }"
-                            data-gapp-inline-field="permission_name"
-                            :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'permission_name')">
-                            <template x-if="isInlineEditing(item.id, 'permission_name')">
-                                <div class="input-group input-group-sm">
-                                    <input type="text"
-                                           class="form-control form-control-sm"
-                                           :data-gapp-inline-input="item.id + '-permission_name'"
-                                           x-model="inlineEdit.value"
-                                           :disabled="inlineEdit.saving"
-                                           @keydown.enter.prevent="commitInlineEdit()"
-                                           @keydown.escape.prevent="cancelInlineEdit()">
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </template>
-                            <template x-if="!isInlineEditing(item.id, 'permission_name')">
-                                <span x-text="item.permission_name || '—'"></span>
+                                @endif
                             </template>
                         </td>
 

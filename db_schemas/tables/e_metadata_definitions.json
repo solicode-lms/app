@@ -1078,5 +1078,53 @@
         "description": "<div style=\"color: rgb(0, 0, 0); font-family: Consolas, &quot;Courier New&quot;, monospace; font-size: 14px; line-height: 19px; white-space: pre;\"><div>Déterminer le comportement ou la route de redirection après la création d’un enregistrement (<span style=\"color: #800000;\">`store`</span>) dans un module Laravel généré par Gapp.</div><div>Elle permet de définir de manière déclarative si, après un <span style=\"color: #800000;\">`store`</span>, l’interface doit :</div><br><div><span style=\"color: #0451a5;\">*</span> Rediriger vers l’écran d’édition.</div><div><span style=\"color: #0451a5;\">*</span> Revenir à la liste.</div><div><span style=\"color: #0451a5;\">*</span> Ouvrir l’écran de visualisation.</div><div><span style=\"color: #0451a5;\">*</span> Ou toute autre action future supportée.</div></div>",
         "created_at": null,
         "updated_at": null
+    },
+    {
+        "id": 91,
+        "reference": "viewTableGroups",
+        "name": "viewTableGroups",
+        "type": "Json",
+        "scope": "model",
+        "default_value": null,
+        "groupe": "ViewTable",
+        "description": "Déclare les colonnes groupées du tableau (_table.blade.php) et leur vue partielle custom/columns.",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 92,
+        "reference": "viewTableCustomView",
+        "name": "viewTableCustomView",
+        "type": "String",
+        "scope": "field",
+        "default_value": null,
+        "groupe": "ViewTableField",
+        "description": "Nom du partiel custom/columns/<nom>.blade.php utilisé pour afficher cette colonne du tableau.",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 93,
+        "reference": "viewTableFieldGroup",
+        "name": "viewTableFieldGroup",
+        "type": "String",
+        "scope": "field",
+        "default_value": null,
+        "groupe": "ViewTableField",
+        "description": "Rattache un champ à une colonne groupée déclarée dans viewTableGroups.",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 94,
+        "reference": "viewTableFieldOrder",
+        "name": "viewTableFieldOrder",
+        "type": "Integer",
+        "scope": "field",
+        "default_value": null,
+        "groupe": "ViewTableField",
+        "description": "Ordre d'affichage par défaut d'un champ dans une colonne groupée viewTableGroups.",
+        "created_at": null,
+        "updated_at": null
     }
 ]

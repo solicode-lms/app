@@ -430,5 +430,43 @@
         "value_boolean": 1,
         "e_data_field_reference": "articles_tags_article_tag_m2m_m2m",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "articles_viewTableGroups",
+        "value_json": {
+            "article": {
+                "label": "Article",
+                "order": 1,
+                "sortable": "titre",
+                "wrapText": true,
+                "inlineField": "titre"
+            }
+        },
+        "e_model_reference": "articles",
+        "e_metadata_definition_reference": "viewTableGroups"
+    },
+    {
+        "reference": "Article_titre_viewTableFieldGroup",
+        "value_string": "article",
+        "e_data_field_reference": "Article_titre",
+        "e_metadata_definition_reference": "viewTableFieldGroup"
+    },
+    {
+        "reference": "Article_titre_viewTableFieldOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "Article_titre",
+        "e_metadata_definition_reference": "viewTableFieldOrder"
+    },
+    {
+        "reference": "Article_date_publication_viewTableFieldGroup",
+        "value_string": "article",
+        "e_data_field_reference": "Article_date_publication",
+        "e_metadata_definition_reference": "viewTableFieldGroup"
+    },
+    {
+        "reference": "Article_date_publication_viewTableFieldOrder",
+        "value_integer": 20,
+        "e_data_field_reference": "Article_date_publication",
+        "e_metadata_definition_reference": "viewTableFieldOrder"
     }
 ]

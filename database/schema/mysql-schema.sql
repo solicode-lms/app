@@ -25,6 +25,10 @@ CREATE TABLE `affectation_projets` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `date_debut` datetime NOT NULL,
   `date_fin` datetime DEFAULT NULL,
+  `cache_date_lancement` datetime DEFAULT NULL,
+  `date_fin_live_coding_collectif` timestamp NULL DEFAULT NULL,
+  `seuil_blocage_minutes` int unsigned NOT NULL DEFAULT '10',
+  `seuil_live_coding` smallint unsigned NOT NULL DEFAULT '50' COMMENT 'Seuil par défaut de pourcentage de réalisation pour déclencher le Live Coding',
   `annee_formation_id` bigint unsigned NOT NULL,
   `groupe_id` bigint unsigned DEFAULT NULL,
   `sous_groupe_id` bigint unsigned DEFAULT NULL,
@@ -41,10 +45,31 @@ CREATE TABLE `affectation_projets` (
   KEY `affectation_projets_groupe_id_foreign` (`groupe_id`),
   KEY `affectation_projets_projet_id_foreign` (`projet_id`),
   KEY `affectation_projets_sous_groupe_id_foreign` (`sous_groupe_id`),
+  KEY `affectation_projets_cache_date_lancement_index` (`cache_date_lancement`),
   CONSTRAINT `affectation_projets_annee_formation_id_foreign` FOREIGN KEY (`annee_formation_id`) REFERENCES `annee_formations` (`id`),
   CONSTRAINT `affectation_projets_groupe_id_foreign` FOREIGN KEY (`groupe_id`) REFERENCES `groupes` (`id`),
   CONSTRAINT `affectation_projets_projet_id_foreign` FOREIGN KEY (`projet_id`) REFERENCES `projets` (`id`) ON DELETE CASCADE,
   CONSTRAINT `affectation_projets_sous_groupe_id_foreign` FOREIGN KEY (`sous_groupe_id`) REFERENCES `sous_groupes` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `affectation_qcm_projets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `affectation_qcm_projets` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `qcm_id` bigint unsigned NOT NULL,
+  `affectation_projet_id` bigint unsigned NOT NULL,
+  `date_affectation` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `saise_automatique_note_qcm` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `affectation_qcm_projets_reference_unique` (`reference`),
+  KEY `affectation_qcm_projets_qcm_id_foreign` (`qcm_id`),
+  KEY `affectation_qcm_projets_affectation_projet_id_foreign` (`affectation_projet_id`),
+  CONSTRAINT `affectation_qcm_projets_affectation_projet_id_foreign` FOREIGN KEY (`affectation_projet_id`) REFERENCES `affectation_projets` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `affectation_qcm_projets_qcm_id_foreign` FOREIGN KEY (`qcm_id`) REFERENCES `qcms` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `alignement_uas`;
@@ -80,6 +105,20 @@ CREATE TABLE `annee_formations` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `annee_formations_reference_unique` (`reference`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `apprenant_equipe_projet`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `apprenant_equipe_projet` (
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `equipe_projet_id` bigint unsigned NOT NULL,
+  `apprenant_id` bigint unsigned NOT NULL,
+  KEY `apprenant_equipe_projet_equipe_projet_id_foreign` (`equipe_projet_id`),
+  KEY `apprenant_equipe_projet_apprenant_id_foreign` (`apprenant_id`),
+  CONSTRAINT `apprenant_equipe_projet_apprenant_id_foreign` FOREIGN KEY (`apprenant_id`) REFERENCES `apprenants` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `apprenant_equipe_projet_equipe_projet_id_foreign` FOREIGN KEY (`equipe_projet_id`) REFERENCES `equipe_projets` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `apprenant_groupe`;
@@ -179,6 +218,68 @@ CREATE TABLE `apprenants` (
   CONSTRAINT `apprenants_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `article_tag`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `article_tag` (
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `article_id` bigint unsigned NOT NULL,
+  `tag_id` bigint unsigned NOT NULL,
+  UNIQUE KEY `article_tag_article_id_tag_id_unique` (`article_id`,`tag_id`),
+  KEY `article_tag_tag_id_foreign` (`tag_id`),
+  CONSTRAINT `article_tag_article_id_foreign` FOREIGN KEY (`article_id`) REFERENCES `articles` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `article_tag_tag_id_foreign` FOREIGN KEY (`tag_id`) REFERENCES `tags` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `articles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `articles` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `contenu` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `est_publie` tinyint(1) NOT NULL DEFAULT '0',
+  `date_publication` timestamp NULL DEFAULT NULL,
+  `categorie_id` bigint unsigned NOT NULL,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `articles_reference_unique` (`reference`),
+  KEY `articles_categorie_id_foreign` (`categorie_id`),
+  CONSTRAINT `articles_categorie_id_foreign` FOREIGN KEY (`categorie_id`) REFERENCES `categories` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `bordereaux_officiels`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `bordereaux_officiels` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `module_id` bigint unsigned NOT NULL,
+  `groupe_id` bigint unsigned NOT NULL,
+  `annee_formation_id` bigint unsigned DEFAULT NULL,
+  `nb_apprenants` int unsigned NOT NULL DEFAULT '0',
+  `taux_conformite_calcul` decimal(5,2) NOT NULL DEFAULT '100.00',
+  `statut` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'VALIDE_SANS_ANOMALIE',
+  `date_scellement` timestamp NULL DEFAULT NULL,
+  `hash_signature` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `genere_par_user_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `bordereaux_officiels_reference_unique` (`reference`),
+  KEY `bordereaux_officiels_module_id_foreign` (`module_id`),
+  KEY `bordereaux_officiels_groupe_id_foreign` (`groupe_id`),
+  KEY `bordereaux_officiels_annee_formation_id_foreign` (`annee_formation_id`),
+  KEY `bordereaux_officiels_genere_par_user_id_foreign` (`genere_par_user_id`),
+  CONSTRAINT `bordereaux_officiels_annee_formation_id_foreign` FOREIGN KEY (`annee_formation_id`) REFERENCES `annee_formations` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `bordereaux_officiels_genere_par_user_id_foreign` FOREIGN KEY (`genere_par_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `bordereaux_officiels_groupe_id_foreign` FOREIGN KEY (`groupe_id`) REFERENCES `groupes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `bordereaux_officiels_module_id_foreign` FOREIGN KEY (`module_id`) REFERENCES `modules` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `cache`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -199,6 +300,20 @@ CREATE TABLE `cache_locks` (
   PRIMARY KEY (`key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `categories`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `categories` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `nom` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `categories_reference_unique` (`reference`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `chapitres`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -211,11 +326,14 @@ CREATE TABLE `chapitres` (
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `duree_en_heure` double NOT NULL DEFAULT '0',
   `ordre` int unsigned NOT NULL DEFAULT '0',
+  `etape` int unsigned DEFAULT NULL,
+  `type_chapitre` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'tuto-isole',
   `isOfficiel` tinyint(1) NOT NULL DEFAULT '1',
   `unite_apprentissage_id` bigint unsigned NOT NULL,
   `formateur_id` bigint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `is_imitation_ua` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `chapitres_reference_unique` (`reference`),
   UNIQUE KEY `chapitres_code_unique` (`code`),
@@ -428,6 +546,50 @@ CREATE TABLE `e_relationships` (
   CONSTRAINT `e_relationships_target_e_model_id_foreign` FOREIGN KEY (`target_e_model_id`) REFERENCES `e_models` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `emploi_temps`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `emploi_temps` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `date_debut` date NOT NULL,
+  `date_fin` date NOT NULL,
+  `formateur_id` bigint unsigned NOT NULL,
+  `annee_formation_id` bigint unsigned DEFAULT NULL,
+  `remarque` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `est_actif` tinyint(1) NOT NULL DEFAULT '1',
+  `gestion_automatique_absence` tinyint(1) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `emploi_temps_reference_unique` (`reference`),
+  KEY `emploi_temps_annee_formation_id_foreign` (`annee_formation_id`),
+  KEY `emploi_temps_formateur_id_date_debut_date_fin_index` (`formateur_id`,`date_debut`,`date_fin`),
+  CONSTRAINT `emploi_temps_annee_formation_id_foreign` FOREIGN KEY (`annee_formation_id`) REFERENCES `annee_formations` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `emploi_temps_formateur_id_foreign` FOREIGN KEY (`formateur_id`) REFERENCES `formateurs` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `equipe_projets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `equipe_projets` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `projet_id` bigint unsigned NOT NULL,
+  `nom` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sys_color_id` bigint unsigned DEFAULT NULL,
+  `description` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `equipe_projets_reference_unique` (`reference`),
+  KEY `equipe_projets_projet_id_foreign` (`projet_id`),
+  KEY `equipe_projets_sys_color_id_foreign` (`sys_color_id`),
+  CONSTRAINT `equipe_projets_projet_id_foreign` FOREIGN KEY (`projet_id`) REFERENCES `projets` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `equipe_projets_sys_color_id_foreign` FOREIGN KEY (`sys_color_id`) REFERENCES `sys_colors` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `etat_evaluation_projets`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -527,6 +689,24 @@ CREATE TABLE `etat_realisation_modules` (
   UNIQUE KEY `etat_realisation_modules_code_unique` (`code`),
   KEY `etat_realisation_modules_sys_color_id_foreign` (`sys_color_id`),
   CONSTRAINT `etat_realisation_modules_sys_color_id_foreign` FOREIGN KEY (`sys_color_id`) REFERENCES `sys_colors` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `etat_realisation_qcms`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `etat_realisation_qcms` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_editable_by_formateur` tinyint(1) NOT NULL DEFAULT '0',
+  `sys_color_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `etat_realisation_qcms_reference_unique` (`reference`),
+  KEY `etat_realisation_qcms_sys_color_id_foreign` (`sys_color_id`),
+  CONSTRAINT `etat_realisation_qcms_sys_color_id_foreign` FOREIGN KEY (`sys_color_id`) REFERENCES `sys_colors` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `etat_realisation_taches`;
@@ -877,6 +1057,27 @@ CREATE TABLE `jobs` (
   KEY `jobs_queue_index` (`queue`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `live_codings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `live_codings` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `realisation_tache_id` bigint unsigned NOT NULL,
+  `tentative` int NOT NULL DEFAULT '1',
+  `est_valide` tinyint(1) NOT NULL DEFAULT '0',
+  `date_passage` datetime NOT NULL,
+  `commentaire` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `live_codings_reference_unique` (`reference`),
+  KEY `live_codings_realisation_tache_id_tentative_index` (`realisation_tache_id`,`tentative`),
+  KEY `live_codings_est_valide_index` (`est_valide`),
+  KEY `live_codings_date_passage_index` (`date_passage`),
+  CONSTRAINT `live_codings_realisation_tache_id_foreign` FOREIGN KEY (`realisation_tache_id`) REFERENCES `realisation_taches` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `livrable_sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -952,6 +1153,57 @@ CREATE TABLE `livrables_realisations` (
   KEY `livrables_realisations_realisation_projet_id_foreign` (`realisation_projet_id`),
   CONSTRAINT `livrables_realisations_livrable_id_foreign` FOREIGN KEY (`livrable_id`) REFERENCES `livrables` (`id`),
   CONSTRAINT `livrables_realisations_realisation_projet_id_foreign` FOREIGN KEY (`realisation_projet_id`) REFERENCES `realisation_projets` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `log_activite_formateurs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `log_activite_formateurs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `formateur_id` bigint unsigned NOT NULL,
+  `type_activite` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `duree_secondes` int unsigned NOT NULL DEFAULT '0',
+  `date_activite` date NOT NULL,
+  `semaine_annee` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `log_activite_formateurs_reference_unique` (`reference`),
+  KEY `log_activite_formateurs_formateur_id_semaine_annee_index` (`formateur_id`,`semaine_annee`),
+  KEY `log_activite_formateurs_formateur_id_date_activite_index` (`formateur_id`,`date_activite`),
+  KEY `log_activite_formateurs_type_activite_index` (`type_activite`),
+  CONSTRAINT `log_activite_formateurs_formateur_id_foreign` FOREIGN KEY (`formateur_id`) REFERENCES `formateurs` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `menu_items`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `menu_items` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `role_id` bigint unsigned NOT NULL,
+  `parent_id` bigint unsigned DEFAULT NULL,
+  `sys_module_id` bigint unsigned DEFAULT NULL,
+  `label` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `icon` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'fas fa-circle',
+  `route_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `route_params` json DEFAULT NULL,
+  `url_pattern` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `permission_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ordre` int NOT NULL DEFAULT '100',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `is_custom` tinyint(1) NOT NULL DEFAULT '0',
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `menu_items_reference_unique` (`reference`),
+  KEY `menu_items_parent_id_foreign` (`parent_id`),
+  KEY `menu_items_sys_module_id_foreign` (`sys_module_id`),
+  KEY `menu_items_role_id_is_active_ordre_index` (`role_id`,`is_active`,`ordre`),
+  CONSTRAINT `menu_items_parent_id_foreign` FOREIGN KEY (`parent_id`) REFERENCES `menu_items` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `menu_items_role_id_foreign` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `menu_items_sys_module_id_foreign` FOREIGN KEY (`sys_module_id`) REFERENCES `sys_modules` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `micro_competences`;
@@ -1042,6 +1294,7 @@ CREATE TABLE `modules` (
   `nom` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `description` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `masse_horaire` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `isHaveUa` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `filiere_id` bigint unsigned NOT NULL,
@@ -1161,6 +1414,63 @@ CREATE TABLE `phase_evaluations` (
   UNIQUE KEY `phase_evaluations_code_unique` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `phase_projets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `phase_projets` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `ordre` int NOT NULL,
+  `nom` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `presence_tache_absences`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `presence_tache_absences` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `presence_id` bigint unsigned NOT NULL,
+  `realisation_tache_id` bigint unsigned NOT NULL,
+  `ancien_etat_realisation_tache_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_presence_tache_absence` (`presence_id`,`realisation_tache_id`),
+  UNIQUE KEY `presence_tache_absences_reference_unique` (`reference`),
+  KEY `presence_tache_absences_realisation_tache_id_foreign` (`realisation_tache_id`),
+  KEY `presence_tache_absences_ancien_etat_realisation_tache_id_foreign` (`ancien_etat_realisation_tache_id`),
+  CONSTRAINT `presence_tache_absences_ancien_etat_realisation_tache_id_foreign` FOREIGN KEY (`ancien_etat_realisation_tache_id`) REFERENCES `etat_realisation_taches` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `presence_tache_absences_presence_id_foreign` FOREIGN KEY (`presence_id`) REFERENCES `presences` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `presence_tache_absences_realisation_tache_id_foreign` FOREIGN KEY (`realisation_tache_id`) REFERENCES `realisation_taches` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `presences`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `presences` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `seance_formation_id` bigint unsigned NOT NULL,
+  `apprenant_id` bigint unsigned NOT NULL,
+  `confirme_apprenant_at` timestamp NULL DEFAULT NULL,
+  `est_present` tinyint(1) DEFAULT NULL,
+  `remarque` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_presence_seance_apprenant` (`seance_formation_id`,`apprenant_id`),
+  UNIQUE KEY `presences_reference_unique` (`reference`),
+  KEY `presences_apprenant_id_foreign` (`apprenant_id`),
+  CONSTRAINT `presences_apprenant_id_foreign` FOREIGN KEY (`apprenant_id`) REFERENCES `apprenants` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `presences_seance_formation_id_foreign` FOREIGN KEY (`seance_formation_id`) REFERENCES `seance_formations` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `profiles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1184,6 +1494,7 @@ DROP TABLE IF EXISTS `projets`;
 CREATE TABLE `projets` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `groupe_id` bigint unsigned NOT NULL,
   `travail_a_faire` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `critere_de_travail` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `description` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
@@ -1191,16 +1502,98 @@ CREATE TABLE `projets` (
   `filiere_id` bigint unsigned NOT NULL,
   `session_formation_id` bigint unsigned DEFAULT NULL,
   `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ordre` int DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `is_auto_insert_chapitres` tinyint(1) NOT NULL DEFAULT '0',
+  `is_auto_calcule_note_realisation` tinyint(1) NOT NULL DEFAULT '0',
+  `is_session_formation` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`id`),
   UNIQUE KEY `projets_reference_unique` (`reference`),
   KEY `projets_formateur_id_foreign` (`formateur_id`),
   KEY `projets_filiere_id_foreign` (`filiere_id`),
   KEY `projets_session_formation_id_foreign` (`session_formation_id`),
+  KEY `projets_groupe_id_foreign` (`groupe_id`),
   CONSTRAINT `projets_filiere_id_foreign` FOREIGN KEY (`filiere_id`) REFERENCES `filieres` (`id`) ON DELETE CASCADE,
   CONSTRAINT `projets_formateur_id_foreign` FOREIGN KEY (`formateur_id`) REFERENCES `formateurs` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `projets_groupe_id_foreign` FOREIGN KEY (`groupe_id`) REFERENCES `groupes` (`id`),
   CONSTRAINT `projets_session_formation_id_foreign` FOREIGN KEY (`session_formation_id`) REFERENCES `session_formations` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `proposition_reponse_reponse_qcm`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `proposition_reponse_reponse_qcm` (
+  `proposition_reponse_id` bigint unsigned NOT NULL,
+  `reponse_qcm_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  KEY `prrq_proposition_reponse_fk` (`proposition_reponse_id`),
+  KEY `prrq_reponse_qcm_fk` (`reponse_qcm_id`),
+  CONSTRAINT `prrq_proposition_reponse_fk` FOREIGN KEY (`proposition_reponse_id`) REFERENCES `proposition_reponses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `prrq_reponse_qcm_fk` FOREIGN KEY (`reponse_qcm_id`) REFERENCES `reponse_qcms` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `proposition_reponses`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `proposition_reponses` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `libelle` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `is_correcte` tinyint(1) NOT NULL DEFAULT '0',
+  `ordre` int DEFAULT NULL,
+  `question_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `proposition_reponses_reference_unique` (`reference`),
+  KEY `proposition_reponses_question_id_foreign` (`question_id`),
+  CONSTRAINT `proposition_reponses_question_id_foreign` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `qcms`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `qcms` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `duree_minutes` int DEFAULT NULL,
+  `is_duree_limitee` tinyint(1) NOT NULL DEFAULT '0',
+  `is_publie` tinyint(1) NOT NULL DEFAULT '0',
+  `formateur_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `qcms_reference_unique` (`reference`),
+  KEY `qcms_formateur_id_foreign` (`formateur_id`),
+  CONSTRAINT `qcms_formateur_id_foreign` FOREIGN KEY (`formateur_id`) REFERENCES `formateurs` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `questions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `questions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `enonce` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `explication` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `is_actif` tinyint(1) NOT NULL DEFAULT '1',
+  `ordre` int DEFAULT NULL,
+  `bareme` double DEFAULT NULL,
+  `qcm_id` bigint unsigned DEFAULT NULL,
+  `unite_apprentissage_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `questions_reference_unique` (`reference`),
+  KEY `questions_qcm_id_foreign` (`qcm_id`),
+  KEY `questions_unite_apprentissage_id_foreign` (`unite_apprentissage_id`),
+  CONSTRAINT `questions_qcm_id_foreign` FOREIGN KEY (`qcm_id`) REFERENCES `qcms` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `questions_unite_apprentissage_id_foreign` FOREIGN KEY (`unite_apprentissage_id`) REFERENCES `unite_apprentissages` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `realisation_chapitres`;
@@ -1242,6 +1635,7 @@ CREATE TABLE `realisation_competences` (
   `progression_cache` double NOT NULL DEFAULT '0',
   `note_cache` double DEFAULT NULL,
   `bareme_cache` double DEFAULT NULL,
+  `bareme_non_evalue_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   `commentaire_formateur` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `dernier_update` datetime DEFAULT NULL,
   `apprenant_id` bigint unsigned NOT NULL,
@@ -1252,6 +1646,7 @@ CREATE TABLE `realisation_competences` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `progression_ideal_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   `taux_rythme_cache` decimal(5,2) DEFAULT NULL,
+  `pourcentage_non_valide_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   PRIMARY KEY (`id`),
   UNIQUE KEY `realisation_competences_reference_unique` (`reference`),
   KEY `realisation_competences_apprenant_id_foreign` (`apprenant_id`),
@@ -1275,6 +1670,7 @@ CREATE TABLE `realisation_micro_competences` (
   `progression_cache` double NOT NULL DEFAULT '0',
   `note_cache` double DEFAULT NULL,
   `bareme_cache` double DEFAULT NULL,
+  `bareme_non_evalue_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   `commentaire_formateur` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `dernier_update` datetime DEFAULT NULL,
   `apprenant_id` bigint unsigned NOT NULL,
@@ -1286,12 +1682,15 @@ CREATE TABLE `realisation_micro_competences` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `progression_ideal_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   `taux_rythme_cache` decimal(5,2) DEFAULT NULL,
+  `pourcentage_non_valide_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   PRIMARY KEY (`id`),
   UNIQUE KEY `realisation_micro_competences_reference_unique` (`reference`),
   KEY `realisation_micro_competences_apprenant_id_foreign` (`apprenant_id`),
   KEY `realisation_micro_competences_micro_competence_id_foreign` (`micro_competence_id`),
   KEY `fk_rmcomp_etat` (`etat_realisation_micro_competence_id`),
   KEY `realisation_micro_competences_realisation_competence_id_foreign` (`realisation_competence_id`),
+  KEY `idx_rmc_appr_etat` (`apprenant_id`,`etat_realisation_micro_competence_id`),
+  KEY `idx_rmc_mc_etat` (`micro_competence_id`,`etat_realisation_micro_competence_id`),
   CONSTRAINT `fk_rmcomp_etat` FOREIGN KEY (`etat_realisation_micro_competence_id`) REFERENCES `etat_realisation_micro_competences` (`id`) ON DELETE SET NULL,
   CONSTRAINT `realisation_micro_competences_apprenant_id_foreign` FOREIGN KEY (`apprenant_id`) REFERENCES `apprenants` (`id`) ON DELETE CASCADE,
   CONSTRAINT `realisation_micro_competences_micro_competence_id_foreign` FOREIGN KEY (`micro_competence_id`) REFERENCES `micro_competences` (`id`) ON DELETE CASCADE,
@@ -1309,6 +1708,10 @@ CREATE TABLE `realisation_modules` (
   `progression_cache` double NOT NULL DEFAULT '0',
   `note_cache` double DEFAULT NULL,
   `bareme_cache` double DEFAULT NULL,
+  `bareme_non_evalue_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
+  `note_cc_officielle` decimal(4,2) DEFAULT NULL,
+  `note_efm_officielle` decimal(4,2) DEFAULT NULL,
+  `statut_docimologique` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'en_cours',
   `commentaire_formateur` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `dernier_update` datetime DEFAULT NULL,
   `apprenant_id` bigint unsigned NOT NULL,
@@ -1318,6 +1721,7 @@ CREATE TABLE `realisation_modules` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `progression_ideal_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   `taux_rythme_cache` decimal(5,2) DEFAULT NULL,
+  `pourcentage_non_valide_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   PRIMARY KEY (`id`),
   UNIQUE KEY `realisation_modules_reference_unique` (`reference`),
   KEY `realisation_modules_apprenant_id_foreign` (`apprenant_id`),
@@ -1335,6 +1739,11 @@ CREATE TABLE `realisation_projets` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `date_debut` date NOT NULL,
   `date_fin` date DEFAULT NULL,
+  `cache_date_premiere_soumission` datetime DEFAULT NULL,
+  `cache_date_lancement` datetime DEFAULT NULL,
+  `cache_nombre_tentatives_prototype` smallint unsigned NOT NULL DEFAULT '0',
+  `cache_est_valide_prototype_premier_essai` tinyint(1) DEFAULT NULL,
+  `cache_date_validation_prototype` datetime DEFAULT NULL,
   `rapport` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `etats_realisation_projet_id` bigint unsigned DEFAULT NULL,
   `note_cache` double DEFAULT NULL,
@@ -1351,9 +1760,42 @@ CREATE TABLE `realisation_projets` (
   KEY `realisation_projets_etats_realisation_projet_id_foreign` (`etats_realisation_projet_id`),
   KEY `realisation_projets_apprenant_id_foreign` (`apprenant_id`),
   KEY `realisation_projets_affectation_projet_id_foreign` (`affectation_projet_id`),
+  KEY `realisation_projets_cache_date_premiere_soumission_index` (`cache_date_premiere_soumission`),
+  KEY `realisation_projets_cache_date_lancement_index` (`cache_date_lancement`),
+  KEY `idx_rp_gating_premier_essai` (`cache_est_valide_prototype_premier_essai`),
   CONSTRAINT `realisation_projets_affectation_projet_id_foreign` FOREIGN KEY (`affectation_projet_id`) REFERENCES `affectation_projets` (`id`) ON DELETE CASCADE,
   CONSTRAINT `realisation_projets_apprenant_id_foreign` FOREIGN KEY (`apprenant_id`) REFERENCES `apprenants` (`id`),
   CONSTRAINT `realisation_projets_etats_realisation_projet_id_foreign` FOREIGN KEY (`etats_realisation_projet_id`) REFERENCES `etats_realisation_projets` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `realisation_qcms`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `realisation_qcms` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `affectation_qcm_projet_id` bigint unsigned DEFAULT NULL,
+  `qcm_id` bigint unsigned DEFAULT NULL,
+  `apprenant_id` bigint unsigned NOT NULL,
+  `etat_realisation_qcm_id` bigint unsigned DEFAULT NULL,
+  `date_debut` datetime DEFAULT NULL,
+  `date_fin` datetime DEFAULT NULL,
+  `date_soumission` datetime DEFAULT NULL,
+  `date_validation` datetime DEFAULT NULL,
+  `note_obtenu` double DEFAULT NULL,
+  `statut` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `realisation_qcms_reference_unique` (`reference`),
+  KEY `realisation_qcms_affectation_qcm_projet_id_foreign` (`affectation_qcm_projet_id`),
+  KEY `realisation_qcms_qcm_id_foreign` (`qcm_id`),
+  KEY `realisation_qcms_apprenant_id_foreign` (`apprenant_id`),
+  KEY `realisation_qcms_etat_realisation_qcm_id_foreign` (`etat_realisation_qcm_id`),
+  CONSTRAINT `realisation_qcms_affectation_qcm_projet_id_foreign` FOREIGN KEY (`affectation_qcm_projet_id`) REFERENCES `affectation_qcm_projets` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `realisation_qcms_apprenant_id_foreign` FOREIGN KEY (`apprenant_id`) REFERENCES `apprenants` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `realisation_qcms_etat_realisation_qcm_id_foreign` FOREIGN KEY (`etat_realisation_qcm_id`) REFERENCES `etat_realisation_qcms` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `realisation_qcms_qcm_id_foreign` FOREIGN KEY (`qcm_id`) REFERENCES `qcms` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `realisation_taches`;
@@ -1370,6 +1812,11 @@ CREATE TABLE `realisation_taches` (
   `remarque_evaluateur` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `realisation_projet_id` bigint unsigned NOT NULL,
   `etat_realisation_tache_id` bigint unsigned NOT NULL,
+  `cache_nombre_revisions` int unsigned NOT NULL DEFAULT '0',
+  `cache_date_entree_file` timestamp NULL DEFAULT NULL,
+  `cache_date_debut_live_coding` timestamp NULL DEFAULT NULL,
+  `cache_delai_attente_minutes` int unsigned DEFAULT NULL,
+  `cache_session_live_coding_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `remarques_formateur` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `remarques_apprenant` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -1381,6 +1828,8 @@ CREATE TABLE `realisation_taches` (
   KEY `realisation_taches_realisation_projet_id_foreign` (`realisation_projet_id`),
   KEY `realisation_taches_etat_realisation_tache_id_foreign` (`etat_realisation_tache_id`),
   KEY `realisation_taches_tache_affectation_id_foreign` (`tache_affectation_id`),
+  KEY `realisation_taches_cache_date_entree_file_index` (`cache_date_entree_file`),
+  KEY `realisation_taches_cache_session_live_coding_id_index` (`cache_session_live_coding_id`),
   CONSTRAINT `realisation_taches_etat_realisation_tache_id_foreign` FOREIGN KEY (`etat_realisation_tache_id`) REFERENCES `etat_realisation_taches` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `realisation_taches_realisation_projet_id_foreign` FOREIGN KEY (`realisation_projet_id`) REFERENCES `realisation_projets` (`id`) ON DELETE CASCADE,
   CONSTRAINT `realisation_taches_tache_affectation_id_foreign` FOREIGN KEY (`tache_affectation_id`) REFERENCES `tache_affectations` (`id`) ON DELETE CASCADE,
@@ -1406,8 +1855,23 @@ CREATE TABLE `realisation_ua_projets` (
   UNIQUE KEY `realisation_ua_projets_reference_unique` (`reference`),
   KEY `realisation_ua_projets_realisation_ua_id_foreign` (`realisation_ua_id`),
   KEY `realisation_ua_projets_realisation_tache_id_foreign` (`realisation_tache_id`),
+  KEY `idx_ruproj_ua_note` (`realisation_ua_id`,`note`),
   CONSTRAINT `realisation_ua_projets_realisation_tache_id_foreign` FOREIGN KEY (`realisation_tache_id`) REFERENCES `realisation_taches` (`id`) ON DELETE CASCADE,
   CONSTRAINT `realisation_ua_projets_realisation_ua_id_foreign` FOREIGN KEY (`realisation_ua_id`) REFERENCES `realisation_uas` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `realisation_ua_prototype_reponse_qcm`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `realisation_ua_prototype_reponse_qcm` (
+  `realisation_ua_prototype_id` bigint unsigned NOT NULL,
+  `reponse_qcm_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  KEY `ruptrq_realisation_ua_prototype_fk` (`realisation_ua_prototype_id`),
+  KEY `ruptrq_reponse_qcm_fk` (`reponse_qcm_id`),
+  CONSTRAINT `ruptrq_realisation_ua_prototype_fk` FOREIGN KEY (`realisation_ua_prototype_id`) REFERENCES `realisation_ua_prototypes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ruptrq_reponse_qcm_fk` FOREIGN KEY (`reponse_qcm_id`) REFERENCES `reponse_qcms` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `realisation_ua_prototypes`;
@@ -1425,10 +1889,13 @@ CREATE TABLE `realisation_ua_prototypes` (
   `realisation_tache_id` bigint unsigned NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `note_qcm` double DEFAULT NULL,
+  `barem_qcm` double DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `realisation_ua_prototypes_reference_unique` (`reference`),
   KEY `realisation_ua_prototypes_realisation_ua_id_foreign` (`realisation_ua_id`),
   KEY `realisation_ua_prototypes_realisation_tache_id_foreign` (`realisation_tache_id`),
+  KEY `idx_rup_ua_note` (`realisation_ua_id`,`note`),
   CONSTRAINT `realisation_ua_prototypes_realisation_tache_id_foreign` FOREIGN KEY (`realisation_tache_id`) REFERENCES `realisation_taches` (`id`) ON DELETE CASCADE,
   CONSTRAINT `realisation_ua_prototypes_realisation_ua_id_foreign` FOREIGN KEY (`realisation_ua_id`) REFERENCES `realisation_uas` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1444,6 +1911,9 @@ CREATE TABLE `realisation_uas` (
   `progression_cache` double NOT NULL DEFAULT '0',
   `note_cache` double DEFAULT NULL,
   `bareme_cache` double DEFAULT NULL,
+  `bareme_non_evalue_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
+  `note_cc_cache` double DEFAULT NULL,
+  `bareme_cc_cache` double DEFAULT NULL,
   `commentaire_formateur` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `dernier_update` datetime DEFAULT NULL,
   `realisation_micro_competence_id` bigint unsigned NOT NULL,
@@ -1453,6 +1923,7 @@ CREATE TABLE `realisation_uas` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `progression_ideal_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   `taux_rythme_cache` decimal(5,2) DEFAULT NULL,
+  `pourcentage_non_valide_cache` decimal(5,2) NOT NULL DEFAULT '0.00',
   PRIMARY KEY (`id`),
   UNIQUE KEY `realisation_uas_reference_unique` (`reference`),
   KEY `realisation_uas_realisation_micro_competence_id_foreign` (`realisation_micro_competence_id`),
@@ -1461,6 +1932,47 @@ CREATE TABLE `realisation_uas` (
   CONSTRAINT `fk_rua_etat` FOREIGN KEY (`etat_realisation_ua_id`) REFERENCES `etat_realisation_uas` (`id`) ON DELETE SET NULL,
   CONSTRAINT `realisation_uas_realisation_micro_competence_id_foreign` FOREIGN KEY (`realisation_micro_competence_id`) REFERENCES `realisation_micro_competences` (`id`) ON DELETE CASCADE,
   CONSTRAINT `realisation_uas_unite_apprentissage_id_foreign` FOREIGN KEY (`unite_apprentissage_id`) REFERENCES `unite_apprentissages` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `remediations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `remediations` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `realisation_tache_id` bigint unsigned NOT NULL,
+  `formateur_id` bigint unsigned NOT NULL,
+  `type_remediation` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INDIVIDUELLE',
+  `diagnostic` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `est_resolu` tinyint(1) NOT NULL DEFAULT '0',
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `remediations_reference_unique` (`reference`),
+  KEY `remediations_realisation_tache_id_index` (`realisation_tache_id`),
+  KEY `remediations_formateur_id_index` (`formateur_id`),
+  KEY `remediations_type_remediation_index` (`type_remediation`),
+  CONSTRAINT `remediations_formateur_id_foreign` FOREIGN KEY (`formateur_id`) REFERENCES `formateurs` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `remediations_realisation_tache_id_foreign` FOREIGN KEY (`realisation_tache_id`) REFERENCES `realisation_taches` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `reponse_qcms`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `reponse_qcms` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `realisation_qcm_id` bigint unsigned NOT NULL,
+  `question_id` bigint unsigned NOT NULL,
+  `date_reponse` datetime NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `reponse_qcms_reference_unique` (`reference`),
+  KEY `reponse_qcms_realisation_qcm_id_foreign` (`realisation_qcm_id`),
+  KEY `reponse_qcms_question_id_foreign` (`question_id`),
+  CONSTRAINT `reponse_qcms_question_id_foreign` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `reponse_qcms_realisation_qcm_id_foreign` FOREIGN KEY (`realisation_qcm_id`) REFERENCES `realisation_qcms` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `resources`;
@@ -1479,6 +1991,29 @@ CREATE TABLE `resources` (
   UNIQUE KEY `resources_reference_unique` (`reference`),
   KEY `resources_projet_id_foreign` (`projet_id`),
   CONSTRAINT `resources_projet_id_foreign` FOREIGN KEY (`projet_id`) REFERENCES `projets` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `revision_taches`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `revision_taches` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `realisation_tache_id` bigint unsigned NOT NULL,
+  `tentative` int NOT NULL DEFAULT '1',
+  `date_demande` datetime NOT NULL,
+  `message_formateur` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `date_soumission` datetime DEFAULT NULL,
+  `date_validation` datetime DEFAULT NULL,
+  `est_valide` tinyint(1) NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `revision_taches_reference_unique` (`reference`),
+  KEY `revision_taches_realisation_tache_id_tentative_index` (`realisation_tache_id`,`tentative`),
+  KEY `revision_taches_date_demande_index` (`date_demande`),
+  KEY `revision_taches_est_valide_index` (`est_valide`),
+  CONSTRAINT `revision_taches_realisation_tache_id_foreign` FOREIGN KEY (`realisation_tache_id`) REFERENCES `realisation_taches` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `role_has_permissions`;
@@ -1522,23 +2057,47 @@ CREATE TABLE `roles` (
   UNIQUE KEY `roles_reference_unique` (`reference`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `section_widgets`;
+DROP TABLE IF EXISTS `seance_formations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `section_widgets` (
+CREATE TABLE `seance_formations` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `sous_titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `icone` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `ordre` int NOT NULL DEFAULT '0',
   `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `sys_color_id` bigint unsigned DEFAULT NULL,
+  `seance_planning_id` bigint unsigned NOT NULL,
+  `date_seance` date NOT NULL,
+  `remarque` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `est_cloturee` tinyint(1) NOT NULL DEFAULT '0',
+  `forcer_confirmation_apprenant` tinyint(1) NOT NULL DEFAULT '0',
+  `est_creee_automatiquement` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `section_widgets_reference_unique` (`reference`),
-  KEY `section_widgets_sys_color_id_foreign` (`sys_color_id`),
-  CONSTRAINT `section_widgets_sys_color_id_foreign` FOREIGN KEY (`sys_color_id`) REFERENCES `sys_colors` (`id`) ON DELETE SET NULL
+  UNIQUE KEY `uq_seance_planning_date` (`seance_planning_id`,`date_seance`),
+  UNIQUE KEY `seance_formations_reference_unique` (`reference`),
+  KEY `seance_formations_date_seance_index` (`date_seance`),
+  CONSTRAINT `seance_formations_seance_planning_id_foreign` FOREIGN KEY (`seance_planning_id`) REFERENCES `seance_plannings` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `seance_plannings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `seance_plannings` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `emploi_temps_id` bigint unsigned NOT NULL,
+  `groupe_id` bigint unsigned NOT NULL,
+  `jour_semaine` tinyint unsigned NOT NULL,
+  `code_seance` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `est_confirmee` tinyint(1) NOT NULL DEFAULT '0',
+  `remarque` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_planning_et_jour_code_groupe` (`emploi_temps_id`,`jour_semaine`,`code_seance`,`groupe_id`),
+  UNIQUE KEY `seance_plannings_reference_unique` (`reference`),
+  KEY `seance_plannings_groupe_id_jour_semaine_code_seance_index` (`groupe_id`,`jour_semaine`,`code_seance`),
+  CONSTRAINT `seance_plannings_emploi_temps_id_foreign` FOREIGN KEY (`emploi_temps_id`) REFERENCES `emploi_temps` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `seance_plannings_groupe_id_foreign` FOREIGN KEY (`groupe_id`) REFERENCES `groupes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `session_formations`;
@@ -1547,7 +2106,7 @@ DROP TABLE IF EXISTS `session_formations`;
 CREATE TABLE `session_formations` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `ordre` int NOT NULL DEFAULT '0',
   `date_debut` date DEFAULT NULL,
@@ -1706,6 +2265,7 @@ CREATE TABLE `tache_affectations` (
   `tache_id` bigint unsigned NOT NULL,
   `affectation_projet_id` bigint unsigned NOT NULL,
   `pourcentage_realisation_cache` double NOT NULL DEFAULT '0',
+  `seuil_live_coding` smallint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `apprenant_live_coding_cache` json DEFAULT NULL,
@@ -1731,19 +2291,47 @@ CREATE TABLE `taches` (
   `ordre` int DEFAULT NULL,
   `priorite` int DEFAULT NULL COMMENT 'Niveau de priorité de la tâche, peut être NULL',
   `projet_id` bigint unsigned NOT NULL,
+  `equipe_projet_id` bigint unsigned DEFAULT NULL,
+  `phase_projet_id` bigint unsigned DEFAULT NULL,
   `note` double DEFAULT NULL,
+  `is_live_coding_task` tinyint(1) NOT NULL DEFAULT '1' COMMENT 'Indique si la tâche fait partie du live coding des apprenants',
+  `seuil_live_coding` smallint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `phase_evaluation_id` bigint unsigned DEFAULT NULL,
   `chapitre_id` bigint unsigned DEFAULT NULL,
+  `mobilisation_ua_id` bigint unsigned DEFAULT NULL,
+  `projet_origine_note_id` bigint unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `taches_reference_unique` (`reference`),
   KEY `taches_projet_id_foreign` (`projet_id`),
   KEY `taches_phase_evaluation_id_foreign` (`phase_evaluation_id`),
   KEY `taches_chapitre_id_foreign` (`chapitre_id`),
+  KEY `taches_phase_projet_id_foreign` (`phase_projet_id`),
+  KEY `taches_mobilisation_ua_id_foreign` (`mobilisation_ua_id`),
+  KEY `taches_projet_origine_note_id_foreign` (`projet_origine_note_id`),
+  KEY `taches_equipe_projet_id_foreign` (`equipe_projet_id`),
   CONSTRAINT `taches_chapitre_id_foreign` FOREIGN KEY (`chapitre_id`) REFERENCES `chapitres` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `taches_equipe_projet_id_foreign` FOREIGN KEY (`equipe_projet_id`) REFERENCES `equipe_projets` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `taches_mobilisation_ua_id_foreign` FOREIGN KEY (`mobilisation_ua_id`) REFERENCES `mobilisation_uas` (`id`) ON DELETE CASCADE,
   CONSTRAINT `taches_phase_evaluation_id_foreign` FOREIGN KEY (`phase_evaluation_id`) REFERENCES `phase_evaluations` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `taches_projet_id_foreign` FOREIGN KEY (`projet_id`) REFERENCES `projets` (`id`) ON DELETE CASCADE
+  CONSTRAINT `taches_phase_projet_id_foreign` FOREIGN KEY (`phase_projet_id`) REFERENCES `phase_projets` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `taches_projet_id_foreign` FOREIGN KEY (`projet_id`) REFERENCES `projets` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `taches_projet_origine_note_id_foreign` FOREIGN KEY (`projet_origine_note_id`) REFERENCES `projets` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `tags`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `tags` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `nom` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tags_reference_unique` (`reference`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `unite_apprentissages`;
@@ -1752,6 +2340,7 @@ DROP TABLE IF EXISTS `unite_apprentissages`;
 CREATE TABLE `unite_apprentissages` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `type_ua` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ua-tuto',
   `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `nom` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `lien` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1783,6 +2372,21 @@ CREATE TABLE `user_model_filters` (
   CONSTRAINT `user_model_filters_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `user_package_parametres`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `user_package_parametres` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL,
+  `package` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `parametres` json DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_package_parametres_user_pkg_unique` (`user_id`,`package`),
+  CONSTRAINT `user_package_parametres_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1802,34 +2406,6 @@ CREATE TABLE `users` (
   UNIQUE KEY `users_reference_unique` (`reference`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `widget_operations`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `widget_operations` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `operation` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `widget_operations_reference_unique` (`reference`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-DROP TABLE IF EXISTS `widget_types`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `widget_types` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `type` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `widget_types_reference_unique` (`reference`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `widget_utilisateurs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1841,6 +2417,8 @@ CREATE TABLE `widget_utilisateurs` (
   `titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `sous_titre` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `visible` tinyint(1) NOT NULL DEFAULT '1',
+  `is_expanded` tinyint(1) NOT NULL DEFAULT '0',
+  `parametres` json DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -1856,31 +2434,24 @@ DROP TABLE IF EXISTS `widgets`;
 CREATE TABLE `widgets` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `type_id` bigint unsigned NOT NULL,
-  `model_id` bigint unsigned NOT NULL,
-  `operation_id` bigint unsigned NOT NULL,
   `color` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `icon` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `label` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `parameters` json DEFAULT NULL,
+  `definition_metier` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `formule_label` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'card',
+  `section` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_default_visible` tinyint(1) NOT NULL DEFAULT '1',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `reference` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `section_widget_id` bigint unsigned DEFAULT NULL,
   `ordre` int DEFAULT NULL,
   `sys_color_id` bigint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `widgets_reference_unique` (`reference`),
-  KEY `widgets_type_id_foreign` (`type_id`),
-  KEY `widgets_model_id_foreign` (`model_id`),
-  KEY `widgets_operation_id_foreign` (`operation_id`),
   KEY `widgets_sys_color_id_foreign` (`sys_color_id`),
-  KEY `widgets_section_widget_id_foreign` (`section_widget_id`),
-  CONSTRAINT `widgets_model_id_foreign` FOREIGN KEY (`model_id`) REFERENCES `sys_models` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `widgets_operation_id_foreign` FOREIGN KEY (`operation_id`) REFERENCES `widget_operations` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `widgets_section_widget_id_foreign` FOREIGN KEY (`section_widget_id`) REFERENCES `section_widgets` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `widgets_sys_color_id_foreign` FOREIGN KEY (`sys_color_id`) REFERENCES `sys_colors` (`id`),
-  CONSTRAINT `widgets_type_id_foreign` FOREIGN KEY (`type_id`) REFERENCES `widget_types` (`id`) ON DELETE CASCADE
+  CONSTRAINT `widgets_sys_color_id_foreign` FOREIGN KEY (`sys_color_id`) REFERENCES `sys_colors` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `workflow_taches`;
@@ -2072,3 +2643,100 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (194,'2025_08_23_20
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (195,'2025_08_26_204946_update_mobilisation_uas_nullable_fields',69);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (196,'2025_08_29_173500_add_code_to_session_formations_table',69);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (197,'2025_08_29_190826_update_code_nullable_in_session_formations_table',69);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (198,'2025_10_06_075803_add_is_live_coding_task_to_taches_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (199,'2026_01_13_113749_create_phase_projets_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (200,'2026_01_13_113750_add_phase_projet_id_to_taches_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (201,'2026_01_18_115234_add_live_coding_phase_to_phase_projets',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (202,'2026_01_19_142000_add_mobilisation_ua_id_to_taches_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (203,'2026_03_30_113000_add_pourcentage_non_valide_to_realisations_tables',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (204,'2026_03_30_121500_add_bareme_non_evalue_to_realisation_tables',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (205,'2026_03_31_093800_add_note_cc_bareme_cc_to_realisation_uas_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (206,'2026_04_01_000000_add_is_have_ua_to_modules_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (207,'2026_04_06_080244_add_is_auto_insert_chapitres_to_projets_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (208,'2026_04_06_092654_add_is_imitation_ua_to_chapitres_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (209,'2026_04_20_135027_add_is_auto_calcule_note_realisation_to_projets_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (210,'2026_04_24_103643_create_label_projets_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (211,'2026_04_27_113951_create_labelProjet_realisationTache_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (212,'2026_04_27_113951_create_labelProjet_tache_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (213,'2026_04_27_113952_create_labelProjet_realisationTache_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (214,'2026_04_27_113952_create_labelProjet_tache_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (215,'2026_06_08_080250_add_projet_origine_note_id_to_taches_table',70);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (216,'2026_09_22_000001_create_etat_realisation_qcms_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (217,'2026_09_22_000002_create_qcms_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (218,'2026_09_22_000003_create_questions_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (219,'2026_09_22_000004_create_proposition_reponses_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (220,'2026_09_22_000006_create_affectation_qcm_projets_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (221,'2026_09_22_000007_create_realisation_qcms_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (222,'2026_09_22_200712_create_reponse_qcms_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (223,'2026_09_22_200919_create_proposition_reponse_reponse_qcm_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (224,'2026_09_22_201054_create_realisation_ua_prototype_reponse_qcm_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (225,'2026_09_23_215943_create_realisationUaPrototype_reponseQcm_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (226,'2026_09_23_215945_create_propositionReponse_reponseQcm_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (227,'2026_09_23_215945_create_realisationUaPrototype_reponseQcm_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (228,'2026_09_24_090615_add_qcm_notes_to_realisation_ua_prototypes_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (229,'2026_09_24_090626_add_saisie_auto_to_affectation_qcm_projets_table',71);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (230,'2026_10_04_091527_add_groupe_id_to_projets_table',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (231,'2026_10_04_092050_make_groupe_id_not_nullable_in_projets_table',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (232,'2026_10_04_092134_create_equipe_projets_table',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (233,'2026_10_04_092329_create_apprenant_equipe_projet_table',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (234,'2026_10_04_092953_create_apprenant_equipeProjet_table',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (235,'2026_10_04_092955_create_apprenant_equipeProjet_table',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (236,'2026_10_04_094923_add_equipe_projet_id_to_taches_table',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (237,'2026_10_04_121740_add_couleur_description_to_equipe_projets_table',72);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (238,'2026_10_13_120000_add_cache_date_lancement_to_affectation_projets_table',73);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (239,'2026_10_13_120100_add_cache_dashboard_columns_to_realisation_projets_table',73);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (240,'2026_10_13_130000_add_cache_gating_columns_to_realisation_projets_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (241,'2026_10_13_150000_add_is_session_formation_to_projets_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (242,'2026_10_13_160000_add_cache_nombre_revisions_to_realisation_taches_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (243,'2026_10_13_170000_create_log_activite_formateurs_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (244,'2026_10_13_180000_add_file_attente_columns_to_realisation_taches_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (245,'2026_10_13_190000_add_remediation_columns_to_affectation_projets',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (246,'2026_10_13_190100_create_remediations_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (247,'2026_10_13_200000_add_performance_indexes_for_pearson_to_realisation_uas',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (248,'2026_10_13_210000_add_performance_indexes_for_icp_to_realisation_micro_competences',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (249,'2026_10_13_220000_add_docimologie_columns_to_realisation_modules_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (250,'2026_10_13_220100_create_bordereaux_officiels_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (251,'2026_10_14_170000_create_live_codings_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (252,'2026_10_14_170100_add_en_remediation_workflow_and_etat_tache',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (253,'2026_10_14_170200_create_revision_taches_table',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (254,'2026_10_14_221500_add_a_valider_live_coding_workflow_and_etat_tache',74);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (255,'2026_10_26_130000_add_valide_intermediaire_and_absent_workflow_and_etat_tache',75);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (256,'2026_10_26_140000_update_absent_and_remediation_is_editable_only_by_formateur',76);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (257,'2026_11_19_140000_add_seuil_live_coding_to_affectation_projets_table',77);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (258,'2026_11_19_140000_add_seuil_live_coding_to_tache_affectations_table',77);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (259,'2026_11_19_140000_add_seuil_live_coding_to_taches_table',77);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (260,'2026_11_19_153000_make_seuil_live_coding_nullable_in_tache_affectations_table',78);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (261,'2026_11_19_153000_make_seuil_live_coding_nullable_in_taches_table',78);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (262,'2026_11_23_000000_add_etape_to_chapitres_table',79);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (263,'2026_11_30_084700_add_ordre_to_projets_table',80);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (264,'2026_12_02_000001_create_emploi_temps_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (265,'2026_12_02_000002_create_seance_plannings_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (266,'2026_12_02_000003_create_seance_formations_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (267,'2026_12_02_000004_create_presences_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (268,'2026_12_03_000001_add_forcer_confirmation_apprenant_to_seance_formations_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (269,'2026_12_03_000002_update_seance_planning_fk_on_seance_formations_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (270,'2026_12_03_000003_create_presence_tache_absences_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (271,'2026_12_04_000001_add_gestion_automatique_absence_to_emploi_temps_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (272,'2026_12_04_000002_add_est_creee_automatiquement_to_seance_formations_table',81);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (273,'2026_12_04_000001_create_categories_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (274,'2026_12_04_000002_create_tags_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (275,'2026_12_04_000003_create_articles_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (276,'2026_12_04_000004_create_article_tag_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (277,'2026_12_05_000001_refactor_pkg_widgets_v3_tables',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (278,'2026_12_07_000001_add_data_literacy_columns_to_widgets_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (279,'2026_12_07_000002_add_en_evaluation_workflow_tache',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (280,'2026_12_07_000003_add_surveillant_general_role_and_permissions',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (281,'2026_12_07_000004_drop_model_id_from_widgets_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (282,'2026_12_08_000001_create_snapshot_indicateur_recherches_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (283,'2026_12_08_000002_drop_snapshot_indicateur_recherches_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (284,'2026_12_13_000001_add_type_chapitre_to_chapitres_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (285,'2026_12_13_000002_add_type_ua_to_unite_apprentissages_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (286,'2026_12_13_000003_add_is_active_to_widgets_table',82);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (287,'2026_12_14_000001_rename_taches_actives_widget',83);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (288,'2026_12_14_000002_add_is_expanded_to_widget_utilisateurs_table',83);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (289,'2026_12_15_000001_add_parametres_to_widget_utilisateurs_table',84);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (290,'2026_12_15_000002_create_user_package_parametres_table',85);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (291,'2026_12_18_000001_rename_debut_seance_widget_to_activite_groupe_seance',86);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (292,'2026_12_22_000001_add_apprenant_role_to_absents_jour_widget',87);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (293,'2026_12_22_100001_create_menu_items_table',87);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (294,'2026_12_23_122313_drop_label_projets_table',88);

@@ -4,6 +4,7 @@ namespace Tests\Feature\Workflows\GestionProjet;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Str;
+use Modules\Core\App\Manager\JobManager;
 use Modules\PkgCompetences\Models\Chapitre;
 use Modules\PkgCompetences\Models\MicroCompetence;
 use Modules\PkgCompetences\Models\UniteApprentissage;
@@ -100,7 +101,13 @@ class MvpCycleVieProjetTest extends TestCase
         $affectation = $this->createAffectationFixture($projet, $groupe, $annee, [
             'echelle_note_cible' => 4,
         ], true);
-        app(AffectationProjetService::class)->createdObserverJob($affectation->id, 'e2e-' . $suffix);
+        $jobManager = JobManager::initJob(
+            'createdObserverJob',
+            'AffectationProjet',
+            'PkgRealisationProjets',
+            $affectation->id
+        );
+        app(AffectationProjetService::class)->createdObserverJob($affectation->id, $jobManager->getToken());
 
         $rp = RealisationProjet::where('affectation_projet_id', $affectation->id)
             ->where('apprenant_id', $apprenantCtx['apprenant']->id)
@@ -122,10 +129,24 @@ class MvpCycleVieProjetTest extends TestCase
 
         // 5. Validation tâche N2 + note -> recalcul note_cache, bareme_cache et échelle sur 4
         $this->actingAs($formateurCtx['user']);
-        app(RealisationTacheService::class)->update($rtN2->id, [
+        $service = app(RealisationTacheService::class);
+        $service->update($rtN2->id, [
             'etat_realisation_tache_id' => $etatApproved->id,
             'note' => 3.0,
         ]);
+
+        // Si le Live Coding s'est déclenché automatiquement sur N2, finaliser la validation après Live Coding
+        if ($rtN2->fresh()->is_live_coding) {
+            $service->update($rtN2->id, [
+                'etat_realisation_tache_id' => $etatApproved->id,
+                'note' => 3.0,
+            ]);
+        }
+
+        $this->assertSame(
+            'APPROVED',
+            $rtN2->fresh('etatRealisationTache.workflowTache')->etatRealisationTache?->workflowTache?->code
+        );
 
         $rpFresh = $rp->fresh(['realisationTaches.tache', 'realisationTaches.etatRealisationTache.workflowTache', 'affectationProjet']);
         $rpService = app(RealisationProjetService::class);
