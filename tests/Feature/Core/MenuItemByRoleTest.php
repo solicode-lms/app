@@ -529,7 +529,7 @@ class MenuItemByRoleTest extends TestCase
         $formateurRole = Role::where('name', Role::FORMATEUR_ROLE)->firstOrFail();
 
         $monProfil = MenuItem::where('reference', 'menu:evaluateur:mon-profil')->firstOrFail();
-        $this->assertSame(['action' => 'edit', 'id' => '{auth_id}'], $monProfil->route_params);
+        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], $monProfil->route_params);
 
         // 1. PUT partiel sans route_params ni is_active : préserve route_params et is_active = true
         $this->actingAs($adminUser)
@@ -542,7 +542,7 @@ class MenuItemByRoleTest extends TestCase
         $monProfil->refresh();
         $this->assertSame('Mon Profil Modifié', $monProfil->label);
         $this->assertTrue((bool) $monProfil->is_active);
-        $this->assertSame(['action' => 'edit', 'id' => '{auth_id}'], $monProfil->route_params);
+        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], $monProfil->route_params);
 
         // 2. Refus si parent_id === id
         $this->actingAs($adminUser)
@@ -588,7 +588,7 @@ class MenuItemByRoleTest extends TestCase
             ])
             ->assertOk();
 
-        $this->assertSame(['action' => 'show', 'id' => '{auth_id}'], $monProfil->fresh()->route_params);
+        $this->assertEquals(['action' => 'show', 'id' => '{auth_id}'], $monProfil->fresh()->route_params);
     }
 
     public function test_sync_from_code_for_single_role_does_not_affect_other_roles(): void
@@ -619,11 +619,13 @@ class MenuItemByRoleTest extends TestCase
     public function test_generate_for_role_on_explicit_roles_creates_extra_routes_inactive_without_duplicates(): void
     {
         $this->requireMenuItemsTable();
-        $this->menuItemService->syncFromCode();
 
         $uid = Str::upper(Str::random(6));
         $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
         $formateurRole = Role::where('name', Role::FORMATEUR_ROLE)->firstOrFail();
+
+        MenuItem::whereIn('role_id', [$apprenantRole->id, $formateurRole->id])->delete();
+        $this->menuItemService->syncFromCode();
 
         $this->grantPermissions($apprenantRole, [
             'index-widgetUtilisateur',

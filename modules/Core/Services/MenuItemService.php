@@ -5,6 +5,7 @@ namespace Modules\Core\Services;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Request;
@@ -158,6 +159,15 @@ class MenuItemService extends Base3Service
         ];
 
         return $stats;
+    }
+
+    public function getFieldsEditable(): array
+    {
+        if (!Auth::check()) {
+            return [];
+        }
+
+        return $this->model->getFillable();
     }
 
     public function dataCalcul(array $data): array
@@ -433,7 +443,7 @@ class MenuItemService extends Base3Service
             $this->syncRoleFromCode($role, false);
         }
 
-        $role->loadMissing('permissions');
+        $role->load('permissions');
 
         $indexPermissions = $role->permissions
             ->pluck('name')
