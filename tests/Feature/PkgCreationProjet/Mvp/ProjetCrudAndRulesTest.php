@@ -171,21 +171,28 @@ class ProjetCrudAndRulesTest extends TestCase
         $this->assertTrue((bool) ($prefs['is_auto_insert_chapitres'] ?? false));
         $this->assertFalse((bool) ($prefs['is_auto_calcule_note_realisation'] ?? true));
 
+        $owner['formateur']->groupes()->attach($otherGroupe->id);
         $service = app(ProjetService::class);
         foreach ([
             ['filiere_id' => $otherFiliere->id],
             ['groupe_id' => $otherGroupe->id],
             ['session_formation_id' => $otherSession->id],
         ] as $immutableChange) {
+            $basePayload = [
+                'filiere_id' => $filiere->id,
+                'groupe_id' => $groupe->id,
+                'titre' => $projet->titre,
+                'travail_a_faire' => $projet->travail_a_faire,
+                'critere_de_travail' => $projet->critere_de_travail,
+            ];
+            $this->actingAs($owner['user'])
+                ->putJson("/admin/PkgCreationProjet/projets/{$projetId}", array_merge($basePayload, $immutableChange))
+                ->assertStatus(400)
+                ->assertJson(['success' => false]);
+
             $blocked = false;
             try {
-                $service->update($projetId, array_merge([
-                    'filiere_id' => $filiere->id,
-                    'groupe_id' => $groupe->id,
-                    'titre' => $projet->titre,
-                    'travail_a_faire' => $projet->travail_a_faire,
-                    'critere_de_travail' => $projet->critere_de_travail,
-                ], $immutableChange));
+                $service->update($projetId, array_merge($basePayload, $immutableChange));
             } catch (BlException) {
                 $blocked = true;
             }

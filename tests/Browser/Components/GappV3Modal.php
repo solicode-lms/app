@@ -31,9 +31,12 @@ class GappV3Modal extends BaseComponent
         $browser->waitUsing(10, 100, function () use ($browser, $modalId) {
             $res = $browser->script("
                 var el = document.getElementById('{$modalId}');
-                var overlay = document.querySelector('.iziModal-overlay');
                 var modalClosed = !el || window.getComputedStyle(el).display === 'none';
-                return modalClosed && !overlay;
+                var anyOpenModal = Array.from(document.querySelectorAll('.iziModal')).some(function (m) {
+                    return window.getComputedStyle(m).display !== 'none';
+                });
+                var overlay = document.querySelector('.iziModal-overlay');
+                return modalClosed && (anyOpenModal || !overlay);
             ");
             return !empty($res[0]);
         });

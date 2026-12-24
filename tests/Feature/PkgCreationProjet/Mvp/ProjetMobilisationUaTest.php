@@ -10,6 +10,7 @@ use Modules\PkgCompetences\Models\CritereEvaluation;
 use Modules\PkgCompetences\Models\MicroCompetence;
 use Modules\PkgCompetences\Models\PhaseEvaluation;
 use Modules\PkgCompetences\Models\UniteApprentissage;
+use Modules\PkgCreationProjet\Models\MobilisationUa;
 use Modules\PkgCreationProjet\Services\MobilisationUaService;
 use Modules\PkgCreationTache\Models\Tache;
 use Tests\Concerns\InteractsWithProjetFixtures;
@@ -94,7 +95,7 @@ class ProjetMobilisationUaTest extends TestCase
             $this->assertNotContains($otherUa->id, $returnedIds);
         }
 
-        // Création via POST -> génère tâches N1/N2/N3
+        // Création via POST avec tentative d'altération des barèmes -> barèmes UA forcés, critères personnalisés conservés
         $chapitre = Chapitre::create([
             'ordre' => 1,
             'code' => 'CHAP-' . $suffix,
@@ -103,11 +104,35 @@ class ProjetMobilisationUaTest extends TestCase
             'reference' => 'chap-' . $suffix,
         ]);
 
+        $expectedProtoBareme = $phaseN2 ? 5 : 4;
+        $expectedProjBareme = $phaseN2 ? 0 : 2;
         $storeResp = $this->actingAs($user)->postJson('/admin/PkgCreationProjet/mobilisationUas', [
             'projet_id' => $projet->id,
             'unite_apprentissage_id' => $ua->id,
+            'bareme_evaluation_prototype' => 99,
+            'bareme_evaluation_projet' => 88,
+            'criteres_evaluation_prototype' => '<p>Critère personnalisé</p>',
         ])->assertStatus(201)->assertJson(['success' => true]);
         $mobId = $storeResp->json('item.id');
+
+        $savedMob = MobilisationUa::findOrFail($mobId);
+        $this->assertEquals($expectedProtoBareme, (float) $savedMob->bareme_evaluation_prototype);
+        $this->assertEquals($expectedProjBareme, (float) $savedMob->bareme_evaluation_projet);
+        $this->assertSame('<p>Critère personnalisé</p>', $savedMob->criteres_evaluation_prototype);
+
+        // PUT ne peut pas altérer les barèmes readOnly
+        $this->actingAs($user)->putJson("/admin/PkgCreationProjet/mobilisationUas/{$mobId}", [
+            'projet_id' => $projet->id,
+            'unite_apprentissage_id' => $ua->id,
+            'bareme_evaluation_prototype' => 77,
+            'bareme_evaluation_projet' => 66,
+            'criteres_evaluation_prototype' => '<p>Critère mis à jour</p>',
+        ])->assertOk()->assertJson(['success' => true]);
+
+        $savedMob->refresh();
+        $this->assertEquals($expectedProtoBareme, (float) $savedMob->bareme_evaluation_prototype);
+        $this->assertEquals($expectedProjBareme, (float) $savedMob->bareme_evaluation_projet);
+        $this->assertSame('<p>Critère mis à jour</p>', $savedMob->criteres_evaluation_prototype);
 
         $this->assertTrue(Tache::where('projet_id', $projet->id)->where('chapitre_id', $chapitre->id)->exists());
         $this->assertTrue(Tache::where('projet_id', $projet->id)->whereHas('phaseEvaluation', static fn ($q) => $q->where('code', 'N2'))->exists());

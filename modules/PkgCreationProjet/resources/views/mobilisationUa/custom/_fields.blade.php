@@ -6,6 +6,9 @@
     $channel = $channel ?? 'mobilisationUa';
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $scopedEditableFields = $channel !== 'mobilisationUa'
+        ? app(\Modules\PkgCreationProjet\Services\MobilisationUaService::class)->getFieldsEditable()
+        : null;
     $initialUaDefaults = ($uniteApprentissages ?? collect())
         ->mapWithKeys(static function ($ua) {
             $n2 = $ua->critereEvaluations?->filter(static fn ($c) => optional($c->phaseEvaluation)->code === 'N2') ?? collect();
@@ -39,6 +42,7 @@
     const projetEl = document.getElementById(@json($modalIdPrefix . '_projet_id'));
     const uaByProjetUrl = @json(route('mobilisationUas.uniteApprentissagesByProjet'));
     const initialUaDefaults = @json($initialUaDefaults);
+    const scopedEditableFields = @json($scopedEditableFields);
 
     if (!uaEl || uaEl.dataset.gappMobilisationUaInit === '1') {
         return;
@@ -57,16 +61,25 @@
         return xRoot._x_dataStack ? xRoot._x_dataStack[0] : null;
     }
 
-    function pushOptionDefaults(map) {
+    function pushOptionDefaults(map, onlyIfEmpty = false) {
         const alpine = getAlpineComponent();
-        if (alpine && typeof alpine.setOptionDefaults === 'function') {
-            alpine.setOptionDefaults('unite_apprentissage_id', map || {});
+        if (!alpine || typeof alpine.setOptionDefaults !== 'function') {
+            return;
+        }
+        if (onlyIfEmpty && alpine.optionDefaults?.unite_apprentissage_id && Object.keys(alpine.optionDefaults.unite_apprentissage_id).length > 0) {
+            return;
+        }
+        alpine.setOptionDefaults('unite_apprentissage_id', map || {});
+    }
+
+    function syncInitialDefaults() {
+        if (initialUaDefaults && Object.keys(initialUaDefaults).length > 0) {
+            pushOptionDefaults(initialUaDefaults, true);
         }
     }
 
-    if (initialUaDefaults && Object.keys(initialUaDefaults).length > 0) {
-        setTimeout(() => pushOptionDefaults(initialUaDefaults), 0);
-    }
+    document.addEventListener('alpine:initialized', syncInitialDefaults);
+    document.addEventListener('DOMContentLoaded', () => setTimeout(syncInitialDefaults, 0));
 
     function applyUaOptions(items, desiredValue) {
         const $ = window.jQuery;
@@ -179,23 +192,33 @@
     window.addEventListener('gapp:open-create', (event) => {
         if (!matchesChannel(event.detail)) return;
         lastLoadedProjetKey = undefined;
+        syncInitialDefaults();
         const defaultProjetId = event.detail?.defaults?.projet_id ?? '';
         setTimeout(() => {
+            syncInitialDefaults();
             const alpine = getAlpineComponent();
+            if (alpine && Array.isArray(scopedEditableFields)) {
+                alpine.editableFields = [...scopedEditableFields];
+            }
             const pid = alpine?.form?.projet_id || defaultProjetId || projetEl?.value || '';
-            refreshUaByProjet(pid, '', true);
-        }, 40);
+            refreshUaByProjet(pid, null, true);
+        }, 0);
     });
 
     window.addEventListener('gapp:open-edit', (event) => {
         if (!matchesChannel(event.detail)) return;
         lastLoadedProjetKey = undefined;
+        syncInitialDefaults();
         setTimeout(() => {
+            syncInitialDefaults();
             const alpine = getAlpineComponent();
+            if (alpine && Array.isArray(scopedEditableFields)) {
+                alpine.editableFields = [...scopedEditableFields];
+            }
             const projetId = event.detail?.item?.projet_id ?? alpine?.form?.projet_id ?? projetEl?.value ?? '';
             const uaId = event.detail?.item?.unite_apprentissage_id ?? alpine?.form?.unite_apprentissage_id ?? uaEl.value;
             refreshUaByProjet(projetId, uaId, true);
-        }, 40);
+        }, 0);
     });
 })();
 </script>
