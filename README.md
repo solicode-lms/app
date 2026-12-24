@@ -97,14 +97,17 @@ git pull origin <branche>
     ```
   - Si vos identifiants MySQL locaux sont différents de `root` / `admin`, adapter `DB_USERNAME` et `DB_PASSWORD` localement dans `.env.testing` et `.env.dusk.local` sans les commiter.
 
-### 2. Rôle de `.env.dusk.local` et `DUSK_HEADLESS_DISABLED=true`
+### 2. Isolation sans modifier `.env` (`phpunit.dusk.xml` & `.env.dusk.local`)
 
-- **Isolation par échange temporaire :** lors de `php artisan dusk --env=local`, Laravel Dusk sauvegarde `.env` vers `.env.backup`, copie `.env.dusk.local` (`APP_URL=http://127.0.0.1:8000`, `DB_DATABASE=solicode_2026_testing`, `CACHE_STORE=array`), exécute les tests, puis restaure `.env`.
-- **Mode headless par défaut :** la ligne `# DUSK_HEADLESS_DISABLED=true` reste commentée dans `.env.dusk.local`. Ainsi, Chrome tourne sans fenêtre visible (`--headless=new` dans `tests/DuskTestCase.php`).
+- **Pourquoi ne pas utiliser `php artisan dusk` directement :** la commande `php artisan dusk` échange temporairement `.env` avec `.env.dusk.local` (via `.env.backup`). Si vous travaillez en parallèle sur `http://localhost` (`solicode_2026`), cet échange perturbe l'application locale ou risque de laisser `.env` modifié en cas d'interruption.
+- **Méthode recommandée (zéro modification de `.env`) :**
+  - Le serveur dédié lit `.env.dusk.local` via `--env=dusk.local` (`APP_URL=http://127.0.0.1:8000`, `DB_DATABASE=solicode_2026_testing`, `CACHE_STORE=array`).
+  - Les tests utilisent `composer test:dusk` (`phpunit -c phpunit.dusk.xml`), qui force les variables Dusk en mémoire (`APP_ENV=dusk`, `APP_URL=http://127.0.0.1:8000`, `DB_DATABASE=solicode_2026_testing`, `CACHE_STORE=array`, `SESSION_DRIVER=database`) sans toucher au fichier `.env`.
+- **Mode headless par défaut :** la ligne `# DUSK_HEADLESS_DISABLED=true` reste commentée dans `.env.dusk.local`. Chrome tourne donc sans fenêtre visible (`--headless=new` dans `tests/DuskTestCase.php`).
 - **Piège Laravel Dusk à connaître :** `hasHeadlessDisabled()` vérifie `isset` sur la variable d'environnement, donc même `DUSK_HEADLESS_DISABLED=false` ouvre Chrome. Pour garder le mode headless, il faut **commenter** la ligne (`# DUSK_HEADLESS_DISABLED=true`).
-- **Afficher Chrome à la demande :** pour déboguer un test visuellement sans modifier `.env.dusk.local`, ajouter l'option `--browse` :
-  ```bash
-  php artisan dusk --env=local --browse tests/Browser/PkgCreationProjet/Mvp
+- **Afficher Chrome ponctuellement pendant le débogage (PowerShell) :**
+  ```powershell
+  $env:DUSK_HEADLESS_DISABLED="true"; composer test:dusk -- tests/Browser/PkgCreationProjet/Mvp; Remove-Item Env:DUSK_HEADLESS_DISABLED
   ```
 
 ### 3. Lancer un test Laravel Dusk (V3)
@@ -115,16 +118,16 @@ Ouvrir deux terminaux dans le dossier du projet :
   ```bash
   php artisan serve --env=dusk.local --host=127.0.0.1 --port=8000
   ```
-  *Obligatoire : Apache sur `http://localhost` pointe sur `solicode_2026`, alors que ce serveur isole Dusk sur `solicode_2026_testing`.*
+  *Obligatoire : Apache sur `http://localhost` continue de pointer sur `solicode_2026` pendant que ce serveur isole Dusk sur `solicode_2026_testing`.*
 
-- **Terminal 2 — Exécution des tests Dusk (en headless, ou avec `--browse`) :**
+- **Terminal 2 — Exécution des tests Dusk (sans toucher `.env`) :**
   ```bash
-  php artisan dusk --env=local tests/Browser/PkgCreationProjet/Mvp tests/Browser/PkgRealisationProjets/Mvp
+  composer test:dusk -- tests/Browser/PkgCreationProjet/Mvp tests/Browser/PkgRealisationProjets/Mvp
   ```
-  Exemple en mode visible pour le débogage :
-  ```bash
-  $env:DUSK_SLOW_MS=1000
-  php artisan dusk --env=local --browse tests/Browser/PkgCreationProjet/Mvp
+  *(Équivalent direct : `php vendor/phpunit/phpunit/phpunit -c phpunit.dusk.xml tests/Browser/PkgCreationProjet/Mvp tests/Browser/PkgRealisationProjets/Mvp`.)*
+  Exemple en mode visible pour le débogage (PowerShell) :
+  ```powershell
+  $env:DUSK_HEADLESS_DISABLED="true"; composer test:dusk -- tests/Browser/PkgCreationProjet/Mvp; Remove-Item Env:DUSK_HEADLESS_DISABLED
   ```
 - À la fin des tests, arrêter le serveur du Terminal 1 avec `Ctrl + C`.
 

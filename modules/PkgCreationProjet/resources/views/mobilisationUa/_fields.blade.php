@@ -24,7 +24,7 @@
         'bulkTitlePrefix' => __('PkgCreationProjet::mobilisationUa.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'mobilisationUa_ids',
         'lockedFields' => $lockedFields,
-        'immutableFields' => [],
+        'immutableFields' => ['unite_apprentissage_id'],
         'readOnlyFields' => ['bareme_evaluation_prototype', 'bareme_evaluation_projet'],
         'computedFields' => [
             'unite_apprentissage_id' => ['targets' => ['bareme_evaluation_prototype', 'bareme_evaluation_projet', 'criteres_evaluation_prototype', 'criteres_evaluation_projet']],
