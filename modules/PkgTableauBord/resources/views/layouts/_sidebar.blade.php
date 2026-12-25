@@ -1,10 +1,19 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-logActiviteFormateur', 'index-remediation', 'index-bordereauxOfficiel'])
+@accessiblePermissions(['index-bordereauxOfficiel', 'index-logActiviteFormateur', 'index-suiviAccompagnement'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
+            @can('index-bordereauxOfficiel')
+            <li class="nav-item" id="menu-bordereauxOfficiels">
+                <a href="{{ route('bordereauxOfficiels.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgTableauBord/bordereauxOfficiels') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('PkgTableauBord::bordereauxOfficiel.plural')}}</p>
+                </a>
+            </li>
+            @endcan
             @can('index-logActiviteFormateur')
             <li class="nav-item" id="menu-logActiviteFormateurs">
                 <a href="{{ route('logActiviteFormateurs.index') }}" 
@@ -14,21 +23,12 @@
                 </a>
             </li>
             @endcan
-            @can('index-remediation')
-            <li class="nav-item" id="menu-remediations">
-                <a href="{{ route('remediations.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgTableauBord/remediations') ? 'active' : '' }}">
+            @can('index-suiviAccompagnement')
+            <li class="nav-item" id="menu-suiviAccompagnements">
+                <a href="{{ route('suiviAccompagnements.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgTableauBord/suiviAccompagnements') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgTableauBord::remediation.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-bordereauxOfficiel')
-            <li class="nav-item" id="menu-bordereauxOfficiels">
-                <a href="{{ route('bordereauxOfficiels.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgTableauBord/bordereauxOfficiels') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgTableauBord::bordereauxOfficiel.plural')}}</p>
+                    <p>{{__('PkgTableauBord::suiviAccompagnement.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -43,6 +43,14 @@
             </p>
         </a>
         <ul class="nav nav-treeview">
+            @can('index-bordereauxOfficiel') 
+            <li class="nav-item" id="menu-bordereauxOfficiels">
+                <a href="{{ route('bordereauxOfficiels.index') }}" class="nav-link {{ Request::is('admin/PkgTableauBord/bordereauxOfficiels') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-table"></i>
+                    <p>{{__('PkgTableauBord::bordereauxOfficiel.plural')}}</p>
+                </a>
+            </li>
+            @endcan
             @can('index-logActiviteFormateur') 
             <li class="nav-item" id="menu-logActiviteFormateurs">
                 <a href="{{ route('logActiviteFormateurs.index') }}" class="nav-link {{ Request::is('admin/PkgTableauBord/logActiviteFormateurs') ? 'active' : '' }}">
@@ -51,19 +59,11 @@
                 </a>
             </li>
             @endcan
-            @can('index-remediation') 
-            <li class="nav-item" id="menu-remediations">
-                <a href="{{ route('remediations.index') }}" class="nav-link {{ Request::is('admin/PkgTableauBord/remediations') ? 'active' : '' }}">
+            @can('index-suiviAccompagnement') 
+            <li class="nav-item" id="menu-suiviAccompagnements">
+                <a href="{{ route('suiviAccompagnements.index') }}" class="nav-link {{ Request::is('admin/PkgTableauBord/suiviAccompagnements') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgTableauBord::remediation.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-bordereauxOfficiel') 
-            <li class="nav-item" id="menu-bordereauxOfficiels">
-                <a href="{{ route('bordereauxOfficiels.index') }}" class="nav-link {{ Request::is('admin/PkgTableauBord/bordereauxOfficiels') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgTableauBord::bordereauxOfficiel.plural')}}</p>
+                    <p>{{__('PkgTableauBord::suiviAccompagnement.plural')}}</p>
                 </a>
             </li>
             @endcan

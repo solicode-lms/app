@@ -25,7 +25,7 @@
     },
     {
         "reference": "SuiviAccompagnement_id_displayInForm",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "SuiviAccompagnement_id",
         "e_metadata_definition_reference": "displayInForm"
     },
@@ -169,7 +169,7 @@
     },
     {
         "reference": "SuiviAccompagnement_type_remediation_displayOrder",
-        "value_integer": 4,
+        "value_integer": 2,
         "e_data_field_reference": "SuiviAccompagnement_type_remediation",
         "e_metadata_definition_reference": "displayOrder"
     },
@@ -181,7 +181,7 @@
     },
     {
         "reference": "SuiviAccompagnement_type_remediation_inputMdWidth",
-        "value_integer": 6,
+        "value_integer": 4,
         "e_data_field_reference": "SuiviAccompagnement_type_remediation",
         "e_metadata_definition_reference": "inputMdWidth"
     },
@@ -217,7 +217,7 @@
     },
     {
         "reference": "SuiviAccompagnement_diagnostic_inputMdWidth",
-        "value_integer": 12,
+        "value_integer": 6,
         "e_data_field_reference": "SuiviAccompagnement_diagnostic",
         "e_metadata_definition_reference": "inputMdWidth"
     },
@@ -253,7 +253,7 @@
     },
     {
         "reference": "SuiviAccompagnement_constat_accompagnement_inputMdWidth",
-        "value_integer": 12,
+        "value_integer": 6,
         "e_data_field_reference": "SuiviAccompagnement_constat_accompagnement",
         "e_metadata_definition_reference": "inputMdWidth"
     },
@@ -289,7 +289,7 @@
     },
     {
         "reference": "SuiviAccompagnement_est_resolu_displayInForm",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "SuiviAccompagnement_est_resolu",
         "e_metadata_definition_reference": "displayInForm"
     },
@@ -325,7 +325,7 @@
     },
     {
         "reference": "SuiviAccompagnement_est_traite_displayOrder",
-        "value_integer": 8,
+        "value_integer": 4,
         "e_data_field_reference": "SuiviAccompagnement_est_traite",
         "e_metadata_definition_reference": "displayOrder"
     },
@@ -337,7 +337,7 @@
     },
     {
         "reference": "SuiviAccompagnement_est_traite_inputMdWidth",
-        "value_integer": 6,
+        "value_integer": 4,
         "e_data_field_reference": "SuiviAccompagnement_est_traite",
         "e_metadata_definition_reference": "inputMdWidth"
     },
@@ -361,7 +361,7 @@
     },
     {
         "reference": "SuiviAccompagnement_traite_le_displayOrder",
-        "value_integer": 9,
+        "value_integer": 5,
         "e_data_field_reference": "SuiviAccompagnement_traite_le",
         "e_metadata_definition_reference": "displayOrder"
     },
@@ -373,7 +373,7 @@
     },
     {
         "reference": "SuiviAccompagnement_traite_le_inputMdWidth",
-        "value_integer": 6,
+        "value_integer": 4,
         "e_data_field_reference": "SuiviAccompagnement_traite_le",
         "e_metadata_definition_reference": "inputMdWidth"
     },
@@ -409,7 +409,7 @@
     },
     {
         "reference": "SuiviAccompagnement_reference_displayInForm",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "SuiviAccompagnement_reference",
         "e_metadata_definition_reference": "displayInForm"
     },
@@ -445,7 +445,7 @@
     },
     {
         "reference": "SuiviAccompagnement_created_at_displayInForm",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "SuiviAccompagnement_created_at",
         "e_metadata_definition_reference": "displayInForm"
     },
@@ -481,7 +481,7 @@
     },
     {
         "reference": "SuiviAccompagnement_updated_at_displayInForm",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "SuiviAccompagnement_updated_at",
         "e_metadata_definition_reference": "displayInForm"
     },
@@ -508,5 +508,304 @@
         "value_boolean": 1,
         "e_data_field_reference": "SuiviAccompagnement_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "suivi_accompagnements_ownedByUser",
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "scope",
+                "userModelName": "Formateur",
+                "ownerRelationPath": "formateur.user"
+            }
+        ],
+        "e_model_reference": "suivi_accompagnements",
+        "e_metadata_definition_reference": "ownedByUser"
+    },
+    {
+        "reference": "suivi_accompagnements_viewFormGroups",
+        "value_json": {
+            "cible": {
+                "label": "Cible",
+                "order": 1
+            },
+            "accompagnement": {
+                "label": "Accompagnement",
+                "order": 2
+            }
+        },
+        "e_model_reference": "suivi_accompagnements",
+        "e_metadata_definition_reference": "viewFormGroups"
+    },
+    {
+        "reference": "suivi_accompagnements_viewTableGroups",
+        "value_json": {
+            "suivi_notes": {
+                "label": "Diagnostic / Constat",
+                "order": 3,
+                "wrapText": true
+            },
+            "apprenant_tache": {
+                "label": "Apprenant / Tâche",
+                "order": 1,
+                "wrapText": true
+            }
+        },
+        "e_model_reference": "suivi_accompagnements",
+        "e_metadata_definition_reference": "viewTableGroups"
+    },
+    {
+        "reference": "SuiviAccompagnement_realisation_tache_id_editableByRoles",
+        "value_json": {
+            "roles": "formateur"
+        },
+        "e_data_field_reference": "SuiviAccompagnement_realisation_tache_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "SuiviAccompagnement_formateur_id_editableByRoles",
+        "value_json": {
+            "roles": "formateur"
+        },
+        "e_data_field_reference": "SuiviAccompagnement_formateur_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "SuiviAccompagnement_type_remediation_editableByRoles",
+        "value_json": {
+            "roles": "formateur"
+        },
+        "e_data_field_reference": "SuiviAccompagnement_type_remediation",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "SuiviAccompagnement_est_traite_editableByRoles",
+        "value_json": {
+            "roles": "formateur"
+        },
+        "e_data_field_reference": "SuiviAccompagnement_est_traite",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "SuiviAccompagnement_traite_le_editableByRoles",
+        "value_json": {
+            "roles": "formateur"
+        },
+        "e_data_field_reference": "SuiviAccompagnement_traite_le",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "SuiviAccompagnement_diagnostic_editableByRoles",
+        "value_json": {
+            "roles": "formateur"
+        },
+        "e_data_field_reference": "SuiviAccompagnement_diagnostic",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "SuiviAccompagnement_constat_accompagnement_editableByRoles",
+        "value_json": {
+            "roles": "formateur"
+        },
+        "e_data_field_reference": "SuiviAccompagnement_constat_accompagnement",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "SuiviAccompagnement_type_remediation_enum",
+        "value_string": "INDIVIDUELLE,TRINOME_ENTRAIDE,TRINOME_SOUTIEN,ATELIER_SOUTIEN,ENVIRONNEMENT_DEV",
+        "e_data_field_reference": "SuiviAccompagnement_type_remediation",
+        "e_metadata_definition_reference": "enum"
+    },
+    {
+        "reference": "SuiviAccompagnement_est_traite_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SuiviAccompagnement_est_traite",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "SuiviAccompagnement_type_remediation_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SuiviAccompagnement_type_remediation",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "SuiviAccompagnement_realisation_tache_id_viewTableFieldGroup",
+        "value_string": "apprenant_tache",
+        "e_data_field_reference": "SuiviAccompagnement_realisation_tache_id",
+        "e_metadata_definition_reference": "viewTableFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_realisation_tache_id_viewTableFieldOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "SuiviAccompagnement_realisation_tache_id",
+        "e_metadata_definition_reference": "viewTableFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_formateur_id_viewTableFieldGroup",
+        "value_string": "apprenant_tache",
+        "e_data_field_reference": "SuiviAccompagnement_formateur_id",
+        "e_metadata_definition_reference": "viewTableFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_formateur_id_viewTableFieldOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "SuiviAccompagnement_formateur_id",
+        "e_metadata_definition_reference": "viewTableFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_diagnostic_viewTableFieldGroup",
+        "value_string": "suivi_notes",
+        "e_data_field_reference": "SuiviAccompagnement_diagnostic",
+        "e_metadata_definition_reference": "viewTableFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_diagnostic_viewTableFieldOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "SuiviAccompagnement_diagnostic",
+        "e_metadata_definition_reference": "viewTableFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_constat_accompagnement_viewTableFieldGroup",
+        "value_string": "suivi_notes",
+        "e_data_field_reference": "SuiviAccompagnement_constat_accompagnement",
+        "e_metadata_definition_reference": "viewTableFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_constat_accompagnement_viewTableFieldOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "SuiviAccompagnement_constat_accompagnement",
+        "e_metadata_definition_reference": "viewTableFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_realisation_tache_id_viewFormFieldGroup",
+        "value_string": "cible",
+        "e_data_field_reference": "SuiviAccompagnement_realisation_tache_id",
+        "e_metadata_definition_reference": "viewFormFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_realisation_tache_id_viewFormFieldOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "SuiviAccompagnement_realisation_tache_id",
+        "e_metadata_definition_reference": "viewFormFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_formateur_id_viewFormFieldGroup",
+        "value_string": "cible",
+        "e_data_field_reference": "SuiviAccompagnement_formateur_id",
+        "e_metadata_definition_reference": "viewFormFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_formateur_id_viewFormFieldOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "SuiviAccompagnement_formateur_id",
+        "e_metadata_definition_reference": "viewFormFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_type_remediation_viewFormFieldGroup",
+        "value_string": "accompagnement",
+        "e_data_field_reference": "SuiviAccompagnement_type_remediation",
+        "e_metadata_definition_reference": "viewFormFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_type_remediation_viewFormFieldOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "SuiviAccompagnement_type_remediation",
+        "e_metadata_definition_reference": "viewFormFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_est_traite_viewFormFieldGroup",
+        "value_string": "accompagnement",
+        "e_data_field_reference": "SuiviAccompagnement_est_traite",
+        "e_metadata_definition_reference": "viewFormFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_est_traite_viewFormFieldOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "SuiviAccompagnement_est_traite",
+        "e_metadata_definition_reference": "viewFormFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_traite_le_viewFormFieldGroup",
+        "value_string": "accompagnement",
+        "e_data_field_reference": "SuiviAccompagnement_traite_le",
+        "e_metadata_definition_reference": "viewFormFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_traite_le_viewFormFieldOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "SuiviAccompagnement_traite_le",
+        "e_metadata_definition_reference": "viewFormFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_diagnostic_viewFormFieldGroup",
+        "value_string": "accompagnement",
+        "e_data_field_reference": "SuiviAccompagnement_diagnostic",
+        "e_metadata_definition_reference": "viewFormFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_diagnostic_viewFormFieldOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "SuiviAccompagnement_diagnostic",
+        "e_metadata_definition_reference": "viewFormFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_constat_accompagnement_viewFormFieldGroup",
+        "value_string": "accompagnement",
+        "e_data_field_reference": "SuiviAccompagnement_constat_accompagnement",
+        "e_metadata_definition_reference": "viewFormFieldGroup"
+    },
+    {
+        "reference": "SuiviAccompagnement_constat_accompagnement_viewFormFieldOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "SuiviAccompagnement_constat_accompagnement",
+        "e_metadata_definition_reference": "viewFormFieldOrder"
+    },
+    {
+        "reference": "SuiviAccompagnement_type_remediation_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SuiviAccompagnement_type_remediation",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "SuiviAccompagnement_est_traite_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SuiviAccompagnement_est_traite",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "SuiviAccompagnement_traite_le_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SuiviAccompagnement_traite_le",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "SuiviAccompagnement_reference_displayInTable",
+        "value_boolean": 0,
+        "e_data_field_reference": "SuiviAccompagnement_reference",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "SuiviAccompagnement_est_resolu_displayInTable",
+        "value_boolean": 0,
+        "e_data_field_reference": "SuiviAccompagnement_est_resolu",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "SuiviAccompagnement_created_at_displayInTable",
+        "value_boolean": 0,
+        "e_data_field_reference": "SuiviAccompagnement_created_at",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "SuiviAccompagnement_updated_at_displayInTable",
+        "value_boolean": 0,
+        "e_data_field_reference": "SuiviAccompagnement_updated_at",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "suivi_accompagnements_creationOrder",
+        "value_integer": 10,
+        "e_model_reference": "suivi_accompagnements",
+        "e_metadata_definition_reference": "creationOrder"
     }
 ]

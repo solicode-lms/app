@@ -1,0 +1,1 @@
+@extends('PkgTableauBord::suiviAccompagnement._fields')
