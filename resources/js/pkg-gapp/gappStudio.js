@@ -11,6 +11,7 @@ export function gappStudio(config = {}) {
         catalog: Array.isArray(config.catalog) ? config.catalog : [],
         workspace: config.initialWorkspace || null,
         definitionsCatalog: Array.isArray(config.definitionsCatalog) ? config.definitionsCatalog : [],
+        uiTabsConfig: config.uiTabsConfig || { field_tabs: {}, model_tabs: {} },
         metadataGuides: config.metadataGuides || {},
         urls: config.urls || {},
         canExecuteCli: Boolean(config.canExecuteCli),
@@ -48,13 +49,13 @@ export function gappStudio(config = {}) {
         dragFieldId: null,
         dragOverFieldId: null,
 
-        // Éditeur complet 97 métadonnées & SQL
-        showAllFieldDefs: false,
-        fieldMetaSearch: '',
-        fieldMetaGroup: 'all',
-        showAllModelDefs: false,
-        modelMetaSearch: '',
-        modelMetaGroup: 'all',
+        // Modale grand format à onglets SVG (Champ & Modèle)
+        metaModalScope: 'field',
+        metaModalTab: 'form',
+        metaModalFilterMode: 'v3',
+        metaModalSearch: '',
+        focusedMetaRef: 'displayInForm',
+        dirtyDraftKeys: [],
         draftMetaValues: {},
         entityForm: {
             generation_mode: 'business_only',
@@ -251,55 +252,68 @@ export function gappStudio(config = {}) {
             );
         },
 
-        get fieldDefGroups() {
-            const set = new Set();
-            for (const d of this.definitionsCatalog) {
-                if (d.scope === 'field') set.add(d.groupe || 'Autre');
-            }
-            return Array.from(set).sort();
+        get metaModalTabs() {
+            const tabDefs = this.metaModalScope === 'model'
+                ? (this.uiTabsConfig?.model_tabs || {})
+                : (this.uiTabsConfig?.field_tabs || {});
+            const defs = this.definitionsCatalog.filter((d) => d.scope === this.metaModalScope);
+
+            return Object.entries(tabDefs)
+                .sort((a, b) => (a[1].order || 0) - (b[1].order || 0))
+                .map(([key, info]) => {
+                    const tabItems = defs.filter((d) => d.ui_tab === key);
+                    const activeCount = tabItems.filter((d) => Boolean(this.findActiveMetadatum(d.scope, d.reference))).length;
+                    return {
+                        key,
+                        label: info.label || key,
+                        short: info.short || info.label || key,
+                        accent: info.accent || '#0ea5e9',
+                        description: info.description || '',
+                        totalCount: tabItems.length,
+                        activeCount,
+                    };
+                });
         },
 
-        get modelDefGroups() {
-            const set = new Set();
-            for (const d of this.definitionsCatalog) {
-                if (d.scope === 'model') set.add(d.groupe || 'Autre');
-            }
-            return Array.from(set).sort();
+        get activeMetaTabInfo() {
+            return this.metaModalTabs.find((t) => t.key === this.metaModalTab) || this.metaModalTabs[0] || null;
         },
 
-        get filteredFieldDefinitions() {
-            const field = this.currentField;
-            if (!field) return [];
-            const activeMap = new Map((field.metadata || []).map((m) => [m.definition_reference, m]));
-            const q = (this.fieldMetaSearch || '').trim().toLowerCase();
-
+        get visibleMetaModalDefinitions() {
+            const q = (this.metaModalSearch || '').trim().toLowerCase();
             return this.definitionsCatalog.filter((d) => {
-                if (d.scope !== 'field') return false;
-                if (this.fieldMetaGroup !== 'all' && (d.groupe || 'Autre') !== this.fieldMetaGroup) return false;
-                const isActive = activeMap.has(d.reference);
-                if (!this.showAllFieldDefs && !d.supported_v3 && !isActive) return false;
-                if (q && !d.reference.toLowerCase().includes(q) && !d.description.toLowerCase().includes(q) && !(d.groupe || '').toLowerCase().includes(q)) {
-                    return false;
+                if (d.scope !== this.metaModalScope) return false;
+                if (!q && d.ui_tab !== this.metaModalTab) return false;
+                const isActive = Boolean(this.findActiveMetadatum(d.scope, d.reference));
+                if (this.metaModalFilterMode === 'v3' && !d.supported_v3 && !isActive) return false;
+                if (this.metaModalFilterMode === 'active' && !isActive) return false;
+                if (q) {
+                    const hay = `${d.reference} ${d.description} ${d.groupe} ${d.ui_tab_label || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
                 }
                 return true;
             });
         },
 
-        get filteredModelDefinitions() {
-            const modelMeta = this.workspace?.model_metadata || [];
-            const activeMap = new Map(modelMeta.map((m) => [m.definition_reference, m]));
-            const q = (this.modelMetaSearch || '').trim().toLowerCase();
+        get visibleMetaModalBooleans() {
+            return this.visibleMetaModalDefinitions.filter((d) => d.type === 'Boolean');
+        },
 
-            return this.definitionsCatalog.filter((d) => {
-                if (d.scope !== 'model') return false;
-                if (this.modelMetaGroup !== 'all' && (d.groupe || 'Autre') !== this.modelMetaGroup) return false;
-                const isActive = activeMap.has(d.reference);
-                if (!this.showAllModelDefs && !d.supported_v3 && !isActive) return false;
-                if (q && !d.reference.toLowerCase().includes(q) && !d.description.toLowerCase().includes(q) && !(d.groupe || '').toLowerCase().includes(q)) {
-                    return false;
-                }
-                return true;
-            });
+        get visibleMetaModalInputs() {
+            return this.visibleMetaModalDefinitions.filter((d) => d.type !== 'Boolean');
+        },
+
+        get focusedMetaDef() {
+            return (
+                this.definitionsCatalog.find((d) => d.scope === this.metaModalScope && d.reference === this.focusedMetaRef) ||
+                this.visibleMetaModalDefinitions[0] ||
+                null
+            );
+        },
+
+        get dirtyModalDraftCount() {
+            const prefix = this.metaModalScope === 'field' ? `field:${this.selectedFieldId}:` : 'model:';
+            return this.dirtyDraftKeys.filter((k) => k.startsWith(prefix)).length;
         },
 
         togglePackageCollapse(pkgId) {
@@ -339,15 +353,121 @@ export function gappStudio(config = {}) {
             this.syncFieldMetaDrafts(field);
         },
 
-        openFieldInspector(field) {
+        openFieldMetaModal(field, initialTab = null, focusRef = null) {
             this.selectField(field);
-            this.drawerMode = 'field';
-            this.drawerOpen = true;
+            this.metaModalScope = 'field';
+            this.metaModalSearch = '';
+            this.metaModalTab = initialTab || (focusRef ? this.findTabForRef('field', focusRef) : 'form');
+            this.focusedMetaRef = focusRef || (this.visibleMetaModalDefinitions[0]?.reference || 'displayInForm');
+            if (window.jQuery) {
+                window.jQuery('#gapp-studio-meta-modal').modal('show');
+            }
+        },
+
+        openModelMetaModal(initialTab = null, focusRef = null) {
+            if (!this.currentModel) return;
+            this.metaModalScope = 'model';
+            this.metaModalSearch = '';
+            this.metaModalTab = initialTab || (focusRef ? this.findTabForRef('model', focusRef) : 'identity');
+            this.focusedMetaRef = focusRef || (this.visibleMetaModalDefinitions[0]?.reference || 'generationMode');
+            if (window.jQuery) {
+                window.jQuery('#gapp-studio-meta-modal').modal('show');
+            }
+        },
+
+        findTabForRef(scope, ref) {
+            const match = this.definitionsCatalog.find((d) => d.scope === scope && d.reference === ref);
+            return match?.ui_tab || (scope === 'model' ? 'identity' : 'form');
+        },
+
+        canNavigateField(delta) {
+            const fields = this.workspace?.fields || [];
+            const idx = fields.findIndex((f) => Number(f.id) === Number(this.selectedFieldId));
+            return idx !== -1 && idx + delta >= 0 && idx + delta < fields.length;
+        },
+
+        navigateFieldModal(delta) {
+            const fields = this.workspace?.fields || [];
+            const idx = fields.findIndex((f) => Number(f.id) === Number(this.selectedFieldId));
+            const next = idx !== -1 ? fields[idx + delta] : null;
+            if (next) {
+                this.selectField(next);
+            }
+        },
+
+        focusMetaDef(def) {
+            if (!def) return;
+            this.focusedMetaRef = def.reference;
+        },
+
+        resolveMetaSvgId(def) {
+            if (!def) return 'arch-text';
+            if (def.svg_key) return `meta-${def.svg_key}`;
+            const t = String(def.type || '').toLowerCase();
+            if (t === 'boolean') return 'arch-boolean';
+            if (t === 'integer' || t === 'float') return 'arch-number';
+            if (t === 'json') return 'arch-json';
+            return 'arch-text';
+        },
+
+        markDraftDirty(scope, defRef) {
+            const key = this.draftKey(scope, defRef);
+            if (!this.dirtyDraftKeys.includes(key)) {
+                this.dirtyDraftKeys = [...this.dirtyDraftKeys, key];
+            }
+        },
+
+        clearDraftDirty(scope, defRef) {
+            const key = this.draftKey(scope, defRef);
+            this.dirtyDraftKeys = this.dirtyDraftKeys.filter((k) => k !== key);
+        },
+
+        isDraftDirty(scope, defRef) {
+            return this.dirtyDraftKeys.includes(this.draftKey(scope, defRef));
+        },
+
+        formatJsonDraft(def) {
+            const key = this.draftKey(def.scope, def.reference);
+            const raw = String(this.draftMetaValues[key] || '').trim();
+            if (!raw) return;
+            try {
+                this.draftMetaValues[key] = JSON.stringify(JSON.parse(raw), null, 2);
+                this.markDraftDirty(def.scope, def.reference);
+            } catch (e) {
+                Notifier.warning(`JSON invalide sur ${def.reference} : ${e.message}`);
+            }
+        },
+
+        async saveActiveModalTabBatch() {
+            this.savingKey = 'modal-batch';
+            try {
+                if (this.metaModalScope === 'field' && this.metaModalTab === 'base_sql' && this.currentField) {
+                    await this.saveFieldProps();
+                } else if (this.metaModalScope === 'model' && this.metaModalTab === 'identity' && this.currentModel) {
+                    await this.saveEntityProps();
+                }
+
+                const prefix = this.metaModalScope === 'field' ? `field:${this.selectedFieldId}:` : 'model:';
+                const pendingRefs = this.dirtyDraftKeys
+                    .filter((k) => k.startsWith(prefix))
+                    .map((k) => k.slice(prefix.length));
+
+                for (const ref of pendingRefs) {
+                    const def = this.definitionsCatalog.find((d) => d.scope === this.metaModalScope && d.reference === ref);
+                    if (def) {
+                        await this.saveDefinitionValue(def);
+                    }
+                }
+                if (pendingRefs.length === 0) {
+                    Notifier.success('Onglet enregistré.');
+                }
+            } finally {
+                this.savingKey = '';
+            }
         },
 
         openGuide(ref = null) {
             if (ref) this.activeGuideRef = ref;
-            this.drawerMode = 'guide';
             this.drawerOpen = true;
         },
 
@@ -447,6 +567,7 @@ export function gappStudio(config = {}) {
                         value,
                     }),
                 });
+                this.clearDraftDirty(scope, def.reference);
                 this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.${def.reference} mis à jour`);
                 await this.reloadCurrentWorkspace();
                 Notifier.success(`${def.reference} enregistré.`);

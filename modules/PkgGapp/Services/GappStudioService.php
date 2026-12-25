@@ -77,27 +77,54 @@ class GappStudioService
     }
 
     /**
-     * Retourne le catalogue complet des définitions (field + model) enrichi de leur guide V3.
+     * Retourne la configuration des onglets UI (labels, accents, descriptions) pour Field et Model.
+     *
+     * @return array<string, mixed>
+     */
+    public function getUiTabsConfig(): array
+    {
+        $uiConfig = require __DIR__ . '/../App/Data/metadata_ui_tabs.php';
+
+        return [
+            'field_tabs' => $uiConfig['field_tabs'] ?? [],
+            'model_tabs' => $uiConfig['model_tabs'] ?? [],
+        ];
+    }
+
+    /**
+     * Retourne le catalogue complet des définitions (field + model) enrichi de leur guide V3,
+     * de l'onglet fonctionnel UX (`ui_tab`) et de la clé d'illustration SVG (`svg_key`).
      *
      * @return array<int, array<string, mixed>>
      */
     public function getDefinitionsCatalog(): array
     {
         $guideService = app(MetadataGuideService::class);
+        $uiConfig = require __DIR__ . '/../App/Data/metadata_ui_tabs.php';
 
         return EMetadataDefinition::query()
             ->orderByRaw("LOWER(COALESCE(groupe, '')) ASC")
             ->orderBy('reference')
             ->get()
-            ->map(static function (EMetadataDefinition $def) use ($guideService): array {
+            ->map(function (EMetadataDefinition $def) use ($guideService, $uiConfig): array {
                 $guide = $guideService->getGuideForDefinition($def);
+                $scope = strtolower((string) $def->scope);
+                $type = ucfirst(strtolower((string) $def->type));
+                $tabInfo = $this->resolveUiTab($def, $scope, $uiConfig);
+                $bespoke = $uiConfig['bespoke_svg_refs'] ?? [];
+
                 return [
                     'id' => (int) $def->id,
                     'reference' => (string) $def->reference,
                     'name' => (string) $def->name,
-                    'scope' => strtolower((string) $def->scope),
-                    'type' => ucfirst(strtolower((string) $def->type)),
+                    'scope' => $scope,
+                    'type' => $type,
                     'groupe' => (string) ($def->groupe ?: 'Autre'),
+                    'ui_tab' => $tabInfo['key'],
+                    'ui_tab_label' => $tabInfo['label'],
+                    'ui_tab_order' => $tabInfo['order'],
+                    'ui_tab_accent' => $tabInfo['accent'],
+                    'svg_key' => in_array((string) $def->reference, $bespoke, true) ? (string) $def->reference : '',
                     'default_value' => $def->default_value,
                     'description' => (string) ($guide['description'] ?? ''),
                     'aide_saisie' => (string) ($guide['aide_saisie'] ?? ''),
@@ -107,6 +134,43 @@ class GappStudioService
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * Associe chaque définition à un onglet UX consolidé sans modifier `e_metadata_definitions.groupe`.
+     *
+     * @param array<string, mixed> $uiConfig
+     * @return array{key: string, label: string, order: int, accent: string}
+     */
+    protected function resolveUiTab(EMetadataDefinition $def, string $scope, array $uiConfig): array
+    {
+        $ref = (string) $def->reference;
+        $rawGroup = strtolower((string) ($def->groupe ?: 'general'));
+
+        if ($scope === 'model') {
+            $tabs = $uiConfig['model_tabs'];
+            $key = $uiConfig['model_ref_overrides'][$ref]
+                ?? match (true) {
+                    str_contains($rawGroup, 'viewform') || $rawGroup === 'form' => 'form',
+                    str_contains($rawGroup, 'viewshow') => 'show',
+                    str_contains($rawGroup, 'table') || $rawGroup === 'index' => 'table',
+                    default => 'identity',
+                };
+            $meta = $tabs[$key] ?? $tabs['identity'];
+            return ['key' => $key, 'label' => $meta['label'], 'order' => $meta['order'], 'accent' => $meta['accent']];
+        }
+
+        $tabs = $uiConfig['field_tabs'];
+        $key = $uiConfig['field_ref_overrides'][$ref]
+            ?? match (true) {
+                $rawGroup === 'relations' => 'relations',
+                $rawGroup === 'viewshowfield' => 'show',
+                in_array($rawGroup, ['tables', 'table', 'viewtablefield', 'filter', 'display'], true) => 'table',
+                default => 'form',
+            };
+        $meta = $tabs[$key] ?? $tabs['form'];
+
+        return ['key' => $key, 'label' => $meta['label'], 'order' => $meta['order'], 'accent' => $meta['accent']];
     }
 
     /**

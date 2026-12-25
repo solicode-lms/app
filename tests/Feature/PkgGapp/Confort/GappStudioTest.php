@@ -69,7 +69,11 @@ class GappStudioTest extends TestCase
         $this->actingAs($gappUser)
             ->get(route('gappStudio.index'))
             ->assertStatus(200)
-            ->assertSee('gappStudio', false);
+            ->assertSee('gappStudio', false)
+            ->assertSee('gapp-studio-meta-modal', false)
+            ->assertSee('gapp-svg-group-base_sql', false)
+            ->assertSee('gapp-svg-meta-required', false)
+            ->assertSee('ui_tab', false);
     }
 
     public function test_workspace_returns_consolidated_model_payload(): void

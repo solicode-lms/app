@@ -45,6 +45,7 @@ class GappStudioController extends Controller
             'catalog' => $catalog,
             'initialWorkspace' => $initialWorkspace,
             'definitionsCatalog' => $this->studioService->getDefinitionsCatalog(),
+            'uiTabsConfig' => $this->studioService->getUiTabsConfig(),
             'metadataGuides' => $this->guideService->getAllGuidesKeyedByDefinitionId(),
             'canExecuteCli' => $this->studioService->canExecuteCli($user),
             'appEnv' => (string) app()->environment(),

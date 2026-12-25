@@ -8,6 +8,7 @@
         'catalog' => $catalog,
         'initialWorkspace' => $initialWorkspace,
         'definitionsCatalog' => $definitionsCatalog,
+        'uiTabsConfig' => $uiTabsConfig,
         'metadataGuides' => $metadataGuides,
         'canExecuteCli' => $canExecuteCli,
         'appEnv' => $appEnv,
@@ -270,6 +271,7 @@
         @include('PkgGapp::gappStudio._inspector')
     </aside>
 
+    @include('PkgGapp::gappStudio._meta_modal')
     @include('PkgGapp::gappStudio._batch_generate_modal')
     @include('PkgGapp::gappStudio._field_modal')
 

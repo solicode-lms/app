@@ -21,6 +21,12 @@
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center" style="gap: 0.35rem;">
+                    <button type="button"
+                            class="btn btn-sm btn-primary text-white font-weight-bold"
+                            @click="openModelMetaModal('identity')">
+                        <i class="fas fa-sliders-h mr-1"></i>
+                        <span x-text="'Meta Modèle (' + (workspace?.model_metadata || []).length + ')'"></span>
+                    </button>
                     <a :href="'{{ route('eDataFields.index') }}?e_model_id=' + currentModel.id" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-external-link-alt mr-1"></i>{{ __('CRUD Champs') }}
                     </a>
@@ -142,7 +148,7 @@
                                 <td class="text-right align-middle text-nowrap">
                                     <button type="button"
                                             class="btn btn-xs btn-outline-primary font-weight-bold"
-                                            @click.stop="openFieldInspector(field)">
+                                            @click.stop="openFieldMetaModal(field)">
                                         <i class="fas fa-sliders-h mr-1"></i>
                                         <span x-text="'Meta (' + (field.metadata || []).length + ')'"></span>
                                     </button>
@@ -210,92 +216,49 @@
             </div>
 
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-2" style="gap: 0.5rem;">
-                <strong class="small">{{ __('Catalogue complet des métadonnées Model') }}</strong>
-                <div class="d-flex flex-wrap align-items-center" style="gap: 0.4rem;">
-                    <input type="text" class="form-control form-control-sm" style="width: 170px;" x-model="modelMetaSearch" placeholder="{{ __('Rechercher...') }}">
-                    <select class="form-control form-control-sm" style="width: 140px;" x-model="modelMetaGroup">
-                        <option value="all">{{ __('Tous groupes') }}</option>
-                        <template x-for="g in modelDefGroups" :key="'mg-' + g">
-                            <option :value="g" x-text="g"></option>
-                        </template>
-                    </select>
-                    <div class="custom-control custom-switch ml-1">
-                        <input type="checkbox" class="custom-control-input" id="gapp-show-all-model-defs" x-model="showAllModelDefs">
-                        <label class="custom-control-label small" for="gapp-show-all-model-defs">{{ __('Non câblées V3') }}</label>
-                    </div>
-                </div>
+                <strong class="small">{{ __('Métadonnées actives du Modèle') }} (<span x-text="(workspace?.model_metadata || []).length"></span>)</strong>
+                <button type="button" class="btn btn-sm btn-outline-primary font-weight-bold" @click="openModelMetaModal('form')">
+                    <i class="fas fa-layer-group mr-1"></i>{{ __('Configurer par onglets dans la Modale') }}
+                </button>
             </div>
 
             <div class="table-responsive">
                 <table class="table table-sm table-bordered mb-0">
                     <thead class="thead-light small">
                         <tr>
-                            <th style="width: 220px;">{{ __('Définition') }}</th>
-                            <th>{{ __('Valeur') }}</th>
-                            <th class="text-right" style="width: 200px;">{{ __('Actions') }}</th>
+                            <th>{{ __('Définition') }}</th>
+                            <th>{{ __('Groupe') }}</th>
+                            <th>{{ __('Valeur active') }}</th>
+                            <th class="text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <template x-for="def in filteredModelDefinitions" :key="'mdef-' + def.id">
+                        <template x-if="(workspace?.model_metadata || []).length === 0">
+                            <tr>
+                                <td colspan="4" class="text-center text-muted small py-3">
+                                    {{ __('Aucune métadonnée spécifique active — utilisez le bouton ci-dessus pour configurer les onglets Form / Tableau / Show.') }}
+                                </td>
+                            </tr>
+                        </template>
+                        <template x-for="mm in (workspace?.model_metadata || [])" :key="mm.id">
                             <tr>
                                 <td class="align-middle">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <code class="font-weight-bold small" x-text="def.reference"></code>
-                                        <span class="badge" :class="def.supported_v3 ? 'badge-success' : 'badge-warning text-dark'"
-                                              x-text="def.supported_v3 ? 'V3' : 'Legacy'"></span>
-                                    </div>
-                                    <div class="small text-muted" x-text="def.groupe + ' · ' + def.type"></div>
+                                    <code class="font-weight-bold small" x-text="mm.definition_reference"></code>
+                                    <span class="badge ml-1" :class="mm.supported_v3 ? 'badge-success' : 'badge-warning text-dark'"
+                                          x-text="mm.supported_v3 ? 'V3' : 'Legacy'"></span>
                                 </td>
-                                <td class="align-middle">
-                                    <template x-if="def.type === 'Boolean'">
-                                        <div class="custom-control custom-switch">
-                                            <input type="checkbox"
-                                                   class="custom-control-input"
-                                                   :id="'mmeta-' + def.id"
-                                                   :checked="Boolean(draftMetaValues[draftKey('model', def.reference)])"
-                                                   @change="saveDefinitionValue(def, $event.target.checked)">
-                                            <label class="custom-control-label small" :for="'mmeta-' + def.id"
-                                                   x-text="Boolean(draftMetaValues[draftKey('model', def.reference)]) ? '{{ __('Activé') }}' : '{{ __('Désactivé') }}'"></label>
-                                        </div>
-                                    </template>
-                                    <template x-if="def.type === 'Json' || def.type === 'Text' || def.type === 'Object'">
-                                        <textarea class="form-control form-control-sm font-monospace"
-                                                  rows="2"
-                                                  x-model="draftMetaValues[draftKey('model', def.reference)]"
-                                                  :placeholder="def.example_value || def.default_value || ''"></textarea>
-                                    </template>
-                                    <template x-if="def.type !== 'Boolean' && def.type !== 'Json' && def.type !== 'Text' && def.type !== 'Object'">
-                                        <input :type="(def.type === 'Integer' || def.type === 'Float') ? 'number' : 'text'"
-                                               class="form-control form-control-sm"
-                                               x-model="draftMetaValues[draftKey('model', def.reference)]"
-                                               :placeholder="def.example_value || def.default_value || ''">
-                                    </template>
-                                </td>
+                                <td class="align-middle small text-muted" x-text="mm.groupe"></td>
+                                <td class="align-middle small"><code class="text-dark" x-text="typeof mm.value === 'object' ? JSON.stringify(mm.value) : (mm.value ?? '—')"></code></td>
                                 <td class="align-middle text-right text-nowrap">
-                                    <template x-if="def.type !== 'Boolean'">
-                                        <button type="button"
-                                                class="btn btn-xs btn-primary text-white mr-1"
-                                                @click="saveDefinitionValue(def)"
-                                                :disabled="savingKey === draftKey('model', def.reference)">
-                                            <i class="fas fa-save mr-1"></i>{{ __('Sauver') }}
-                                        </button>
-                                    </template>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-info mr-1"
-                                            x-show="def.example_value"
-                                            @click="applyGuideExample(def)"
-                                            title="{{ __('Appliquer l\'exemple') }}">
-                                        <i class="fas fa-magic"></i>
+                                    <button type="button" class="btn btn-xs btn-outline-primary mr-1"
+                                            @click="openModelMetaModal(null, mm.definition_reference)">
+                                        <i class="fas fa-edit mr-1"></i>{{ __('Modifier') }}
                                     </button>
-                                    <template x-if="findActiveMetadatum('model', def.reference)">
-                                        <button type="button"
-                                                class="btn btn-xs btn-outline-danger mr-1"
-                                                @click="deleteMetadatum(findActiveMetadatum('model', def.reference).id, def.reference)"
-                                                title="{{ __('Effacer cette métadonnée') }}">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </template>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary" @click="openGuide(def.reference)" title="Guide">
+                                    <button type="button" class="btn btn-xs btn-outline-danger mr-1"
+                                            @click="deleteMetadatum(mm.id, mm.definition_reference)" title="{{ __('Effacer') }}">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-xs btn-outline-secondary" @click="openGuide(mm.definition_reference)" title="Guide">
                                         <i class="fas fa-question"></i>
                                     </button>
                                 </td>
