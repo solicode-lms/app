@@ -20,6 +20,8 @@ use Modules\PkgTableauBord\Services\SuiviAccompagnementService;
  */
 class BaseSuiviAccompagnementController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'suiviAccompagnement';
     protected string $viewPrefix = 'PkgTableauBord::suiviAccompagnement';
     protected string $routePrefix = 'suiviAccompagnements';

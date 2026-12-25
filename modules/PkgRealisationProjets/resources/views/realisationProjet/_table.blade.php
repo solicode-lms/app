@@ -112,6 +112,13 @@
                                 <div class="actions-secondary-group">
                                     @section('realisationProjet-actions-secondary')
                                     @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['realisationProjet-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">
@@ -146,6 +153,13 @@
                     </tr>
                 </template>
                 @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['realisationProjet-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
             </tbody>
         </table>
     </div>
@@ -187,3 +201,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['realisationProjet-actions-secondary'], $this->sections['realisationProjet-table-tbody'], $this->sections['realisationProjet-table']);
+        }, $__env, $__env))();
+    }
+@endphp

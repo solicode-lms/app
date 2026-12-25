@@ -318,6 +318,107 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    @include('PkgRealisationTache::realisationTache._fields', [
+        'channel' => 'tache.realisationTaches',
+        'modalIdPrefix' => 'tache-realisationTaches',
+        'lockedFields' => ['tache_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'tacheAffectations' => $tacheAffectations ?? collect(),
+    ])
+    @include('PkgRealisationTache::realisationTache._show', [
+        'channel' => 'tache.realisationTaches',
+        'modalIdPrefix' => 'tache-realisationTaches',
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
+        'channel' => 'realisationTache.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'users' => $users ?? collect(),
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._show', [
+        'channel' => 'realisationTache.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+    ])
+    @include('PkgRealisationTache::liveCoding._fields', [
+        'channel' => 'realisationTache.liveCodings',
+        'modalIdPrefix' => 'realisationTache-liveCodings',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+    ])
+    @include('PkgRealisationTache::liveCoding._show', [
+        'channel' => 'realisationTache.liveCodings',
+        'modalIdPrefix' => 'realisationTache-liveCodings',
+    ])
+    @include('PkgAbsences::presenceTacheAbsence._fields', [
+        'channel' => 'realisationTache.presenceTacheAbsences',
+        'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'presences' => $presences ?? collect(),
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
+    ])
+    @include('PkgAbsences::presenceTacheAbsence._show', [
+        'channel' => 'realisationTache.presenceTacheAbsences',
+        'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
+    ])
+    @include('PkgRealisationTache::revisionTache._fields', [
+        'channel' => 'realisationTache.revisionTaches',
+        'modalIdPrefix' => 'realisationTache-revisionTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+    ])
+    @include('PkgRealisationTache::revisionTache._show', [
+        'channel' => 'realisationTache.revisionTaches',
+        'modalIdPrefix' => 'realisationTache-revisionTaches',
+    ])
+    @include('PkgTableauBord::suiviAccompagnement._fields', [
+        'channel' => 'realisationTache.suiviAccompagnements',
+        'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
+    ])
+    @include('PkgTableauBord::suiviAccompagnement._show', [
+        'channel' => 'realisationTache.suiviAccompagnements',
+        'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
+    ])
+    @include('PkgRealisationTache::tacheAffectation._fields', [
+        'channel' => 'tache.tacheAffectations',
+        'modalIdPrefix' => 'tache-tacheAffectations',
+        'lockedFields' => ['tache_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'affectationProjets' => $affectationProjets ?? collect(),
+    ])
+    @include('PkgRealisationTache::tacheAffectation._show', [
+        'channel' => 'tache.tacheAffectations',
+        'modalIdPrefix' => 'tache-tacheAffectations',
+    ])
+    @include('PkgRealisationTache::realisationTache._fields', [
+        'channel' => 'tacheAffectation.realisationTaches',
+        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+        'lockedFields' => ['tache_affectation_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'tacheAffectations' => $tacheAffectations ?? collect(),
+    ])
+    @include('PkgRealisationTache::realisationTache._show', [
+        'channel' => 'tacheAffectation.realisationTaches',
+        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+    ])
 @endif
 @show
 @php

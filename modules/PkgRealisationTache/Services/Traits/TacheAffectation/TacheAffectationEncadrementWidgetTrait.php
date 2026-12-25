@@ -4,7 +4,7 @@ namespace Modules\PkgRealisationTache\Services\Traits\TacheAffectation;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
-use Modules\Core\Exceptions\BlException;
+use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;

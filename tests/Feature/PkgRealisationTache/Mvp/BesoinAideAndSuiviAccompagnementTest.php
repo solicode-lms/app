@@ -400,8 +400,14 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         } else {
             $this->fail('Select #filter_tache_id introuvable dans la réponse.');
         }
-        $this->assertStringContainsString('realisationTache-row-' . $rtProjet1->id, $html);
-        $this->assertStringNotContainsString('realisationTache-row-' . $rtTache2Projet1->id, $html);
+        $response->assertViewHas('realisationTaches_data', static function ($paginator) use ($rtProjet1, $rtTache2Projet1) {
+            $ids = $paginator->getCollection()->pluck('id')->all();
+            return in_array($rtProjet1->id, $ids, true) && !in_array($rtTache2Projet1->id, $ids, true);
+        });
+
+        $jsonDataIds = array_column($this->actingAs($ctx['formateurUser'])->getJson($url)->assertOk()->json('data'), 'id');
+        $this->assertContains($rtProjet1->id, $jsonDataIds);
+        $this->assertNotContains($rtTache2Projet1->id, $jsonDataIds);
     }
 
     private function createContext(int $learnersCount = 1): array

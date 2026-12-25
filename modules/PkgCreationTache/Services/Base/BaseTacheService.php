@@ -119,13 +119,16 @@ class BaseTacheService extends Base3Service
         $tacheAffectationsPreview = $tache->tacheAffectations()
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'tache_id', 'affectation_projet_id', 'pourcentage_realisation_cache', 'seuil_live_coding', 'apprenant_live_coding_cache', 'reference'])
+            ->get(['id', 'tache_id', 'affectation_projet_id', 'pourcentage_realisation_cache', 'seuil_live_coding', 'apprenant_live_coding_cache', 'reference', 'date_fin_live_coding_collectif'])
             ->map(static fn ($tacheAffectation) => [
                 'id' => $tacheAffectation->id,
                 'pourcentage_realisation_cache' => $tacheAffectation->pourcentage_realisation_cache,
                 'seuil_live_coding' => $tacheAffectation->seuil_live_coding,
                 'apprenant_live_coding_cache' => $tacheAffectation->apprenant_live_coding_cache,
                 'reference' => $tacheAffectation->reference,
+                'date_fin_live_coding_collectif' => $tacheAffectation->date_fin_live_coding_collectif
+                    ? Carbon::parse($tacheAffectation->date_fin_live_coding_collectif)->format('Y-m-d H:i')
+                    : null,
             ])
             ->values()
             ->all();

@@ -4,7 +4,8 @@
     "Tache": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T19:04:02.121Z"
+      "updated_at": "2026-12-25T19:06:47.093Z",
+      "generation_mode": "full_crud"
     }
   }
 }

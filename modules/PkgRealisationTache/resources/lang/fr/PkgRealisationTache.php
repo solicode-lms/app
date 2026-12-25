@@ -1,5 +1,6 @@
 <?php
+
 return [
-    'name' => 'PkgRealisationTache',
-    'icon' => 'fa-table'
+    'name' => 'Réalisation des Tâches',
+    'icon' => 'fas fa-laptop-code',
 ];

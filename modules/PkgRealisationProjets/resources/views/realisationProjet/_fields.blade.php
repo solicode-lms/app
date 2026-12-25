@@ -13,6 +13,11 @@
         'editHasMany' => true,
         'hasMany' => [
             [
+                'channel' => 'realisationProjet.realisationTaches',
+                'foreignKey' => 'realisation_projet_id',
+                'tab' => 'realisationTaches',
+            ],
+            [
                 'channel' => 'realisationProjet.livrablesRealisations',
                 'foreignKey' => 'realisation_projet_id',
                 'tab' => 'livrablesRealisations',
@@ -60,6 +65,14 @@
                    :class="{ 'active': activeTab === 'main' }"
                    @click.prevent="activeTab = 'main'">
                     <i class="fas fa-laptop mr-1"></i> {{ __('PkgRealisationProjets::realisationProjet.singular') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'realisationTaches' }"
+                   @click.prevent="activeTab = 'realisationTaches'">
+                    <i class="fas fa-laptop-code mr-1"></i> {{ __('PkgRealisationTache::realisationTache.plural') }}
                 </a>
             </li>
             <li class="nav-item">
@@ -369,6 +382,27 @@
         </div>
 
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationTaches'" x-cloak>
+            @include('PkgRealisationTache::realisationTache._index', [
+                'isMany' => true,
+                'channel' => 'realisationProjet.realisationTaches',
+                'modalIdPrefix' => 'realisationProjet-realisationTaches',
+                'includeModals' => false,
+                'lockedFields' => ['realisation_projet_id'],
+                'taches' => $taches ?? collect(),
+                'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+                'realisationProjets' => $realisationProjets ?? collect(),
+                'tacheAffectations' => $tacheAffectations ?? collect(),
+                'realisationTachePermissions' => $realisationTachePermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'livrablesRealisations'" x-cloak>
             @include('PkgRealisationProjets::livrablesRealisation._index', [
                 'isMany' => true,
@@ -390,3 +424,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['realisationProjet-form']);
+        }, $__env, $__env))();
+    }
+@endphp

@@ -243,31 +243,30 @@ trait RealisationTacheJobTrait
         $jobManager->finish();
     }
 
-    public function bulkUpdateJob($token, $realisationTache_ids, $champsCoches, $valeursChamps){
-          
-        
-        $total = count( $realisationTache_ids); 
-        $jobManager = new JobManager($token,$total);
-      
+    public function bulkUpdateJob(string $token, array $ids, array $champsCoches, array $valeursChamps): string
+    {
+        $total = count($ids);
+        $jobManager = new JobManager($token, $total);
 
-        foreach ($realisationTache_ids as $id) {
-            $realisationTache = $this->find($id);
-            $this->authorize('update', $realisationTache);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
+        foreach ($ids as $id) {
+            $realisationTache = $this->find((int) $id);
+            if ($realisationTache) {
+                $this->authorize('update', $realisationTache);
+
+                $allFields = $this->getFieldsEditable();
+                $data = collect($allFields)
+                    ->filter(fn ($field) => in_array($field, $champsCoches))
+                    ->mapWithKeys(fn ($field) => [$field => $valeursChamps[$field]])
+                    ->toArray();
+
+                if (!empty($data)) {
+                    $this->updateOnlyExistanteAttribute($id, $data);
+                }
             }
 
             $jobManager->tick();
-            
         }
 
-        return "done";
+        return 'done';
     }
 }

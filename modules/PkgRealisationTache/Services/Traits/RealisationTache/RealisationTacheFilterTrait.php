@@ -3,58 +3,67 @@
 namespace Modules\PkgRealisationTache\Services\Traits\RealisationTache;
 
 use Illuminate\Support\Facades\Auth;
-use Modules\PkgAutorisation\Models\Role;
-use Modules\PkgApprenants\Services\GroupeService;
-use Modules\PkgApprenants\Models\Groupe;
-use Modules\PkgRealisationProjets\Services\AffectationProjetService;
-use Modules\PkgRealisationProjets\Models\AffectationProjet;
-use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Services\WorkflowTacheService;
-use Modules\PkgRealisationTache\Models\WorkflowTache;
-use Modules\PkgFormation\Services\FormateurService;
-use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Models\Apprenant;
-use Modules\PkgCreationTache\Services\TacheService;
-use Modules\PkgCreationTache\Models\Tache;
+use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgApprenants\Services\ApprenantService;
+use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
+use Modules\PkgCreationTache\Models\Tache;
+use Modules\PkgCreationTache\Services\TacheService;
+use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Models\Formateur;
+use Modules\PkgFormation\Services\FiliereService;
+use Modules\PkgFormation\Services\FormateurService;
+use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationProjets\Services\AffectationProjetService;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
 use Modules\PkgRealisationTache\Services\SituationPedagogiqueService;
+use Modules\PkgRealisationTache\Services\WorkflowTacheService;
 
 /**
- * Trait dédié à l'initialisation des filtres TableUI pour RealisationTache.
- * 
- * Isole la configuration dynamique de la barre de filtres (Filière, Groupe, AffectationProjet,
- * EquipeProjet, Situation Pédagogique, EtatRealisationTache, WorkflowTache, Apprenant, Tâche).
+ * Trait dédié à l'initialisation stateless des filtres DataGrid V3 pour RealisationTache.
+ *
+ * Remplace les appels ViewStateService / SessionState par `$this->getActiveFilters()` et `Auth::user()`.
  */
 trait RealisationTacheFilterTrait
 {
     /**
-     * Initialise la liste des champs filtrables pour TableUI.
-     *
-     * @return void
+     * Initialise la liste des champs filtrables de façon stateless pour gapp-ui V3.
      */
-    public function initFieldsFilterable()
+    public function initFieldsFilterable(): void
     {
-        $scopeVariables = $this->viewState->getScopeVariables('realisationTache');
         $this->fieldsFilterable = [];
-        $sessionState = $this->sessionState;
+        $activeFilters = method_exists($this, 'getActiveFilters') ? $this->getActiveFilters() : [];
 
-        $isAdmin = Auth::user()->hasRole(Role::ADMIN_ROLE) || !Auth::user()->hasAnyRole(Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE);
-        $isFormateur = Auth::user()->hasRole(Role::FORMATEUR_ROLE);
-        
+        $user = Auth::user();
+        $isFormateur = (bool) ($user && $user->hasRole(Role::FORMATEUR_ROLE));
+        $isApprenant = (bool) ($user && $user->hasRole(Role::APPRENANT_ROLE));
+        $isAdmin = !$user
+            || $user->hasRole(Role::ADMIN_ROLE)
+            || $user->hasRole('root')
+            || !$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::APPRENANT_ROLE]);
+
+        $formateurId = $user?->formateur?->id;
+        $apprenantId = $user?->apprenant?->id;
+
         $showFiliereFilter = $isAdmin;
-        $showGroupeFilter = $isAdmin || !empty($this->viewState->get("filter.realisationTache.RealisationProjet.AffectationProjet.Groupe_id"));
+        $showGroupeFilter = $isAdmin
+            || !empty($activeFilters['RealisationProjet.AffectationProjet.Groupe_id']);
 
         $formateurGroupes = collect();
         $formateurFilieres = collect();
 
-        if ($isFormateur) {
-            $formateur = \Modules\PkgFormation\Models\Formateur::with('groupes')->where('user_id', Auth::id())->first();
+        if ($isFormateur && $user) {
+            $formateur = Formateur::with('groupes')->where('user_id', $user->id)->first();
             if ($formateur) {
+                $formateurId ??= $formateur->id;
                 $formateurGroupes = $formateur->groupes;
-                $filieresIds = $formateurGroupes->pluck('filiere_id')->unique();
-                $formateurFilieres = \Modules\PkgFormation\Models\Filiere::whereIn('id', $filieresIds)->get();
-                
+                $filieresIds = $formateurGroupes->pluck('filiere_id')->unique()->filter();
+                $formateurFilieres = Filiere::whereIn('id', $filieresIds)->get();
+
                 if ($filieresIds->count() > 1) {
                     $showFiliereFilter = true;
                 }
@@ -64,110 +73,82 @@ trait RealisationTacheFilterTrait
             }
         }
 
-        // Filiere
+        // Filière
         if ($showFiliereFilter) {
-            $filiereService = new \Modules\PkgFormation\Services\FiliereService();
+            $filiereService = new FiliereService();
             $filieres = $isFormateur ? $formateurFilieres : $filiereService->all();
-            
+
             $this->fieldsFilterable[] = $this->generateRelationFilter(
-                __("PkgFormation::filiere.plural"),
+                __('PkgFormation::filiere.plural'),
                 'RealisationProjet.AffectationProjet.Groupe.Filiere_id',
-                \Modules\PkgFormation\Models\Filiere::class,
-                "nom",
-                "id",
+                Filiere::class,
+                'nom',
+                'id',
                 $filieres,
-                "[name='RealisationProjet.AffectationProjet.Groupe_id']",
+                'RealisationProjet.AffectationProjet.Groupe_id',
                 route('groupes.getData'),
-                "filiere_id"
+                'filiere_id'
             );
         }
 
-        // Groupe 
+        // Groupe
         if ($showGroupeFilter) {
             $groupeService = new GroupeService();
             $groupesList = $isFormateur ? $formateurGroupes : $groupeService->all();
+
             $this->fieldsFilterable[] = $this->generateRelationFilter(
-                __("PkgApprenants::groupe.plural"),
+                __('PkgApprenants::groupe.plural'),
                 'RealisationProjet.AffectationProjet.Groupe_id',
                 Groupe::class,
-                "code",
-                "id",
+                'code',
+                'id',
                 $groupesList,
-                "[name='RealisationProjet.Affectation_projet_id'],[name='RealisationProjet.Apprenant_id']",
-                route('affectationProjets.getData') . "," . route('apprenants.getData'),
-                "groupe_id,groupe_id"
+                'RealisationProjet.Affectation_projet_id',
+                route('affectationProjets.getData'),
+                'groupe_id'
             );
         }
 
         // AffectationProjet
         $affectationProjetService = new AffectationProjetService();
         $affectationProjets = match (true) {
-            Auth::user()->hasRole(Role::FORMATEUR_ROLE) => $affectationProjetService->getAffectationProjetsByFormateurId($sessionState->get("formateur_id")),
-            Auth::user()->hasRole(Role::APPRENANT_ROLE) => $affectationProjetService->getAffectationProjetsByApprenantId($sessionState->get("apprenant_id")),
+            $isFormateur && $formateurId !== null => $affectationProjetService->getAffectationProjetsByFormateurId((int) $formateurId),
+            $isApprenant && $apprenantId !== null => $affectationProjetService->getAffectationProjetsByApprenantId((int) $apprenantId),
             default => AffectationProjet::all(),
         };
+
         $this->fieldsFilterable[] = $this->generateRelationFilter(
-            __("PkgRealisationProjets::affectationProjet.plural"),
+            __('PkgRealisationProjets::affectationProjet.plural'),
             'RealisationProjet.Affectation_projet_id',
             AffectationProjet::class,
-            "id",
-            "id",
+            'id',
+            'id',
             $affectationProjets,
-            "[name='tache_id'],[name='etat_realisation_tache_id'],[name='tache.equipe_projet_id']",
-            route('taches.getData') . "," . route('etatRealisationTaches.getData') . "," . route('equipeProjets.getData'),
-            "projet.affectationProjets.id,formateur.projets.affectationProjets.id,projet.affectationProjets.id"
+            'tache_id',
+            route('taches.getData'),
+            'projet.affectationProjets.id'
         );
 
         // --- FILTRE EQUIPE PROJET ---
-        $affectationProjetId = $this->viewState->get(
-            'filter.realisationTache.RealisationProjet.Affectation_projet_id'
-        );
+        $affectationProjetId = $activeFilters['RealisationProjet.Affectation_projet_id'] ?? null;
+        $affectationProjet = !empty($affectationProjetId) ? $affectationProjetService->find((int) $affectationProjetId) : null;
+        $affectationProjetId = $affectationProjet?->id;
 
-        $equipeProjets = collect();
-        if (!empty($affectationProjetId)) {
-            $affectationProjet = $affectationProjetService->find($affectationProjetId);
-            $projet = $affectationProjet?->projet;
-            if ($projet) {
-                $equipeProjets = $projet->equipeProjets;
-            }
-        }
+        $equipeProjets = $affectationProjet?->projet ? $affectationProjet->projet->equipeProjets : collect();
 
         $filterEquipe = $this->generateRelationFilter(
-            __("PkgCreationProjet::equipeProjet.singular"),
+            __('PkgCreationProjet::equipeProjet.singular'),
             'tache.equipe_projet_id',
-            \Modules\PkgCreationProjet\Models\EquipeProjet::class,
-            "nom",
-            "id",
+            EquipeProjet::class,
+            'nom',
+            'id',
             $equipeProjets,
-            "[name='tache_id'],[name='RealisationProjet.Apprenant_id']",
-            route('taches.getData') . "," . route('apprenants.getData'),
-            "equipe_projet_id,equipe_projet_id"
+            'tache_id',
+            route('taches.getData'),
+            'equipe_projet_id'
         );
         $filterEquipe['hidden'] = $equipeProjets->isEmpty();
         $this->fieldsFilterable[] = $filterEquipe;
-
-        // --- ETAT REALISATION TACHE : choix selon AffectationProjet, Formateur ou Apprenant ---
-        $affectationProjetId = $this->viewState->get(
-            'filter.realisationTache.RealisationProjet.Affectation_projet_id'
-        );
-
-        $affectationProjetId = AffectationProjet::find($affectationProjetId) ? $affectationProjetId : null;
-
-        $etatService = new EtatRealisationTacheService();
-
-        if (!empty($affectationProjetId)) {
-            // Cas 1 : AffectationProjet sélectionnée
-            $affectationProjet = (new AffectationProjetService())->find($affectationProjetId);
-            $etats = $affectationProjet->projet->formateur->etatRealisationTaches;
-        } elseif (Auth::user()->hasRole(Role::FORMATEUR_ROLE)) {
-            // Cas 2 : Formateur sans projet sélectionné
-            $etats = $etatService->getEtatRealisationTacheByFormateurId(
-                $this->sessionState->get("formateur_id")
-            );
-        } else {
-            // Cas 3 : Apprenant ou autre rôle
-            $etats = collect();
-        }
 
         // --- FILTRE SITUATION PEDAGOGIQUE (Macro-situations & Personnalisée) ---
         $this->fieldsFilterable[] = [
@@ -177,7 +158,18 @@ trait RealisationTacheFilterTrait
             'options' => app(SituationPedagogiqueService::class)->getSituationFilterOptions(),
         ];
 
-        // Génération du filtre ManyToOne pour l'état de réalisation de tâche
+        // --- ETAT REALISATION TACHE : choix selon AffectationProjet, Formateur ou Admin ---
+        $etatService = new EtatRealisationTacheService();
+        if ($affectationProjet && $affectationProjet->projet?->formateur) {
+            $etats = $affectationProjet->projet->formateur->etatRealisationTaches()->with('sysColor')->orderBy('ordre')->get();
+        } elseif ($isFormateur && $formateurId !== null) {
+            $etats = $etatService->getEtatRealisationTacheByFormateurId((int) $formateurId);
+        } elseif ($isAdmin) {
+            $etats = EtatRealisationTache::with('sysColor')->orderBy('ordre')->get();
+        } else {
+            $etats = collect();
+        }
+
         $this->fieldsFilterable[] = $this->generateManyToOneFilter(
             __('PkgRealisationTache::etatRealisationTache.plural'),
             'etat_realisation_tache_id',
@@ -199,59 +191,59 @@ trait RealisationTacheFilterTrait
             $workflows
         );
 
-        $equipeProjetId = $this->viewState->get('filter.realisationTache.tache.equipe_projet_id')
-            ?? $this->viewState->get('filter.realisationTache.equipe_projet_id');
+        $equipeProjetId = $activeFilters['tache.equipe_projet_id']
+            ?? $activeFilters['equipe_projet_id']
+            ?? null;
 
         // Apprenant
         $apprenants = match (true) {
-            Auth::user()->hasRole(Role::FORMATEUR_ROLE) => (new FormateurService())->getApprenants($this->sessionState->get("formateur_id")),
-            Auth::user()->hasRole(Role::APPRENANT_ROLE) => (new ApprenantService())->getApprenantsDeGroupe($this->sessionState->get("apprenant_id")),
+            $isFormateur && $formateurId !== null => (new FormateurService())->getApprenants((int) $formateurId),
+            $isApprenant && $apprenantId !== null => (new ApprenantService())->getApprenantsDeGroupe((int) $apprenantId),
             default => Apprenant::all(),
         };
 
         if (!empty($equipeProjetId)) {
-            $equipe = EquipeProjet::with('apprenants')->find($equipeProjetId);
+            $equipe = EquipeProjet::with('apprenants')->find((int) $equipeProjetId);
             if ($equipe) {
                 $apprenants = $equipe->apprenants;
             }
         }
 
         $this->fieldsFilterable[] = $this->generateRelationFilter(
-            __("PkgApprenants::apprenant.plural"),
+            __('PkgApprenants::apprenant.plural'),
             'RealisationProjet.Apprenant_id',
             Apprenant::class,
-            "id",
-            "id",
+            'id',
+            'id',
             $apprenants
         );
 
         // Tâches
         $tacheService = new TacheService();
         $taches = match (true) {
-            Auth::user()->hasRole(Role::FORMATEUR_ROLE) => $tacheService->getTacheByFormateurId($sessionState->get("formateur_id")),
-            Auth::user()->hasRole(Role::APPRENANT_ROLE) => $tacheService->getTacheByApprenantId($sessionState->get("apprenant_id")),
-            default => !empty($affectationProjetId)
+            $isFormateur && $formateurId !== null => $tacheService->getTacheByFormateurId((int) $formateurId),
+            $isApprenant && $apprenantId !== null => $tacheService->getTacheByApprenantId((int) $apprenantId),
+            default => $affectationProjetId
                 ? $tacheService->getTacheByAffectationProjetId((int) $affectationProjetId)
                 : Tache::all(),
         };
 
-        if (!empty($affectationProjetId)) {
-            $selectedProjetId = AffectationProjet::whereKey($affectationProjetId)->value('projet_id');
-            if ($selectedProjetId) {
-                $taches = collect($taches)->filter(function ($tache) use ($selectedProjetId) {
-                    return (int) $tache->projet_id === (int) $selectedProjetId;
-                })->values();
-            }
+        if ($affectationProjet && $affectationProjet->projet_id) {
+            $selectedProjetId = (int) $affectationProjet->projet_id;
+            $taches = collect($taches)->filter(static function ($tache) use ($selectedProjetId) {
+                return (int) $tache->projet_id === $selectedProjetId;
+            })->values();
         }
 
         if (!empty($equipeProjetId)) {
-            $taches = collect($taches)->filter(function($tache) use ($equipeProjetId) {
+            $taches = collect($taches)->filter(static function ($tache) use ($equipeProjetId) {
                 return (string) $tache->equipe_projet_id === (string) $equipeProjetId
                     || is_null($tache->equipe_projet_id);
-            });
+            })->values();
         }
+
         $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __("PkgCreationTache::tache.plural"),
+            __('PkgCreationTache::tache.plural'),
             'tache_id',
             Tache::class,
             'titre',

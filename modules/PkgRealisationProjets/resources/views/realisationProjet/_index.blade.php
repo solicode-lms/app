@@ -313,6 +313,79 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    @include('PkgRealisationTache::realisationTache._fields', [
+        'channel' => 'realisationProjet.realisationTaches',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches',
+        'lockedFields' => ['realisation_projet_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'tacheAffectations' => $tacheAffectations ?? collect(),
+    ])
+    @include('PkgRealisationTache::realisationTache._show', [
+        'channel' => 'realisationProjet.realisationTaches',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches',
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
+        'channel' => 'realisationTache.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'users' => $users ?? collect(),
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._show', [
+        'channel' => 'realisationTache.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+    ])
+    @include('PkgRealisationTache::liveCoding._fields', [
+        'channel' => 'realisationTache.liveCodings',
+        'modalIdPrefix' => 'realisationTache-liveCodings',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+    ])
+    @include('PkgRealisationTache::liveCoding._show', [
+        'channel' => 'realisationTache.liveCodings',
+        'modalIdPrefix' => 'realisationTache-liveCodings',
+    ])
+    @include('PkgAbsences::presenceTacheAbsence._fields', [
+        'channel' => 'realisationTache.presenceTacheAbsences',
+        'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'presences' => $presences ?? collect(),
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
+    ])
+    @include('PkgAbsences::presenceTacheAbsence._show', [
+        'channel' => 'realisationTache.presenceTacheAbsences',
+        'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
+    ])
+    @include('PkgRealisationTache::revisionTache._fields', [
+        'channel' => 'realisationTache.revisionTaches',
+        'modalIdPrefix' => 'realisationTache-revisionTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+    ])
+    @include('PkgRealisationTache::revisionTache._show', [
+        'channel' => 'realisationTache.revisionTaches',
+        'modalIdPrefix' => 'realisationTache-revisionTaches',
+    ])
+    @include('PkgTableauBord::suiviAccompagnement._fields', [
+        'channel' => 'realisationTache.suiviAccompagnements',
+        'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
+    ])
+    @include('PkgTableauBord::suiviAccompagnement._show', [
+        'channel' => 'realisationTache.suiviAccompagnements',
+        'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
+    ])
     @include('PkgRealisationProjets::livrablesRealisation._fields', [
         'channel' => 'realisationProjet.livrablesRealisations',
         'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
@@ -327,3 +400,10 @@
     ])
 @endif
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['realisationProjet-index']);
+        }, $__env, $__env))();
+    }
+@endphp

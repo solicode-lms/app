@@ -2,13 +2,693 @@
 
 namespace Modules\PkgRealisationTache\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCompetences\App\Enums\TypeChapitreEnum;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\Base\BaseRealisationTacheService;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheAbsenceTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheActionsTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheChapitreUaTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheCreationHookTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheCrudTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheFilterTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheGetterTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheJobTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheMassCrudTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheNoteTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheRemediationTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetAccompagnementTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetApprenantTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetDebutSeanceTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetFileAttenteTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetFormateurTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetPilotageTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetQueryTrait;
+use Modules\PkgRealisationTache\Services\Traits\RealisationTache\RealisationTacheWidgetRevisionTrait;
 
 /**
- * Service métier RealisationTache — réservé aux personnalisations et règles du développeur.
+ * Service métier RealisationTache — architecture V3 stateless (`Base3Service` + Traits modulaires).
  *
  * @gapp-version V3
  */
 class RealisationTacheService extends BaseRealisationTacheService
 {
+    use RealisationTacheCrudTrait,
+        RealisationTacheCreationHookTrait,
+        RealisationTacheAbsenceTrait,
+        RealisationTacheRemediationTrait,
+        RealisationTacheChapitreUaTrait,
+        RealisationTacheJobTrait,
+        RealisationTacheActionsTrait,
+        RealisationTacheNoteTrait,
+        RealisationTacheGetterTrait,
+        RealisationTacheFilterTrait,
+        RealisationTacheMassCrudTrait,
+        RealisationTacheWidgetAccompagnementTrait,
+        RealisationTacheWidgetApprenantTrait,
+        RealisationTacheWidgetPilotageTrait,
+        RealisationTacheWidgetDebutSeanceTrait,
+        RealisationTacheWidgetQueryTrait,
+        RealisationTacheWidgetRevisionTrait,
+        RealisationTacheWidgetFileAttenteTrait,
+        RealisationTacheWidgetFormateurTrait;
+
+    protected int $paginationLimit = 25;
+
+    protected array $index_with_relations = [
+        'tache.livrables.natureLivrable',
+        'tache.phaseEvaluation',
+        'tache.chapitre',
+        'tache.equipeProjet.sysColor',
+        'tache.mobilisationUa',
+        'etatRealisationTache.sysColor',
+        'etatRealisationTache.workflowTache',
+        'historiqueRealisationTaches',
+        'realisationChapitres.chapitre',
+        'tacheAffectation',
+        'realisationProjet.apprenant.equipeProjets.sysColor',
+        'realisationProjet.affectationProjet.projet.formateur',
+        'realisationProjet.affectationProjet.evaluateurs',
+        'livrablesRealisations.livrable.taches',
+        'livrablesRealisations.livrable.natureLivrable',
+        'liveCodings',
+        'realisationUaProjets',
+        'realisationUaPrototypes',
+    ];
+
+    protected array $inlineEditableFields = [
+        'etat_realisation_tache_id',
+        'note',
+        'remarque_evaluateur',
+    ];
+
+    protected array $inlineFieldTypes = [
+        'etat_realisation_tache_id' => 'select',
+        'note' => 'number',
+        'remarque_evaluateur' => 'string',
+    ];
+
+    /** @var array<string, mixed> */
+    protected array $activeFilters = [];
+
+    protected ?LengthAwarePaginator $lastPaginator = null;
+
+    /** @var array<string, mixed> */
+    protected array $serializedBatchContext = [];
+
+    /** @var array<string, mixed>|null */
+    protected ?array $lastInactiviteData = null;
+
+    public function setActiveFilters(array $filters): void
+    {
+        $this->activeFilters = $this->normalizeFilterVariables($filters);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getActiveFilters(): array
+    {
+        return $this->activeFilters;
+    }
+
+    public function getLastPaginator(): ?LengthAwarePaginator
+    {
+        return $this->lastPaginator;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getLastInactiviteData(): ?array
+    {
+        return $this->lastInactiviteData;
+    }
+
+    /**
+     * Pagination stateless mémorisant les filtres actifs et préchargeant le contexte batch sans N+1.
+     */
+    public function paginateStateless(
+        array $params = [],
+        int $perPage = 0,
+        array $withCount = [],
+        array $columns = ['*']
+    ): LengthAwarePaginator {
+        $filters = is_array($params['filters'] ?? null) ? $params['filters'] : [];
+        $this->setActiveFilters($filters);
+        $params['filters'] = $this->activeFilters;
+
+        $paginator = parent::paginateStateless($params, $perPage, $withCount, $columns);
+        $this->lastPaginator = $paginator;
+        $this->prepareSerializedBatchContext($paginator->getCollection());
+
+        return $paginator;
+    }
+
+    /**
+     * Scopage multi-rôles stateless :
+     * - Admin / Root : accès complet
+     * - Formateur / Admin-Formateur : tâches des projets encadrés ou évalués
+     * - Évaluateur : tâches des projets ou évaluations assignés
+     * - Apprenant : ses propres réalisations de tâches
+     */
+    protected function applyOwnershipScope(Builder $query): Builder
+    {
+        if (!$this->shouldScopeByOwnership()) {
+            return $query;
+        }
+
+        $user = Auth::user();
+        if (!$user || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']))) {
+            return $query;
+        }
+
+        $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        $isEvaluateur = $user->hasRole(Role::EVALUATEUR_ROLE);
+        $isApprenant = $user->hasRole(Role::APPRENANT_ROLE);
+
+        if (!$isFormateur && !$isEvaluateur && !$isApprenant) {
+            return parent::applyOwnershipScope($query);
+        }
+
+        return $query->where(function (Builder $scoped) use ($user, $isFormateur, $isEvaluateur, $isApprenant) {
+            $first = true;
+            $addScope = static function (string $relation, \Closure $callback) use ($scoped, &$first): void {
+                $method = $first ? 'whereHas' : 'orWhereHas';
+                $first = false;
+                $scoped->{$method}($relation, $callback);
+            };
+
+            if ($isFormateur) {
+                $addScope('realisationProjet.affectationProjet.projet.formateur', static function (Builder $q) use ($user) {
+                    $q->where('user_id', $user->id);
+                });
+            }
+
+            if ($isEvaluateur || $isFormateur) {
+                $addScope('realisationProjet.affectationProjet.evaluateurs', static function (Builder $q) use ($user) {
+                    $q->where('user_id', $user->id);
+                });
+            }
+
+            if ($isApprenant) {
+                $addScope('realisationProjet.apprenant', static function (Builder $q) use ($user) {
+                    $q->where('user_id', $user->id);
+                });
+            }
+        });
+    }
+
+    /**
+     * Retourne les 3 types de vues supportés par l'écran index V3.
+     *
+     * @return array<int, array{type: string, label: string, icon: string}>
+     */
+    public function getViewTypes(): array
+    {
+        return [
+            [
+                'type' => 'table',
+                'label' => __('Vue Tableau'),
+                'icon' => 'fas fa-table',
+            ],
+            [
+                'type' => 'kanban',
+                'label' => __('Vue Kanban'),
+                'icon' => 'fas fa-columns',
+            ],
+            [
+                'type' => 'table-evaluation',
+                'label' => __('Vue Évaluation'),
+                'icon' => 'fas fa-clipboard-check',
+            ],
+        ];
+    }
+
+    /**
+     * Scope les options inline d'état au formateur du projet (et whitelist apprenant si non-formateur).
+     *
+     * @return array<int, array{value: string, label: string, color?: string}>
+     */
+    protected function resolveInlineSelectOptions(Model $entity, string $field): array
+    {
+        if ($field !== 'etat_realisation_tache_id') {
+            return parent::resolveInlineSelectOptions($entity, $field);
+        }
+
+        if ($entity instanceof RealisationTache) {
+            $entity->loadMissing('etatRealisationTache.workflowTache', 'realisationProjet.affectationProjet.projet');
+        }
+
+        $formateurId = $entity->realisationProjet?->affectationProjet?->projet?->formateur_id
+            ?? $entity->etatRealisationTache?->formateur_id;
+
+        $query = EtatRealisationTache::with(['sysColor', 'workflowTache'])->orderBy('ordre');
+        if ($formateurId) {
+            $query->where('formateur_id', $formateurId);
+        }
+
+        $user = Auth::user();
+        $isPrivileged = !$user || $user->hasAnyRole([Role::ADMIN_ROLE, 'root', Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        if (!$isPrivileged && $user->hasRole(Role::APPRENANT_ROLE)) {
+            $allowedCodes = ['TODO', 'IN_PROGRESS', 'PAUSED', 'IN_LIVE_CODING', 'TO_APPROVE', 'BESOIN_AIDE'];
+            if ($currentCode = $entity->etatRealisationTache?->workflowTache?->code) {
+                $allowedCodes[] = $currentCode;
+            }
+            $query->whereHas('workflowTache', static fn (Builder $q) => $q->whereIn('code', array_unique($allowedCodes)));
+        }
+
+        return $query->get()->map(static function (EtatRealisationTache $item): array {
+            $option = [
+                'value' => (string) $item->getKey(),
+                'label' => (string) $item->nom,
+            ];
+            if ($item->sysColor?->hex) {
+                $option['color'] = (string) $item->sysColor->hex;
+            }
+
+            return $option;
+        })->values()->all();
+    }
+
+    /**
+     * Précharge les révisions, tâches précédentes et états formateur pour la page courante (zéro N+1).
+     */
+    protected function prepareSerializedBatchContext(Collection $items): void
+    {
+        $projetIds = $items->pluck('realisation_projet_id')->filter()->unique()->values();
+
+        $revisionsGrouped = $projetIds->isNotEmpty()
+            ? RealisationTache::query()
+                ->whereHas('etatRealisationTache.workflowTache', static fn ($q) => $q->where('code', 'REVISION_NECESSAIRE'))
+                ->whereIn('realisation_projet_id', $projetIds)
+                ->with(['tache', 'etatRealisationTache.workflowTache'])
+                ->get()
+                ->groupBy('realisation_projet_id')
+            : collect();
+
+        $previousTasksGrouped = $projetIds->isNotEmpty()
+            ? RealisationTache::query()
+                ->whereIn('realisation_projet_id', $projetIds)
+                ->with(['tache', 'etatRealisationTache.workflowTache'])
+                ->get()
+                ->groupBy('realisation_projet_id')
+            : collect();
+
+        $this->serializedBatchContext = [
+            'revisions_grouped' => $revisionsGrouped,
+            'previous_tasks_grouped' => $previousTasksGrouped,
+            'etats_by_formateur' => $this->loadEtatsByFormateurAndWorkflow(),
+        ];
+    }
+
+    /**
+     * Retourne la map des états indexés par formateur_id et workflow_tache_id (pour Kanban & sélecteurs).
+     *
+     * @return array<string|int, array<int, array<string, mixed>>>
+     */
+    public function loadEtatsByFormateurAndWorkflow(): array
+    {
+        $etats = EtatRealisationTache::with(['sysColor', 'workflowTache'])
+            ->orderBy('ordre')
+            ->get();
+
+        $map = ['__default__' => []];
+        foreach ($etats as $etat) {
+            if (!$etat->workflow_tache_id) {
+                continue;
+            }
+            $entry = [
+                'id' => (int) $etat->id,
+                'nom' => (string) $etat->nom,
+                'workflow_tache_id' => (int) $etat->workflow_tache_id,
+                'workflow_code' => $etat->workflowTache?->code,
+                'color' => $etat->sysColor?->hex ?? '#6c757d',
+                'is_editable_only_by_formateur' => (bool) $etat->is_editable_only_by_formateur,
+            ];
+
+            $fKey = $etat->formateur_id ? (string) $etat->formateur_id : '__default__';
+            $map[$fKey][(int) $etat->workflow_tache_id] ??= $entry;
+            $map['__default__'][(int) $etat->workflow_tache_id] ??= $entry;
+        }
+
+        return $map;
+    }
+
+    /**
+     * Sérialise une RealisationTache avec toutes les métadonnées nécessaires aux vues Tableau, Kanban et Évaluation (sans XSS).
+     *
+     * @return array<string, mixed>
+     */
+    public function serializeItem(Model $item): array
+    {
+        if ($item instanceof RealisationTache) {
+            $item->loadMissing([
+                'tache.livrables.natureLivrable',
+                'tache.phaseEvaluation',
+                'tache.chapitre',
+                'tache.equipeProjet.sysColor',
+                'tache.mobilisationUa',
+                'etatRealisationTache.sysColor',
+                'etatRealisationTache.workflowTache',
+                'historiqueRealisationTaches',
+                'realisationChapitres.chapitre',
+                'tacheAffectation',
+                'realisationProjet.apprenant.equipeProjets.sysColor',
+                'realisationProjet.affectationProjet.projet',
+                'realisationProjet.affectationProjet.evaluateurs',
+                'livrablesRealisations.livrable.taches',
+                'livrablesRealisations.livrable.natureLivrable',
+            ]);
+        }
+
+        $data = parent::serializeItem($item);
+
+        $tache = $item->tache;
+        $rp = $item->realisationProjet;
+        $affectation = $rp?->affectationProjet;
+        $projet = $affectation?->projet ?? $tache?->projet;
+        $apprenant = $rp?->apprenant;
+        $etat = $item->etatRealisationTache;
+        $workflow = $etat?->workflowTache;
+        $chapitre = $tache?->chapitre ?? $item->realisationChapitres?->first()?->chapitre;
+
+        $typeChapitreEnum = $chapitre
+            ? (TypeChapitreEnum::tryFrom((string) ($chapitre->type_chapitre ?? TypeChapitreEnum::DEFAULT))
+                ?? TypeChapitreEnum::TUTO_ISOLE)
+            : null;
+
+        $tacheTitle = (string) ($tache?->titre ?? '');
+        $tacheDisplayTitle = (string) ($tache ?? $tacheTitle);
+        if ($typeChapitreEnum && str_contains($tacheDisplayTitle, 'Tutoriel : ')) {
+            $tacheDisplayTitle = str_replace('Tutoriel : ', $typeChapitreEnum->label() . ' : ', $tacheDisplayTitle);
+        }
+
+        $user = Auth::user();
+        $isFormateurOrAdmin = !$user || $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_ROLE, Role::ADMIN_FORMATEUR_ROLE, 'root']);
+
+        $livrablesAttendus = collect($tache?->livrables ?? []);
+        $realises = ($item->livrablesRealisations ?? collect())
+            ->filter(static fn ($lr) => $lr->livrable && $lr->livrable->taches->pluck('id')->contains($item->tache_id))
+            ->values();
+        $realisesIds = $realises->pluck('livrable_id')->all();
+        $manquants = $livrablesAttendus->filter(static fn ($l) => !in_array($l->id, $realisesIds, true))->values();
+
+        $livrablesVisibles = [];
+        foreach ($realises as $lr) {
+            $livrable = $lr->livrable;
+            if ($livrable?->is_affichable_seulement_par_formateur && !$isFormateurOrAdmin) {
+                continue;
+            }
+            $titre1 = (string) ($livrable?->titre ?? '');
+            $titre2 = (string) ($lr->titre ?? '');
+            $lien = (string) ($lr->lien ?? '');
+            $livrablesVisibles[] = [
+                'id' => (int) $lr->id,
+                'livrable_id' => (int) $lr->livrable_id,
+                'titre' => $titre1 !== '' ? $titre1 : $titre2,
+                'sous_titre' => $this->normalizeLivrableLabel($titre1) !== $this->normalizeLivrableLabel($titre2) ? $titre2 : null,
+                'lien' => $lien,
+                'dev_url' => method_exists($lr, 'getGithubDevUrl') ? $lr->getGithubDevUrl() : $this->resolveGithubDevUrl($lien),
+                'icon' => $this->resolveLivrableIcon($livrable?->natureLivrable?->nom ?? ''),
+                'manquant' => false,
+            ];
+        }
+
+        foreach ($manquants as $liv) {
+            if ($liv->is_affichable_seulement_par_formateur && !$isFormateurOrAdmin) {
+                continue;
+            }
+            $livrablesVisibles[] = [
+                'id' => 'missing-' . $liv->id,
+                'livrable_id' => (int) $liv->id,
+                'titre' => (string) ($liv->titre ?? 'Livrable'),
+                'sous_titre' => __('Livrable non soumis'),
+                'lien' => null,
+                'dev_url' => null,
+                'icon' => $this->resolveLivrableIcon($liv->natureLivrable?->nom ?? ''),
+                'manquant' => true,
+            ];
+        }
+
+        $formateurId = $projet?->formateur_id ?? $etat?->formateur_id;
+        $etatsMap = $this->serializedBatchContext['etats_by_formateur'] ?? $this->loadEtatsByFormateurAndWorkflow();
+        $formateurEtats = $formateurId && isset($etatsMap[(string) $formateurId])
+            ? $etatsMap[(string) $formateurId]
+            : ($etatsMap['__default__'] ?? []);
+
+        $etatOptionsByWorkflow = [];
+        foreach ($formateurEtats as $wfId => $meta) {
+            if (!empty($meta['workflow_code'])) {
+                $etatOptionsByWorkflow[$meta['workflow_code']] = (int) $meta['id'];
+            }
+            $etatOptionsByWorkflow[(string) $wfId] = (int) $meta['id'];
+        }
+
+        $revisionsGrouped = $this->serializedBatchContext['revisions_grouped'] ?? collect();
+        $previousTasksGrouped = $this->serializedBatchContext['previous_tasks_grouped'] ?? collect();
+        $priority = $tache?->priorite ?? 0;
+        $revisionsBefore = ($revisionsGrouped->get($item->realisation_projet_id) ?? collect())
+            ->filter(static fn ($rev) => ($rev->tache?->priorite ?? 0) < $priority && (int) $rev->id !== (int) $item->id)
+            ->map(static fn ($rev) => [
+                'id' => (int) $rev->id,
+                'titre' => (string) ($rev->tache?->titre ?? ''),
+            ])
+            ->values()
+            ->all();
+
+        $ordreCourant = $tache?->ordre;
+        $rtPrecedente = $ordreCourant
+            ? ($previousTasksGrouped->get($item->realisation_projet_id) ?? collect())
+                ->first(static fn ($rt) => $rt->tache?->ordre === ($ordreCourant - 1))
+            : null;
+
+        $equipesApprenant = method_exists($item, 'getEquipesApprenant')
+            ? $item->getEquipesApprenant()
+            : collect();
+        $equipeApprenantFirst = $equipesApprenant->first();
+        $equipeColor = $tache?->equipeProjet?->sysColor?->hex ?? $equipeApprenantFirst?->sysColor?->hex;
+
+        $lastHist = $item->historiqueRealisationTaches?->last();
+        $lastModifiedHuman = $lastHist?->dateModification
+            ? Carbon::parse($lastHist->dateModification)->diffForHumans()
+            : null;
+
+        $inactiviteMeta = $this->lastInactiviteData['metadata'] ?? [];
+        $inactiviteInfo = $inactiviteMeta[$item->id] ?? null;
+
+        $baremeTotal = method_exists($item, 'getBaremeTotalNotes') ? $item->getBaremeTotalNotes() : ($tache?->note ?? 0);
+        $displayNote = method_exists($item, 'getDisplayNote') ? $item->getDisplayNote() : $item->note;
+        $averageNote = method_exists($item, 'getAverageNote') ? $item->getAverageNote() : $item->note;
+        $displayMessageRaw = method_exists($item, 'getDisplayMessage') ? $item->getDisplayMessage() : $item->remarque_evaluateur;
+
+        $affectationId = $rp?->affectation_projet_id;
+        $apprenantId = $rp?->apprenant_id;
+        $projetId = $projet?->id;
+
+        $data['etag'] = $this->etag($item);
+        $data['tache_titre'] = $tacheTitle;
+        $data['tache_display_title'] = $tacheDisplayTitle;
+        $data['tache_description_excerpt'] = $tache?->description
+            ? Str::limit(trim(html_entity_decode(strip_tags((string) $tache->description), ENT_QUOTES, 'UTF-8')), 150)
+            : null;
+        $data['tache_priorite'] = $tache?->priorite !== null ? (int) $tache->priorite : null;
+        $data['tache_ordre'] = $tache?->ordre !== null ? (int) $tache->ordre : null;
+        $data['tache_date_debut'] = $tache?->dateDebut ? Carbon::parse($tache->dateDebut)->format('d/m') : null;
+        $data['tache_date_fin'] = $tache?->dateFin ? Carbon::parse($tache->dateFin)->format('d/m/Y H:i') : null;
+        $data['tache_deadline_human'] = $tache?->dateFin ? Carbon::parse($tache->dateFin)->diffForHumans() : null;
+        $data['tache_deadline_is_late'] = $tache?->dateFin ? Carbon::parse($tache->dateFin)->isPast() : false;
+        $data['phase_evaluation_code'] = $tache?->phaseEvaluation?->code;
+        $data['phase_evaluation_label'] = $tache?->phaseEvaluation ? (string) $tache->phaseEvaluation : null;
+        $data['type_chapitre_label'] = $typeChapitreEnum?->label();
+        $data['type_chapitre_badge_class'] = $typeChapitreEnum?->badgeClass();
+        $data['chapitre_url'] = $chapitre?->lien ?: null;
+        $data['mobilisation_ua_label'] = $tache?->mobilisationUa ? (string) $tache->mobilisationUa : null;
+        $data['equipe_tache_nom'] = $tache?->equipeProjet?->nom;
+        $data['equipe_tache_description'] = $tache?->equipeProjet?->description;
+
+        $data['apprenant_id'] = $apprenantId ? (int) $apprenantId : null;
+        $data['apprenant_nom'] = $apprenant ? trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? '')) : '—';
+        $data['affectation_projet_id'] = $affectationId ? (int) $affectationId : null;
+        $data['projet_id'] = $projetId ? (int) $projetId : null;
+        $data['projet_titre'] = $projet?->titre ?? '—';
+        $data['formateur_id'] = $formateurId ? (int) $formateurId : null;
+
+        $data['workflow_tache_id'] = $etat?->workflow_tache_id ? (int) $etat->workflow_tache_id : null;
+        $data['workflow_code'] = $workflow?->code;
+        $data['etat_nom'] = $etat?->nom ?? '—';
+        $data['etat_color'] = $etat?->sysColor?->hex ?? '#6c757d';
+        $data['last_modified_human'] = $lastModifiedHuman;
+
+        $data['note'] = $item->note !== null ? (float) $item->note : null;
+        $data['display_note'] = $displayNote !== null ? round((float) $displayNote, 2) : null;
+        $data['average_note'] = $averageNote !== null ? round((float) $averageNote, 2) : null;
+        $data['tache_bareme'] = $tache?->note !== null ? (float) $tache->note : null;
+        $data['bareme_total_notes'] = (float) $baremeTotal;
+        $data['display_message_text'] = $this->sanitizePlainText($displayMessageRaw);
+        $data['remarques_formateur_text'] = $this->sanitizePlainText($item->remarques_formateur);
+        $data['remarques_apprenant_text'] = $this->sanitizePlainText($item->remarques_apprenant);
+
+        $data['is_live_coding'] = (bool) $item->is_live_coding;
+        $data['is_live_coding_eligible'] = method_exists($item, 'isLiveCodingEligible') ? $item->isLiveCodingEligible() : false;
+        $data['seuil_live_coding'] = method_exists($item, 'getSeuilLiveCoding') ? $item->getSeuilLiveCoding() : 50;
+        $data['progression_collective'] = $item->tacheAffectation?->pourcentage_realisation_cache !== null
+            ? (float) $item->tacheAffectation->pourcentage_realisation_cache
+            : null;
+        $data['apprenant_live_coding'] = is_array($item->tacheAffectation?->apprenant_live_coding_cache)
+            ? ($item->tacheAffectation->apprenant_live_coding_cache['apprenant'] ?? null)
+            : null;
+
+        $data['nombre_livrables'] = $realises->count();
+        $data['livrables_attendus_count'] = $livrablesAttendus->count();
+        $data['livrables_manquants_count'] = $manquants->count();
+        $data['livrables_visibles'] = $livrablesVisibles;
+        $data['cache_nombre_revisions'] = (int) ($item->cache_nombre_revisions ?? 0);
+        $data['revisions_before_priority'] = $revisionsBefore;
+        $data['previous_task_etat'] = $rtPrecedente ? [
+            'titre' => (string) ($rtPrecedente->tache?->titre ?? ''),
+            'etat_nom' => (string) ($rtPrecedente->etatRealisationTache?->nom ?? '—'),
+        ] : null;
+        $data['equipes_apprenant'] = $equipesApprenant->map(static fn ($eq) => [
+            'id' => (int) $eq->id,
+            'nom' => (string) $eq->nom,
+            'color' => $eq->sysColor?->hex ?? '#6c757d',
+        ])->values()->all();
+        $data['equipe_color'] = $equipeColor;
+        $data['inactivite_info'] = $inactiviteInfo;
+        $data['etat_options_by_workflow'] = $etatOptionsByWorkflow;
+
+        $data['livrables_url'] = ($livrablesAttendus->isNotEmpty() && $projetId && $item->realisation_projet_id && Route::has('livrablesRealisations.index'))
+            ? route('livrablesRealisations.index', [
+                'realisation_projet_id' => $item->realisation_projet_id,
+            ])
+            : null;
+        $data['projet_show_url'] = ($projetId && Route::has('projets.index'))
+            ? route('projets.index', ['modal' => 'show', 'id' => $projetId])
+            : null;
+
+        return $data;
+    }
+
+    public function applyInlinePatch(Model $entity, array $changes, ?string $formRequestClass = null): Model
+    {
+        $updated = parent::applyInlinePatch($entity, $changes, $formRequestClass);
+
+        return $updated->fresh($this->index_with_relations) ?? $updated;
+    }
+
+    /**
+     * Incrémente le compteur dénormalisé de révisions lors d'un renvoi en correction.
+     */
+    public function incrementerNombreRevisions(RealisationTache $realisationTache): void
+    {
+        if (Schema::hasColumn('realisation_taches', 'cache_nombre_revisions')) {
+            DB::table('realisation_taches')
+                ->where('id', $realisationTache->id)
+                ->increment('cache_nombre_revisions');
+        }
+    }
+
+    /**
+     * Enregistre l'horodatage d'entrée dans la file d'attente FIFO (Indicateur 05 — T_file).
+     */
+    public function enregistrerEntreeFileLiveCoding(RealisationTache $realisationTache): void
+    {
+        if (Schema::hasColumn('realisation_taches', 'cache_date_entree_file')) {
+            DB::table('realisation_taches')
+                ->where('id', $realisationTache->id)
+                ->whereNull('cache_date_entree_file')
+                ->update(['cache_date_entree_file' => now()]);
+        }
+    }
+
+    /**
+     * Enregistre le démarrage du Live Coding et calcule le délai d'attente en minutes (Indicateur 05 — T_file).
+     */
+    public function enregistrerPriseEnChargeLiveCoding(RealisationTache $realisationTache, ?string $sessionId = null): void
+    {
+        if (Schema::hasColumn('realisation_taches', 'cache_date_debut_live_coding')) {
+            $now = now();
+            $dateEntree = $realisationTache->cache_date_entree_file ?? $realisationTache->updated_at ?? $now;
+            $delaiMinutes = max(0, (int) Carbon::parse($dateEntree)->diffInMinutes($now));
+
+            $updates = [
+                'cache_date_debut_live_coding' => $now,
+                'cache_delai_attente_minutes' => $delaiMinutes,
+            ];
+
+            if ($sessionId && Schema::hasColumn('realisation_taches', 'cache_session_live_coding_id')) {
+                $updates['cache_session_live_coding_id'] = $sessionId;
+            }
+
+            DB::table('realisation_taches')
+                ->where('id', $realisationTache->id)
+                ->update($updates);
+        }
+    }
+
+    protected function sanitizePlainText(?string $html): ?string
+    {
+        if ($html === null) {
+            return null;
+        }
+        $clean = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8')) ?? '');
+
+        return $clean !== '' ? $clean : null;
+    }
+
+    protected function resolveLivrableIcon(string $natureNom): string
+    {
+        return [
+            'code' => 'fas fa-code-branch',
+            'rapport' => 'fas fa-file-alt',
+            'présentation' => 'fas fa-chalkboard',
+            'documentation' => 'fas fa-book',
+            'prototype' => 'fas fa-cube',
+            'vidéo' => 'fas fa-video',
+            'diagramme' => 'fas fa-project-diagram',
+            'test' => 'fas fa-vial',
+            'code-chapitre' => 'fas fa-file-code',
+        ][mb_strtolower(trim($natureNom))] ?? 'fas fa-file';
+    }
+
+    protected function normalizeLivrableLabel(string $value): string
+    {
+        $clean = mb_strtolower($value);
+        $clean = preg_replace('/\s+/', '', $clean) ?? $clean;
+        $translit = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $clean);
+        if (is_string($translit)) {
+            $clean = $translit;
+        }
+
+        return preg_replace('/[^a-z0-9]/', '', $clean) ?? $clean;
+    }
+
+    protected function resolveGithubDevUrl(?string $url): ?string
+    {
+        if (empty($url)) {
+            return null;
+        }
+        $trimmed = trim($url);
+        if (!preg_match('#^(https?://)?(www\.)?github\.com(/.*)?$#i', $trimmed)) {
+            return null;
+        }
+        if (!preg_match('#^https?://#i', $trimmed)) {
+            $trimmed = 'https://' . $trimmed;
+        }
+
+        return preg_replace('#^https?://(www\.)?github\.com#i', 'https://github.dev', $trimmed);
+    }
 }

@@ -112,6 +112,7 @@ class BaseSuiviAccompagnementSeeder extends Seeder
     }
 
 
+
     public function addDefaultControllerDomainFeatures(): void
     {
         // Trouver dynamiquement le module SysModule par son slug

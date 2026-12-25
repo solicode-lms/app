@@ -17,6 +17,11 @@
                 'foreignKey' => 'affectation_projet_id',
                 'tab' => 'realisationProjets',
             ],
+            [
+                'channel' => 'affectationProjet.tacheAffectations',
+                'foreignKey' => 'affectation_projet_id',
+                'tab' => 'tacheAffectations',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationProjets::affectationProjet.singular'),
@@ -70,6 +75,14 @@
                    :class="{ 'active': activeTab === 'realisationProjets' }"
                    @click.prevent="activeTab = 'realisationProjets'">
                     <i class="fas fa-laptop mr-1"></i> {{ __('PkgRealisationProjets::realisationProjet.plural') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'tacheAffectations' }"
+                   @click.prevent="activeTab = 'tacheAffectations'">
+                    <i class="fas fa-table mr-1"></i> {{ __('PkgRealisationTache::tacheAffectation.plural') }}
                 </a>
             </li>
         </ul>
@@ -446,6 +459,25 @@
                 'apprenants' => $apprenants ?? collect(),
                 'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
                 'realisationProjetPermissions' => $realisationProjetPermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'tacheAffectations'" x-cloak>
+            @include('PkgRealisationTache::tacheAffectation._index', [
+                'isMany' => true,
+                'channel' => 'affectationProjet.tacheAffectations',
+                'modalIdPrefix' => 'affectationProjet-tacheAffectations',
+                'includeModals' => false,
+                'lockedFields' => ['affectation_projet_id'],
+                'taches' => $taches ?? collect(),
+                'affectationProjets' => $affectationProjets ?? collect(),
+                'tacheAffectationPermissions' => $tacheAffectationPermissions ?? ($permissions ?? []),
             ])
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">

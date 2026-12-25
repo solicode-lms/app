@@ -9,7 +9,21 @@
     $formModalConfig = [
         'entity' => 'tache',
         'channel' => $channel,
-        'afterCreateAction' => 'close',
+        'afterCreateAction' => 'edit',
+        'editHasMany' => true,
+        'hasMany' => [
+            [
+                'channel' => 'tache.realisationTaches',
+                'foreignKey' => 'tache_id',
+                'tab' => 'realisationTaches',
+            ],
+            [
+                'channel' => 'tache.tacheAffectations',
+                'foreignKey' => 'tache_id',
+                'tab' => 'tacheAffectations',
+            ],
+        ],
+        'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCreationTache::tache.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgCreationTache::tache.singular'),
         'bulkTitlePrefix' => __('PkgCreationTache::tache.singular') . ' : ' . __('Core::msg.edition_en_masse'),
@@ -51,6 +65,35 @@
 @section('tache-form')
 <div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
+        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'main' }"
+                   @click.prevent="activeTab = 'main'">
+                    <i class="fas fa-tasks mr-1"></i> {{ __('PkgCreationTache::tache.singular') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'realisationTaches' }"
+                   @click.prevent="activeTab = 'realisationTaches'">
+                    <i class="fas fa-laptop-code mr-1"></i> {{ __('PkgRealisationTache::realisationTache.plural') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'tacheAffectations' }"
+                   @click.prevent="activeTab = 'tacheAffectations'">
+                    <i class="fas fa-table mr-1"></i> {{ __('PkgRealisationTache::tacheAffectation.plural') }}
+                </a>
+            </li>
+        </ul>
+
+        <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form"
               @submit.prevent="submit()"
@@ -614,6 +657,48 @@
                 </button>
             </div>
         </form>
+        </div>
+
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationTaches'" x-cloak>
+            @include('PkgRealisationTache::realisationTache._index', [
+                'isMany' => true,
+                'channel' => 'tache.realisationTaches',
+                'modalIdPrefix' => 'tache-realisationTaches',
+                'includeModals' => false,
+                'lockedFields' => ['tache_id'],
+                'taches' => $taches ?? collect(),
+                'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+                'realisationProjets' => $realisationProjets ?? collect(),
+                'tacheAffectations' => $tacheAffectations ?? collect(),
+                'realisationTachePermissions' => $realisationTachePermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'tacheAffectations'" x-cloak>
+            @include('PkgRealisationTache::tacheAffectation._index', [
+                'isMany' => true,
+                'channel' => 'tache.tacheAffectations',
+                'modalIdPrefix' => 'tache-tacheAffectations',
+                'includeModals' => false,
+                'lockedFields' => ['tache_id'],
+                'taches' => $taches ?? collect(),
+                'affectationProjets' => $affectationProjets ?? collect(),
+                'tacheAffectationPermissions' => $tacheAffectationPermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 @show

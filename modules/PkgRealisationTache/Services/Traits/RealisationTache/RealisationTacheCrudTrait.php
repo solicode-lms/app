@@ -17,9 +17,13 @@ trait RealisationTacheCrudTrait
      * @param int|string $id
      * @return void
      */
-    public function beforeUpdateRules(array &$data, $id)
+    public function beforeUpdateRules(array &$data, $id = null)
     {
-        $realisationTache = $this->find($id);
+        $id = $id ?? ($data['id'] ?? null);
+        $realisationTache = $this->find((int) $id);
+        if (!$realisationTache) {
+            return;
+        }
 
         // 🔄 Sélection manuelle du candidat pour le Live Coding
         if (isset($data['is_live_coding']) && $data['is_live_coding'] == true && !$realisationTache->is_live_coding) {
@@ -218,6 +222,10 @@ trait RealisationTacheCrudTrait
      */
     public function afterUpdateRules(RealisationTache $realisationTache): void
     {
+        if ($realisationTache->wasChanged('etat_realisation_tache_id')) {
+            $realisationTache->load('etatRealisationTache.workflowTache', 'etatRealisationTache.sysColor');
+        }
+
         if ($realisationTache->wasChanged('note')) {
             if ($realisationTache->tache?->phaseEvaluation?->code == "N2") {
                 $this->repartirNoteDansRealisationUaPrototypes($realisationTache);

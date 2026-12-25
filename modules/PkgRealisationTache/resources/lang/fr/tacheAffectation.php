@@ -1,12 +1,13 @@
 <?php
+
 return [
-    'singular' => 'TacheAffectation',
-    'plural' => 'TacheAffectations',
-    'tache_id' => 'tache_id',
-    'affectation_projet_id' => 'affectation_projet_id',
-    'pourcentage_realisation_cache' => 'pourcentage_realisation_cache',
-    'seuil_live_coding' => 'seuil_live_coding',
-    'apprenant_live_coding_cache' => 'apprenant_live_coding_cache',
-    'reference' => 'reference',
-    'date_fin_live_coding_collectif' => 'date_fin_live_coding_collectif',
+    'singular' => 'Réalisation des tâches',
+    'plural' => 'Réalisation des tâches',
+    'tache_id' => 'Tâche',
+    'affectation_projet_id' => 'Affectation au projet',
+    'pourcentage_realisation_cache' => 'Pourcentage de réalisation',
+    'seuil_live_coding' => 'Seuil Live coding (%)',
+    'apprenant_live_coding_cache' => 'Apprenant Live Coding',
+    'reference' => 'Référence',
+    'date_fin_live_coding_collectif' => 'Fin Live Coding collectif',
 ];

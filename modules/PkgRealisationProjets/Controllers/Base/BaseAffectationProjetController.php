@@ -8,18 +8,25 @@ namespace Modules\PkgRealisationProjets\Controllers\Base;
 use Illuminate\Http\Request;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationProjet\Services\ProjetService;
+use Modules\PkgCreationTache\Services\TacheService;
 use Modules\PkgEvaluateurs\Services\EvaluateurService;
 use Modules\PkgFormation\Services\AnneeFormationService;
+use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationProjets\App\Exports\AffectationProjetExport;
 use Modules\PkgRealisationProjets\App\Imports\AffectationProjetImport;
 use Modules\PkgRealisationProjets\App\Requests\AffectationProjetRequest;
 use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
+use Modules\PkgRealisationTache\Services\TacheAffectationService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité AffectationProjet.
@@ -28,6 +35,8 @@ use Modules\PkgRealisationProjets\Services\RealisationProjetService;
  */
 class BaseAffectationProjetController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'affectationProjet';
     protected string $viewPrefix = 'PkgRealisationProjets::affectationProjet';
     protected string $routePrefix = 'affectationProjets';
@@ -63,6 +72,12 @@ class BaseAffectationProjetController extends CrudController
     protected ApprenantService $apprenantService;
     protected LivrableService $livrableService;
     protected RealisationProjetService $realisationProjetService;
+    protected TacheService $tacheService;
+    protected TacheAffectationService $tacheAffectationService;
+    protected RealisationTacheService $realisationTacheService;
+    protected UserService $userService;
+    protected PresenceService $presenceService;
+    protected FormateurService $formateurService;
 
     /**
      * Initialise les services nécessaires à l'entité AffectationProjet et à ses sélecteurs relationnels.
@@ -75,7 +90,13 @@ class BaseAffectationProjetController extends CrudController
         EvaluateurService $evaluateurService,
         ApprenantService $apprenantService,
         LivrableService $livrableService,
-        RealisationProjetService $realisationProjetService
+        RealisationProjetService $realisationProjetService,
+        TacheService $tacheService,
+        TacheAffectationService $tacheAffectationService,
+        RealisationTacheService $realisationTacheService,
+        UserService $userService,
+        PresenceService $presenceService,
+        FormateurService $formateurService
     ) {
         parent::__construct();
         $this->service = $affectationProjetService;
@@ -87,6 +108,12 @@ class BaseAffectationProjetController extends CrudController
         $this->apprenantService = $apprenantService;
         $this->livrableService = $livrableService;
         $this->realisationProjetService = $realisationProjetService;
+        $this->tacheService = $tacheService;
+        $this->tacheAffectationService = $tacheAffectationService;
+        $this->realisationTacheService = $realisationTacheService;
+        $this->userService = $userService;
+        $this->presenceService = $presenceService;
+        $this->formateurService = $formateurService;
     }
 
     /**
@@ -124,6 +151,21 @@ class BaseAffectationProjetController extends CrudController
             'livrables' => $this->livrableService->all(),
             'realisationProjets' => $this->realisationProjetService->all(),
             'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
+            'taches' => $this->tacheService->all(),
+            'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'tacheAffectations' => $this->tacheAffectationService->all(),
+            'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
+            'realisationTaches' => $this->realisationTacheService->all(),
+            'users' => $this->userService->all(),
+            'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
+            'liveCodingPermissions' => $this->buildEntityPermissions('liveCoding'),
+            'presences' => $this->presenceService->all(),
+            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
+            'revisionTachePermissions' => $this->buildEntityPermissions('revisionTache'),
+            'formateurs' => $this->formateurService->all(),
+            'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
+            'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
         ];
     }
 

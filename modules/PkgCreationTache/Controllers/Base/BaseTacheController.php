@@ -6,6 +6,8 @@
 namespace Modules\PkgCreationTache\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgAbsences\Services\PresenceService;
+use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
@@ -18,6 +20,12 @@ use Modules\PkgCreationTache\App\Imports\TacheImport;
 use Modules\PkgCreationTache\App\Requests\TacheRequest;
 use Modules\PkgCreationTache\Services\PhaseProjetService;
 use Modules\PkgCreationTache\Services\TacheService;
+use Modules\PkgFormation\Services\FormateurService;
+use Modules\PkgRealisationProjets\Services\AffectationProjetService;
+use Modules\PkgRealisationProjets\Services\RealisationProjetService;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
+use Modules\PkgRealisationTache\Services\TacheAffectationService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité Tache.
@@ -26,6 +34,8 @@ use Modules\PkgCreationTache\Services\TacheService;
  */
 class BaseTacheController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'tache';
     protected string $viewPrefix = 'PkgCreationTache::tache';
     protected string $routePrefix = 'taches';
@@ -67,6 +77,13 @@ class BaseTacheController extends CrudController
     protected ChapitreService $chapitreService;
     protected LivrableService $livrableService;
     protected MobilisationUaService $mobilisationUaService;
+    protected RealisationProjetService $realisationProjetService;
+    protected TacheAffectationService $tacheAffectationService;
+    protected RealisationTacheService $realisationTacheService;
+    protected UserService $userService;
+    protected PresenceService $presenceService;
+    protected FormateurService $formateurService;
+    protected AffectationProjetService $affectationProjetService;
 
     /**
      * Initialise les services nécessaires à l'entité Tache et à ses sélecteurs relationnels.
@@ -79,7 +96,14 @@ class BaseTacheController extends CrudController
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
         LivrableService $livrableService,
-        MobilisationUaService $mobilisationUaService
+        MobilisationUaService $mobilisationUaService,
+        RealisationProjetService $realisationProjetService,
+        TacheAffectationService $tacheAffectationService,
+        RealisationTacheService $realisationTacheService,
+        UserService $userService,
+        PresenceService $presenceService,
+        FormateurService $formateurService,
+        AffectationProjetService $affectationProjetService
     ) {
         parent::__construct();
         $this->service = $tacheService;
@@ -91,6 +115,13 @@ class BaseTacheController extends CrudController
         $this->chapitreService = $chapitreService;
         $this->livrableService = $livrableService;
         $this->mobilisationUaService = $mobilisationUaService;
+        $this->realisationProjetService = $realisationProjetService;
+        $this->tacheAffectationService = $tacheAffectationService;
+        $this->realisationTacheService = $realisationTacheService;
+        $this->userService = $userService;
+        $this->presenceService = $presenceService;
+        $this->formateurService = $formateurService;
+        $this->affectationProjetService = $affectationProjetService;
     }
 
     /**
@@ -125,6 +156,23 @@ class BaseTacheController extends CrudController
             'mobilisationUas' => $this->mobilisationUaService->all(),
             'projetOrigineNotes' => $this->projetService->all(),
             'livrables' => $this->livrableService->all(),
+            'taches' => $this->tacheService->all(),
+            'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'realisationProjets' => $this->realisationProjetService->all(),
+            'tacheAffectations' => $this->tacheAffectationService->all(),
+            'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
+            'realisationTaches' => $this->realisationTacheService->all(),
+            'users' => $this->userService->all(),
+            'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
+            'liveCodingPermissions' => $this->buildEntityPermissions('liveCoding'),
+            'presences' => $this->presenceService->all(),
+            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
+            'revisionTachePermissions' => $this->buildEntityPermissions('revisionTache'),
+            'formateurs' => $this->formateurService->all(),
+            'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
+            'affectationProjets' => $this->affectationProjetService->all(),
+            'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
         ];
     }
 
