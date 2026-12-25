@@ -6,6 +6,9 @@
     $canRenderData = $currentResult ? $currentResult->canRenderData() : true;
     $rowsList = $payload['rows'] ?? [];
     $treatedRowsList = $payload['treated_rows'] ?? [];
+    $rowApprenantIds = $payload['row_apprenant_ids'] ?? [];
+    $treatedRowApprenantIds = $payload['treated_row_apprenant_ids'] ?? [];
+    $apprenantFilterOptions = $payload['apprenant_filter_options'] ?? ['active' => [], 'treated' => []];
     $rowsCount = (int) ($payload['count'] ?? count($rowsList));
     $treatedCount = (int) ($payload['treated_count'] ?? count($treatedRowsList));
     $defaultTab = $payload['default_tab'] ?? ($rowsCount > 0 ? 'active' : 'treated');
@@ -47,8 +50,34 @@
              return this.displayMode === 'full' || this.displayMode === 'actions';
          },
          widgetQuery: '',
+         selectedApprenantId: '',
+         apprenantOptions: @js($apprenantFilterOptions),
+         get currentApprenantOptions() {
+             return this.apprenantOptions?.[this.activeTab] || [];
+         },
+         setApprenantFilter(val) {
+             this.selectedApprenantId = String(val || '');
+             const wid = Number(this.$root?.dataset?.expandWidgetId || 0);
+             if (wid > 0) {
+                 window.__gappW06ApprenantFilter = window.__gappW06ApprenantFilter || {};
+                 window.__gappW06ApprenantFilter[wid] = { id: this.selectedApprenantId, ts: Date.now() };
+             }
+         },
+         matchesFilters(el) {
+             if (this.selectedApprenantId && String(el.dataset.apprenantId || '') !== String(this.selectedApprenantId)) {
+                 return false;
+             }
+             const q = (this.widgetQuery || '').trim().toLowerCase();
+             if (q && !el.textContent.toLowerCase().includes(q)) {
+                 return false;
+             }
+             return true;
+         },
          setActiveTab(tab) {
              this.activeTab = tab;
+             if (this.selectedApprenantId && !this.currentApprenantOptions.some(o => String(o.id) === String(this.selectedApprenantId))) {
+                 this.setApprenantFilter('');
+             }
              const wid = Number(this.$root?.dataset?.expandWidgetId || 0);
              if (wid > 0) {
                  window.__gappW06ActiveTab = window.__gappW06ActiveTab || {};
@@ -153,6 +182,13 @@
                  activeTab = 'active';
              }
          }
+         const savedApp = wid > 0 ? window.__gappW06ApprenantFilter?.[wid] : null;
+         if (savedApp && savedApp.id && (Date.now() - savedApp.ts) < 60000) {
+             const opts = apprenantOptions?.[activeTab] || [];
+             if (opts.some(o => String(o.id) === String(savedApp.id))) {
+                 selectedApprenantId = String(savedApp.id);
+             }
+         }
          if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') {
              try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {}
          }
@@ -209,20 +245,46 @@
                         <i class="fas fa-check-circle mr-1"></i>{{ __('Traités') }} ({{ $treatedCount }})
                     </button>
                 </div>
-                @if($hasFilterInput)
-                    <div class="input-group input-group-xs" style="max-width: 210px;">
-                        <input type="text"
-                               class="form-control form-control-sm"
-                               data-widget-filter-input="1"
-                               x-model="widgetQuery"
-                               placeholder="{{ __('Filtrer...') }}">
-                        <div class="input-group-append" x-show="widgetQuery.length > 0" x-cloak>
-                            <button type="button" class="btn btn-sm btn-default" @click="widgetQuery = ''">
-                                <i class="fas fa-times text-muted"></i>
+                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
+                    <template x-if="currentApprenantOptions.length > 1 || selectedApprenantId">
+                        <div class="d-inline-flex align-items-center" style="gap: 3px;">
+                            <select class="form-control form-control-sm py-0 px-2"
+                                    style="width: auto; min-width: 150px; max-width: 220px; height: 26px; font-size: 0.78rem;"
+                                    data-w06-apprenant-filter="1"
+                                    x-model="selectedApprenantId"
+                                    @change="setApprenantFilter($event.target.value)"
+                                    aria-label="{{ __('Filtrer par apprenant') }}">
+                                <option value="">{{ __('Tous apprenants') }}</option>
+                                <template x-for="opt in currentApprenantOptions" :key="'w06-app-' + activeTab + '-' + opt.id">
+                                    <option :value="opt.id" x-text="opt.label + ' (' + opt.count + ')'"></option>
+                                </template>
+                            </select>
+                            <button type="button"
+                                    class="btn btn-xs btn-outline-secondary"
+                                    x-show="selectedApprenantId"
+                                    x-cloak
+                                    title="{{ __('Effacer le filtre apprenant') }}"
+                                    @click="setApprenantFilter('')">
+                                <i class="fas fa-times"></i>
                             </button>
                         </div>
-                    </div>
-                @endif
+                    </template>
+                    @if($hasFilterInput)
+                        <div class="input-group input-group-xs" style="max-width: 190px;">
+                            <input type="text"
+                                   class="form-control form-control-sm"
+                                   style="height: 26px; font-size: 0.78rem;"
+                                   data-widget-filter-input="1"
+                                   x-model="widgetQuery"
+                                   placeholder="{{ __('Filtrer...') }}">
+                            <div class="input-group-append" x-show="widgetQuery.length > 0" x-cloak>
+                                <button type="button" class="btn btn-sm btn-default py-0" @click="widgetQuery = ''">
+                                    <i class="fas fa-times text-muted"></i>
+                                </button>
+                            </div>
+                        </div>
+                    @endif
+                </div>
             </div>
 
             <div class="card-body p-0 table-responsive gapp-widget-scroll-body {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
@@ -238,9 +300,13 @@
                     @endif
                     <tbody>
                         @forelse($rowsList as $rowIndex => $row)
-                            @php $rowClass = $payload['row_classes'][$rowIndex] ?? ''; @endphp
+                            @php
+                                $rowClass = $payload['row_classes'][$rowIndex] ?? '';
+                                $rowAppId = $rowApprenantIds[$rowIndex] ?? '';
+                            @endphp
                             <tr @if($rowClass) class="{{ $rowClass }}" @endif
-                                x-show="!widgetQuery || $el.textContent.toLowerCase().includes(widgetQuery.trim().toLowerCase())">
+                                data-apprenant-id="{{ $rowAppId }}"
+                                x-show="matchesFilters($el)">
                                 @foreach($row as $cell)
                                     <td>@include('PkgWidgets::widget.types._cell', ['cell' => $cell])</td>
                                 @endforeach
@@ -266,8 +332,10 @@
                         </thead>
                     @endif
                     <tbody>
-                        @forelse($treatedRowsList as $row)
-                            <tr x-show="!widgetQuery || $el.textContent.toLowerCase().includes(widgetQuery.trim().toLowerCase())">
+                        @forelse($treatedRowsList as $rowIndex => $row)
+                            @php $treatedAppId = $treatedRowApprenantIds[$rowIndex] ?? ''; @endphp
+                            <tr data-apprenant-id="{{ $treatedAppId }}"
+                                x-show="matchesFilters($el)">
                                 @foreach($row as $cell)
                                     <td>@include('PkgWidgets::widget.types._cell', ['cell' => $cell])</td>
                                 @endforeach

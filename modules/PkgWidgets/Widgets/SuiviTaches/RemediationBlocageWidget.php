@@ -295,6 +295,38 @@ class RemediationBlocageWidget extends AbstractWidget
             ];
         }, $treatedItems);
 
+        $buildApprenantFilterOptions = static function (array $list): array {
+            $byId = [];
+            foreach ($list as $entry) {
+                $aid = (string) ($entry['apprenant_id'] ?? '');
+                if ($aid === '') {
+                    continue;
+                }
+                if (!isset($byId[$aid])) {
+                    $byId[$aid] = [
+                        'id' => $aid,
+                        'label' => (string) ($entry['apprenant_nom'] ?? 'Apprenant'),
+                        'count' => 0,
+                    ];
+                }
+                $byId[$aid]['count']++;
+            }
+
+            $options = array_values($byId);
+            usort($options, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
+
+            return $options;
+        };
+
+        $rowApprenantIds = array_map(
+            static fn (array $item): string => (string) ($item['apprenant_id'] ?? ''),
+            $stats['items']
+        );
+        $treatedRowApprenantIds = array_map(
+            static fn (array $item): string => (string) ($item['apprenant_id'] ?? ''),
+            $treatedItems
+        );
+
         $payload = [
             'count' => $stats['total'],
             'treated_count' => $treatedCount,
@@ -306,6 +338,12 @@ class RemediationBlocageWidget extends AbstractWidget
             'columns' => [__('Apprenant'), __('Tâche'), __('Action')],
             'rows' => $rows,
             'treated_rows' => $treatedRows,
+            'row_apprenant_ids' => $rowApprenantIds,
+            'treated_row_apprenant_ids' => $treatedRowApprenantIds,
+            'apprenant_filter_options' => [
+                'active' => $buildApprenantFilterOptions($stats['items']),
+                'treated' => $buildApprenantFilterOptions($treatedItems),
+            ],
         ];
 
         $canOpenCrud = $user->can('index-suiviAccompagnement') || $isAdmin;
