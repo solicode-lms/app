@@ -16,7 +16,8 @@ Moteur interne de métadonnées et de génération de code **Gapp** (`100 % V3` 
 - **Services spécialisés ajoutés :**
   - `MetadataGuideService` + `App/Data/metadata_guides.php` : fournit le statut `supported_v3`, l'aide à la saisie et l'exemple prêt à appliquer de chaque définition (`getAllGuidesKeyedByDefinitionId()`).
   - `CrudCustomizationAnalyzerService` : inspecte sur disque `modules/<Pkg>/` pour chaque `EModel` et `EPackage` la version `.gapp.json`, les verrous `Base`, les surcharges **Affichage** (`custom/` hors stubs `@extends` d'une ligne) et **Traitement** (`Service`, `Traits/`, `Controller`, `*.custom.php`, `Model`, `Request`).
-- **Commandes Artisan & CLI Gapp :** `php artisan gapp:meta-set` (`GappMetaSetCommand`), `gapp meta:status .`, `gapp meta:sync`, `gapp meta:export .`, `gapp make:crud <Model> .`, `gapp delete:crud`. `GappCommands` est appelé depuis `EDataFieldService`, `EMetadatumService` et `EMetadataDefinitionService` (court-circuité sous `app()->runningUnitTests()`).
+  - `GappStudioService` & `GappStudioController` (`/admin/PkgGapp/studio`) : espace unifié **Master-Detail à `3` volets** (`Explorateur Package ➔ Modèle`, `Champs & Toggles` différés `withoutGappCommands()`, `generationMode` / `Model`, `Relations`, `Audit Custom`, `Inspecteur MetadataGuideService` et console CLI `meta:status` / `meta:export` / `make:crud` en environnement local).
+- **Commandes Artisan & CLI Gapp :** `php artisan gapp:meta-set` (`GappMetaSetCommand`), `gapp meta:status .`, `gapp meta:sync`, `gapp meta:export .`, `gapp make:crud <Model> .`, `gapp delete:crud`. `GappCommands` est appelé depuis `EDataFieldService`, `EMetadatumService` et `EMetadataDefinitionService` (court-circuité sous `app()->runningUnitTests()` ou via `withoutGappCommands()` dans Gapp Studio).
 
 ## 4. Détails à la Demande
 - Structure BDD locale : [database.md](./database.md)

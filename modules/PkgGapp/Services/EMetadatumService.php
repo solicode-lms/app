@@ -18,6 +18,27 @@ class EMetadatumService extends BaseEMetadatumService
 {
     use GappCommands;
 
+    protected static int $gappCommandsSuppressedDepth = 0;
+
+    /**
+     * Exécute un bloc en différant les appels automatiques à GappCommands (mode batch Studio).
+     */
+    public static function withoutGappCommands(callable $callback): mixed
+    {
+        static::$gappCommandsSuppressedDepth++;
+
+        try {
+            return $callback();
+        } finally {
+            static::$gappCommandsSuppressedDepth = max(0, static::$gappCommandsSuppressedDepth - 1);
+        }
+    }
+
+    protected static function shouldRunGappCommands(): bool
+    {
+        return static::$gappCommandsSuppressedDepth === 0 && !app()->runningUnitTests();
+    }
+
     /**
      * Pré-remplit value_json lors du changement de définition en mode création.
      *
@@ -77,7 +98,7 @@ class EMetadatumService extends BaseEMetadatumService
     {
         $metadatum = parent::create($data);
 
-        if ($metadatum && !app()->runningUnitTests()) {
+        if ($metadatum && static::shouldRunGappCommands()) {
             $this->updateGappCrud($metadatum->eDataField ? $metadatum->eDataField->eModel : $metadatum->eModel);
         }
 
@@ -91,7 +112,7 @@ class EMetadatumService extends BaseEMetadatumService
     {
         $metadatum = parent::update($idOrItem, $data);
 
-        if ($metadatum && !app()->runningUnitTests()) {
+        if ($metadatum && static::shouldRunGappCommands()) {
             $this->updateGappCrud($metadatum->eDataField ? $metadatum->eDataField->eModel : $metadatum->eModel);
         }
 

@@ -4,6 +4,7 @@ import 'flatpickr/dist/flatpickr.min.css';
 import iziModalPlugin from 'izimodal/js/iziModal.min.js';
 import AsideMenu from './AsideMenu';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
+import { gappStudio } from './pkg-gapp/gappStudio';
 import { IziModalAdapter } from './gapp-ui/core/IziModalAdapter';
 import { Notifier } from './gapp-ui/core/Notifier';
 
@@ -18,6 +19,7 @@ if (window.jQuery && !window.jQuery.fn.iziModal) {
 
 window.Alpine = Alpine;
 registerAlpineCrud(Alpine);
+Alpine.data('gappStudio', gappStudio);
 
 document.addEventListener('DOMContentLoaded', () => {
     AsideMenu.init();

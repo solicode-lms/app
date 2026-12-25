@@ -19,11 +19,32 @@ class EDataFieldService extends BaseEDataFieldService
 {
     use GappCommands;
 
+    protected static int $gappCommandsSuppressedDepth = 0;
+
+    /**
+     * Exécute un bloc en différant les appels automatiques à GappCommands (mode batch Studio).
+     */
+    public static function withoutGappCommands(callable $callback): mixed
+    {
+        static::$gappCommandsSuppressedDepth++;
+
+        try {
+            return $callback();
+        } finally {
+            static::$gappCommandsSuppressedDepth = max(0, static::$gappCommandsSuppressedDepth - 1);
+        }
+    }
+
+    protected static function shouldRunGappCommands(): bool
+    {
+        return static::$gappCommandsSuppressedDepth === 0 && !app()->runningUnitTests();
+    }
+
     public function create(array|object $data)
     {
         $entity = parent::create($data);
 
-        if ($entity && !app()->runningUnitTests()) {
+        if ($entity && static::shouldRunGappCommands()) {
             $this->metaSeedByDataFieldReference((string) $entity->reference, true);
             $this->updateGappCrud($entity->eModel);
         }
@@ -35,7 +56,7 @@ class EDataFieldService extends BaseEDataFieldService
     {
         $record = parent::destroy($id);
 
-        if (!app()->runningUnitTests()) {
+        if (static::shouldRunGappCommands()) {
             $this->metaExport();
         }
 
@@ -85,7 +106,7 @@ class EDataFieldService extends BaseEDataFieldService
 
         if ($entity) {
             $this->updateEntityMetadata($entity, $data);
-            if (!app()->runningUnitTests()) {
+            if (static::shouldRunGappCommands()) {
                 $this->metaSeedByDataFieldReference((string) $entity->reference, true);
                 $this->updateGappCrud($entity->eModel);
             }
@@ -100,7 +121,7 @@ class EDataFieldService extends BaseEDataFieldService
 
         if ($entity) {
             $this->updateEntityMetadata($entity, $data);
-            if (!app()->runningUnitTests()) {
+            if (static::shouldRunGappCommands()) {
                 $this->metaSeedByDataFieldReference((string) $entity->reference, true);
                 $this->updateGappCrud($entity->eModel);
             }

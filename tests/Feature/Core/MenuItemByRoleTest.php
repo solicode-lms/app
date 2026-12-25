@@ -557,7 +557,7 @@ class MenuItemByRoleTest extends TestCase
         $formateurRole = Role::where('name', Role::FORMATEUR_ROLE)->firstOrFail();
 
         $monProfil = MenuItem::where('reference', 'menu:evaluateur:mon-profil')->firstOrFail();
-        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], $monProfil->route_params);
+        $this->assertEquals(['modal' => 'edit', 'id' => '{auth_profile_id}'], $monProfil->route_params);
 
         // 1. PUT partiel sans route_params ni is_active : préserve route_params et is_active = true
         $this->actingAs($adminUser)
@@ -570,7 +570,7 @@ class MenuItemByRoleTest extends TestCase
         $monProfil->refresh();
         $this->assertSame('Mon Profil Modifié', $monProfil->label);
         $this->assertTrue((bool) $monProfil->is_active);
-        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], $monProfil->route_params);
+        $this->assertEquals(['modal' => 'edit', 'id' => '{auth_profile_id}'], $monProfil->route_params);
 
         // 2. Refus si parent_id === id
         $this->actingAs($adminUser)
@@ -805,7 +805,7 @@ class MenuItemByRoleTest extends TestCase
             ->assertOk()
             ->json('item.route_params');
         $this->assertIsString($editPayload);
-        $this->assertEquals(['action' => 'edit', 'id' => '{auth_id}'], json_decode($editPayload, true));
+        $this->assertEquals(['modal' => 'edit', 'id' => '{auth_profile_id}'], json_decode($editPayload, true));
 
         $itemA = MenuItem::create([
             'role_id' => $apprenantRole->id,

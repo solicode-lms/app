@@ -1,0 +1,23 @@
+# `PkgAutorisation` — UI V3 & Paramétrage
+
+- **Architecture générale :** Les 4 CRUDs (`User`, `Role`, `Permission`, `Profile`) utilisent `Base3Service`, `CrudController` et `gapp-ui` (Alpine.js `dataGrid` + `entityFormModal` + `iziModal`).
+- **`User` (`user/custom/_fields.blade.php`, `_table`, `_index`) :**
+  - `UserService` étend `BaseUserService` (`V1CompatibilityTrait` actif si besoin).
+  - Filtre stateless `role_id` (`ManyToMany`) et statistiques par rôle (`getIndexStats()`).
+  - Mot de passe optionnel en édition, onglet `Formateur` V3 (`EditHasMany`), action AJAX `initPassword`, modale Root « Lien temporaire (20 s) ».
+- **`Permission` (`PermissionService`) :**
+  - `$index_with_relations = ['controller', 'features', 'roles']` et filtre `controller_id` (`SysController`).
+  - Purge du cache Spatie (`PermissionRegistrar`) après création/mise à jour.
+- **`Role` (`RoleController`, `RoleService`, `role/custom/_fields.blade.php`) :**
+  - `RoleService::serializeItem()` expose `users` (IDs) et `features` (IDs calculés sans N+1 via `feature_permission`).
+  - `RoleService::create()` / `update()` synchronisent `features` -> permissions Spatie (`syncPermissions`) uniquement si la clé `'features'` est présente dans `$data`, plus `users` (`morphedByMany`) et purge cache Spatie.
+  - `RoleRequest` n'injecte pas de tableaux vides pour les clés absentes afin de préserver `permissions`, `widgets` et `users`.
+  - `RoleController::indexViewData()` fournit `sysModules` avec `featureDomains.features.permissions` et `users`.
+  - `role/custom/_fields.blade.php` : accordéon Alpine `SysModule -> FeatureDomain -> Feature` lié à `form.features` (tout cocher/décocher par module) + conservation de l'onglet `EditHasMany` `menuItems`.
+- **`Profile` (`ProfileController`, `ProfileService`, `ProfileRequest`, `profile/custom/_fields.blade.php`) :**
+  - `OwnedByUser` actif : tout rôle non-admin (`formateur`, `apprenant`, `evaluateur`, `chercheur`, etc.) ne voit et ne modifie que son propre profil ; `user_id` est réservé à `root` (`editableFieldsByRoles`).
+  - `ProfileController::index()` émet le flash `warning` si `must_change_password = true`.
+  - `profile/custom/_fields.blade.php` : ajoute `old_password`, `password`, `password_confirmation` (`x-model="form.*"`, erreurs 422 par champ, sans `<form>` imbriqué).
+- **Compatibilité Modale URL (`UrlQuerySync.js`, `MenuRegistry`, `MenuItemService`) :**
+  - `UrlQuerySync.read()` accepte `?modal=edit&id=...` et `?action=edit&id=...` ; `write()` nettoie `modal`, `action` et `id`.
+  - `MenuRegistry` (`evaluateurMenu`, `chercheurMenu`) utilise `['modal' => 'edit', 'id' => '{auth_profile_id}']`, résolu vers `$user->profile?->id ?? $user->id` par `MenuItemService::resolveRouteParams()`.
