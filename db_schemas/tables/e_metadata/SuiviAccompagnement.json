@@ -773,12 +773,6 @@
         "e_metadata_definition_reference": "displayInTable"
     },
     {
-        "reference": "SuiviAccompagnement_reference_displayInTable",
-        "value_boolean": 0,
-        "e_data_field_reference": "SuiviAccompagnement_reference",
-        "e_metadata_definition_reference": "displayInTable"
-    },
-    {
         "reference": "SuiviAccompagnement_est_resolu_displayInTable",
         "value_boolean": 0,
         "e_data_field_reference": "SuiviAccompagnement_est_resolu",

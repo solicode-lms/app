@@ -1,0 +1,284 @@
+[
+    {
+        "reference": "groupe_dashboard_configs_creationOrder",
+        "value_integer": 130,
+        "e_model_reference": "groupe_dashboard_configs",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "groupe_dashboard_configs_displayInSideBar",
+        "value_boolean": 1,
+        "e_model_reference": "groupe_dashboard_configs",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "groupe_dashboard_configs_iconModel",
+        "value_string": "fas fa-table",
+        "e_model_reference": "groupe_dashboard_configs",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "GroupeDashboardConfig_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "GroupeDashboardConfig_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "GroupeDashboardConfig_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "GroupeDashboardConfig_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "GroupeDashboardConfig_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "GroupeDashboardConfig_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_groupe_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_groupe_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_projet_actif_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_projet_actif_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_projet_actif_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_projet_actif_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_projet_actif_id_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "GroupeDashboardConfig_projet_actif_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "GroupeDashboardConfig_projet_actif_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_projet_actif_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "GroupeDashboardConfig_projet_actif_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "GroupeDashboardConfig_projet_actif_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "GroupeDashboardConfig_projet_actif_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_projet_actif_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_projet_actif_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_projet_actif_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_projet_actif_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_projet_actif_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_by_user_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_by_user_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_by_user_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_by_user_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_by_user_id_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_by_user_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_by_user_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_by_user_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_by_user_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_by_user_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_by_user_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_by_user_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_by_user_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_by_user_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_by_user_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_by_user_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_created_at_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "GroupeDashboardConfig_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "GroupeDashboardConfig_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "GroupeDashboardConfig_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "GroupeDashboardConfig_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "GroupeDashboardConfig_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_at_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "GroupeDashboardConfig_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "GroupeDashboardConfig_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

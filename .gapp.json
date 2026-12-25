@@ -1,10 +1,10 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-25T09:54:50.489Z",
+  "updated_at": "2026-12-25T13:22:33.749Z",
   "db_state": {
-    "migrations_count": 260,
-    "last_migration": "2026_12_24_193100_rename_remediations_to_suivi_accompagnements",
-    "schemas_hash": "94c9d71e3b72dc17886f2cd9c2fdbf9e0d6dae00c6c37141c819797f5cad5662",
-    "updated_at": "2026-12-25T09:54:40.339Z"
+    "migrations_count": 262,
+    "last_migration": "2026_12_25_091500_reset_false_auto_post_lc_besoin_aide_to_todo",
+    "schemas_hash": "e9557d81a98d6d9a5fd1b00f81028b556d48422b65e7bfc4260f239de4885db5",
+    "updated_at": "2026-12-25T13:22:33.748Z"
   }
 }

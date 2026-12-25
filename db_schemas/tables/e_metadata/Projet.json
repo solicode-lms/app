@@ -1211,5 +1211,29 @@
         },
         "e_data_field_reference": "Projet_session_formation_id",
         "e_metadata_definition_reference": "computedTargets"
+    },
+    {
+        "reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id_displayOrder",
+        "value_integer": 19,
+        "e_data_field_reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

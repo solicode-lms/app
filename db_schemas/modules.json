@@ -41,7 +41,9 @@
     "tables": [
       "widgets",
       "widget_utilisateurs",
-      "role_widget"
+      "role_widget",
+      "groupe_dashboard_configs",
+      "groupe_dashboard_widgets"
     ]
   },
   "PkgFormation": {
