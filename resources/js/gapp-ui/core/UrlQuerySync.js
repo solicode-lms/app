@@ -30,7 +30,7 @@ export class UrlQuerySync {
             page: Math.max(1, parseInt(params.get('page') || defaults.page || 1, 10) || 1),
             per_page: Math.max(1, parseInt(params.get('per_page') || defaults.per_page || 25, 10) || 25),
             view_type: params.get('view_type') || defaults.view_type || '',
-            modal: params.get('modal') || null,
+            modal: params.get('modal') || params.get('action') || null,
             modalId: params.get('id') || null,
             filters,
         };
@@ -47,6 +47,7 @@ export class UrlQuerySync {
 
         // Nettoyer les paramètres transitoires de modale une fois traités
         params.delete('modal');
+        params.delete('action');
         params.delete('id');
 
         const syncParam = (key, value, defaultValue = '') => {

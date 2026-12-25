@@ -423,5 +423,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "Profile_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "profiles_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "profiles",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

@@ -5,6 +5,7 @@ return [
     'plural' => 'Rôles',
     'name' => 'Nom',
     'guard_name' => 'Nom de garde',
+    'reference' => 'Référence',
     'root' => 'Super Administrateur',
     'gapp' => 'Gapp',
     'admin' => 'Administrateur',

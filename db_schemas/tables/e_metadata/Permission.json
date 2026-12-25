@@ -394,5 +394,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "permissions_roles_role_has_permissions_m2m_m2m",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "permissions_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "permissions",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

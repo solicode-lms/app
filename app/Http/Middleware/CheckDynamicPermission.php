@@ -45,8 +45,11 @@ class CheckDynamicPermission
             && Auth::user()->must_change_password
             && $controller != 'profile'
         ) {
+            $profile = Auth::user()->profile;
+            $params = $profile ? ['modal' => 'edit', 'id' => $profile->id] : [];
+
             return redirect()
-                ->route('profiles.index', ['action' => 'edit', 'id' => Auth::user()->profile->id]);
+                ->route('profiles.index', $params);
         }
 
         // Bypass les vérifications si l'utilisateur est Super Admin

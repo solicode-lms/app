@@ -1,213 +1,205 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'profile';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'profile',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgAutorisation::profile.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgAutorisation::profile.singular'),
+        'bulkTitlePrefix' => __('PkgAutorisation::profile.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'profile_ids',
+        'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => false,
+        'defaultFields' => [
+            'old_password' => '',
+            'password' => '',
+            'user_id' => '',
+            'phone' => '',
+        ],
+        'urls' => [
+            'store' => route('profiles.store'),
+            'update' => route('profiles.update', ['profile' => ':id']),
+            'show' => route('profiles.show', ['profile' => ':id']),
+            'bulkUpdate' => route('profiles.bulkUpdate'),
+            'dataCalcul' => route('profiles.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('profile-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="profileForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('profiles.bulkUpdate') : ($itemProfile->id ? route('profiles.update', $itemProfile->id) : route('profiles.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form"
+              @submit.prevent="submit()"
+              novalidate>
+            <div class="px-1 pt-1 pb-2">
+                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
-    @if ($itemProfile->id)
-        <input type="hidden" name="id" value="{{ $itemProfile->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($profile_ids))
-        @foreach ($profile_ids as $id)
-            <input type="hidden" name="profile_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
 
-    <div class="card-body">
-
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemProfile" field="old_password" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="old_password" 
-              id="bulk_field_old_password" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="old_password">
-            {{ 'Ancien mot de passe' }}
-            
-          </label>
-                      <input
-                name="old_password"
-                type="password"
-                class="form-control"
-                
-                
-                
-                id="old_password"
-                placeholder="{{ __('PkgAutorisation::profile.old_password') }}"
-                value="{{ $itemProfile ? $itemProfile->old_password : old('old_password') }}">
-          @error('old_password')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                <div class="row">
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('old_password')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="old_password"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_old_password"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_old_password">
+                            {{ ucfirst(__('PkgAutorisation::profile.old_password')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_old_password"
+                            name="old_password"
+                            type="password"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.old_password }"
+                            placeholder="{{ __('PkgAutorisation::profile.old_password') }}"
+                            x-model="form.old_password"
+                            @input="markBulkField('old_password')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.old_password" x-text="errors.old_password?.[0]"></div>
+                    </div>
 
 
-<div class="form-group col-12 col-md-12">
-            <label for="password">
-                {{ ucfirst(__('PkgAutorisation::profile.password')) }}
-                
-            </label>
-            <input
-                name="password"
-                type="password"
-                class="form-control"
-                
-                
-                id="password"
-                placeholder="{{ __('PkgAutorisation::profile.password') }}"
-                value="{{ $itemProfile ? $itemProfile->password : old('password') }}">
-            @error('password')
-                <div class="text-danger">{{ $message }}</div>
-            @enderror
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('password')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="password"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_password"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_password">
+                            {{ ucfirst(__('PkgAutorisation::profile.password')) }}
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_password"
+                            name="password"
+                            type="password"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.password }"
+                            placeholder="{{ __('PkgAutorisation::profile.password') }}"
+                            x-model="form.password"
+                            @input="markBulkField('password')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.password" x-text="errors.password?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('user_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('user_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="user_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_user_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_user_id">
+                            {{ ucfirst(__('PkgAutorisation::user.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_user_id"
+                            name="user_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.user_id, 'bg-light': isReadOnly('user_id') }"
+                            :required="mode !== 'bulk'"
+                            :disabled="isLocked('user_id') || isReadOnly('user_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($users ?? collect()) as $user)
+                                <option value="{{ $user->id }}">
+                                    {{ $user }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.user_id" x-text="errors.user_id?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('phone')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="phone"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_phone"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_phone">
+                            {{ ucfirst(__('PkgAutorisation::profile.phone')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_phone"
+                            name="phone"
+                            type="text"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.phone, 'bg-light': isReadOnly('phone') }"
+                            :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('phone')"
+                            :disabled="isLocked('phone')"
+                            placeholder="{{ __('PkgAutorisation::profile.phone') }}"
+                            x-model="form.phone"
+                            @input="markBulkField('phone')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.phone" x-text="errors.phone?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
-<div class="form-group col-12 col-md-12">
-            <label for="password_confirmation">
-                {{ ucfirst(__('PkgAutorisation::profile.confirm_password')) }}
-                
-            </label>
-            <input
-                name="password_confirmation"
-                type="password"
-                class="form-control"
-                
-                
-                
-                id="password_confirmation"
-                placeholder="{{ __('PkgAutorisation::profile.confirm_password') }}"
-                value="{{ $itemProfile ? $itemProfile->password : old('password') }}">
-            @error('password')
-                <div class="text-danger">{{ $message }}</div>
-            @enderror
-</div>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemProfile" field="user_id" :bulkEdit="$bulkEdit">
-      @php $canEdituser_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'root')) : (empty($itemProfile->id) || Auth::user()->hasAnyRole(explode(',', 'root')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEdituser_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="user_id" 
-              id="bulk_field_user_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="user_id">
-            {{ ucfirst(__('PkgAutorisation::user.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="user_id" 
-            {{ $canEdituser_id ? '' : 'disabled' }}
-            required
-            
-            
-            name="user_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($users as $user)
-                    <option value="{{ $user->id }}" 
-                        {{ (isset($itemProfile) && $itemProfile->user_id == $user->id) || (old('user_id>') == $user->id) ? 'selected' : '' }}>
-                        {{ $user }}
-                    </option>
-                @endforeach
-            </select>
-          @error('user_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemProfile" field="phone" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="phone" 
-              id="bulk_field_phone" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="phone">
-            {{ ucfirst(__('PkgAutorisation::profile.phone')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="phone"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="phone"
-                placeholder="{{ __('PkgAutorisation::profile.phone') }}"
-                value="{{ $itemProfile ? $itemProfile->phone : old('phone') }}">
-          @error('phone')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
-    </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('profiles.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemProfile->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgAutorisation::profile.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgAutorisation::profile.singular") }} : {{$itemProfile}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['profile-form']);
+        }, $__env, $__env))();
+    }
+@endphp

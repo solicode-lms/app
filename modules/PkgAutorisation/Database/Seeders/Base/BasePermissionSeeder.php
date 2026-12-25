@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -23,12 +23,12 @@ class BasePermissionSeeder extends Seeder
 {
     public static int $order = 4;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -81,11 +81,11 @@ class BasePermissionSeeder extends Seeder
                 }
 
 
-                $permissionData =[
-                        "name" => isset($row["name"]) && $row["name"] !== "" ? $row["name"] : null,
-                        "guard_name" => isset($row["guard_name"]) && $row["guard_name"] !== "" ? $row["guard_name"] : null,
-                        "controller_id" => $controller_id,
-                    "reference" => $row["reference"] ?? null ,
+                $permissionData = [
+                        'name' => isset($row['name']) && $row['name'] !== '' ? $row['name'] : null,
+                        'guard_name' => isset($row['guard_name']) && $row['guard_name'] !== '' ? $row['guard_name'] : null,
+                        'controller_id' => $controller_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $permission = null;
@@ -94,22 +94,22 @@ class BasePermissionSeeder extends Seeder
                 } else {
                     $permission = $permissionService->create($permissionData);
                 }
-                if (!empty($row["features"])) {
-                    $featureReferences = array_map('trim', explode('|', $row["features"]));
-                    $featureIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $featureReferences)->pluck('id')->toArray();
+                if ($permission && !empty($row["features"])) {
+                    $featureReferences = array_filter(array_map('trim', explode('|', $row["features"])));
+                    $featureIds = \Modules\Core\Models\Feature::whereIn('reference', $featureReferences)->pluck('id')->toArray();
 
                     if (!empty($featureIds)) {
                         $permission->features()->sync($featureIds);
-                          $permission->touch(); // pour lancer Observer
+                        $permission->touch();
                     }
                 }
-                if (!empty($row["roles"])) {
-                    $roleReferences = array_map('trim', explode('|', $row["roles"]));
+                if ($permission && !empty($row["roles"])) {
+                    $roleReferences = array_filter(array_map('trim', explode('|', $row["roles"])));
                     $roleIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $roleReferences)->pluck('id')->toArray();
 
                     if (!empty($roleIds)) {
                         $permission->roles()->sync($roleIds);
-                          $permission->touch(); // pour lancer Observer
+                        $permission->touch();
                     }
                 }
             }
@@ -117,6 +117,7 @@ class BasePermissionSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

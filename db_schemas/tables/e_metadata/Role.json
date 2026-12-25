@@ -407,5 +407,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "roles_hasMany_menu_items_role_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "roles_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "roles",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

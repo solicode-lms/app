@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\PkgAutorisation\Models\Base;
@@ -14,6 +14,7 @@ use Modules\Core\Models\BaseModel;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgWidgets\Models\Widget;
 use Modules\PkgAutorisation\Models\User;
+use Modules\Core\Models\MenuItem;
 
 /**
  * Classe BaseRole
@@ -74,6 +75,15 @@ class BaseRole extends BaseModel
         return $this->belongsToMany(User::class, 'model_has_roles');
     }
 
+    /**
+     * Relation HasMany pour Roles.
+     *
+     * @return HasMany
+     */
+    public function menuItems(): HasMany
+    {
+        return $this->hasMany(MenuItem::class, 'role_id', 'id');
+    }
 
 
 

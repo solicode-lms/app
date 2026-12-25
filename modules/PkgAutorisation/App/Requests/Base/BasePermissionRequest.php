@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,15 +45,15 @@ class BasePermissionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Permission.name')]),
+            'name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::permission.name')]),
             'name.max' => __('validation.nameMax'),
-            'guard_name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Permission.guard_name')]),
+            'guard_name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::permission.guard_name')]),
             'guard_name.max' => __('validation.guard_nameMax'),
-            'controller_id.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Permission.controller_id')]),
-            'features.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Permission.features')]),
-            'features.array' => __('validation.array', ['attribute' => __('PkgAutorisation::Permission.features')]),
-            'roles.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Permission.roles')]),
-            'roles.array' => __('validation.array', ['attribute' => __('PkgAutorisation::Permission.roles')])
+            'controller_id.required' => __('validation.required', ['attribute' => __('PkgAutorisation::permission.controller_id')]),
+            'features.required' => __('validation.required', ['attribute' => __('Core::feature.plural')]),
+            'features.array' => __('validation.array', ['attribute' => __('Core::feature.plural')]),
+            'roles.required' => __('validation.required', ['attribute' => __('PkgAutorisation::role.plural')]),
+            'roles.array' => __('validation.array', ['attribute' => __('PkgAutorisation::role.plural')])
         ];
     }
 

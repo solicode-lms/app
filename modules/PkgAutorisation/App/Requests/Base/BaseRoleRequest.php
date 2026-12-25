@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,16 +45,16 @@ class BaseRoleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Role.name')]),
+            'name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::role.name')]),
             'name.max' => __('validation.nameMax'),
-            'guard_name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Role.guard_name')]),
+            'guard_name.required' => __('validation.required', ['attribute' => __('PkgAutorisation::role.guard_name')]),
             'guard_name.max' => __('validation.guard_nameMax'),
-            'permissions.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Role.permissions')]),
-            'permissions.array' => __('validation.array', ['attribute' => __('PkgAutorisation::Role.permissions')]),
-            'widgets.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Role.widgets')]),
-            'widgets.array' => __('validation.array', ['attribute' => __('PkgAutorisation::Role.widgets')]),
-            'users.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Role.users')]),
-            'users.array' => __('validation.array', ['attribute' => __('PkgAutorisation::Role.users')])
+            'permissions.required' => __('validation.required', ['attribute' => __('PkgAutorisation::permission.plural')]),
+            'permissions.array' => __('validation.array', ['attribute' => __('PkgAutorisation::permission.plural')]),
+            'widgets.required' => __('validation.required', ['attribute' => __('PkgWidgets::widget.plural')]),
+            'widgets.array' => __('validation.array', ['attribute' => __('PkgWidgets::widget.plural')]),
+            'users.required' => __('validation.required', ['attribute' => __('PkgAutorisation::user.plural')]),
+            'users.array' => __('validation.array', ['attribute' => __('PkgAutorisation::user.plural')])
         ];
     }
 

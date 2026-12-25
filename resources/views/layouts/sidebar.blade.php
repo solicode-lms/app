@@ -11,7 +11,7 @@
               <img src="{{ asset('images/man.png') }}" class="img-circle elevation-2" alt="User Image">
             </div>
             <div class="info" style="min-width: 0; flex: 1;">
-              <a href="{{ route('profiles.index',  ['action' => 'edit' ,'id' => Auth::id()]) }}" class="d-block text-truncate ">
+              <a href="{{ route('profiles.index', ['modal' => 'edit', 'id' => Auth::user()?->profile?->id ?? Auth::id()]) }}" class="d-block text-truncate ">
                 @if (Auth::check() && Auth::user()->name)
                     {{ Auth::user()->name }} 
                 @endif

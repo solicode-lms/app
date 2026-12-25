@@ -161,7 +161,7 @@ class MenuRegistry
             self::item('menu:evaluateur:eval-projets', 'Évaluations Projets', 'fas fa-check-square', 'evaluationRealisationProjets.index', 'index-evaluationRealisationProjet', 'admin/PkgEvaluateurs/evaluationRealisationProjets*', 20, 'PkgEvaluateurs'),
             self::item('menu:evaluateur:eval-taches', 'Évaluations Tâches', 'fas fa-clipboard-check', 'evaluationRealisationTaches.index', 'index-evaluationRealisationTache', 'admin/PkgEvaluateurs/evaluationRealisationTaches*', 30, 'PkgEvaluateurs'),
             self::item('menu:evaluateur:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 40, 'PkgRealisationProjets'),
-            self::item('menu:evaluateur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 50, 'PkgAutorisation', null, ['action' => 'edit', 'id' => '{auth_id}']),
+            self::item('menu:evaluateur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 50, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
     }
 
@@ -196,7 +196,7 @@ class MenuRegistry
     {
         return [
             self::item('menu:chercheur:dashboard', 'Tableau de bord Recherche', 'fas fa-microscope', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
-            self::item('menu:chercheur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 20, 'PkgAutorisation', null, ['action' => 'edit', 'id' => '{auth_id}']),
+            self::item('menu:chercheur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 20, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
     }
 

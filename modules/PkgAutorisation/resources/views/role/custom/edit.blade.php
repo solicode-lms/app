@@ -1,1 +1,0 @@
-@extends('PkgAutorisation::role.edit')

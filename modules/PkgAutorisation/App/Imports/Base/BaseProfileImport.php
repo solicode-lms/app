@@ -1,69 +1,60 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgAutorisation\App\Imports\Base;
 
-use Modules\PkgAutorisation\Models\Profile;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Illuminate\Support\Facades\Log;
+use Modules\PkgAutorisation\Models\Profile;
 
 class BaseProfileImport implements ToModel, WithHeadingRow
 {
     /**
      * Vérifie si un enregistrement avec la même référence existe.
-     *
-     * @param string $reference Référence unique de l'enregistrement.
-     * @return Profile|null
      */
-    private function findExistingRecord($reference): ?Profile
+    private function findExistingRecord(?string $reference): ?Profile
     {
-        if($reference == null) return null;
+        if ($reference === null || $reference === '') {
+            return null;
+        }
+
         return Profile::where('reference', $reference)->first();
     }
 
     /**
-     * TODO : Il faut importer ManyToOne et ManyToMany By reference
-     * Crée ou met à jour un enregistrement à partir des données importées.
+     * Crée ou met à jour un enregistrement à partir d'une ligne importée.
      *
-     * @param array $row Ligne de données importée.
-     * @return Profile|null
+     * @param array<string, mixed> $row
      */
-    public function model(array $row)
+    public function model(array $row): ?Profile
     {
-        // Convertir en tableau indexé pour gérer les colonnes par position
         $values = array_values($row);
-        $reference = $values[5] ?? null; // La colonne "reference"
-
-
-        // Vérifier si l'enregistrement existe
+        $reference = $values[5] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
-            // Mise à jour de l'enregistrement existant
             $existingRecord->update([
-                'nom' => $values[0] ?? $existingRecord->nom,
-                'noteMin' => $values[1] ?? $existingRecord->noteMin,
-                'noteMax' => $values[2] ?? $existingRecord->noteMax,
-                'formateur_id' => $values[3] ?? $existingRecord->formateur_id,
-                'description' => $values[4] ?? $existingRecord->description,
+                'user_id' => $values[0] ?? $existingRecord->user_id,
+                'phone' => $values[1] ?? $existingRecord->phone,
+                'address' => $values[2] ?? $existingRecord->address,
+                'profile_picture' => $values[3] ?? $existingRecord->profile_picture,
+                'bio' => $values[4] ?? $existingRecord->bio,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
-            return null; // Retourner null pour éviter la création d'un doublon
+
+            return null;
         }
 
-        // Création d'un nouvel enregistrement
         return new Profile([
-             'user_id' => $values[0] ?? null,
-             'phone' => $values[1] ?? null,
-             'address' => $values[2] ?? null,
-             'profile_picture' => $values[3] ?? null,
-             'bio' => $values[4] ?? null,
+            'user_id' => $values[0] ?? null,
+            'phone' => $values[1] ?? null,
+            'address' => $values[2] ?? null,
+            'profile_picture' => $values[3] ?? null,
+            'bio' => $values[4] ?? null,
         ]);
-
-
     }
 }

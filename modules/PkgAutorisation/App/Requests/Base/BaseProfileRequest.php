@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,14 +45,14 @@ class BaseProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'user_id.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Profile.user_id')]),
-            'phone.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Profile.phone')]),
+            'user_id.required' => __('validation.required', ['attribute' => __('PkgAutorisation::profile.user_id')]),
+            'phone.required' => __('validation.required', ['attribute' => __('PkgAutorisation::profile.phone')]),
             'phone.max' => __('validation.phoneMax'),
-            'address.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Profile.address')]),
+            'address.required' => __('validation.required', ['attribute' => __('PkgAutorisation::profile.address')]),
             'address.max' => __('validation.addressMax'),
-            'profile_picture.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Profile.profile_picture')]),
+            'profile_picture.required' => __('validation.required', ['attribute' => __('PkgAutorisation::profile.profile_picture')]),
             'profile_picture.max' => __('validation.profile_pictureMax'),
-            'bio.required' => __('validation.required', ['attribute' => __('PkgAutorisation::Profile.bio')])
+            'bio.required' => __('validation.required', ['attribute' => __('PkgAutorisation::profile.bio')])
         ];
     }
 

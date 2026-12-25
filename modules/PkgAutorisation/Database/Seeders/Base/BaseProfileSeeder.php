@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseProfileSeeder extends Seeder
 {
     public static int $order = 47;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,13 +82,13 @@ class BaseProfileSeeder extends Seeder
                 }
 
 
-                $profileData =[
-                        "user_id" => $user_id,
-                        "phone" => isset($row["phone"]) && $row["phone"] !== "" ? $row["phone"] : null,
-                        "address" => isset($row["address"]) && $row["address"] !== "" ? $row["address"] : null,
-                        "profile_picture" => isset($row["profile_picture"]) && $row["profile_picture"] !== "" ? $row["profile_picture"] : null,
-                        "bio" => isset($row["bio"]) && $row["bio"] !== "" ? $row["bio"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $profileData = [
+                        'user_id' => $user_id,
+                        'phone' => isset($row['phone']) && $row['phone'] !== '' ? $row['phone'] : null,
+                        'address' => isset($row['address']) && $row['address'] !== '' ? $row['address'] : null,
+                        'profile_picture' => isset($row['profile_picture']) && $row['profile_picture'] !== '' ? $row['profile_picture'] : null,
+                        'bio' => isset($row['bio']) && $row['bio'] !== '' ? $row['bio'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $profile = null;
@@ -102,6 +102,7 @@ class BaseProfileSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

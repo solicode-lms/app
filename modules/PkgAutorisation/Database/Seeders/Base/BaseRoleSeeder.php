@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -23,12 +23,12 @@ class BaseRoleSeeder extends Seeder
 {
     public static int $order = 3;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -76,10 +76,10 @@ class BaseRoleSeeder extends Seeder
 
 
 
-                $roleData =[
-                        "name" => isset($row["name"]) && $row["name"] !== "" ? $row["name"] : null,
-                        "guard_name" => isset($row["guard_name"]) && $row["guard_name"] !== "" ? $row["guard_name"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $roleData = [
+                        'name' => isset($row['name']) && $row['name'] !== '' ? $row['name'] : null,
+                        'guard_name' => isset($row['guard_name']) && $row['guard_name'] !== '' ? $row['guard_name'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $role = null;
@@ -88,31 +88,31 @@ class BaseRoleSeeder extends Seeder
                 } else {
                     $role = $roleService->create($roleData);
                 }
-                if (!empty($row["permissions"])) {
-                    $permissionReferences = array_map('trim', explode('|', $row["permissions"]));
-                    $permissionIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $permissionReferences)->pluck('id')->toArray();
+                if ($role && !empty($row["permissions"])) {
+                    $permissionReferences = array_filter(array_map('trim', explode('|', $row["permissions"])));
+                    $permissionIds = \Modules\PkgAutorisation\Models\Permission::whereIn('reference', $permissionReferences)->pluck('id')->toArray();
 
                     if (!empty($permissionIds)) {
                         $role->permissions()->sync($permissionIds);
-                          $role->touch(); // pour lancer Observer
+                        $role->touch();
                     }
                 }
-                if (!empty($row["widgets"])) {
-                    $widgetReferences = array_map('trim', explode('|', $row["widgets"]));
-                    $widgetIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $widgetReferences)->pluck('id')->toArray();
+                if ($role && !empty($row["widgets"])) {
+                    $widgetReferences = array_filter(array_map('trim', explode('|', $row["widgets"])));
+                    $widgetIds = \Modules\PkgWidgets\Models\Widget::whereIn('reference', $widgetReferences)->pluck('id')->toArray();
 
                     if (!empty($widgetIds)) {
                         $role->widgets()->sync($widgetIds);
-                          $role->touch(); // pour lancer Observer
+                        $role->touch();
                     }
                 }
-                if (!empty($row["users"])) {
-                    $userReferences = array_map('trim', explode('|', $row["users"]));
-                    $userIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $userReferences)->pluck('id')->toArray();
+                if ($role && !empty($row["users"])) {
+                    $userReferences = array_filter(array_map('trim', explode('|', $row["users"])));
+                    $userIds = \Modules\PkgAutorisation\Models\User::whereIn('reference', $userReferences)->pluck('id')->toArray();
 
                     if (!empty($userIds)) {
                         $role->users()->sync($userIds);
-                          $role->touch(); // pour lancer Observer
+                        $role->touch();
                     }
                 }
             }
@@ -120,6 +120,7 @@ class BaseRoleSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

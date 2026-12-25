@@ -829,6 +829,8 @@ class MenuItemService extends BaseMenuItemService
         foreach ($params as $key => $value) {
             if ($value === '{auth_id}') {
                 $params[$key] = $user->id;
+            } elseif ($value === '{auth_profile_id}') {
+                $params[$key] = $user->profile?->id ?? $user->id;
             }
         }
 

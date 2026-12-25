@@ -1,1 +1,0 @@
-@extends('PkgAutorisation::permission.create')
