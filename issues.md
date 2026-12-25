@@ -5,11 +5,6 @@
       - La suppresion de filtre n'efface pas le conte de Select2 dans le filtre 
 
 
-    - Formulaire - Modal
-      - La modiciation doit être enregistrer automatiqueent, 
-        - et un clique sur Modigier doit ferme le modal aprés
-        - Le foramteur peut ficer un message pour devient le feedback princiaple à affiche so on peut afficjhe le feedback de foramteur
-      - Modifier : le modifie pas la réalisation de tâche
 
   - Affichage Kanban
     - le scroll doit être dans la page dans dans la colonne (card) même 
