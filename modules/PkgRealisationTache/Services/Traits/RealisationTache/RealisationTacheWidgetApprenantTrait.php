@@ -159,6 +159,11 @@ trait RealisationTacheWidgetApprenantTrait
             if ($a['is_etat_besoin_aide'] !== $b['is_etat_besoin_aide']) {
                 return $a['is_etat_besoin_aide'] ? -1 : 1;
             }
+            $orderA = $a['tache_ordre'] ?? PHP_INT_MAX;
+            $orderB = $b['tache_ordre'] ?? PHP_INT_MAX;
+            if ($orderA !== $orderB) {
+                return $orderA <=> $orderB;
+            }
             if ($a['updated_ts'] !== $b['updated_ts']) {
                 return $b['updated_ts'] <=> $a['updated_ts'];
             }

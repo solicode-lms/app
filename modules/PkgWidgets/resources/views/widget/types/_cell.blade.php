@@ -41,7 +41,7 @@
                         },
                         body: b.dataset.widgetActionPayload || '[]'
                     })
-                    .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                    .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                     .then(function (d) {
                         if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                         window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
@@ -83,7 +83,7 @@
                             },
                             body: b.dataset.widgetActionPayload || '{}'
                         })
-                        .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                        .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                         .then(function (d) {
                             if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                             window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
@@ -127,7 +127,7 @@
                                    },
                                    body: a.dataset.widgetActionPayload || '{}'
                                })
-                               .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                               .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                                .then(function (d) {
                                    if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                                    window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
@@ -177,7 +177,7 @@
                         },
                         body: JSON.stringify(base)
                     })
-                    .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                    .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                     .then(function (d) {
                         if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                         window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));

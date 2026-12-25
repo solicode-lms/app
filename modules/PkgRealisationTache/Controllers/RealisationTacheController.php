@@ -7,6 +7,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgRealisationTache\Controllers\Base\BaseRealisationTacheController;
 
@@ -65,6 +66,8 @@ class RealisationTacheController extends BaseRealisationTacheController
             ]);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (ValidationException $e) {
+            return $this->jsonValidationError($e);
         } catch (BlException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
@@ -100,9 +103,25 @@ class RealisationTacheController extends BaseRealisationTacheController
             ]);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (ValidationException $e) {
+            return $this->jsonValidationError($e);
         } catch (BlException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
+    }
+
+    private function jsonValidationError(ValidationException $e): JsonResponse
+    {
+        $raw = (string) (collect($e->errors())->flatten()->first() ?: $e->getMessage());
+        $text = html_entity_decode(str_replace(['</li>', '</p>', '<br>', '<br/>', '</br>'], [' · ', ' ', ' ', ' ', ' '], $raw), ENT_QUOTES, 'UTF-8');
+        $clean = trim(preg_replace('/\s+/', ' ', strip_tags($text)) ?? $text);
+        $clean = rtrim($clean, ' ·');
+
+        return response()->json([
+            'success' => false,
+            'message' => $clean !== '' ? $clean : __('Action impossible selon les règles métier.'),
+            'errors' => $e->errors(),
+        ], 422);
     }
 
     /**
