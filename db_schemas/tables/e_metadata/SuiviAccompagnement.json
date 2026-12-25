@@ -611,12 +611,6 @@
         "e_metadata_definition_reference": "editableByRoles"
     },
     {
-        "reference": "SuiviAccompagnement_type_remediation_enum",
-        "value_string": "INDIVIDUELLE,TRINOME_ENTRAIDE,TRINOME_SOUTIEN,ATELIER_SOUTIEN,ENVIRONNEMENT_DEV",
-        "e_data_field_reference": "SuiviAccompagnement_type_remediation",
-        "e_metadata_definition_reference": "enum"
-    },
-    {
         "reference": "SuiviAccompagnement_est_traite_filterable",
         "value_boolean": 1,
         "e_data_field_reference": "SuiviAccompagnement_est_traite",

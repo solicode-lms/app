@@ -4,6 +4,7 @@ namespace Modules\PkgWidgets\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Modules\Core\Services\UserModelFilterService;
 use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\User;
@@ -11,6 +12,7 @@ use Modules\PkgWidgets\Controllers\Base\BaseWidgetUtilisateurController;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\Widget;
+use Modules\PkgWidgets\Services\GroupeDashboardConfigService;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 
 class WidgetUtilisateurController extends BaseWidgetUtilisateurController
@@ -58,6 +60,23 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $targetUser = $preview['targetUser'];
         $isPreviewMode = (bool) $preview['isPreviewMode'];
         $previewContext = $preview['previewContext'];
+
+        $configService = app(GroupeDashboardConfigService::class);
+        $isTargetApprenantContext = $targetUser instanceof User
+            && ($isPreviewMode || $configService->isApprenantContext($targetUser));
+        $defaultProjet = $isTargetApprenantContext
+            ? $configService->resolveActiveProjetForApprenant($targetUser)
+            : null;
+
+        // Pour un apprenant, un ancien projet_id épinglé ne doit jamais écraser le Projet Actif du formateur.
+        if ($isTargetApprenantContext && !$request->query->has('projet_id')) {
+            if ($isFilterPinned && isset($filters['projet_id'])) {
+                unset($filters['projet_id']);
+            }
+            if (!$isAjax && !$request->boolean('reset') && $defaultProjet !== null) {
+                $filters['projet_id'] = (string) $defaultProjet['id'];
+            }
+        }
 
         $params = [
             'search' => $search,
@@ -119,6 +138,18 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $entityInstance = $this->service->createInstance();
         $entityFilters = $this->service->getFieldsFilterable();
         $viewer = Auth::user();
+        $filterContextConfig = $viewer instanceof User
+            ? WidgetFilterContext::optionsForUser(
+                $viewer,
+                !empty($filters['filiere_id']) ? (int) $filters['filiere_id'] : null,
+                !empty($filters['groupe_id']) ? (int) $filters['groupe_id'] : null,
+                !empty($filters['apprenant_id']) ? (int) $filters['apprenant_id'] : null
+            )
+            : [];
+        $filterContextConfig['defaultProjetId'] = $defaultProjet ? (string) $defaultProjet['id'] : '';
+        $filterContextConfig['defaultProjetLabel'] = $defaultProjet['titre'] ?? '';
+        $isViewerApprenantContext = $viewer instanceof User && $configService->isApprenantContext($viewer);
+        $canManageGroupeDashboard = $viewer instanceof User && $configService->canManageDashboardConfig($viewer);
 
         return view("{$this->viewPrefix}.index", array_merge([
             "{$this->entitySlug}_title" => $entityTitle,
@@ -144,14 +175,9 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             'initialUiScale' => Auth::check()
                 ? max(0.8, min(1.3, round((float) app(UserPackageParametreService::class)->getParametre((int) Auth::id(), 'PkgWidgets', 'ui_scale', 1.0), 2)))
                 : 1.0,
-            'filterContextConfig' => $viewer instanceof User
-                ? WidgetFilterContext::optionsForUser(
-                    $viewer,
-                    !empty($filters['filiere_id']) ? (int) $filters['filiere_id'] : null,
-                    !empty($filters['groupe_id']) ? (int) $filters['groupe_id'] : null,
-                    !empty($filters['apprenant_id']) ? (int) $filters['apprenant_id'] : null
-                )
-                : [],
+            'filterContextConfig' => $filterContextConfig,
+            'isViewerApprenantContext' => $isViewerApprenantContext,
+            'canManageGroupeDashboard' => $canManageGroupeDashboard,
             'initialFilterValues' => array_merge($filters, [
                 'filiere_id' => (string) ($filters['filiere_id'] ?? ''),
                 'groupe_id' => (string) ($filters['groupe_id'] ?? ''),
@@ -177,7 +203,18 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $groupeId = $request->filled('groupe_id') ? (int) $request->query('groupe_id') : null;
         $apprenantId = $request->filled('apprenant_id') ? (int) $request->query('apprenant_id') : null;
 
-        return response()->json(WidgetFilterContext::optionsForUser($user, $filiereId, $groupeId, $apprenantId));
+        $options = WidgetFilterContext::optionsForUser($user, $filiereId, $groupeId, $apprenantId);
+        $configService = app(GroupeDashboardConfigService::class);
+        $targetForDefault = $apprenantId
+            ? WidgetFilterContext::resolvePreviewApprenantUser($user, $apprenantId)?->user
+            : ($configService->isApprenantContext($user) ? $user : null);
+        $defaultProjet = $targetForDefault instanceof User
+            ? $configService->resolveActiveProjetForApprenant($targetForDefault)
+            : null;
+        $options['defaultProjetId'] = $defaultProjet ? (string) $defaultProjet['id'] : '';
+        $options['defaultProjetLabel'] = $defaultProjet['titre'] ?? '';
+
+        return response()->json($options);
     }
 
     /**
@@ -212,7 +249,15 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
             $attributes['is_expanded'] = (bool) $validated['is_expanded'];
         }
 
-        $preference = $this->widgetUtilisateurService->savePreference($user, (int) $validated['widget_id'], $attributes);
+        try {
+            $preference = $this->widgetUtilisateurService->savePreference($user, (int) $validated['widget_id'], $attributes);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($e->errors())->flatten()->first() ?: __('Action non autorisée.'),
+                'errors' => $e->errors(),
+            ], 422);
+        }
         $orderedWidgetIds = array_key_exists('col_span', $attributes['parametres'] ?? [])
             ? $this->widgetUtilisateurService->resolveEntriesForUser($user)
                 ->pluck('widget_id')
@@ -334,6 +379,9 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         /** @var User $user */
         $user = Auth::user();
         $updated = 0;
+        $skippedObligatoire = 0;
+        $configService = app(GroupeDashboardConfigService::class);
+        $wantsHide = array_key_exists('visible', $attributes) && !$attributes['visible'];
 
         foreach ($validated['widgetUtilisateur_ids'] as $rawId) {
             $rawId = (int) $rawId;
@@ -343,6 +391,10 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
                     continue;
                 }
                 $this->authorize('update', $entity);
+                if ($wantsHide && $configService->isWidgetObligatoireForUser($user, (int) $entity->widget_id)) {
+                    $skippedObligatoire++;
+                    continue;
+                }
                 $this->service->update($rawId, $attributes);
                 $updated++;
             } elseif ($rawId < 0) {
@@ -353,15 +405,23 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
                     if (!$hasRoleAccess) {
                         continue;
                     }
+                    if ($wantsHide && $configService->isWidgetObligatoireForUser($user, (int) $widget->id)) {
+                        $skippedObligatoire++;
+                        continue;
+                    }
                     $this->widgetUtilisateurService->savePreference($user, $widget->id, $attributes);
                     $updated++;
                 }
             }
         }
 
+        $message = $skippedObligatoire > 0
+            ? __('Mise à jour effectuée sur :count widget(s) (:skipped obligatoire(s) ignoré(s)).', ['count' => $updated, 'skipped' => $skippedObligatoire])
+            : __('Mise à jour effectuée sur :count widget(s).', ['count' => $updated]);
+
         return response()->json([
             'success' => true,
-            'message' => __('Mise à jour effectuée sur :count widget(s).', ['count' => $updated]),
+            'message' => $message,
         ]);
     }
 

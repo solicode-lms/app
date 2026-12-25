@@ -146,6 +146,56 @@
                 @endif
             @endif
         </div>
+    @elseif(($cell['type'] ?? '') === 'select_action')
+        @php
+            $isPreview = !empty($isPreviewMode);
+            $selectField = $cell['field'] ?? 'value';
+            $selectValue = $cell['value'] ?? '';
+            $selectOptions = is_array($cell['options'] ?? null) ? $cell['options'] : [];
+            $selectPayload = is_array($cell['payload'] ?? null) ? $cell['payload'] : [];
+        @endphp
+        <select class="{{ $cell['class'] ?? 'form-control form-control-sm' }}"
+                style="{{ $cell['style'] ?? 'min-width: 170px; max-width: 240px; height: 28px; font-size: 0.78rem;' }}"
+                @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
+                @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif
+                data-widget-select-url="{{ $cell['url'] ?? '' }}"
+                data-widget-select-field="{{ $selectField }}"
+                data-widget-select-payload="{{ json_encode($selectPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+                @change.stop="
+                    const s = $el;
+                    if (s.disabled) return;
+                    const base = JSON.parse(s.dataset.widgetSelectPayload || '{}');
+                    base[s.dataset.widgetSelectField || 'value'] = s.value === '' ? null : s.value;
+                    s.disabled = true;
+                    fetch(s.dataset.widgetSelectUrl || '', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                        },
+                        body: JSON.stringify(base)
+                    })
+                    .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                    .then(function (d) {
+                        if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
+                        window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                    })
+                    .catch(function (e) {
+                        if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
+                    })
+                    .finally(function () { s.disabled = false; });
+                ">
+            @if(array_key_exists('empty_label', $cell))
+                <option value="" @selected((string) $selectValue === '')>{{ $cell['empty_label'] }}</option>
+            @endif
+            @foreach($selectOptions as $opt)
+                <option value="{{ $opt['id'] ?? '' }}" @selected((string) $selectValue === (string) ($opt['id'] ?? ''))>
+                    {{ $opt['label'] ?? '' }}
+                </option>
+            @endforeach
+        </select>
     @elseif(($cell['type'] ?? '') === 'actions')
         <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
             @foreach(($cell['items'] ?? []) as $subAction)

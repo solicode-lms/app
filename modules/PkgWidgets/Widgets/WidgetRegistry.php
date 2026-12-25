@@ -19,6 +19,7 @@ use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ApprenantsSansTacheAFaireWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ActiviteGroupeSeanceWidget;
+use Modules\PkgWidgets\Widgets\SuiviTaches\ControleTableauBordApprenantWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheEnCoursWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\EncadrementTacheKpiWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\ProjetsActifsFormateurWidget;
@@ -44,6 +45,7 @@ class WidgetRegistry
         SeancesNonFermeesWidget::class,
         ProjetsActifsFormateurWidget::class,
         ActiviteGroupeSeanceWidget::class,
+        ControleTableauBordApprenantWidget::class,
         EncadrementTacheKpiWidget::class,
         EncadrementTacheEnCoursWidget::class,
         TachesAEvaluerWidget::class,

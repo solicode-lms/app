@@ -1,10 +1,10 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-25T09:48:50.266Z",
+  "updated_at": "2026-12-25T09:54:50.489Z",
   "db_state": {
     "migrations_count": 260,
     "last_migration": "2026_12_24_193100_rename_remediations_to_suivi_accompagnements",
-    "schemas_hash": "0016f76667bb04ffdaaf948ea9ad148063128b950d9ab8ed1a9af482c576badf",
-    "updated_at": "2026-12-25T09:48:44.106Z"
+    "schemas_hash": "94c9d71e3b72dc17886f2cd9c2fdbf9e0d6dae00c6c37141c819797f5cad5662",
+    "updated_at": "2026-12-25T09:54:40.339Z"
   }
 }

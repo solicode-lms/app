@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\PkgWidgets\Controllers\GroupeDashboardConfigController;
 use Modules\PkgWidgets\Controllers\WidgetUtilisateurController;
 
 Route::middleware('auth')
@@ -16,4 +17,11 @@ Route::middleware('auth')
             ->name('widgetUtilisateurs.saveDashboardSettings');
         Route::get('widgetUtilisateurs/filter-context-options', [WidgetUtilisateurController::class, 'filterContextOptions'])
             ->name('widgetUtilisateurs.filterContextOptions');
+
+        Route::get('groupe-dashboard-config', [GroupeDashboardConfigController::class, 'index'])
+            ->name('widgetUtilisateurs.groupeDashboard.index');
+        Route::post('groupe-dashboard-config/projet-actif', [GroupeDashboardConfigController::class, 'saveProjetActif'])
+            ->name('widgetUtilisateurs.groupeDashboard.projetActif');
+        Route::post('groupe-dashboard-config/widget-rule', [GroupeDashboardConfigController::class, 'saveWidgetRule'])
+            ->name('widgetUtilisateurs.groupeDashboard.widgetRule');
     });

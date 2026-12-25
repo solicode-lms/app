@@ -107,13 +107,21 @@
                  @drop="dropOrdre($event, item)"
                  @dragend="dragEndOrdre()">
                 <div class="gapp-widget-card-shell position-relative">
-                    <template x-if="permissions.edit && !widgetViewConfig?.preview?.active">
+                    <template x-if="permissions.edit && !widgetViewConfig?.preview?.active && !item.is_obligatoire">
                         <button type="button"
                                 class="btn btn-xs btn-light gapp-widget-hide-btn"
                                 title="{{ __('Masquer ce widget') }}"
                                 @click.stop.prevent="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.savePreference') }}', { widget_id: item.widget_id, visible: false }).then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
                             <i class="fas fa-times"></i>
                         </button>
+                    </template>
+                    <template x-if="item.is_obligatoire">
+                        <span class="btn btn-xs btn-light gapp-widget-hide-btn text-primary"
+                              style="cursor: default;"
+                              data-widget-obligatoire-lock="1"
+                              title="{{ __('Widget obligatoire (défini par le formateur)') }}">
+                            <i class="fas fa-lock"></i>
+                        </span>
                     </template>
                     <div x-html="item.widget_html"></div>
                 </div>
@@ -135,13 +143,21 @@
                  @drop="dropOrdre($event, item)"
                  @dragend="$el.draggable = false; dragEndOrdre()">
                 <div class="gapp-widget-card-shell position-relative">
-                    <template x-if="permissions.edit && !widgetViewConfig?.preview?.active">
+                    <template x-if="permissions.edit && !widgetViewConfig?.preview?.active && !item.is_obligatoire">
                         <button type="button"
                                 class="btn btn-xs btn-light gapp-widget-hide-btn"
                                 title="{{ __('Masquer ce widget') }}"
                                 @click.stop.prevent="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.savePreference') }}', { widget_id: item.widget_id, visible: false }).then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
                             <i class="fas fa-times"></i>
                         </button>
+                    </template>
+                    <template x-if="item.is_obligatoire">
+                        <span class="btn btn-xs btn-light gapp-widget-hide-btn text-primary"
+                              style="cursor: default;"
+                              data-widget-obligatoire-lock="1"
+                              title="{{ __('Widget obligatoire (défini par le formateur)') }}">
+                            <i class="fas fa-lock"></i>
+                        </span>
                     </template>
                     <div x-html="item.widget_html"></div>
                 </div>

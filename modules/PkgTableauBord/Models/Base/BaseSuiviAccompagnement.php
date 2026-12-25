@@ -39,14 +39,6 @@ class BaseSuiviAccompagnement extends BaseModel
         $this->ownerRelationPath = "formateur.user";
     }
 
-    /**
-    * Les castes des attributs pour le modèle.
-    *
-    * @var array
-    */
-    protected $casts = [
-        'type_remediation' => INDIVIDUELLE,TRINOME_ENTRAIDE,TRINOME_SOUTIEN,ATELIER_SOUTIEN,ENVIRONNEMENT_DEV::class,
-    ];
     
     /**
      * Les attributs remplissables pour le modèle.

@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgWidgets\Enums\WidgetSectionEnum;
@@ -144,14 +145,26 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
         }
 
         $widgets = $catalogQuery->orderBy('ordre')->orderBy('id')->get();
+        $configService = app(GroupeDashboardConfigService::class);
+        $applyGroupRules = $configService->isApprenantContext($user);
+        $groupRules = $applyGroupRules ? $configService->resolveWidgetRulesForApprenant($user) : [];
+        if ($applyGroupRules && !empty($groupRules)) {
+            $widgets = $widgets->filter(static function (Widget $widget) use ($groupRules): bool {
+                $rule = $groupRules[$widget->id] ?? null;
+
+                return $rule === null || (bool) ($rule['is_active'] ?? true);
+            })->values();
+        }
+
         $overrides = WidgetUtilisateur::query()
             ->where('user_id', $user->id)
             ->get()
             ->keyBy('widget_id');
 
-        return $widgets->map(function (Widget $widget) use ($overrides, $user) {
+        return $widgets->map(function (Widget $widget) use ($overrides, $user, $groupRules) {
             /** @var WidgetUtilisateur|null $override */
             $override = $overrides->get($widget->id);
+            $isObligatoire = (bool) ($groupRules[$widget->id]['is_obligatoire'] ?? false);
             $typeValue = $widget->type instanceof WidgetTypeEnum
                 ? $widget->type->value
                 : (string) ($widget->type ?? 'card');
@@ -181,7 +194,8 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
                 'titre' => (string) ($override?->titre ?: $widget->name),
                 'sous_titre' => (string) ($override?->sous_titre ?? $widget->label ?? ''),
                 'ordre' => $override !== null ? (int) $override->ordre : (int) ($widget->ordre ?? 100),
-                'visible' => $override !== null ? (bool) $override->visible : (bool) ($widget->is_default_visible ?? true),
+                'visible' => $isObligatoire ? true : ($override !== null ? (bool) $override->visible : (bool) ($widget->is_default_visible ?? true)),
+                'is_obligatoire' => $isObligatoire,
                 'is_expanded' => $override !== null ? (bool) ($override->is_expanded ?? false) : false,
                 'parametres' => $override?->parametres ?? [],
                 'is_customized' => $override !== null,
@@ -218,7 +232,7 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
 
         $allEntries = $this->resolveEntriesForUser($user);
         $hiddenWidgets = $allEntries
-            ->filter(static fn (array $e) => !$e['visible'])
+            ->filter(static fn (array $e) => !$e['visible'] && empty($e['is_obligatoire']))
             ->map(static fn (array $e) => [
                 'widget_id' => $e['widget_id'],
                 'titre' => $e['titre'],
@@ -390,6 +404,8 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             $tables = [
                 ['name' => 'widgets', 'userCol' => null],
                 ['name' => 'widget_utilisateurs', 'userCol' => 'user_id'],
+                ['name' => 'groupe_dashboard_configs', 'userCol' => null],
+                ['name' => 'groupe_dashboard_widgets', 'userCol' => null],
                 ['name' => 'presences', 'userCol' => null],
                 ['name' => 'seance_formations', 'userCol' => null],
                 ['name' => 'realisation_taches', 'userCol' => null],
@@ -449,6 +465,13 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
     public function savePreference(User $user, int $widgetId, array $attributes = []): WidgetUtilisateur
     {
         $widget = Widget::where('is_active', true)->findOrFail($widgetId);
+        if (array_key_exists('visible', $attributes) && !(bool) $attributes['visible']) {
+            if (app(GroupeDashboardConfigService::class)->isWidgetObligatoireForUser($user, (int) $widget->id)) {
+                throw ValidationException::withMessages([
+                    'visible' => [__('Ce widget est obligatoire et ne peut pas être masqué.')],
+                ]);
+            }
+        }
         $existing = WidgetUtilisateur::where('user_id', $user->id)
             ->where('widget_id', $widget->id)
             ->first();

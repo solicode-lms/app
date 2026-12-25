@@ -93,7 +93,7 @@
         ],
         'viewType' => $defaultViewType,
         'initialFilters' => $resolvedInitialFilters,
-        'nonPinnedFilterFields' => ['apprenant_id'],
+        'nonPinnedFilterFields' => !empty($isViewerApprenantContext) ? ['apprenant_id', 'projet_id'] : ['apprenant_id'],
         'widgetViewConfig' => [
             'preview' => $previewContext ?? [
                 'active' => false,
@@ -280,6 +280,14 @@
                                                 </template>
                                             </div>
                                         </template>
+
+                                        @if(!empty($canManageGroupeDashboard))
+                                            <div class="dropdown-divider my-1"></div>
+                                            <a href="{{ route('widgetUtilisateurs.groupeDashboard.index') }}"
+                                               class="dropdown-item small text-info px-2 py-1 rounded">
+                                                <i class="fas fa-sliders-h mr-1"></i>{{ __('Paramétrer les apprenants') }}
+                                            </a>
+                                        @endif
 
                                         <template x-if="permissions.edit">
                                             <div>

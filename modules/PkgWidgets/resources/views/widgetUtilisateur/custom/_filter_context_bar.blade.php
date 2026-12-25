@@ -121,6 +121,24 @@
                     <option :value="opt.id" x-text="opt.label"></option>
                 </template>
             </select>
+            <template x-if="ctxConfig.defaultProjetId && String(filters.projet_id) === String(ctxConfig.defaultProjetId)">
+                <span class="badge badge-success d-inline-flex align-items-center px-2"
+                      data-default-projet-badge="1"
+                      style="height: 30px; font-size: 0.76rem;"
+                      :title="'{{ __('Projet actif défini par le formateur') }}'">
+                    <i class="fas fa-star mr-1"></i>{{ __('Projet actif') }}
+                </span>
+            </template>
+            <template x-if="ctxConfig.defaultProjetId && String(filters.projet_id) !== String(ctxConfig.defaultProjetId)">
+                <button type="button"
+                        class="btn btn-sm btn-outline-success d-inline-flex align-items-center px-2 py-0"
+                        data-back-to-default-projet="1"
+                        style="height: 30px; font-size: 0.76rem;"
+                        @click="filters.projet_id = String(ctxConfig.defaultProjetId); onProjetChange()"
+                        :title="(ctxConfig.defaultProjetLabel || '{{ __('Projet actif') }}')">
+                    <i class="fas fa-undo mr-1"></i>{{ __('Projet actif') }}
+                </button>
+            </template>
         @endif
 
         <template x-if="filters.filiere_id && !filters.groupe_id && !filters.projet_id && !filters.apprenant_id">

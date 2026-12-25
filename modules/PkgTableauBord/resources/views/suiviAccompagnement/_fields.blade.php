@@ -147,24 +147,19 @@
                             {{ ucfirst(__('PkgTableauBord::suiviAccompagnement.type_remediation')) }}
                             <span class="text-danger" x-show="mode !== 'bulk'">*</span>
                         </label>
-                        <select
+                        <input
                             id="{{ $modalIdPrefix }}_type_remediation"
                             name="type_remediation"
+                            type="text"
                             class="form-control"
                             :class="{ 'is-invalid': errors.type_remediation, 'bg-light': isReadOnly('type_remediation') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('type_remediation') || isReadOnly('type_remediation')"
+                            :readonly="isReadOnly('type_remediation')"
+                            :disabled="isLocked('type_remediation')"
+                            placeholder="{{ __('PkgTableauBord::suiviAccompagnement.type_remediation') }}"
                             x-model="form.type_remediation"
-                            @change="markBulkField('type_remediation')"
+                            @input="markBulkField('type_remediation')"
                         >
-                            <option value="">{{ __('Sélectionnez une option') }}</option>
-                            <option value="INDIVIDUELLE">INDIVIDUELLE</option>
-                            <option value="TRINOME_ENTRAIDE">TRINOME_ENTRAIDE</option>
-                            <option value="TRINOME_SOUTIEN">TRINOME_SOUTIEN</option>
-                            <option value="ATELIER_SOUTIEN">ATELIER_SOUTIEN</option>
-                            <option value="ENVIRONNEMENT_DEV">ENVIRONNEMENT_DEV</option>
-                        </select>
-
                         <div class="invalid-feedback d-block" x-show="errors.type_remediation" x-text="errors.type_remediation?.[0]"></div>
                     </div>
 
