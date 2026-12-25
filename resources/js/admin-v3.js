@@ -8,6 +8,7 @@ import { registerPkgGapp } from './pkg-gapp/registerPkgGapp';
 import { permissionsMatrix } from './pkg-autorisation/permissionsMatrix';
 import { IziModalAdapter } from './gapp-ui/core/IziModalAdapter';
 import { Notifier } from './gapp-ui/core/Notifier';
+import { initThemeSwitcher } from './core/themeSwitcher';
 
 // Attacher iziModal sur l'instance globale jQuery (chargée avant Vite par AdminLTE)
 if (window.jQuery && !window.jQuery.fn.iziModal) {
@@ -49,5 +50,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    initThemeSwitcher();
     Alpine.start();
 });

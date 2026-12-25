@@ -34,6 +34,7 @@
         ], static fn ($value) => $value !== null));
     @endphp
     <script id="gapp-ui-context" type="application/json">@json($resolvedUiContext)</script>
+    <script>try{if(localStorage.getItem('solilms_ui_theme')==='tailwind'){document.documentElement.setAttribute('data-ui-theme','tailwind');}}catch(e){}</script>
     @vite(['resources/css/admin.css', 'resources/js/admin-v3.js'])
 </head>
 
@@ -50,6 +51,7 @@
             <!-- Right navbar links -->
             <ul class="navbar-nav ml-auto">
                 @include('layouts._active_role_top_badge')
+                @include('layouts._theme_switcher')
                 <x-guide-aide-button variant="navbar" />
                 <!-- Notifications Dropdown Menu -->
                 @include('layouts.notifications')

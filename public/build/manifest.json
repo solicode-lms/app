@@ -3,8 +3,8 @@
     "file": "assets/registerAlpineCrud-CksuuEqD.css",
     "src": "_registerAlpineCrud-!~{006}~.js"
   },
-  "_registerAlpineCrud-DuhsaTbZ.js": {
-    "file": "assets/registerAlpineCrud-DuhsaTbZ.js",
+  "_registerAlpineCrud-rpIXIUeQ.js": {
+    "file": "assets/registerAlpineCrud-rpIXIUeQ.js",
     "name": "registerAlpineCrud",
     "css": [
       "assets/registerAlpineCrud-CksuuEqD.css"
@@ -153,24 +153,24 @@
     "isEntry": true
   },
   "resources/js/admin-v3.js": {
-    "file": "assets/admin-v3-DGURt1KK.js",
+    "file": "assets/admin-v3-DitG5Fwl.js",
     "name": "admin-v3",
     "src": "resources/js/admin-v3.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-DuhsaTbZ.js"
+      "_registerAlpineCrud-rpIXIUeQ.js"
     ],
     "css": [
       "assets/admin-v3-Bp-YLnCF.css"
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-Bn42k8WU.js",
+    "file": "assets/admin-DwyT8Q21.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-DuhsaTbZ.js"
+      "_registerAlpineCrud-rpIXIUeQ.js"
     ],
     "css": [
       "assets/admin-D4QdVZ-n.css"

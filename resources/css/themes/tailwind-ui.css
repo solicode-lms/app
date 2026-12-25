@@ -1,0 +1,341 @@
+/* ==========================================================================
+   Thème Tailwind UI pour SoliLMS (activé via html[data-ui-theme="tailwind"])
+   Palette : Slate + Indigo-600 + Emerald + Amber + Rose (zéro Preflight destructif)
+   ========================================================================== */
+
+html[data-ui-theme="tailwind"] {
+    --tw-bg-canvas: #f8fafc;
+    --tw-bg-surface: #ffffff;
+    --tw-bg-subtle: #f1f5f9;
+    --tw-border: #e2e8f0;
+    --tw-border-strong: #cbd5e1;
+    --tw-text: #0f172a;
+    --tw-text-muted: #64748b;
+    --tw-sidebar-bg: #0f172a;
+    --tw-sidebar-hover: rgba(148, 163, 184, 0.14);
+    --tw-sidebar-active: rgba(99, 102, 241, 0.22);
+    --tw-accent: #4f46e5;
+    --tw-accent-hover: #4338ca;
+    --tw-accent-soft: #eef2ff;
+    --tw-ring: rgba(79, 70, 229, 0.22);
+    --tw-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+    --tw-shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.07), 0 1px 2px -1px rgba(15, 23, 42, 0.05);
+    --tw-shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
+    --gapp-info: #4f46e5;
+}
+
+/* Typographie & Canvas */
+html[data-ui-theme="tailwind"] body {
+    color: var(--tw-text);
+    background-color: var(--tw-bg-canvas);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+}
+
+html[data-ui-theme="tailwind"] .content-wrapper {
+    background-color: var(--tw-bg-canvas);
+}
+
+html[data-ui-theme="tailwind"] h1,
+html[data-ui-theme="tailwind"] h2,
+html[data-ui-theme="tailwind"] h3,
+html[data-ui-theme="tailwind"] h4,
+html[data-ui-theme="tailwind"] h5,
+html[data-ui-theme="tailwind"] h6 {
+    color: var(--tw-text);
+    letter-spacing: -0.015em;
+}
+
+/* Navbar supérieure & Footer */
+html[data-ui-theme="tailwind"] .main-header.navbar {
+    background-color: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--tw-border) !important;
+    box-shadow: var(--tw-shadow-sm);
+}
+
+html[data-ui-theme="tailwind"] .main-header .nav-link {
+    color: #475569;
+    border-radius: 0.5rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+html[data-ui-theme="tailwind"] .main-header .nav-link:hover {
+    color: var(--tw-text);
+    background-color: var(--tw-bg-subtle);
+}
+
+html[data-ui-theme="tailwind"] .main-footer {
+    background-color: var(--tw-bg-surface);
+    border-top: 1px solid var(--tw-border);
+    color: var(--tw-text-muted);
+    font-size: 0.85rem;
+}
+
+/* Sidebar Slate-900 façon Tailwind UI */
+html[data-ui-theme="tailwind"] aside.main-sidebar {
+    background-color: var(--tw-sidebar-bg) !important;
+    box-shadow: none !important;
+    border-right: 1px solid #1e293b;
+}
+
+html[data-ui-theme="tailwind"] aside.main-sidebar .brand-link {
+    border-bottom: 1px solid #1e293b;
+    background-color: var(--tw-sidebar-bg);
+}
+
+html[data-ui-theme="tailwind"] aside.main-sidebar .user-panel {
+    border-bottom: 1px solid #1e293b;
+}
+
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-link {
+    border-radius: 0.5rem;
+    margin: 0.125rem 0.5rem;
+    padding: 0.5rem 0.75rem;
+    color: #cbd5e1;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-link:hover {
+    background-color: var(--tw-sidebar-hover);
+    color: #ffffff;
+}
+
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-link.active,
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar > .nav-item.menu-open > .nav-link {
+    background-color: var(--tw-sidebar-active) !important;
+    color: #e0e7ff !important;
+    box-shadow: inset 3px 0 0 #6366f1;
+}
+
+/* Cartes & Modales */
+html[data-ui-theme="tailwind"] .card {
+    background-color: var(--tw-bg-surface);
+    border: 1px solid var(--tw-border);
+    border-radius: 0.75rem;
+    box-shadow: var(--tw-shadow-card);
+}
+
+html[data-ui-theme="tailwind"] .card-outline {
+    border-top: 1px solid var(--tw-border);
+}
+
+html[data-ui-theme="tailwind"] .card-header {
+    background-color: var(--tw-bg-surface);
+    border-bottom: 1px solid #f1f5f9;
+    border-top-left-radius: 0.75rem;
+    border-top-right-radius: 0.75rem;
+}
+
+html[data-ui-theme="tailwind"] .card-footer {
+    background-color: #fafbfc;
+    border-top: 1px solid #f1f5f9;
+    border-bottom-left-radius: 0.75rem;
+    border-bottom-right-radius: 0.75rem;
+}
+
+html[data-ui-theme="tailwind"] .modal-content,
+html[data-ui-theme="tailwind"] .iziModal {
+    border: 1px solid var(--tw-border);
+    border-radius: 0.75rem !important;
+    box-shadow: var(--tw-shadow-lg) !important;
+    overflow: hidden;
+}
+
+/* Boutons style Tailwind (rounded-lg + ring focus) */
+html[data-ui-theme="tailwind"] .btn {
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+html[data-ui-theme="tailwind"] .btn-primary {
+    background-color: var(--tw-accent);
+    border-color: var(--tw-accent);
+    color: #ffffff;
+}
+
+html[data-ui-theme="tailwind"] .btn-primary:hover,
+html[data-ui-theme="tailwind"] .btn-primary:focus {
+    background-color: var(--tw-accent-hover);
+    border-color: var(--tw-accent-hover);
+    box-shadow: 0 0 0 3px var(--tw-ring);
+}
+
+html[data-ui-theme="tailwind"] .btn-info {
+    background-color: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+}
+
+html[data-ui-theme="tailwind"] .btn-info:hover {
+    background-color: #0369a1;
+    border-color: #0369a1;
+}
+
+html[data-ui-theme="tailwind"] .btn-success {
+    background-color: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+}
+
+html[data-ui-theme="tailwind"] .btn-success:hover {
+    background-color: #059669;
+    border-color: #059669;
+}
+
+html[data-ui-theme="tailwind"] .btn-warning {
+    background-color: #f59e0b;
+    border-color: #f59e0b;
+    color: #0f172a;
+}
+
+html[data-ui-theme="tailwind"] .btn-danger {
+    background-color: #ef4444;
+    border-color: #ef4444;
+}
+
+html[data-ui-theme="tailwind"] .btn-outline-secondary,
+html[data-ui-theme="tailwind"] .btn-light {
+    border-color: var(--tw-border-strong);
+    color: #334155;
+    background-color: #ffffff;
+}
+
+html[data-ui-theme="tailwind"] .btn-outline-secondary:hover,
+html[data-ui-theme="tailwind"] .btn-light:hover {
+    background-color: var(--tw-bg-subtle);
+    color: var(--tw-text);
+}
+
+html[data-ui-theme="tailwind"] .btn-outline-primary {
+    color: var(--tw-accent);
+    border-color: #c7d2fe;
+}
+
+html[data-ui-theme="tailwind"] .btn-outline-primary:hover {
+    background-color: var(--tw-accent);
+    border-color: var(--tw-accent);
+    color: #ffffff;
+}
+
+html[data-ui-theme="tailwind"] .btn-outline-info {
+    color: #0284c7;
+    border-color: #bae6fd;
+}
+
+html[data-ui-theme="tailwind"] .btn-outline-info:hover {
+    background-color: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+}
+
+/* Badges pilules translucides Tailwind UI */
+html[data-ui-theme="tailwind"] .badge {
+    border-radius: 9999px;
+    font-weight: 600;
+    padding: 0.28em 0.65em;
+    letter-spacing: 0.01em;
+}
+
+html[data-ui-theme="tailwind"] .badge-primary {
+    background-color: #e0e7ff;
+    color: #3730a3;
+}
+
+html[data-ui-theme="tailwind"] .badge-info {
+    background-color: #e0f2fe !important;
+    color: #075985 !important;
+}
+
+html[data-ui-theme="tailwind"] .badge-success {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+html[data-ui-theme="tailwind"] .badge-warning {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+html[data-ui-theme="tailwind"] .badge-danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+html[data-ui-theme="tailwind"] .badge-secondary {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+/* Tableaux aérés & En-têtes Slate-50 */
+html[data-ui-theme="tailwind"] .table thead th,
+html[data-ui-theme="tailwind"] .table .thead-light th {
+    background-color: var(--tw-bg-canvas);
+    color: var(--tw-text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-top: 0;
+    border-bottom: 1px solid var(--tw-border);
+}
+
+html[data-ui-theme="tailwind"] .table td,
+html[data-ui-theme="tailwind"] .table th {
+    border-color: #f1f5f9;
+    vertical-align: middle;
+}
+
+html[data-ui-theme="tailwind"] .table-hover tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* Formulaires, Inputs & Select2 */
+html[data-ui-theme="tailwind"] .form-control,
+html[data-ui-theme="tailwind"] .custom-select,
+html[data-ui-theme="tailwind"] .input-group-text,
+html[data-ui-theme="tailwind"] .select2-container--bootstrap4 .select2-selection--single,
+html[data-ui-theme="tailwind"] .select2-container--bootstrap4 .select2-selection--multiple {
+    border-radius: 0.5rem;
+    border-color: var(--tw-border-strong);
+    color: var(--tw-text);
+}
+
+html[data-ui-theme="tailwind"] .form-control:focus,
+html[data-ui-theme="tailwind"] .custom-select:focus,
+html[data-ui-theme="tailwind"] .select2-container--bootstrap4.select2-container--focus .select2-selection--single {
+    border-color: var(--tw-accent);
+    box-shadow: 0 0 0 3px var(--tw-ring);
+}
+
+/* Onglets épurés */
+html[data-ui-theme="tailwind"] .nav-tabs {
+    border-bottom: 1px solid var(--tw-border);
+}
+
+html[data-ui-theme="tailwind"] .nav-tabs .nav-link {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0.375rem 0.375rem 0 0;
+    color: var(--tw-text-muted);
+    padding: 0.55rem 0.9rem;
+}
+
+html[data-ui-theme="tailwind"] .nav-tabs .nav-link:hover {
+    color: var(--tw-text);
+    background-color: rgba(241, 245, 249, 0.7);
+}
+
+html[data-ui-theme="tailwind"] .nav-tabs .nav-link.active {
+    color: var(--tw-accent);
+    background-color: transparent;
+    border-bottom: 2px solid var(--tw-accent);
+}
+
+/* Bouton thème actif dans la Navbar */
+html[data-ui-theme="tailwind"] [data-theme-toggle] {
+    background-color: var(--tw-accent-soft);
+    color: var(--tw-accent);
+    border-color: #c7d2fe;
+}

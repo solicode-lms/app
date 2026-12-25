@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature\Core;
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\Core\Services\ActiveRoleService;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Tests\TestCase;
+
+class UiThemeSwitcherTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    protected ActiveRoleService $activeRoleService;
+
+    protected function setUp(): void
+    {
+        $this->afterApplicationCreated(function () {
+            if (!Schema::hasTable('user_package_parametres') || !Schema::hasTable('roles')) {
+                config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
+                DB::purge('mysql');
+            }
+        });
+
+        parent::setUp();
+
+        if (!Schema::hasTable('user_package_parametres') || !Schema::hasTable('roles')) {
+            $this->markTestSkipped('Base de test non migrée pour Core / PkgAutorisation.');
+        }
+
+        $this->activeRoleService = app(ActiveRoleService::class);
+        $this->activeRoleService->clearCache();
+    }
+
+    private function createAdminUser(string $suffix): User
+    {
+        $user = User::create([
+            'name' => 'Theme Switcher ' . $suffix,
+            'email' => 'theme-' . strtolower($suffix) . '@example.test',
+            'password' => Hash::make('password'),
+            'reference' => 'USR-THM-' . $suffix,
+            'must_change_password' => false,
+        ]);
+
+        $role = Role::firstOrCreate(
+            ['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'],
+            ['reference' => Role::ADMIN_ROLE]
+        );
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    public function test_authenticated_pages_and_layouts_include_theme_switcher_and_anti_fouc_script(): void
+    {
+        $uid = Str::upper(Str::random(6));
+        $admin = $this->createAdminUser($uid);
+
+        $this->actingAs($admin)
+            ->get(route('core.guides.index'))
+            ->assertOk()
+            ->assertSee("localStorage.getItem('solilms_ui_theme')", false)
+            ->assertSee('data-theme-toggle', false)
+            ->assertSee('data-theme-label', false)
+            ->assertSee('AdminLTE', false);
+
+        Auth::login($admin);
+
+        $htmlV3 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
+        $this->assertStringContainsString("localStorage.getItem('solilms_ui_theme')", $htmlV3);
+        $this->assertStringContainsString("setAttribute('data-ui-theme','tailwind')", $htmlV3);
+        $this->assertStringContainsString('data-theme-toggle', $htmlV3);
+        $this->assertStringContainsString('data-active-theme="adminlte"', $htmlV3);
+        $this->assertStringContainsString('aria-pressed="false"', $htmlV3);
+
+        $htmlV1 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin', [
+            'contextState' => [],
+            'sessionState' => [],
+            'viewState' => [],
+            'unreadNotificationCount' => 0,
+        ])->render());
+        $this->assertStringContainsString("localStorage.getItem('solilms_ui_theme')", $htmlV1);
+        $this->assertStringContainsString("setAttribute('data-ui-theme','tailwind')", $htmlV1);
+        $this->assertStringContainsString('data-theme-toggle', $htmlV1);
+        $this->assertStringContainsString('data-active-theme="adminlte"', $htmlV1);
+    }
+
+    public function test_tailwind_ui_theme_css_is_scoped_without_preflight(): void
+    {
+        $cssPath = resource_path('css/themes/tailwind-ui.css');
+        $adminCssPath = resource_path('css/admin.css');
+
+        $this->assertFileExists($cssPath);
+        $css = file_get_contents($cssPath);
+        $adminCss = file_get_contents($adminCssPath);
+
+        $this->assertStringContainsString('html[data-ui-theme="tailwind"]', $css);
+        $this->assertStringNotContainsString('@tailwind base', $css);
+        $this->assertStringContainsString("@import './themes/tailwind-ui.css';", $adminCss);
+    }
+}

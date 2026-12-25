@@ -13,6 +13,7 @@ import { DashboardUI } from './crud/components/DashboardUI';
 import InitUIManagers from './crud/InitUIManagers';
 import { TableUI } from './crud/components/TableUI';
 import AsideMenu from './AsideMenu';
+import { initThemeSwitcher } from './core/themeSwitcher';
 // [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
 import Alpine from 'alpinejs';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
@@ -108,9 +109,7 @@ document.addEventListener("DOMContentLoaded", function () {
     //     'http://localhost/admin/PkgGestionTaches/taches/getTacheByAffectationProjetId/{id}'
     // );
 
-
-
-
+    initThemeSwitcher();
 });
 
 
