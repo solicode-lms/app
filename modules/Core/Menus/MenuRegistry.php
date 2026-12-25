@@ -104,13 +104,14 @@ class MenuRegistry
             self::item('menu:formateur:presences', 'Présences', 'fas fa-user-check', 'presences.index', 'index-presence', 'admin/PkgAbsences/presences*', 23, 'PkgAbsences', 'menu:formateur:seances-presences'),
             self::item('menu:formateur:seance-plannings', 'Planification des séances', 'fas fa-clock', 'seancePlannings.index', 'index-seancePlanning', 'admin/PkgAbsences/seancePlannings*', 24, 'PkgAbsences', 'menu:formateur:seances-presences'),
 
-            self::group('menu:formateur:projets-taches', 'Projets & Tâches', 'fas fa-project-diagram', 'admin/PkgCreationProjet*,admin/PkgRealisationProjets*,admin/PkgRealisationTache*', 30, 'PkgRealisationProjets'),
+            self::group('menu:formateur:projets-taches', 'Projets & Tâches', 'fas fa-project-diagram', 'admin/PkgCreationProjet*,admin/PkgRealisationProjets*,admin/PkgRealisationTache*,admin/PkgTableauBord/suiviAccompagnements*', 30, 'PkgRealisationProjets'),
             self::item('menu:formateur:projets', 'Projets', 'fas fa-rocket', 'projets.index', 'index-projet', 'admin/PkgCreationProjet/projets*', 31, 'PkgCreationProjet', 'menu:formateur:projets-taches'),
             self::item('menu:formateur:affectations', 'Affectations Projets', 'fas fa-tasks', 'affectationProjets.index', 'index-affectationProjet', 'admin/PkgRealisationProjets/affectationProjets*', 32, 'PkgRealisationProjets', 'menu:formateur:projets-taches'),
             self::item('menu:formateur:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 33, 'PkgRealisationProjets', 'menu:formateur:projets-taches'),
             self::item('menu:formateur:realisations-taches', 'Réalisations Tâches', 'fas fa-laptop-code', 'realisationTaches.index', 'index-realisationTache', 'admin/PkgRealisationTache/realisationTaches*', 34, 'PkgRealisationTache', 'menu:formateur:projets-taches'),
             self::item('menu:formateur:live-codings', 'Live Coding', 'fas fa-code', 'liveCodings.index', 'index-liveCoding', 'admin/PkgRealisationTache/liveCodings*', 35, 'PkgRealisationTache', 'menu:formateur:projets-taches'),
             self::item('menu:formateur:revisions', 'Révisions Tâches', 'fas fa-redo', 'revisionTaches.index', 'index-revisionTache', 'admin/PkgRealisationTache/revisionTaches*', 36, 'PkgRealisationTache', 'menu:formateur:projets-taches'),
+            self::item('menu:formateur:suivi-accompagnements', "Suivis d'accompagnement", 'fas fa-hands-helping', 'suiviAccompagnements.index', 'index-suiviAccompagnement', 'admin/PkgTableauBord/suiviAccompagnements*', 37, 'PkgTableauBord', 'menu:formateur:projets-taches'),
 
             self::group('menu:formateur:apprenants-competences', 'Apprenants & Compétences', 'fas fa-user-graduate', 'admin/PkgApprenants*,admin/PkgApprentissage*', 40, 'PkgApprentissage'),
             self::item('menu:formateur:apprenants', 'Apprenants', 'fas fa-id-card', 'apprenants.index', 'index-apprenant', 'admin/PkgApprenants/apprenants*', 41, 'PkgApprenants', 'menu:formateur:apprenants-competences'),
