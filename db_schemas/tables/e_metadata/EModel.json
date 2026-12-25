@@ -630,5 +630,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "e_models_hasMany_e_relationships_target_e_model_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "e_models_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "e_models",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

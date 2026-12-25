@@ -98,17 +98,14 @@
     "name": "PkgRealisationProjets",
     "tables": [
       "etats_realisation_projets",
-      "workflow_projets",
       "affectation_projets",
       "realisation_projets",
-      "livrables_realisations",
-      "validations"
+      "livrables_realisations"
     ]
   },
   "PkgCreationTache": {
     "name": "PkgCreationTache",
     "tables": [
-      "priorite_taches",
       "taches",
       "phase_projets"
     ]
@@ -117,9 +114,6 @@
     "name": "PkgRealisationTache",
     "tables": [
       "etat_realisation_taches",
-      "label_realisation_taches",
-      "type_dependance_taches",
-      "dependance_taches",
       "realisation_taches",
       "historique_realisation_taches",
       "commentaire_realisation_taches",

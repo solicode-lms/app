@@ -19,6 +19,8 @@ use Modules\PkgBlog\Services\TagService;
  */
 class BaseCategorieController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'categorie';
     protected string $viewPrefix = 'PkgBlog::categorie';
     protected string $routePrefix = 'categories';

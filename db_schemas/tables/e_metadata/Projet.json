@@ -1235,5 +1235,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "projets_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "projets",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

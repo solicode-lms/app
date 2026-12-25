@@ -4,17 +4,20 @@
     "Article": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T17:03:39.845Z"
+      "updated_at": "2026-12-25T14:12:35.850Z",
+      "generation_mode": "full_crud"
     },
     "Categorie": {
-      "version": "0.4.0",
+      "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T13:28:14.286Z"
+      "updated_at": "2026-12-25T14:12:43.943Z",
+      "generation_mode": "full_crud"
     },
     "Tag": {
-      "version": "0.4.0",
+      "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T13:28:21.824Z"
+      "updated_at": "2026-12-25T14:12:51.669Z",
+      "generation_mode": "full_crud"
     }
   }
 }

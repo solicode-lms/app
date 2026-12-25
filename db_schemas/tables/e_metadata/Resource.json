@@ -396,5 +396,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "Resource_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "resources_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "resources",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

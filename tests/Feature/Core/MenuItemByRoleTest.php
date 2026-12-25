@@ -861,4 +861,36 @@ class MenuItemByRoleTest extends TestCase
         $this->assertTrue((bool) $itemA->fresh()->is_active);
         $this->assertTrue((bool) $itemB->fresh()->is_active);
     }
+
+    public function test_discover_module_index_entries_excludes_embedded_crud_controllers(): void
+    {
+        Route::get('admin/PkgTestEmbedded/embeddedDemos', [EmbeddedCrudMenuFixtureController::class, 'index'])
+            ->name('embeddedDemos.index');
+        Route::get('admin/PkgTestEmbedded/fullDemos', [FullCrudMenuFixtureController::class, 'index'])
+            ->name('fullDemos.index');
+
+        $discovered = MenuRegistry::discoverModuleIndexEntries();
+        $pkgEntries = collect($discovered['PkgTestEmbedded'] ?? []);
+
+        $this->assertTrue($pkgEntries->contains('route_name', 'fullDemos.index'));
+        $this->assertFalse($pkgEntries->contains('route_name', 'embeddedDemos.index'));
+    }
+}
+
+class EmbeddedCrudMenuFixtureController
+{
+    public const GAPP_GENERATION_MODE = 'embedded_crud';
+
+    public function index(): void
+    {
+    }
+}
+
+class FullCrudMenuFixtureController
+{
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
+    public function index(): void
+    {
+    }
 }

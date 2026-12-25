@@ -456,5 +456,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "annee_formations_hasMany_emploi_temps_annee_formation_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "annee_formations_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "annee_formations",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

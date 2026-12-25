@@ -626,5 +626,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "etat_realisation_taches_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "etat_realisation_taches",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

@@ -1059,5 +1059,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "formateurs_hasMany_suivi_accompagnements_formateur_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "formateurs_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "formateurs",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

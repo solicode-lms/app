@@ -527,5 +527,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "livrables_hasMany_livrables_realisations_livrable_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "livrables_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "livrables",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

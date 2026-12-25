@@ -795,5 +795,11 @@
         "value_integer": 10,
         "e_model_reference": "suivi_accompagnements",
         "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "suivi_accompagnements_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "suivi_accompagnements",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

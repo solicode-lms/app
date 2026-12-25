@@ -93,6 +93,13 @@
                                 <div class="actions-secondary-group">
                                     @section('categorie-actions-secondary')
                                     @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['categorie-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">
@@ -127,6 +134,13 @@
                     </tr>
                 </template>
                 @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['categorie-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
             </tbody>
         </table>
     </div>
@@ -168,3 +182,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['categorie-actions-secondary'], $this->sections['categorie-table-tbody'], $this->sections['categorie-table']);
+        }, $__env, $__env))();
+    }
+@endphp

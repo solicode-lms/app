@@ -638,5 +638,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "WidgetUtilisateur_parametres",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "widget_utilisateurs_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "widget_utilisateurs",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

@@ -376,5 +376,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "AlignementUa_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "alignement_uas_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "alignement_uas",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

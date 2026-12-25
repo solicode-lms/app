@@ -364,6 +364,12 @@ return [
         'aide_saisie' => 'Booléen : Oui (true) pour inclure l’entrée dans _sidebar.blade.php.',
         'example_value' => '1',
     ],
+    'generationMode' => [
+        'supported_v3' => true,
+        'description' => 'Définit le mode de génération Gapp du modèle (full_crud, embedded_crud, model_only, none).',
+        'aide_saisie' => 'Valeurs : "model_only" (défaut sûr : Model, Service, Request, Seeder et migration sans contrôleur ni vues), "full_crud" (CRUD complet avec entrée de menu), "embedded_crud" (CRUD embarqué via editHasMany sans entrée de menu auto), "none" (aucune génération).',
+        'example_value' => 'embedded_crud',
+    ],
     'displayField' => [
         'supported_v3' => true,
         'description' => 'Désigne le champ utilisé comme libellé principal dans les relations et Select2.',

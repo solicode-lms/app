@@ -286,5 +286,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "categories_hasMany_articles_categorie_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "categories_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "categories",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

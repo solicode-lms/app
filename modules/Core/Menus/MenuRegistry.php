@@ -286,6 +286,17 @@ class MenuRegistry
             $moduleSlug = $matches[1];
             $resourceSlug = $matches[2];
             $action = $route->getActionName();
+            if (is_string($action)) {
+                [$controllerClass] = explode('@', $action, 2);
+                if (
+                    $controllerClass !== ''
+                    && class_exists($controllerClass)
+                    && defined("{$controllerClass}::GAPP_GENERATION_MODE")
+                    && constant("{$controllerClass}::GAPP_GENERATION_MODE") === 'embedded_crud'
+                ) {
+                    continue;
+                }
+            }
             $entitySlug = self::extractEntitySlug($action, $resourceSlug);
             $permissionName = 'index-' . $entitySlug;
 

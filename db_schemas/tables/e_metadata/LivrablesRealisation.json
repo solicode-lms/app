@@ -473,5 +473,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "LivrablesRealisation_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "livrables_realisations_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "livrables_realisations",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

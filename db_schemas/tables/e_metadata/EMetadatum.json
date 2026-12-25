@@ -719,5 +719,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "EMetadatum_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "e_metadata_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "e_metadata",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

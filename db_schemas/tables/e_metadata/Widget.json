@@ -902,5 +902,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "widgets_hasMany_groupe_dashboard_widgets_widget_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "widgets_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "widgets",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

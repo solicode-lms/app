@@ -644,5 +644,11 @@
         "value_string": "unite_apprentissage_id",
         "e_data_field_reference": "MobilisationUa_unite_apprentissage_id",
         "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "mobilisation_uas_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "mobilisation_uas",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

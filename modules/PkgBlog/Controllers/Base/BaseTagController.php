@@ -19,6 +19,8 @@ use Modules\PkgBlog\Services\TagService;
  */
 class BaseTagController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'tag';
     protected string $viewPrefix = 'PkgBlog::tag';
     protected string $routePrefix = 'tags';

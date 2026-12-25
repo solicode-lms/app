@@ -721,5 +721,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "sys_colors_hasMany_equipe_projets_sys_color_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "sys_colors_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "sys_colors",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

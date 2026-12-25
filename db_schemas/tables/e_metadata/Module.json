@@ -561,5 +561,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "modules_hasMany_bordereaux_officiels_module_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "modules_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "modules",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

@@ -1150,5 +1150,17 @@
         "description": "Liste les champs cibles recalculés automatiquement lorsque ce champ change.",
         "created_at": null,
         "updated_at": null
+    },
+    {
+        "id": 97,
+        "reference": "generationMode",
+        "name": "generationMode",
+        "type": "String",
+        "scope": "model",
+        "default_value": "model_only",
+        "groupe": "general",
+        "description": "Mode de génération Gapp du modèle (full_crud, embedded_crud, model_only, none).",
+        "created_at": null,
+        "updated_at": null
     }
 ]

@@ -24,6 +24,9 @@
         'bulkTitlePrefix' => __('PkgBlog::categorie.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'categorie_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
@@ -97,8 +100,10 @@
                             name="nom"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.nom }"
+                            :class="{ 'is-invalid': errors.nom, 'bg-light': isReadOnly('nom') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('nom')"
+                            :disabled="isLocked('nom')"
                             placeholder="{{ __('PkgBlog::categorie.nom') }}"
                             x-model="form.nom"
                             @input="markBulkField('nom')"
@@ -127,7 +132,9 @@
                             name="description"
                             rows="4"
                             class="form-control richText"
-                            :class="{ 'is-invalid': errors.description }"
+                            :class="{ 'is-invalid': errors.description, 'bg-light': isReadOnly('description') }"
+                            :readonly="isReadOnly('description')"
+                            :disabled="isLocked('description')"
                             x-model="form.description"
                             @input="markBulkField('description')"
                         ></textarea>
@@ -141,7 +148,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
@@ -175,3 +182,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['categorie-form']);
+        }, $__env, $__env))();
+    }
+@endphp

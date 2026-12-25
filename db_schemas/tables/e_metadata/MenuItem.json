@@ -1166,5 +1166,11 @@
         "value_integer": 10,
         "e_data_field_reference": "MenuItem_label",
         "e_metadata_definition_reference": "viewShowFieldOrder"
+    },
+    {
+        "reference": "menu_items_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "menu_items",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

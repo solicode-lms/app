@@ -20,6 +20,8 @@ use Modules\PkgBlog\Services\TagService;
  */
 class BaseArticleController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'article';
     protected string $viewPrefix = 'PkgBlog::article';
     protected string $routePrefix = 'articles';
