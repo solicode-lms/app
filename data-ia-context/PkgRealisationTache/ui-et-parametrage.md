@@ -1,8 +1,9 @@
 # `PkgRealisationTache` — UI, Filtres & Points de Vigilance
 
-## 1. Vues `custom/` (V1 `TableUI / FilterUI`)
-- `realisationTache/custom/_index.blade.php` : barre de pills de macro-situations, panneau `#custom-etats-panel` (`SITUATION_CUSTOM`), compteur d'inactifs.
-- `realisationTache/custom/fields/tache.blade.php` : badge durée d'inactivité (`X h Y min`, séance, dernier événement).
+## 1. Vues `custom/` (V1 `TableUI / FilterUI` + sous-CRUDs V3)
+- `realisationTache/custom/_index.blade.php` (V1) : barre de pills de macro-situations, panneau `#custom-etats-panel` (`SITUATION_CUSTOM`), compteur d'inactifs.
+- `realisationTache/custom/fields/tache.blade.php` (V1) : badge durée d'inactivité (`X h Y min`, séance, dernier événement).
+- **Entités migrées en V3 (`Base3Service` + `CrudController` + `gapp-ui`) :** `EtatRealisationTache` (`full_crud`), `HistoriqueRealisationTache` (`embedded_crud`, surcharge `custom/_table.blade.php` avec `changement_lines` sans XSS et `dateModification_humain`), `LiveCoding` (`full_crud`, sans `<x-guide-aide-button />`), `RevisionTache` (`full_crud`), `WorkflowTache` (`full_crud`, bouton/route `workflowTaches.resyncEtatsFormateurs`). `CommentaireRealisationTache` est en `business_only`.
 
 ## 2. Règles & Pièges Anti-Régression
 - **Scoping parent obligatoire :** Tout audit ou détection d'inactivité doit s'intersecter avec les filtres `ViewState` actifs (`Affectation_projet_id`, `Groupe_id`, `Filiere_id`, etc.).

@@ -8,7 +8,9 @@ use Modules\PkgRealisationTache\Models\RevisionTache;
 use Modules\PkgRealisationTache\Services\Base\BaseRevisionTacheService;
 
 /**
- * Classe RevisionTacheService pour gérer la persistance et la synchronisation des révisions de tâches.
+ * Service métier RevisionTache — réservé aux personnalisations et règles du développeur.
+ *
+ * @gapp-version V3
  */
 class RevisionTacheService extends BaseRevisionTacheService
 {
@@ -25,7 +27,6 @@ class RevisionTacheService extends BaseRevisionTacheService
             return null;
         }
 
-        // 1. Recherche du marqueur officiel "Remarques - formateur :"
         if (preg_match('/Remarques\s*-\s*formateur\s*:\s*(.*?)(?:<\/br>|<br\s*\/?>|\n|$)/is', $texte, $matches)) {
             $msg = trim(strip_tags(html_entity_decode($matches[1])));
             if (!empty($msg)) {
@@ -33,7 +34,6 @@ class RevisionTacheService extends BaseRevisionTacheService
             }
         }
 
-        // 2. Si le texte complet commence par ou contient le texte brut sans délimiteur br
         if (stripos($texte, 'Remarques - formateur :') !== false) {
             $parts = explode('Remarques - formateur :', $texte);
             if (isset($parts[1])) {
@@ -45,7 +45,6 @@ class RevisionTacheService extends BaseRevisionTacheService
             }
         }
 
-        // 3. Fallback : nettoyage direct si texte fourni sans scories
         $nettoye = trim(strip_tags(html_entity_decode($texte)));
         return !empty($nettoye) ? $nettoye : null;
     }
@@ -103,9 +102,9 @@ class RevisionTacheService extends BaseRevisionTacheService
     }
 
     /**
-     * Hook après création d'une révision
+     * Hook après création d'une révision.
      */
-    public function afterCreateRules($item)
+    public function afterCreateRules($item): void
     {
         if ($item && $item->realisation_tache_id) {
             $this->synchroniserCacheRevisionDepuisRevisionTaches($item->realisation_tache_id);
@@ -113,9 +112,9 @@ class RevisionTacheService extends BaseRevisionTacheService
     }
 
     /**
-     * Hook après modification d'une révision
+     * Hook après modification d'une révision.
      */
-    public function afterUpdateRules($item, $id)
+    public function afterUpdateRules($item, $id): void
     {
         if ($item && $item->realisation_tache_id) {
             $this->synchroniserCacheRevisionDepuisRevisionTaches($item->realisation_tache_id);
@@ -123,12 +122,13 @@ class RevisionTacheService extends BaseRevisionTacheService
     }
 
     /**
-     * Hook après suppression d'une révision
+     * Hook après suppression d'une révision.
      */
-    public function afterDeleteRules($item, $id)
+    public function afterDeleteRules($item, $id): void
     {
         if ($item && $item->realisation_tache_id) {
             $this->synchroniserCacheRevisionDepuisRevisionTaches($item->realisation_tache_id);
         }
     }
 }
+

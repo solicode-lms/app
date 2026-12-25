@@ -7,6 +7,11 @@ use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\Base\BaseWorkflowTacheService;
 
+/**
+ * Service métier WorkflowTache — réservé aux personnalisations et règles du développeur.
+ *
+ * @gapp-version V3
+ */
 class WorkflowTacheService extends BaseWorkflowTacheService
 {
     protected array $index_with_relations = ['sysColor'];
@@ -120,7 +125,7 @@ class WorkflowTacheService extends BaseWorkflowTacheService
         foreach ($etats as $etat) {
             if (!$etat->realisationTaches()->exists()) {
                 $etat->delete();
-            } 
+            }
         }
     }
 
@@ -158,3 +163,4 @@ class WorkflowTacheService extends BaseWorkflowTacheService
         ]);
     }
 }
+

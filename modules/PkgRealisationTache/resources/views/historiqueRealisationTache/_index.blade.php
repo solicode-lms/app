@@ -1,136 +1,315 @@
-{{-- Ce fichier est maintenu par ESSARRAJ historiqueRealisationTache-crud-filter-form : il donne form in form with dans RelaisationTache --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'historiqueRealisationTache';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'false' :  ($edit_has_many ? "true": "false") }},
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        editOnFullScreen : false,
-        entity_name: 'historiqueRealisationTache',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'historiqueRealisationTache.index' }}', 
-        filterFormSelector: '#historiqueRealisationTache-crud-filter-form',
-        crudSelector: '#historiqueRealisationTache-crud',
-        tableSelector: '#historiqueRealisationTache-data-container',
-        formSelector: '#historiqueRealisationTacheForm',
-        indexUrl: '{{ route('historiqueRealisationTaches.index') }}', 
-        createUrl: '{{ route('historiqueRealisationTaches.create') }}',
-        editUrl: '{{ route('historiqueRealisationTaches.edit',  ['historiqueRealisationTache' => ':id']) }}',
-        showUrl: '{{ route('historiqueRealisationTaches.show',  ['historiqueRealisationTache' => ':id']) }}',
-        storeUrl: '{{ route('historiqueRealisationTaches.store') }}', 
-        updateAttributesUrl: '{{ route('historiqueRealisationTaches.updateAttributes') }}', 
-        deleteUrl: '{{ route('historiqueRealisationTaches.destroy',  ['historiqueRealisationTache' => ':id']) }}', 
-        calculationUrl:  '{{ route('historiqueRealisationTaches.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgRealisationTache::historiqueRealisationTache.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgRealisationTache::historiqueRealisationTache.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $historiqueRealisationTache_title }}'
+    $package = __('PkgRealisationTache::PkgRealisationTache.name');
+    $titre = __('PkgRealisationTache::historiqueRealisationTache.singular');
+    $historiqueRealisationTachePermissions = $historiqueRealisationTachePermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['changement', 'dateModification', 'user_id'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+        ...(!$isMany ? [[
+            'field' => 'realisation_tache_id',
+            'placeholder' => __('PkgRealisationTache::realisationTache.plural'),
+            'options' => ($realisationTaches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+        ]] : []),
+        [
+            'field' => 'user_id',
+            'placeholder' => __('PkgAutorisation::user.plural'),
+            'options' => ($users ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->name])->all(),
+        ],
+    ];
+
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
+    $gridConfig = [
+        'entity' => 'historiqueRealisationTache',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => !$isMany,
+        'urls' => [
+            'index' => route('historiqueRealisationTaches.index'),
+            'show' => route('historiqueRealisationTaches.show', ['historiqueRealisationTache' => ':id']),
+            'destroy' => route('historiqueRealisationTaches.destroy', ['historiqueRealisationTache' => ':id']),
+            'bulkDelete' => route('historiqueRealisationTaches.bulkDelete'),
+            'fieldMeta' => route('historiqueRealisationTaches.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('historiqueRealisationTaches.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('historiqueRealisationTaches.dataCalcul'),
+            'updateAttributes' => route('historiqueRealisationTaches.updateAttributes'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
+        'viewType' => $defaultViewType,
+        'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
+        'permissions' => $historiqueRealisationTachePermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($historiqueRealisationTache_scope)) {
+        $v1Scope = $scope ?? ($historiqueRealisationTache_scope ?? []);
+        $channel = 'historiqueRealisationTache-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($historiqueRealisationTache_editableFields ?? []);
+        $realisationTaches = $realisationTaches ?? ($historiqueRealisationTache_relationData['realisationTaches'] ?? collect());
+        $users = $users ?? ($historiqueRealisationTache_relationData['users'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['perPage'] = $historiqueRealisationTaches_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($historiqueRealisationTaches_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($historiqueRealisationTaches_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($historiqueRealisationTaches_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $historiqueRealisationTache_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $historiqueRealisationTache_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $historiqueRealisationTache_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $historiqueRealisationTache_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $historiqueRealisationTaches_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="historiqueRealisationTache-crud" class="crud">
-    @section('historiqueRealisationTache-crud-header')
-    @php
-        $package = __("PkgRealisationTache::PkgRealisationTache.name");
-       $titre = __("PkgRealisationTache::historiqueRealisationTache.singular");
-    @endphp
-    <x-crud-header 
-        id="historiqueRealisationTache-crud-header" icon="fas fa-history"  
-        iconColor="text-info"
-        title="{{ $historiqueRealisationTache_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('historiqueRealisationTache-crud-table')
-    <section id="historiqueRealisationTache-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('historiqueRealisationTache-crud-stats-bar')
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
+@section('historiqueRealisationTache-index')
+<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    @if(!$isMany)
+        <x-crud-header
+            id="{{ $channelSlug }}-crud-header"
+            icon="fas fa-history"
+            iconColor="text-info"
+            title="{{ $historiqueRealisationTache_title ?? __('PkgRealisationTache::historiqueRealisationTache.plural') }}"
+            :breadcrumbs="[
+                ['label' => $package, 'url' => '#'],
+                ['label' => $titre]
+            ]"
+        />
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'content crud-table' }}">
+        <div class="{{ $isMany ? '' : 'container-fluid' }}">
+            <div class="card card-outline card-info {{ $isMany ? 'mb-0 shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
                 <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
+                    <div class="row align-items-center">
                         <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$historiqueRealisationTaches_stats"
-                            />
+                            <x-crud-stats-v3 />
                         </div>
+
                         <div class="col-sm-4">
-                        
-                            <x-crud-actions
-                                :instanceItem="$historiqueRealisationTache_instance"
-                                :createPermission="'create-historiqueRealisationTache'"
-                                :createRoute="route('historiqueRealisationTaches.create')"
-                                :createText="__('Ajouter')"
-                                :importPermission="'import-historiqueRealisationTache'"
-                                :importRoute="route('historiqueRealisationTaches.import')"
-                                :importText="__('Importer')"
-                                :exportPermission="'export-historiqueRealisationTache'"
-                                :exportXlsxRoute="route('historiqueRealisationTaches.export', ['format' => 'xlsx'])"
-                                :exportCsvRoute="route('historiqueRealisationTaches.export', ['format' => 'csv']) "
-                                :exportText="__('Exporter')"
-                                :viewTypes="$historiqueRealisationTache_viewTypes"
-                                :viewType="$historiqueRealisationTache_viewType"
-                            />
-                        
+                            <div class="d-flex align-items-center justify-content-end">
+                                <div class="actions d-flex align-items-center justify-content-end crud-action">
+                                    @can('create-historiqueRealisationTache')
+                                        <a href="{{ route('historiqueRealisationTaches.create') }}"
+                                           @click.prevent="openCreate()"
+                                           data-toggle="tooltip"
+                                           title="{{ __('Core::msg.add') }}"
+                                           class="btn btn-sm btn-outline-info mr-2">
+                                            <i class="fas fa-plus"></i>
+                                            @if($isMany)
+                                                <span class="ml-1">{{ __('Core::msg.add') }}</span>
+                                            @endif
+                                        </a>
+                                    @endcan
+
+                                    @if(!$isMany)
+                                        @canany(['import-historiqueRealisationTache', 'export-historiqueRealisationTache'])
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" id="{{ $channelSlug }}-exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="fas fa-download"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="{{ $channelSlug }}-exportDropdown">
+                                                    @can('export-historiqueRealisationTache')
+                                                        <a class="dropdown-item" href="{{ route('historiqueRealisationTaches.export', ['format' => 'xlsx']) }}">
+                                                            <i class="fas fa-file-excel mr-1"></i> {{ __('Exporter') }} (XLSX)
+                                                        </a>
+                                                        <a class="dropdown-item" href="{{ route('historiqueRealisationTaches.export', ['format' => 'csv']) }}">
+                                                            <i class="fas fa-file-csv mr-1"></i> {{ __('Exporter') }} (CSV)
+                                                        </a>
+                                                    @endcan
+                                                    @can('import-historiqueRealisationTache')
+                                                        <form class="dropdown-item mb-0" action="{{ route('historiqueRealisationTaches.import') }}" method="post" enctype="multipart/form-data" id="{{ $channelSlug }}-importForm">
+                                                            @csrf
+                                                            <label for="{{ $channelSlug }}-uploadImport" class="mb-0" style="cursor: pointer;">
+                                                                <i class="fas fa-file-upload mr-1"></i> {{ __('Importer') }}
+                                                            </label>
+                                                            <input type="file" id="{{ $channelSlug }}-uploadImport" name="file" style="display:none;" onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            </div>
+                                        @endcanany
+
+                                        <template x-if="viewTypes.length > 1">
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i :class="(viewTypes.find(v => v.type === viewType)?.icon) || 'fas fa-table'"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right">
+                                                    <template x-for="vt in viewTypes" :key="vt.type">
+                                                        <button type="button"
+                                                                class="dropdown-item"
+                                                                :class="{ 'active': viewType === vt.type }"
+                                                                @click="setViewType(vt.type)">
+                                                            <i :class="vt.icon + ' mr-2'"></i>
+                                                            <span x-text="vt.label"></span>
+                                                        </button>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-                @show
-                @section('historiqueRealisationTache-crud-filters')
+
+                <!-- Barre de recherche & filtres dynamiques stateless (Select2) -->
                 <div class="card-header">
-                     
+                    <div class="row align-items-center">
+                        <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0') : 'col-md-6 mx-auto' }}">
+                            <div class="input-group input-group-sm p-0">
+                                <input
+                                    type="text"
+                                    x-model="search"
+                                    @keydown.enter.prevent="fetchItems()"
+                                    @keydown.escape="clearSearch()"
+                                    id="{{ $channelSlug }}-search"
+                                    class="form-control crud-search-input"
+                                    placeholder="{{ __('Core::msg.search') }} ..."
+                                    autocomplete="off"
+                                >
+                                <div class="input-group-append">
+                                    <button
+                                        type="button"
+                                        x-show="search && search.length > 0"
+                                        x-cloak
+                                        @click="clearSearch()"
+                                        class="btn btn-default"
+                                        title="{{ __('Effacer la recherche') }}"
+                                    >
+                                        <i class="fas fa-times text-muted"></i>
+                                    </button>
+                                    <button type="button" @click="fetchItems()" class="btn btn-default" title="{{ __('Core::msg.search') }}">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        @foreach($resolvedFilters as $filter)
+                            @php
+                                $fieldKey = $filter['field'];
+                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0';
+                                $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                                $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            @endphp
+                            <div class="{{ $colClass }}">
+                                <select class="form-control form-control-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                        data-gapp-filter="{{ $fieldKey }}"
+                                        data-placeholder="{{ $placeholder }}"
+                                        @if(!empty($filter['targetDynamicDropdown']))
+                                            data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                            data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                            data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                        @endif>
+                                    <option value=""></option>
+                                    @foreach(($filter['options'] ?? []) as $opt)
+                                        <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
-                @show
-                <div id="historiqueRealisationTache-data-container" class="data-container">
-                    @if($historiqueRealisationTache_viewType == "table")
-                    @include("PkgRealisationTache::historiqueRealisationTache._$historiqueRealisationTache_viewType")
-                    @endif
+
+                <div x-show="viewType === 'table'">
+                    @include('PkgRealisationTache::historiqueRealisationTache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
-                @section('historiqueRealisationTache-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
+
+                <div x-show="viewType === 'widgets'" x-cloak>
+                    @include('PkgRealisationTache::historiqueRealisationTache._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                </div>
+
+                <!-- Barre d'actions groupées -->
+                <div class="crud-bulk-action align-items-center justify-content-between"
+                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>
                     <span>
-                    @can("edit-historiqueRealisationTache")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('historiqueRealisationTaches.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
-                    </button>
-                    @endcan
-                    @can('destroy-historiqueRealisationTache')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('historiqueRealisationTaches.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
-                    @endcan
+                        @can('edit-historiqueRealisationTache')
+                            <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
+                                <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
+                            </button>
+                        @endcan
+                        @can('destroy-historiqueRealisationTache')
+                            <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
+                                <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
+                            </button>
+                        @endcan
                     </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="historiqueRealisationTache-data-container-out" >
-        @if($historiqueRealisationTache_viewType == "widgets")
-        @include("PkgRealisationTache::historiqueRealisationTache._$historiqueRealisationTache_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'users' => $users ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+@endif
+@show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['historiqueRealisationTache-index']);
+        }, $__env, $__env))();
+    }
+@endphp

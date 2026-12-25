@@ -6,6 +6,30 @@
       "mode": "business_only",
       "updated_at": "2026-12-25T18:33:29.010Z",
       "generation_mode": "business_only"
+    },
+    "HistoriqueRealisationTache": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-25T18:33:51.636Z",
+      "generation_mode": "embedded_crud"
+    },
+    "LiveCoding": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-25T18:33:59.440Z",
+      "generation_mode": "full_crud"
+    },
+    "RevisionTache": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-25T18:34:09.451Z",
+      "generation_mode": "full_crud"
+    },
+    "WorkflowTache": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-25T18:34:17.706Z",
+      "generation_mode": "full_crud"
     }
   }
 }

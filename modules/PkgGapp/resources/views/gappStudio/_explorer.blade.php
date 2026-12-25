@@ -12,11 +12,14 @@
             </div>
             <input type="text" class="form-control" x-model="search" placeholder="{{ __('Filtrer...') }}">
         </div>
-        <div class="btn-group btn-group-sm w-100" role="group">
-            <button type="button" class="btn" :class="explorerFilter === 'all' ? 'btn-info' : 'btn-outline-secondary'" @click="explorerFilter = 'all'">{{ __('Tous') }}</button>
-            <button type="button" class="btn" :class="explorerFilter === 'V3' ? 'btn-info' : 'btn-outline-secondary'" @click="explorerFilter = 'V3'">V3</button>
-            <button type="button" class="btn" :class="explorerFilter === 'V1' ? 'btn-info' : 'btn-outline-secondary'" @click="explorerFilter = 'V1'">V1</button>
-            <button type="button" class="btn" :class="explorerFilter === 'custom' ? 'btn-info' : 'btn-outline-secondary'" @click="explorerFilter = 'custom'">Custom</button>
+        <div class="btn-group btn-group-xs w-100" role="group">
+            <button type="button" class="btn" :class="explorerFilter === 'all' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'all'">{{ __('Tous') }}</button>
+            <button type="button" class="btn" :class="explorerFilter === 'V3' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'V3'">V3</button>
+            <button type="button" class="btn" :class="explorerFilter === 'V1' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'V1'">V1</button>
+            <button type="button" class="btn" :class="explorerFilter === 'custom' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'custom'">Custom</button>
+            <button type="button" class="btn" :class="explorerFilter === 'dirty' ? 'btn-warning text-dark font-weight-bold' : 'btn-outline-secondary'" @click="explorerFilter = 'dirty'">
+                <span x-text="dirtyCount > 0 ? ('Modifiés (' + dirtyCount + ')') : '{{ __('Modifiés') }}'"></span>
+            </button>
         </div>
     </div>
 
@@ -43,6 +46,10 @@
                              :class="{ 'is-active': Number(selectedModelId) === Number(m.id) }"
                              @click="selectModel(m.id)">
                             <div class="text-truncate mr-1">
+                                <span class="d-inline-block rounded-circle mr-1"
+                                      style="width: 8px; height: 8px; background: #f59e0b;"
+                                      x-show="isModelDirty(m.id)"
+                                      title="{{ __('Modifications non exportées') }}"></span>
                                 <i class="fas mr-1 text-muted" :class="m.icone || 'fa-table'"></i>
                                 <span x-text="m.name"></span>
                                 <template x-if="m.affichage_custom || m.traitement_custom">
@@ -50,7 +57,7 @@
                                 </template>
                             </div>
                             <span class="badge"
-                                  :class="m.gapp_mode === 'V3' ? 'badge-success' : (m.gapp_mode === 'V1' ? 'badge-warning' : 'badge-secondary')"
+                                  :class="m.gapp_mode === 'V3' ? 'badge-success' : (m.gapp_mode === 'V1' ? 'badge-warning text-dark' : 'badge-secondary')"
                                   x-text="m.gapp_mode"></span>
                         </div>
                     </template>

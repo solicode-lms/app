@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,11 +45,11 @@ class BaseLiveCodingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::LiveCoding.realisation_tache_id')]),
-            'tentative.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::LiveCoding.tentative')]),
-            'est_valide.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::LiveCoding.est_valide')]),
-            'date_passage.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::LiveCoding.date_passage')]),
-            'commentaire.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::LiveCoding.commentaire')])
+            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::liveCoding.realisation_tache_id')]),
+            'tentative.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::liveCoding.tentative')]),
+            'est_valide.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::liveCoding.est_valide')]),
+            'date_passage.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::liveCoding.date_passage')]),
+            'commentaire.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::liveCoding.commentaire')])
         ];
     }
 

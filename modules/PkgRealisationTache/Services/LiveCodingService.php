@@ -3,13 +3,14 @@
 namespace Modules\PkgRealisationTache\Services;
 
 use Illuminate\Support\Facades\DB;
-use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\LiveCoding;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\Base\BaseLiveCodingService;
 
 /**
- * Classe LiveCodingService pour gérer la persistance et la logique métier de LiveCoding.
+ * Service métier LiveCoding — réservé aux personnalisations et règles du développeur.
+ *
+ * @gapp-version V3
  */
 class LiveCodingService extends BaseLiveCodingService
 {
@@ -84,9 +85,9 @@ class LiveCodingService extends BaseLiveCodingService
     }
 
     /**
-     * Hook exécuté après la création d'une tentative
+     * Hook exécuté après la création d'une tentative.
      */
-    public function afterCreateRules($item)
+    public function afterCreateRules($item): void
     {
         if ($item && $item->realisationTache) {
             $this->synchroniserCacheGatingDepuisLiveCodings($item->realisationTache);
@@ -94,9 +95,9 @@ class LiveCodingService extends BaseLiveCodingService
     }
 
     /**
-     * Hook exécuté après la modification d'une tentative
+     * Hook exécuté après la modification d'une tentative.
      */
-    public function afterUpdateRules($item, $id)
+    public function afterUpdateRules($item, $id): void
     {
         if ($item && $item->realisationTache) {
             $this->synchroniserCacheGatingDepuisLiveCodings($item->realisationTache);
@@ -104,12 +105,13 @@ class LiveCodingService extends BaseLiveCodingService
     }
 
     /**
-     * Hook exécuté après la suppression d'une tentative
+     * Hook exécuté après la suppression d'une tentative.
      */
-    public function afterDeleteRules($item, $id)
+    public function afterDeleteRules($item, $id): void
     {
         if ($item && $item->realisationTache) {
             $this->synchroniserCacheGatingDepuisLiveCodings($item->realisationTache);
         }
     }
 }
+

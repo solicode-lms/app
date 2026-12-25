@@ -9,12 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgGapp\App\Enums\FieldTypeEnum;
 use Modules\PkgGapp\Services\EDataFieldService;
 use Modules\PkgGapp\Services\GappStudioService;
 use Modules\PkgGapp\Services\MetadataGuideService;
 
 /**
- * Contrôleur orchestrateur de Gapp Studio (espace unifié Package -> Modèle).
+ * Contrôleur orchestrateur de Gapp Studio V2 (espace unifié Package -> Modèle, 97 métadonnées et CLI).
  */
 class GappStudioController extends Controller
 {
@@ -25,7 +26,7 @@ class GappStudioController extends Controller
     }
 
     /**
-     * Affiche la vue 3 volets de Gapp Studio.
+     * Affiche l'interface unifiée Gapp Studio.
      *
      * @DynamicPermissionIgnore
      */
@@ -43,10 +44,12 @@ class GappStudioController extends Controller
         return view('PkgGapp::gappStudio.index', [
             'catalog' => $catalog,
             'initialWorkspace' => $initialWorkspace,
+            'definitionsCatalog' => $this->studioService->getDefinitionsCatalog(),
             'metadataGuides' => $this->guideService->getAllGuidesKeyedByDefinitionId(),
             'canExecuteCli' => $this->studioService->canExecuteCli($user),
             'appEnv' => (string) app()->environment(),
             'allowedGenerationModes' => GappStudioService::ALLOWED_GENERATION_MODES,
+            'fieldTypes' => FieldTypeEnum::values(),
         ]);
     }
 
@@ -57,8 +60,8 @@ class GappStudioController extends Controller
      */
     public function workspace(int $id): JsonResponse
     {
-        $user = Auth::user();
-        if (!$user instanceof User || !$this->studioService->canAccessStudio($user)) {
+        $user = $this->authorizedUser();
+        if (!$user) {
             return response()->json(['message' => __("Accès refusé.")], 403);
         }
 
@@ -73,14 +76,13 @@ class GappStudioController extends Controller
     }
 
     /**
-     * Bascule ou met à jour une métadonnée rapide sans exécuter make:crud à chaque clic.
+     * Bascule ou enregistre une des 97 métadonnées sans exécuter make:crud à chaque clic.
      *
      * @DynamicPermissionIgnore
      */
     public function toggleMetadata(Request $request): JsonResponse
     {
-        $user = Auth::user();
-        if (!$user instanceof User || !$this->studioService->canAccessStudio($user)) {
+        if (!$this->authorizedUser()) {
             return response()->json(['message' => __("Accès refusé.")], 403);
         }
 
@@ -92,12 +94,10 @@ class GappStudioController extends Controller
         ]);
 
         try {
-            $result = $this->studioService->toggleQuickMetadata($validated);
-
             return response()->json([
                 'success' => true,
                 'message' => __('Métadonnée enregistrée (export Gapp en attente).'),
-                'data' => $result,
+                'data' => $this->studioService->toggleQuickMetadata($validated),
             ]);
         } catch (BlException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
@@ -105,14 +105,134 @@ class GappStudioController extends Controller
     }
 
     /**
-     * Réordonne displayOrder d'un champ depuis le Studio sans régénération bloquante.
+     * Supprime une EMetadatum active depuis Studio (bouton Effacer).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function deleteMetadata(int $id): JsonResponse
+    {
+        if (!$this->authorizedUser()) {
+            return response()->json(['message' => __("Accès refusé.")], 403);
+        }
+
+        try {
+            return response()->json([
+                'success' => true,
+                'message' => __('Métadonnée supprimée (export Gapp en attente).'),
+                'data' => $this->studioService->deleteMetadata($id),
+            ]);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 404);
+        }
+    }
+
+    /**
+     * Enregistre les propriétés d'un EModel (generationMode, iconModel, is_pivot_table, description).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function saveEntity(Request $request, int $id): JsonResponse
+    {
+        if (!$this->authorizedUser()) {
+            return response()->json(['message' => __("Accès refusé.")], 403);
+        }
+
+        $validated = $request->validate([
+            'generation_mode' => ['nullable', 'string', 'max:50'],
+            'icon_model' => ['nullable', 'string', 'max:100'],
+            'is_pivot_table' => ['nullable', 'boolean'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        try {
+            return response()->json([
+                'success' => true,
+                'message' => __('Entité mise à jour (export Gapp en attente).'),
+                'data' => $this->studioService->saveModelAttributes($id, $validated),
+            ]);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Enregistre les attributs SQL / Eloquent d'un EDataField existant.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function saveField(Request $request, int $id): JsonResponse
+    {
+        if (!$this->authorizedUser()) {
+            return response()->json(['message' => __("Accès refusé.")], 403);
+        }
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            'data_type' => ['sometimes', 'required', 'string', 'max:60'],
+            'default_value' => ['nullable', 'string', 'max:255'],
+            'db_nullable' => ['nullable', 'boolean'],
+            'db_unique' => ['nullable', 'boolean'],
+            'calculable' => ['nullable', 'boolean'],
+            'calculable_sql' => ['nullable', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        try {
+            return response()->json([
+                'success' => true,
+                'message' => __('Champ mis à jour (export Gapp en attente).'),
+                'data' => $this->studioService->saveFieldAttributes($id, $validated),
+            ]);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Ajoute un nouveau EDataField sur le modèle actif.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function createField(Request $request, int $modelId): JsonResponse
+    {
+        if (!$this->authorizedUser()) {
+            return response()->json(['message' => __("Accès refusé.")], 403);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'column_name' => ['nullable', 'string', 'max:120'],
+            'data_type' => ['required', 'string', 'max:60'],
+            'default_value' => ['nullable', 'string', 'max:255'],
+            'db_nullable' => ['nullable', 'boolean'],
+            'db_unique' => ['nullable', 'boolean'],
+            'calculable' => ['nullable', 'boolean'],
+            'calculable_sql' => ['nullable', 'string', 'max:2000'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'displayInTable' => ['nullable', 'boolean'],
+            'displayInForm' => ['nullable', 'boolean'],
+            'required' => ['nullable', 'boolean'],
+        ]);
+
+        try {
+            return response()->json([
+                'success' => true,
+                'message' => __('Champ créé avec succès (export Gapp en attente).'),
+                'data' => $this->studioService->createField($modelId, $validated),
+            ]);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Réordonne displayOrder d'un champ depuis le Drag & Drop sans régénération bloquante.
      *
      * @DynamicPermissionIgnore
      */
     public function reorderField(Request $request): JsonResponse
     {
-        $user = Auth::user();
-        if (!$user instanceof User || !$this->studioService->canAccessStudio($user)) {
+        if (!$this->authorizedUser()) {
             return response()->json(['message' => __("Accès refusé.")], 403);
         }
 
@@ -140,14 +260,14 @@ class GappStudioController extends Controller
     }
 
     /**
-     * Exécute une commande CLI Gapp blanche (meta:status, meta:export, make:crud) en environnement local.
+     * Exécute une commande CLI Gapp blanche (meta:status, meta:export, make:crud).
      *
      * @DynamicPermissionIgnore
      */
     public function runCommand(Request $request): JsonResponse
     {
-        $user = Auth::user();
-        if (!$user instanceof User || !$this->studioService->canAccessStudio($user)) {
+        $user = $this->authorizedUser();
+        if (!$user) {
             return response()->json(['message' => __("Accès refusé.")], 403);
         }
 
@@ -175,5 +295,51 @@ class GappStudioController extends Controller
         } catch (BlException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
+    }
+
+    /**
+     * Génère plusieurs modèles en lot via make:crud avec option meta:export final.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function runBatch(Request $request): JsonResponse
+    {
+        $user = $this->authorizedUser();
+        if (!$user) {
+            return response()->json(['message' => __("Accès refusé.")], 403);
+        }
+
+        $validated = $request->validate([
+            'e_model_ids' => ['required', 'array', 'min:1'],
+            'e_model_ids.*' => ['integer', 'exists:e_models,id'],
+            'export_after' => ['nullable', 'boolean'],
+        ]);
+
+        try {
+            $result = $this->studioService->executeBatchGenerate(
+                $validated['e_model_ids'],
+                (bool) ($validated['export_after'] ?? false),
+                $user
+            );
+
+            return response()->json([
+                'success' => $result['success'],
+                'result' => $result,
+                'message' => $result['success']
+                    ? __('Génération par lot terminée (:cmd).', ['cmd' => $result['command']])
+                    : __('Génération par lot terminée avec erreurs.'),
+            ], 200);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    protected function authorizedUser(): ?User
+    {
+        $user = Auth::user();
+
+        return ($user instanceof User && $this->studioService->canAccessStudio($user)) ? $user : null;
     }
 }

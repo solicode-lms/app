@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseHistoriqueRealisationTacheSeeder extends Seeder
 {
     public static int $order = 52;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,13 +87,13 @@ class BaseHistoriqueRealisationTacheSeeder extends Seeder
                 }
 
 
-                $historiqueRealisationTacheData =[
-                        "changement" => isset($row["changement"]) && $row["changement"] !== "" ? $row["changement"] : null,
-                        "dateModification" => isset($row["dateModification"]) && $row["dateModification"] !== "" ? $row["dateModification"] : null,
-                        "realisation_tache_id" => $realisation_tache_id,
-                        "user_id" => $user_id,
-                        "isFeedback" => isset($row["isFeedback"]) && $row["isFeedback"] !== "" ? $row["isFeedback"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $historiqueRealisationTacheData = [
+                        'changement' => isset($row['changement']) && $row['changement'] !== '' ? $row['changement'] : null,
+                        'dateModification' => isset($row['dateModification']) && $row['dateModification'] !== '' ? $row['dateModification'] : null,
+                        'realisation_tache_id' => $realisation_tache_id,
+                        'user_id' => $user_id,
+                        'isFeedback' => isset($row['isFeedback']) && $row['isFeedback'] !== '' ? (bool) $row['isFeedback'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $historiqueRealisationTache = null;
@@ -107,6 +107,7 @@ class BaseHistoriqueRealisationTacheSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseWorkflowTacheSeeder extends Seeder
 {
     public static int $order = 57;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,14 +82,14 @@ class BaseWorkflowTacheSeeder extends Seeder
                 }
 
 
-                $workflowTacheData =[
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "code" => isset($row["code"]) && $row["code"] !== "" ? $row["code"] : null,
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "is_editable_only_by_formateur" => isset($row["is_editable_only_by_formateur"]) && $row["is_editable_only_by_formateur"] !== "" ? $row["is_editable_only_by_formateur"] : null,
-                        "sys_color_id" => $sys_color_id,
-                    "reference" => $row["reference"] ?? null ,
+                $workflowTacheData = [
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'code' => isset($row['code']) && $row['code'] !== '' ? $row['code'] : null,
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'is_editable_only_by_formateur' => isset($row['is_editable_only_by_formateur']) && $row['is_editable_only_by_formateur'] !== '' ? (bool) $row['is_editable_only_by_formateur'] : false,
+                        'sys_color_id' => $sys_color_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $workflowTache = null;
@@ -103,6 +103,7 @@ class BaseWorkflowTacheSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

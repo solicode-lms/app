@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -46,14 +46,14 @@ class BaseWorkflowTacheRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::WorkflowTache.ordre')]),
-            'code.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::WorkflowTache.code')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::workflowTache.ordre')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::workflowTache.code')]),
             'code.max' => __('validation.codeMax'),
-            'titre.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::WorkflowTache.titre')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::workflowTache.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::WorkflowTache.description')]),
-            'is_editable_only_by_formateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::WorkflowTache.is_editable_only_by_formateur')]),
-            'sys_color_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::WorkflowTache.sys_color_id')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::workflowTache.description')]),
+            'is_editable_only_by_formateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::workflowTache.is_editable_only_by_formateur')]),
+            'sys_color_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::workflowTache.sys_color_id')])
         ];
     }
 

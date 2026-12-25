@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,13 +47,13 @@ class BaseRevisionTacheRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RevisionTache.realisation_tache_id')]),
-            'tentative.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RevisionTache.tentative')]),
-            'date_demande.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RevisionTache.date_demande')]),
-            'message_formateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RevisionTache.message_formateur')]),
-            'date_soumission.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RevisionTache.date_soumission')]),
-            'date_validation.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RevisionTache.date_validation')]),
-            'est_valide.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RevisionTache.est_valide')])
+            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::revisionTache.realisation_tache_id')]),
+            'tentative.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::revisionTache.tentative')]),
+            'date_demande.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::revisionTache.date_demande')]),
+            'message_formateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::revisionTache.message_formateur')]),
+            'date_soumission.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::revisionTache.date_soumission')]),
+            'date_validation.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::revisionTache.date_validation')]),
+            'est_valide.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::revisionTache.est_valide')])
         ];
     }
 

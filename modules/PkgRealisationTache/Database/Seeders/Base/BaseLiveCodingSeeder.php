@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgRealisationTache\Services\LiveCodingService;
 
 class BaseLiveCodingSeeder extends Seeder
 {
-    public static int $order = 121;
+    public static int $order = 117;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,13 +82,13 @@ class BaseLiveCodingSeeder extends Seeder
                 }
 
 
-                $liveCodingData =[
-                        "realisation_tache_id" => $realisation_tache_id,
-                        "tentative" => isset($row["tentative"]) && $row["tentative"] !== "" ? $row["tentative"] : null,
-                        "est_valide" => isset($row["est_valide"]) && $row["est_valide"] !== "" ? $row["est_valide"] : null,
-                        "date_passage" => isset($row["date_passage"]) && $row["date_passage"] !== "" ? $row["date_passage"] : null,
-                        "commentaire" => isset($row["commentaire"]) && $row["commentaire"] !== "" ? $row["commentaire"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $liveCodingData = [
+                        'realisation_tache_id' => $realisation_tache_id,
+                        'tentative' => isset($row['tentative']) && $row['tentative'] !== '' ? $row['tentative'] : null,
+                        'est_valide' => isset($row['est_valide']) && $row['est_valide'] !== '' ? (bool) $row['est_valide'] : false,
+                        'date_passage' => isset($row['date_passage']) && $row['date_passage'] !== '' ? $row['date_passage'] : null,
+                        'commentaire' => isset($row['commentaire']) && $row['commentaire'] !== '' ? $row['commentaire'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $liveCoding = null;
@@ -102,6 +102,7 @@ class BaseLiveCodingSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

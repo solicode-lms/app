@@ -188,4 +188,102 @@ class GappStudioTest extends TestCase
             app()->detectEnvironment(static fn () => $previousEnv);
         }
     }
+
+    public function test_save_entity_field_create_and_delete_metadata(): void
+    {
+        $gappUser = $this->createUserWithRole(Role::GAPP_ROLE);
+        $model = EModel::query()->whereHas('eDataFields')->firstOrFail();
+        $field = $model->eDataFields()->firstOrFail();
+
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.saveEntity', ['id' => $model->id]), [
+                'generation_mode' => 'full_crud',
+                'icon_model' => 'fa-cubes',
+                'is_pivot_table' => false,
+                'description' => 'Description test studio V2',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.pending_export', true);
+
+        $this->assertSame('Description test studio V2', $model->refresh()->description);
+
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.saveField', ['id' => $field->id]), [
+                'db_nullable' => true,
+                'db_unique' => false,
+                'default_value' => 'studio_def',
+                'description' => 'Note SQL studio V2',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $this->assertSame('studio_def', $field->refresh()->default_value);
+
+        $createRes = $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.createField', ['modelId' => $model->id]), [
+                'name' => 'studio_custom_col_' . Str::lower(Str::random(4)),
+                'data_type' => 'String',
+                'db_nullable' => true,
+                'displayInTable' => true,
+                'displayInForm' => true,
+                'required' => false,
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $newFieldId = (int) $createRes->json('data.e_data_field_id');
+        $this->assertGreaterThan(0, $newFieldId);
+
+        $requiredDef = EMetadataDefinition::query()->where('reference', 'required')->first();
+        if ($requiredDef) {
+            $toggleRes = $this->actingAs($gappUser)
+                ->postJson(route('gappStudio.toggleMetadata'), [
+                    'definition_reference' => 'required',
+                    'e_data_field_id' => $newFieldId,
+                    'value' => true,
+                ])
+                ->assertStatus(200);
+
+            $metaId = (int) $toggleRes->json('data.id');
+            $this->actingAs($gappUser)
+                ->deleteJson(route('gappStudio.deleteMetadata', ['id' => $metaId]))
+                ->assertStatus(200)
+                ->assertJsonPath('success', true);
+
+            $this->assertNull(EMetadatum::query()->find($metaId));
+        }
+    }
+
+    public function test_run_batch_enforces_roles_and_executes_make_crud_plus_export(): void
+    {
+        $admin = $this->createUserWithRole(Role::ADMIN_ROLE);
+        $gappUser = $this->createUserWithRole(Role::GAPP_ROLE);
+        $models = EModel::query()->limit(2)->pluck('id')->all();
+
+        $this->actingAs($admin)
+            ->postJson(route('gappStudio.runBatch'), [
+                'e_model_ids' => $models,
+                'export_after' => true,
+            ])
+            ->assertStatus(403);
+
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.runBatch'), [
+                'e_model_ids' => [],
+                'export_after' => false,
+            ])
+            ->assertStatus(422);
+
+        $res = $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.runBatch'), [
+                'e_model_ids' => $models,
+                'export_after' => true,
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('result.exported', true);
+
+        $this->assertCount(count($models) + 1, $res->json('result.steps'));
+    }
 }

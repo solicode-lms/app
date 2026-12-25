@@ -2,12 +2,15 @@ import { HttpClient } from '../gapp-ui/core/HttpClient';
 import { Notifier } from '../gapp-ui/core/Notifier';
 
 /**
- * Orchestrateur Alpine.js de Gapp Studio (Workspace pleine largeur + Explorateur compact repliable + Tiroir Guide).
+ * Orchestrateur Alpine.js de Gapp Studio V2 :
+ * Select2 header, Explorer avec états Modifiés, Drag&Drop champs, éditeur 97 métadonnées,
+ * modale Batch multi-modèles, création de champs et console CLI redimensionnable ancrée en bas.
  */
 export function gappStudio(config = {}) {
     return {
         catalog: Array.isArray(config.catalog) ? config.catalog : [],
         workspace: config.initialWorkspace || null,
+        definitionsCatalog: Array.isArray(config.definitionsCatalog) ? config.definitionsCatalog : [],
         metadataGuides: config.metadataGuides || {},
         urls: config.urls || {},
         canExecuteCli: Boolean(config.canExecuteCli),
@@ -15,39 +18,137 @@ export function gappStudio(config = {}) {
         allowedGenerationModes: Array.isArray(config.allowedGenerationModes)
             ? config.allowedGenerationModes
             : ['business_only', 'full_crud', 'embedded_crud', 'none'],
+        fieldTypes: Array.isArray(config.fieldTypes) ? config.fieldTypes : ['String', 'Integer', 'Float', 'Boolean', 'Date', 'Datetime', 'Enum', 'Json', 'Text'],
 
         selectedModelId: config.initialWorkspace?.model?.id || null,
         selectedFieldId: config.initialWorkspace?.fields?.[0]?.id || null,
         activeTab: 'fields',
         search: '',
         explorerFilter: 'all',
+        fieldSearch: '',
         collapsedPackages: {},
 
         explorerOpen: true,
-        guideDrawerOpen: false,
+        drawerOpen: false,
+        drawerMode: 'field',
         consoleOpen: false,
+        consoleHeight: 240,
+        _resizingConsole: false,
 
-        hasPendingExport: false,
+        dirtyModelIds: [],
         loadingWorkspace: false,
         savingKey: '',
         cliRunning: false,
-        cliLogs: '$ gapp meta:status .\n[OK] Prêt — mode différé actif pour édition rapide.',
+        cliLogs: '$ gapp meta:status .\n[OK] Studio V2 prêt — modifications différées jusqu’à génération / export.',
 
         activeGuideRef: 'displayInTable',
         pendingCliAction: null,
+
+        // Drag & Drop displayOrder
+        dragFieldId: null,
+        dragOverFieldId: null,
+
+        // Éditeur complet 97 métadonnées & SQL
+        showAllFieldDefs: false,
+        fieldMetaSearch: '',
+        fieldMetaGroup: 'all',
+        showAllModelDefs: false,
+        modelMetaSearch: '',
+        modelMetaGroup: 'all',
+        draftMetaValues: {},
+        entityForm: {
+            generation_mode: 'business_only',
+            icon_model: '',
+            is_pivot_table: false,
+            description: '',
+        },
+        fieldForm: {
+            name: '',
+            data_type: 'String',
+            default_value: '',
+            db_nullable: true,
+            db_unique: false,
+            calculable: false,
+            calculable_sql: '',
+            description: '',
+        },
+        newFieldForm: {
+            name: '',
+            column_name: '',
+            data_type: 'String',
+            default_value: '',
+            db_nullable: true,
+            db_unique: false,
+            calculable: false,
+            calculable_sql: '',
+            description: '',
+            displayInTable: true,
+            displayInForm: true,
+            required: false,
+        },
+
+        // Batch multi-modèles
+        selectedBatchModelIds: [],
+        exportAfterGenerate: true,
 
         init() {
             if (typeof document !== 'undefined' && document.body) {
                 document.body.classList.add('sidebar-collapse');
             }
+            this.restoreUiPreferences();
+            this.syncDraftsFromWorkspace();
+            this.$nextTick(() => this.initHeaderSelect2());
+        },
+
+        restoreUiPreferences() {
             try {
-                const saved = localStorage.getItem('gapp_studio_explorer_open');
-                if (saved === '0' || saved === 'false') {
-                    this.explorerOpen = false;
+                const exp = localStorage.getItem('gapp_studio_explorer_open');
+                if (exp === '0' || exp === 'false') this.explorerOpen = false;
+                const h = Number(localStorage.getItem('gapp_studio_console_height'));
+                if (Number.isFinite(h) && h >= 120 && h <= 620) this.consoleHeight = h;
+                const dirty = JSON.parse(localStorage.getItem('gapp_studio_dirty_models') || '[]');
+                if (Array.isArray(dirty)) {
+                    this.dirtyModelIds = dirty.map((x) => Number(x)).filter((x) => x > 0);
                 }
             } catch (e) {
                 // Ignore localStorage restrictions
             }
+        },
+
+        persistDirtyModels() {
+            try {
+                localStorage.setItem('gapp_studio_dirty_models', JSON.stringify(this.dirtyModelIds));
+            } catch (e) {
+                // Ignore localStorage restrictions
+            }
+        },
+
+        initHeaderSelect2() {
+            const el = this.$refs?.modelSelect2;
+            const $ = typeof window !== 'undefined' ? window.jQuery : null;
+            if (!el || !$ || !$.fn?.select2) return;
+
+            const $el = $(el);
+            if ($el.hasClass('select2-hidden-accessible')) {
+                $el.select2('destroy');
+            }
+            $el.select2({
+                theme: 'bootstrap4',
+                width: '260px',
+                placeholder: 'Rechercher un modèle...',
+            });
+            $el.val(String(this.selectedModelId || '')).trigger('change.select2');
+            $el.off('select2:select.gappstudio').on('select2:select.gappstudio', (e) => {
+                const chosenId = Number(e?.params?.data?.id || 0);
+                if (chosenId > 0) this.selectModel(chosenId);
+            });
+        },
+
+        syncHeaderSelect2() {
+            const el = this.$refs?.modelSelect2;
+            const $ = typeof window !== 'undefined' ? window.jQuery : null;
+            if (!el || !$ || !$elReady($, el)) return;
+            $(el).val(String(this.selectedModelId || '')).trigger('change.select2');
         },
 
         toggleExplorer() {
@@ -55,23 +156,46 @@ export function gappStudio(config = {}) {
             try {
                 localStorage.setItem('gapp_studio_explorer_open', this.explorerOpen ? '1' : '0');
             } catch (e) {
-                // Ignore localStorage restrictions
+                // Ignore
             }
         },
 
-        openGuide(ref = null) {
-            if (ref) {
-                this.activeGuideRef = ref;
-            }
-            this.guideDrawerOpen = true;
+        get dirtyCount() {
+            return this.dirtyModelIds.length;
         },
 
-        closeGuide() {
-            this.guideDrawerOpen = false;
+        isModelDirty(modelId) {
+            return this.dirtyModelIds.includes(Number(modelId));
+        },
+
+        markModelDirty(modelId, note) {
+            const id = Number(modelId || this.selectedModelId || 0);
+            if (id > 0 && !this.dirtyModelIds.includes(id)) {
+                this.dirtyModelIds = [...this.dirtyModelIds, id];
+                this.persistDirtyModels();
+            }
+            if (note) {
+                this.appendLog(`[DEFER] ${note}`);
+            }
+        },
+
+        clearDirtyModels(ids = null) {
+            if (ids === null) {
+                this.dirtyModelIds = [];
+            } else {
+                const removeSet = new Set(ids.map((x) => Number(x)));
+                this.dirtyModelIds = this.dirtyModelIds.filter((x) => !removeSet.has(x));
+            }
+            this.persistDirtyModels();
         },
 
         get currentModel() {
             return this.workspace?.model || null;
+        },
+
+        get currentField() {
+            const fields = this.workspace?.fields || [];
+            return fields.find((f) => Number(f.id) === Number(this.selectedFieldId)) || null;
         },
 
         get currentAudit() {
@@ -107,12 +231,75 @@ export function gappStudio(config = {}) {
                         if (this.explorerFilter === 'V3' && m.gapp_mode !== 'V3') return false;
                         if (this.explorerFilter === 'V1' && m.gapp_mode !== 'V1') return false;
                         if (this.explorerFilter === 'custom' && !isCustom) return false;
+                        if (this.explorerFilter === 'dirty' && !this.isModelDirty(m.id)) return false;
                         if (q && !pkgMatches && !m.name.toLowerCase().includes(q)) return false;
                         return true;
                     });
                     return { ...pkg, models };
                 })
                 .filter((pkg) => pkg.models.length > 0);
+        },
+
+        get filteredFields() {
+            const fields = this.workspace?.fields || [];
+            const q = (this.fieldSearch || '').trim().toLowerCase();
+            if (!q) return fields;
+            return fields.filter((f) =>
+                String(f.name || '').toLowerCase().includes(q) ||
+                String(f.translated_label || '').toLowerCase().includes(q) ||
+                String(f.data_type || '').toLowerCase().includes(q)
+            );
+        },
+
+        get fieldDefGroups() {
+            const set = new Set();
+            for (const d of this.definitionsCatalog) {
+                if (d.scope === 'field') set.add(d.groupe || 'Autre');
+            }
+            return Array.from(set).sort();
+        },
+
+        get modelDefGroups() {
+            const set = new Set();
+            for (const d of this.definitionsCatalog) {
+                if (d.scope === 'model') set.add(d.groupe || 'Autre');
+            }
+            return Array.from(set).sort();
+        },
+
+        get filteredFieldDefinitions() {
+            const field = this.currentField;
+            if (!field) return [];
+            const activeMap = new Map((field.metadata || []).map((m) => [m.definition_reference, m]));
+            const q = (this.fieldMetaSearch || '').trim().toLowerCase();
+
+            return this.definitionsCatalog.filter((d) => {
+                if (d.scope !== 'field') return false;
+                if (this.fieldMetaGroup !== 'all' && (d.groupe || 'Autre') !== this.fieldMetaGroup) return false;
+                const isActive = activeMap.has(d.reference);
+                if (!this.showAllFieldDefs && !d.supported_v3 && !isActive) return false;
+                if (q && !d.reference.toLowerCase().includes(q) && !d.description.toLowerCase().includes(q) && !(d.groupe || '').toLowerCase().includes(q)) {
+                    return false;
+                }
+                return true;
+            });
+        },
+
+        get filteredModelDefinitions() {
+            const modelMeta = this.workspace?.model_metadata || [];
+            const activeMap = new Map(modelMeta.map((m) => [m.definition_reference, m]));
+            const q = (this.modelMetaSearch || '').trim().toLowerCase();
+
+            return this.definitionsCatalog.filter((d) => {
+                if (d.scope !== 'model') return false;
+                if (this.modelMetaGroup !== 'all' && (d.groupe || 'Autre') !== this.modelMetaGroup) return false;
+                const isActive = activeMap.has(d.reference);
+                if (!this.showAllModelDefs && !d.supported_v3 && !isActive) return false;
+                if (q && !d.reference.toLowerCase().includes(q) && !d.description.toLowerCase().includes(q) && !(d.groupe || '').toLowerCase().includes(q)) {
+                    return false;
+                }
+                return true;
+            });
         },
 
         togglePackageCollapse(pkgId) {
@@ -130,6 +317,8 @@ export function gappStudio(config = {}) {
                     this.workspace = res.workspace;
                     this.selectedModelId = numericId;
                     this.selectedFieldId = res.workspace.fields?.[0]?.id || null;
+                    this.syncDraftsFromWorkspace();
+                    this.syncHeaderSelect2();
                     if (typeof window !== 'undefined' && window.history?.replaceState) {
                         const nextUrl = new URL(window.location.href);
                         nextUrl.searchParams.set('e_model_id', String(numericId));
@@ -146,11 +335,139 @@ export function gappStudio(config = {}) {
         selectField(field) {
             if (!field) return;
             this.selectedFieldId = field.id;
-            this.activeGuideRef = 'displayInTable';
+            this.syncFieldForm(field);
+            this.syncFieldMetaDrafts(field);
         },
 
-        focusGuide(ref) {
-            this.openGuide(ref);
+        openFieldInspector(field) {
+            this.selectField(field);
+            this.drawerMode = 'field';
+            this.drawerOpen = true;
+        },
+
+        openGuide(ref = null) {
+            if (ref) this.activeGuideRef = ref;
+            this.drawerMode = 'guide';
+            this.drawerOpen = true;
+        },
+
+        closeDrawer() {
+            this.drawerOpen = false;
+        },
+
+        syncDraftsFromWorkspace() {
+            if (this.workspace?.model) {
+                const m = this.workspace.model;
+                this.entityForm = {
+                    generation_mode: m.generation_mode || 'business_only',
+                    icon_model: m.icon_model || '',
+                    is_pivot_table: Boolean(m.is_pivot_table),
+                    description: m.description || '',
+                };
+            }
+            const nextDrafts = { ...this.draftMetaValues };
+            for (const d of this.definitionsCatalog.filter((x) => x.scope === 'model')) {
+                const active = (this.workspace?.model_metadata || []).find((m) => m.definition_reference === d.reference);
+                nextDrafts[`model:${d.reference}`] = active ? this.normalizeDraftValue(d.type, active.value) : this.emptyDraftValue(d.type);
+            }
+            this.draftMetaValues = nextDrafts;
+
+            if (this.currentField) {
+                this.syncFieldForm(this.currentField);
+                this.syncFieldMetaDrafts(this.currentField);
+            }
+        },
+
+        syncFieldForm(field) {
+            this.fieldForm = {
+                name: field.name || '',
+                data_type: field.data_type || 'String',
+                default_value: field.default_value ?? '',
+                db_nullable: Boolean(field.db_nullable),
+                db_unique: Boolean(field.db_unique),
+                calculable: Boolean(field.calculable),
+                calculable_sql: field.calculable_sql || '',
+                description: field.description || '',
+            };
+        },
+
+        syncFieldMetaDrafts(field) {
+            const nextDrafts = { ...this.draftMetaValues };
+            for (const d of this.definitionsCatalog.filter((x) => x.scope === 'field')) {
+                const active = (field.metadata || []).find((m) => m.definition_reference === d.reference);
+                nextDrafts[`field:${field.id}:${d.reference}`] = active
+                    ? this.normalizeDraftValue(d.type, active.value)
+                    : this.emptyDraftValue(d.type);
+            }
+            this.draftMetaValues = nextDrafts;
+        },
+
+        normalizeDraftValue(type, val) {
+            const t = String(type || '').toLowerCase();
+            if (t === 'boolean') return Boolean(val);
+            if (t === 'json' && val && typeof val === 'object') return JSON.stringify(val, null, 2);
+            return val ?? '';
+        },
+
+        emptyDraftValue(type) {
+            return String(type || '').toLowerCase() === 'boolean' ? false : '';
+        },
+
+        draftKey(scope, defRef) {
+            return scope === 'field' ? `field:${this.selectedFieldId}:${defRef}` : `model:${defRef}`;
+        },
+
+        findActiveMetadatum(scope, defRef) {
+            if (scope === 'field') {
+                return (this.currentField?.metadata || []).find((m) => m.definition_reference === defRef) || null;
+            }
+            return (this.workspace?.model_metadata || []).find((m) => m.definition_reference === defRef) || null;
+        },
+
+        async saveDefinitionValue(def, valueOverride = undefined) {
+            if (!this.currentModel) return;
+            const scope = def.scope;
+            if (scope === 'field' && !this.selectedFieldId) return;
+
+            const key = this.draftKey(scope, def.reference);
+            let value = valueOverride !== undefined ? valueOverride : this.draftMetaValues[key];
+            if (def.type.toLowerCase() === 'boolean') {
+                value = Boolean(value);
+                this.draftMetaValues[key] = value;
+            }
+
+            this.savingKey = key;
+            try {
+                await HttpClient.request(this.urls.toggleMetadata, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        definition_reference: def.reference,
+                        e_model_id: scope === 'model' ? this.currentModel.id : null,
+                        e_data_field_id: scope === 'field' ? this.selectedFieldId : null,
+                        value,
+                    }),
+                });
+                this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.${def.reference} mis à jour`);
+                await this.reloadCurrentWorkspace();
+                Notifier.success(`${def.reference} enregistré.`);
+            } catch (e) {
+                Notifier.error(e.message || `Erreur sur ${def.reference}.`);
+            } finally {
+                this.savingKey = '';
+            }
+        },
+
+        async deleteMetadatum(metadatumId, label = '') {
+            if (!metadatumId) return;
+            const url = String(this.urls.deleteMetadata || '').replace(':id', String(metadatumId));
+            try {
+                await HttpClient.request(url, { method: 'DELETE' });
+                this.markModelDirty(this.currentModel?.id, `Métadonnée ${label || metadatumId} supprimée`);
+                await this.reloadCurrentWorkspace();
+                Notifier.success('Métadonnée effacée.');
+            } catch (e) {
+                Notifier.error(e.message || 'Impossible de supprimer la métadonnée.');
+            }
         },
 
         async toggleFieldBool(field, defRef) {
@@ -171,7 +488,9 @@ export function gappStudio(config = {}) {
                         value: next,
                     }),
                 });
-                this.markDeferred(`${this.currentModel?.name}.${field.name}.${defRef} = ${next}`);
+                this.draftMetaValues[`field:${field.id}:${defRef}`] = next;
+                this.markModelDirty(this.currentModel?.id, `${this.currentModel?.name}.${field.name}.${defRef} = ${next}`);
+                await this.reloadCurrentWorkspace();
                 Notifier.success(`${field.translated_label || field.name} · ${defRef} = ${next ? 'Oui' : 'Non'}`);
             } catch (e) {
                 field.toggles[defRef] = prev;
@@ -186,6 +505,7 @@ export function gappStudio(config = {}) {
             const prev = this.currentModel.generation_mode;
             if (prev === mode) return;
             this.currentModel.generation_mode = mode;
+            this.entityForm.generation_mode = mode;
             this.activeGuideRef = 'generationMode';
 
             try {
@@ -198,25 +518,116 @@ export function gappStudio(config = {}) {
                     }),
                 });
                 this.syncTreeModelMode(this.currentModel.id, mode);
-                this.markDeferred(`${this.currentModel.name}.generationMode = ${mode}`);
+                this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.generationMode = ${mode}`);
+                await this.reloadCurrentWorkspace();
                 Notifier.success(`generationMode : ${mode}`);
             } catch (e) {
                 this.currentModel.generation_mode = prev;
+                this.entityForm.generation_mode = prev;
                 Notifier.error(e.message || 'Impossible de modifier generationMode.');
             }
         },
 
-        async applyGuideExample() {
-            const guide = this.currentGuide;
-            if (!guide || !this.currentModel) return;
-            const isField = String(guide.scope || '').toLowerCase() === 'field';
-            if (isField && !this.selectedFieldId) {
+        async saveEntityProps() {
+            if (!this.currentModel) return;
+            const url = String(this.urls.saveEntity || '').replace(':id', String(this.currentModel.id));
+            this.savingKey = 'entity:props';
+            try {
+                await HttpClient.request(url, {
+                    method: 'POST',
+                    body: JSON.stringify(this.entityForm),
+                });
+                this.syncTreeModelMode(this.currentModel.id, this.entityForm.generation_mode);
+                this.markModelDirty(this.currentModel.id, `Entité ${this.currentModel.name} mise à jour`);
+                await this.reloadCurrentWorkspace();
+                Notifier.success('Propriétés du modèle enregistrées.');
+            } catch (e) {
+                Notifier.error(e.message || "Erreur lors de l'enregistrement de l'entité.");
+            } finally {
+                this.savingKey = '';
+            }
+        },
+
+        async saveFieldProps() {
+            const field = this.currentField;
+            if (!field) return;
+            const url = String(this.urls.saveField || '').replace(':id', String(field.id));
+            this.savingKey = `field-sql:${field.id}`;
+            try {
+                await HttpClient.request(url, {
+                    method: 'POST',
+                    body: JSON.stringify(this.fieldForm),
+                });
+                this.markModelDirty(this.currentModel?.id, `Champ ${field.name} (SQL/Eloquent) mis à jour`);
+                await this.reloadCurrentWorkspace();
+                Notifier.success(`Champ ${this.fieldForm.name} enregistré.`);
+            } catch (e) {
+                Notifier.error(e.message || 'Erreur lors de la mise à jour du champ.');
+            } finally {
+                this.savingKey = '';
+            }
+        },
+
+        openNewFieldModal() {
+            this.newFieldForm = {
+                name: '',
+                column_name: '',
+                data_type: 'String',
+                default_value: '',
+                db_nullable: true,
+                db_unique: false,
+                calculable: false,
+                calculable_sql: '',
+                description: '',
+                displayInTable: true,
+                displayInForm: true,
+                required: false,
+            };
+            if (window.jQuery) {
+                window.jQuery('#gapp-studio-field-modal').modal('show');
+            }
+        },
+
+        async createNewField() {
+            if (!this.currentModel) return;
+            const url = String(this.urls.createField || '').replace(':modelId', String(this.currentModel.id));
+            this.savingKey = 'create-field';
+            try {
+                const res = await HttpClient.request(url, {
+                    method: 'POST',
+                    body: JSON.stringify(this.newFieldForm),
+                });
+                if (window.jQuery) {
+                    window.jQuery('#gapp-studio-field-modal').modal('hide');
+                }
+                this.markModelDirty(this.currentModel.id, `Nouveau champ ${this.newFieldForm.name} créé`);
+                await this.reloadCurrentWorkspace();
+                if (res?.data?.e_data_field_id) {
+                    this.selectedFieldId = res.data.e_data_field_id;
+                    if (this.currentField) {
+                        this.syncFieldForm(this.currentField);
+                        this.syncFieldMetaDrafts(this.currentField);
+                    }
+                }
+                Notifier.success(`Champ « ${this.newFieldForm.name} » ajouté.`);
+            } catch (e) {
+                Notifier.error(e.message || 'Impossible de créer le champ.');
+            } finally {
+                this.savingKey = '';
+            }
+        },
+
+        async applyGuideExample(defOrGuide = null) {
+            const target = defOrGuide || this.currentGuide;
+            if (!target || !this.currentModel) return;
+            const scope = String(target.scope || '').toLowerCase();
+            if (scope === 'field' && !this.selectedFieldId) {
                 Notifier.warning('Sélectionnez un champ dans la liste.');
                 return;
             }
 
-            let val = guide.example_value ?? guide.default_value ?? '';
-            if (String(guide.type || '').toLowerCase() === 'boolean') {
+            let val = target.example_value ?? target.default_value ?? '';
+            if (String(target.type || '').toLowerCase() === 'boolean') {
                 val = ['1', 'true', 'oui', 'yes'].includes(String(val).trim().toLowerCase());
             }
 
@@ -224,38 +635,73 @@ export function gappStudio(config = {}) {
                 await HttpClient.request(this.urls.toggleMetadata, {
                     method: 'POST',
                     body: JSON.stringify({
-                        definition_reference: guide.reference || guide.name,
-                        e_model_id: isField ? null : this.currentModel.id,
-                        e_data_field_id: isField ? this.selectedFieldId : null,
+                        definition_reference: target.reference || target.name,
+                        e_model_id: scope === 'field' ? null : this.currentModel.id,
+                        e_data_field_id: scope === 'field' ? this.selectedFieldId : null,
                         value: val,
                     }),
                 });
-                this.markDeferred(`Exemple ${guide.name} appliqué.`);
-                Notifier.success(`Exemple "${guide.name}" appliqué.`);
+                this.markModelDirty(this.currentModel.id, `Exemple ${target.reference || target.name} appliqué.`);
                 await this.reloadCurrentWorkspace();
+                Notifier.success(`Exemple "${target.reference || target.name}" appliqué.`);
             } catch (e) {
                 Notifier.error(e.message || "Erreur lors de l'application de l'exemple.");
             }
         },
 
-        async moveFieldOrder(field, delta) {
-            const fields = this.workspace?.fields || [];
-            const idx = fields.findIndex((f) => f.id === field.id);
-            const targetIdx = idx + delta;
-            if (idx === -1 || targetIdx < 0 || targetIdx >= fields.length) return;
+        // HTML5 Drag & Drop sur la liste des champs
+        onFieldDragStart(event, field) {
+            this.dragFieldId = field.id;
+            if (event?.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', String(field.id));
+            }
+        },
 
-            const newOrdre = targetIdx + 1;
+        onFieldDragOver(event, targetField) {
+            if (!this.dragFieldId || Number(this.dragFieldId) === Number(targetField.id)) return;
+            this.dragOverFieldId = targetField.id;
+        },
+
+        onFieldDragLeave(targetField) {
+            if (Number(this.dragOverFieldId) === Number(targetField.id)) {
+                this.dragOverFieldId = null;
+            }
+        },
+
+        async onFieldDrop(event, targetField) {
+            const draggedId = Number(this.dragFieldId || event?.dataTransfer?.getData('text/plain') || 0);
+            this.dragOverFieldId = null;
+            this.dragFieldId = null;
+            if (!draggedId || draggedId === Number(targetField.id)) return;
+
+            const fields = [...(this.workspace?.fields || [])];
+            const fromIdx = fields.findIndex((f) => Number(f.id) === draggedId);
+            const toIdx = fields.findIndex((f) => Number(f.id) === Number(targetField.id));
+            if (fromIdx === -1 || toIdx === -1) return;
+
+            const [moved] = fields.splice(fromIdx, 1);
+            fields.splice(toIdx, 0, moved);
+            this.workspace.fields = fields.map((f, i) => ({ ...f, display_order: i + 1 }));
+
+            const newOrdre = toIdx + 1;
             try {
                 await HttpClient.request(this.urls.reorderField, {
                     method: 'POST',
-                    body: JSON.stringify({ id: field.id, ordre: newOrdre }),
+                    body: JSON.stringify({ id: draggedId, ordre: newOrdre }),
                 });
-                this.markDeferred(`${this.currentModel?.name}.${field.name}.displayOrder = ${newOrdre}`);
+                this.markModelDirty(this.currentModel?.id, `${this.currentModel?.name}.${moved.name}.displayOrder = ${newOrdre}`);
                 await this.reloadCurrentWorkspace();
-                Notifier.success('Ordre du champ mis à jour.');
+                Notifier.success(`Ordre mis à jour (${moved.translated_label || moved.name} #${newOrdre}).`);
             } catch (e) {
+                await this.reloadCurrentWorkspace();
                 Notifier.error(e.message || 'Erreur lors du réordonnancement.');
             }
+        },
+
+        onFieldDragEnd() {
+            this.dragFieldId = null;
+            this.dragOverFieldId = null;
         },
 
         async reloadCurrentWorkspace() {
@@ -264,6 +710,7 @@ export function gappStudio(config = {}) {
             const res = await HttpClient.request(url, { method: 'GET' });
             if (res?.workspace) {
                 this.workspace = res.workspace;
+                this.syncDraftsFromWorkspace();
             }
         },
 
@@ -312,7 +759,7 @@ export function gappStudio(config = {}) {
                 if (result.output) this.appendLog(result.output);
                 if (result.error_output) this.appendLog(`[ERR] ${result.error_output}`);
                 if (action === 'meta:export' && res?.success) {
-                    this.hasPendingExport = false;
+                    this.clearDirtyModels(null);
                 }
                 if (result.audit && this.workspace) {
                     this.workspace.audit = result.audit;
@@ -330,9 +777,121 @@ export function gappStudio(config = {}) {
             }
         },
 
-        markDeferred(note) {
-            this.hasPendingExport = true;
-            this.appendLog(`[DEFER] ${note}`);
+        // Batch génération multi-modèles
+        openBatchModal() {
+            if (this.dirtyModelIds.length > 0) {
+                this.selectedBatchModelIds = [...this.dirtyModelIds];
+                this.exportAfterGenerate = true;
+            } else if (this.selectedModelId) {
+                this.selectedBatchModelIds = [Number(this.selectedModelId)];
+                this.exportAfterGenerate = false;
+            } else {
+                this.selectedBatchModelIds = [];
+            }
+            if (window.jQuery) {
+                window.jQuery('#gapp-studio-batch-modal').modal('show');
+            }
+        },
+
+        selectBatchPreset(preset) {
+            if (preset === 'dirty') {
+                this.selectedBatchModelIds = [...this.dirtyModelIds];
+                this.exportAfterGenerate = true;
+            } else if (preset === 'v3') {
+                const v3 = [];
+                for (const pkg of this.catalog) {
+                    for (const m of pkg.models || []) {
+                        if (m.gapp_mode === 'V3') v3.push(Number(m.id));
+                    }
+                }
+                this.selectedBatchModelIds = v3;
+            } else {
+                this.selectedBatchModelIds = [];
+            }
+        },
+
+        toggleBatchModel(modelId) {
+            const id = Number(modelId);
+            if (this.selectedBatchModelIds.includes(id)) {
+                this.selectedBatchModelIds = this.selectedBatchModelIds.filter((x) => x !== id);
+            } else {
+                this.selectedBatchModelIds = [...this.selectedBatchModelIds, id];
+            }
+        },
+
+        async runBatchGenerate() {
+            if (!this.canExecuteCli || this.cliRunning || this.selectedBatchModelIds.length === 0) return;
+            if (window.jQuery) {
+                window.jQuery('#gapp-studio-batch-modal').modal('hide');
+            }
+
+            this.cliRunning = true;
+            this.consoleOpen = true;
+            this.appendLog(`$ batch make:crud (${this.selectedBatchModelIds.length} modèles)${this.exportAfterGenerate ? ' + meta:export' : ''}`);
+
+            try {
+                const res = await HttpClient.request(this.urls.runBatch, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        e_model_ids: this.selectedBatchModelIds,
+                        export_after: this.exportAfterGenerate,
+                    }),
+                });
+                const result = res?.result || {};
+                if (result.output) this.appendLog(result.output);
+                if (result.exported && res?.success) {
+                    this.clearDirtyModels(null);
+                }
+                await this.reloadCurrentWorkspace();
+                if (res?.success) {
+                    Notifier.success(res?.message || 'Génération par lot terminée.');
+                } else {
+                    Notifier.warning(res?.message || 'Génération par lot terminée avec erreurs.');
+                }
+            } catch (e) {
+                this.appendLog(`[FAIL] ${e.message || 'Erreur batch CLI.'}`);
+                Notifier.error(e.message || 'Échec de la génération par lot.');
+            } finally {
+                this.cliRunning = false;
+            }
+        },
+
+        // Console dockée redimensionnable
+        setConsoleHeight(px) {
+            this.consoleHeight = Math.max(120, Math.min(620, Number(px)));
+            this.consoleOpen = true;
+            try {
+                localStorage.setItem('gapp_studio_console_height', String(this.consoleHeight));
+            } catch (e) {
+                // Ignore
+            }
+        },
+
+        startConsoleResize(event) {
+            this._resizingConsole = true;
+            const startY = event.clientY;
+            const startH = this.consoleHeight;
+
+            const onMove = (ev) => {
+                if (!this._resizingConsole) return;
+                const maxH = typeof window !== 'undefined' ? Math.floor(window.innerHeight * 0.65) : 620;
+                const nextH = Math.max(120, Math.min(maxH, startH + (startY - ev.clientY)));
+                this.consoleHeight = nextH;
+            };
+
+            const onUp = () => {
+                this._resizingConsole = false;
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+                try {
+                    localStorage.setItem('gapp_studio_console_height', String(this.consoleHeight));
+                } catch (e) {
+                    // Ignore
+                }
+            };
+
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
         },
 
         syncTreeModelMode(modelId, mode) {
@@ -353,4 +912,8 @@ export function gappStudio(config = {}) {
             });
         },
     };
+}
+
+function $elReady($, el) {
+    return $.fn?.select2 && $(el).hasClass('select2-hidden-accessible');
 }

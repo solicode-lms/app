@@ -1,94 +1,227 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'liveCoding';
+@endphp
 
 @section('liveCoding-table')
-<div class="card-body p-0 crud-card-body" id="liveCodings-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $liveCodings_permissions['edit-liveCoding'] || $liveCodings_permissions['destroy-liveCoding'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="41" field="realisation_tache_id" modelname="liveCoding" label="{!!ucfirst(__('PkgRealisationTache::realisationTache.singular'))!!}" />
-                <x-sortable-column :sortable="false" width="41"  field="commentaire" modelname="liveCoding" label="{!!ucfirst(__('PkgRealisationTache::liveCoding.commentaire'))!!}" />
-                <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('liveCoding-table-tbody')
-            @foreach ($liveCodings_data as $liveCoding)
-                @php
-                    $isEditable = $liveCodings_permissions['edit-liveCoding'] && $liveCodings_permissionsByItem['update'][$liveCoding->id];
-                @endphp
-                <tr id="liveCoding-row-{{$liveCoding->id}}" data-id="{{$liveCoding->id}}">
-                    <x-checkbox-row :item="$liveCoding" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 41%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$liveCoding->id}}" data-field="realisation_tache_id">
-                        {{  $liveCoding->realisationTache }}
-
-                    </td>
-                    <td style="max-width: 41%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$liveCoding->id}}" data-field="commentaire">
-                  
-                        {!! \App\Helpers\TextHelper::formatHtmlWithLineBreaks($liveCoding->commentaire, 30) !!}
-                   
-
-                    </td>
-                    <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
-                        <div class="crud-actions-wrapper">
-                        <div class="actions-secondary-group">
-
-                        </div>
-
-                        <div class="actions-main-group">
-                        @if($liveCodings_permissions['edit-liveCoding'])
-                        <x-action-button :entity="$liveCoding" actionName="edit">
-                        @if($liveCodings_permissionsByItem['update'][$liveCoding->id])
-                            <a href="{{ route('liveCodings.edit', ['liveCoding' => $liveCoding->id]) }}" data-id="{{$liveCoding->id}}" class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($liveCodings_permissions['show-liveCoding'])
-                        <x-action-button :entity="$liveCoding" actionName="show">
-                        @if($liveCodings_permissionsByItem['view'][$liveCoding->id])
-                            <a href="{{ route('liveCodings.show', ['liveCoding' => $liveCoding->id]) }}" data-id="{{$liveCoding->id}}" class="btn btn-default btn-sm context-state showEntity btn-action-main">
-                                <i class="fas fa-info-circle"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-
-                        <x-action-button :entity="$liveCoding" actionName="delete">
-                        @if($liveCodings_permissions['destroy-liveCoding'])
-                        @if($liveCodings_permissionsByItem['delete'][$liveCoding->id])
-                            <form class="context-state" action="{{ route('liveCodings.destroy',['liveCoding' => $liveCoding->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$liveCoding->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                        </div>
-                        </div>
-                    </td>
+<div id="{{ $channelSlug }}-data-container" class="data-container">
+    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
+        <table class="table table-striped text-nowrap" style="width: 100%;">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 40px;">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    @if(!$isMany)
+                    <th :class="sortClass('realisation_tache_id')" @click="toggleSort('realisation_tache_id')">
+                        {{ ucfirst(__('PkgRealisationTache::realisationTache.singular')) }}
+                    </th>
+                    @endif
+                    <th>
+                        {{ ucfirst(__('PkgRealisationTache::liveCoding.commentaire')) }}
+                    </th>
+                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @section('liveCoding-table-tbody')
+                <template x-if="!loading && items.length === 0">
+                    <tr>
+                        <td colspan="{{ $isMany ? 3 : 4 }}" class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                            <span>{{ __('Aucun enregistrement trouvé.') }}</span>
+                            <template x-if="hasActiveFilters">
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-xs btn-outline-info" @click="resetFilters()">
+                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
+                                    </button>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template x-for="item in items" :key="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                        <td class="text-center">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input
+                                    type="checkbox"
+                                    class="row-checkbox"
+                                    :value="item.id"
+                                    x-model.number="selectedIds"
+                                >
+                            </template>
+                        </td>
+
+                        @if(!$isMany)
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'realisation_tache_id') }"
+                            data-gapp-inline-field="realisation_tache_id"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'realisation_tache_id')">
+                            <template x-if="isInlineEditing(item.id, 'realisation_tache_id')">
+                                <div class="input-group input-group-sm">
+                                    <select class="form-control form-control-sm"
+                                            :data-gapp-inline-input="item.id + '-realisation_tache_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'realisation_tache_id')">
+                                <span x-text="item.realisationTache_id || '—'"></span>
+                            </template>
+                        </td>
+                        @endif
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'commentaire') }"
+                            data-gapp-inline-field="commentaire"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'commentaire')">
+                            <template x-if="isInlineEditing(item.id, 'commentaire')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-commentaire'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'commentaire')">
+                                <span x-text="item.commentaire || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td class="text-right wrappable crud-actions-cell">
+                            <div class="crud-actions-wrapper">
+                                <div class="actions-secondary-group">
+                                    @section('liveCoding-actions-secondary')
+                                    @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['liveCoding-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
+                                </div>
+                                <div class="actions-main-group">
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                           @click.prevent="openEdit(item)"
+                                           class="btn btn-sm btn-default btn-action-main"
+                                           title="{{ __('Core::msg.edit') }}">
+                                            <i class="fas fa-pen-square"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="openShow(item)"
+                                           class="btn btn-default btn-sm btn-action-main"
+                                           title="{{ __('Core::msg.show') }}">
+                                            <i class="fas fa-info-circle"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="deleteItem(item)"
+                                                class="btn btn-sm btn-danger btn-action-delete"
+                                                title="{{ __('Core::msg.delete') }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+                @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['liveCoding-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
+        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
+            <span class="mr-2">{{ __('Afficher') }}</span>
+            <select class="form-control form-control-sm w-auto mr-2"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span>
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
+                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    </li>
+                </template>
+
+                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
+                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
 @show
-
-<div class="card-footer">
-    @section('liveCoding-crud-pagination')
-    <ul class="pagination m-0 d-flex justify-content-center">
-        {{ $liveCodings_data->onEachSide(1)->links() }}
-    </ul>
-    @show
-</div>
-<script>
-    window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['liveCoding-actions-secondary'], $this->sections['liveCoding-table-tbody'], $this->sections['liveCoding-table']);
+        }, $__env, $__env))();
+    }
+@endphp

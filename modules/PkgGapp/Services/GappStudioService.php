@@ -2,24 +2,26 @@
 
 namespace Modules\PkgGapp\Services;
 
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\Process;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgGapp\App\Enums\FieldTypeEnum;
 use Modules\PkgGapp\Models\EDataField;
 use Modules\PkgGapp\Models\EMetadataDefinition;
 use Modules\PkgGapp\Models\EMetadatum;
 use Modules\PkgGapp\Models\EModel;
 use Modules\PkgGapp\Models\EPackage;
+use Modules\PkgGapp\Services\Traits\GappStudio\GappStudioCliTrait;
+use Modules\PkgGapp\Services\Traits\GappStudio\GappStudioMutationTrait;
 
 /**
- * Orchestrateur métier de Gapp Studio (explorateur Package -> Modèle, toggles différés et CLI local sécurisé).
+ * Orchestrateur métier de Gapp Studio V2 (catalogue, workspace consolidé, 97 métadonnées, CLI unitaire & batch).
  */
 class GappStudioService
 {
-    public const QUICK_FIELD_BOOLEANS = ['displayInTable', 'displayInForm', 'sortable', 'filterable'];
+    use GappStudioMutationTrait;
+    use GappStudioCliTrait;
+
+    public const QUICK_FIELD_BOOLEANS = ['displayInTable', 'displayInForm', 'sortable', 'filterable', 'required'];
     public const ALLOWED_GENERATION_MODES = ['business_only', 'full_crud', 'embedded_crud', 'none'];
     public const ALLOWED_CLI_ACTIONS = ['meta:status', 'meta:export', 'make:crud'];
 
@@ -75,7 +77,40 @@ class GappStudioService
     }
 
     /**
-     * Retourne la fiche de travail consolidée d'un EModel (champs, métadonnées, relations, audit).
+     * Retourne le catalogue complet des définitions (field + model) enrichi de leur guide V3.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getDefinitionsCatalog(): array
+    {
+        $guideService = app(MetadataGuideService::class);
+
+        return EMetadataDefinition::query()
+            ->orderByRaw("LOWER(COALESCE(groupe, '')) ASC")
+            ->orderBy('reference')
+            ->get()
+            ->map(static function (EMetadataDefinition $def) use ($guideService): array {
+                $guide = $guideService->getGuideForDefinition($def);
+                return [
+                    'id' => (int) $def->id,
+                    'reference' => (string) $def->reference,
+                    'name' => (string) $def->name,
+                    'scope' => strtolower((string) $def->scope),
+                    'type' => ucfirst(strtolower((string) $def->type)),
+                    'groupe' => (string) ($def->groupe ?: 'Autre'),
+                    'default_value' => $def->default_value,
+                    'description' => (string) ($guide['description'] ?? ''),
+                    'aide_saisie' => (string) ($guide['aide_saisie'] ?? ''),
+                    'example_value' => (string) ($guide['example_value'] ?? ''),
+                    'supported_v3' => (bool) ($guide['supported_v3'] ?? false),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Retourne la fiche de travail consolidée d'un EModel (champs SQL + toggles, métadonnées entité, relations, audit).
      *
      * @return array<string, mixed>
      * @throws BlException
@@ -105,28 +140,42 @@ class GappStudioService
         $fields = $model->eDataFields
             ->sortBy(static fn (EDataField $f) => [(int) ($f->displayOrder ?? $f->getOrder() ?? 9999), (int) $f->id])
             ->values()
-            ->map(function (EDataField $field) use ($fieldService, $analyzer): array {
+            ->map(function (EDataField $field) use ($fieldService, $analyzer, $guideService): array {
                 $serialized = $fieldService->serializeItem($field);
                 $toggles = [];
                 foreach (self::QUICK_FIELD_BOOLEANS as $key) {
                     $toggles[$key] = $this->resolveFieldBooleanMetadata($field, $key);
                 }
 
-                $fieldMeta = $field->eMetadata->map(static fn (EMetadatum $m): array => [
-                    'id' => (int) $m->id,
-                    'definition_id' => (int) $m->e_metadata_definition_id,
-                    'definition_reference' => (string) ($m->eMetadataDefinition?->reference ?? ''),
-                    'value' => $m->getValue(),
-                ])->values()->all();
+                $fieldMeta = $field->eMetadata->map(static function (EMetadatum $m) use ($guideService): array {
+                    $def = $m->eMetadataDefinition;
+                    $guide = $def ? $guideService->getGuideForDefinition($def) : null;
+                    return [
+                        'id' => (int) $m->id,
+                        'definition_id' => (int) $m->e_metadata_definition_id,
+                        'definition_reference' => (string) ($def?->reference ?? ''),
+                        'type' => ucfirst(strtolower((string) ($def?->type ?? 'String'))),
+                        'groupe' => (string) ($def?->groupe ?? 'Autre'),
+                        'value' => $m->getValue(),
+                        'supported_v3' => (bool) ($guide['supported_v3'] ?? false),
+                    ];
+                })->values()->all();
 
                 return [
                     'id' => (int) $field->id,
                     'reference' => (string) $field->reference,
                     'name' => (string) $field->name,
+                    'column_name' => (string) ($field->column_name ?? ''),
                     'translated_label' => (string) ($serialized['translated_label'] ?? $field->name),
                     'data_type' => (string) $field->data_type,
+                    'default_value' => $field->default_value,
+                    'db_primaryKey' => (bool) $field->db_primaryKey,
+                    'db_nullable' => (bool) $field->db_nullable,
+                    'db_unique' => (bool) $field->db_unique,
                     'display_order' => $serialized['displayOrder'],
                     'calculable' => (bool) $field->calculable,
+                    'calculable_sql' => (string) ($field->calculable_sql ?? ''),
+                    'description' => (string) ($field->description ?? ''),
                     'custom_ui' => $analyzer->inspectFieldCustomization($field),
                     'toggles' => $toggles,
                     'metadata' => $fieldMeta,
@@ -140,8 +189,8 @@ class GappStudioService
                 'id' => (int) $m->id,
                 'definition_id' => (int) $m->e_metadata_definition_id,
                 'definition_reference' => (string) ($def?->reference ?? ''),
-                'type' => (string) ($def?->type ?? ''),
-                'groupe' => (string) ($def?->groupe ?? ''),
+                'type' => ucfirst(strtolower((string) ($def?->type ?? 'String'))),
+                'groupe' => (string) ($def?->groupe ?? 'Autre'),
                 'value' => $m->getValue(),
                 'value_raw' => $m->value_json ?? $m->value_text ?? $m->value_string ?? $m->value_enum ?? $m->value_integer ?? $m->value_boolean,
                 'supported_v3' => (bool) ($guide['supported_v3'] ?? false),
@@ -167,6 +216,10 @@ class GappStudioService
             ]))
             ->values()->all();
 
+        $iconMeta = $model->eMetadata->first(
+            static fn (EMetadatum $m): bool => $m->eMetadataDefinition?->reference === 'iconModel'
+        );
+
         return [
             'model' => [
                 'id' => (int) $model->id,
@@ -174,7 +227,9 @@ class GappStudioService
                 'table_name' => (string) $model->table_name,
                 'reference' => (string) $model->reference,
                 'icone' => (string) ($model->icone ?: $model->getIcone()),
+                'icon_model' => (string) ($iconMeta?->value_string ?? ''),
                 'is_pivot_table' => (bool) $model->is_pivot_table,
+                'description' => (string) ($model->description ?? ''),
                 'package_id' => (int) $model->e_package_id,
                 'package_name' => (string) ($model->ePackage?->name ?? ''),
                 'generation_mode' => $this->resolveGenerationMode($model),
@@ -183,115 +238,6 @@ class GappStudioService
             'model_metadata' => $modelMetadata,
             'relationships' => $relationships,
             'audit' => $audit,
-        ];
-    }
-
-    /**
-     * Crée ou met à jour une EMetadatum en mode différé (sans exécuter make:crud à chaque clic).
-     *
-     * @param array<string, mixed> $data
-     * @return array<string, mixed>
-     * @throws BlException
-     */
-    public function toggleQuickMetadata(array $data): array
-    {
-        $defRef = (string) ($data['definition_reference'] ?? '');
-        $definition = EMetadataDefinition::query()->where('reference', $defRef)->first();
-        if (!$definition) {
-            throw new BlException(__("Définition de métadonnée « :ref » introuvable.", ['ref' => $defRef]));
-        }
-
-        $scope = strtolower((string) $definition->scope);
-        $targetFieldId = !empty($data['e_data_field_id']) ? (int) $data['e_data_field_id'] : null;
-        $targetModelId = !empty($data['e_model_id']) ? (int) $data['e_model_id'] : null;
-
-        if ($scope === 'field' && !$targetFieldId) {
-            throw new BlException(__("Un champ (e_data_field_id) est requis pour « :ref ».", ['ref' => $defRef]));
-        }
-        if ($scope === 'model' && !$targetModelId) {
-            throw new BlException(__("Un modèle (e_model_id) est requis pour « :ref ».", ['ref' => $defRef]));
-        }
-
-        $rawValue = $data['value'] ?? null;
-        if ($defRef === 'generationMode' && !in_array((string) $rawValue, self::ALLOWED_GENERATION_MODES, true)) {
-            throw new BlException(__('Valeur generationMode invalide (:val).', ['val' => (string) $rawValue]));
-        }
-
-        $columnPayload = $this->buildTypedValuePayload($definition, $rawValue);
-        $match = [
-            'e_metadata_definition_id' => $definition->id,
-            'e_model_id' => $scope === 'model' ? $targetModelId : null,
-            'e_data_field_id' => $scope === 'field' ? $targetFieldId : null,
-        ];
-
-        $metadatum = EMetadatumService::withoutGappCommands(function () use ($match, $columnPayload) {
-            $service = app(EMetadatumService::class);
-            $existing = EMetadatum::query()->where($match)->first();
-            return $existing
-                ? $service->update($existing->id, $columnPayload)
-                : $service->create(array_merge($match, $columnPayload));
-        });
-
-        return [
-            'id' => (int) $metadatum->id,
-            'definition_reference' => $defRef,
-            'value' => $metadatum->refresh()->getValue(),
-            'pending_export' => true,
-        ];
-    }
-
-    /**
-     * Exécute une commande CLI Gapp blanche pour les rôles root et gapp (y compris en APP_ENV=production sous Windows).
-     *
-     * @return array<string, mixed>
-     * @throws AuthorizationException|BlException
-     */
-    public function executeCliAction(string $action, ?int $eModelId, User $user): array
-    {
-        if (!$this->canExecuteCli($user)) {
-            throw new AuthorizationException(__("Seuls les rôles root et gapp peuvent exécuter des commandes Gapp."));
-        }
-        if (!in_array($action, self::ALLOWED_CLI_ACTIONS, true)) {
-            throw new BlException(__('Commande Gapp non autorisée : :cmd', ['cmd' => $action]));
-        }
-
-        $model = null;
-        if ($action === 'make:crud') {
-            $model = $eModelId ? EModel::query()->find($eModelId) : null;
-            if (!$model || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', (string) $model->name)) {
-                throw new BlException(__("Modèle cible invalide pour make:crud."));
-            }
-        }
-
-        $args = match ($action) {
-            'meta:status' => ['meta:status', '.'],
-            'meta:export' => ['meta:export', '.'],
-            'make:crud' => ['make:crud', (string) $model->name, '.'],
-        };
-
-        if (app()->runningUnitTests()) {
-            return [
-                'success' => true,
-                'simulated' => true,
-                'exit_code' => 0,
-                'command' => 'gapp ' . implode(' ', $args),
-                'output' => '[TEST] Simulation ' . implode(' ', $args),
-                'error_output' => '',
-                'audit' => $model ? app(CrudCustomizationAnalyzerService::class)->inspectModel($model) : null,
-            ];
-        }
-
-        $gappBin = (string) (config('app.gapp_path') ?: env('GAPP_PATH') ?: 'gapp.cmd');
-        $result = Process::path(base_path())->timeout(180)->run(array_merge([$gappBin], $args));
-
-        return [
-            'success' => $result->successful(),
-            'simulated' => false,
-            'exit_code' => (int) ($result->exitCode() ?? 1),
-            'command' => 'gapp ' . implode(' ', $args),
-            'output' => trim($result->output()),
-            'error_output' => trim($result->errorOutput()),
-            'audit' => $model ? app(CrudCustomizationAnalyzerService::class)->inspectModel($model) : null,
         ];
     }
 
@@ -319,49 +265,5 @@ class GappStudioService
         $field = $model->eDataFields->first(static fn (EDataField $f): bool => $f->name === $relationName);
 
         return $field ? $this->resolveFieldBooleanMetadata($field, 'editHasMany') : false;
-    }
-
-    /**
-     * @return array<string, mixed>
-     * @throws BlException
-     */
-    protected function buildTypedValuePayload(EMetadataDefinition $def, mixed $raw): array
-    {
-        $type = ucfirst(strtolower((string) $def->type));
-
-        if ($type === FieldTypeEnum::BOOLEAN->value) {
-            $bool = filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($bool === null) {
-                throw new BlException(__('Valeur booléenne attendue pour :ref.', ['ref' => $def->reference]));
-            }
-            return ['value_boolean' => $bool];
-        }
-
-        if ($type === FieldTypeEnum::INTEGER->value) {
-            return ['value_integer' => (int) $raw];
-        }
-
-        if ($type === FieldTypeEnum::FLOAT->value) {
-            return ['value_float' => (float) $raw];
-        }
-
-        if ($type === FieldTypeEnum::JSON->value) {
-            $jsonStr = is_string($raw) ? trim($raw) : json_encode($raw, JSON_UNESCAPED_UNICODE);
-            json_decode((string) $jsonStr);
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                throw new BlException(__('JSON invalide pour :ref.', ['ref' => $def->reference]));
-            }
-            return ['value_json' => $jsonStr];
-        }
-
-        if ($type === FieldTypeEnum::ENUM->value) {
-            return ['value_enum' => (string) $raw];
-        }
-
-        if ($type === FieldTypeEnum::TEXT->value || $type === 'Object') {
-            return ['value_text' => (string) $raw];
-        }
-
-        return ['value_string' => (string) $raw];
     }
 }

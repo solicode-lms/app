@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgRealisationTache\Services\RevisionTacheService;
 
 class BaseRevisionTacheSeeder extends Seeder
 {
-    public static int $order = 122;
+    public static int $order = 118;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,15 +82,15 @@ class BaseRevisionTacheSeeder extends Seeder
                 }
 
 
-                $revisionTacheData =[
-                        "realisation_tache_id" => $realisation_tache_id,
-                        "tentative" => isset($row["tentative"]) && $row["tentative"] !== "" ? $row["tentative"] : null,
-                        "date_demande" => isset($row["date_demande"]) && $row["date_demande"] !== "" ? $row["date_demande"] : null,
-                        "message_formateur" => isset($row["message_formateur"]) && $row["message_formateur"] !== "" ? $row["message_formateur"] : null,
-                        "date_soumission" => isset($row["date_soumission"]) && $row["date_soumission"] !== "" ? $row["date_soumission"] : null,
-                        "date_validation" => isset($row["date_validation"]) && $row["date_validation"] !== "" ? $row["date_validation"] : null,
-                        "est_valide" => isset($row["est_valide"]) && $row["est_valide"] !== "" ? $row["est_valide"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $revisionTacheData = [
+                        'realisation_tache_id' => $realisation_tache_id,
+                        'tentative' => isset($row['tentative']) && $row['tentative'] !== '' ? $row['tentative'] : null,
+                        'date_demande' => isset($row['date_demande']) && $row['date_demande'] !== '' ? $row['date_demande'] : null,
+                        'message_formateur' => isset($row['message_formateur']) && $row['message_formateur'] !== '' ? $row['message_formateur'] : null,
+                        'date_soumission' => isset($row['date_soumission']) && $row['date_soumission'] !== '' ? $row['date_soumission'] : null,
+                        'date_validation' => isset($row['date_validation']) && $row['date_validation'] !== '' ? $row['date_validation'] : null,
+                        'est_valide' => isset($row['est_valide']) && $row['est_valide'] !== '' ? (bool) $row['est_valide'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $revisionTache = null;
@@ -104,6 +104,7 @@ class BaseRevisionTacheSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

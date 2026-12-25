@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,11 +45,11 @@ class BaseHistoriqueRealisationTacheRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'changement.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::HistoriqueRealisationTache.changement')]),
-            'dateModification.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::HistoriqueRealisationTache.dateModification')]),
-            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::HistoriqueRealisationTache.realisation_tache_id')]),
-            'user_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::HistoriqueRealisationTache.user_id')]),
-            'isFeedback.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::HistoriqueRealisationTache.isFeedback')])
+            'changement.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::historiqueRealisationTache.changement')]),
+            'dateModification.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::historiqueRealisationTache.dateModification')]),
+            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::historiqueRealisationTache.realisation_tache_id')]),
+            'user_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::historiqueRealisationTache.user_id')]),
+            'isFeedback.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::historiqueRealisationTache.isFeedback')])
         ];
     }
 

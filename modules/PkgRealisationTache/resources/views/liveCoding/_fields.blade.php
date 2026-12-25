@@ -1,242 +1,244 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'liveCoding';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'liveCoding',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationTache::liveCoding.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationTache::liveCoding.singular'),
+        'bulkTitlePrefix' => __('PkgRealisationTache::liveCoding.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'liveCoding_ids',
+        'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => false,
+        'defaultFields' => [
+            'realisation_tache_id' => '',
+            'tentative' => '',
+            'est_valide' => false,
+            'date_passage' => '',
+            'commentaire' => '',
+        ],
+        'urls' => [
+            'store' => route('liveCodings.store'),
+            'update' => route('liveCodings.update', ['liveCoding' => ':id']),
+            'show' => route('liveCodings.show', ['liveCoding' => ':id']),
+            'bulkUpdate' => route('liveCodings.bulkUpdate'),
+            'dataCalcul' => route('liveCodings.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('liveCoding-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="liveCodingForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('liveCodings.bulkUpdate') : ($itemLiveCoding->id ? route('liveCodings.update', $itemLiveCoding->id) : route('liveCodings.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form"
+              @submit.prevent="submit()"
+              novalidate>
+            <div class="px-1 pt-1 pb-2">
+                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
 
-    @if ($itemLiveCoding->id)
-        <input type="hidden" name="id" value="{{ $itemLiveCoding->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($liveCoding_ids))
-        @foreach ($liveCoding_ids as $id)
-            <input type="hidden" name="liveCoding_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
+                    <i class="fas fa-info-circle text-info mr-1"></i>
+                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+                </div>
 
-    <div class="card-body">
-
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemLiveCoding" field="realisation_tache_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="realisation_tache_id" 
-              id="bulk_field_realisation_tache_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="realisation_tache_id">
-            {{ ucfirst(__('PkgRealisationTache::realisationTache.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="realisation_tache_id" 
-            required
-            
-            
-            name="realisation_tache_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($realisationTaches as $realisationTache)
-                    <option value="{{ $realisationTache->id }}" 
-                        {{ (isset($itemLiveCoding) && $itemLiveCoding->realisation_tache_id == $realisationTache->id) || (old('realisation_tache_id>') == $realisationTache->id) ? 'selected' : '' }}>
-                        {{ $realisationTache }}
-                    </option>
-                @endforeach
-            </select>
-          @error('realisation_tache_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemLiveCoding" field="tentative" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="tentative" 
-              id="bulk_field_tentative" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="tentative">
-            {{ ucfirst(__('PkgRealisationTache::liveCoding.tentative')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <input
-                name="tentative"
-                type="number"
-                class="form-control"
-                required
-                
-                
-                id="tentative"
-                placeholder="{{ __('PkgRealisationTache::liveCoding.tentative') }}"
-                value="{{ $itemLiveCoding ? $itemLiveCoding->tentative : old('tentative') }}">
-          @error('tentative')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemLiveCoding" field="est_valide" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="est_valide" 
-              id="bulk_field_est_valide" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="est_valide">
-            {{ ucfirst(__('PkgRealisationTache::liveCoding.est_valide')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <input type="hidden" name="est_valide" value="0">
-            <input
-                name="est_valide"
-                type="checkbox"
-                class="form-control d-block"
-                required
-                
-                
-                id="est_valide"
-                value="1"
-                {{ old('est_valide', $itemLiveCoding ? $itemLiveCoding->est_valide : 0) ? 'checked' : '' }}>
-          @error('est_valide')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemLiveCoding" field="date_passage" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_passage" 
-              id="bulk_field_date_passage" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_passage">
-            {{ ucfirst(__('PkgRealisationTache::liveCoding.date_passage')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <input
-                name="date_passage"
-                type="text"
-                class="form-control datetimepicker"
-                required
-                
-                
-                id="date_passage"
-                placeholder="{{ __('PkgRealisationTache::liveCoding.date_passage') }}"
-                value="{{ $itemLiveCoding ? $itemLiveCoding->date_passage : old('date_passage') }}">
-
-          @error('date_passage')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemLiveCoding" field="commentaire" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="commentaire" 
-              id="bulk_field_commentaire" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="commentaire">
-            {{ ucfirst(__('PkgRealisationTache::liveCoding.commentaire')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="commentaire"
-                class="form-control richText"
-                
-                
-                
-                id="commentaire">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('commentaire', $itemLiveCoding->commentaire ?? '')) !!}
-                </textarea>
-          @error('commentaire')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                <div class="row">
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('realisation_tache_id')">
+                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('realisation_tache_id')" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="realisation_tache_id"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_realisation_tache_id"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_realisation_tache_id">
+                            {{ ucfirst(__('PkgRealisationTache::realisationTache.singular')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <select
+                            id="{{ $modalIdPrefix }}_realisation_tache_id"
+                            name="realisation_tache_id"
+                            class="form-control select2"
+                            :class="{ 'is-invalid': errors.realisation_tache_id, 'bg-light': isReadOnly('realisation_tache_id') }"
+                            :required="mode !== 'bulk'"
+                            :disabled="isLocked('realisation_tache_id') || isReadOnly('realisation_tache_id')"
+                        >
+                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                            @foreach(($realisationTaches ?? collect()) as $realisationTache)
+                                <option value="{{ $realisationTache->id }}">
+                                    {{ $realisationTache }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="invalid-feedback d-block" x-show="errors.realisation_tache_id" x-text="errors.realisation_tache_id?.[0]"></div>
+                    </div>
 
 
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('tentative')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="tentative"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_tentative"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_tentative">
+                            {{ ucfirst(__('PkgRealisationTache::liveCoding.tentative')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_tentative"
+                            name="tentative"
+                            type="number"
+                            class="form-control"
+                            :class="{ 'is-invalid': errors.tentative, 'bg-light': isReadOnly('tentative') }"
+                            :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('tentative')"
+                            :disabled="isLocked('tentative')"
+                            placeholder="{{ __('PkgRealisationTache::liveCoding.tentative') }}"
+                            x-model="form.tentative"
+                            @input="markBulkField('tentative')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.tentative" x-text="errors.tentative?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('est_valide')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="est_valide"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_est_valide"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_est_valide">
+                            {{ ucfirst(__('PkgRealisationTache::liveCoding.est_valide')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <div class="custom-control custom-switch mt-2">
+                            <input
+                                type="checkbox"
+                                class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('est_valide') }"
+                                id="{{ $modalIdPrefix }}_est_valide"
+                                name="est_valide"
+                                :disabled="isLocked('est_valide') || isReadOnly('est_valide')"
+                                x-model="form.est_valide"
+                                @change="markBulkField('est_valide')"
+                            >
+                            <label class="custom-control-label" for="{{ $modalIdPrefix }}_est_valide" x-text="form.est_valide ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></label>
+                        </div>
+                        <div class="invalid-feedback d-block" x-show="errors.est_valide" x-text="errors.est_valide?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-6" x-show="canEditField('date_passage')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="date_passage"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_date_passage"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_date_passage">
+                            {{ ucfirst(__('PkgRealisationTache::liveCoding.date_passage')) }}
+                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                        <input
+                            id="{{ $modalIdPrefix }}_date_passage"
+                            name="date_passage"
+                            type="text"
+                            class="form-control datetimepicker"
+                            :class="{ 'is-invalid': errors.date_passage, 'bg-light': isReadOnly('date_passage') }"
+                            :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('date_passage')"
+                            :disabled="isLocked('date_passage')"
+                            placeholder="YYYY-MM-DD HH:mm"
+                            x-model="form.date_passage"
+                            @input="markBulkField('date_passage')"
+                        >
+                        <div class="invalid-feedback d-block" x-show="errors.date_passage" x-text="errors.date_passage?.[0]"></div>
+                    </div>
+
+
+
+                    <div class="form-group col-12 col-md-12" x-show="canEditField('commentaire')">
+                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                            <input
+                                type="checkbox"
+                                class="check-input"
+                                value="commentaire"
+                                x-model="bulkFields"
+                                id="{{ $modalIdPrefix }}_bulk_field_commentaire"
+                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                            >
+                        </div>
+                        <label for="{{ $modalIdPrefix }}_commentaire">
+                            {{ ucfirst(__('PkgRealisationTache::liveCoding.commentaire')) }}
+                        </label>
+                        <textarea
+                            id="{{ $modalIdPrefix }}_commentaire"
+                            name="commentaire"
+                            rows="4"
+                            class="form-control richText"
+                            :class="{ 'is-invalid': errors.commentaire, 'bg-light': isReadOnly('commentaire') }"
+                            :readonly="isReadOnly('commentaire')"
+                            :disabled="isLocked('commentaire')"
+                            x-model="form.commentaire"
+                            @input="markBulkField('commentaire')"
+                        ></textarea>
+                        <div class="invalid-feedback d-block" x-show="errors.commentaire" x-text="errors.commentaire?.[0]"></div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </form>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('liveCodings.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemLiveCoding->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</div>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgRealisationTache::liveCoding.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgRealisationTache::liveCoding.singular") }} : {{$itemLiveCoding}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['liveCoding-form']);
+        }, $__env, $__env))();
+    }
+@endphp
