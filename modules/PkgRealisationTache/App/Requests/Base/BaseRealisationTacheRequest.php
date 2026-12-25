@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -56,23 +56,23 @@ class BaseRealisationTacheRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.tache_id')]),
-            'etat_realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.etat_realisation_tache_id')]),
-            'realisation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.realisation_projet_id')]),
-            'dateDebut.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.dateDebut')]),
-            'dateFin.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.dateFin')]),
-            'remarque_evaluateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.remarque_evaluateur')]),
-            'note.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.note')]),
-            'is_live_coding.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.is_live_coding')]),
-            'cache_nombre_revisions.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.cache_nombre_revisions')]),
-            'cache_date_entree_file.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.cache_date_entree_file')]),
-            'remarques_formateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.remarques_formateur')]),
-            'cache_date_debut_live_coding.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.cache_date_debut_live_coding')]),
-            'remarques_apprenant.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.remarques_apprenant')]),
-            'cache_delai_attente_minutes.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.cache_delai_attente_minutes')]),
-            'cache_session_live_coding_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.cache_session_live_coding_id')]),
+            'tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.tache_id')]),
+            'etat_realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.etat_realisation_tache_id')]),
+            'realisation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.realisation_projet_id')]),
+            'dateDebut.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.dateDebut')]),
+            'dateFin.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.dateFin')]),
+            'remarque_evaluateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.remarque_evaluateur')]),
+            'note.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.note')]),
+            'is_live_coding.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.is_live_coding')]),
+            'cache_nombre_revisions.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.cache_nombre_revisions')]),
+            'cache_date_entree_file.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.cache_date_entree_file')]),
+            'remarques_formateur.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.remarques_formateur')]),
+            'cache_date_debut_live_coding.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.cache_date_debut_live_coding')]),
+            'remarques_apprenant.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.remarques_apprenant')]),
+            'cache_delai_attente_minutes.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.cache_delai_attente_minutes')]),
+            'cache_session_live_coding_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.cache_session_live_coding_id')]),
             'cache_session_live_coding_id.max' => __('validation.cache_session_live_coding_idMax'),
-            'tache_affectation_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::RealisationTache.tache_affectation_id')])
+            'tache_affectation_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::realisationTache.tache_affectation_id')])
         ];
     }
 

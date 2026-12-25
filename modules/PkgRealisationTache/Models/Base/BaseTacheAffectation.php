@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\PkgRealisationTache\Models\Base;
@@ -46,7 +46,7 @@ class BaseTacheAffectation extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'tache_id', 'affectation_projet_id', 'pourcentage_realisation_cache', 'seuil_live_coding', 'apprenant_live_coding_cache', 'reference'
+        'tache_id', 'affectation_projet_id', 'pourcentage_realisation_cache', 'seuil_live_coding', 'apprenant_live_coding_cache', 'reference', 'date_fin_live_coding_collectif'
     ];
     public $manyToOne = [
         'tache' => [

@@ -1,178 +1,390 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'tacheAffectation';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'true' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : false,
-        entity_name: 'tacheAffectation',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'tacheAffectation.index' }}', 
-        filterFormSelector: '#tacheAffectation-crud-filter-form',
-        crudSelector: '#tacheAffectation-crud',
-        tableSelector: '#tacheAffectation-data-container',
-        formSelector: '#tacheAffectationForm',
-        indexUrl: '{{ route('tacheAffectations.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('tacheAffectations.create') }}',
-        editUrl: '{{ route('tacheAffectations.edit',  ['tacheAffectation' => ':id']) }}',
-        fieldMetaUrl: '{{ route('tacheAffectations.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('tacheAffectations.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('tacheAffectations.show',  ['tacheAffectation' => ':id']) }}',
-        getEntityUrl: '{{ route("tacheAffectations.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('tacheAffectations.store') }}', 
-        updateAttributesUrl: '{{ route('tacheAffectations.updateAttributes') }}', 
-        deleteUrl: '{{ route('tacheAffectations.destroy',  ['tacheAffectation' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-tacheAffectation')),
-        calculationUrl:  '{{ route('tacheAffectations.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgRealisationTache::tacheAffectation.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgRealisationTache::tacheAffectation.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $tacheAffectation_title }}'
+    $package = __('PkgRealisationTache::PkgRealisationTache.name');
+    $titre = __('PkgRealisationTache::tacheAffectation.singular');
+    $tacheAffectationPermissions = $tacheAffectationPermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['tache_id', 'affectation_projet_id', 'pourcentage_realisation_cache'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+        ...(!$isMany ? [[
+            'field' => 'tache_id',
+            'placeholder' => __('PkgCreationTache::tache.plural'),
+            'options' => ($taches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->titre])->all(),
+        ]] : []),
+        ...(!$isMany ? [[
+            'field' => 'affectation_projet_id',
+            'placeholder' => __('PkgRealisationProjets::affectationProjet.plural'),
+            'options' => ($affectationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+        ]] : []),
+    ];
+
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
+    $gridConfig = [
+        'entity' => 'tacheAffectation',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => !$isMany,
+        'urls' => [
+            'index' => route('tacheAffectations.index'),
+            'show' => route('tacheAffectations.show', ['tacheAffectation' => ':id']),
+            'destroy' => route('tacheAffectations.destroy', ['tacheAffectation' => ':id']),
+            'bulkDelete' => route('tacheAffectations.bulkDelete'),
+            'fieldMeta' => route('tacheAffectations.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('tacheAffectations.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('tacheAffectations.dataCalcul'),
+            'updateAttributes' => route('tacheAffectations.updateAttributes'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
+        'viewType' => $defaultViewType,
+        'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
+        'permissions' => $tacheAffectationPermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($tacheAffectation_scope)) {
+        $v1Scope = $scope ?? ($tacheAffectation_scope ?? []);
+        $channel = 'tacheAffectation-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($tacheAffectation_editableFields ?? []);
+        $taches = $taches ?? ($tacheAffectation_relationData['taches'] ?? collect());
+        $affectationProjets = $affectationProjets ?? ($tacheAffectation_relationData['affectationProjets'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['perPage'] = $tacheAffectations_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($tacheAffectations_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($tacheAffectations_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($tacheAffectations_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $tacheAffectation_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $tacheAffectation_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $tacheAffectation_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $tacheAffectation_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $tacheAffectations_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="tacheAffectation-crud" class="crud">
-    @section('tacheAffectation-crud-header')
-    @php
-        $package = __("PkgRealisationTache::PkgRealisationTache.name");
-       $titre = __("PkgRealisationTache::tacheAffectation.singular");
-    @endphp
-    <x-crud-header 
-        id="tacheAffectation-crud-header" icon="fas fa-table"  
-        iconColor="text-info"
-        title="{{ $tacheAffectation_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('tacheAffectation-crud-table')
-    <section id="tacheAffectation-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('tacheAffectation-crud-stats-bar')
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
+@section('tacheAffectation-index')
+<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    @if(!$isMany)
+        <x-crud-header
+            id="{{ $channelSlug }}-crud-header"
+            icon="fas fa-table"
+            iconColor="text-info"
+            title="{{ $tacheAffectation_title ?? __('PkgRealisationTache::tacheAffectation.plural') }}"
+            :breadcrumbs="[
+                ['label' => $package, 'url' => '#'],
+                ['label' => $titre]
+            ]"
+        />
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'content crud-table' }}">
+        <div class="{{ $isMany ? '' : 'container-fluid' }}">
+            <div class="card card-outline card-info {{ $isMany ? 'mb-0 shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
                 <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
+                    <div class="row align-items-center">
                         <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$tacheAffectations_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
+                            <x-crud-stats-v3 />
                         </div>
+
                         <div class="col-sm-4">
                             <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
+                                <div class="actions d-flex align-items-center justify-content-end crud-action">
+                                    @can('create-tacheAffectation')
+                                        <a href="{{ route('tacheAffectations.create') }}"
+                                           @click.prevent="openCreate()"
+                                           data-toggle="tooltip"
+                                           title="{{ __('Core::msg.add') }}"
+                                           class="btn btn-sm btn-outline-info mr-2">
+                                            <i class="fas fa-plus"></i>
+                                            @if($isMany)
+                                                <span class="ml-1">{{ __('Core::msg.add') }}</span>
+                                            @endif
+                                        </a>
+                                    @endcan
+
+                                    @if(!$isMany)
+                                        @canany(['import-tacheAffectation', 'export-tacheAffectation'])
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" id="{{ $channelSlug }}-exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="fas fa-download"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="{{ $channelSlug }}-exportDropdown">
+                                                    @can('export-tacheAffectation')
+                                                        <a class="dropdown-item" href="{{ route('tacheAffectations.export', ['format' => 'xlsx']) }}">
+                                                            <i class="fas fa-file-excel mr-1"></i> {{ __('Exporter') }} (XLSX)
+                                                        </a>
+                                                        <a class="dropdown-item" href="{{ route('tacheAffectations.export', ['format' => 'csv']) }}">
+                                                            <i class="fas fa-file-csv mr-1"></i> {{ __('Exporter') }} (CSV)
+                                                        </a>
+                                                    @endcan
+                                                    @can('import-tacheAffectation')
+                                                        <form class="dropdown-item mb-0" action="{{ route('tacheAffectations.import') }}" method="post" enctype="multipart/form-data" id="{{ $channelSlug }}-importForm">
+                                                            @csrf
+                                                            <label for="{{ $channelSlug }}-uploadImport" class="mb-0" style="cursor: pointer;">
+                                                                <i class="fas fa-file-upload mr-1"></i> {{ __('Importer') }}
+                                                            </label>
+                                                            <input type="file" id="{{ $channelSlug }}-uploadImport" name="file" style="display:none;" onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            </div>
+                                        @endcanany
+
+                                        <template x-if="viewTypes.length > 1">
+                                            <div class="dropdown mr-2">
+                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                    <i :class="(viewTypes.find(v => v.type === viewType)?.icon) || 'fas fa-table'"></i>
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-right">
+                                                    <template x-for="vt in viewTypes" :key="vt.type">
+                                                        <button type="button"
+                                                                class="dropdown-item"
+                                                                :class="{ 'active': viewType === vt.type }"
+                                                                @click="setViewType(vt.type)">
+                                                            <i :class="vt.icon + ' mr-2'"></i>
+                                                            <span x-text="vt.label"></span>
+                                                        </button>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    @endif
                                 </div>
-                                <x-crud-actions
-                                    :instanceItem="$tacheAffectation_instance"
-                                    :createPermission="'create-tacheAffectation'"
-                                    :createRoute="route('tacheAffectations.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-tacheAffectation'"
-                                    :importRoute="route('tacheAffectations.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-tacheAffectation'"
-                                    :exportXlsxRoute="route('tacheAffectations.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('tacheAffectations.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$tacheAffectation_viewTypes"
-                                    :viewType="$tacheAffectation_viewType"
-                                    :total="$tacheAffectations_total"
-                                />
                             </div>
-
-
-                        
                         </div>
                     </div>
                 </div>
-                @show
-                @section('tacheAffectation-crud-filters')
+
+                <!-- Barre de recherche & filtres dynamiques stateless (Select2) -->
                 <div class="card-header">
-                    <form id="tacheAffectation-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($tacheAffectations_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($tacheAffectations_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
-                            @endforeach
-                        </x-filter-group>
-                        @section('tacheAffectation-crud-search-bar')
-                        <div id="tacheAffectation-crud-search-bar"
-                            class="{{ count($tacheAffectations_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('tacheAffectations_search')"
-                                name="tacheAffectations_search"
-                                id="tacheAffectations_search"
-                                placeholder="Recherche ..."
-                            />
+                    <div class="row align-items-center">
+                        <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0') : 'col-md-6 mx-auto' }}">
+                            <div class="input-group input-group-sm p-0">
+                                <input
+                                    type="text"
+                                    x-model="search"
+                                    @keydown.enter.prevent="fetchItems()"
+                                    @keydown.escape="clearSearch()"
+                                    id="{{ $channelSlug }}-search"
+                                    class="form-control crud-search-input"
+                                    placeholder="{{ __('Core::msg.search') }} ..."
+                                    autocomplete="off"
+                                >
+                                <div class="input-group-append">
+                                    <button
+                                        type="button"
+                                        x-show="search && search.length > 0"
+                                        x-cloak
+                                        @click="clearSearch()"
+                                        class="btn btn-default"
+                                        title="{{ __('Effacer la recherche') }}"
+                                    >
+                                        <i class="fas fa-times text-muted"></i>
+                                    </button>
+                                    <button type="button" @click="fetchItems()" class="btn btn-default" title="{{ __('Core::msg.search') }}">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        @show
-                    </form>
+
+                        @foreach($resolvedFilters as $filter)
+                            @php
+                                $fieldKey = $filter['field'];
+                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-0';
+                                $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                                $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            @endphp
+                            <div class="{{ $colClass }}">
+                                <select class="form-control form-control-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                        data-gapp-filter="{{ $fieldKey }}"
+                                        data-placeholder="{{ $placeholder }}"
+                                        @if(!empty($filter['targetDynamicDropdown']))
+                                            data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                            data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                            data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                        @endif>
+                                    <option value=""></option>
+                                    @foreach(($filter['options'] ?? []) as $opt)
+                                        <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
-                @show
-                <div id="tacheAffectation-data-container" class="data-container">
-                    @if($tacheAffectation_viewType != "widgets")
-                    @include("PkgRealisationTache::tacheAffectation._$tacheAffectation_viewType")
-                    @endif
+
+                <div x-show="viewType === 'table'">
+                    @include('PkgRealisationTache::tacheAffectation._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
                 </div>
-                @section('tacheAffectation-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
+
+                <div x-show="viewType === 'widgets'" x-cloak>
+                    @include('PkgRealisationTache::tacheAffectation._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                </div>
+
+                <!-- Barre d'actions groupées -->
+                <div class="crud-bulk-action align-items-center justify-content-between"
+                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
                     <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
                     </span>
                     <span>
-                    @can("edit-tacheAffectation")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('tacheAffectations.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
-                    </button>
-                    @endcan
-                    @can('destroy-tacheAffectation')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('tacheAffectations.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
-                    @endcan
+                        @can('edit-tacheAffectation')
+                            <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
+                                <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
+                            </button>
+                        @endcan
+                        @can('destroy-tacheAffectation')
+                            <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
+                                <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
+                            </button>
+                        @endcan
                     </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="tacheAffectation-data-container-out" >
-        @if($tacheAffectation_viewType == "widgets")
-        @include("PkgRealisationTache::tacheAffectation._$tacheAffectation_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('PkgRealisationTache::tacheAffectation._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'taches' => $taches ?? collect(),
+        'affectationProjets' => $affectationProjets ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgRealisationTache::tacheAffectation._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    @include('PkgRealisationTache::realisationTache._fields', [
+        'channel' => 'tacheAffectation.realisationTaches',
+        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+        'lockedFields' => ['tache_affectation_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'tacheAffectations' => $tacheAffectations ?? collect(),
+    ])
+    @include('PkgRealisationTache::realisationTache._show', [
+        'channel' => 'tacheAffectation.realisationTaches',
+        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
+        'channel' => 'realisationTache.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'users' => $users ?? collect(),
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._show', [
+        'channel' => 'realisationTache.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+    ])
+    @include('PkgRealisationTache::liveCoding._fields', [
+        'channel' => 'realisationTache.liveCodings',
+        'modalIdPrefix' => 'realisationTache-liveCodings',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+    ])
+    @include('PkgRealisationTache::liveCoding._show', [
+        'channel' => 'realisationTache.liveCodings',
+        'modalIdPrefix' => 'realisationTache-liveCodings',
+    ])
+    @include('PkgAbsences::presenceTacheAbsence._fields', [
+        'channel' => 'realisationTache.presenceTacheAbsences',
+        'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'presences' => $presences ?? collect(),
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
+    ])
+    @include('PkgAbsences::presenceTacheAbsence._show', [
+        'channel' => 'realisationTache.presenceTacheAbsences',
+        'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
+    ])
+    @include('PkgRealisationTache::revisionTache._fields', [
+        'channel' => 'realisationTache.revisionTaches',
+        'modalIdPrefix' => 'realisationTache-revisionTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+    ])
+    @include('PkgRealisationTache::revisionTache._show', [
+        'channel' => 'realisationTache.revisionTaches',
+        'modalIdPrefix' => 'realisationTache-revisionTaches',
+    ])
+    @include('PkgTableauBord::suiviAccompagnement._fields', [
+        'channel' => 'realisationTache.suiviAccompagnements',
+        'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
+    ])
+    @include('PkgTableauBord::suiviAccompagnement._show', [
+        'channel' => 'realisationTache.suiviAccompagnements',
+        'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
+    ])
+@endif
+@show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['tacheAffectation-index']);
+        }, $__env, $__env))();
+    }
+@endphp

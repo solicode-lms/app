@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseTacheAffectationSeeder extends Seeder
 {
     public static int $order = 91;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,13 +87,14 @@ class BaseTacheAffectationSeeder extends Seeder
                 }
 
 
-                $tacheAffectationData =[
-                        "tache_id" => $tache_id,
-                        "affectation_projet_id" => $affectation_projet_id,
-                        "pourcentage_realisation_cache" => isset($row["pourcentage_realisation_cache"]) && $row["pourcentage_realisation_cache"] !== "" ? $row["pourcentage_realisation_cache"] : null,
-                        "seuil_live_coding" => isset($row["seuil_live_coding"]) && $row["seuil_live_coding"] !== "" ? $row["seuil_live_coding"] : null,
-                        "apprenant_live_coding_cache" => isset($row["apprenant_live_coding_cache"]) && $row["apprenant_live_coding_cache"] !== "" ? $row["apprenant_live_coding_cache"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $tacheAffectationData = [
+                        'tache_id' => $tache_id,
+                        'affectation_projet_id' => $affectation_projet_id,
+                        'pourcentage_realisation_cache' => isset($row['pourcentage_realisation_cache']) && $row['pourcentage_realisation_cache'] !== '' ? $row['pourcentage_realisation_cache'] : null,
+                        'seuil_live_coding' => isset($row['seuil_live_coding']) && $row['seuil_live_coding'] !== '' ? $row['seuil_live_coding'] : null,
+                        'apprenant_live_coding_cache' => isset($row['apprenant_live_coding_cache']) && $row['apprenant_live_coding_cache'] !== '' ? $row['apprenant_live_coding_cache'] : null,
+                        'date_fin_live_coding_collectif' => isset($row['date_fin_live_coding_collectif']) && $row['date_fin_live_coding_collectif'] !== '' ? $row['date_fin_live_coding_collectif'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $tacheAffectation = null;
@@ -107,6 +108,7 @@ class BaseTacheAffectationSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

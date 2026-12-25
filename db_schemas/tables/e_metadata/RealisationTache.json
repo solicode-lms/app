@@ -1849,5 +1849,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "realisation_taches_hasMany_suivi_accompagnements_realisation_tache_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "realisation_taches_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "realisation_taches",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

@@ -1,264 +1,395 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'realisationTache';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'realisationTache',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgRealisationTache::realisationTache.singular'),
+        'urls' => [
+            'show' => route('realisationTaches.show', ['realisationTache' => ':id']),
+            'destroy' => route('realisationTaches.destroy', ['realisationTache' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('realisationTache-show')
-<div id="realisationTache-crud-show">
-        <div class="card-body">
+<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
+        <div class="px-1 pt-1 pb-2">
             <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('Informations générales') }}
+                <i class="fas fa-info-circle mr-1"></i>{{ __('Informations générales') }}
             </h6>
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::tache.singular')) }}</small>
-@include('PkgRealisationTache::realisationTache.custom.fields.tache',['entity' => $itemRealisationTache])
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::tache.singular')) }}</small>
+                        <span x-text="item.tache_titre || '—'"></span>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.travail_a_faire')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemRealisationTache->travail_a_faire) && $itemRealisationTache->travail_a_faire !== '')
-                    {!! $itemRealisationTache->travail_a_faire !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            </div>
-            <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('Dates de réalisation') }}
-            </h6>
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.dateDebut')) }}</small>
-                  <span>
-                    @if ($itemRealisationTache->dateDebut)
-                    {{ \Carbon\Carbon::parse($itemRealisationTache->dateDebut)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-3 col-lg-3 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.dateFin')) }}</small>
-                  <span>
-                    @if ($itemRealisationTache->dateFin)
-                    {{ \Carbon\Carbon::parse($itemRealisationTache->dateFin)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            </div>
-            <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('État') }}
-            </h6>
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.etat_realisation_tache_id')) }}</small>
-@include('PkgRealisationTache::realisationTache.custom.fields.etatRealisationTache',['entity' => $itemRealisationTache])
+
+
+                <div class="show_group col-12 col-md-12 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgRealisationTache::realisationTache.travail_a_faire')) }}</small>
+                        <div class="richtext-preview" x-html="item.travail_a_faire ? item.travail_a_faire : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.is_live_coding')) }}</small>
-                  @if($itemRealisationTache->is_live_coding)
-                  <span class="badge badge-success">{{ __('Oui') }}</span>
-                  @else
-                  <span class="badge badge-secondary">{{ __('Non') }}</span>
-                  @endif                </div>
-            </div>
+
+
             </div>
             <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('Remarques') }}
+                <i class="fas fa-info-circle mr-1"></i>{{ __('Dates de réalisation') }}
             </h6>
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_formateur')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemRealisationTache->remarques_formateur) && $itemRealisationTache->remarques_formateur !== '')
-                    {!! $itemRealisationTache->remarques_formateur !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_apprenant')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemRealisationTache->remarques_apprenant) && $itemRealisationTache->remarques_apprenant !== '')
-                    {!! $itemRealisationTache->remarques_apprenant !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.dateDebut')) }}</small>
+                        <span x-text="item.dateDebut || '—'"></span>
+                    </div>
+                </div>
+
+
+                <div class="show_group col-12 col-md-3 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.dateFin')) }}</small>
+                        <span x-text="item.dateFin || '—'"></span>
+                    </div>
+                </div>
+
+
             </div>
             <h6 class="text-muted mb-2">
-                        <i class="fas fa-info-circle mr-1"></i>{{ __('Suivi et évaluation') }}
+                <i class="fas fa-info-circle mr-1"></i>{{ __('État') }}
             </h6>
-            <div class="row no-gutters mb-4">
-            @if(
-                  (auth()->user()?->can('show-realisationChapitre') && $itemRealisationTache->realisationChapitres->isNotEmpty())  
-                  || auth()->user()?->can('create-realisationChapitre')
-                  || (auth()->user()?->can('edit-realisationChapitre')  && $itemRealisationTache->realisationChapitres->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::realisationChapitre.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::realisationChapitre._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }}</small>
+                        <span :style="item.etatRealisationTache_color ? ('border-left: 4px solid ' + item.etatRealisationTache_color + '; padding-left: 8px; display: inline-block;') : ''"
+                              x-text="item.etatRealisationTache_nom || '—'"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-realisationUaProjet') && $itemRealisationTache->realisationUaProjets->isNotEmpty())  
-                  || auth()->user()?->can('create-realisationUaProjet')
-                  || (auth()->user()?->can('edit-realisationUaProjet')  && $itemRealisationTache->realisationUaProjets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::realisationUaProjet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::realisationUaProjet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-realisationUaPrototype') && $itemRealisationTache->realisationUaPrototypes->isNotEmpty())  
-                  || auth()->user()?->can('create-realisationUaPrototype')
-                  || (auth()->user()?->can('edit-realisationUaPrototype')  && $itemRealisationTache->realisationUaPrototypes->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::realisationUaPrototype._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.is_live_coding')) }}</small>
+                        <span class="badge"
+                              :class="item.is_live_coding ? 'badge-success' : 'badge-secondary'"
+                              x-text="item.is_live_coding ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </div>
+                </div>
+
 
             </div>
-            <div class="row no-gutters mb-4">
-            @if(
-                  (auth()->user()?->can('show-evaluationRealisationTache') && $itemRealisationTache->evaluationRealisationTaches->isNotEmpty())  
-                  || auth()->user()?->can('create-evaluationRealisationTache')
-                  || (auth()->user()?->can('edit-evaluationRealisationTache')  && $itemRealisationTache->evaluationRealisationTaches->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgEvaluateurs::evaluationRealisationTache.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgEvaluateurs::evaluationRealisationTache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+            <h6 class="text-muted mb-2">
+                <i class="fas fa-info-circle mr-1"></i>{{ __('Remarques') }}
+            </h6>
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_formateur')) }}</small>
+                        <div class="richtext-preview" x-html="item.remarques_formateur ? item.remarques_formateur : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-historiqueRealisationTache') && $itemRealisationTache->historiqueRealisationTaches->isNotEmpty())  
-                  || auth()->user()?->can('create-historiqueRealisationTache')
-                  || (auth()->user()?->can('edit-historiqueRealisationTache')  && $itemRealisationTache->historiqueRealisationTaches->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationTache::historiqueRealisationTache.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationTache::historiqueRealisationTache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-liveCoding') && $itemRealisationTache->liveCodings->isNotEmpty())  
-                  || auth()->user()?->can('create-liveCoding')
-                  || (auth()->user()?->can('edit-liveCoding')  && $itemRealisationTache->liveCodings->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationTache::liveCoding.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationTache::liveCoding._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_apprenant')) }}</small>
+                        <div class="richtext-preview" x-html="item.remarques_apprenant ? item.remarques_apprenant : '<span class=&quot;text-muted&quot;>—</span>'"></div>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-presenceTacheAbsence') && $itemRealisationTache->presenceTacheAbsences->isNotEmpty())  
-                  || auth()->user()?->can('create-presenceTacheAbsence')
-                  || (auth()->user()?->can('edit-presenceTacheAbsence')  && $itemRealisationTache->presenceTacheAbsences->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgAbsences::presenceTacheAbsence.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgAbsences::presenceTacheAbsence._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-remediation') && $itemRealisationTache->remediations->isNotEmpty())  
-                  || auth()->user()?->can('create-remediation')
-                  || (auth()->user()?->can('edit-remediation')  && $itemRealisationTache->remediations->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgTableauBord::remediation.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgTableauBord::remediation._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
             </div>
-            @endif
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-6 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.reference')) }}</small>
+                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+                    </div>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-revisionTache') && $itemRealisationTache->revisionTaches->isNotEmpty())  
-                  || auth()->user()?->can('create-revisionTache')
-                  || (auth()->user()?->can('edit-revisionTache')  && $itemRealisationTache->revisionTaches->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationTache::revisionTache.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationTache::revisionTache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationTache.show_' . $itemRealisationTache->id])
-                  </div>
-                  </div>
+
             </div>
-            @endif
 
+            <div class="row no-gutters mb-3">
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgEvaluateurs::evaluationRealisationTache.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.evaluationRealisationTaches_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.evaluationRealisationTaches_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgEvaluateurs::evaluationRealisationTache.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="evaluationRealisationTache in relations.evaluationRealisationTaches_preview" :key="evaluationRealisationTache.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="evaluationRealisationTache.id || ('#' + evaluationRealisationTache.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::historiqueRealisationTache.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.historiqueRealisationTaches_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.historiqueRealisationTaches_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationTache::historiqueRealisationTache.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="historiqueRealisationTache in relations.historiqueRealisationTaches_preview" :key="historiqueRealisationTache.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="historiqueRealisationTache.id || ('#' + historiqueRealisationTache.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="historiqueRealisationTache.isFeedback ? 'badge-success' : 'badge-secondary'"
+                                              x-text="historiqueRealisationTache.isFeedback ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationChapitre.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.realisationChapitres_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.realisationChapitres_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgApprentissage::realisationChapitre.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="realisationChapitre in relations.realisationChapitres_preview" :key="realisationChapitre.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="realisationChapitre.id || ('#' + realisationChapitre.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationUaProjet.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.realisationUaProjets_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.realisationUaProjets_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgApprentissage::realisationUaProjet.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="realisationUaProjet in relations.realisationUaProjets_preview" :key="realisationUaProjet.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="realisationUaProjet.id || ('#' + realisationUaProjet.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.realisationUaPrototypes_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.realisationUaPrototypes_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="realisationUaPrototype in relations.realisationUaPrototypes_preview" :key="realisationUaPrototype.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="realisationUaPrototype.id || ('#' + realisationUaPrototype.id)"></strong>
+                                            <template x-for="relLabel in (realisationUaPrototype.reponseQcms || [])" :key="relLabel">
+                                                <span class="badge badge-light border ml-1" x-text="relLabel"></span>
+                                            </template>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::liveCoding.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.liveCodings_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.liveCodings_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationTache::liveCoding.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="liveCoding in relations.liveCodings_preview" :key="liveCoding.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="liveCoding.id || ('#' + liveCoding.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="liveCoding.est_valide ? 'badge-success' : 'badge-secondary'"
+                                              x-text="liveCoding.est_valide ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgAbsences::presenceTacheAbsence.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.presenceTacheAbsences_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.presenceTacheAbsences_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgAbsences::presenceTacheAbsence.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="presenceTacheAbsence in relations.presenceTacheAbsences_preview" :key="presenceTacheAbsence.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="presenceTacheAbsence.id || ('#' + presenceTacheAbsence.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::revisionTache.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.revisionTaches_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.revisionTaches_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgRealisationTache::revisionTache.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="revisionTache in relations.revisionTaches_preview" :key="revisionTache.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="revisionTache.id || ('#' + revisionTache.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="revisionTache.est_valide ? 'badge-success' : 'badge-secondary'"
+                                              x-text="revisionTache.est_valide ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgTableauBord::suiviAccompagnement.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.suiviAccompagnements_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.suiviAccompagnements_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgTableauBord::suiviAccompagnement.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="suiviAccompagnement in relations.suiviAccompagnements_preview" :key="suiviAccompagnement.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="suiviAccompagnement.id || ('#' + suiviAccompagnement.id)"></strong>
+                                        </div>
+                                        <span class="badge"
+                                              :class="suiviAccompagnement.est_traite ? 'badge-success' : 'badge-secondary'"
+                                              x-text="suiviAccompagnement.est_traite ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('realisationTaches.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-realisationTache')
-          <x-action-button :entity="$itemRealisationTache" actionName="edit">
-          @can('update', $itemRealisationTache)
-              <a href="{{ route('realisationTaches.edit', ['realisationTache' => $itemRealisationTache->id]) }}" data-id="{{$itemRealisationTache->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+            <div>
+                <button type="button"
+                        class="btn btn-outline-danger"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                </button>
+            </div>
+            <div>
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                </button>
+                <button type="button"
+                        class="btn btn-info ml-2"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                </button>
+            </div>
         </div>
+    </div>
 </div>
-<script>
-    window.modalTitle   = '{{ __("PkgRealisationTache::realisationTache.singular") }} : {{ $itemRealisationTache }}';
-    window.showUIId = 'realisationTache-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['realisationTache-show']);
+        }, $__env, $__env))();
+    }
+@endphp

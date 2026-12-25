@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -38,6 +38,7 @@ class BaseTacheAffectationExport implements FromCollection, WithHeadings, Should
                 'seuil_live_coding' => 'seuil_live_coding',
                 'apprenant_live_coding_cache' => 'apprenant_live_coding_cache',
                 'reference' => 'reference',
+                'date_fin_live_coding_collectif' => 'date_fin_live_coding_collectif',
             ];
         } else {
             return [
@@ -47,6 +48,7 @@ class BaseTacheAffectationExport implements FromCollection, WithHeadings, Should
                 'seuil_live_coding' => __('PkgRealisationTache::tacheAffectation.seuil_live_coding'),
                 'apprenant_live_coding_cache' => __('PkgRealisationTache::tacheAffectation.apprenant_live_coding_cache'),
                 'reference' => __('Core::msg.reference'),
+                'date_fin_live_coding_collectif' => __('PkgRealisationTache::tacheAffectation.date_fin_live_coding_collectif'),
             ];
         }
     }
@@ -64,6 +66,7 @@ class BaseTacheAffectationExport implements FromCollection, WithHeadings, Should
                 'seuil_live_coding' => (string) $tacheAffectation->seuil_live_coding,
                 'apprenant_live_coding_cache' => $tacheAffectation->apprenant_live_coding_cache,
                 'reference' => $tacheAffectation->reference,
+                'date_fin_live_coding_collectif' => $tacheAffectation->date_fin_live_coding_collectif,
             ];
         });
     }

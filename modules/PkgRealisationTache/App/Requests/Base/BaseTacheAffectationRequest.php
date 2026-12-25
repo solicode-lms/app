@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -33,7 +33,8 @@ class BaseTacheAffectationRequest extends FormRequest
             'affectation_projet_id' => 'required',
             'pourcentage_realisation_cache' => 'required',
             'seuil_live_coding' => 'nullable|integer',
-            'apprenant_live_coding_cache' => 'nullable'
+            'apprenant_live_coding_cache' => 'nullable',
+            'date_fin_live_coding_collectif' => 'nullable'
         ];
     }
 
@@ -45,11 +46,12 @@ class BaseTacheAffectationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::TacheAffectation.tache_id')]),
-            'affectation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::TacheAffectation.affectation_projet_id')]),
-            'pourcentage_realisation_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::TacheAffectation.pourcentage_realisation_cache')]),
-            'seuil_live_coding.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::TacheAffectation.seuil_live_coding')]),
-            'apprenant_live_coding_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::TacheAffectation.apprenant_live_coding_cache')])
+            'tache_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::tacheAffectation.tache_id')]),
+            'affectation_projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::tacheAffectation.affectation_projet_id')]),
+            'pourcentage_realisation_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::tacheAffectation.pourcentage_realisation_cache')]),
+            'seuil_live_coding.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::tacheAffectation.seuil_live_coding')]),
+            'apprenant_live_coding_cache.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::tacheAffectation.apprenant_live_coding_cache')]),
+            'date_fin_live_coding_collectif.required' => __('validation.required', ['attribute' => __('PkgRealisationTache::tacheAffectation.date_fin_live_coding_collectif')])
         ];
     }
 

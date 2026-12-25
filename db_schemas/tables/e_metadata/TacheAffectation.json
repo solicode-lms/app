@@ -468,5 +468,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "TacheAffectation_date_fin_live_coding_collectif",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "tache_affectations_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "tache_affectations",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

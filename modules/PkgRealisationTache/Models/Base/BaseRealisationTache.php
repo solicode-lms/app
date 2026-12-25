@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\PkgRealisationTache\Models\Base;
@@ -23,8 +23,8 @@ use Modules\PkgApprentissage\Models\RealisationUaProjet;
 use Modules\PkgApprentissage\Models\RealisationUaPrototype;
 use Modules\PkgRealisationTache\Models\LiveCoding;
 use Modules\PkgAbsences\Models\PresenceTacheAbsence;
-use Modules\PkgTableauBord\Models\Remediation;
 use Modules\PkgRealisationTache\Models\RevisionTache;
+use Modules\PkgTableauBord\Models\SuiviAccompagnement;
 
 /**
  * Classe BaseRealisationTache
@@ -93,7 +93,6 @@ class BaseRealisationTache extends BaseModel
     protected $fillable = [
         'tache_id', 'etat_realisation_tache_id', 'realisation_projet_id', 'dateDebut', 'dateFin', 'remarque_evaluateur', 'note', 'is_live_coding', 'cache_nombre_revisions', 'cache_date_entree_file', 'remarques_formateur', 'cache_date_debut_live_coding', 'remarques_apprenant', 'cache_delai_attente_minutes', 'cache_session_live_coding_id', 'tache_affectation_id', 'reference'
     ];
-    public $manyToMany = [];
     public $manyToOne = [
         'tache' => [
             'model' => "Modules\\PkgCreationTache\\Models\\Tache",
@@ -156,6 +155,7 @@ class BaseRealisationTache extends BaseModel
     {
         return $this->belongsTo(TacheAffectation::class, 'tache_affectation_id', 'id');
     }
+
 
     /**
      * Relation HasMany pour RealisationTaches.
@@ -234,18 +234,18 @@ class BaseRealisationTache extends BaseModel
      *
      * @return HasMany
      */
-    public function remediations(): HasMany
+    public function revisionTaches(): HasMany
     {
-        return $this->hasMany(Remediation::class, 'realisation_tache_id', 'id');
+        return $this->hasMany(RevisionTache::class, 'realisation_tache_id', 'id');
     }
     /**
      * Relation HasMany pour RealisationTaches.
      *
      * @return HasMany
      */
-    public function revisionTaches(): HasMany
+    public function suiviAccompagnements(): HasMany
     {
-        return $this->hasMany(RevisionTache::class, 'realisation_tache_id', 'id');
+        return $this->hasMany(SuiviAccompagnement::class, 'realisation_tache_id', 'id');
     }
 
 
