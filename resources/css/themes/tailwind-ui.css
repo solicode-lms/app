@@ -1,34 +1,59 @@
 /* ==========================================================================
-   Thème Tailwind UI pour SoliLMS (activé via html[data-ui-theme="tailwind"])
-   Palette : Slate + Indigo-600 + Emerald + Amber + Rose (zéro Preflight destructif)
+   Theme "Doux" pour SoliLMS (active via html[data-ui-theme="tailwind"])
+   Principe : neutre d'abord, couleur seulement pour le sens.
+   Palette A "Brume indigo" : accent indigo desature, teintes pastel.
+   Aucun Preflight Tailwind : tout est limite a l'attribut du theme.
    ========================================================================== */
 
 html[data-ui-theme="tailwind"] {
-    --tw-bg-canvas: #f8fafc;
+    --tw-bg-canvas: #f7f8fa;
     --tw-bg-surface: #ffffff;
-    --tw-bg-subtle: #f1f5f9;
-    --tw-border: #e2e8f0;
-    --tw-border-strong: #cbd5e1;
-    --tw-text: #0f172a;
-    --tw-text-muted: #64748b;
-    --tw-sidebar-bg: #0f172a;
-    --tw-sidebar-hover: rgba(148, 163, 184, 0.14);
-    --tw-sidebar-active: rgba(99, 102, 241, 0.22);
-    --tw-accent: #4f46e5;
-    --tw-accent-hover: #4338ca;
-    --tw-accent-soft: #eef2ff;
-    --tw-ring: rgba(79, 70, 229, 0.22);
-    --tw-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-    --tw-shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.07), 0 1px 2px -1px rgba(15, 23, 42, 0.05);
-    --tw-shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
-    --gapp-info: #4f46e5;
+    --tw-bg-subtle: #f3f5f9;
+    --tw-border: #e8ebf0;
+    --tw-border-strong: #d6dbe4;
+    --tw-text: #3b4658;
+    --tw-text-head: #2a3446;
+    --tw-text-muted: #8592a6;
+
+    --tw-accent: #6573d9;
+    --tw-accent-hover: #5562c8;
+    --tw-accent-soft: #eceffd;
+    --tw-accent-text: #4651b5;
+    --tw-ring: rgba(101, 115, 217, 0.18);
+
+    --tw-side-bg: #ffffff;
+    --tw-side-text: #586275;
+    --tw-side-hover: #f3f5f9;
+    --tw-side-border: #e8ebf0;
+
+    --tw-info-bg: #e8f1f8;
+    --tw-info-bd: #d5e5f1;
+    --tw-info-hv: #dbe9f4;
+    --tw-info-tx: #3d6b8f;
+    --tw-ok-bg: #e6f3ec;
+    --tw-ok-bd: #d3e8dc;
+    --tw-ok-hv: #d9ece1;
+    --tw-ok-tx: #3f7a5a;
+    --tw-warn-bg: #fbf1de;
+    --tw-warn-bd: #f2e2c0;
+    --tw-warn-hv: #f7e8cb;
+    --tw-warn-tx: #8a6322;
+    --tw-bad-bg: #f9e8e8;
+    --tw-bad-bd: #f0d3d3;
+    --tw-bad-hv: #f4dada;
+    --tw-bad-tx: #a14a4a;
+    --tw-bad-text: #b85c5c;
+
+    --tw-shadow-sm: 0 1px 2px 0 rgba(42, 52, 70, 0.04);
+    --tw-shadow-card: 0 1px 2px 0 rgba(42, 52, 70, 0.04);
+    --tw-shadow-lg: 0 12px 28px -8px rgba(42, 52, 70, 0.14), 0 4px 10px -6px rgba(42, 52, 70, 0.08);
+    --gapp-info: #3d6b8f;
 }
 
-/* Typographie & Canvas */
+/* Typographie & canvas */
 html[data-ui-theme="tailwind"] body {
     color: var(--tw-text);
     background-color: var(--tw-bg-canvas);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
 }
 
@@ -42,26 +67,30 @@ html[data-ui-theme="tailwind"] h3,
 html[data-ui-theme="tailwind"] h4,
 html[data-ui-theme="tailwind"] h5,
 html[data-ui-theme="tailwind"] h6 {
-    color: var(--tw-text);
-    letter-spacing: -0.015em;
+    color: var(--tw-text-head);
+    letter-spacing: -0.01em;
 }
 
-/* Navbar supérieure & Footer */
+html[data-ui-theme="tailwind"] .content-wrapper a:not([class]) {
+    color: var(--tw-accent-text);
+}
+
+/* Navbar superieure & footer */
 html[data-ui-theme="tailwind"] .main-header.navbar {
     background-color: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--tw-border) !important;
-    box-shadow: var(--tw-shadow-sm);
+    box-shadow: none;
 }
 
 html[data-ui-theme="tailwind"] .main-header .nav-link {
-    color: #475569;
+    color: var(--tw-side-text);
     border-radius: 0.5rem;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 html[data-ui-theme="tailwind"] .main-header .nav-link:hover {
-    color: var(--tw-text);
+    color: var(--tw-text-head);
     background-color: var(--tw-bg-subtle);
 }
 
@@ -72,43 +101,70 @@ html[data-ui-theme="tailwind"] .main-footer {
     font-size: 0.85rem;
 }
 
-/* Sidebar Slate-900 façon Tailwind UI */
+/* Menu lateral clair et doux */
 html[data-ui-theme="tailwind"] aside.main-sidebar {
-    background-color: var(--tw-sidebar-bg) !important;
+    background-color: var(--tw-side-bg) !important;
     box-shadow: none !important;
-    border-right: 1px solid #1e293b;
+    border-right: 1px solid var(--tw-side-border);
 }
 
 html[data-ui-theme="tailwind"] aside.main-sidebar .brand-link {
-    border-bottom: 1px solid #1e293b;
-    background-color: var(--tw-sidebar-bg);
+    background-color: var(--tw-side-bg);
+    border-bottom: 1px solid var(--tw-side-border);
+    color: var(--tw-text-head);
+}
+
+html[data-ui-theme="tailwind"] aside.main-sidebar .brand-link .brand-text {
+    color: var(--tw-text-head);
+    font-weight: 600 !important;
 }
 
 html[data-ui-theme="tailwind"] aside.main-sidebar .user-panel {
-    border-bottom: 1px solid #1e293b;
+    border-bottom: 1px solid var(--tw-side-border);
 }
 
-html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-link {
+html[data-ui-theme="tailwind"] aside.main-sidebar .user-panel .info a {
+    color: var(--tw-text);
+}
+
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-header {
+    color: var(--tw-text-muted) !important;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+}
+
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-link,
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link {
     border-radius: 0.5rem;
     margin: 0.125rem 0.5rem;
     padding: 0.5rem 0.75rem;
-    color: #cbd5e1;
+    color: var(--tw-side-text);
+    background-color: transparent;
+    box-shadow: none;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-link:hover {
-    background-color: var(--tw-sidebar-hover);
-    color: #ffffff;
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-link:hover,
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link:hover {
+    background-color: var(--tw-side-hover);
+    color: var(--tw-text-head);
 }
 
 html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-link.active,
-html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar > .nav-item.menu-open > .nav-link {
-    background-color: var(--tw-sidebar-active) !important;
-    color: #e0e7ff !important;
-    box-shadow: inset 3px 0 0 #6366f1;
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar > .nav-item > .nav-link.active,
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar .nav-treeview > .nav-item > .nav-link.active {
+    background-color: var(--tw-accent-soft) !important;
+    color: var(--tw-accent-text) !important;
+    font-weight: 600;
+    box-shadow: none !important;
 }
 
-/* Cartes & Modales */
+html[data-ui-theme="tailwind"] aside.main-sidebar .nav-sidebar > .nav-item.menu-open > .nav-link:not(.active) {
+    background-color: var(--tw-side-hover);
+    color: var(--tw-text-head);
+}
+
+/* Cartes & modales : neutres, sans filet ni en-tete colore */
 html[data-ui-theme="tailwind"] .card {
     background-color: var(--tw-bg-surface);
     border: 1px solid var(--tw-border);
@@ -116,20 +172,28 @@ html[data-ui-theme="tailwind"] .card {
     box-shadow: var(--tw-shadow-card);
 }
 
-html[data-ui-theme="tailwind"] .card-outline {
+html[data-ui-theme="tailwind"] .card.card-outline:is(.card-primary, .card-info, .card-success, .card-warning, .card-danger, .card-secondary),
+html[data-ui-theme="tailwind"] .card.card-outline {
     border-top: 1px solid var(--tw-border);
 }
 
+html[data-ui-theme="tailwind"] .card:is(.card-primary, .card-info, .card-success, .card-warning, .card-danger, .card-secondary):not(.card-outline) > .card-header,
 html[data-ui-theme="tailwind"] .card-header {
     background-color: var(--tw-bg-surface);
-    border-bottom: 1px solid #f1f5f9;
+    color: var(--tw-text-head);
+    border-bottom: 1px solid #f1f3f6;
     border-top-left-radius: 0.75rem;
     border-top-right-radius: 0.75rem;
 }
 
+html[data-ui-theme="tailwind"] .card:is(.card-primary, .card-info, .card-success, .card-warning, .card-danger, .card-secondary):not(.card-outline) > .card-header a,
+html[data-ui-theme="tailwind"] .card:is(.card-primary, .card-info, .card-success, .card-warning, .card-danger, .card-secondary):not(.card-outline) > .card-header .btn-tool {
+    color: var(--tw-text-muted);
+}
+
 html[data-ui-theme="tailwind"] .card-footer {
     background-color: #fafbfc;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid #f1f3f6;
     border-bottom-left-radius: 0.75rem;
     border-bottom-right-radius: 0.75rem;
 }
@@ -142,14 +206,102 @@ html[data-ui-theme="tailwind"] .iziModal {
     overflow: hidden;
 }
 
-/* Boutons style Tailwind (rounded-lg + ring focus) */
+/* Small-box : carte blanche avec pastille d'icone pastel */
+html[data-ui-theme="tailwind"] .small-box,
+html[data-ui-theme="tailwind"] .small-box[class*="bg-"] {
+    background-color: var(--tw-bg-surface) !important;
+    color: var(--tw-text) !important;
+    border: 1px solid var(--tw-border);
+    border-radius: 0.75rem;
+    box-shadow: var(--tw-shadow-card);
+    overflow: hidden;
+}
+
+html[data-ui-theme="tailwind"] .small-box > .inner h3,
+html[data-ui-theme="tailwind"] .small-box > .inner p {
+    color: var(--tw-text-head);
+}
+
+html[data-ui-theme="tailwind"] .small-box > .inner p {
+    color: var(--tw-text-muted);
+}
+
+html[data-ui-theme="tailwind"] .small-box .icon > i {
+    opacity: 0.55;
+}
+
+html[data-ui-theme="tailwind"] .small-box.bg-info .icon > i { color: var(--tw-info-tx); }
+html[data-ui-theme="tailwind"] .small-box.bg-primary .icon > i { color: var(--tw-accent-text); }
+html[data-ui-theme="tailwind"] .small-box.bg-success .icon > i { color: var(--tw-ok-tx); }
+html[data-ui-theme="tailwind"] .small-box.bg-warning .icon > i { color: var(--tw-warn-tx); }
+html[data-ui-theme="tailwind"] .small-box.bg-danger .icon > i { color: var(--tw-bad-tx); }
+
+html[data-ui-theme="tailwind"] .small-box > .small-box-footer,
+html[data-ui-theme="tailwind"] .small-box > .small-box-footer:hover {
+    background-color: #fafbfc !important;
+    color: var(--tw-text-muted) !important;
+    border-top: 1px solid #f1f3f6;
+}
+
+/* Fonds utilitaires AdminLTE (bg-info, bg-success...) adoucis */
+html[data-ui-theme="tailwind"] .bg-primary:not(.progress-bar):not(.btn),
+html[data-ui-theme="tailwind"] .bg-gradient-primary:not(.progress-bar):not(.btn) {
+    background: var(--tw-accent-soft) !important;
+    color: var(--tw-accent-text) !important;
+}
+
+html[data-ui-theme="tailwind"] .bg-info:not(.progress-bar):not(.btn):not(.small-box),
+html[data-ui-theme="tailwind"] .bg-gradient-info:not(.progress-bar):not(.btn) {
+    background: var(--tw-info-bg) !important;
+    color: var(--tw-info-tx) !important;
+}
+
+html[data-ui-theme="tailwind"] .bg-success:not(.progress-bar):not(.btn):not(.small-box),
+html[data-ui-theme="tailwind"] .bg-gradient-success:not(.progress-bar):not(.btn) {
+    background: var(--tw-ok-bg) !important;
+    color: var(--tw-ok-tx) !important;
+}
+
+html[data-ui-theme="tailwind"] .bg-warning:not(.progress-bar):not(.btn):not(.small-box),
+html[data-ui-theme="tailwind"] .bg-gradient-warning:not(.progress-bar):not(.btn) {
+    background: var(--tw-warn-bg) !important;
+    color: var(--tw-warn-tx) !important;
+}
+
+html[data-ui-theme="tailwind"] .bg-danger:not(.progress-bar):not(.btn):not(.small-box),
+html[data-ui-theme="tailwind"] .bg-gradient-danger:not(.progress-bar):not(.btn) {
+    background: var(--tw-bad-bg) !important;
+    color: var(--tw-bad-tx) !important;
+}
+
+/* Textes colores adoucis */
+html[data-ui-theme="tailwind"] .text-primary { color: var(--tw-accent-text) !important; }
+html[data-ui-theme="tailwind"] .text-success { color: var(--tw-ok-tx) !important; }
+html[data-ui-theme="tailwind"] .text-warning { color: var(--tw-warn-tx) !important; }
+html[data-ui-theme="tailwind"] .text-danger,
+html[data-ui-theme="tailwind"] .invalid-feedback { color: var(--tw-bad-text) !important; }
+
+html[data-ui-theme="tailwind"] .form-control.is-invalid,
+html[data-ui-theme="tailwind"] .was-validated .form-control:invalid {
+    border-color: #e0b4b4;
+}
+
+/* Boutons : principal plein et doux, autres en pastel */
 html[data-ui-theme="tailwind"] .btn {
     border-radius: 0.5rem;
     font-weight: 500;
+    box-shadow: none;
     transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-html[data-ui-theme="tailwind"] .btn-primary {
+html[data-ui-theme="tailwind"] .btn:focus,
+html[data-ui-theme="tailwind"] .btn.focus {
+    box-shadow: 0 0 0 3px var(--tw-ring) !important;
+}
+
+html[data-ui-theme="tailwind"] .btn-primary,
+html[data-ui-theme="tailwind"] .btn-primary:not(:disabled):not(.disabled):active,
+html[data-ui-theme="tailwind"] .show > .btn-primary.dropdown-toggle {
     background-color: var(--tw-accent);
     border-color: var(--tw-accent);
     color: #ffffff;
@@ -159,139 +311,184 @@ html[data-ui-theme="tailwind"] .btn-primary:hover,
 html[data-ui-theme="tailwind"] .btn-primary:focus {
     background-color: var(--tw-accent-hover);
     border-color: var(--tw-accent-hover);
-    box-shadow: 0 0 0 3px var(--tw-ring);
-}
-
-html[data-ui-theme="tailwind"] .btn-info {
-    background-color: #0284c7;
-    border-color: #0284c7;
     color: #ffffff;
 }
 
-html[data-ui-theme="tailwind"] .btn-info:hover {
-    background-color: #0369a1;
-    border-color: #0369a1;
+html[data-ui-theme="tailwind"] .btn-info,
+html[data-ui-theme="tailwind"] .btn-info:not(:disabled):not(.disabled):active,
+html[data-ui-theme="tailwind"] .btn-outline-info {
+    background-color: var(--tw-info-bg);
+    border-color: var(--tw-info-bd);
+    color: var(--tw-info-tx);
 }
 
-html[data-ui-theme="tailwind"] .btn-success {
-    background-color: #10b981;
-    border-color: #10b981;
+html[data-ui-theme="tailwind"] .btn-info:hover,
+html[data-ui-theme="tailwind"] .btn-info:focus,
+html[data-ui-theme="tailwind"] .btn-outline-info:hover,
+html[data-ui-theme="tailwind"] .btn-outline-info:not(:disabled):not(.disabled):active {
+    background-color: var(--tw-info-hv);
+    border-color: var(--tw-info-bd);
+    color: var(--tw-info-tx);
+}
+
+html[data-ui-theme="tailwind"] .btn-success,
+html[data-ui-theme="tailwind"] .btn-success:not(:disabled):not(.disabled):active,
+html[data-ui-theme="tailwind"] .btn-outline-success {
+    background-color: var(--tw-ok-bg);
+    border-color: var(--tw-ok-bd);
+    color: var(--tw-ok-tx);
+}
+
+html[data-ui-theme="tailwind"] .btn-success:hover,
+html[data-ui-theme="tailwind"] .btn-success:focus,
+html[data-ui-theme="tailwind"] .btn-outline-success:hover,
+html[data-ui-theme="tailwind"] .btn-outline-success:not(:disabled):not(.disabled):active {
+    background-color: var(--tw-ok-hv);
+    border-color: var(--tw-ok-bd);
+    color: var(--tw-ok-tx);
+}
+
+html[data-ui-theme="tailwind"] .btn-warning,
+html[data-ui-theme="tailwind"] .btn-warning:not(:disabled):not(.disabled):active,
+html[data-ui-theme="tailwind"] .btn-outline-warning {
+    background-color: var(--tw-warn-bg);
+    border-color: var(--tw-warn-bd);
+    color: var(--tw-warn-tx);
+}
+
+html[data-ui-theme="tailwind"] .btn-warning:hover,
+html[data-ui-theme="tailwind"] .btn-warning:focus,
+html[data-ui-theme="tailwind"] .btn-outline-warning:hover,
+html[data-ui-theme="tailwind"] .btn-outline-warning:not(:disabled):not(.disabled):active {
+    background-color: var(--tw-warn-hv);
+    border-color: var(--tw-warn-bd);
+    color: var(--tw-warn-tx);
+}
+
+html[data-ui-theme="tailwind"] .btn-danger,
+html[data-ui-theme="tailwind"] .btn-danger:not(:disabled):not(.disabled):active,
+html[data-ui-theme="tailwind"] .btn-outline-danger {
+    background-color: var(--tw-bad-bg);
+    border-color: var(--tw-bad-bd);
+    color: var(--tw-bad-tx);
+}
+
+html[data-ui-theme="tailwind"] .btn-danger:hover,
+html[data-ui-theme="tailwind"] .btn-danger:focus,
+html[data-ui-theme="tailwind"] .btn-outline-danger:hover,
+html[data-ui-theme="tailwind"] .btn-outline-danger:not(:disabled):not(.disabled):active {
+    background-color: var(--tw-bad-hv);
+    border-color: var(--tw-bad-bd);
+    color: var(--tw-bad-tx);
+}
+
+/* Confirmation de suppression : reste plein pour eviter une erreur d'action */
+html[data-ui-theme="tailwind"] .swal2-confirm.swal2-styled,
+html[data-ui-theme="tailwind"] .modal-footer .btn-danger {
+    background-color: #c25b5b;
+    border-color: #c25b5b;
     color: #ffffff;
 }
 
-html[data-ui-theme="tailwind"] .btn-success:hover {
-    background-color: #059669;
-    border-color: #059669;
-}
-
-html[data-ui-theme="tailwind"] .btn-warning {
-    background-color: #f59e0b;
-    border-color: #f59e0b;
-    color: #0f172a;
-}
-
-html[data-ui-theme="tailwind"] .btn-danger {
-    background-color: #ef4444;
-    border-color: #ef4444;
-}
-
-html[data-ui-theme="tailwind"] .btn-outline-secondary,
-html[data-ui-theme="tailwind"] .btn-light {
-    border-color: var(--tw-border-strong);
-    color: #334155;
+html[data-ui-theme="tailwind"] .btn-secondary,
+html[data-ui-theme="tailwind"] .btn-default,
+html[data-ui-theme="tailwind"] .btn-light,
+html[data-ui-theme="tailwind"] .btn-outline-secondary {
     background-color: #ffffff;
-}
-
-html[data-ui-theme="tailwind"] .btn-outline-secondary:hover,
-html[data-ui-theme="tailwind"] .btn-light:hover {
-    background-color: var(--tw-bg-subtle);
+    border-color: var(--tw-border-strong);
     color: var(--tw-text);
 }
 
+html[data-ui-theme="tailwind"] .btn-secondary:hover,
+html[data-ui-theme="tailwind"] .btn-default:hover,
+html[data-ui-theme="tailwind"] .btn-light:hover,
+html[data-ui-theme="tailwind"] .btn-outline-secondary:hover {
+    background-color: var(--tw-bg-subtle);
+    color: var(--tw-text-head);
+}
+
 html[data-ui-theme="tailwind"] .btn-outline-primary {
-    color: var(--tw-accent);
-    border-color: #c7d2fe;
+    color: var(--tw-accent-text);
+    border-color: #d4d9f5;
+    background-color: transparent;
 }
 
 html[data-ui-theme="tailwind"] .btn-outline-primary:hover {
-    background-color: var(--tw-accent);
-    border-color: var(--tw-accent);
-    color: #ffffff;
+    background-color: var(--tw-accent-soft);
+    border-color: #d4d9f5;
+    color: var(--tw-accent-text);
 }
 
-html[data-ui-theme="tailwind"] .btn-outline-info {
-    color: #0284c7;
-    border-color: #bae6fd;
-}
-
-html[data-ui-theme="tailwind"] .btn-outline-info:hover {
-    background-color: #0284c7;
-    border-color: #0284c7;
-    color: #ffffff;
-}
-
-/* Badges pilules translucides Tailwind UI */
+/* Badges pastel */
 html[data-ui-theme="tailwind"] .badge {
     border-radius: 9999px;
-    font-weight: 600;
-    padding: 0.28em 0.65em;
+    font-weight: 500;
+    padding: 0.3em 0.7em;
     letter-spacing: 0.01em;
 }
 
-html[data-ui-theme="tailwind"] .badge-primary {
-    background-color: #e0e7ff;
-    color: #3730a3;
+html[data-ui-theme="tailwind"] .badge-primary { background-color: var(--tw-accent-soft) !important; color: var(--tw-accent-text) !important; }
+html[data-ui-theme="tailwind"] .badge-info { background-color: var(--tw-info-bg) !important; color: var(--tw-info-tx) !important; }
+html[data-ui-theme="tailwind"] .badge-success { background-color: var(--tw-ok-bg) !important; color: var(--tw-ok-tx) !important; }
+html[data-ui-theme="tailwind"] .badge-warning { background-color: var(--tw-warn-bg) !important; color: var(--tw-warn-tx) !important; }
+html[data-ui-theme="tailwind"] .badge-danger { background-color: var(--tw-bad-bg) !important; color: var(--tw-bad-tx) !important; }
+html[data-ui-theme="tailwind"] .badge-secondary,
+html[data-ui-theme="tailwind"] .badge-light { background-color: var(--tw-bg-subtle) !important; color: var(--tw-side-text) !important; }
+
+/* Alertes & callouts pastel */
+html[data-ui-theme="tailwind"] .alert {
+    border-radius: 0.625rem;
+    border-width: 1px;
+    box-shadow: none;
 }
 
-html[data-ui-theme="tailwind"] .badge-info {
-    background-color: #e0f2fe !important;
-    color: #075985 !important;
+html[data-ui-theme="tailwind"] .alert-primary { background-color: var(--tw-accent-soft) !important; border-color: #d4d9f5 !important; color: var(--tw-accent-text) !important; }
+html[data-ui-theme="tailwind"] .alert-info { background-color: var(--tw-info-bg) !important; border-color: var(--tw-info-bd) !important; color: var(--tw-info-tx) !important; }
+html[data-ui-theme="tailwind"] .alert-success { background-color: var(--tw-ok-bg) !important; border-color: var(--tw-ok-bd) !important; color: var(--tw-ok-tx) !important; }
+html[data-ui-theme="tailwind"] .alert-warning { background-color: var(--tw-warn-bg) !important; border-color: var(--tw-warn-bd) !important; color: var(--tw-warn-tx) !important; }
+html[data-ui-theme="tailwind"] .alert-danger { background-color: var(--tw-bad-bg) !important; border-color: var(--tw-bad-bd) !important; color: var(--tw-bad-tx) !important; }
+
+html[data-ui-theme="tailwind"] .alert .close,
+html[data-ui-theme="tailwind"] .alert .close:hover {
+    color: inherit;
+    opacity: 0.5;
 }
 
-html[data-ui-theme="tailwind"] .badge-success {
-    background-color: #dcfce7;
-    color: #166534;
+html[data-ui-theme="tailwind"] .callout {
+    border-radius: 0.625rem;
+    border-color: var(--tw-border);
+    box-shadow: none;
 }
 
-html[data-ui-theme="tailwind"] .badge-warning {
-    background-color: #fef3c7;
-    color: #92400e;
-}
+html[data-ui-theme="tailwind"] .callout.callout-info { border-left-color: var(--tw-info-bd); }
+html[data-ui-theme="tailwind"] .callout.callout-success { border-left-color: var(--tw-ok-bd); }
+html[data-ui-theme="tailwind"] .callout.callout-warning { border-left-color: var(--tw-warn-bd); }
+html[data-ui-theme="tailwind"] .callout.callout-danger { border-left-color: var(--tw-bad-bd); }
 
-html[data-ui-theme="tailwind"] .badge-danger {
-    background-color: #fee2e2;
-    color: #991b1b;
-}
-
-html[data-ui-theme="tailwind"] .badge-secondary {
-    background-color: #f1f5f9;
-    color: #475569;
-}
-
-/* Tableaux aérés & En-têtes Slate-50 */
+/* Tableaux aeres */
 html[data-ui-theme="tailwind"] .table thead th,
 html[data-ui-theme="tailwind"] .table .thead-light th {
-    background-color: var(--tw-bg-canvas);
+    background-color: #fafbfc;
     color: var(--tw-text-muted);
     font-size: 0.72rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     border-top: 0;
     border-bottom: 1px solid var(--tw-border);
 }
 
 html[data-ui-theme="tailwind"] .table td,
 html[data-ui-theme="tailwind"] .table th {
-    border-color: #f1f5f9;
+    border-color: #f1f3f6;
     vertical-align: middle;
 }
 
 html[data-ui-theme="tailwind"] .table-hover tbody tr:hover {
-    background-color: #f8fafc;
+    background-color: #fafbfd;
 }
 
-/* Formulaires, Inputs & Select2 */
+/* Formulaires, inputs & Select2 */
 html[data-ui-theme="tailwind"] .form-control,
 html[data-ui-theme="tailwind"] .custom-select,
 html[data-ui-theme="tailwind"] .input-group-text,
@@ -304,12 +501,24 @@ html[data-ui-theme="tailwind"] .select2-container--bootstrap4 .select2-selection
 
 html[data-ui-theme="tailwind"] .form-control:focus,
 html[data-ui-theme="tailwind"] .custom-select:focus,
-html[data-ui-theme="tailwind"] .select2-container--bootstrap4.select2-container--focus .select2-selection--single {
+html[data-ui-theme="tailwind"] .select2-container--bootstrap4.select2-container--focus .select2-selection--single,
+html[data-ui-theme="tailwind"] .select2-container--bootstrap4.select2-container--open .select2-selection--single {
     border-color: var(--tw-accent);
     box-shadow: 0 0 0 3px var(--tw-ring);
 }
 
-/* Onglets épurés */
+html[data-ui-theme="tailwind"] .select2-container--bootstrap4 .select2-results__option--highlighted[aria-selected],
+html[data-ui-theme="tailwind"] .select2-container--bootstrap4 .select2-results__option--highlighted {
+    background-color: var(--tw-accent-soft) !important;
+    color: var(--tw-accent-text) !important;
+}
+
+html[data-ui-theme="tailwind"] .custom-control-input:checked ~ .custom-control-label::before {
+    background-color: var(--tw-accent);
+    border-color: var(--tw-accent);
+}
+
+/* Onglets, pills & pagination */
 html[data-ui-theme="tailwind"] .nav-tabs {
     border-bottom: 1px solid var(--tw-border);
 }
@@ -323,19 +532,36 @@ html[data-ui-theme="tailwind"] .nav-tabs .nav-link {
 }
 
 html[data-ui-theme="tailwind"] .nav-tabs .nav-link:hover {
-    color: var(--tw-text);
-    background-color: rgba(241, 245, 249, 0.7);
+    color: var(--tw-text-head);
+    background-color: rgba(243, 245, 249, 0.8);
 }
 
 html[data-ui-theme="tailwind"] .nav-tabs .nav-link.active {
-    color: var(--tw-accent);
+    color: var(--tw-accent-text);
     background-color: transparent;
     border-bottom: 2px solid var(--tw-accent);
 }
 
-/* Bouton thème actif dans la Navbar */
+html[data-ui-theme="tailwind"] .content-wrapper .nav-pills .nav-link.active,
+html[data-ui-theme="tailwind"] .content-wrapper .nav-pills .show > .nav-link {
+    background-color: var(--tw-accent-soft);
+    color: var(--tw-accent-text);
+}
+
+html[data-ui-theme="tailwind"] .page-link {
+    color: var(--tw-accent-text);
+    border-color: var(--tw-border);
+}
+
+html[data-ui-theme="tailwind"] .page-item.active .page-link {
+    background-color: var(--tw-accent);
+    border-color: var(--tw-accent);
+    color: #ffffff;
+}
+
+/* Bouton theme actif dans la navbar */
 html[data-ui-theme="tailwind"] [data-theme-toggle] {
     background-color: var(--tw-accent-soft);
-    color: var(--tw-accent);
-    border-color: #c7d2fe;
+    color: var(--tw-accent-text);
+    border-color: #d4d9f5;
 }

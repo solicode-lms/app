@@ -102,6 +102,14 @@ class UiThemeSwitcherTest extends TestCase
 
         $this->assertStringContainsString('html[data-ui-theme="tailwind"]', $css);
         $this->assertStringNotContainsString('@tailwind base', $css);
+
+        // Thème doux : cibles AdminLTE neutralisées et aucune couleur saturée de l'ancienne version.
+        foreach (['.small-box', '.alert-danger', '.card.card-outline', '.btn-info', '.badge-success', '.text-danger'] as $selector) {
+            $this->assertStringContainsString($selector, $css);
+        }
+        foreach (['#17a2b8', '#0284c7', '#10b981', '#ef4444', '#4f46e5', '#0f172a'] as $saturated) {
+            $this->assertStringNotContainsString($saturated, strtolower($css));
+        }
         $this->assertStringContainsString("@import './themes/tailwind-ui.css';", $adminCss);
 
         // Un @import CSS placé après une règle est ignoré : il doit précéder le premier bloc ":root {".

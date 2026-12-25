@@ -5,7 +5,7 @@
             data-theme-toggle
             data-active-theme="adminlte"
             aria-pressed="false"
-            title="Thème AdminLTE actif — cliquer pour passer au thème Tailwind UI">
+            title="Thème AdminLTE actif — cliquer pour passer au thème Doux">
         <i class="fas fa-palette" data-theme-icon aria-hidden="true"></i>
         <span data-theme-label class="d-none d-md-inline">AdminLTE</span>
     </button>

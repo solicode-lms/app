@@ -26,13 +26,13 @@ export function syncThemeButtons(activeTheme = getCurrentTheme()) {
         button.setAttribute(
             'title',
             isTailwind
-                ? 'Thème Tailwind UI actif — cliquer pour revenir à AdminLTE'
-                : 'Thème AdminLTE actif — cliquer pour passer au thème Tailwind UI'
+                ? 'Thème Doux actif — cliquer pour revenir à AdminLTE'
+                : 'Thème AdminLTE actif — cliquer pour passer au thème Doux'
         );
 
         const label = button.querySelector('[data-theme-label]');
         if (label) {
-            label.textContent = isTailwind ? 'Tailwind' : 'AdminLTE';
+            label.textContent = isTailwind ? 'Doux' : 'AdminLTE';
         }
     });
 }
