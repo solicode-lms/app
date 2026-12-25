@@ -10,7 +10,6 @@ use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
-use Modules\PkgApprenants\Services\SousGroupeService;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationProjet\Services\ProjetService;
 use Modules\PkgEvaluateurs\Services\EvaluateurService;
@@ -37,8 +36,8 @@ class BaseAffectationProjetController extends CrudController
     protected string $singularTranslationKey = 'PkgRealisationProjets::affectationProjet.singular';
     protected string $pluralTranslationKey = 'PkgRealisationProjets::affectationProjet.plural';
 
-    protected array $filterableFields = ['projet_id', 'groupe_id', 'sous_groupe_id', 'annee_formation_id'];
-    protected array $nullableFields = ['groupe_id', 'date_fin', 'echelle_note_cible', 'description'];
+    protected array $filterableFields = ['projet_id', 'groupe_id', 'annee_formation_id'];
+    protected array $nullableFields = ['date_fin', 'echelle_note_cible', 'description'];
     protected array $booleanFields = ['is_formateur_evaluateur'];
     protected array $defaultFormValues = [
         'projet_id' => '',
@@ -59,7 +58,6 @@ class BaseAffectationProjetController extends CrudController
     protected AffectationProjetService $affectationProjetService;
     protected ProjetService $projetService;
     protected GroupeService $groupeService;
-    protected SousGroupeService $sousGroupeService;
     protected AnneeFormationService $anneeFormationService;
     protected EvaluateurService $evaluateurService;
     protected ApprenantService $apprenantService;
@@ -73,7 +71,6 @@ class BaseAffectationProjetController extends CrudController
         AffectationProjetService $affectationProjetService,
         ProjetService $projetService,
         GroupeService $groupeService,
-        SousGroupeService $sousGroupeService,
         AnneeFormationService $anneeFormationService,
         EvaluateurService $evaluateurService,
         ApprenantService $apprenantService,
@@ -85,7 +82,6 @@ class BaseAffectationProjetController extends CrudController
         $this->affectationProjetService = $affectationProjetService;
         $this->projetService = $projetService;
         $this->groupeService = $groupeService;
-        $this->sousGroupeService = $sousGroupeService;
         $this->anneeFormationService = $anneeFormationService;
         $this->evaluateurService = $evaluateurService;
         $this->apprenantService = $apprenantService;
@@ -119,7 +115,6 @@ class BaseAffectationProjetController extends CrudController
         return [
             'projets' => $this->projetService->all(),
             'groupes' => $this->groupeService->all(),
-            'sousGroupes' => $this->sousGroupeService->all(),
             'anneeFormations' => $this->anneeFormationService->all(),
             'evaluateurs' => $this->evaluateurService->all(),
             'affectationProjets' => $this->affectationProjetService->all(),

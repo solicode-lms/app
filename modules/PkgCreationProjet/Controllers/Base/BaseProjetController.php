@@ -11,7 +11,6 @@ use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
-use Modules\PkgApprenants\Services\SousGroupeService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
@@ -73,7 +72,6 @@ class BaseProjetController extends CrudController
     protected GroupeService $groupeService;
     protected SessionFormationService $sessionFormationService;
     protected FormateurService $formateurService;
-    protected SousGroupeService $sousGroupeService;
     protected AnneeFormationService $anneeFormationService;
     protected EvaluateurService $evaluateurService;
     protected AffectationProjetService $affectationProjetService;
@@ -98,7 +96,6 @@ class BaseProjetController extends CrudController
         GroupeService $groupeService,
         SessionFormationService $sessionFormationService,
         FormateurService $formateurService,
-        SousGroupeService $sousGroupeService,
         AnneeFormationService $anneeFormationService,
         EvaluateurService $evaluateurService,
         AffectationProjetService $affectationProjetService,
@@ -121,7 +118,6 @@ class BaseProjetController extends CrudController
         $this->groupeService = $groupeService;
         $this->sessionFormationService = $sessionFormationService;
         $this->formateurService = $formateurService;
-        $this->sousGroupeService = $sousGroupeService;
         $this->anneeFormationService = $anneeFormationService;
         $this->evaluateurService = $evaluateurService;
         $this->affectationProjetService = $affectationProjetService;
@@ -167,7 +163,6 @@ class BaseProjetController extends CrudController
             'sessionFormations' => $this->sessionFormationService->all(),
             'formateurs' => $this->formateurService->all(),
             'projets' => $this->projetService->all(),
-            'sousGroupes' => $this->sousGroupeService->all(),
             'anneeFormations' => $this->anneeFormationService->all(),
             'evaluateurs' => $this->evaluateurService->all(),
             'affectationProjetPermissions' => $this->buildEntityPermissions('affectationProjet'),

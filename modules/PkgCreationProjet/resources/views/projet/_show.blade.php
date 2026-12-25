@@ -178,6 +178,31 @@
                 </template>
                 <div class="show_group col-12 col-md-4 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::groupeDashboardConfig.plural')) }}</small>
+                        <span class="badge badge-info" x-text="relations.projetActifIdGroupeDashboardConfigs_count ?? 0"></span>
+                    </div>
+                </div>
+
+                <template x-if="(relations.projetActifIdGroupeDashboardConfigs_preview || []).length > 0">
+                    <div class="col-12 mb-2 px-2">
+                        <div class="border rounded p-2">
+                            <small class="text-muted d-block mb-2">
+                                {{ ucfirst(__('PkgWidgets::groupeDashboardConfig.plural')) }} ({{ __('aperçu') }})
+                            </small>
+                            <ul class="list-unstyled mb-0">
+                                <template x-for="groupeDashboardConfig in relations.projetActifIdGroupeDashboardConfigs_preview" :key="groupeDashboardConfig.id">
+                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <strong x-text="groupeDashboardConfig.id || ('#' + groupeDashboardConfig.id)"></strong>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+                <div class="show_group col-12 col-md-4 mb-3 px-2">
+                    <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::livrable.plural')) }}</small>
                         <span class="badge badge-info" x-text="relations.livrables_count ?? 0"></span>
                     </div>
@@ -290,3 +315,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['projet-show']);
+        }, $__env, $__env))();
+    }
+@endphp

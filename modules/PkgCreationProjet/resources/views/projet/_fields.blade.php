@@ -515,7 +515,6 @@
                 'lockedFields' => ['projet_id'],
                 'projets' => $projets ?? collect(),
                 'groupes' => $groupes ?? collect(),
-                'sousGroupes' => $sousGroupes ?? collect(),
                 'anneeFormations' => $anneeFormations ?? collect(),
                 'evaluateurs' => $evaluateurs ?? collect(),
                 'affectationProjetPermissions' => $affectationProjetPermissions ?? ($permissions ?? []),
@@ -632,3 +631,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['projet-form']);
+        }, $__env, $__env))();
+    }
+@endphp

@@ -13,7 +13,6 @@ use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgApprenants\Models\Groupe;
-use Modules\PkgApprenants\Models\SousGroupe;
 use Modules\PkgFormation\Models\AnneeFormation;
 use Modules\PkgEvaluateurs\Models\Evaluateur;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
@@ -36,7 +35,6 @@ class BaseAffectationProjet extends BaseModel
     protected $with = [
       //  'projet',
       //  'groupe',
-      //  'sousGroupe',
       //  'anneeFormation'
     ];
 
@@ -54,7 +52,7 @@ class BaseAffectationProjet extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'projet_id', 'groupe_id', 'sous_groupe_id', 'cache_date_lancement', 'annee_formation_id', 'date_debut', 'date_fin_live_coding_collectif', 'date_fin', 'seuil_blocage_minutes', 'seuil_live_coding', 'is_formateur_evaluateur', 'reference', 'echelle_note_cible', 'description'
+        'projet_id', 'groupe_id', 'cache_date_lancement', 'annee_formation_id', 'date_debut', 'date_fin_live_coding_collectif', 'date_fin', 'seuil_blocage_minutes', 'seuil_live_coding', 'is_formateur_evaluateur', 'reference', 'echelle_note_cible', 'description'
     ];
     public $manyToMany = [
         'Evaluateur' => ['relation' => 'evaluateurs' , "foreign_key" => "evaluateur_id" ]
@@ -69,11 +67,6 @@ class BaseAffectationProjet extends BaseModel
             'model' => "Modules\\PkgApprenants\\Models\\Groupe",
             'relation' => 'groupe' , 
             "foreign_key" => "groupe_id", 
-            ],
-        'sousGroupe' => [
-            'model' => "Modules\\PkgApprenants\\Models\\SousGroupe",
-            'relation' => 'sousGroupe' , 
-            "foreign_key" => "sous_groupe_id", 
             ],
         'anneeFormation' => [
             'model' => "Modules\\PkgFormation\\Models\\AnneeFormation",
@@ -100,15 +93,6 @@ class BaseAffectationProjet extends BaseModel
     public function groupe(): BelongsTo
     {
         return $this->belongsTo(Groupe::class, 'groupe_id', 'id');
-    }
-    /**
-     * Relation BelongsTo pour SousGroupe.
-     *
-     * @return BelongsTo
-     */
-    public function sousGroupe(): BelongsTo
-    {
-        return $this->belongsTo(SousGroupe::class, 'sous_groupe_id', 'id');
     }
     /**
      * Relation BelongsTo pour AnneeFormation.

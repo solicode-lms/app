@@ -28,7 +28,6 @@ class AffectationProjetService extends BaseAffectationProjetService
     protected array $index_with_relations = [
         'projet',
         'groupe',
-        'sousGroupe',
         'anneeFormation',
         'evaluateurs',
     ];

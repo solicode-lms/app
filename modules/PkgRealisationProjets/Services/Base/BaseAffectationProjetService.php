@@ -8,9 +8,7 @@ namespace Modules\PkgRealisationProjets\Services\Base;
 use Illuminate\Support\Carbon;
 use Modules\Core\Services\Base3Service;
 use Modules\PkgApprenants\Models\Groupe;
-use Modules\PkgApprenants\Models\SousGroupe;
 use Modules\PkgApprenants\Services\GroupeService;
-use Modules\PkgApprenants\Services\SousGroupeService;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgCreationProjet\Services\ProjetService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
@@ -30,7 +28,6 @@ class BaseAffectationProjetService extends Base3Service
     protected array $fieldsSearchable = [
         'projet_id',
         'groupe_id',
-        'sous_groupe_id',
         'cache_date_lancement',
         'annee_formation_id',
         'date_debut',
@@ -44,11 +41,11 @@ class BaseAffectationProjetService extends Base3Service
         'description',
     ];
 
-    protected array $index_with_relations = ['projet', 'groupe', 'sousGroupe', 'anneeFormation', 'evaluateurs'];
+    protected array $index_with_relations = ['projet', 'groupe', 'anneeFormation', 'evaluateurs'];
     protected array $manyToManyFields = ['evaluateurs'];
     protected array $booleanFields = ['is_formateur_evaluateur'];
     protected array $dateTimeFields = ['cache_date_lancement', 'date_debut', 'date_fin_live_coding_collectif', 'date_fin'];
-    protected array $manyToOneMeta = ['projet' => 'titre', 'groupe' => 'code', 'sousGroupe' => 'nom', 'anneeFormation' => 'titre'];
+    protected array $manyToOneMeta = ['projet' => 'titre', 'groupe' => 'code', 'anneeFormation' => 'titre'];
     protected array $manyToManyMeta = ['evaluateurs' => 'nom'];
     protected string $labelAttribute = 'id';
     protected array $readOnlyFields = ['projet_id', 'groupe_id'];
@@ -117,18 +114,6 @@ class BaseAffectationProjetService extends Base3Service
             'code',
             $groupes
         );
-
-        $sousGroupeService = new SousGroupeService();
-        $sousGroupeIds = $this->getAvailableFilterValues('sous_groupe_id');
-        $sousGroupes = $sousGroupeService->getByIds($sousGroupeIds);
-
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgApprenants::sousGroupe.plural'),
-            'sous_groupe_id',
-            SousGroupe::class,
-            'nom',
-            $sousGroupes
-        );
     }
 
     /**
@@ -192,13 +177,16 @@ class BaseAffectationProjetService extends Base3Service
         $tacheAffectationsPreview = $affectationProjet->tacheAffectations()
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'tache_id', 'affectation_projet_id', 'pourcentage_realisation_cache', 'seuil_live_coding', 'apprenant_live_coding_cache', 'reference'])
+            ->get(['id', 'tache_id', 'affectation_projet_id', 'pourcentage_realisation_cache', 'seuil_live_coding', 'apprenant_live_coding_cache', 'reference', 'date_fin_live_coding_collectif'])
             ->map(static fn ($tacheAffectation) => [
                 'id' => $tacheAffectation->id,
                 'pourcentage_realisation_cache' => $tacheAffectation->pourcentage_realisation_cache,
                 'seuil_live_coding' => $tacheAffectation->seuil_live_coding,
                 'apprenant_live_coding_cache' => $tacheAffectation->apprenant_live_coding_cache,
                 'reference' => $tacheAffectation->reference,
+                'date_fin_live_coding_collectif' => $tacheAffectation->date_fin_live_coding_collectif
+                    ? Carbon::parse($tacheAffectation->date_fin_live_coding_collectif)->format('Y-m-d H:i')
+                    : null,
             ])
             ->values()
             ->all();

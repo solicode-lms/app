@@ -4,7 +4,7 @@
 Gère le déploiement opérationnel des projets auprès des groupes (`AffectationProjet`), le suivi global de réalisation par apprenant (`RealisationProjet`), le dépôt de livrables (`LivrablesRealisation`) et le recalibrage de notes.
 
 ## 2. Entités & Liens Inter-Packages
-- **`AffectationProjet`** (`affectation_projets`, **V3**) : Attribution d'un projet à un groupe/sous-groupe pour une année (➔ `PkgCreationProjet::Projet`, `PkgApprenants::Groupe`/`SousGroupe`, `PkgFormation::AnneeFormation`, onglet `EditHasMany` `RealisationProjet` V3 actif).
+- **`AffectationProjet`** (`affectation_projets`, **V3**) : Attribution d'un projet à un `Groupe` pour une année (`groupe_id` `NOT NULL`, `sous_groupe_id` supprimé par `T-013` ; ➔ `PkgCreationProjet::Projet`, `PkgApprenants::Groupe`, `PkgFormation::AnneeFormation`, onglet `EditHasMany` `RealisationProjet` V3 actif).
 - **`RealisationProjet`** (`realisation_projets`, **V3**) : Avancement, progression et notes cachées d'un apprenant (Scope Global `apprenant_actif`, `Base3Service`, `CrudController`, `V1CompatibilityTrait` pour `Apprenant::_show` V1, onglet `EditHasMany` `LivrablesRealisation` V3 actif ; `RealisationTache` V1 hors périmètre accessible par lien filtré).
 - **`LivrablesRealisation`** (`livrables_realisations`, **V3**) : Livrables soumis par l'apprenant (`Base3Service`, `CrudController`, `V1CompatibilityTrait`, lien + raccourci `github.dev`, scoping `apprenant`/`formateur`).
 - **`EtatsRealisationProjet`** (V1) : États globaux d'avancement des réalisations de projet.

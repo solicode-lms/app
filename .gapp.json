@@ -1,10 +1,10 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-25T13:22:33.749Z",
+  "updated_at": "2026-12-25T13:44:57.422Z",
   "db_state": {
-    "migrations_count": 262,
-    "last_migration": "2026_12_25_091500_reset_false_auto_post_lc_besoin_aide_to_todo",
-    "schemas_hash": "e9557d81a98d6d9a5fd1b00f81028b556d48422b65e7bfc4260f239de4885db5",
-    "updated_at": "2026-12-25T13:22:33.748Z"
+    "migrations_count": 263,
+    "last_migration": "2026_12_25_000002_drop_sous_groupe_id_from_affectation_projets_table",
+    "schemas_hash": "20c49e7a3cc74d4cd765906fec49429f7507a1add6d7ec55554151731a4ffc59",
+    "updated_at": "2026-12-25T13:44:49.842Z"
   }
 }

@@ -43,13 +43,8 @@ trait AffectationProjetJobTrait
                 return 'error';
             }
 
-            // 2) Récupération des apprenants (priorité sous-groupe)
-            $apprenants = collect();
-            if ($affectation?->sousGroupe) {
-                $apprenants = $affectation->sousGroupe->apprenants;
-            } elseif ($affectation?->groupe) {
-                $apprenants = $affectation->groupe->apprenants;
-            }
+            // 2) Récupération des apprenants du groupe
+            $apprenants = $affectation?->groupe?->apprenants ?? collect();
 
             // Déduplication préventive des apprenants
             $apprenants = $apprenants->unique('id');

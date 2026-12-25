@@ -26,11 +26,7 @@ class AffectationProjet extends BaseAffectationProjet
 
     public function generateReference(): string
     {
-        $refGroup = !empty($this->sousGroupe)
-            ? $this->sousGroupe->reference
-            : $this->groupe?->reference;
-
-        return ($this->projet?->reference ?? 'PRJ') . '.' . ($refGroup ?? 'GRP');
+        return ($this->projet?->reference ?? 'PRJ') . '.' . ($this->groupe?->reference ?? 'GRP');
     }
 
     /**

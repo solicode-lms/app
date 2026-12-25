@@ -308,6 +308,28 @@ class AffectationProjetV3CrudTest extends TestCase
 
         $affId = $storeResp->json('item.id');
         $this->assertNotNull(AffectationProjet::find($affId));
+        $this->assertFalse(Schema::hasColumn('affectation_projets', 'sous_groupe_id'));
+
+        $indexHtml = $this->actingAs($root)
+            ->get('/admin/PkgRealisationProjets/affectationProjets')
+            ->assertOk()
+            ->getContent();
+        $this->assertStringNotContainsString('sous_groupe_id', $indexHtml);
+        $this->assertStringNotContainsString('sousGroupes.getData', $indexHtml);
+
+        // Doublon (projet_id, groupe_id) bloqué sans sous_groupe_id
+        $this->actingAs($root)
+            ->postJson('/admin/PkgRealisationProjets/affectationProjets', [
+                'projet_id' => $projet->id,
+                'groupe_id' => $groupe->id,
+                'annee_formation_id' => $annee->id,
+                'date_debut' => now()->format('Y-m-d H:i:s'),
+                'date_fin' => now()->addDays(10)->format('Y-m-d H:i:s'),
+                'seuil_blocage_minutes' => 35,
+                'seuil_live_coding' => 55,
+                'echelle_note_cible' => 40,
+            ])
+            ->assertStatus(400);
 
         // Update V3
         $this->actingAs($root)

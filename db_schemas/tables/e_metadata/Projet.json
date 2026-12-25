@@ -1214,7 +1214,7 @@
     },
     {
         "reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id_editHasMany",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "projets_hasMany_groupe_dashboard_configs_projet_actif_id",
         "e_metadata_definition_reference": "editHasMany"
     },

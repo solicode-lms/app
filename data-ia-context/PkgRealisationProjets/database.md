@@ -1,7 +1,7 @@
 # Base de Données : `PkgRealisationProjets`
 
 ## 1. `affectation_projets` (`AffectationProjet extends BaseAffectationProjet`)
-- **Colonnes clés :** `projet_id`, `groupe_id`, `sous_groupe_id`, `annee_formation_id`, `date_debut`, `date_fin`, `seuil_blocage_minutes`, `seuil_live_coding`, `echelle_note_cible`, `reference`.
+- **Colonnes clés :** `projet_id`, `groupe_id` (`NOT NULL`, `sous_groupe_id` supprimé par `T-013`), `annee_formation_id`, `date_debut`, `date_fin`, `seuil_blocage_minutes`, `seuil_live_coding`, `echelle_note_cible`, `reference`.
 - **Format `reference` :** `{projet->reference}.{groupe->reference}`.
 
 ## 2. `realisation_projets` (`RealisationProjet extends BaseRealisationProjet`)

@@ -39,14 +39,6 @@
 
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::sousGroupe.singular')) }}</small>
-                        <span x-text="item.sousGroupe_nom || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.cache_date_lancement')) }}</small>
                         <span x-text="item.cache_date_lancement || '—'"></span>
                     </div>

@@ -86,11 +86,6 @@ class BaseAffectationProjetSeeder extends Seeder
                     $groupe_id = \Modules\PkgApprenants\Models\Groupe::where('reference', $row["groupe_reference"])
                         ->value('id');
                 }
-                $sous_groupe_id = null;
-                if (!empty($row["sous_groupe_reference"])) {
-                    $sous_groupe_id = \Modules\PkgApprenants\Models\SousGroupe::where('reference', $row["sous_groupe_reference"])
-                        ->value('id');
-                }
                 $annee_formation_id = null;
                 if (!empty($row["annee_formation_reference"])) {
                     $annee_formation_id = \Modules\PkgFormation\Models\AnneeFormation::where('reference', $row["annee_formation_reference"])
@@ -101,7 +96,6 @@ class BaseAffectationProjetSeeder extends Seeder
                 $affectationProjetData = [
                         'projet_id' => $projet_id,
                         'groupe_id' => $groupe_id,
-                        'sous_groupe_id' => $sous_groupe_id,
                         'cache_date_lancement' => isset($row['cache_date_lancement']) && $row['cache_date_lancement'] !== '' ? $row['cache_date_lancement'] : null,
                         'annee_formation_id' => $annee_formation_id,
                         'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,

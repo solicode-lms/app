@@ -137,8 +137,7 @@ class InactivitePedagogiqueService
             $affectationApprenants = RealisationProjet::where('affectation_projet_id', $affectationProjetId)->pluck('apprenant_id')->unique()->toArray();
             if (empty($affectationApprenants)) {
                 $affectation = AffectationProjet::find($affectationProjetId);
-                $affectationApprenants = $affectation?->sousGroupe?->apprenants->pluck('id')->toArray()
-                    ?? $affectation?->groupe?->apprenants->pluck('id')->toArray() ?? [];
+                $affectationApprenants = $affectation?->groupe?->apprenants->pluck('id')->toArray() ?? [];
             }
             $supervisedApprenantIds = array_values(array_intersect($supervisedApprenantIds, $affectationApprenants));
         }

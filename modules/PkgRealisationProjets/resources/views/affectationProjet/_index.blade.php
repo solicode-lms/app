@@ -25,11 +25,6 @@
             'placeholder' => __('PkgApprenants::groupe.plural'),
             'options' => ($groupes ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->code])->all(),
         ]] : []),
-        ...(!$isMany ? [[
-            'field' => 'sous_groupe_id',
-            'placeholder' => __('PkgApprenants::sousGroupe.plural'),
-            'options' => ($sousGroupes ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->nom])->all(),
-        ]] : []),
     ];
 
     $resolvedInitialFilters = $isMany
@@ -94,7 +89,6 @@
         $editableFields = $editableFields ?? ($affectationProjet_editableFields ?? []);
         $projets = $projets ?? ($affectationProjet_relationData['projets'] ?? collect());
         $groupes = $groupes ?? ($affectationProjet_relationData['groupes'] ?? collect());
-        $sousGroupes = $sousGroupes ?? ($affectationProjet_relationData['sousGroupes'] ?? collect());
         $anneeFormations = $anneeFormations ?? ($affectationProjet_relationData['anneeFormations'] ?? collect());
         $evaluateurs = $evaluateurs ?? ($affectationProjet_relationData['evaluateurs'] ?? collect());
 
@@ -306,7 +300,6 @@
         'lockedFields' => $lockedFields,
         'projets' => $projets ?? collect(),
         'groupes' => $groupes ?? collect(),
-        'sousGroupes' => $sousGroupes ?? collect(),
         'anneeFormations' => $anneeFormations ?? collect(),
         'evaluateurs' => $evaluateurs ?? collect(),
         'editableFields' => $editableFields ?? [],

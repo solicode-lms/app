@@ -7,7 +7,6 @@ return [
     'date_fin' => 'Date de fin',
     'annee_formation_id' => 'Année de formation',
     'groupe_id' => 'Groupe',
-    'sous_groupe_id' => 'Sous-groupe',
     'projet_id' => 'Projet',
     'description' => 'Remarques',
     'is_formateur_evaluateur' => 'Le formateur évalue le projet.',

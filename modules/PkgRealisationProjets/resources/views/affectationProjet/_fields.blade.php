@@ -144,9 +144,6 @@
                             class="form-control select2"
                             :class="{ 'is-invalid': errors.groupe_id, 'bg-light': isReadOnly('groupe_id') }"
                             :required="mode !== 'bulk'"
-                            data-target-dynamic-dropdown="#sous_groupe_id"
-                            data-target-dynamic-dropdown-api-url="{{ route('sousGroupes.getData') }}"
-                            data-target-dynamic-dropdown-filter="groupe_id"
                             :disabled="isLocked('groupe_id') || isReadOnly('groupe_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>

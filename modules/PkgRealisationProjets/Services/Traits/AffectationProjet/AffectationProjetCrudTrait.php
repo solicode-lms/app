@@ -122,17 +122,12 @@ trait AffectationProjetCrudTrait
         }
 
         // Vérification d'unicité de l'affectation pour éviter les doublons sur le même projet/groupe
-        $existingAffectationQuery = \Modules\PkgRealisationProjets\Models\AffectationProjet::where('projet_id', $data['projet_id'])
-            ->where('groupe_id', $data['groupe_id']);
+        $existingAffectationExists = \Modules\PkgRealisationProjets\Models\AffectationProjet::where('projet_id', $data['projet_id'])
+            ->where('groupe_id', $data['groupe_id'])
+            ->exists();
 
-        if (!empty($data['sous_groupe_id'])) {
-            $existingAffectationQuery->where('sous_groupe_id', $data['sous_groupe_id']);
-        } else {
-            $existingAffectationQuery->whereNull('sous_groupe_id');
-        }
-
-        if ($existingAffectationQuery->exists()) {
-            throw new BlException("Impossible de créer l'affectation : ce projet est déjà affecté à ce groupe ou sous-groupe.");
+        if ($existingAffectationExists) {
+            throw new BlException("Impossible de créer l'affectation : ce projet est déjà affecté à ce groupe.");
         }
 
         // Vérification de la cohérence des dates
@@ -209,13 +204,7 @@ trait AffectationProjetCrudTrait
     {
         $realisationProjetService = new RealisationProjetService();
 
-        $nouveauxApprenants = collect();
-
-        if ($affectationProjet->sousGroupe) {
-            $nouveauxApprenants = $affectationProjet->sousGroupe->apprenants;
-        } elseif ($affectationProjet->groupe) {
-            $nouveauxApprenants = $affectationProjet->groupe->apprenants;
-        }
+        $nouveauxApprenants = $affectationProjet->groupe?->apprenants ?? collect();
 
         // Récupération des réalisations existantes
         $realisationProjetService->syncApprenantsAvecRealisationProjets(

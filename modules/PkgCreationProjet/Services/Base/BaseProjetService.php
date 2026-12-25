@@ -207,6 +207,17 @@ class BaseProjetService extends Base3Service
             ->values()
             ->all();
 
+        $projetActifIdGroupeDashboardConfigsCount = $projet->projetActifIdGroupeDashboardConfigs()->toBase()->count();
+        $projetActifIdGroupeDashboardConfigsPreview = $projet->projetActifIdGroupeDashboardConfigs()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'groupe_id', 'projet_actif_id', 'updated_by_user_id'])
+            ->map(static fn ($groupeDashboardConfig) => [
+                'id' => $groupeDashboardConfig->id,
+            ])
+            ->values()
+            ->all();
+
         $livrablesCount = $projet->livrables()->toBase()->count();
         $livrablesPreview = $projet->livrables()
             ->with(['taches:id,titre'])
@@ -244,7 +255,7 @@ class BaseProjetService extends Base3Service
             ->with(['evaluateurs:id,nom'])
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'projet_id', 'groupe_id', 'sous_groupe_id', 'cache_date_lancement', 'annee_formation_id', 'date_debut', 'date_fin_live_coding_collectif', 'date_fin', 'seuil_blocage_minutes', 'seuil_live_coding', 'is_formateur_evaluateur', 'reference', 'echelle_note_cible', 'description'])
+            ->get(['id', 'projet_id', 'groupe_id', 'cache_date_lancement', 'annee_formation_id', 'date_debut', 'date_fin_live_coding_collectif', 'date_fin', 'seuil_blocage_minutes', 'seuil_live_coding', 'is_formateur_evaluateur', 'reference', 'echelle_note_cible', 'description'])
             ->map(static fn ($affectationProjet) => [
                 'id' => $affectationProjet->id,
                 'seuil_blocage_minutes' => $affectationProjet->seuil_blocage_minutes,
@@ -277,6 +288,8 @@ class BaseProjetService extends Base3Service
             'equipeProjets_preview' => $equipeProjetsPreview,
             'taches_count' => $tachesCount,
             'taches_preview' => $tachesPreview,
+            'projetActifIdGroupeDashboardConfigs_count' => $projetActifIdGroupeDashboardConfigsCount,
+            'projetActifIdGroupeDashboardConfigs_preview' => $projetActifIdGroupeDashboardConfigsPreview,
             'livrables_count' => $livrablesCount,
             'livrables_preview' => $livrablesPreview,
             'resources_count' => $resourcesCount,

@@ -1,7 +1,7 @@
 # UI & Paramétrage : `PkgRealisationProjets`
 
 ## 1. Eager Loading & Filtres (`AffectationProjet`, `RealisationProjet` & `LivrablesRealisation` V3)
-- `AffectationProjetService` (V3) : `$index_with_relations = ['projet', 'groupe', 'sousGroupe', 'anneeFormation', 'evaluateurs']`, filtres stateless `projet_id`, `groupe_id`, `sous_groupe_id`, `annee_formation_id`.
+- `AffectationProjetService` (V3) : `$index_with_relations = ['projet', 'groupe', 'anneeFormation', 'evaluateurs']`, filtres stateless `projet_id`, `groupe_id`, `annee_formation_id`.
 - `RealisationProjetService` (V3) : `$index_with_relations = ['affectationProjet.groupe', 'affectationProjet.projet.sessionFormation', 'affectationProjet.projet.livrables.natureLivrable', 'affectationProjet.projet.resources', 'apprenant', 'livrablesRealisations.livrable.natureLivrable', 'etatsRealisationProjet.sysColor']`, filtres stateless `AffectationProjet.Groupe_id` (cascade vers `affectation_projet_id`), `affectation_projet_id`, `apprenant_id`, `etats_realisation_projet_id`, scoping `applyOwnershipScope()` (`formateur` vs `apprenant` même groupe), édition inline `etats_realisation_projet_id` (`root`/`formateur`).
 - `LivrablesRealisationService` (V3) : `$index_with_relations = ['realisationProjet', 'livrable']`, scoping multi-rôles `applyOwnershipScope()` (`apprenant` ses livrables, `formateur` livrables de ses projets), `serializeItem()` exposant `is_github_link` et `github_dev_url`, filtres `livrable_id` et `realisation_projet_id`.
 

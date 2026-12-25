@@ -329,7 +329,6 @@
         'editableFields' => [],
         'projets' => $projets ?? collect(),
         'groupes' => $groupes ?? collect(),
-        'sousGroupes' => $sousGroupes ?? collect(),
         'anneeFormations' => $anneeFormations ?? collect(),
         'evaluateurs' => $evaluateurs ?? collect(),
     ])
@@ -467,3 +466,10 @@
     ])
 @endif
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['projet-index']);
+        }, $__env, $__env))();
+    }
+@endphp

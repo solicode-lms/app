@@ -18,12 +18,9 @@ class AffectationQcmProjetService extends BaseAffectationQcmProjetService
             return;
         }
 
-        $apprenants = collect();
-        if ($affectationProjet->sous_groupe_id && $affectationProjet->sousGroupe) {
-            $apprenants = $affectationProjet->sousGroupe->apprenants;
-        } elseif ($affectationProjet->groupe_id && $affectationProjet->groupe) {
-            $apprenants = $affectationProjet->groupe->apprenants;
-        }
+        $apprenants = $affectationProjet->groupe_id && $affectationProjet->groupe
+            ? $affectationProjet->groupe->apprenants
+            : collect();
 
         if ($apprenants->isEmpty()) {
             return;

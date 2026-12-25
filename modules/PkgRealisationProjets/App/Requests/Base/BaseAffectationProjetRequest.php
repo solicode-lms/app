@@ -31,7 +31,6 @@ class BaseAffectationProjetRequest extends FormRequest
         return [
             'projet_id' => 'required',
             'groupe_id' => 'required',
-            'sous_groupe_id' => 'nullable',
             'cache_date_lancement' => 'nullable',
             'annee_formation_id' => 'required',
             'date_debut' => 'required',
@@ -56,7 +55,6 @@ class BaseAffectationProjetRequest extends FormRequest
         return [
             'projet_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.projet_id')]),
             'groupe_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.groupe_id')]),
-            'sous_groupe_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.sous_groupe_id')]),
             'cache_date_lancement.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.cache_date_lancement')]),
             'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.annee_formation_id')]),
             'date_debut.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.date_debut')]),

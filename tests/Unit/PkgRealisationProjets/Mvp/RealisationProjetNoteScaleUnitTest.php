@@ -4,7 +4,6 @@ namespace Tests\Unit\PkgRealisationProjets\Mvp;
 
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
-use Modules\PkgApprenants\Models\SousGroupe;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
@@ -58,20 +57,15 @@ class RealisationProjetNoteScaleUnitTest extends TestCase
 
         $projet = new Projet(['reference' => 'PRJ-X']);
         $groupe = new Groupe(['reference' => 'GRP-A']);
-        $sousGroupe = new SousGroupe(['reference' => 'SG-1']);
 
-        $affGroupe = new AffectationProjet();
+        $affGroupe = new AffectationProjet(['seuil_live_coding' => 75]);
         $affGroupe->setRelation('projet', $projet);
         $affGroupe->setRelation('groupe', $groupe);
         $this->assertSame('PRJ-X.GRP-A', $affGroupe->generateReference());
-        $this->assertSame(50, $affGroupe->getSeuilLiveCoding());
+        $this->assertSame(75, $affGroupe->getSeuilLiveCoding());
 
-        $affSousGroupe = new AffectationProjet(['seuil_live_coding' => 75]);
-        $affSousGroupe->setRelation('projet', $projet);
-        $affSousGroupe->setRelation('groupe', $groupe);
-        $affSousGroupe->setRelation('sousGroupe', $sousGroupe);
-        $this->assertSame('PRJ-X.SG-1', $affSousGroupe->generateReference());
-        $this->assertSame(75, $affSousGroupe->getSeuilLiveCoding());
+        $affDefault = new AffectationProjet();
+        $this->assertSame(50, $affDefault->getSeuilLiveCoding());
 
         $affGroupe->reference = 'PRJ-X.GRP-A';
         $apprenant = new Apprenant(['reference' => 'APR-9']);

@@ -16,11 +16,9 @@
     const modalEl = document.getElementById(modalId);
     const getProjetEl = () => document.getElementById(`${prefix}_projet_id`);
     const getGroupeEl = () => document.getElementById(`${prefix}_groupe_id`);
-    const getSousGroupeEl = () => document.getElementById(`${prefix}_sous_groupe_id`);
     const getSeuilBlocageEl = () => document.getElementById(`${prefix}_seuil_blocage_minutes`);
     const getSeuilLiveEl = () => document.getElementById(`${prefix}_seuil_live_coding`);
     const groupesByProjetUrl = @json(route('affectationProjets.groupesByProjet'));
-    const sousGroupesGetDataUrl = @json(route('sousGroupes.getData'));
     const seuilMoyenVal = @json((string) $seuilMoyen);
 
     if (!modalEl || modalEl.dataset.gappAffectationInit === '1') {
@@ -186,33 +184,7 @@
         return nextVal;
     }
 
-    async function loadSousGroupesForGroupe(groupeId, desiredSousGroupeId) {
-        const sousGroupeEl = getSousGroupeEl();
-        if (!sousGroupeEl) return;
-        if (!groupeId) {
-            applySelectOptions(sousGroupeEl, [], '', (item, val) => item.toString ?? item.nom ?? val);
-            return;
-        }
-        const params = new URLSearchParams({ filter: 'groupe_id', value: String(groupeId) });
-        try {
-            const res = await fetch(sousGroupesGetDataUrl + '?' + params.toString(), {
-                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin',
-            });
-            if (!res.ok) return;
-            const items = await res.json();
-            applySelectOptions(
-                getSousGroupeEl(),
-                Array.isArray(items) ? items : [],
-                desiredSousGroupeId,
-                (item, val) => item.toString ?? item.nom ?? val
-            );
-        } catch (err) {
-            console.warn('Chargement sousGroupes impossible:', err);
-        }
-    }
-
-    async function loadGroupesForProjet(projetId, affectationId, desiredGroupeId, desiredSousGroupeId = '') {
+    async function loadGroupesForProjet(projetId, affectationId, desiredGroupeId) {
         const groupeEl = getGroupeEl();
         if (!groupeEl) return;
         const key = String(projetId || '') + ':' + String(affectationId || '');
@@ -236,17 +208,12 @@
                 ? desiredGroupeId
                 : (data.default_groupe_id ?? '');
 
-            const appliedGroupe = applySelectOptions(
+            applySelectOptions(
                 getGroupeEl(),
                 items,
                 resolvedDesired,
                 (item, val) => item.label ?? val
             );
-            if (appliedGroupe) {
-                loadSousGroupesForGroupe(appliedGroupe, desiredSousGroupeId);
-            } else {
-                applySelectOptions(getSousGroupeEl(), [], '', (item, val) => item.toString ?? item.nom ?? val);
-            }
         } catch (err) {
             console.warn('Chargement groupesByProjet impossible:', err);
         }
@@ -294,11 +261,6 @@
             lastGroupeKey = undefined;
             loadGroupesForProjet($(this).val(), affectationId, '');
         });
-
-        $(modalEl).on('select2:select select2:clear change', `#${prefix}_groupe_id`, function() {
-            if (this.dataset.gappSyncing === '1') return;
-            loadSousGroupesForGroupe($(this).val(), '');
-        });
     }
 
     window.addEventListener('gapp:open-create', (event) => {
@@ -322,9 +284,8 @@
             const alpine = getAlpineComponent();
             const pid = detailItem.projet_id ?? alpine?.form?.projet_id ?? getProjetEl()?.value ?? '';
             const gid = detailItem.groupe_id ?? alpine?.form?.groupe_id ?? '';
-            const sgid = detailItem.sous_groupe_id ?? alpine?.form?.sous_groupe_id ?? '';
             const affectationId = alpine && alpine.mode === 'edit' ? (alpine.entityId ?? '') : (detailItem.id ?? '');
-            loadGroupesForProjet(pid, affectationId, gid, sgid);
+            loadGroupesForProjet(pid, affectationId, gid);
         }, 40);
     });
 })();
