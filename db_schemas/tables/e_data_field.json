@@ -6,11 +6,12 @@
         "column_name": "affectation_projet_id",
         "data_type": "Integer",
         "field_order": 1,
-        "db_nullable": 0,
+        "db_nullable": 1,
         "db_primaryKey": 0,
         "db_unique": 0,
         "calculable": 0,
-        "description": "Field in table affectation_projet_evaluateur"
+        "default_value": "studio_def",
+        "description": "Note SQL studio V2"
     },
     {
         "id": 2,
@@ -17400,6 +17401,19 @@
         "db_unique": 0,
         "calculable": 1,
         "calculable_sql": "SELECT sm.name\r\n        FROM sys_models s\r\n        JOIN sys_modules sm ON s.sys_module_id = sm.id\r\n        WHERE s.id = widgets.model_id",
+        "description": ""
+    },
+    {
+        "id": 1330,
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_lrkk",
+        "name": "studio_custom_col_lrkk",
+        "column_name": "studio_custom_col_lrkk",
+        "data_type": "String",
+        "field_order": 5,
+        "db_nullable": 1,
+        "db_primaryKey": 0,
+        "db_unique": 0,
+        "calculable": 0,
         "description": ""
     }
 ]

@@ -13,7 +13,7 @@
     },
     {
         "reference": "affectation_projet_evaluateur_iconModel",
-        "value_string": "fa-table",
+        "value_string": "fa-cubes",
         "e_model_reference": "affectation_projet_evaluateur",
         "e_metadata_definition_reference": "iconModel"
     },
@@ -186,8 +186,26 @@
     },
     {
         "reference": "affectation_projet_evaluateur_generationMode",
-        "value_string": "embedded_crud",
+        "value_string": "full_crud",
         "e_model_reference": "affectation_projet_evaluateur",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_lrkk_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_lrkk",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_lrkk_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_lrkk",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_lrkk_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_lrkk",
+        "e_metadata_definition_reference": "displayInForm"
     }
 ]

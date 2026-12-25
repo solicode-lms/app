@@ -27,6 +27,11 @@
                 'foreignKey' => 'sys_color_id',
                 'tab' => 'widgets',
             ],
+            [
+                'channel' => 'sysColor.workflowTaches',
+                'foreignKey' => 'sys_color_id',
+                'tab' => 'workflowTaches',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('Core::sysColor.singular'),
@@ -88,6 +93,14 @@
                    :class="{ 'active': activeTab === 'widgets' }"
                    @click.prevent="activeTab = 'widgets'">
                     <i class="fas fa-chart-bar mr-1"></i> {{ __('PkgWidgets::widget.plural') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'workflowTaches' }"
+                   @click.prevent="activeTab = 'workflowTaches'">
+                    <i class="fas fa-check-square mr-1"></i> {{ __('PkgRealisationTache::workflowTache.plural') }}
                 </a>
             </li>
         </ul>
@@ -240,6 +253,24 @@
                 'sysColors' => $sysColors ?? collect(),
                 'roles' => $roles ?? collect(),
                 'widgetPermissions' => $widgetPermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'workflowTaches'" x-cloak>
+            @include('PkgRealisationTache::workflowTache._index', [
+                'isMany' => true,
+                'channel' => 'sysColor.workflowTaches',
+                'modalIdPrefix' => 'sysColor-workflowTaches',
+                'includeModals' => false,
+                'lockedFields' => ['sys_color_id'],
+                'sysColors' => $sysColors ?? collect(),
+                'workflowTachePermissions' => $workflowTachePermissions ?? ($permissions ?? []),
             ])
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
