@@ -217,37 +217,110 @@ class GuideServiceTest extends TestCase
         $this->assertSame(33, $totalStepFiles);
     }
 
-    public function test_admin_guides_are_strictly_non_technical(): void
+    public function test_all_guides_are_strictly_non_technical(): void
     {
-        $bannedTerms = [
+        $bannedExactTerms = [
             'MenuRegistry',
             'is_active',
             'is_custom',
             'parent_id',
+            'role_id',
             'route_params',
             'must_change_password',
+            'est_cloturee',
             'FeatureDomain',
             'PkgWidgets',
+            'PkgApprenants',
             'role_widget',
             'masse_horaire',
             'BordereauxOfficiel',
+            'SeanceFormation',
+            'SessionFormation',
+            'AlignementUa',
+            'MobilisationUa',
+            'EquipeProjet',
+            'RealisationProjet',
+            'EvaluationRealisationTache',
+            'EvaluationRealisationProjet',
+            'EtatEvaluationProjet',
+            'NOT_VALIDATED',
+            'BESOIN_AIDE',
             'Markdown',
-            'JSON',
             'FontAwesome',
+            'IND-10',
+            'W-01',
+            'W-02',
+            'W-03',
+            'W-04',
+            'base de données',
+            'table historique',
+            'autoformation-n1',
+            'autoformation-n2',
+            'autoformation-n3',
         ];
 
-        $adminGuideFiles = File::glob(resource_path('guides/admin/*.md'));
-        $this->assertCount(5, $adminGuideFiles);
+        $bannedWordPatterns = [
+            '/\bCRUD\b/i',
+            '/\bFIFO\b/i',
+            '/\bAPI\b/i',
+            '/\bCSV\b/i',
+            '/\bJSON\b/i',
+            '/\broot\b/i',
+            '/\bgapp\b/i',
+        ];
 
-        foreach ($adminGuideFiles as $filePath) {
-            $content = File::get($filePath);
-            $basename = basename($filePath);
-            foreach ($bannedTerms as $term) {
-                $this->assertStringNotContainsStringIgnoringCase(
-                    $term,
-                    $content,
-                    "Le terme technique '{$term}' ne doit pas apparaître dans {$basename}."
-                );
+        $totalChecked = 0;
+
+        foreach (GuideService::AVAILABLE_GUIDES as $slug => $meta) {
+            $files = File::glob(resource_path('guides/' . $meta['directory'] . '/*.md'));
+            $this->assertNotEmpty($files, "Aucun fichier trouvé pour le guide {$slug}.");
+
+            foreach ($files as $filePath) {
+                $rawContent = File::get($filePath);
+                $content = (string) preg_replace('/\{#[a-z0-9-]+\}/i', '', $rawContent);
+                $basename = $meta['directory'] . '/' . basename($filePath);
+                $totalChecked++;
+
+                foreach ($bannedExactTerms as $term) {
+                    $this->assertStringNotContainsStringIgnoringCase(
+                        $term,
+                        $content,
+                        "Le terme technique '{$term}' ne doit pas apparaître dans {$basename}."
+                    );
+                }
+
+                foreach ($bannedWordPatterns as $pattern) {
+                    $this->assertDoesNotMatchRegularExpression(
+                        $pattern,
+                        $content,
+                        "Le terme technique '{$pattern}' ne doit pas apparaître dans {$basename}."
+                    );
+                }
+            }
+        }
+
+        $this->assertSame(33, $totalChecked);
+    }
+
+    public function test_all_mapped_anchors_exist_in_target_guides(): void
+    {
+        $reflection = new \ReflectionClass(GuideService::class);
+        $routeMap = $reflection->getConstant('ROUTE_ANCHOR_MAP');
+        $packageMap = $reflection->getConstant('PACKAGE_ANCHOR_MAP');
+
+        $uid = Str::upper(Str::random(6));
+        $admin = $this->makeUser('ANC-' . $uid, [Role::ADMIN_ROLE]);
+
+        foreach ([$routeMap, $packageMap] as $map) {
+            foreach ($map as $slug => $entries) {
+                $rendered = $this->guideService->renderGuide($admin, $slug);
+                foreach ($entries as $key => $anchor) {
+                    $this->assertContains(
+                        $anchor,
+                        $rendered['anchors'],
+                        "Ancre '{$anchor}' (mappée depuis '{$key}') introuvable dans le guide '{$slug}'."
+                    );
+                }
             }
         }
     }

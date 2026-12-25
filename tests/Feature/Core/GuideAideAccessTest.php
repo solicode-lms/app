@@ -243,7 +243,10 @@ class GuideAideAccessTest extends TestCase
             ->get(route('core.guides.index'))
             ->assertOk()
             ->assertSee('Guide Pilotage')
-            ->assertSee('Workflow');
+            ->assertSee('Workflow')
+            ->assertSee('data-guide-mode="single"', false)
+            ->assertSee('solilms-guide-workspace', false)
+            ->assertSee('enhanceSoliLmsGuideCards', false);
     }
 
     public function test_layouts_components_and_literacy_box_render_guide_aide_controls(): void
@@ -262,6 +265,9 @@ class GuideAideAccessTest extends TestCase
         $this->assertStringNotContainsString('<span>Aide</span>', $htmlV3);
         $this->assertStringContainsString('id="gapp-guide-modal"', $htmlV3);
         $this->assertStringContainsString('id="gapp-guide-mode-toggle"', $htmlV3);
+        $this->assertStringContainsString('data-guide-mode="single"', $htmlV3);
+        $this->assertStringContainsString('solilms-guide-cards-grid', $htmlV3);
+        $this->assertStringContainsString('window.enhanceSoliLmsGuideCards', $htmlV3);
         $this->assertStringContainsString('window.openSoliLmsGuide', $htmlV3);
 
         $htmlV1 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin', [

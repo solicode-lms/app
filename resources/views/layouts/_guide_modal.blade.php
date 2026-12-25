@@ -8,133 +8,7 @@
     @endphp
 
     @if (!empty($guideModalAccessible))
-        <style>
-            #gapp-guide-modal {
-                z-index: 1060;
-            }
-            #gapp-guide-modal .solilms-guide-toc-link {
-                border: 0;
-                border-left: 3px solid transparent;
-                border-radius: 0;
-                color: #334155;
-                font-size: 0.875rem;
-                transition: background-color 0.15s ease, border-color 0.15s ease;
-            }
-            #gapp-guide-modal .solilms-guide-toc-link:hover,
-            #gapp-guide-modal .solilms-guide-toc-link.is-active {
-                background-color: #f0f9ff;
-                border-left-color: #17a2b8;
-                color: #0c5460;
-                font-weight: 600;
-            }
-            .solilms-guide-step {
-                padding-bottom: 1rem;
-                margin-bottom: 1.25rem;
-                border-bottom: 1px dashed #e2e8f0;
-            }
-            .solilms-guide-step:last-child {
-                border-bottom: 0;
-                margin-bottom: 0;
-                padding-bottom: 0;
-            }
-            .solilms-guide-step.is-active-step {
-                border-left: 3px solid #17a2b8;
-                padding-left: 0.85rem;
-            }
-            .solilms-guide-markdown h1 {
-                font-size: 1.45rem;
-                font-weight: 700;
-                color: #0f172a;
-                margin-bottom: 0.9rem;
-                padding-bottom: 0.45rem;
-                border-bottom: 2px solid #e2e8f0;
-            }
-            .solilms-guide-markdown h2 {
-                font-size: 1.18rem;
-                font-weight: 600;
-                color: #0c5460;
-                margin-top: 0.25rem;
-                margin-bottom: 0.75rem;
-                padding: 0.35rem 0.6rem;
-                border-left: 4px solid #17a2b8;
-                background-color: #f8fafc;
-                border-radius: 0 0.25rem 0.25rem 0;
-                transition: background-color 0.3s ease, box-shadow 0.3s ease;
-            }
-            .solilms-guide-markdown h3 {
-                font-size: 1.03rem;
-                font-weight: 600;
-                color: #1e293b;
-                margin-top: 1rem;
-                margin-bottom: 0.5rem;
-            }
-            .solilms-guide-markdown h1.solilms-guide-anchor-highlight,
-            .solilms-guide-markdown h2.solilms-guide-anchor-highlight,
-            .solilms-guide-markdown h3.solilms-guide-anchor-highlight,
-            .solilms-guide-markdown h4.solilms-guide-anchor-highlight {
-                background-color: #fff3cd;
-                border-left-color: #ffc107;
-                box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.35);
-            }
-            .solilms-guide-markdown ul,
-            .solilms-guide-markdown ol {
-                padding-left: 1.35rem;
-                margin-bottom: 0.85rem;
-            }
-            .solilms-guide-markdown li {
-                margin-bottom: 0.35rem;
-                line-height: 1.55;
-            }
-            .solilms-guide-markdown p {
-                line-height: 1.6;
-                margin-bottom: 0.75rem;
-            }
-            .solilms-guide-markdown code {
-                background-color: #f1f5f9;
-                color: #b91c1c;
-                padding: 0.1rem 0.35rem;
-                border-radius: 0.25rem;
-                font-size: 0.875em;
-            }
-            .solilms-guide-markdown pre {
-                background-color: #0f172a;
-                color: #e2e8f0;
-                padding: 0.85rem 1rem;
-                border-radius: 0.375rem;
-                overflow-x: auto;
-            }
-            .solilms-guide-markdown pre code {
-                background-color: transparent;
-                color: inherit;
-                padding: 0;
-            }
-            .solilms-guide-markdown blockquote {
-                border-left: 4px solid #17a2b8;
-                background-color: #f0f9ff;
-                padding: 0.65rem 0.9rem;
-                margin: 0.85rem 0;
-                color: #0f172a;
-                border-radius: 0 0.25rem 0.25rem 0;
-            }
-            .solilms-guide-markdown blockquote p:last-child {
-                margin-bottom: 0;
-            }
-            .solilms-guide-markdown table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-bottom: 1rem;
-            }
-            .solilms-guide-markdown th,
-            .solilms-guide-markdown td {
-                border: 1px solid #dee2e6;
-                padding: 0.45rem 0.65rem;
-                vertical-align: top;
-            }
-            .solilms-guide-markdown th {
-                background-color: #f8f9fa;
-                font-weight: 600;
-            }
-        </style>
+        @include('layouts._guide_styles')
 
         <div class="modal fade"
              id="gapp-guide-modal"
@@ -142,22 +16,25 @@
              role="dialog"
              aria-labelledby="gapp-guide-modal-title"
              aria-hidden="true">
-            <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+            <div class="modal-dialog modal-xl solilms-guide-modal-dialog" role="document">
                 <div class="modal-content">
-                    <div class="modal-header align-items-center bg-light">
-                        <h5 class="modal-title d-flex align-items-center mb-0" id="gapp-guide-modal-title">
-                            <i class="far fa-question-circle text-info mr-2"></i>
-                            <span id="gapp-guide-modal-title-text">{{ __('Guide Utilisateur') }}</span>
+                    <div class="modal-header align-items-center solilms-guide-header py-2 px-3">
+                        <h5 class="modal-title d-flex align-items-center mb-0" id="gapp-guide-modal-title" style="gap: 0.6rem;">
+                            <span class="solilms-guide-title-icon">
+                                <i class="far fa-question-circle"></i>
+                            </span>
+                            <span id="gapp-guide-modal-title-text" class="font-weight-bold text-dark">{{ __('Guide Utilisateur') }}</span>
+                            <span id="gapp-guide-step-counter" class="badge badge-light text-secondary border font-weight-normal d-none"></span>
                         </h5>
 
-                        <div class="d-flex align-items-center ml-auto flex-wrap" style="gap: 0.4rem;">
+                        <div class="d-flex align-items-center ml-auto flex-wrap" style="gap: 0.45rem;">
                             <button type="button"
                                     id="gapp-guide-mode-toggle"
                                     class="btn btn-outline-info btn-sm d-none"
-                                    data-guide-mode="full"
+                                    data-guide-mode="single"
                                     title="{{ __('Basculer entre étape courante et workflow complet') }}">
-                                <i class="fas fa-crosshairs mr-1"></i>
-                                <span id="gapp-guide-mode-toggle-label">{{ __('Étape courante') }}</span>
+                                <i class="fas fa-stream mr-1"></i>
+                                <span id="gapp-guide-mode-toggle-label">{{ __('Workflow complet') }}</span>
                             </button>
 
                             <select id="gapp-guide-selector"
@@ -181,32 +58,29 @@
                         </div>
                     </div>
 
-                    <div class="modal-body" id="gapp-guide-modal-body">
+                    <div class="modal-body p-0" id="gapp-guide-modal-body">
                         <div id="gapp-guide-loading" class="text-center py-5 text-muted">
                             <i class="fas fa-spinner fa-spin fa-2x mb-2 text-info"></i>
                             <div>{{ __('Chargement du guide...') }}</div>
                         </div>
 
-                        <div id="gapp-guide-error" class="alert alert-danger d-none mb-0" role="alert"></div>
+                        <div id="gapp-guide-error" class="alert alert-danger m-3 d-none" role="alert"></div>
 
-                        <div id="gapp-guide-layout" class="row d-none">
-                            <div id="gapp-guide-toc-col" class="col-md-4 col-lg-3 border-right mb-3 mb-md-0">
-                                <div class="font-weight-bold text-uppercase text-muted small mb-2 px-2">
+                        <div id="gapp-guide-layout" class="solilms-guide-workspace is-single-mode d-none">
+                            <div id="gapp-guide-toc-col" class="solilms-guide-sidebar">
+                                <div class="font-weight-bold text-uppercase text-muted small mb-2 px-2" style="font-size: 0.72rem; letter-spacing: 0.04em;">
                                     {{ __('Workflow') }}
                                 </div>
                                 <div id="gapp-guide-toc" class="list-group list-group-flush"></div>
                             </div>
 
-                            <div id="gapp-guide-content-col" class="col-md-8 col-lg-9">
+                            <div id="gapp-guide-content-col" class="solilms-guide-content-pane">
                                 <div id="gapp-guide-context-banner"
-                                     class="alert alert-info py-2 px-3 mb-3 d-none align-items-center justify-content-between flex-wrap"
-                                     style="gap: 0.5rem;">
-                                    <div class="small mb-0">
-                                        <i class="fas fa-map-marker-alt mr-1"></i>
-                                        <strong>{{ __('Contexte :') }}</strong>
+                                     class="d-none align-items-center justify-content-between mb-2 small text-muted">
+                                    <span>
+                                        <i class="fas fa-map-marker-alt text-info mr-1"></i>
                                         <span id="gapp-guide-context-label"></span>
-                                    </div>
-                                    <span id="gapp-guide-step-counter" class="badge badge-light text-dark border d-none"></span>
+                                    </span>
                                 </div>
 
                                 <div id="gapp-guide-content" class="solilms-guide-markdown"></div>
@@ -214,7 +88,7 @@
                         </div>
                     </div>
 
-                    <div class="modal-footer py-2 d-flex align-items-center justify-content-between">
+                    <div class="modal-footer py-2 px-3 bg-light d-flex align-items-center justify-content-between">
                         <div class="btn-group btn-group-sm" role="group" aria-label="{{ __('Navigation par étapes') }}">
                             <button type="button"
                                     id="gapp-guide-prev-step"
@@ -225,7 +99,7 @@
                             </button>
                             <button type="button"
                                     id="gapp-guide-next-step"
-                                    class="btn btn-outline-info d-none"
+                                    class="btn btn-info d-none"
                                     disabled>
                                 {{ __('Étape suivante') }}
                                 <i class="fas fa-chevron-right ml-1"></i>
@@ -249,7 +123,7 @@
                 let pendingAnchor = null;
                 let currentSteps = [];
                 let currentStepIndex = 0;
-                let currentMode = 'full'; // 'full' | 'single'
+                let currentMode = 'single'; // 'single' | 'full'
                 let currentContextLabel = null;
                 let selectorBound = false;
                 let modalDelegatesBound = false;
@@ -317,6 +191,7 @@
                 }
 
                 function updateStepStateUI() {
+                    const layoutEl = document.getElementById('gapp-guide-layout');
                     const contentEl = document.getElementById('gapp-guide-content');
                     const tocEl = document.getElementById('gapp-guide-toc');
                     const bannerEl = document.getElementById('gapp-guide-context-banner');
@@ -329,6 +204,12 @@
 
                     const total = currentSteps.length;
                     const activeStep = total > 0 ? currentSteps[currentStepIndex] : null;
+                    const isSingle = currentMode === 'single' && total > 1;
+
+                    if (layoutEl) {
+                        layoutEl.classList.toggle('is-single-mode', isSingle);
+                        layoutEl.classList.toggle('is-full-mode', currentMode === 'full' && total > 1);
+                    }
 
                     if (modeBtn && modeLabelEl) {
                         modeBtn.classList.toggle('d-none', total <= 1);
@@ -336,8 +217,8 @@
                         modeLabelEl.textContent = currentMode === 'single'
                             ? @json(__('Workflow complet'))
                             : @json(__('Étape courante'));
-                        modeBtn.classList.toggle('btn-info', currentMode === 'single');
-                        modeBtn.classList.toggle('btn-outline-info', currentMode !== 'single');
+                        modeBtn.classList.toggle('btn-info', currentMode === 'full');
+                        modeBtn.classList.toggle('btn-outline-info', currentMode !== 'full');
                     }
 
                     if (prevBtn && nextBtn) {
@@ -347,16 +228,19 @@
                         nextBtn.disabled = currentStepIndex >= total - 1;
                     }
 
-                    if (bannerEl && contextLabelEl && counterEl) {
+                    if (counterEl) {
+                        if (total > 0) {
+                            counterEl.textContent = @json(__('Étape')) + ' ' + (currentStepIndex + 1) + ' / ' + total;
+                            counterEl.classList.remove('d-none');
+                        } else {
+                            counterEl.classList.add('d-none');
+                        }
+                    }
+
+                    if (bannerEl && contextLabelEl) {
                         const effectiveLabel = currentContextLabel || (activeStep ? activeStep.title : null);
-                        if (effectiveLabel || total > 0) {
-                            contextLabelEl.textContent = effectiveLabel || '';
-                            if (total > 0) {
-                                counterEl.textContent = @json(__('Étape')) + ' ' + (currentStepIndex + 1) + ' / ' + total;
-                                counterEl.classList.remove('d-none');
-                            } else {
-                                counterEl.classList.add('d-none');
-                            }
+                        if (effectiveLabel && activeStep && effectiveLabel !== activeStep.title) {
+                            contextLabelEl.textContent = effectiveLabel;
                             bannerEl.classList.remove('d-none');
                             bannerEl.classList.add('d-flex');
                         } else {
@@ -371,7 +255,7 @@
                             const order = Number(sec.dataset.stepOrder || '0');
                             const isCurrent = activeStep && order === activeStep.order;
                             sec.classList.toggle('is-active-step', Boolean(isCurrent));
-                            if (currentMode === 'single' && total > 1) {
+                            if (isSingle) {
                                 sec.classList.toggle('d-none', !isCurrent);
                             } else {
                                 sec.classList.remove('d-none');
@@ -383,8 +267,8 @@
                         tocEl.querySelectorAll('.solilms-guide-toc-link').forEach((link) => {
                             const linkAnchor = link.dataset.anchor || '';
                             const linkOrder = Number(link.dataset.stepOrder || '0');
-                            const isActive = (pendingAnchor && linkAnchor === pendingAnchor)
-                                || (!pendingAnchor && linkOrder === activeStep.order);
+                            const isActive = (linkOrder === activeStep.order)
+                                || (pendingAnchor && linkAnchor === pendingAnchor);
                             link.classList.toggle('is-active', isActive);
                         });
                     }
@@ -393,6 +277,7 @@
                 function scrollToGuideAnchor(anchorId) {
                     const clean = cleanAnchor(anchorId);
                     const contentEl = document.getElementById('gapp-guide-content');
+                    const contentCol = document.getElementById('gapp-guide-content-col');
                     if (!contentEl) return;
 
                     contentEl.querySelectorAll('.solilms-guide-anchor-highlight').forEach((el) => {
@@ -405,15 +290,16 @@
                     updateStepStateUI();
 
                     if (!clean) {
-                        const modalBody = document.getElementById('gapp-guide-modal-body');
-                        if (modalBody) modalBody.scrollTop = 0;
+                        if (contentCol) contentCol.scrollTop = 0;
                         return;
                     }
 
                     const target = contentEl.querySelector('#' + CSS.escape(clean));
                     if (target) {
                         target.classList.add('solilms-guide-anchor-highlight');
-                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        if (currentMode === 'full' || (contentCol && contentCol.scrollHeight > contentCol.clientHeight + 2)) {
+                            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
                     }
                 }
 
@@ -495,7 +381,6 @@
                     const fullPageEl = document.getElementById('gapp-guide-fullpage-link');
                     const tocCol = document.getElementById('gapp-guide-toc-col');
                     const tocEl = document.getElementById('gapp-guide-toc');
-                    const contentCol = document.getElementById('gapp-guide-content-col');
                     const contentEl = document.getElementById('gapp-guide-content');
                     const layoutEl = document.getElementById('gapp-guide-layout');
 
@@ -504,7 +389,7 @@
                     }
 
                     currentSteps = Array.isArray(data.steps) ? data.steps : [];
-                    currentMode = 'full';
+                    currentMode = 'single';
                     currentContextLabel = data.contextLabel || null;
 
                     const resolvedAnchor = cleanAnchor(requestedAnchor) || cleanAnchor(data.activeAnchor);
@@ -547,44 +432,42 @@
                     }
 
                     const tocItems = Array.isArray(data.toc) ? data.toc : [];
-                    if (tocEl && tocCol && contentCol) {
+                    if (tocEl && tocCol) {
                         tocEl.innerHTML = '';
-                        if (tocItems.length > 0) {
-                            const seenSteps = new Set();
-                            tocItems.forEach((item) => {
+                        const stepLinks = tocItems.filter((item, idx, arr) =>
+                            item.stepOrder && arr.findIndex((other) => other.stepOrder === item.stepOrder) === idx
+                        );
+
+                        if (stepLinks.length > 0) {
+                            stepLinks.forEach((item) => {
                                 const link = document.createElement('a');
                                 link.href = '#' + item.id;
                                 link.dataset.anchor = item.id;
-                                if (item.stepOrder) {
-                                    link.dataset.stepOrder = String(item.stepOrder);
-                                }
-                                link.className = 'list-group-item list-group-item-action py-2 px-2 d-flex align-items-start solilms-guide-toc-link';
+                                link.dataset.stepOrder = String(item.stepOrder);
+                                link.className = 'list-group-item list-group-item-action py-2 px-2 d-flex align-items-center solilms-guide-toc-link';
 
-                                if (item.stepOrder && !seenSteps.has(item.stepOrder)) {
-                                    seenSteps.add(item.stepOrder);
-                                    const badge = document.createElement('span');
-                                    badge.className = 'badge badge-light border text-info mr-2 mt-1';
-                                    badge.textContent = String(item.stepOrder);
-                                    link.appendChild(badge);
-                                } else if (item.level && item.level > 2) {
-                                    link.style.paddingLeft = (1.5 + (item.level - 2) * 0.65) + 'rem';
-                                }
+                                const badge = document.createElement('span');
+                                badge.className = 'solilms-guide-step-num mr-2';
+                                badge.textContent = String(item.stepOrder);
+                                link.appendChild(badge);
 
                                 const textSpan = document.createElement('span');
-                                textSpan.textContent = item.title;
+                                textSpan.className = 'text-truncate';
+                                textSpan.textContent = item.title.replace(/^Étape\s+\d+\s*[—-]\s*/i, '');
                                 link.appendChild(textSpan);
                                 tocEl.appendChild(link);
                             });
                             tocCol.classList.remove('d-none');
-                            contentCol.className = 'col-md-8 col-lg-9';
                         } else {
                             tocCol.classList.add('d-none');
-                            contentCol.className = 'col-12';
                         }
                     }
 
                     if (contentEl) {
                         contentEl.innerHTML = data.html || '';
+                        if (typeof window.enhanceSoliLmsGuideCards === 'function') {
+                            window.enhanceSoliLmsGuideCards(contentEl);
+                        }
                     }
 
                     if (layoutEl) {
