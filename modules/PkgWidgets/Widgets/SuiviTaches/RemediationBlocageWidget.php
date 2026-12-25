@@ -76,7 +76,7 @@ class RemediationBlocageWidget extends AbstractWidget
 
     public function defaultCrudRoute(): ?string
     {
-        return null;
+        return $this->safeRoute('suiviAccompagnements.index');
     }
 
     public function defaultOrder(): int
@@ -295,7 +295,7 @@ class RemediationBlocageWidget extends AbstractWidget
             ];
         }, $treatedItems);
 
-        return WidgetDataResult::disponible([
+        $payload = [
             'count' => $stats['total'],
             'treated_count' => $treatedCount,
             'default_tab' => $stats['total'] > 0 ? 'active' : 'treated',
@@ -306,7 +306,16 @@ class RemediationBlocageWidget extends AbstractWidget
             'columns' => [__('Apprenant'), __('Tâche'), __('Action')],
             'rows' => $rows,
             'treated_rows' => $treatedRows,
-        ]);
+        ];
+
+        $canOpenCrud = $user->can('index-suiviAccompagnement') || $isAdmin;
+        $crudLink = $canOpenCrud ? $this->safeRoute('suiviAccompagnements.index') : null;
+        if ($crudLink) {
+            $payload['link'] = $crudLink;
+            $payload['link_label'] = __('Suivi des accompagnements');
+        }
+
+        return WidgetDataResult::disponible($payload);
     }
 
     private function buildApprenantResult(User $user, ?WidgetFilterContext $context = null): WidgetDataResult

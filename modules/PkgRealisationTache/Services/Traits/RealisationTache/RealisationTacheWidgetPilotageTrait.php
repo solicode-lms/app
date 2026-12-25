@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\Role;
-use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
@@ -198,56 +197,23 @@ trait RealisationTacheWidgetPilotageTrait
     {
         $promotedCount = 0;
         $etatsEligiblesAuto = ['IN_PROGRESS', 'PAUSED', 'REVISION_NECESSAIRE'];
-        $hasTaDateCol = Schema::hasColumn('tache_affectations', 'date_fin_live_coding_collectif');
-        $handledAffectationIds = [];
 
-        if ($hasTaDateCol) {
-            $taQuery = TacheAffectation::query()
-                ->with(['affectationProjet.projet'])
-                ->whereNotNull('date_fin_live_coding_collectif');
-
-            if ($formateurId !== null) {
-                $taQuery->whereHas('affectationProjet.projet', fn ($q) => $q->where('formateur_id', $formateurId));
-            }
-
-            foreach ($taQuery->get() as $ta) {
-                $affectation = $ta->affectationProjet;
-                if ($affectation) {
-                    $handledAffectationIds[] = $affectation->id;
-                }
-
-                $seuilMinutes = (int) ($affectation?->seuil_blocage_minutes ?? 30);
-                $declenchement = Carbon::parse($ta->date_fin_live_coding_collectif)->addMinutes($seuilMinutes);
-
-                if (now()->lt($declenchement)) {
-                    continue;
-                }
-
-                $tachesStagnantes = RealisationTache::query()
-                    ->with(['etatRealisationTache.workflowTache', 'tache', 'realisationProjet.affectationProjet.projet'])
-                    ->where('tache_affectation_id', $ta->id)
-                    ->whereHas('etatRealisationTache.workflowTache', fn ($q) => $q->whereIn('code', $etatsEligiblesAuto))
-                    ->get();
-
-                $promotedCount += $this->promouvoirTachesStagnantesPostLiveCoding($tachesStagnantes, $seuilMinutes);
-            }
+        if (!Schema::hasColumn('tache_affectations', 'date_fin_live_coding_collectif')) {
+            return 0;
         }
 
-        // Fallback sécurisé si seule AffectationProjet.date_fin_live_coding_collectif est renseignée (aucune TA marquée)
-        $affQuery = AffectationProjet::query()
-            ->with(['projet'])
+        $taQuery = TacheAffectation::query()
+            ->with(['affectationProjet.projet'])
             ->whereNotNull('date_fin_live_coding_collectif');
 
-        if (!empty($handledAffectationIds)) {
-            $affQuery->whereNotIn('id', $handledAffectationIds);
-        }
         if ($formateurId !== null) {
-            $affQuery->whereHas('projet', fn ($q) => $q->where('formateur_id', $formateurId));
+            $taQuery->whereHas('affectationProjet.projet', fn ($q) => $q->where('formateur_id', $formateurId));
         }
 
-        foreach ($affQuery->get() as $affectation) {
-            $seuilMinutes = (int) ($affectation->seuil_blocage_minutes ?? 30);
-            $declenchement = Carbon::parse($affectation->date_fin_live_coding_collectif)->addMinutes($seuilMinutes);
+        foreach ($taQuery->get() as $ta) {
+            $affectation = $ta->affectationProjet;
+            $seuilMinutes = (int) ($affectation?->seuil_blocage_minutes ?? 30);
+            $declenchement = Carbon::parse($ta->date_fin_live_coding_collectif)->addMinutes($seuilMinutes);
 
             if (now()->lt($declenchement)) {
                 continue;
@@ -255,8 +221,7 @@ trait RealisationTacheWidgetPilotageTrait
 
             $tachesStagnantes = RealisationTache::query()
                 ->with(['etatRealisationTache.workflowTache', 'tache', 'realisationProjet.affectationProjet.projet'])
-                ->whereHas('realisationProjet', fn ($q) => $q->where('affectation_projet_id', $affectation->id))
-                ->whereHas('tache', fn ($q) => $q->where('is_live_coding_task', true))
+                ->where('tache_affectation_id', $ta->id)
                 ->whereHas('etatRealisationTache.workflowTache', fn ($q) => $q->whereIn('code', $etatsEligiblesAuto))
                 ->get();
 

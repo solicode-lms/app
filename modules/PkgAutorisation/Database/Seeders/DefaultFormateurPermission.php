@@ -39,7 +39,7 @@ class DefaultFormateurPermission extends Seeder
             'filiere' => 'Afficher',
             'niveauxScolaire' => 'Afficher',
             'nationalite' => 'Afficher',
-            'groupe' => 'Afficher',
+            'groupe' => 'Afficher,index,edit',
             'sousGroupe' => 'Afficher',
             'apprenant' => 'Lecture,initPassword',
             'natureLivrable' => 'Afficher',
@@ -76,7 +76,17 @@ class DefaultFormateurPermission extends Seeder
             'emploiTemp' => 'Édition',
             'seancePlanning' => 'Édition',
             'seanceFormation' => 'Édition',
-            'presence' => 'Lecture',
+            'presence' => 'Lecture,Export',
+            'affectationQcmProjet' => 'Édition',
+            'equipeProjet' => 'Édition',
+            'etatRealisationQcm' => 'Afficher',
+            'propositionReponse' => 'Édition',
+            'qcm' => 'Édition',
+            'question' => 'Édition',
+            'realisationQcm' => 'Édition',
+            'reponseQcm' => 'Lecture',
+            'sectionWidget' => 'Afficher',
+            'suiviAccompagnement' => 'Édition',
         ];
 
         // Actions par type d'accès
@@ -87,6 +97,8 @@ class DefaultFormateurPermission extends Seeder
             'Édition' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
             'Extraction' => ['import', 'export'],
             'Export' => ['export'],
+            'index' => ['index'],
+            'edit' => ['edit'],
             'clonerProjet' => ['clonerProjet'],
             'initPassword' => ['initPassword'],
         ];
@@ -107,7 +119,9 @@ class DefaultFormateurPermission extends Seeder
                     $permission = Permission::where('name', $permissionName)->first();
 
                     // Associer la permission au rôle "formateur"
-                    $formateurRole->givePermissionTo($permission);
+                    if ($permission) {
+                        $formateurRole->givePermissionTo($permission);
+                    }
                 }
             }
         }

@@ -42,7 +42,7 @@ class DefaultAdminPermission extends Seeder
             'sousGroupe' => 'Afficher',
             'apprenant' => 'Édition,initPassword',
             'natureLivrable' => 'Afficher',
-            'projet' => 'Lecture,Extraction',
+            'projet' => 'Édition sans dataCalcul,Extraction,clonerProjet',
             'livrable' => 'Lecture',
             'resource' => 'Lecture',
             'mobilisationUa' => 'Lecture',
@@ -76,6 +76,9 @@ class DefaultAdminPermission extends Seeder
             'seancePlanning' => 'Lecture',
             'seanceFormation' => 'Lecture',
             'presence' => 'Lecture',
+            'equipeProjet' => 'Lecture',
+            'sectionWidget' => 'Afficher',
+            'suiviAccompagnement' => 'Lecture',
         ];
 
         // Actions par type d'accès
@@ -83,6 +86,7 @@ class DefaultAdminPermission extends Seeder
             'Afficher' => ['show','getData'],
             'Lecture' => ['index', 'show','getData'],
             'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
+            'Édition sans dataCalcul' => ['index', 'show','create','store','edit','update','destroy','getData'],
             'Édition' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
             'Extraction' => ['import', 'export'],
             'clonerProjet' => ['clonerProjet'],
@@ -104,8 +108,10 @@ class DefaultAdminPermission extends Seeder
                     // Vérifier ou créer la permission
                     $permission = Permission::where('name', $permissionName)->first();
 
-                    // Associer la permission au rôle "formateur"
-                    $adminRole->givePermissionTo($permission);
+                    // Associer la permission au rôle "admin"
+                    if ($permission) {
+                        $adminRole->givePermissionTo($permission);
+                    }
                 }
             }
         }

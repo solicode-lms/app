@@ -180,9 +180,11 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
 
         $resW06Two = $w06->getData($ctx['formateurUser']);
         $this->assertSame(2, $resW06Two->payload['count']);
-        $this->assertArrayNotHasKey('link', $resW06Two->payload);
-        $this->assertArrayNotHasKey('link_label', $resW06Two->payload);
+        $this->assertSame(route('suiviAccompagnements.index'), $resW06Two->payload['link'] ?? null);
+        $this->assertSame(__('Suivi des accompagnements'), $resW06Two->payload['link_label'] ?? null);
         $htmlTwo = $this->renderW06($w06, $ctx['formateurUser']);
+        $this->assertStringContainsString(route('suiviAccompagnements.index'), $htmlTwo);
+        $this->assertStringContainsString('Suivi des accompagnements', $htmlTwo);
         $this->assertStringNotContainsString('Journal complet', $htmlTwo);
         $this->assertStringNotContainsString('/admin/PkgTableauBord/indicateurs/intervention', $htmlTwo);
 
@@ -287,6 +289,58 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $this->assertSame(0, (int) $suivi->est_traite);
     }
 
+    public function test_synchroniser_remediation_sans_fallback_affectation_projet(): void
+    {
+        $ctx = $this->createContext();
+        Carbon::setTestNow(Carbon::parse('2026-12-25 10:00:00'));
+        [$rtInProgress] = $ctx['rts1'];
+        Model::withoutEvents(static function () use ($ctx, $rtInProgress): void {
+            $ctx['affectation']->update(['date_fin_live_coding_collectif' => Carbon::parse('2026-12-25 08:00:00')]);
+            $ctx['ta1']->update(['date_fin_live_coding_collectif' => null]);
+            $rtInProgress->update(['etat_realisation_tache_id' => $ctx['etats']['IN_PROGRESS']->id]);
+        });
+        $promoted = app(RealisationTacheService::class)->synchroniserRemediationPostLiveCoding($ctx['formateur']->id);
+        $this->assertSame(0, $promoted);
+        $this->assertSame($ctx['etats']['IN_PROGRESS']->id, $rtInProgress->fresh()->etat_realisation_tache_id);
+    }
+
+    public function test_migration_jalon_1_remet_faux_auto_post_lc_en_todo_de_facon_idempotente(): void
+    {
+        $ctx = $this->createContext(3);
+        [$rtFaux, $rtDemande, $rtAvecLc] = $ctx['rts1'];
+        $rtAvecLc->update(['tache_affectation_id' => $ctx['ta2']->id]);
+        $ctx['ta1']->update(['date_fin_live_coding_collectif' => null]);
+        $ctx['ta2']->update(['date_fin_live_coding_collectif' => now()->subHour()]);
+        Model::withoutEvents(static function () use ($rtFaux, $rtDemande, $rtAvecLc, $ctx): void {
+            foreach ([$rtFaux, $rtDemande, $rtAvecLc] as $rt) {
+                $rt->update(['etat_realisation_tache_id' => $ctx['etats']['BESOIN_AIDE']->id]);
+            }
+        });
+        foreach ([[$rtFaux, '[Auto post-Validation Live Coding] test'], [$rtDemande, '[Auto post-Validation Live Coding] test'], [$rtDemande, '[Demande Apprenant] test'], [$rtAvecLc, '[Auto post-Validation Live Coding] test']] as [$rt, $msg]) {
+            DB::table('historique_realisation_taches')->insert([
+                'realisation_tache_id' => $rt->id, 'dateModification' => now(), 'changement' => $msg,
+                'user_id' => null, 'isFeedback' => 0, 'reference' => 'H-' . Str::random(8),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        DB::table('suivi_accompagnements')->insert([
+            'realisation_tache_id' => $rtFaux->id, 'formateur_id' => $ctx['formateur']->id,
+            'type_remediation' => 'INDIVIDUELLE', 'diagnostic' => "Accompagnement requis (reprise état Besoin d'aide)",
+            'constat_accompagnement' => null, 'est_resolu' => 0, 'est_traite' => 0, 'traite_le' => null,
+            'reference' => 'SUIVI-FAUX-' . Str::random(6), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $migration = require base_path('modules/PkgRealisationTache/Database/Migrations/2026_12_25_091500_reset_false_auto_post_lc_besoin_aide_to_todo.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame($ctx['etats']['TODO']->id, $rtFaux->fresh()->etat_realisation_tache_id);
+        $this->assertSame(0, DB::table('suivi_accompagnements')->where('realisation_tache_id', $rtFaux->id)->count());
+        $this->assertSame(1, DB::table('historique_realisation_taches')->where('realisation_tache_id', $rtFaux->id)->where('changement', 'like', '%[Correction migration]%')->count());
+        $this->assertSame($ctx['etats']['BESOIN_AIDE']->id, $rtDemande->fresh()->etat_realisation_tache_id);
+        $this->assertSame($ctx['etats']['BESOIN_AIDE']->id, $rtAvecLc->fresh()->etat_realisation_tache_id);
+    }
+
     public function test_index_realisation_taches_filtre_par_affectation_projet_et_tache_et_prefiltre_select(): void
     {
         $ctx = $this->createContext();
@@ -338,18 +392,14 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
         $response->assertOk();
         $html = $response->getContent();
 
-        // Seules les tâches du projet 1 sont présentes dans <select id="filter_tache_id">
         $this->assertStringContainsString('<select id="filter_tache_id"', $html);
         if (preg_match('/<select id="filter_tache_id"[^>]*>(.*?)<\/select>/s', $html, $m)) {
-            $selectHtml = $m[1];
-            $this->assertStringContainsString('value="' . $rtProjet1->tache_id . '"', $selectHtml);
-            $this->assertStringContainsString('value="' . $rtTache2Projet1->tache_id . '"', $selectHtml);
-            $this->assertStringNotContainsString('value="' . $tacheAutreProjet->id . '"', $selectHtml);
+            $this->assertStringContainsString('value="' . $rtProjet1->tache_id . '"', $m[1]);
+            $this->assertStringContainsString('value="' . $rtTache2Projet1->tache_id . '"', $m[1]);
+            $this->assertStringNotContainsString('value="' . $tacheAutreProjet->id . '"', $m[1]);
         } else {
             $this->fail('Select #filter_tache_id introuvable dans la réponse.');
         }
-
-        // La liste ne contient que les réalisations du projet 1 + tâche 1
         $this->assertStringContainsString('realisationTache-row-' . $rtProjet1->id, $html);
         $this->assertStringNotContainsString('realisationTache-row-' . $rtTache2Projet1->id, $html);
     }
@@ -369,67 +419,18 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
 
         $etats = [];
         foreach (['TODO', 'IN_PROGRESS', 'PAUSED', 'BESOIN_AIDE', 'ABSENT', 'READY_FOR_LIVE_CODING', 'APPROVED', 'VALIDE_INTERMEDIAIRE'] as $idx => $code) {
-            $wf = WorkflowTache::firstOrCreate(
-                ['code' => $code],
-                [
-                    'titre' => $code === 'BESOIN_AIDE' ? "Besoin d'aide" : $code,
-                    'ordre' => $idx + 1,
-                    'reference' => $code,
-                    'sys_color_id' => $sysColor->id,
-                    'is_editable_only_by_formateur' => in_array($code, ['ABSENT', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true),
-                ]
-            );
-            $etats[$code] = EtatRealisationTache::withoutGlobalScopes()
-                ->where('workflow_tache_id', $wf->id)
-                ->where('formateur_id', $formateurCtx['formateur']->id)
-                ->first()
-                ?? EtatRealisationTache::create([
-                    'nom' => $wf->titre ?? $code,
-                    'workflow_tache_id' => $wf->id,
-                    'formateur_id' => $formateurCtx['formateur']->id,
-                    'sys_color_id' => $sysColor->id,
-                    'is_editable_only_by_formateur' => in_array($code, ['ABSENT', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true),
-                    'ordre' => $idx + 1,
-                    'reference' => 'ERT-BA-' . $code . '-' . Str::random(5),
-                ]);
+            $wf = WorkflowTache::firstOrCreate(['code' => $code], ['titre' => $code === 'BESOIN_AIDE' ? "Besoin d'aide" : $code, 'ordre' => $idx + 1, 'reference' => $code, 'sys_color_id' => $sysColor->id, 'is_editable_only_by_formateur' => in_array($code, ['ABSENT', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true)]);
+            $etats[$code] = EtatRealisationTache::withoutGlobalScopes()->where('workflow_tache_id', $wf->id)->where('formateur_id', $formateurCtx['formateur']->id)->first()
+                ?? EtatRealisationTache::create(['nom' => $wf->titre ?? $code, 'workflow_tache_id' => $wf->id, 'formateur_id' => $formateurCtx['formateur']->id, 'sys_color_id' => $sysColor->id, 'is_editable_only_by_formateur' => in_array($code, ['ABSENT', 'APPROVED', 'VALIDE_INTERMEDIAIRE'], true), 'ordre' => $idx + 1, 'reference' => 'ERT-BA-' . $code . '-' . Str::random(5)]);
         }
 
-        $projet = $this->createProjetFixture([
-            'filiere_id' => $filiere->id,
-            'groupe_id' => $groupe->id,
-            'formateur_id' => $formateurCtx['formateur']->id,
-        ]);
+        $projet = $this->createProjetFixture(['filiere_id' => $filiere->id, 'groupe_id' => $groupe->id, 'formateur_id' => $formateurCtx['formateur']->id]);
         $suffix = Str::lower(Str::random(5));
-        $tache1 = Tache::create([
-            'ordre' => 1,
-            'priorite' => 1,
-            'titre' => 'Tâche LC ' . $suffix,
-            'projet_id' => $projet->id,
-            'is_live_coding_task' => true,
-            'seuil_live_coding' => 50,
-            'reference' => 'tache-ba1-' . $suffix,
-        ]);
-        $tache2 = Tache::create([
-            'ordre' => 2,
-            'priorite' => 2,
-            'titre' => 'Tâche Suivante ' . $suffix,
-            'projet_id' => $projet->id,
-            'is_live_coding_task' => false,
-            'reference' => 'tache-ba2-' . $suffix,
-        ]);
-
+        $tache1 = Tache::create(['ordre' => 1, 'priorite' => 1, 'titre' => 'Tâche LC ' . $suffix, 'projet_id' => $projet->id, 'is_live_coding_task' => true, 'seuil_live_coding' => 50, 'reference' => 'tache-ba1-' . $suffix]);
+        $tache2 = Tache::create(['ordre' => 2, 'priorite' => 2, 'titre' => 'Tâche Suivante ' . $suffix, 'projet_id' => $projet->id, 'is_live_coding_task' => false, 'reference' => 'tache-ba2-' . $suffix]);
         $affectation = $this->createAffectationFixture($projet, $groupe, $annee);
-        $ta1 = TacheAffectation::create([
-            'tache_id' => $tache1->id,
-            'affectation_projet_id' => $affectation->id,
-            'seuil_live_coding' => 50,
-            'reference' => 'ta-ba1-' . $suffix,
-        ]);
-        $ta2 = TacheAffectation::create([
-            'tache_id' => $tache2->id,
-            'affectation_projet_id' => $affectation->id,
-            'reference' => 'ta-ba2-' . $suffix,
-        ]);
+        $ta1 = TacheAffectation::create(['tache_id' => $tache1->id, 'affectation_projet_id' => $affectation->id, 'seuil_live_coding' => 50, 'reference' => 'ta-ba1-' . $suffix]);
+        $ta2 = TacheAffectation::create(['tache_id' => $tache2->id, 'affectation_projet_id' => $affectation->id, 'reference' => 'ta-ba2-' . $suffix]);
 
         $rts1 = [];
         $rts2 = [];
@@ -439,44 +440,11 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
             $appCtx = $this->createApprenantWithUser($groupe, ['index-realisationTache', 'update-realisationTache']);
             $appUsers[] = $appCtx['user'];
             $app1Model ??= $appCtx['apprenant'];
-            $rp = RealisationProjet::create([
-                'affectation_projet_id' => $affectation->id,
-                'apprenant_id' => $appCtx['apprenant']->id,
-                'etats_realisation_projet_id' => $etatRp->id,
-                'date_debut' => now(),
-                'date_fin' => now()->addDays(7),
-                'reference' => 'rp-ba-' . $suffix . '-' . $i,
-            ]);
-            $rts1[] = Model::withoutEvents(static fn () => RealisationTache::create([
-                'tache_id' => $tache1->id,
-                'etat_realisation_tache_id' => $etats['IN_PROGRESS']->id,
-                'realisation_projet_id' => $rp->id,
-                'tache_affectation_id' => $ta1->id,
-                'dateDebut' => now(),
-                'reference' => 'rt1-ba-' . $suffix . '-' . $i,
-            ]));
-            $rts2[] = Model::withoutEvents(static fn () => RealisationTache::create([
-                'tache_id' => $tache2->id,
-                'etat_realisation_tache_id' => $etats['TODO']->id,
-                'realisation_projet_id' => $rp->id,
-                'tache_affectation_id' => $ta2->id,
-                'reference' => 'rt2-ba-' . $suffix . '-' . $i,
-            ]));
+            $rp = RealisationProjet::create(['affectation_projet_id' => $affectation->id, 'apprenant_id' => $appCtx['apprenant']->id, 'etats_realisation_projet_id' => $etatRp->id, 'date_debut' => now(), 'date_fin' => now()->addDays(7), 'reference' => 'rp-ba-' . $suffix . '-' . $i]);
+            $rts1[] = Model::withoutEvents(static fn () => RealisationTache::create(['tache_id' => $tache1->id, 'etat_realisation_tache_id' => $etats['IN_PROGRESS']->id, 'realisation_projet_id' => $rp->id, 'tache_affectation_id' => $ta1->id, 'dateDebut' => now(), 'reference' => 'rt1-ba-' . $suffix . '-' . $i]));
+            $rts2[] = Model::withoutEvents(static fn () => RealisationTache::create(['tache_id' => $tache2->id, 'etat_realisation_tache_id' => $etats['TODO']->id, 'realisation_projet_id' => $rp->id, 'tache_affectation_id' => $ta2->id, 'reference' => 'rt2-ba-' . $suffix . '-' . $i]));
         }
 
-        return [
-            'formateur' => $formateurCtx['formateur'],
-            'formateurUser' => $formateurCtx['user'],
-            'app1User' => $appUsers[0],
-            'app1Model' => $app1Model,
-            'filiere' => $filiere,
-            'groupe' => $groupe,
-            'affectation' => $affectation,
-            'ta1' => $ta1,
-            'ta2' => $ta2,
-            'etats' => $etats,
-            'rts1' => $rts1,
-            'rts2' => $rts2,
-        ];
+        return ['formateur' => $formateurCtx['formateur'], 'formateurUser' => $formateurCtx['user'], 'app1User' => $appUsers[0], 'app1Model' => $app1Model, 'filiere' => $filiere, 'groupe' => $groupe, 'affectation' => $affectation, 'ta1' => $ta1, 'ta2' => $ta2, 'etats' => $etats, 'rts1' => $rts1, 'rts2' => $rts2];
     }
 }

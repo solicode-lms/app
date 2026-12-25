@@ -9,7 +9,7 @@ Exécution opérationnelle, suivi d'avancement, détection d'inactivité et vali
 ## 2. Entités & Liens Inter-Packages
 - **`RealisationTache`** (`realisation_taches`) : Liée à `Tache` *(PkgCreationTache)*, `RealisationProjet` *(PkgRealisationProjets)*, `EtatRealisationTache`, `HistoriqueRealisationTache`, `CommentaireRealisationTache`, `RevisionTache`, `LiveCoding`.
 - **`WorkflowTache` & `EtatRealisationTache` :** Incluent `EN_EVALUATION` (file `W-04`), `TO_APPROVE`, `VALIDE_INTERMEDIAIRE`, et `BESOIN_AIDE` (*« Besoin d'aide »*, ex-`EN_REMEDIATION`, `is_editable_only_by_formateur = false`).
-- **`TacheAffectation`** (`tache_affectations`) : Porte `date_fin_live_coding_collectif` pour isoler la bascule post-Live Coding par tâche (`IN_PROGRESS`/`PAUSED`/`REVISION_NECESSAIRE` uniquement, hors `TODO`).
+- **`TacheAffectation`** (`tache_affectations`) : Porte `date_fin_live_coding_collectif` pour isoler la bascule post-Live Coding par tâche (`IN_PROGRESS`/`PAUSED`/`REVISION_NECESSAIRE` uniquement, hors `TODO`). Aucun fallback sur `affectation_projets.date_fin_live_coding_collectif`. Migration corrective idempotente `2026_12_25_091500_reset_false_auto_post_lc_besoin_aide_to_todo.php` (remet en `TODO` les faux `BESOIN_AIDE` auto sans Live Coding sur la tâche et sans `[Demande Apprenant]`).
 
 ## 3. Cadre & Mécanismes Réutilisables
 - **Cadre suivi :** [cadre-gapp-service](../cadres/gapp-service/cadre-gapp-service.md) + [cadre-gapp-crud-v1](../cadres/gapp-crud-v1/cadre-gapp-crud-v1.md).

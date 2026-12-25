@@ -1,14 +1,15 @@
 <?php
+
 return [
-    'singular' => 'SuiviAccompagnement',
-    'plural' => 'SuiviAccompagnements',
-    'realisation_tache_id' => 'realisation_tache_id',
-    'type_remediation' => 'type_remediation',
-    'formateur_id' => 'formateur_id',
-    'est_traite' => 'est_traite',
-    'diagnostic' => 'diagnostic',
-    'traite_le' => 'traite_le',
-    'constat_accompagnement' => 'constat_accompagnement',
-    'est_resolu' => 'est_resolu',
-    'reference' => 'reference',
+    'singular' => "Suivi d'accompagnement",
+    'plural' => "Suivis d'accompagnement",
+    'realisation_tache_id' => 'Tâche réalisée',
+    'type_remediation' => 'Type',
+    'formateur_id' => 'Formateur',
+    'est_traite' => 'Traité',
+    'diagnostic' => 'Diagnostic',
+    'traite_le' => 'Traité le',
+    'constat_accompagnement' => "Constat d'accompagnement",
+    'est_resolu' => 'Résolu',
+    'reference' => 'Référence',
 ];
