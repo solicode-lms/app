@@ -545,14 +545,16 @@ class FormateurApercuApprenantWidgetTest extends TestCase
         $tachesItem = $items->firstWhere('widget_key', 'TachesEnCoursWidget');
         $this->assertStringContainsString($ctx['tache1']->titre, $tachesItem['widget_html']);
         $this->assertStringNotContainsString($ctx['tache2']->titre, $tachesItem['widget_html']);
+        $this->assertStringContainsString('Demander aide', $tachesItem['widget_html']);
+        $this->assertStringContainsString('disabled', $tachesItem['widget_html']);
+        $this->assertStringContainsString('Lecture seule (Aperçu Apprenant)', $tachesItem['widget_html']);
 
         $compItem = $items->firstWhere('widget_key', 'SuiviCompetencesWidget');
         $this->assertStringContainsString($ctx['competence']->nom, $compItem['widget_html']);
 
         $remItem = $items->firstWhere('widget_key', 'RemediationBlocageWidget');
-        $this->assertStringContainsString('Demander aide', $remItem['widget_html']);
-        $this->assertStringContainsString('disabled', $remItem['widget_html']);
-        $this->assertStringContainsString('Lecture seule (Aperçu Apprenant)', $remItem['widget_html']);
+        $this->assertStringNotContainsString($ctx['tache1']->titre, $remItem['widget_html']);
+        $this->assertStringContainsString("Aucune tâche en Besoin d'aide ou en Remédiation.", html_entity_decode($remItem['widget_html'], ENT_QUOTES));
 
         // 2. Filtre projet_id cumulable en mode Aperçu Apprenant
         $filteredOutJson = $this->actingAs($ctx['userFormateur1'])

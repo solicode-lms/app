@@ -61,6 +61,7 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
                 'tache.projet',
                 'etatRealisationTache.sysColor',
                 'realisationProjet.affectationProjet.groupe',
+                'realisationProjet.affectationProjet.projet',
                 'realisationProjet.apprenant',
             ])
             ->latest('updated_at');
@@ -71,21 +72,37 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
         $isApprenant = $user->hasRole(Role::APPRENANT_ROLE);
 
         $columns = $isApprenant
-            ? ['Tâche', 'Projet', 'État']
+            ? [__('Tâche & Projet'), __('Action')]
             : ['Apprenant', 'Groupe', 'Projet', 'Tâche'];
 
         $rows = $items->map(function (RealisationTache $rt) use ($colorService, $isApprenant) {
             if ($isApprenant) {
                 $bgHex = $rt->etatRealisationTache?->sysColor?->hex ?? '#6c757d';
+                $projetTitre = $rt->tache?->projet?->titre ?? $rt->realisationProjet?->affectationProjet?->projet?->titre;
 
                 return [
-                    $rt->tache?->titre ?? '—',
-                    $rt->tache?->projet?->titre ?? '—',
                     [
-                        'type' => 'badge',
-                        'value' => $rt->etatRealisationTache?->nom ?? '—',
-                        'bg' => $bgHex,
-                        'color' => $colorService->getTextColorForBackground($bgHex),
+                        'type' => 'stack',
+                        'title' => $rt->tache?->titre ?? '—',
+                        'badges' => [[
+                            'type' => 'badge',
+                            'value' => $rt->etatRealisationTache?->nom ?? '—',
+                            'bg' => $bgHex,
+                            'color' => $colorService->getTextColorForBackground($bgHex),
+                        ]],
+                        'subtitle' => $projetTitre ?: null,
+                    ],
+                    [
+                        'type' => 'actions',
+                        'items' => [
+                            [
+                                'type' => 'action',
+                                'label' => __('Demander aide'),
+                                'icon' => 'fas fa-life-ring',
+                                'class' => 'btn btn-xs btn-outline-danger',
+                                'url' => route('realisationTaches.demanderAideRemediation', ['id' => $rt->id]),
+                            ],
+                        ],
                     ],
                 ];
             }

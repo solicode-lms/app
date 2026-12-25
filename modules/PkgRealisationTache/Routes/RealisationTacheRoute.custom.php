@@ -25,6 +25,10 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('realisationTaches.mettreEnCoursDepuisWidget');
 
+        Route::post('realisationTaches/{id}/changer-etat-widget', [RealisationTacheController::class, 'changerEtatDepuisWidget'])
+            ->whereNumber('id')
+            ->name('realisationTaches.changerEtatDepuisWidget');
+
         Route::post('realisationTaches/{id}/reprendre-depuis-absent', [RealisationTacheController::class, 'reprendreDepuisAbsent'])
             ->whereNumber('id')
             ->name('realisationTaches.reprendreDepuisAbsent');

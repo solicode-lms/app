@@ -36,12 +36,12 @@ class RemediationBlocageWidget extends AbstractWidget
 
     public function defaultDefinitionMetier(): ?string
     {
-        return "Regroupe les demandes Besoin d'aide (BESOIN_AIDE et suivis ouverts non encore marqués Traités par le formateur) ainsi que les inactivités en séance ; permet aussi à l'apprenant de demander de l'aide ou de reprendre librement en cours.";
+        return "Formateur : regroupe les demandes Besoin d'aide (suivis ouverts non marqués Traités) et inactivités séance. Apprenant : affiche uniquement ses tâches Besoin d'aide / Remédiation non traitées (hors tâches ordinaires en cours), avec combo rapide (En cours / En pause / À faire) et lien Modifier filtré.";
     }
 
     public function defaultFormuleLabel(): ?string
     {
-        return "Suivis ouverts (est_traite = false) + BESOIN_AIDE (auto > seuil_blocage_minutes ou demande apprenant) + Inactifs séance";
+        return "Suivis ouverts (est_traite = false) + BESOIN_AIDE / EN_REMEDIATION sans suivi traité (exclusion stricte des tâches déjà traitées et des tâches validées)";
     }
 
     public function defaultIcon(): string
@@ -327,71 +327,152 @@ class RemediationBlocageWidget extends AbstractWidget
 
         try {
             $scopeFilters = $this->activeFilterContext($context)?->toScopeFilters() ?? [];
-            $tachesQuery = RealisationTache::query()
-                ->with(['tache', 'etatRealisationTache.workflowTache', 'realisationProjet.affectationProjet.projet'])
-                ->whereHas('realisationProjet', fn ($q) => $q->where('apprenant_id', $apprenantId))
-                ->whereHas('etatRealisationTache.workflowTache', function ($q) {
-                    $q->whereIn('code', ['TODO', 'IN_PROGRESS', 'PAUSED', 'REVISION_NECESSAIRE', 'ABSENT', 'BESOIN_AIDE']);
-                });
-
-            if (!empty($scopeFilters['projet_ids'])) {
-                $tachesQuery->whereHas('realisationProjet.affectationProjet', fn ($q) => $q->whereIn('projet_id', $scopeFilters['projet_ids']));
-            }
-
-            $taches = $tachesQuery
-                ->orderBy('id')
-                ->limit(10)
-                ->get();
+            $stats = app(RealisationTacheService::class)->getBesoinAideEtRemediationsPourApprenant((int) $apprenantId, $scopeFilters);
         } catch (Throwable $e) {
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
-        if ($taches->isEmpty()) {
-            return WidgetDataResult::aucunEnregistrement(__('Aucune tâche active nécessitant reprise ou aide.'));
+        if ($stats['total'] === 0) {
+            return WidgetDataResult::aucunEnregistrement(__("Aucune tâche en Besoin d'aide ou en Remédiation."));
         }
 
+        $etatBadgeColor = static function (?string $etatCode): array {
+            return match ($etatCode) {
+                'BESOIN_AIDE', 'EN_REMEDIATION' => ['#fd7e14', '#ffffff'],
+                'IN_PROGRESS' => ['#007bff', '#ffffff'],
+                'PAUSED' => ['#ffc107', '#212529'],
+                'TODO' => ['#6c757d', '#ffffff'],
+                'REVISION_NECESSAIRE' => ['#6f42c1', '#ffffff'],
+                default => ['#6c757d', '#ffffff'],
+            };
+        };
+
         $rows = [];
-        foreach ($taches as $rt) {
-            $code = optional($rt->etatRealisationTache?->workflowTache)->code;
-            $action = match ($code) {
-                'ABSENT' => [
-                    'type' => 'action',
-                    'label' => __('Reprendre en cours'),
-                    'icon' => 'fas fa-play',
-                    'class' => 'btn btn-xs btn-primary',
-                    'url' => route('realisationTaches.reprendreDepuisAbsent', ['id' => $rt->id]),
-                ],
-                'BESOIN_AIDE' => [
-                    'type' => 'action',
-                    'label' => __('Reprendre en cours'),
-                    'icon' => 'fas fa-play',
-                    'class' => 'btn btn-xs btn-primary',
-                    'url' => route('realisationTaches.reprendreDepuisBesoinAide', ['id' => $rt->id]),
-                ],
-                default => [
-                    'type' => 'action',
-                    'label' => __('Demander aide'),
-                    'icon' => 'fas fa-life-ring',
-                    'class' => 'btn btn-xs btn-outline-danger',
-                    'url' => route('realisationTaches.demanderAideRemediation', ['id' => $rt->id]),
-                ],
+        foreach ($stats['items'] as $item) {
+            $etatCode = $item['etat_code'] ?? null;
+            [$etatBg, $etatText] = $etatBadgeColor($etatCode);
+            $sourceBg = match ($item['source']) {
+                'Auto post-Validation Live Coding' => '#dc3545',
+                'Demande Apprenant' => '#fd7e14',
+                default => '#17a2b8',
             };
 
-            $etatBadge = $code === 'BESOIN_AIDE'
-                ? ['type' => 'badge', 'value' => __("Besoin d'aide"), 'bg' => '#fd7e14', 'color' => '#ffffff']
-                : ['type' => 'badge', 'value' => $rt->etatRealisationTache?->nom ?? $code, 'bg' => '#6c757d', 'color' => '#ffffff'];
+            $badges = [
+                [
+                    'type' => 'badge',
+                    'value' => $etatCode === 'BESOIN_AIDE' ? __("Besoin d'aide") : ($item['etat_nom'] ?: (string) $etatCode),
+                    'bg' => $etatBg,
+                    'color' => $etatText,
+                ],
+                [
+                    'type' => 'badge',
+                    'value' => $item['source'],
+                    'bg' => $sourceBg,
+                    'color' => '#ffffff',
+                ],
+            ];
+
+            if (!$item['is_etat_besoin_aide'] && !empty($item['has_open_suivi'])) {
+                $badges[] = [
+                    'type' => 'badge',
+                    'value' => __('Suivi ouvert (attente formateur)'),
+                    'bg' => '#dc3545',
+                    'color' => '#ffffff',
+                ];
+            }
+
+            $subtitleParts = [];
+            if (!empty($item['projet_titre']) && $item['projet_titre'] !== '-') {
+                $subtitleParts[] = $item['projet_titre'];
+            }
+            if (!empty($item['diagnostic'])) {
+                $subtitleParts[] = mb_strimwidth($item['diagnostic'], 0, 90, '…');
+            }
+
+            $titlePrefix = $item['tache_ordre'] !== null ? ('#' . $item['tache_ordre'] . ' · ') : '';
+            $stackCell = [
+                'type' => 'stack',
+                'title' => $titlePrefix . $item['tache_titre'],
+                'badges' => $badges,
+            ];
+            if (!empty($subtitleParts)) {
+                $stackCell['subtitle'] = implode(' — ', $subtitleParts);
+            }
+
+            $actionUrl = route('realisationTaches.changerEtatDepuisWidget', ['id' => $item['realisation_tache_id']]);
+            $candidates = [
+                'IN_PROGRESS' => [
+                    'label' => __('En cours'),
+                    'icon' => 'fas fa-play',
+                    'class' => 'btn btn-xs btn-primary',
+                    'url' => $actionUrl,
+                    'method' => 'POST',
+                    'payload' => ['etat_code' => 'IN_PROGRESS'],
+                ],
+                'PAUSED' => [
+                    'label' => __('En pause'),
+                    'icon' => 'fas fa-pause',
+                    'class' => 'btn btn-xs btn-warning',
+                    'url' => $actionUrl,
+                    'method' => 'POST',
+                    'payload' => ['etat_code' => 'PAUSED'],
+                ],
+                'TODO' => [
+                    'label' => __('À faire'),
+                    'icon' => 'fas fa-list',
+                    'class' => 'btn btn-xs btn-secondary',
+                    'url' => $actionUrl,
+                    'method' => 'POST',
+                    'payload' => ['etat_code' => 'TODO'],
+                ],
+            ];
+            if ($etatCode && isset($candidates[$etatCode])) {
+                unset($candidates[$etatCode]);
+            }
+            $candidates = array_values($candidates);
+            $primary = array_shift($candidates);
+
+            $editUrl = route('realisationTaches.index', array_filter([
+                'contextKey' => 'realisationTache.index',
+                'filter.realisationTache.RealisationProjet.Affectation_projet_id' => $item['affectation_projet_id'] ?? null,
+                'filter.realisationTache.tache_id' => $item['tache_id'] ?? null,
+                'action' => 'edit',
+                'id' => $item['realisation_tache_id'],
+            ], static fn ($v) => $v !== null));
+
+            $actionItems = [];
+            if ($primary) {
+                $actionItems[] = [
+                    'type' => 'action_dropdown',
+                    'primary' => $primary,
+                    'items' => $candidates,
+                ];
+            }
+            $actionItems[] = [
+                'type' => 'link',
+                'label' => __('Modifier'),
+                'icon' => 'fas fa-edit',
+                'class' => 'btn btn-xs btn-outline-secondary',
+                'external' => true,
+                'url' => $editUrl,
+            ];
 
             $rows[] = [
-                $rt->tache?->titre ?? 'Tâche',
-                $rt->realisationProjet?->affectationProjet?->projet?->titre ?? '-',
-                $etatBadge,
-                $action,
+                $stackCell,
+                [
+                    'type' => 'actions',
+                    'items' => $actionItems,
+                ],
             ];
         }
 
         return WidgetDataResult::disponible([
-            'count' => count($rows),
-            'columns' => [__('Ma tâche'), __('Projet'), __('État'), __('Action rapide')],
+            'count' => (int) $stats['total'],
+            'indicators' => [
+                ['label' => __("Besoin d'aide"), 'value' => (int) $stats['besoin_aide_count'], 'bg' => $stats['besoin_aide_count'] > 0 ? '#fd7e14' : '#6c757d', 'color' => '#ffffff'],
+                ['label' => __('Suivi ouvert'), 'value' => (int) $stats['suivi_ouvert_count'], 'bg' => $stats['suivi_ouvert_count'] > 0 ? '#dc3545' : '#6c757d', 'color' => '#ffffff'],
+            ],
+            'columns' => [__('Tâche & État'), __('Action')],
             'rows' => $rows,
         ]);
     }

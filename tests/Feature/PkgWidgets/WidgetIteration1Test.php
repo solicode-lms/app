@@ -1111,4 +1111,161 @@ class WidgetIteration1Test extends TestCase
         $this->assertStringContainsString('expanded: false', $htmlCollapsed);
         $this->assertStringNotContainsString('gapp-widget-scroll-body is-expanded', $htmlCollapsed);
     }
+
+    public function test_w06_apprenant_affiche_uniquement_besoin_aide_et_remediation_sans_taches_en_cours(): void
+    {
+        $ctx = $this->seedContext();
+        $appUser1 = $ctx['apprenants'][1]['user'];
+        $appUser2 = $ctx['apprenants'][2]['user'];
+        $rp1 = $ctx['rp1'];
+        $suiviTable = \Illuminate\Support\Facades\Schema::hasTable('suivi_accompagnements') ? 'suivi_accompagnements' : 'remediations';
+        $hasEstTraite = \Illuminate\Support\Facades\Schema::hasColumn($suiviTable, 'est_traite');
+
+        $makeTask = function (string $label, string $wfCode, int $ordre) use ($ctx, $rp1): RealisationTache {
+            $tache = Tache::create([
+                'titre' => "{$label} {$ctx['uid']}",
+                'ordre' => $ordre,
+                'projet_id' => $ctx['projet']->id,
+                'reference' => "TCH-W06A-{$ordre}-{$ctx['uid']}",
+            ]);
+            $ta = TacheAffectation::create([
+                'tache_id' => $tache->id,
+                'affectation_projet_id' => $ctx['affectation']->id,
+                'reference' => "TA-W06A-{$ordre}-{$ctx['uid']}",
+            ]);
+
+            return RealisationTache::create([
+                'tache_id' => $tache->id,
+                'tache_affectation_id' => $ta->id,
+                'realisation_projet_id' => $rp1->id,
+                'etat_realisation_tache_id' => $ctx['etats'][$wfCode]->id,
+                'reference' => "RT-W06A-{$ordre}-{$ctx['uid']}",
+            ]);
+        };
+
+        $rtTodo = $makeTask('Tâche TODO', 'TODO', 1);
+        $rtInProgress = $makeTask('Tâche EnCours Normale', 'IN_PROGRESS', 2);
+        $rtPaused = $makeTask('Tâche Paused', 'PAUSED', 3);
+        $rtAbsent = $makeTask('Tâche Absent', 'ABSENT', 4);
+        $rtBesoinAide = $makeTask('Tâche BesoinAide Active', 'BESOIN_AIDE', 5);
+        $rtBesoinAideTraitee = $makeTask('Tâche BesoinAide Traitée', 'BESOIN_AIDE', 6);
+        $rtSuiviOuvertRepris = $makeTask('Tâche Suivi Ouvert Repris', 'IN_PROGRESS', 7);
+
+        // Suivi déjà traité -> doit être EXCLU même si l'état est encore BESOIN_AIDE
+        $treatedPayload = [
+            'realisation_tache_id' => $rtBesoinAideTraitee->id,
+            'formateur_id' => $ctx['formateur1']->id,
+            'type_remediation' => 'INDIVIDUELLE',
+            'diagnostic' => 'Déjà réglé',
+            'est_resolu' => 1,
+            'reference' => 'SUIVI-TR-' . $ctx['uid'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        if ($hasEstTraite) {
+            $treatedPayload['est_traite'] = 1;
+            $treatedPayload['traite_le'] = now();
+        }
+        DB::table($suiviTable)->insert($treatedPayload);
+
+        // Suivi ouvert sur tâche reprise en IN_PROGRESS -> doit apparaître
+        $openPayload = [
+            'realisation_tache_id' => $rtSuiviOuvertRepris->id,
+            'formateur_id' => $ctx['formateur1']->id,
+            'type_remediation' => 'INDIVIDUELLE',
+            'diagnostic' => 'Blocage CSS Flexbox',
+            'est_resolu' => 0,
+            'reference' => 'SUIVI-OP-' . $ctx['uid'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        if ($hasEstTraite) {
+            $openPayload['est_traite'] = 0;
+        }
+        DB::table($suiviTable)->insert($openPayload);
+
+        $w06 = app(RemediationBlocageWidget::class);
+        $w06Model = Widget::firstOrCreate(
+            ['reference' => 'RemediationBlocageWidget'],
+            [
+                'name' => $w06->defaultName(),
+                'label' => $w06->defaultLabel(),
+                'type' => 'table',
+                'section' => 'suivi_taches',
+                'is_active' => true,
+            ]
+        );
+        $roleApprenant = Role::firstOrCreate(['name' => Role::APPRENANT_ROLE, 'guard_name' => 'web'], ['reference' => Role::APPRENANT_ROLE]);
+        $w06Model->roles()->syncWithoutDetaching([$roleApprenant->id]);
+
+        $result = $w06->getData($appUser1);
+
+        $this->assertSame(WidgetEtatEnum::DISPONIBLE, $result->etat);
+        $this->assertCount(2, $result->payload['columns']);
+        $this->assertSame(2, $result->payload['count']);
+
+        $titles = array_map(static fn (array $row): string => $row[0]['title'], $result->payload['rows']);
+        $joinedTitles = implode(' | ', $titles);
+
+        $this->assertStringContainsString('Tâche BesoinAide Active', $joinedTitles);
+        $this->assertStringContainsString('Tâche Suivi Ouvert Repris', $joinedTitles);
+        $this->assertStringNotContainsString('Tâche TODO', $joinedTitles);
+        $this->assertStringNotContainsString('Tâche EnCours Normale', $joinedTitles);
+        $this->assertStringNotContainsString('Tâche Paused', $joinedTitles);
+        $this->assertStringNotContainsString('Tâche Absent', $joinedTitles);
+        $this->assertStringNotContainsString('Tâche BesoinAide Traitée', $joinedTitles);
+
+        // Vérifier le combo action_dropdown + lien Modifier filtré sur Projet et Tâche
+        $firstRowActions = $result->payload['rows'][0][1]['items'];
+        $this->assertSame('action_dropdown', $firstRowActions[0]['type']);
+        $this->assertSame('En cours', $firstRowActions[0]['primary']['label']);
+        $comboLabels = array_column($firstRowActions[0]['items'], 'label');
+        $this->assertContains('En pause', $comboLabels);
+        $this->assertContains('À faire', $comboLabels);
+
+        $editLink = $firstRowActions[1];
+        $this->assertSame('link', $editLink['type']);
+        $this->assertSame('Modifier', $editLink['label']);
+        $this->assertStringContainsString('filter.realisationTache.RealisationProjet.Affectation_projet_id=' . $ctx['affectation']->id, $editLink['url']);
+        $this->assertStringContainsString('filter.realisationTache.tache_id=' . $rtBesoinAide->tache_id, $editLink['url']);
+        $this->assertStringContainsString('action=edit', $editLink['url']);
+        $this->assertStringContainsString('id=' . $rtBesoinAide->id, $editLink['url']);
+
+        // Endpoint changerEtatDepuisWidget : transition vers PAUSED puis TODO sans clôturer le suivi
+        $this->actingAs($appUser1)
+            ->postJson(route('realisationTaches.changerEtatDepuisWidget', ['id' => $rtSuiviOuvertRepris->id]), [
+                'etat_code' => 'PAUSED',
+            ])
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'PAUSED');
+
+        $stillOpen = DB::table($suiviTable)
+            ->where('realisation_tache_id', $rtSuiviOuvertRepris->id)
+            ->value($hasEstTraite ? 'est_traite' : 'est_resolu');
+        $this->assertSame(0, (int) $stillOpen);
+
+        $this->actingAs($appUser1)
+            ->postJson(route('realisationTaches.changerEtatDepuisWidget', ['id' => $rtSuiviOuvertRepris->id]), [
+                'etat_code' => 'TODO',
+            ])
+            ->assertOk()
+            ->assertJsonPath('workflow_code', 'TODO');
+
+        // Refus état interdit (422) et refus autre apprenant (403)
+        $this->actingAs($appUser1)
+            ->postJson(route('realisationTaches.changerEtatDepuisWidget', ['id' => $rtBesoinAide->id]), [
+                'etat_code' => 'APPROVED',
+            ])
+            ->assertStatus(422);
+
+        $this->actingAs($appUser2)
+            ->postJson(route('realisationTaches.changerEtatDepuisWidget', ['id' => $rtBesoinAide->id]), [
+                'etat_code' => 'IN_PROGRESS',
+            ])
+            ->assertForbidden();
+
+        // Aucun élément -> AUCUN_ENREGISTREMENT
+        $emptyResult = $w06->getData($appUser2);
+        $this->assertSame(WidgetEtatEnum::AUCUN_ENREGISTREMENT, $emptyResult->etat);
+    }
 }

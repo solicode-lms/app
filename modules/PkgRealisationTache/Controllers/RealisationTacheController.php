@@ -71,6 +71,41 @@ class RealisationTacheController extends BaseRealisationTacheController
     }
 
     /**
+     * Bascule rapide Apprenant/Formateur vers IN_PROGRESS, PAUSED ou TODO depuis W-06
+     * sans clôturer un suivi d'accompagnement ouvert.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function changerEtatDepuisWidget(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'etat_code' => 'required|string|in:IN_PROGRESS,PAUSED,TODO',
+        ]);
+
+        try {
+            $rt = $this->realisationTacheService->changerEtatDepuisWidget($id, $validated['etat_code'], Auth::user());
+            $workflowCode = optional($rt->etatRealisationTache?->workflowTache)->code;
+            $label = match ($workflowCode) {
+                'IN_PROGRESS' => __('En cours'),
+                'PAUSED' => __('En pause'),
+                'TODO' => __('À faire'),
+                default => (string) $workflowCode,
+            };
+
+            return response()->json([
+                'success' => true,
+                'message' => __('La tâche est passée à : :etat.', ['etat' => $label]),
+                'realisation_tache_id' => $rt->id,
+                'workflow_code' => $workflowCode,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
      * Clôture explicite du suivi d'accompagnement par le Formateur (`est_traite = true`).
      *
      * @DynamicPermissionIgnore
