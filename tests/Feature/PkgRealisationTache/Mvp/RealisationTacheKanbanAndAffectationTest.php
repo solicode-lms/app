@@ -467,6 +467,7 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
 
         return [
             'groupe' => $groupe,
+            'affectation' => $affectation,
             'formateur' => $formateurCtx['formateur'],
             'formateurUser' => $formateurCtx['user'],
             'apprenant' => $appCtx['apprenant'],
@@ -566,13 +567,30 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
                 'RealisationProjet.Apprenant_id' => $ctx['apprenant']->id,
             ]))
             ->assertOk()
-            ->assertJsonPath('viewType', 'kanban');
+            ->assertJsonPath('viewType', 'kanban')
+            ->assertJsonPath('meta.per_page', 1000);
 
-        // Apprenant seul sans filtre => kanban autorisé
-        $this->actingAs($ctx['apprenantUser'])
-            ->getJson(route('realisationTaches.index', ['view_type' => 'kanban']))
+        // Formateur avec filtre projet (AffectationProjet) => kanban autorisé
+        $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.index', [
+                'view_type' => 'kanban',
+                'RealisationProjet.Affectation_projet_id' => $ctx['affectation']->id,
+            ]))
             ->assertOk()
-            ->assertJsonPath('viewType', 'kanban');
+            ->assertJsonPath('viewType', 'kanban')
+            ->assertJsonPath('meta.per_page', 1000);
+
+        // Apprenant seul sans filtre => kanban autorisé + sauvegarde de préférence vue en BDD
+        $this->actingAs($ctx['apprenantUser'])
+            ->postJson(route('realisationTaches.viewPreference'), ['view_type' => 'kanban'])
+            ->assertOk()
+            ->assertJsonPath('view_type', 'kanban');
+
+        $this->actingAs($ctx['apprenantUser'])
+            ->getJson(route('realisationTaches.index'))
+            ->assertOk()
+            ->assertJsonPath('viewType', 'kanban')
+            ->assertJsonPath('meta.per_page', 1000);
 
         // Multi-rôle (formateur + apprenant) selon ActiveRoleService
         $multiUser = $ctx['formateurUser'];
@@ -591,12 +609,21 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('viewType', 'table');
 
-        // Vue HTML index expose isKanbanApprenantOnly et les gardes UI
+        // Vue HTML index expose isKanbanApprenantOnly, les gardes UI et le Kanban sans scroll interne ni pagination
         $htmlRes = $this->actingAs($multiUser)->get(route('realisationTaches.index'))->assertOk();
         $htmlRes->assertViewHas('isKanbanApprenantOnly', false);
         $html = $htmlRes->getContent();
         $this->assertStringContainsString('initRealisationTacheKanbanGuard', $html);
-        $this->assertStringContainsString('Sélectionnez un apprenant dans les filtres pour activer le Kanban', $html);
+        $this->assertStringContainsString('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban', $html);
+        $this->assertStringContainsString('uniqueHeaderProjet', $html);
+        $this->assertStringContainsString('uniqueHeaderApprenant', $html);
+        $this->assertStringNotContainsString('height: calc(100vh - 220px)', $html);
+
+        $customKanban = (string) file_get_contents(
+            base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_kanban.blade.php')
+        );
+        $this->assertStringNotContainsString('overflow-y: auto', $customKanban);
+        $this->assertStringNotContainsString('paginationPages', $customKanban);
     }
 
     public function test_chat_typing_status_and_messages_index_typing_users(): void
@@ -670,5 +697,66 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
         $this->assertStringContainsString('currentCachedItem()?.equipes_apprenant', $rendered);
         $this->assertStringContainsString('startPolling', $rendered);
         $this->assertStringContainsString('1000', $rendered);
+        $this->assertStringContainsString('performAutoSave', $rendered);
+        $this->assertStringContainsString('pinFeedback', $rendered);
+        $this->assertStringContainsString('realisation_projet_id', $rendered);
+        $this->assertStringContainsString('tache_affectation_id', $rendered);
+    }
+
+    public function test_modal_put_update_without_hidden_required_fields_and_pin_chat_feedback(): void
+    {
+        $ctx = $this->createContext();
+        [$rt1] = $ctx['rts'];
+        $etatInProgress = $this->resolveEtatByWorkflowCode('IN_PROGRESS', $ctx['formateur']->id);
+        if (!$etatInProgress) {
+            $this->markTestSkipped('État IN_PROGRESS absent.');
+        }
+
+        // PUT partiel depuis la modale (même sans champs cachés obligatoires) met à jour la réalisation
+        $this->actingAs($ctx['formateurUser'])
+            ->putJson(route('realisationTaches.update', ['realisationTache' => $rt1->id]), [
+                'tache_id' => $rt1->tache_id,
+                'etat_realisation_tache_id' => $etatInProgress->id,
+                'note' => 15,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('item.etat_realisation_tache_id', $etatInProgress->id);
+
+        $this->assertSame($etatInProgress->id, (int) $rt1->fresh()->etat_realisation_tache_id);
+
+        // Formateur fixe un message du chat comme feedback principal
+        $msgId = $this->actingAs($ctx['formateurUser'])
+            ->postJson(route('realisationTaches.messages.store', ['realisationTache' => $rt1->id]), [
+                'commentaire' => 'Bon travail sur les tests unitaires',
+            ])
+            ->assertCreated()
+            ->json('data.id');
+
+        // Apprenant interdit (403) sur pinFeedback
+        $this->actingAs($ctx['apprenantUser'])
+            ->postJson(route('realisationTaches.messages.pinFeedback', [
+                'realisationTache' => $rt1->id,
+                'message' => $msgId,
+            ]))
+            ->assertStatus(403);
+
+        // Formateur fixe -> remarques_formateur mis à jour et renvoyé
+        $this->actingAs($ctx['formateurUser'])
+            ->postJson(route('realisationTaches.messages.pinFeedback', [
+                'realisationTache' => $rt1->id,
+                'message' => $msgId,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('pinned_feedback', 'Bon travail sur les tests unitaires')
+            ->assertJsonPath('item.remarques_formateur_text', 'Bon travail sur les tests unitaires');
+
+        $this->assertSame('Bon travail sur les tests unitaires', $rt1->fresh()->remarques_formateur);
+
+        $this->actingAs($ctx['apprenantUser'])
+            ->getJson(route('realisationTaches.messages.index', ['realisationTache' => $rt1->id]))
+            ->assertOk()
+            ->assertJsonPath('pinned_feedback', 'Bon travail sur les tests unitaires')
+            ->assertJsonPath('data.0.is_pinned_feedback', true);
     }
 }

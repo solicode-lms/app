@@ -11,6 +11,7 @@ use Illuminate\View\View;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\UserModelFilterService;
+use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCreationTache\Models\Tache;
@@ -29,6 +30,9 @@ use Modules\PkgRealisationTache\Services\SituationPedagogiqueService;
  */
 class RealisationTacheController extends BaseRealisationTacheController
 {
+    public const VIEW_PREF_PACKAGE = 'PkgRealisationTache';
+    public const VIEW_PREF_KEY = 'realisation_tache_view_type';
+
     public function index(Request $request)
     {
         $user = Auth::user();
@@ -36,8 +40,20 @@ class RealisationTacheController extends BaseRealisationTacheController
         $isKanbanApprenantOnly = $this->isKanbanApprenantOnly($user);
         $fallbackViewType = $isPureEvaluateur ? 'table-evaluation' : 'table';
 
-        if (!$request->query->has('view_type') && $isPureEvaluateur) {
-            $request->query->set('view_type', 'table-evaluation');
+        if (!$request->query->has('view_type')) {
+            $savedViewType = $user
+                ? app(UserPackageParametreService::class)->getParametre(
+                    $user->id,
+                    self::VIEW_PREF_PACKAGE,
+                    self::VIEW_PREF_KEY
+                )
+                : null;
+
+            if (is_string($savedViewType) && in_array($savedViewType, ['table', 'kanban', 'table-evaluation'], true)) {
+                $request->query->set('view_type', $savedViewType);
+            } elseif ($isPureEvaluateur) {
+                $request->query->set('view_type', 'table-evaluation');
+            }
         }
 
         if (!$request->query->has('sort')) {
@@ -50,10 +66,11 @@ class RealisationTacheController extends BaseRealisationTacheController
         $extractedFilters = $this->extractIndexFilters($request);
 
         if ((string) $request->query('view_type', '') === 'kanban' && !$isKanbanApprenantOnly) {
-            $hasApprenantFilter = !empty($extractedFilters['RealisationProjet.Apprenant_id']);
+            $hasKanbanScopeFilter = !empty($extractedFilters['RealisationProjet.Apprenant_id'])
+                || !empty($extractedFilters['RealisationProjet.Affectation_projet_id']);
             $isAjax = $request->wantsJson() || $request->ajax();
             if (
-                !$hasApprenantFilter
+                !$hasKanbanScopeFilter
                 && !$isAjax
                 && $user
                 && empty($extractedFilters)
@@ -63,14 +80,16 @@ class RealisationTacheController extends BaseRealisationTacheController
                 $modelKey = $this->entitySlug ?: class_basename($this->service);
                 $contextKey = (string) $request->query('channel', $modelKey ?: 'default');
                 $saved = app(UserModelFilterService::class)->getLastSavedFilter($contextKey, $modelKey);
-                $hasApprenantFilter = !empty($saved['RealisationProjet.Apprenant_id']);
+                $hasKanbanScopeFilter = !empty($saved['RealisationProjet.Apprenant_id'])
+                    || !empty($saved['RealisationProjet.Affectation_projet_id']);
             }
 
-            if (!$hasApprenantFilter) {
+            if (!$hasKanbanScopeFilter) {
                 $request->query->set('view_type', $fallbackViewType);
             }
         }
 
+        $this->realisationTacheService->setUnlimitedPagination((string) $request->query('view_type', '') === 'kanban');
         $this->realisationTacheService->setActiveFilters($extractedFilters);
 
         $response = parent::index($request);
@@ -80,6 +99,41 @@ class RealisationTacheController extends BaseRealisationTacheController
         }
 
         return $response;
+    }
+
+    protected function extractPerPage(Request $request, int $default = 25): int
+    {
+        if ((string) $request->query('view_type', '') === 'kanban') {
+            return 1000;
+        }
+
+        return parent::extractPerPage($request, $default);
+    }
+
+    /**
+     * Enregistre le mode d'affichage préféré de l'utilisateur en base (table / kanban / table-evaluation).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function saveViewPreference(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        abort_unless($user, 403);
+
+        $validated = $request->validate([
+            'view_type' => ['required', 'string', 'in:table,kanban,table-evaluation'],
+        ]);
+
+        app(UserPackageParametreService::class)->setParametres(
+            $user->id,
+            self::VIEW_PREF_PACKAGE,
+            [self::VIEW_PREF_KEY => $validated['view_type']]
+        );
+
+        return response()->json([
+            'success' => true,
+            'view_type' => $validated['view_type'],
+        ]);
     }
 
     /**
@@ -654,11 +708,38 @@ class RealisationTacheController extends BaseRealisationTacheController
             $user = Auth::user();
             $messages = $chatService->getMessagesForRealisationTache($entity, $user);
             $typingUsers = $chatService->getActiveTypingUsers($entity, $user);
+            $pinnedFeedback = $chatService->getPinnedFeedbackText($entity);
 
             return response()->json([
                 'success' => true,
                 'data' => $messages,
                 'typing_users' => $typingUsers,
+                'pinned_feedback' => $pinnedFeedback,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Permet au formateur de fixer (ou retirer) un message du chat comme feedback principal.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesPinFeedback(int $realisationTache, int $message): JsonResponse
+    {
+        $entity = RealisationTache::findOrFail($realisationTache);
+        $commentaire = CommentaireRealisationTache::findOrFail($message);
+
+        try {
+            $result = app(CommentaireRealisationTacheService::class)
+                ->pinMessageAsFeedback($entity, $commentaire, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'data' => $result['messages'],
+                'pinned_feedback' => $result['pinned_feedback'],
+                'item' => $this->realisationTacheService->serializeItem($result['realisation_tache']),
             ]);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);

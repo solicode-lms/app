@@ -56,6 +56,9 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('realisationTaches.validerDepuisWidget');
 
+        Route::post('realisationTaches/view-preference', [RealisationTacheController::class, 'saveViewPreference'])
+            ->name('realisationTaches.viewPreference');
+
         Route::get('realisationTaches/{realisationTache}/messages', [RealisationTacheController::class, 'messagesIndex'])
             ->whereNumber('realisationTache')
             ->name('realisationTaches.messages.index');
@@ -63,6 +66,11 @@ Route::middleware('auth')->group(function () {
         Route::post('realisationTaches/{realisationTache}/messages/typing', [RealisationTacheController::class, 'messagesTyping'])
             ->whereNumber('realisationTache')
             ->name('realisationTaches.messages.typing');
+
+        Route::post('realisationTaches/{realisationTache}/messages/{message}/pin-feedback', [RealisationTacheController::class, 'messagesPinFeedback'])
+            ->whereNumber('realisationTache')
+            ->whereNumber('message')
+            ->name('realisationTaches.messages.pinFeedback');
 
         Route::post('realisationTaches/{realisationTache}/messages', [RealisationTacheController::class, 'messagesStore'])
             ->whereNumber('realisationTache')

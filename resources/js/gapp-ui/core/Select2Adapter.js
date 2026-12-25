@@ -113,7 +113,7 @@ export class Select2Adapter {
                 || Boolean(selectEl.querySelector('option[data-color]'));
 
             $select.select2({
-                placeholder,
+                placeholder: { id: '', text: placeholder },
                 width: '100%',
                 allowClear: !isMultiple && !selectEl.hasAttribute('required'),
                 dropdownParent: $modal.length ? $modal : $(document.body),
@@ -138,6 +138,13 @@ export class Select2Adapter {
 
             $select.on('select2:clear.gappSelect2', () => {
                 $select.data('gappUnselecting', true);
+                if (!isMultiple) {
+                    selectEl.value = '';
+                }
+                const s2Instance = $select.data('select2');
+                if (s2Instance && typeof s2Instance.trigger === 'function') {
+                    s2Instance.trigger('selection:update', { data: [] });
+                }
                 setTimeout(() => {
                     $select.removeData('gappUnselecting');
                     try {
@@ -231,13 +238,22 @@ export class Select2Adapter {
                     emptyOpt.value = '';
                     emptyOpt.textContent = '';
                     selectEl.insertBefore(emptyOpt, selectEl.firstChild);
+                } else {
+                    emptyOpt.textContent = '';
                 }
                 Array.from(selectEl.options).forEach((opt) => {
                     opt.removeAttribute('selected');
                     opt.selected = (opt.value === '');
                 });
                 selectEl.value = '';
-                $select.val('').trigger('change.select2');
+                $select.val(null).trigger('change.select2');
+                const s2Instance = $select.data('select2');
+                if (s2Instance) {
+                    s2Instance.$dropdown?.find('.select2-search__field')?.val('');
+                    if (typeof s2Instance.trigger === 'function') {
+                        s2Instance.trigger('selection:update', { data: [] });
+                    }
+                }
             } else {
                 $select.val(targetValue).trigger('change.select2');
             }
@@ -400,7 +416,16 @@ export class Select2Adapter {
             selectEl.value = nextVal;
         }
         if ($ && $(selectEl).hasClass('select2-hidden-accessible')) {
-            $(selectEl).val(nextVal).trigger('change.select2');
+            const $select = $(selectEl);
+            if (!isMultiple && nextVal === '') {
+                $select.val(null).trigger('change.select2');
+                const s2Instance = $select.data('select2');
+                if (s2Instance && typeof s2Instance.trigger === 'function') {
+                    s2Instance.trigger('selection:update', { data: [] });
+                }
+            } else {
+                $select.val(nextVal).trigger('change.select2');
+            }
         }
         delete selectEl.dataset.gappSyncing;
 

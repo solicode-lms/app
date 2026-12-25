@@ -37,34 +37,25 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.75rem;
     width: 100%;
-    height: calc(100vh - 220px);
-    min-height: 420px;
+    align-items: stretch;
     overflow-x: hidden;
 }
 
 .gapp-kanban-board-4col .gapp-kanban-column {
     display: flex;
     flex-direction: column;
-    min-height: 0;
     min-width: 0;
-    height: 100%;
 }
 
 .gapp-kanban-board-4col .gapp-kanban-column-body {
     flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: visible;
     background-color: #f8f9fa;
 }
 
 @media (max-width: 991.98px) {
     .gapp-kanban-board-4col {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        height: auto;
-    }
-    .gapp-kanban-board-4col .gapp-kanban-column-body {
-        max-height: 60vh;
     }
 }
 
@@ -83,7 +74,7 @@
         <div class="alert alert-info mb-0 d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
             <span>
                 <i class="fas fa-info-circle mr-2"></i>
-                {{ __('Sélectionnez un apprenant dans les filtres pour activer le Kanban.') }}
+                {{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban.') }}
             </span>
             <button type="button"
                     class="btn btn-sm btn-outline-info"
@@ -94,8 +85,22 @@
     </template>
 
     <div x-show="canUseKanban">
-    {{-- Barre d'outils Kanban --}}
-    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 pb-2 border-bottom">
+    {{-- En-tête Kanban : Projet / Apprenant contextuels + compteur --}}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 pb-2 border-bottom" style="gap: 8px;">
+        <div class="d-flex flex-wrap align-items-center" style="gap: 10px;">
+            <template x-if="uniqueHeaderProjet">
+                <span class="badge badge-light border px-2 py-1 text-dark">
+                    <i class="fas fa-project-diagram text-info mr-1"></i>
+                    <strong x-text="uniqueHeaderProjet"></strong>
+                </span>
+            </template>
+            <template x-if="uniqueHeaderApprenant">
+                <span class="badge badge-light border px-2 py-1 text-dark">
+                    <i class="fas fa-user text-info mr-1"></i>
+                    <strong x-text="uniqueHeaderApprenant"></strong>
+                </span>
+            </template>
+        </div>
         <div class="small text-muted">
             <i class="fas fa-columns text-info mr-1"></i>
             <strong x-text="grid ? grid.items.length : 0"></strong> {{ __('tâche(s) affichée(s)') }}
@@ -195,15 +200,29 @@
                                     </template>
                                 </div>
 
-                                {{-- Apprenant & Projet --}}
-                                <div class="small text-muted mb-1 text-truncate" :title="item.apprenant_nom">
-                                    <i class="fas fa-user fa-xs mr-1"></i>
-                                    <span x-text="item.apprenant_nom || '—'"></span>
-                                </div>
-                                <div class="small text-muted mb-2 text-truncate" :title="item.projet_titre">
-                                    <i class="fas fa-project-diagram fa-xs mr-1"></i>
-                                    <span x-text="item.projet_titre || '—'"></span>
-                                </div>
+                                {{-- Apprenant & Projet (masqués sur la carte lorsqu'ils sont déjà affichés dans l'en-tête) --}}
+                                <template x-if="showApprenantOnCards">
+                                    <div class="small text-muted mb-1 text-truncate" :title="item.apprenant_nom">
+                                        <i class="fas fa-user fa-xs mr-1"></i>
+                                        <span x-text="item.apprenant_nom || '—'"></span>
+                                    </div>
+                                </template>
+                                <template x-if="showProjetOnCards">
+                                    <div class="small text-muted mb-2 text-truncate" :title="item.projet_titre">
+                                        <i class="fas fa-project-diagram fa-xs mr-1"></i>
+                                        <span x-text="item.projet_titre || '—'"></span>
+                                    </div>
+                                </template>
+
+                                {{-- Feedback principal formateur si fixé --}}
+                                <template x-if="item.remarques_formateur_text">
+                                    <div class="small bg-light border rounded px-2 py-1 mb-2 text-muted"
+                                         :title="item.remarques_formateur_text"
+                                         style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                        <i class="fas fa-user-tie text-info mr-1"></i>
+                                        <span x-text="item.remarques_formateur_text"></span>
+                                    </div>
+                                </template>
 
                                 {{-- Badges métier (Note, Livrables, Live Coding, Révisions, Équipes) --}}
                                 <div class="d-flex flex-wrap align-items-center mb-2" style="gap: 4px;">
@@ -297,42 +316,6 @@
             </div>
         </template>
     </div>
-
-    {{-- Pied de page pagination synchronisé avec DataGrid --}}
-    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between pt-2 mt-2 border-top small text-muted"
-         x-show="grid && grid.items.length > 0">
-        <div class="d-flex align-items-center mb-2 mb-md-0">
-            <span class="mr-2">{{ __('Afficher') }}</span>
-            <select class="form-control form-control-sm w-auto mr-2"
-                    :value="grid.perPage"
-                    @change="grid.setPerPage($event.target.value)">
-                <template x-for="size in grid.perPageOptions" :key="size">
-                    <option :value="size" x-text="size" :selected="size === grid.perPage"></option>
-                </template>
-            </select>
-            <span>
-                <span x-text="grid.meta.from || 0"></span>-<span x-text="grid.meta.to || 0"></span>
-                {{ __('sur') }}
-                <strong x-text="grid.meta.total || 0"></strong>
-            </span>
-        </div>
-
-        <nav aria-label="Pagination" x-show="(grid.meta.last_page || 1) > 1" x-cloak>
-            <ul class="pagination pagination-sm mb-0">
-                <li class="page-item" :class="{ 'disabled': (grid.meta.current_page || 1) <= 1 }">
-                    <a class="page-link" href="#" @click.prevent="grid.goToPage((grid.meta.current_page || 1) - 1)">&laquo;</a>
-                </li>
-                <template x-for="(p, idx) in grid.paginationPages" :key="idx">
-                    <li class="page-item" :class="{ 'active': p === grid.meta.current_page, 'disabled': p === '...' }">
-                        <a class="page-link" href="#" @click.prevent="grid.goToPage(p)" x-text="p"></a>
-                    </li>
-                </template>
-                <li class="page-item" :class="{ 'disabled': (grid.meta.current_page || 1) >= (grid.meta.last_page || 1) }">
-                    <a class="page-link" href="#" @click.prevent="grid.goToPage((grid.meta.current_page || 1) + 1)">&raquo;</a>
-                </li>
-            </ul>
-        </nav>
-    </div>
     </div>
 </div>
 
@@ -390,7 +373,44 @@ window.realisationTacheKanban = function (config) {
                 return true;
             }
 
-            return Boolean(this.grid?.filters?.['RealisationProjet.Apprenant_id']);
+            return Boolean(
+                this.grid?.filters?.['RealisationProjet.Apprenant_id']
+                || this.grid?.filters?.['RealisationProjet.Affectation_projet_id']
+            );
+        },
+
+        get uniqueHeaderApprenant() {
+            const items = this.grid?.items || [];
+            if (items.length === 0) return '';
+            const ids = [...new Set(items.map((item) => item.apprenant_id).filter(Boolean))];
+            if (ids.length === 1) {
+                return items[0]?.apprenant_nom || '';
+            }
+            return '';
+        },
+
+        get uniqueHeaderProjet() {
+            const items = this.grid?.items || [];
+            if (items.length === 0) return '';
+            const ids = [...new Set(items.map((item) => item.projet_id).filter(Boolean))];
+            if (ids.length === 1) {
+                return items[0]?.projet_titre || '';
+            }
+            return '';
+        },
+
+        get showApprenantOnCards() {
+            if (this.isKanbanApprenantOnly || Boolean(this.grid?.filters?.['RealisationProjet.Apprenant_id'])) {
+                return false;
+            }
+            return !this.uniqueHeaderApprenant;
+        },
+
+        get showProjetOnCards() {
+            if (Boolean(this.grid?.filters?.['RealisationProjet.Affectation_projet_id'])) {
+                return false;
+            }
+            return !this.uniqueHeaderProjet;
         },
 
         cardsForColumn(col) {

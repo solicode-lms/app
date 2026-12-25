@@ -67,6 +67,8 @@ class RealisationTacheService extends BaseRealisationTacheService
 
     protected int $paginationLimit = 25;
 
+    protected int $maxPaginationLimit = 100;
+
     protected array $index_with_relations = [
         'tache.livrables.natureLivrable',
         'tache.phaseEvaluation',
@@ -113,6 +115,11 @@ class RealisationTacheService extends BaseRealisationTacheService
 
     /** @var array<string, array<int, array<string, mixed>>>|null */
     protected ?array $etatsByFormateurListCache = null;
+
+    public function setUnlimitedPagination(bool $unlimited): void
+    {
+        $this->maxPaginationLimit = $unlimited ? 1000 : 100;
+    }
 
     public function setActiveFilters(array $filters): void
     {

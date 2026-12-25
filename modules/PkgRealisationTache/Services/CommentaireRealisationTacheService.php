@@ -54,6 +54,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
     public function getMessagesForRealisationTache(RealisationTache $realisationTache, User $user): array
     {
         $this->assertCanAccessChat($realisationTache, $user);
+        $pinnedFeedbackText = $this->getPinnedFeedbackText($realisationTache);
 
         return CommentaireRealisationTache::query()
             ->setEagerLoads([])
@@ -65,9 +66,62 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
             ->orderByRaw('COALESCE(dateCommentaire, created_at) asc')
             ->orderBy('id', 'asc')
             ->get()
-            ->map(fn (CommentaireRealisationTache $msg) => $this->serializeChatMessage($msg, $user))
+            ->map(fn (CommentaireRealisationTache $msg) => $this->serializeChatMessage($msg, $user, $pinnedFeedbackText))
             ->values()
             ->all();
+    }
+
+    /**
+     * Retourne le feedback principal actuel (texte normalisé) enregistré sur la réalisation de tâche.
+     */
+    public function getPinnedFeedbackText(RealisationTache $realisationTache): ?string
+    {
+        $raw = $realisationTache->remarques_formateur;
+        if ($raw === null) {
+            return null;
+        }
+
+        $clean = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $raw), ENT_QUOTES, 'UTF-8')) ?? '');
+
+        return $clean !== '' ? $clean : null;
+    }
+
+    /**
+     * Permet au formateur de fixer (ou retirer) un message du chat comme feedback principal de la tâche.
+     *
+     * @return array{realisation_tache: RealisationTache, pinned_feedback: ?string, messages: array<int, array<string, mixed>>}
+     * @throws AuthorizationException
+     */
+    public function pinMessageAsFeedback(
+        RealisationTache $realisationTache,
+        CommentaireRealisationTache $message,
+        User $user
+    ): array {
+        $this->assertCanAccessChat($realisationTache, $user);
+
+        if (!$user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root'])) {
+            throw new AuthorizationException(__('Seul un formateur peut fixer un message comme feedback principal.'));
+        }
+
+        if ((int) $message->realisation_tache_id !== (int) $realisationTache->id) {
+            abort(404);
+        }
+
+        $currentFeedback = $this->getPinnedFeedbackText($realisationTache);
+        $messageText = trim((string) $message->commentaire);
+
+        if ($currentFeedback !== null && $currentFeedback === $messageText) {
+            $realisationTache->remarques_formateur = null;
+        } else {
+            $realisationTache->remarques_formateur = $messageText;
+        }
+        $realisationTache->save();
+
+        return [
+            'realisation_tache' => $realisationTache->fresh() ?? $realisationTache,
+            'pinned_feedback' => $this->getPinnedFeedbackText($realisationTache),
+            'messages' => $this->getMessagesForRealisationTache($realisationTache, $user),
+        ];
     }
 
     /**
@@ -216,7 +270,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
 
         $message->load(['formateur', 'apprenant']);
 
-        return $this->serializeChatMessage($message, $user);
+        return $this->serializeChatMessage($message, $user, $this->getPinnedFeedbackText($realisationTache));
     }
 
     /**
@@ -250,7 +304,7 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
 
         $message->load(['formateur', 'apprenant']);
 
-        return $this->serializeChatMessage($message, $user);
+        return $this->serializeChatMessage($message, $user, $this->getPinnedFeedbackText($realisationTache));
     }
 
     /**
@@ -301,8 +355,11 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
      *
      * @return array<string, mixed>
      */
-    protected function serializeChatMessage(CommentaireRealisationTache $message, User $user): array
-    {
+    protected function serializeChatMessage(
+        CommentaireRealisationTache $message,
+        User $user,
+        ?string $pinnedFeedbackText = null
+    ): array {
         $isApprenantMsg = $message->apprenant_id !== null && $message->formateur_id === null;
         $senderRole = $isApprenantMsg ? 'apprenant' : 'formateur';
 
@@ -332,6 +389,10 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
         $isEdited = $message->created_at && $message->updated_at
             ? $message->updated_at->gt($message->created_at)
             : false;
+        $isFormateurActor = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE, Role::ADMIN_ROLE, 'root']);
+        $isPinnedFeedback = $pinnedFeedbackText !== null
+            && $pinnedFeedbackText !== ''
+            && $pinnedFeedbackText === trim((string) $message->commentaire);
 
         return [
             'id' => (int) $message->id,
@@ -344,6 +405,8 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
             'is_edited' => $isEdited,
             'can_edit' => $isMine,
             'can_delete' => $isMine,
+            'can_pin_feedback' => $isFormateurActor,
+            'is_pinned_feedback' => $isPinnedFeedback,
         ];
     }
 }

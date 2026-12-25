@@ -30,7 +30,10 @@ trait StatelessQueryTrait
         array $withCount = [],
         array $columns = ['*']
     ): LengthAwarePaginator {
-        $perPage = $perPage > 0 ? min($perPage, 100) : $this->paginationLimit;
+        $maxLimit = property_exists($this, 'maxPaginationLimit')
+            ? max(1, (int) $this->maxPaginationLimit)
+            : 100;
+        $perPage = $perPage > 0 ? min($perPage, $maxLimit) : $this->paginationLimit;
 
         return $this->model::withScope(function () use ($params, $perPage, $withCount, $columns) {
             $query = $this->model->newQuery();

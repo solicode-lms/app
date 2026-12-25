@@ -37,6 +37,10 @@
         'defaultFields' => [
             'tache_id' => '',
             'etat_realisation_tache_id' => '',
+            'realisation_projet_id' => '',
+            'dateDebut' => '',
+            'cache_nombre_revisions' => 0,
+            'tache_affectation_id' => '',
             'remarque_evaluateur' => '',
             'note' => '',
             'is_live_coding' => false,
@@ -56,6 +60,7 @@
         'update' => route('realisationTaches.messages.update', ['realisationTache' => ':id', 'message' => ':msgId']),
         'destroy' => route('realisationTaches.messages.destroy', ['realisationTache' => ':id', 'message' => ':msgId']),
         'typing' => route('realisationTaches.messages.typing', ['realisationTache' => ':id']),
+        'pinFeedback' => route('realisationTaches.messages.pinFeedback', ['realisationTache' => ':id', 'message' => ':msgId']),
     ];
 @endphp
 
@@ -123,12 +128,12 @@
                      etatsByFormateur: @js($etatsByFormateurPayload),
                      showUrl: @js($formModalConfig['urls']['show'])
                  })"
-                 x-effect="syncState(isOpen, mode, entityId, form.tache_id, form.etat_realisation_tache_id)">
+                 x-effect="syncState(isOpen, mode, entityId, form.tache_id, form.etat_realisation_tache_id, form.note, form.is_live_coding, form.remarque_evaluateur)">
                 {{-- Colonne gauche : Formulaire (plein écran en création/masse, 7/12 en édition) --}}
                 <div :class="mode === 'edit' ? 'col-12 col-lg-7' : 'col-12'">
                     <form id="{{ $modalIdPrefix }}-form"
                           class="crud-form custom-form"
-                          @submit.prevent="submit()"
+                          @submit.prevent="cancelPendingAutoSave(); submit()"
                           novalidate>
                         <div class="px-1 pt-1 pb-2">
                             <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
@@ -370,15 +375,25 @@
                             @endif
                         </div>
 
-                        <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                            <button type="button" class="btn btn-default" @click="close()">
-                                <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
-                            </button>
-                            <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
-                                <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
-                                <i class="fas fa-save mr-1" x-show="!submitting"></i>
-                                <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
-                            </button>
+                        <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-between align-items-center">
+                            <div class="small text-muted">
+                                <span x-show="mode === 'edit' && autoSaving" x-cloak>
+                                    <i class="fas fa-spinner fa-spin mr-1 text-info"></i>{{ __('Enregistrement automatique...') }}
+                                </span>
+                                <span x-show="mode === 'edit' && !autoSaving && autoSavedLabel" x-cloak class="text-success">
+                                    <i class="fas fa-check-circle mr-1"></i><span x-text="autoSavedLabel"></span>
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <button type="button" class="btn btn-default" @click="cancelPendingAutoSave(); close()">
+                                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+                                </button>
+                                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
+                                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
+                                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -396,6 +411,16 @@
                             </span>
                             <span class="badge badge-pill badge-light border" x-text="messages.length"></span>
                         </div>
+
+                        <template x-if="pinnedFeedback">
+                            <div class="bg-white border-bottom px-3 py-2 small d-flex align-items-start" style="gap: 6px;">
+                                <i class="fas fa-thumbtack text-warning mt-1 flex-shrink-0"></i>
+                                <div class="min-w-0">
+                                    <span class="font-weight-bold text-info d-block" style="font-size: 0.72rem;">{{ __('Feedback principal formateur') }}</span>
+                                    <span class="text-dark" style="word-break: break-word;" x-text="pinnedFeedback"></span>
+                                </div>
+                            </div>
+                        </template>
 
                         <div class="card-body p-3 overflow-auto flex-grow-1"
                              x-ref="messagesContainer"
@@ -437,7 +462,16 @@
                                                 <small class="font-weight-bold"
                                                        :class="msg.sender_role === 'formateur' ? 'text-info' : 'text-success'"
                                                        x-text="msg.sender_name"></small>
-                                                <div class="d-inline-flex align-items-center" style="gap: 4px;" x-show="msg.can_edit || msg.can_delete">
+                                                <div class="d-inline-flex align-items-center" style="gap: 4px;" x-show="msg.can_pin_feedback || msg.can_edit || msg.can_delete">
+                                                    <template x-if="msg.can_pin_feedback">
+                                                        <button type="button"
+                                                                class="btn btn-xs btn-link p-0"
+                                                                :class="msg.is_pinned_feedback ? 'text-warning' : 'text-muted'"
+                                                                @click="pinFeedback(msg)"
+                                                                :title="msg.is_pinned_feedback ? '{{ __('Retirer du feedback principal') }}' : '{{ __('Fixer comme feedback principal') }}'">
+                                                            <i class="fas fa-thumbtack fa-xs"></i>
+                                                        </button>
+                                                    </template>
                                                     <template x-if="msg.can_edit">
                                                         <button type="button"
                                                                 class="btn btn-xs btn-link text-muted p-0"
@@ -456,6 +490,14 @@
                                                     </template>
                                                 </div>
                                             </div>
+
+                                            <template x-if="msg.is_pinned_feedback">
+                                                <div class="mb-1">
+                                                    <span class="badge badge-warning text-dark" style="font-size: 0.65rem;">
+                                                        <i class="fas fa-thumbtack mr-1"></i>{{ __('Feedback principal') }}
+                                                    </span>
+                                                </div>
+                                            </template>
 
                                             <div class="text-dark" style="white-space: pre-wrap; word-break: break-word;" x-text="msg.commentaire"></div>
 
@@ -554,16 +596,125 @@ window.realisationTacheModalEnhancer = function (cfg) {
         showUrl: cfg?.showUrl || '',
         itemsCache: {},
         cacheVersion: 0,
+        autoSaving: false,
+        autoSavedLabel: '',
+        _autoSaveReady: false,
+        _autoSaveTimer: null,
+        _autoSaveArmTimer: null,
+        _lastSavedSnapshot: '',
         _fetchingIds: {},
         _currentMode: 'create',
         _currentEntityId: null,
         _currentTacheId: '',
         _lastFilterSig: '',
 
+        get parentModal() {
+            const modalEl = this.$el?.closest('[data-gapp-modal]');
+            const root = modalEl?.firstElementChild;
+            return (root && window.Alpine) ? window.Alpine.$data(root) : null;
+        },
+
+        buildEditableSnapshot(formObj) {
+            if (!formObj || typeof formObj !== 'object') return '';
+            return JSON.stringify({
+                etat_realisation_tache_id: formObj.etat_realisation_tache_id !== null && formObj.etat_realisation_tache_id !== undefined
+                    ? String(formObj.etat_realisation_tache_id)
+                    : '',
+                note: formObj.note !== null && formObj.note !== undefined ? String(formObj.note) : '',
+                is_live_coding: Boolean(formObj.is_live_coding),
+                remarque_evaluateur: formObj.remarque_evaluateur !== null && formObj.remarque_evaluateur !== undefined
+                    ? String(formObj.remarque_evaluateur)
+                    : '',
+            });
+        },
+
+        cancelPendingAutoSave() {
+            clearTimeout(this._autoSaveTimer);
+            clearTimeout(this._autoSaveArmTimer);
+            this._autoSaveTimer = null;
+            this._autoSaveArmTimer = null;
+        },
+
+        armAutoSave(delayMs = 150) {
+            clearTimeout(this._autoSaveArmTimer);
+            this._autoSaveArmTimer = setTimeout(() => {
+                const parent = this.parentModal;
+                if (!parent || !parent.isOpen || parent.mode !== 'edit' || Number(parent.entityId) !== Number(this._currentEntityId)) {
+                    return;
+                }
+                this._lastSavedSnapshot = this.buildEditableSnapshot(parent.form);
+                this._autoSaveReady = true;
+            }, delayMs);
+        },
+
+        scheduleAutoSave() {
+            clearTimeout(this._autoSaveTimer);
+            this.autoSavedLabel = '';
+            this._autoSaveTimer = setTimeout(() => {
+                this.performAutoSave();
+            }, 350);
+        },
+
+        async performAutoSave() {
+            const parent = this.parentModal;
+            if (!parent || !parent.isOpen || parent.mode !== 'edit' || !parent.entityId || parent.submitting || this.autoSaving) {
+                return;
+            }
+            const updateUrl = parent.urls?.update;
+            if (!updateUrl || !window.GappUI?.HttpClient) return;
+
+            const currentSnap = this.buildEditableSnapshot(parent.form);
+            if (currentSnap === this._lastSavedSnapshot) {
+                return;
+            }
+
+            this.autoSaving = true;
+            parent.errors = {};
+            parent.generalError = '';
+
+            try {
+                const response = await window.GappUI.HttpClient.put(
+                    updateUrl.replace(':id', String(parent.entityId)),
+                    { ...parent.form }
+                );
+                const savedItem = response?.item || null;
+                if (savedItem && savedItem.id) {
+                    this.itemsCache[String(savedItem.id)] = savedItem;
+                    this.cacheVersion++;
+                }
+                this._lastSavedSnapshot = this.buildEditableSnapshot(savedItem || parent.form);
+                this.autoSavedLabel = '{{ __("Enregistré automatiquement") }}';
+
+                window.dispatchEvent(new CustomEvent('gapp:saved', {
+                    detail: {
+                        entity: parent.entity,
+                        channel: parent.channel,
+                        item: savedItem,
+                        mode: 'edit',
+                        traitement_token: response?.traitement_token || null,
+                    },
+                }));
+            } catch (error) {
+                if (error?.isValidation && error.errors) {
+                    parent.errors = error.errors;
+                } else {
+                    parent.generalError = error?.message || 'Erreur lors de l’enregistrement automatique.';
+                    window.GappUI?.Notifier?.error(parent.generalError);
+                }
+            } finally {
+                this.autoSaving = false;
+            }
+        },
+
         init() {
             const onOpen = (event) => {
                 const detail = event.detail || {};
                 if (detail.entity && detail.entity !== 'realisationTache') return;
+                this.cancelPendingAutoSave();
+                this._autoSaveReady = false;
+                this.autoSaving = false;
+                this.autoSavedLabel = '';
+                this._lastSavedSnapshot = '';
                 if (detail.item && detail.item.id) {
                     this.itemsCache[String(detail.item.id)] = detail.item;
                     this.cacheVersion++;
@@ -571,21 +722,38 @@ window.realisationTacheModalEnhancer = function (cfg) {
             };
             window.addEventListener('gapp:open-edit', onOpen);
             window.addEventListener('gapp:open-create', () => {
+                this.cancelPendingAutoSave();
+                this._autoSaveReady = false;
                 this._lastFilterSig = '';
             });
             window.addEventListener('gapp:open-bulk-edit', () => {
+                this.cancelPendingAutoSave();
+                this._autoSaveReady = false;
                 this._lastFilterSig = '';
             });
         },
 
-        syncState(isOpen, mode, entityId, formTacheId, formEtatId) {
+        syncState(isOpen, mode, entityId, formTacheId, formEtatId, formNote, formIsLiveCoding, formRemarqueEvaluateur) {
+            const entityChanged = Number(entityId || 0) !== Number(this._currentEntityId || 0) || mode !== this._currentMode;
             this._currentMode = mode || 'create';
             this._currentEntityId = entityId || null;
             this._currentTacheId = String(formTacheId || '');
 
             if (!isOpen) {
+                this.cancelPendingAutoSave();
+                this._autoSaveReady = false;
+                this.autoSaving = false;
+                this.autoSavedLabel = '';
+                this._lastSavedSnapshot = '';
                 this._lastFilterSig = '';
                 return;
+            }
+
+            if (entityChanged) {
+                this.cancelPendingAutoSave();
+                this._autoSaveReady = false;
+                this.autoSavedLabel = '';
+                this._lastSavedSnapshot = '';
             }
 
             const etatSelect = document.getElementById(this.prefix + '_etat_realisation_tache_id');
@@ -619,6 +787,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
                             this.cacheVersion++;
                             this._lastFilterSig = '';
                             this.applyFormateurEtats(etatSelect, loaded.formateur_id, String(loaded.etat_realisation_tache_id || formEtatId || ''));
+                            this.armAutoSave(180);
                         }
                     })
                     .catch(() => {})
@@ -629,6 +798,18 @@ window.realisationTacheModalEnhancer = function (cfg) {
             }
 
             this.applyFormateurEtats(etatSelect, formateurId, String(formEtatId || ''));
+
+            if (!this._autoSaveReady) {
+                this.armAutoSave(180);
+            } else {
+                const parent = this.parentModal;
+                if (parent) {
+                    const snap = this.buildEditableSnapshot(parent.form);
+                    if (snap !== this._lastSavedSnapshot) {
+                        this.scheduleAutoSave();
+                    }
+                }
+            }
         },
 
         applyFormateurEtats(etatSelect, formateurId, selectedEtatId) {
@@ -703,6 +884,7 @@ window.realisationTacheChat = function (urls) {
         urls: urls || {},
         activeTaskId: null,
         messages: [],
+        pinnedFeedback: '',
         _lastMessagesSig: '',
         typingUsers: [],
         draft: '',
@@ -753,6 +935,7 @@ window.realisationTacheChat = function (urls) {
 
             this.activeTaskId = nextId;
             this.messages = [];
+            this.pinnedFeedback = '';
             this._lastMessagesSig = '';
             this.typingUsers = [];
             this.draft = '';
@@ -833,6 +1016,11 @@ window.realisationTacheChat = function (urls) {
                 const prevTypingCount = this.typingUsers.length;
                 if (JSON.stringify(incomingTyping) !== JSON.stringify(this.typingUsers)) {
                     this.typingUsers = incomingTyping;
+                }
+
+                const nextPinned = typeof res?.pinned_feedback === 'string' ? res.pinned_feedback : '';
+                if (nextPinned !== this.pinnedFeedback) {
+                    this.pinnedFeedback = nextPinned;
                 }
 
                 if (!silent || (wasNearBottom && (messagesChanged || (incomingTyping.length > 0 && prevTypingCount === 0)))) {
@@ -957,6 +1145,39 @@ window.realisationTacheChat = function (urls) {
                 }
             } catch (error) {
                 window.GappUI?.Notifier?.error(error?.message || 'Impossible d’enregistrer le message.');
+            } finally {
+                this.sending = false;
+            }
+        },
+
+        async pinFeedback(msg) {
+            if (!msg?.can_pin_feedback || !this.activeTaskId || !this.urls.pinFeedback || this.sending) return;
+
+            this.sending = true;
+            try {
+                const url = this.urls.pinFeedback
+                    .replace(':id', String(this.activeTaskId))
+                    .replace(':msgId', String(msg.id));
+                const res = await window.GappUI.HttpClient.post(url, {});
+                if (Array.isArray(res?.data)) {
+                    this.messages = res.data;
+                    this._lastMessagesSig = JSON.stringify(this.messages);
+                }
+                this.pinnedFeedback = typeof res?.pinned_feedback === 'string' ? res.pinned_feedback : '';
+                window.GappUI?.Notifier?.success(
+                    this.pinnedFeedback
+                        ? '{{ __("Message fixé comme feedback principal.") }}'
+                        : '{{ __("Feedback principal retiré.") }}'
+                );
+                window.dispatchEvent(new CustomEvent('gapp:saved', {
+                    detail: {
+                        entity: 'realisationTache',
+                        item: res?.item || null,
+                        mode: 'edit',
+                    },
+                }));
+            } catch (error) {
+                window.GappUI?.Notifier?.error(error?.message || 'Impossible de fixer ce feedback.');
             } finally {
                 this.sending = false;
             }

@@ -180,14 +180,23 @@ trait RealisationTacheCrudTrait
 
         if ($currentUser && $currentUser->hasRole(\Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE)) {
             $user = $currentUser;
-            $evaluateurs = $realisationTache
-                ->realisationProjet
-                ->affectationProjet
-                ->evaluateurs
-                ->pluck('id');
+            $affectationProjet = $realisationTache->realisationProjet?->affectationProjet;
+            $projetFormateurId = $affectationProjet?->projet?->formateur_id;
+            $isProjectFormateur = $projetFormateurId !== null
+                && $user->formateur !== null
+                && (int) $projetFormateurId === (int) $user->formateur->id;
+            $isAdminOrRoot = $user->hasAnyRole([
+                \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE,
+                \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE,
+                'root',
+            ]);
 
-            if ($evaluateurs->isNotEmpty() && $evaluateurs->doesntContain($user->evaluateur?->id)) {
-                throw new \Exception("Le formateur n'est pas parmi les évaluateurs de ce projet.");
+            if (!$isProjectFormateur && !$isAdminOrRoot) {
+                $evaluateurs = $affectationProjet?->evaluateurs?->pluck('id') ?? collect();
+
+                if ($evaluateurs->isNotEmpty() && $evaluateurs->doesntContain($user->evaluateur?->id)) {
+                    throw new \Modules\Core\App\Exceptions\BlException("Le formateur n'est pas parmi les évaluateurs de ce projet.");
+                }
             }
         }
 

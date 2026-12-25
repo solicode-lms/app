@@ -203,7 +203,7 @@ export function dataGrid(config = {}) {
                     sort: this.defaultSort,
                     dir: this.defaultDir,
                     per_page: this.perPage,
-                    view_type: this.defaultViewType,
+                    view_type: this.viewType || this.defaultViewType,
                 }, filterKeys);
 
                 this.search = urlState.search || serverSearch;

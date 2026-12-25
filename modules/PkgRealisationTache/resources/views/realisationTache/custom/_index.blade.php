@@ -50,6 +50,10 @@
     $kanbanGuardConfig = [
         'isKanbanApprenantOnly' => $resolvedIsKanbanApprenantOnly,
         'fallbackViewType' => $resolvedKanbanFallbackViewType,
+        'viewPreferenceUrl' => (!$isMany && \Illuminate\Support\Facades\Route::has('realisationTaches.viewPreference'))
+            ? route('realisationTaches.viewPreference')
+            : null,
+        'kanbanPerPage' => 1000,
     ];
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
@@ -87,6 +91,7 @@
                 'situation_pedagogique' => '',
                 'custom_etats' => '',
                 'RealisationProjet.Apprenant_id' => '',
+                'RealisationProjet.Affectation_projet_id' => '',
             ]
         );
 
@@ -117,7 +122,7 @@
         ],
         'defaultSort' => 'tache_ordre',
         'defaultDir' => 'asc',
-        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'perPage' => $isMany ? 10 : ($defaultViewType === 'kanban' ? 1000 : ($initialMeta['per_page'] ?? 25)),
         'initialData' => $isMany ? [] : ($initialData ?? []),
         'initialMeta' => $isMany
             ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
@@ -246,8 +251,8 @@
                                                             class="btn"
                                                             :class="viewType === vt.type ? 'btn-info' : 'btn-outline-info'"
                                                             :disabled="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)"
-                                                            :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
-                                                            :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
+                                                            :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban') }}' : vt.label"
+                                                            :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban') }}' : vt.label"
                                                             data-toggle="tooltip"
                                                             @click="setViewType(vt.type)">
                                                         <i :class="vt.icon"></i>
@@ -597,17 +602,27 @@ window.initRealisationTacheKanbanGuard = function (grid, cfg = {}) {
 
     const isKanbanApprenantOnly = Boolean(cfg?.isKanbanApprenantOnly);
     const fallbackViewType = cfg?.fallbackViewType || 'table';
+    const viewPreferenceUrl = cfg?.viewPreferenceUrl || null;
+    const kanbanPerPage = Number(cfg?.kanbanPerPage || 1000);
+    const defaultTablePerPage = (grid.perPage && grid.perPage < 500) ? grid.perPage : 25;
 
     grid.isKanbanApprenantOnly = isKanbanApprenantOnly;
     grid.kanbanFallbackViewType = fallbackViewType;
+    grid._tablePerPage = defaultTablePerPage;
     grid.canUseKanban = function () {
         if (this.isMany) return false;
-        return this.isKanbanApprenantOnly || Boolean(this.filters && this.filters['RealisationProjet.Apprenant_id']);
+        return this.isKanbanApprenantOnly
+            || Boolean(this.filters && (this.filters['RealisationProjet.Apprenant_id'] || this.filters['RealisationProjet.Affectation_projet_id']));
     };
 
     if (grid.isMany) {
         return;
     }
+
+    const persistViewPreference = (viewType) => {
+        if (!viewPreferenceUrl || !window.GappUI?.HttpClient) return;
+        window.GappUI.HttpClient.post(viewPreferenceUrl, { view_type: viewType }).catch(() => {});
+    };
 
     const baseSetViewType = typeof grid.setViewType === 'function'
         ? grid.setViewType.bind(grid)
@@ -615,23 +630,58 @@ window.initRealisationTacheKanbanGuard = function (grid, cfg = {}) {
 
     if (baseSetViewType) {
         grid.setViewType = function (nextType) {
+            if (!nextType) return;
             if (nextType === 'kanban' && !this.canUseKanban()) {
                 return;
             }
+            const prevType = this.viewType;
+            persistViewPreference(nextType);
+
+            if (nextType === 'kanban') {
+                if (prevType !== 'kanban') {
+                    this._tablePerPage = (this.perPage && this.perPage < 500) ? this.perPage : 25;
+                }
+                this.page = 1;
+                this.perPage = kanbanPerPage;
+                baseSetViewType('kanban');
+                if (prevType !== 'kanban') {
+                    this.fetchItems(this.syncUrl);
+                }
+                return;
+            }
+
+            if (prevType === 'kanban') {
+                this.page = 1;
+                this.perPage = this._tablePerPage || 25;
+                baseSetViewType(nextType);
+                this.fetchItems(this.syncUrl);
+                return;
+            }
+
             return baseSetViewType(nextType);
         };
     }
 
     if (grid.viewType === 'kanban' && !grid.canUseKanban() && baseSetViewType) {
+        grid.perPage = grid._tablePerPage || 25;
         baseSetViewType(fallbackViewType);
+    } else if (grid.viewType === 'kanban' && grid.perPage < kanbanPerPage) {
+        grid.page = 1;
+        grid.perPage = kanbanPerPage;
+        grid.fetchItems(grid.syncUrl);
     }
 
+    const enforceKanbanScope = () => {
+        if (!grid.isKanbanApprenantOnly && !grid.canUseKanban() && grid.viewType === 'kanban' && baseSetViewType) {
+            grid.perPage = grid._tablePerPage || 25;
+            grid.page = 1;
+            baseSetViewType(fallbackViewType);
+        }
+    };
+
     if (typeof grid.$watch === 'function') {
-        grid.$watch("filters['RealisationProjet.Apprenant_id']", (value) => {
-            if (!grid.isKanbanApprenantOnly && !value && grid.viewType === 'kanban' && baseSetViewType) {
-                baseSetViewType(fallbackViewType);
-            }
-        });
+        grid.$watch("filters['RealisationProjet.Apprenant_id']", enforceKanbanScope);
+        grid.$watch("filters['RealisationProjet.Affectation_projet_id']", enforceKanbanScope);
     }
 };
 
