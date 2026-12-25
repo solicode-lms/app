@@ -103,5 +103,11 @@ class UiThemeSwitcherTest extends TestCase
         $this->assertStringContainsString('html[data-ui-theme="tailwind"]', $css);
         $this->assertStringNotContainsString('@tailwind base', $css);
         $this->assertStringContainsString("@import './themes/tailwind-ui.css';", $adminCss);
+
+        // Un @import CSS placé après une règle est ignoré : il doit précéder le premier bloc ":root {".
+        $this->assertLessThan(
+            strpos($adminCss, ':root {'),
+            strpos($adminCss, "@import './themes/tailwind-ui.css';")
+        );
     }
 }
