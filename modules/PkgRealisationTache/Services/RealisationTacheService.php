@@ -76,16 +76,13 @@ class RealisationTacheService extends BaseRealisationTacheService
         'etatRealisationTache.sysColor',
         'etatRealisationTache.workflowTache',
         'historiqueRealisationTaches',
-        'realisationChapitres.chapitre',
         'tacheAffectation',
         'realisationProjet.apprenant.equipeProjets.sysColor',
-        'realisationProjet.affectationProjet.projet.formateur',
-        'realisationProjet.affectationProjet.evaluateurs',
+        'realisationProjet.affectationProjet.projet.formateur.user',
+        'realisationProjet.affectationProjet.evaluateurs.user',
         'livrablesRealisations.livrable.taches',
         'livrablesRealisations.livrable.natureLivrable',
-        'liveCodings',
-        'realisationUaProjets',
-        'realisationUaPrototypes',
+        'evaluationRealisationTaches',
     ];
 
     protected array $inlineEditableFields = [
@@ -110,6 +107,12 @@ class RealisationTacheService extends BaseRealisationTacheService
 
     /** @var array<string, mixed>|null */
     protected ?array $lastInactiviteData = null;
+
+    /** @var array<string|int, array<int, array<string, mixed>>>|null */
+    protected ?array $etatsByFormateurCache = null;
+
+    /** @var array<string, array<int, array<string, mixed>>>|null */
+    protected ?array $etatsByFormateurListCache = null;
 
     public function setActiveFilters(array $filters): void
     {
@@ -152,9 +155,310 @@ class RealisationTacheService extends BaseRealisationTacheService
 
         $paginator = parent::paginateStateless($params, $perPage, $withCount, $columns);
         $this->lastPaginator = $paginator;
-        $this->prepareSerializedBatchContext($paginator->getCollection());
+
+        $collection = $paginator->getCollection();
+        if ($collection instanceof Collection && $collection->isNotEmpty()) {
+            $collection->loadMissing([
+                'realisationUaProjets' => static fn ($q) => $q
+                    ->setEagerLoads([])
+                    ->withoutGlobalScope('dynamicAttributes')
+                    ->select(['id', 'realisation_tache_id', 'note', 'bareme']),
+                'realisationUaPrototypes' => static fn ($q) => $q
+                    ->setEagerLoads([])
+                    ->withoutGlobalScope('dynamicAttributes')
+                    ->select(['id', 'realisation_tache_id', 'note', 'bareme']),
+            ]);
+
+            $needsChapitre = $collection->filter(static fn ($rt) => $rt->tache?->chapitre === null);
+            if ($needsChapitre->isNotEmpty()) {
+                $needsChapitre->loadMissing([
+                    'realisationChapitres' => static fn ($q) => $q
+                        ->setEagerLoads([])
+                        ->withoutGlobalScope('dynamicAttributes')
+                        ->select(['id', 'realisation_tache_id', 'chapitre_id'])
+                        ->with(['chapitre' => static fn ($cq) => $cq->setEagerLoads([])->withoutGlobalScope('dynamicAttributes')]),
+                ]);
+            }
+        }
+
+        $this->prepareSerializedBatchContext($collection);
 
         return $paginator;
+    }
+
+    /**
+     * Charge une RealisationTache pour `show()`/`edit()` avec eager-loading maîtrisé (zéro cascade `$with`).
+     */
+    public function edit(int $id)
+    {
+        return DB::transaction(function () use ($id) {
+            $empty = null;
+            $this->executeRules('before', 'edit', $empty, $id);
+
+            $entity = $this->model->newQuery()
+                ->setEagerLoads([])
+                ->with(array_merge($this->index_with_relations, [
+                    'realisationUaProjets' => static fn ($q) => $q
+                        ->setEagerLoads([])
+                        ->withoutGlobalScope('dynamicAttributes')
+                        ->select(['id', 'realisation_tache_id', 'note', 'bareme']),
+                    'realisationUaPrototypes' => static fn ($q) => $q
+                        ->setEagerLoads([])
+                        ->withoutGlobalScope('dynamicAttributes')
+                        ->select(['id', 'realisation_tache_id', 'note', 'bareme']),
+                ]))
+                ->find($id);
+
+            if (!$entity) {
+                return null;
+            }
+
+            if ($entity->tache?->chapitre === null) {
+                $entity->load([
+                    'realisationChapitres' => static fn ($q) => $q
+                        ->setEagerLoads([])
+                        ->withoutGlobalScope('dynamicAttributes')
+                        ->select(['id', 'realisation_tache_id', 'chapitre_id'])
+                        ->with(['chapitre' => static fn ($cq) => $cq->setEagerLoads([])->withoutGlobalScope('dynamicAttributes')]),
+                ]);
+            }
+
+            $this->executeRules('after', 'edit', $entity, $id);
+            $this->executeJob('after', 'create', $entity->id);
+            $this->markNotificationsAsRead($id);
+
+            return $entity;
+        });
+    }
+
+    /**
+     * Retourne le résumé HasMany pour la modale Détail sans déclencher les `$with` en cascade des modèles liés.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRelationsSummary(RealisationTache $realisationTache, int $limit = 10): array
+    {
+        $evaluationRealisationTachesCount = $realisationTache->evaluationRealisationTaches()->toBase()->count();
+        $evaluationRealisationTachesPreview = $evaluationRealisationTachesCount > 0
+            ? $realisationTache->evaluationRealisationTaches()
+                ->toBase()
+                ->latest('id')
+                ->take($limit)
+                ->get(['id', 'note', 'message', 'reference'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'note' => $row->note,
+                    'message' => $row->message,
+                    'reference' => $row->reference,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $historiqueRealisationTachesCount = $realisationTache->historiqueRealisationTaches()->toBase()->count();
+        $historiqueRealisationTachesPreview = $historiqueRealisationTachesCount > 0
+            ? $realisationTache->historiqueRealisationTaches()
+                ->toBase()
+                ->latest('id')
+                ->take($limit)
+                ->get(['id', 'changement', 'dateModification', 'reference', 'isFeedback'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'changement' => $row->changement,
+                    'reference' => $row->reference,
+                    'isFeedback' => (bool) $row->isFeedback,
+                    'dateModification' => $row->dateModification
+                        ? Carbon::parse($row->dateModification)->format('Y-m-d H:i')
+                        : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $realisationChapitresCount = $realisationTache->realisationChapitres()->toBase()->count();
+        $realisationChapitresPreview = $realisationChapitresCount > 0
+            ? $realisationTache->realisationChapitres()
+                ->toBase()
+                ->latest('id')
+                ->take($limit)
+                ->get(['id', 'date_debut', 'date_fin', 'dernier_update', 'commentaire_formateur', 'reference'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'commentaire_formateur' => $row->commentaire_formateur,
+                    'reference' => $row->reference,
+                    'date_debut' => $row->date_debut
+                        ? Carbon::parse($row->date_debut)->format('Y-m-d H:i')
+                        : null,
+                    'date_fin' => $row->date_fin
+                        ? Carbon::parse($row->date_fin)->format('Y-m-d H:i')
+                        : null,
+                    'dernier_update' => $row->dernier_update
+                        ? Carbon::parse($row->dernier_update)->format('Y-m-d H:i')
+                        : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $realisationUaProjetsCount = $realisationTache->realisationUaProjets()->toBase()->count();
+        $realisationUaProjetsPreview = $realisationUaProjetsCount > 0
+            ? $realisationTache->realisationUaProjets()
+                ->toBase()
+                ->latest('id')
+                ->take($limit)
+                ->get(['id', 'note', 'bareme', 'remarque_formateur', 'date_debut', 'date_fin', 'reference'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'note' => $row->note,
+                    'bareme' => $row->bareme,
+                    'remarque_formateur' => $row->remarque_formateur,
+                    'reference' => $row->reference,
+                    'date_debut' => $row->date_debut
+                        ? Carbon::parse($row->date_debut)->format('Y-m-d H:i')
+                        : null,
+                    'date_fin' => $row->date_fin
+                        ? Carbon::parse($row->date_fin)->format('Y-m-d H:i')
+                        : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $realisationUaPrototypesCount = $realisationTache->realisationUaPrototypes()->toBase()->count();
+        $realisationUaPrototypesPreview = $realisationUaPrototypesCount > 0
+            ? $realisationTache->realisationUaPrototypes()
+                ->setEagerLoads([])
+                ->withoutGlobalScope('dynamicAttributes')
+                ->with(['reponseQcms' => static fn ($q) => $q->select('reponse_qcms.id')])
+                ->latest('id')
+                ->take($limit)
+                ->get(['id', 'realisation_tache_id', 'realisation_ua_id', 'bareme', 'note', 'remarque_formateur', 'date_debut', 'date_fin', 'reference', 'note_qcm', 'barem_qcm'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'bareme' => $row->bareme,
+                    'note' => $row->note,
+                    'remarque_formateur' => $row->remarque_formateur,
+                    'reference' => $row->reference,
+                    'note_qcm' => $row->note_qcm,
+                    'barem_qcm' => $row->barem_qcm,
+                    'date_debut' => $row->date_debut
+                        ? Carbon::parse($row->date_debut)->format('Y-m-d H:i')
+                        : null,
+                    'date_fin' => $row->date_fin
+                        ? Carbon::parse($row->date_fin)->format('Y-m-d H:i')
+                        : null,
+                    'reponseQcms' => $row->reponseQcms->pluck('id')->values()->all(),
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $liveCodingsCount = $realisationTache->liveCodings()->toBase()->count();
+        $liveCodingsPreview = $liveCodingsCount > 0
+            ? $realisationTache->liveCodings()
+                ->toBase()
+                ->reorder('id', 'desc')
+                ->take($limit)
+                ->get(['id', 'reference', 'tentative', 'est_valide', 'date_passage', 'commentaire'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'reference' => $row->reference,
+                    'tentative' => $row->tentative,
+                    'commentaire' => $row->commentaire,
+                    'est_valide' => (bool) $row->est_valide,
+                    'date_passage' => $row->date_passage
+                        ? Carbon::parse($row->date_passage)->format('Y-m-d H:i')
+                        : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $presenceTacheAbsencesCount = $realisationTache->presenceTacheAbsences()->toBase()->count();
+        $presenceTacheAbsencesPreview = $presenceTacheAbsencesCount > 0
+            ? $realisationTache->presenceTacheAbsences()
+                ->toBase()
+                ->latest('id')
+                ->take($limit)
+                ->get(['id', 'reference'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'reference' => $row->reference,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $revisionTachesCount = $realisationTache->revisionTaches()->toBase()->count();
+        $revisionTachesPreview = $revisionTachesCount > 0
+            ? $realisationTache->revisionTaches()
+                ->toBase()
+                ->latest('id')
+                ->take($limit)
+                ->get(['id', 'reference', 'tentative', 'date_demande', 'message_formateur', 'date_soumission', 'date_validation', 'est_valide'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'reference' => $row->reference,
+                    'tentative' => $row->tentative,
+                    'message_formateur' => $row->message_formateur,
+                    'est_valide' => (bool) $row->est_valide,
+                    'date_demande' => $row->date_demande
+                        ? Carbon::parse($row->date_demande)->format('Y-m-d H:i')
+                        : null,
+                    'date_soumission' => $row->date_soumission
+                        ? Carbon::parse($row->date_soumission)->format('Y-m-d H:i')
+                        : null,
+                    'date_validation' => $row->date_validation
+                        ? Carbon::parse($row->date_validation)->format('Y-m-d H:i')
+                        : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $suiviAccompagnementsCount = $realisationTache->suiviAccompagnements()->toBase()->count();
+        $suiviAccompagnementsPreview = $suiviAccompagnementsCount > 0
+            ? $realisationTache->suiviAccompagnements()
+                ->toBase()
+                ->latest('id')
+                ->take($limit)
+                ->get(['id', 'type_remediation', 'est_traite', 'diagnostic', 'traite_le', 'constat_accompagnement', 'est_resolu', 'reference'])
+                ->map(static fn ($row) => [
+                    'id' => $row->id,
+                    'type_remediation' => $row->type_remediation,
+                    'diagnostic' => $row->diagnostic,
+                    'constat_accompagnement' => $row->constat_accompagnement,
+                    'reference' => $row->reference,
+                    'est_traite' => (bool) $row->est_traite,
+                    'est_resolu' => (bool) $row->est_resolu,
+                    'traite_le' => $row->traite_le
+                        ? Carbon::parse($row->traite_le)->format('Y-m-d H:i')
+                        : null,
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        return [
+            'evaluationRealisationTaches_count' => $evaluationRealisationTachesCount,
+            'evaluationRealisationTaches_preview' => $evaluationRealisationTachesPreview,
+            'historiqueRealisationTaches_count' => $historiqueRealisationTachesCount,
+            'historiqueRealisationTaches_preview' => $historiqueRealisationTachesPreview,
+            'realisationChapitres_count' => $realisationChapitresCount,
+            'realisationChapitres_preview' => $realisationChapitresPreview,
+            'realisationUaProjets_count' => $realisationUaProjetsCount,
+            'realisationUaProjets_preview' => $realisationUaProjetsPreview,
+            'realisationUaPrototypes_count' => $realisationUaPrototypesCount,
+            'realisationUaPrototypes_preview' => $realisationUaPrototypesPreview,
+            'liveCodings_count' => $liveCodingsCount,
+            'liveCodings_preview' => $liveCodingsPreview,
+            'presenceTacheAbsences_count' => $presenceTacheAbsencesCount,
+            'presenceTacheAbsences_preview' => $presenceTacheAbsencesPreview,
+            'revisionTaches_count' => $revisionTachesCount,
+            'revisionTaches_preview' => $revisionTachesPreview,
+            'suiviAccompagnements_count' => $suiviAccompagnementsCount,
+            'suiviAccompagnements_preview' => $suiviAccompagnementsPreview,
+        ];
     }
 
     /**
@@ -334,22 +638,24 @@ class RealisationTacheService extends BaseRealisationTacheService
     {
         $projetIds = $items->pluck('realisation_projet_id')->filter()->unique()->values();
 
-        $revisionsGrouped = $projetIds->isNotEmpty()
+        $previousTasksGrouped = $projetIds->isNotEmpty()
             ? RealisationTache::query()
-                ->whereHas('etatRealisationTache.workflowTache', static fn ($q) => $q->where('code', 'REVISION_NECESSAIRE'))
+                ->setEagerLoads([])
+                ->withoutGlobalScope('dynamicAttributes')
                 ->whereIn('realisation_projet_id', $projetIds)
-                ->with(['tache', 'etatRealisationTache.workflowTache'])
-                ->get()
+                ->with([
+                    'tache' => static fn ($q) => $q->setEagerLoads([])->withoutGlobalScope('dynamicAttributes')->select(['id', 'titre', 'ordre', 'priorite']),
+                    'etatRealisationTache' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'nom', 'workflow_tache_id'])->with('workflowTache:id,code'),
+                ])
+                ->get(['id', 'tache_id', 'etat_realisation_tache_id', 'realisation_projet_id'])
                 ->groupBy('realisation_projet_id')
             : collect();
 
-        $previousTasksGrouped = $projetIds->isNotEmpty()
-            ? RealisationTache::query()
-                ->whereIn('realisation_projet_id', $projetIds)
-                ->with(['tache', 'etatRealisationTache.workflowTache'])
-                ->get()
-                ->groupBy('realisation_projet_id')
-            : collect();
+        $revisionsGrouped = $previousTasksGrouped->map(
+            static fn (Collection $group) => $group
+                ->filter(static fn (RealisationTache $rt) => $rt->etatRealisationTache?->workflowTache?->code === 'REVISION_NECESSAIRE')
+                ->values()
+        )->filter(static fn (Collection $group) => $group->isNotEmpty());
 
         $this->serializedBatchContext = [
             'revisions_grouped' => $revisionsGrouped,
@@ -365,6 +671,10 @@ class RealisationTacheService extends BaseRealisationTacheService
      */
     public function loadEtatsByFormateurAndWorkflow(): array
     {
+        if ($this->etatsByFormateurCache !== null) {
+            return $this->etatsByFormateurCache;
+        }
+
         $etats = EtatRealisationTache::with(['sysColor', 'workflowTache'])
             ->orderBy('ordre')
             ->get();
@@ -388,7 +698,7 @@ class RealisationTacheService extends BaseRealisationTacheService
             $map['__default__'][(int) $etat->workflow_tache_id] ??= $entry;
         }
 
-        return $map;
+        return $this->etatsByFormateurCache = $map;
     }
 
     /**
@@ -398,6 +708,10 @@ class RealisationTacheService extends BaseRealisationTacheService
      */
     public function loadEtatsByFormateur(): array
     {
+        if ($this->etatsByFormateurListCache !== null) {
+            return $this->etatsByFormateurListCache;
+        }
+
         $etats = EtatRealisationTache::with(['sysColor', 'workflowTache'])
             ->orderBy('ordre')
             ->get();
@@ -417,7 +731,7 @@ class RealisationTacheService extends BaseRealisationTacheService
             $grouped[$fKey][] = $entry;
         }
 
-        return $grouped;
+        return $this->etatsByFormateurListCache = $grouped;
     }
 
     /**
@@ -437,14 +751,42 @@ class RealisationTacheService extends BaseRealisationTacheService
                 'etatRealisationTache.sysColor',
                 'etatRealisationTache.workflowTache',
                 'historiqueRealisationTaches',
-                'realisationChapitres.chapitre',
                 'tacheAffectation',
                 'realisationProjet.apprenant.equipeProjets.sysColor',
                 'realisationProjet.affectationProjet.projet',
                 'realisationProjet.affectationProjet.evaluateurs',
                 'livrablesRealisations.livrable.taches',
                 'livrablesRealisations.livrable.natureLivrable',
+                'evaluationRealisationTaches',
             ]);
+
+            if (!$item->relationLoaded('realisationUaProjets')) {
+                $item->load([
+                    'realisationUaProjets' => static fn ($q) => $q
+                        ->setEagerLoads([])
+                        ->withoutGlobalScope('dynamicAttributes')
+                        ->select(['id', 'realisation_tache_id', 'note', 'bareme']),
+                ]);
+            }
+
+            if (!$item->relationLoaded('realisationUaPrototypes')) {
+                $item->load([
+                    'realisationUaPrototypes' => static fn ($q) => $q
+                        ->setEagerLoads([])
+                        ->withoutGlobalScope('dynamicAttributes')
+                        ->select(['id', 'realisation_tache_id', 'note', 'bareme']),
+                ]);
+            }
+
+            if ($item->tache?->chapitre === null && !$item->relationLoaded('realisationChapitres')) {
+                $item->load([
+                    'realisationChapitres' => static fn ($q) => $q
+                        ->setEagerLoads([])
+                        ->withoutGlobalScope('dynamicAttributes')
+                        ->select(['id', 'realisation_tache_id', 'chapitre_id'])
+                        ->with(['chapitre' => static fn ($cq) => $cq->setEagerLoads([])->withoutGlobalScope('dynamicAttributes')]),
+                ]);
+            }
         }
 
         $data = parent::serializeItem($item);

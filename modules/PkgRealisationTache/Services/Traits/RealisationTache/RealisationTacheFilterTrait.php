@@ -31,6 +31,26 @@ use Modules\PkgRealisationTache\Services\WorkflowTacheService;
 trait RealisationTacheFilterTrait
 {
     /**
+     * Déclare tous les champs filtrables (y compris filtres relationnels et situations pédagogiques)
+     * sans déclencher `initFieldsFilterable()` ni requêter la BDD.
+     *
+     * @return array<int, string>
+     */
+    public function getFilterableFieldNames(): array
+    {
+        return array_values(array_unique(array_merge(parent::getFilterableFieldNames(), [
+            'RealisationProjet.AffectationProjet.Groupe.Filiere_id',
+            'RealisationProjet.AffectationProjet.Groupe_id',
+            'RealisationProjet.Affectation_projet_id',
+            'tache.equipe_projet_id',
+            'situation_pedagogique',
+            'custom_etats',
+            'etatRealisationTache.WorkflowTache.Code',
+            'RealisationProjet.Apprenant_id',
+        ])));
+    }
+
+    /**
      * Initialise la liste des champs filtrables de façon stateless pour gapp-ui V3.
      */
     public function initFieldsFilterable(): void

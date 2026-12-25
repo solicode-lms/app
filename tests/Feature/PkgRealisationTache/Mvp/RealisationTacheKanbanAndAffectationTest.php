@@ -4,6 +4,7 @@ namespace Tests\Feature\PkgRealisationTache\Mvp;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\Base3Service;
@@ -472,5 +473,71 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
             'ta1' => $ta1,
             'rts' => [$rt1, $rt2],
         ];
+    }
+
+    public function test_index_view_data_and_json_avoid_mass_loading_and_preserve_show_contract(): void
+    {
+        $ctx = $this->createContext();
+        [$rt1] = $ctx['rts'];
+        $service = app(RealisationTacheService::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $filterNames = $service->getFilterableFieldNames();
+        $queriesForNames = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertSame([], $queriesForNames);
+        $this->assertContains('situation_pedagogique', $filterNames);
+        $this->assertContains('RealisationProjet.Affectation_projet_id', $filterNames);
+        $this->assertContains('tache_id', $filterNames);
+
+        $htmlRes = $this->actingAs($ctx['formateurUser'])
+            ->get(route('realisationTaches.index'))
+            ->assertOk();
+        $htmlRes->assertViewHas('realisationTaches', static fn ($items) => $items->isEmpty());
+        $htmlRes->assertViewHas('realisationProjets', static fn ($items) => $items->isEmpty());
+        $htmlRes->assertViewHas('tacheAffectations', static fn ($items) => $items->isEmpty());
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.index', ['page' => 1]))
+            ->assertOk();
+        $jsonQueries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        foreach ($jsonQueries as $entry) {
+            $sql = strtolower($entry['query'] ?? '');
+            $this->assertStringNotContainsString('from `filieres` where `id` in', $sql);
+        }
+
+        $showRes = $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.show', ['realisationTache' => $rt1->id]))
+            ->assertOk()
+            ->assertJsonPath('item.id', $rt1->id);
+
+        foreach ([
+            'evaluationRealisationTaches_count',
+            'evaluationRealisationTaches_preview',
+            'historiqueRealisationTaches_count',
+            'historiqueRealisationTaches_preview',
+            'realisationChapitres_count',
+            'realisationChapitres_preview',
+            'realisationUaProjets_count',
+            'realisationUaProjets_preview',
+            'realisationUaPrototypes_count',
+            'realisationUaPrototypes_preview',
+            'liveCodings_count',
+            'liveCodings_preview',
+            'presenceTacheAbsences_count',
+            'presenceTacheAbsences_preview',
+            'revisionTaches_count',
+            'revisionTaches_preview',
+            'suiviAccompagnements_count',
+            'suiviAccompagnements_preview',
+        ] as $key) {
+            $this->assertArrayHasKey($key, $showRes->json('relations'));
+        }
     }
 }

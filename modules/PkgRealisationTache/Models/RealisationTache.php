@@ -155,9 +155,11 @@ class RealisationTache extends BaseRealisationTache
             return null;
         }
 
-        $eval = $this->evaluationRealisationTaches()
-            ->where('evaluateur_id', $evalId)
-            ->first();
+        $eval = $this->relationLoaded('evaluationRealisationTaches')
+            ? $this->evaluationRealisationTaches->firstWhere('evaluateur_id', $evalId)
+            : $this->evaluationRealisationTaches()
+                ->where('evaluateur_id', $evalId)
+                ->first();
 
         return $eval?->note !== null
             ? round((float) $eval->note, 2)
@@ -240,9 +242,11 @@ class RealisationTache extends BaseRealisationTache
             return null;
         }
 
-        $eval = $this->evaluationRealisationTaches()
-            ->where('evaluateur_id', $evalId)
-            ->first();
+        $eval = $this->relationLoaded('evaluationRealisationTaches')
+            ? $this->evaluationRealisationTaches->firstWhere('evaluateur_id', $evalId)
+            : $this->evaluationRealisationTaches()
+                ->where('evaluateur_id', $evalId)
+                ->first();
 
         return $eval?->message;
     }
@@ -257,6 +261,18 @@ class RealisationTache extends BaseRealisationTache
      */
     public function getBaremeTotalNotes(): float|int
     {
+        if ($this->relationLoaded('realisationUaProjets') && $this->relationLoaded('realisationUaPrototypes')) {
+            $projets = $this->realisationUaProjets;
+            $prototypes = $this->realisationUaPrototypes;
+
+            if ($projets->isEmpty() && $prototypes->isEmpty()) {
+                return $this->tache?->note ?? 0;
+            }
+
+            return $projets->whereNotNull('note')->sum('bareme')
+                + $prototypes->whereNotNull('note')->sum('bareme');
+        }
+
         $hasProjet = $this->realisationUaProjets()->exists();
         $hasPrototype = $this->realisationUaPrototypes()->exists();
 
@@ -288,10 +304,21 @@ class RealisationTache extends BaseRealisationTache
      */
     public function getSeuilLiveCoding(): int
     {
-        return $this->tacheAffectation?->getSeuilLiveCoding()
-            ?? $this->tache?->seuil_live_coding
-            ?? $this->realisationProjet?->affectationProjet?->seuil_live_coding
-            ?? 50;
+        if ($this->tacheAffectation && !is_null($this->tacheAffectation->seuil_live_coding)) {
+            return (int) $this->tacheAffectation->seuil_live_coding;
+        }
+
+        $tache = $this->tache ?? $this->tacheAffectation?->tache;
+        if ($tache && !is_null($tache->seuil_live_coding)) {
+            return (int) $tache->seuil_live_coding;
+        }
+
+        $affectation = $this->realisationProjet?->affectationProjet ?? $this->tacheAffectation?->affectationProjet;
+        if ($affectation && !is_null($affectation->seuil_live_coding)) {
+            return (int) $affectation->seuil_live_coding;
+        }
+
+        return 50;
     }
 
     /**

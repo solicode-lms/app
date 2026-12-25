@@ -13,7 +13,7 @@ use Modules\PkgGapp\Services\EDataFieldService;
 use Modules\PkgGapp\Services\MetadataGuideService;
 
 /**
- * Lecture et consolidation du catalogue Package -> Modèle -> Champs -> Définitions (BDD-N0).
+ * Lecture et consolidation du catalogue Package -> Modèle -> Champs -> Définitions (SSOT e_metadata_definitions).
  */
 class StudioCatalogService
 {
@@ -62,6 +62,8 @@ class StudioCatalogService
         return [
             'field_tabs' => $uiConfig['field_tabs'] ?? [],
             'model_tabs' => $uiConfig['model_tabs'] ?? [],
+            'field_subgroups' => $uiConfig['field_subgroups'] ?? [],
+            'model_subgroups' => $uiConfig['model_subgroups'] ?? [],
         ];
     }
 
@@ -78,25 +80,29 @@ class StudioCatalogService
             ->map(function (EMetadataDefinition $def) use ($guideService, $uiConfig, $bespoke): array {
                 $guide = $guideService->getGuideForDefinition($def);
                 $scope = strtolower((string) $def->scope);
-                $tabInfo = $this->resolveUiTab($def, $scope, $uiConfig);
+                $tabInfo = $this->resolveTabAndSubgroup($def, $scope, $uiConfig);
 
                 return [
                     'id' => (int) $def->id,
                     'reference' => (string) $def->reference,
                     'name' => (string) $def->name,
+                    'title_fr' => (string) $guide['title_fr'],
                     'scope' => $scope,
                     'type' => ucfirst(strtolower((string) $def->type)),
                     'groupe' => (string) ($def->groupe ?: 'Autre'),
-                    'ui_tab' => $tabInfo['key'],
-                    'ui_tab_label' => $tabInfo['label'],
-                    'ui_tab_order' => $tabInfo['order'],
-                    'ui_tab_accent' => $tabInfo['accent'],
+                    'ui_tab' => $tabInfo['tab_key'],
+                    'ui_tab_label' => $tabInfo['tab_label'],
+                    'ui_tab_order' => $tabInfo['tab_order'],
+                    'ui_tab_accent' => $tabInfo['tab_accent'],
+                    'ui_subgroup' => $tabInfo['subgroup_key'],
+                    'ui_subgroup_label' => $tabInfo['subgroup_label'],
+                    'ui_subgroup_svg' => $tabInfo['subgroup_svg'],
                     'svg_key' => in_array((string) $def->reference, $bespoke, true) ? (string) $def->reference : '',
                     'default_value' => $def->default_value,
-                    'description' => (string) ($guide['description'] ?? ''),
-                    'aide_saisie' => (string) ($guide['aide_saisie'] ?? ''),
-                    'example_value' => (string) ($guide['example_value'] ?? ''),
-                    'supported_v3' => (bool) ($guide['supported_v3'] ?? false),
+                    'description' => (string) $guide['description'],
+                    'aide_saisie' => (string) $guide['aide_saisie'],
+                    'example_value' => (string) $guide['example_value'],
+                    'supported_v3' => (bool) $guide['supported_v3'],
                 ];
             })
             ->values()
@@ -218,6 +224,7 @@ class StudioCatalogService
             'id' => (int) $m->id,
             'definition_id' => (int) $m->e_metadata_definition_id,
             'definition_reference' => (string) ($def?->reference ?? ''),
+            'title_fr' => (string) ($guide['title_fr'] ?? ($def?->reference ?? '')),
             'type' => ucfirst(strtolower((string) ($def?->type ?? 'String'))),
             'groupe' => (string) ($def?->groupe ?? 'Autre'),
             'value' => $m->getValue(),
@@ -230,35 +237,37 @@ class StudioCatalogService
         return $payload;
     }
 
-    protected function resolveUiTab(EMetadataDefinition $def, string $scope, array $uiConfig): array
+    /**
+     * @param array<string, mixed> $uiConfig
+     * @return array<string, mixed>
+     */
+    protected function resolveTabAndSubgroup(EMetadataDefinition $def, string $scope, array $uiConfig): array
     {
-        $ref = (string) $def->reference;
-        $rawGroup = strtolower((string) ($def->groupe ?: 'general'));
+        $tabs = $scope === 'model' ? ($uiConfig['model_tabs'] ?? []) : ($uiConfig['field_tabs'] ?? []);
+        $subgroupsMap = $scope === 'model' ? ($uiConfig['model_subgroups'] ?? []) : ($uiConfig['field_subgroups'] ?? []);
 
-        if ($scope === 'model') {
-            $tabs = $uiConfig['model_tabs'];
-            $key = $uiConfig['model_ref_overrides'][$ref]
-                ?? match (true) {
-                    str_contains($rawGroup, 'viewform') || $rawGroup === 'form' => 'form',
-                    str_contains($rawGroup, 'viewshow') => 'show',
-                    str_contains($rawGroup, 'table') || $rawGroup === 'index' => 'table',
-                    default => 'identity',
-                };
-            $meta = $tabs[$key] ?? $tabs['identity'];
-            return ['key' => $key, 'label' => $meta['label'], 'order' => $meta['order'], 'accent' => $meta['accent']];
+        $tabKey = trim((string) ($def->ui_tab ?? ''));
+        if ($tabKey === '' || !isset($tabs[$tabKey])) {
+            $tabKey = $scope === 'model' ? 'identity' : 'form';
         }
+        $tabMeta = $tabs[$tabKey] ?? reset($tabs);
 
-        $tabs = $uiConfig['field_tabs'];
-        $key = $uiConfig['field_ref_overrides'][$ref]
-            ?? match (true) {
-                $rawGroup === 'relations' => 'relations',
-                $rawGroup === 'viewshowfield' => 'show',
-                in_array($rawGroup, ['tables', 'table', 'viewtablefield', 'filter', 'display'], true) => 'table',
-                default => 'form',
-            };
-        $meta = $tabs[$key] ?? $tabs['form'];
+        $tabSubgroups = $subgroupsMap[$tabKey] ?? [];
+        $subKey = trim((string) ($def->ui_subgroup ?? ''));
+        if ($subKey === '' || !isset($tabSubgroups[$subKey])) {
+            $subKey = (string) array_key_first($tabSubgroups);
+        }
+        $subMeta = $tabSubgroups[$subKey] ?? ['label' => 'Général', 'svg' => 'sub-identite'];
 
-        return ['key' => $key, 'label' => $meta['label'], 'order' => $meta['order'], 'accent' => $meta['accent']];
+        return [
+            'tab_key' => $tabKey,
+            'tab_label' => (string) ($tabMeta['label'] ?? $tabKey),
+            'tab_order' => (int) ($tabMeta['order'] ?? 99),
+            'tab_accent' => (string) ($tabMeta['accent'] ?? '#0ea5e9'),
+            'subgroup_key' => $subKey,
+            'subgroup_label' => (string) ($subMeta['label'] ?? $subKey),
+            'subgroup_svg' => (string) ($subMeta['svg'] ?? 'sub-identite'),
+        ];
     }
 
     protected function resolveGenerationMode(EModel $model): string

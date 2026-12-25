@@ -1,13 +1,16 @@
 import { Notifier } from '../../gapp-ui/core/Notifier';
 
 /**
- * Composant Alpine Modale Plein Écran d'édition des MetaData (Onglets SVG, Select2 Champ, Cartes uniformes).
+ * Composant Alpine Modale Plein Écran d'édition des MetaData :
+ * Onglets SVG, vue « Actives par défaut », sous-groupes SVG toujours visibles + <select> synchronisé,
+ * titres français SSOT BDD, Select2 Champ et cartes unifiées.
  */
 export function studioMetaModal() {
     return {
         metaModalScope: 'field',
         metaModalTab: 'form',
-        metaModalFilterMode: 'v3',
+        metaModalSubgroup: 'active',
+        metaModalFilterMode: 'all',
         metaModalSearch: '',
         focusedMetaRef: 'displayInForm',
         isFullscreen: true,
@@ -29,15 +32,14 @@ export function studioMetaModal() {
         },
 
         open(scope = 'field', initialTab = null, focusRef = null) {
-            const store = this.$store.gappStudio;
             this.metaModalScope = scope;
             this.metaModalSearch = '';
             this.metaModalTab = initialTab || (focusRef ? this.findTabForRef(scope, focusRef) : (scope === 'model' ? 'identity' : 'form'));
+            this.metaModalSubgroup = 'active';
             this.focusedMetaRef = focusRef || (this.visibleMetaModalDefinitions[0]?.reference || (scope === 'model' ? 'generationMode' : 'displayInForm'));
 
             if (window.jQuery) {
                 const $modal = window.jQuery('#gapp-studio-meta-modal');
-                // Permet la saisie clavier dans le champ de recherche Select2 à l'intérieur de Bootstrap 4 Modal
                 if (window.jQuery.fn?.modal?.Constructor) {
                     $modal.data('bs.modal') || $modal.modal({ show: false });
                     const inst = $modal.data('bs.modal');
@@ -48,6 +50,17 @@ export function studioMetaModal() {
                     this.initFieldSelect2();
                 });
             }
+        },
+
+        selectTab(tabKey) {
+            this.metaModalSearch = '';
+            this.metaModalTab = tabKey;
+            this.metaModalSubgroup = 'active';
+        },
+
+        selectSubgroup(sgKey) {
+            this.metaModalSearch = '';
+            this.metaModalSubgroup = sgKey;
         },
 
         toggleFullscreen() {
@@ -118,19 +131,57 @@ export function studioMetaModal() {
             return this.metaModalTabs.find((t) => t.key === this.metaModalTab) || this.metaModalTabs[0] || null;
         },
 
+        get availableSubgroups() {
+            const store = this.$store.gappStudio;
+            const map = this.metaModalScope === 'model'
+                ? (store.uiTabsConfig?.model_subgroups?.[this.metaModalTab] || {})
+                : (store.uiTabsConfig?.field_subgroups?.[this.metaModalTab] || {});
+            const tabDefs = (store.definitionsCatalog || []).filter(
+                (d) => d.scope === this.metaModalScope && d.ui_tab === this.metaModalTab
+            );
+
+            return Object.entries(map)
+                .sort((a, b) => (a[1].order || 0) - (b[1].order || 0))
+                .map(([key, info]) => {
+                    const items = tabDefs.filter((d) => d.ui_subgroup === key);
+                    const activeCount = items.filter((d) => Boolean(store.findActiveMetadatum(d.scope, d.reference))).length;
+                    return {
+                        key,
+                        label: info.label || key,
+                        svg: info.svg || 'sub-identite',
+                        totalCount: items.length,
+                        activeCount,
+                    };
+                });
+        },
+
+        get activeTabActiveCount() {
+            return this.activeMetaTabInfo?.activeCount || 0;
+        },
+
+        get activeTabTotalCount() {
+            return this.activeMetaTabInfo?.totalCount || 0;
+        },
+
         get visibleMetaModalDefinitions() {
             const store = this.$store.gappStudio;
             const q = (this.metaModalSearch || '').trim().toLowerCase();
+
             return (store.definitionsCatalog || []).filter((d) => {
                 if (d.scope !== this.metaModalScope) return false;
-                if (!q && d.ui_tab !== this.metaModalTab) return false;
                 const isActive = Boolean(store.findActiveMetadatum(d.scope, d.reference));
-                if (this.metaModalFilterMode === 'v3' && !d.supported_v3 && !isActive) return false;
-                if (this.metaModalFilterMode === 'active' && !isActive) return false;
+
                 if (q) {
-                    const hay = `${d.reference} ${d.description} ${d.groupe} ${d.ui_tab_label || ''}`.toLowerCase();
-                    if (!hay.includes(q)) return false;
+                    if (this.metaModalFilterMode === 'v3' && !d.supported_v3 && !isActive) return false;
+                    const hay = `${d.title_fr || ''} ${d.reference} ${d.description} ${d.groupe} ${d.ui_tab_label || ''} ${d.ui_subgroup_label || ''}`.toLowerCase();
+                    return hay.includes(q);
                 }
+
+                if (d.ui_tab !== this.metaModalTab) return false;
+                if (this.metaModalSubgroup === 'active') return isActive;
+                if (this.metaModalFilterMode === 'v3' && !d.supported_v3 && !isActive) return false;
+                if (this.metaModalSubgroup !== 'all' && d.ui_subgroup !== this.metaModalSubgroup) return false;
+
                 return true;
             });
         },

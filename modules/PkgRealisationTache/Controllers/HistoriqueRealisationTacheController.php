@@ -11,4 +11,16 @@ use Modules\PkgRealisationTache\Controllers\Base\BaseHistoriqueRealisationTacheC
  */
 class HistoriqueRealisationTacheController extends BaseHistoriqueRealisationTacheController
 {
+    /**
+     * Évite le chargement massif des tâches et utilisateurs lors du rendu de la vue index.
+     *
+     * @return array<string, mixed>
+     */
+    protected function indexViewData(): array
+    {
+        return [
+            'realisationTaches' => collect(),
+            'users' => collect(),
+        ];
+    }
 }

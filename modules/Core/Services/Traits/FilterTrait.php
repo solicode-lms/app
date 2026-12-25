@@ -14,6 +14,23 @@ trait FilterTrait
     }
 
     /**
+     * Retourne la liste légère des noms de champs filtrables sans exécuter `initFieldsFilterable()` ni requêter la BDD.
+     *
+     * @return array<int, string>
+     */
+    public function getFilterableFieldNames(): array
+    {
+        $searchable = property_exists($this, 'fieldsSearchable') && is_array($this->fieldsSearchable)
+            ? $this->fieldsSearchable
+            : [];
+        $declared = property_exists($this, 'filterableFieldNames') && is_array($this->filterableFieldNames)
+            ? $this->filterableFieldNames
+            : [];
+
+        return array_values(array_unique(array_merge($searchable, $declared)));
+    }
+
+    /**
      * Génère un filtre ManyToOne avec des options formatées.
      *
      * @param string $label Le label du filtre.
@@ -258,6 +275,7 @@ trait FilterTrait
 
             // 🔁 Extraire les valeurs, les filtrer, les rendre uniques
             return $query
+                ->distinct()
                 ->pluck($column)    // ← colonne simple, pas besoin d'alias
                 ->filter()
                 ->unique()

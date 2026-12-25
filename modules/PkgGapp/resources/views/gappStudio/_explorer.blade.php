@@ -12,13 +12,14 @@
             </div>
             <input type="text" class="form-control" x-model="search" placeholder="{{ __('Filtrer...') }}">
         </div>
-        <div class="btn-group btn-group-xs w-100" role="group">
-            <button type="button" class="btn" :class="explorerFilter === 'all' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'all'">{{ __('Tous') }}</button>
-            <button type="button" class="btn" :class="explorerFilter === 'V3' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'V3'">V3</button>
-            <button type="button" class="btn" :class="explorerFilter === 'V1' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'V1'">V1</button>
-            <button type="button" class="btn" :class="explorerFilter === 'custom' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'custom'">Custom</button>
-            <button type="button" class="btn" :class="explorerFilter === 'dirty' ? 'btn-warning text-dark font-weight-bold' : 'btn-outline-secondary'" @click="explorerFilter = 'dirty'">
-                <span x-text="$store.gappStudio.dirtyCount > 0 ? ('Modifiés (' + $store.gappStudio.dirtyCount + ')') : '{{ __('Modifiés') }}'"></span>
+        <div class="d-flex flex-wrap" style="gap: 0.25rem;" role="group">
+            <button type="button" class="btn btn-xs" style="flex: 1 1 auto;" :class="explorerFilter === 'all' ? 'btn-info text-white font-weight-bold' : 'btn-outline-secondary'" @click="explorerFilter = 'all'">{{ __('Tous') }}</button>
+            <button type="button" class="btn btn-xs" style="flex: 1 1 auto;" :class="explorerFilter === 'V3' ? 'btn-info text-white font-weight-bold' : 'btn-outline-secondary'" @click="explorerFilter = 'V3'">V3</button>
+            <button type="button" class="btn btn-xs" style="flex: 1 1 auto;" :class="explorerFilter === 'V1' ? 'btn-info text-white font-weight-bold' : 'btn-outline-secondary'" @click="explorerFilter = 'V1'">V1</button>
+            <button type="button" class="btn btn-xs" style="flex: 1 1 auto;" :class="explorerFilter === 'custom' ? 'btn-info text-white font-weight-bold' : 'btn-outline-secondary'" @click="explorerFilter = 'custom'">Custom</button>
+            <button type="button" class="btn btn-xs" style="flex: 1 1 100%;" :class="explorerFilter === 'dirty' ? 'btn-warning text-dark font-weight-bold' : 'btn-outline-secondary'" @click="explorerFilter = 'dirty'">
+                <i class="fas fa-dot-circle mr-1" style="font-size: 0.65rem;"></i>
+                <span x-text="$store.gappStudio.dirtyCount > 0 ? ('Modifiés (' + $store.gappStudio.dirtyCount + ')') : '{{ __('Modifiés (0)') }}'"></span>
             </button>
         </div>
     </div>

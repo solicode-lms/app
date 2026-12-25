@@ -594,23 +594,51 @@ class CrudController extends Admin3Controller
 
     /**
      * Extrait les filtres autorisés depuis `?filters[...]` et les paramètres plats de requête,
-     * en incluant les champs déclarés par `$this->service->getFieldsFilterable()`.
+     * sans exécuter `initFieldsFilterable()` ni `getIndexStats()` inutilement sur les requêtes JSON.
      *
      * @return array<string, mixed>
      */
     protected function extractIndexFilters(Request $request): array
     {
         $filters = is_array($request->query('filters')) ? $request->query('filters') : [];
-        $serviceFilterFields = method_exists($this->service, 'getFieldsFilterable')
-            ? array_filter(array_column($this->service->getFieldsFilterable(), 'field'))
-            : [];
-        $statsFields = method_exists($this->service, 'getIndexStats')
+        $isAjax = $request->wantsJson() || $request->ajax();
+
+        if (method_exists($this->service, 'getFilterableFieldNames')) {
+            $serviceFilterFields = $this->service->getFilterableFieldNames();
+        } elseif (!$isAjax && method_exists($this->service, 'getFieldsFilterable')) {
+            $serviceFilterFields = array_filter(array_column($this->service->getFieldsFilterable(), 'field'));
+        } else {
+            $serviceFilterFields = [];
+        }
+
+        $knownFields = array_values(array_unique(array_merge(
+            $this->filterableFields,
+            $serviceFilterFields
+        )));
+
+        $reservedQueryKeys = [
+            'filters',
+            'search',
+            'sort',
+            'dir',
+            'page',
+            'per_page',
+            'view_type',
+            'channel',
+            'reset',
+            '_known_version',
+            'contextKey',
+            'modal',
+            'id',
+        ];
+        $unknownQueryKeys = array_diff(array_keys($request->query()), $knownFields, $reservedQueryKeys);
+
+        $statsFields = (!empty($unknownQueryKeys) && method_exists($this->service, 'getIndexStats'))
             ? array_filter(array_column($this->service->getIndexStats(), 'filterField'))
             : [];
 
         $allowedFields = array_values(array_unique(array_merge(
-            $this->filterableFields,
-            $serviceFilterFields,
+            $knownFields,
             $statsFields
         )));
 

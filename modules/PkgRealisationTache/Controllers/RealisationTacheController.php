@@ -10,8 +10,11 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgRealisationTache\Controllers\Base\BaseRealisationTacheController;
 use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\CommentaireRealisationTacheService;
@@ -70,23 +73,24 @@ class RealisationTacheController extends BaseRealisationTacheController
     }
 
     /**
-     * Injecte la liste WorkflowTache (avec sysColor), SITUATION_WORKFLOW_MAP,
-     * la map des états par formateur et les métadonnées des tâches pour le formulaire V3.
+     * Injecte uniquement les collections légères nécessaires à la vue index V3
+     * (sans appeler `parent::indexViewData()` qui chargeait 17 000+ `realisation_taches` et `realisation_projets`).
      *
      * @return array<string, mixed>
      */
     protected function indexViewData(): array
     {
-        $base = parent::indexViewData();
+        $taches = Tache::withScope(
+            static fn () => Tache::query()
+                ->with(['projet' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'formateur_id'])])
+                ->orderBy('ordre')
+                ->get(['id', 'titre', 'priorite', 'ordre', 'is_live_coding_task', 'note', 'projet_id'])
+        );
 
+        $etatRealisationTaches = EtatRealisationTache::with('sysColor')->orderBy('ordre')->get();
         $workflowTachesList = WorkflowTache::with('sysColor')->orderBy('ordre')->get();
         $etatsByFormateurAndWorkflow = $this->realisationTacheService->loadEtatsByFormateurAndWorkflow();
         $etatsByFormateur = $this->realisationTacheService->loadEtatsByFormateur();
-
-        $taches = $base['taches'] ?? collect();
-        if ($taches instanceof \Illuminate\Database\Eloquent\Collection) {
-            $taches->loadMissing('projet');
-        }
 
         $tachesMeta = $taches->mapWithKeys(static fn ($tache) => [
             (string) $tache->id => [
@@ -100,7 +104,14 @@ class RealisationTacheController extends BaseRealisationTacheController
         $isEvaluateur = (bool) ($user && $user->hasRole(Role::EVALUATEUR_ROLE));
         $inactiviteData = $this->realisationTacheService->getLastInactiviteData();
 
-        return array_merge($base, [
+        return [
+            'taches' => $taches,
+            'etatRealisationTaches' => $etatRealisationTaches,
+            'realisationProjets' => collect(),
+            'tacheAffectations' => collect(),
+            'realisationTaches' => collect(),
+            'users' => User::query()->orderBy('name')->get(['id', 'name', 'email']),
+            'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
             'workflowTachesList' => $workflowTachesList,
             'situationWorkflowMap' => SituationPedagogiqueService::SITUATION_WORKFLOW_MAP,
             'etatsByFormateurAndWorkflow' => $etatsByFormateurAndWorkflow,
@@ -109,7 +120,7 @@ class RealisationTacheController extends BaseRealisationTacheController
             'tachesMeta' => $tachesMeta,
             'inactiviteResume' => $inactiviteData['resume'] ?? null,
             'inactiviteSeanceNom' => $inactiviteData['seance_nom'] ?? null,
-        ]);
+        ];
     }
 
     /**

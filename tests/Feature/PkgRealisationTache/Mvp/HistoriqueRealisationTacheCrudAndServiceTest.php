@@ -5,6 +5,7 @@ namespace Tests\Feature\PkgRealisationTache\Mvp;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Controllers\Base\Admin3Controller;
 use Modules\Core\Controllers\Base\CrudController;
@@ -243,5 +244,62 @@ class HistoriqueRealisationTacheCrudAndServiceTest extends TestCase
             ->deleteJson("/admin/PkgRealisationTache/historiqueRealisationTaches/{$createdId}")
             ->assertOk();
         $this->assertNull(HistoriqueRealisationTache::find($createdId));
+    }
+
+    public function test_json_filter_by_realisation_tache_id_avoids_mass_loading_and_init_fields_filterable(): void
+    {
+        $ctx = $this->createContext();
+        $rt = $ctx['rt'];
+
+        $hist = HistoriqueRealisationTache::create([
+            'realisation_tache_id' => $rt->id,
+            'dateModification' => now(),
+            'changement' => 'Filtre léger V3',
+            'user_id' => $ctx['formateurUser']->id,
+            'isFeedback' => false,
+            'reference' => 'hist-flt-' . Str::random(6),
+        ]);
+
+        $service = app(HistoriqueRealisationTacheService::class);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $fieldNames = $service->getFilterableFieldNames();
+        $queriesForFieldNames = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertContains('realisation_tache_id', $fieldNames);
+        $this->assertSame([], $queriesForFieldNames);
+
+        $filters = $service->getFieldsFilterable();
+        $this->assertNotContains('realisation_tache_id', array_column($filters, 'field'));
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $json = $this->actingAs($ctx['formateurUser'])
+            ->getJson('/admin/PkgRealisationTache/historiqueRealisationTaches?realisation_tache_id=' . $rt->id)
+            ->assertOk();
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertContains($hist->id, array_column($json->json('data'), 'id'));
+
+        foreach ($queries as $entry) {
+            $sql = strtolower($entry['query'] ?? '');
+            $this->assertStringNotContainsString(
+                'from `historique_realisation_taches` where `historique_realisation_taches`.`id` in',
+                $sql
+            );
+            $this->assertStringNotContainsString(
+                'from `realisation_taches` where `realisation_taches`.`id` in',
+                $sql
+            );
+        }
+
+        $htmlRes = $this->actingAs($ctx['formateurUser'])
+            ->get('/admin/PkgRealisationTache/historiqueRealisationTaches')
+            ->assertOk();
+        $htmlRes->assertViewHas('realisationTaches', static fn ($items) => $items->isEmpty());
+        $htmlRes->assertViewHas('users', static fn ($items) => $items->isEmpty());
     }
 }

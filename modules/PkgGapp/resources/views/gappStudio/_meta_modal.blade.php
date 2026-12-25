@@ -1,5 +1,6 @@
 <div x-data="gappStudioMetaModal">
     @include('PkgGapp::gappStudio.svg._group_svg')
+    @include('PkgGapp::gappStudio.svg._subgroup_svg')
     @include('PkgGapp::gappStudio.svg._meta_svg')
 
     <div class="modal fade" id="gapp-studio-meta-modal" tabindex="-1" role="dialog" aria-hidden="true">
@@ -7,14 +8,13 @@
              role="document"
              :style="isFullscreen ? '' : 'max-width: 1180px;'">
             <div class="modal-content">
-                <!-- Header Modale avec hauteur uniforme 32px et Select2 Champ -->
+                <!-- Header Modale hauteur uniforme 32px + Select2 Champ -->
                 <div class="modal-header bg-white border-bottom py-2 px-3 align-items-center">
                     <div class="d-flex flex-wrap align-items-center" style="gap: 0.45rem;">
                         <span class="badge gapp-hdr-ctrl px-2"
                               :class="metaModalScope === 'field' ? 'badge-primary' : 'badge-info text-white'"
                               x-text="metaModalScope === 'field' ? '{{ __('Champ') }}' : '{{ __('Modèle') }}'"></span>
 
-                        <!-- Select2 filtrable Champ quand en mode field -->
                         <div class="d-flex align-items-center gapp-hdr-select" style="gap: 0.3rem;" x-show="metaModalScope === 'field'">
                             <select x-ref="modalFieldSelect2" class="form-control form-control-sm" style="width: 250px;">
                                 <template x-for="f in ($store.gappStudio.workspace?.fields || [])" :key="'mfopt-' + f.id">
@@ -50,24 +50,21 @@
                     <div class="d-flex flex-wrap align-items-center" style="gap: 0.4rem;">
                         <div class="btn-group" role="group">
                             <button type="button" class="btn btn-sm gapp-hdr-ctrl"
-                                    :class="metaModalFilterMode === 'v3' ? 'btn-success text-white font-weight-bold' : 'btn-outline-secondary'"
-                                    @click="metaModalFilterMode = 'v3'">{{ __('Natif V3') }}</button>
-                            <button type="button" class="btn btn-sm gapp-hdr-ctrl"
-                                    :class="metaModalFilterMode === 'active' ? 'btn-primary text-white font-weight-bold' : 'btn-outline-secondary'"
-                                    @click="metaModalFilterMode = 'active'">{{ __('Actives') }}</button>
-                            <button type="button" class="btn btn-sm gapp-hdr-ctrl"
                                     :class="metaModalFilterMode === 'all' ? 'btn-info text-white font-weight-bold' : 'btn-outline-secondary'"
                                     @click="metaModalFilterMode = 'all'">{{ __('Toutes') }}</button>
+                            <button type="button" class="btn btn-sm gapp-hdr-ctrl"
+                                    :class="metaModalFilterMode === 'v3' ? 'btn-success text-white font-weight-bold' : 'btn-outline-secondary'"
+                                    @click="metaModalFilterMode = 'v3'">{{ __('Natif V3') }}</button>
                         </div>
 
-                        <div class="input-group input-group-sm" style="width: 210px;">
+                        <div class="input-group input-group-sm" style="width: 220px;">
                             <div class="input-group-prepend">
                                 <span class="input-group-text bg-white gapp-hdr-ctrl"><i class="fas fa-search"></i></span>
                             </div>
                             <input type="text"
                                    class="form-control gapp-hdr-ctrl"
                                    x-model="metaModalSearch"
-                                   placeholder="{{ __('Chercher MetaData...') }}">
+                                   placeholder="{{ __('Chercher titre ou clé...') }}">
                         </div>
 
                         <button type="button"
@@ -96,7 +93,7 @@
                                     class="btn btn-sm d-flex align-items-center text-left"
                                     style="gap: 0.45rem; border-radius: 0.45rem;"
                                     :class="metaModalTab === tab.key && !metaModalSearch.trim() ? 'btn-white border-primary shadow-sm font-weight-bold' : 'btn-outline-secondary bg-white'"
-                                    @click="metaModalSearch = ''; metaModalTab = tab.key">
+                                    @click="selectTab(tab.key)">
                                 <svg style="width: 24px; height: 24px; min-width: 24px; flex: 0 0 24px;" width="24" height="24" viewBox="0 0 48 48">
                                     <use :href="'#gapp-svg-group-' + tab.key"></use>
                                 </svg>
@@ -112,11 +109,11 @@
                 <!-- Corps 2 colonnes -->
                 <div class="modal-body p-3">
                     <div class="row h-100">
-                        <!-- Colonne gauche : Bannière Hero + Cartes Unifiées -->
+                        <!-- Colonne gauche -->
                         <div class="col-lg-8 pr-lg-2 gapp-modal-scroll-col">
                             <!-- Bannière Hero -->
-                            <div class="d-flex align-items-center p-2 mb-3 rounded border bg-light" style="gap: 0.75rem;" x-show="activeMetaTabInfo">
-                                <svg style="width: 50px; height: 50px; min-width: 50px; flex: 0 0 50px;" width="50" height="50" viewBox="0 0 48 48" x-show="!metaModalSearch.trim()">
+                            <div class="d-flex align-items-center p-2 mb-2 rounded border bg-light" style="gap: 0.75rem;" x-show="activeMetaTabInfo">
+                                <svg style="width: 48px; height: 48px; min-width: 48px; flex: 0 0 48px;" width="48" height="48" viewBox="0 0 48 48" x-show="!metaModalSearch.trim()">
                                     <use :href="'#gapp-svg-group-' + (activeMetaTabInfo?.key || 'form')"></use>
                                 </svg>
                                 <div class="min-w-0 flex-fill">
@@ -124,11 +121,64 @@
                                         <strong class="small"
                                                 x-text="metaModalSearch.trim() ? ('Recherche multi-onglets : « ' + metaModalSearch + ' »') : (activeMetaTabInfo?.label || '')"></strong>
                                         <span class="badge badge-info text-white"
-                                              x-text="visibleMetaModalDefinitions.length + ' option(s)'"></span>
+                                              x-text="visibleMetaModalDefinitions.length + ' affichée(s)'"></span>
                                     </div>
                                     <div class="small text-muted"
-                                         x-text="metaModalSearch.trim() ? '{{ __('Résultats filtrés sur tous les groupes de métadonnées.') }}' : (activeMetaTabInfo?.description || '')"></div>
+                                         x-text="metaModalSearch.trim() ? '{{ __('Résultats filtrés sur tous les groupes (actives et à saisir).') }}' : (activeMetaTabInfo?.description || '')"></div>
                                 </div>
+                            </div>
+
+                            <!-- Barre de Sous-Groupes SVG toujours visibles + <select> synchronisé -->
+                            <div class="d-flex flex-wrap align-items-center justify-content-between p-2 mb-3 rounded border bg-white"
+                                 style="gap: 0.45rem;"
+                                 x-show="!metaModalSearch.trim()">
+                                <div class="d-flex flex-wrap align-items-center" style="gap: 0.35rem;">
+                                    <button type="button"
+                                            class="btn btn-xs font-weight-bold d-inline-flex align-items-center"
+                                            style="gap: 0.25rem;"
+                                            :class="metaModalSubgroup === 'active' ? 'btn-success text-white' : 'btn-outline-success'"
+                                            @click="selectSubgroup('active')">
+                                        <i class="fas fa-star"></i>
+                                        <span x-text="'Actives (' + activeTabActiveCount + ')'"></span>
+                                    </button>
+
+                                    <template x-for="sg in availableSubgroups" :key="'sg-' + sg.key">
+                                        <button type="button"
+                                                class="btn btn-xs d-inline-flex align-items-center"
+                                                style="gap: 0.3rem;"
+                                                :class="metaModalSubgroup === sg.key ? 'btn-primary text-white font-weight-bold' : 'btn-outline-secondary bg-light'"
+                                                @click="selectSubgroup(sg.key)">
+                                            <svg width="18" height="18" viewBox="0 0 36 36"
+                                                 style="width: 18px; height: 18px; flex: 0 0 18px;"
+                                                 :style="metaModalSubgroup === sg.key ? 'color:#ffffff' : ('color:' + (activeMetaTabInfo?.accent || '#0ea5e9'))">
+                                                <use :href="'#gapp-svg-' + sg.svg"></use>
+                                            </svg>
+                                            <span x-text="sg.label"></span>
+                                            <span class="badge"
+                                                  :class="metaModalSubgroup === sg.key ? 'badge-light text-primary' : (sg.activeCount > 0 ? 'badge-success' : 'badge-light border')"
+                                                  x-text="sg.activeCount + '/' + sg.totalCount"></span>
+                                        </button>
+                                    </template>
+
+                                    <button type="button"
+                                            class="btn btn-xs d-inline-flex align-items-center"
+                                            :class="metaModalSubgroup === 'all' ? 'btn-dark text-white font-weight-bold' : 'btn-outline-secondary'"
+                                            @click="selectSubgroup('all')">
+                                        <i class="fas fa-th-list mr-1"></i>
+                                        <span x-text="'Tout (' + activeTabTotalCount + ')'"></span>
+                                    </button>
+                                </div>
+
+                                <select class="form-control form-control-sm"
+                                        style="width: auto; min-width: 185px; height: 28px; font-size: 0.78rem;"
+                                        x-model="metaModalSubgroup"
+                                        aria-label="{{ __('Filtrer par sous-groupe') }}">
+                                    <option value="active" x-text="'★ Actives uniquement (' + activeTabActiveCount + ')'"></option>
+                                    <template x-for="sg in availableSubgroups" :key="'sgopt-' + sg.key">
+                                        <option :value="sg.key" x-text="sg.label + ' (' + sg.activeCount + '/' + sg.totalCount + ')'"></option>
+                                    </template>
+                                    <option value="all" x-text="'Tout le groupe (' + activeTabTotalCount + ')'"></option>
+                                </select>
                             </div>
 
                             <!-- Bloc SQL (Onglet Base SQL d'un Champ) -->
@@ -234,7 +284,36 @@
                                 </div>
                             </div>
 
-                            <!-- GRILLE UNIFIÉE DE TOUTES LES METADATA (Booléens + Texte + Nombres + JSON au même format de carte UX) -->
+                            <!-- Tuiles Raccourcis Sous-Groupes quand 0 métadonnée active -->
+                            <div class="border rounded p-3 mb-3 bg-light"
+                                 x-show="!metaModalSearch.trim() && metaModalSubgroup === 'active' && visibleMetaModalDefinitions.length === 0">
+                                <div class="small text-muted mb-2">
+                                    <i class="fas fa-info-circle text-info mr-1"></i>
+                                    {{ __('Aucune métadonnée active dans ce groupe pour le moment. Choisissez un sous-groupe ci-dessous pour en activer :') }}
+                                </div>
+                                <div class="row">
+                                    <template x-for="sg in availableSubgroups" :key="'empty-sg-' + sg.key">
+                                        <div class="col-md-6 mb-2">
+                                            <button type="button"
+                                                    class="btn btn-white border w-100 text-left p-2 d-flex align-items-center shadow-sm"
+                                                    style="gap: 0.65rem;"
+                                                    @click="selectSubgroup(sg.key)">
+                                                <svg width="36" height="36" viewBox="0 0 36 36"
+                                                     style="width: 36px; height: 36px; flex: 0 0 36px;"
+                                                     :style="'color:' + (activeMetaTabInfo?.accent || '#0ea5e9')">
+                                                    <use :href="'#gapp-svg-' + sg.svg"></use>
+                                                </svg>
+                                                <div class="min-w-0 flex-fill">
+                                                    <div class="font-weight-bold small text-dark" x-text="sg.label"></div>
+                                                    <div class="text-muted" style="font-size: 0.74rem;" x-text="sg.totalCount + ' option(s) disponibles →'"></div>
+                                                </div>
+                                            </button>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- GRILLE UNIFIÉE DES METADATA (Titre FR en gras + Clé technique + SVG 42x42 fixe) -->
                             <div class="row">
                                 <template x-for="def in visibleMetaModalDefinitions" :key="'mdef-' + def.id">
                                     <div :class="(def.type === 'Json' || def.type === 'Text' || def.type === 'Object') ? 'col-12 mb-2' : 'col-md-6 mb-2'">
@@ -244,7 +323,6 @@
                                                  'border-success': focusedMetaRef !== def.reference && $store.gappStudio.findActiveMetadatum(def.scope, def.reference)
                                              }"
                                              @click="focusMetaDef(def)">
-                                            <!-- En-tête identique pour toute MetaData avec SVG 42x42 fixe -->
                                             <div class="d-flex align-items-start justify-content-between mb-2" style="gap: 0.5rem;">
                                                 <div class="d-flex align-items-start min-w-0" style="gap: 0.55rem;">
                                                     <div class="gapp-meta-svg-box">
@@ -254,8 +332,9 @@
                                                         </svg>
                                                     </div>
                                                     <div class="min-w-0">
-                                                        <div class="d-flex flex-wrap align-items-center" style="gap: 0.3rem;">
-                                                            <code class="font-weight-bold small" x-text="def.reference"></code>
+                                                        <div class="font-weight-bold small text-dark" style="line-height: 1.25;" x-text="def.title_fr || def.reference"></div>
+                                                        <div class="d-flex flex-wrap align-items-center mt-1" style="gap: 0.3rem;">
+                                                            <code style="font-size: 0.72rem;" x-text="def.reference"></code>
                                                             <span class="badge badge-light border" style="font-size: 0.65rem;" x-text="def.type"></span>
                                                             <span class="badge"
                                                                   :class="def.supported_v3 ? 'badge-success' : 'badge-warning text-dark'"
@@ -265,7 +344,7 @@
                                                                   style="font-size: 0.65rem;"
                                                                   x-show="$store.gappStudio.isDraftDirty(def.scope, def.reference)">{{ __('Modifié') }}</span>
                                                         </div>
-                                                        <div class="text-muted mt-1" style="font-size: 0.74rem; line-height: 1.3;" x-text="def.description"></div>
+                                                        <div class="text-muted mt-1" style="font-size: 0.73rem; line-height: 1.3;" x-text="def.description"></div>
                                                     </div>
                                                 </div>
 
@@ -288,9 +367,7 @@
                                                 </div>
                                             </div>
 
-                                            <!-- Contrôle unifié en bas de carte -->
                                             <div class="pt-1 border-top">
-                                                <!-- Booléen : bouton segmenté Oui / Non propre et fiable -->
                                                 <template x-if="def.type === 'Boolean'">
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <span class="small text-muted">{{ __('État (sauvegarde auto)') }}</span>
@@ -311,7 +388,6 @@
                                                     </div>
                                                 </template>
 
-                                                <!-- JSON / Text / Object -->
                                                 <template x-if="def.type === 'Json' || def.type === 'Text' || def.type === 'Object'">
                                                     <div>
                                                         <textarea class="form-control form-control-sm font-monospace mb-1"
@@ -337,7 +413,6 @@
                                                     </div>
                                                 </template>
 
-                                                <!-- String / Integer / Float / Enum / Date / Datetime -->
                                                 <template x-if="def.type !== 'Boolean' && def.type !== 'Json' && def.type !== 'Text' && def.type !== 'Object'">
                                                     <div class="input-group input-group-sm">
                                                         <input :type="(def.type === 'Integer' || def.type === 'Float') ? 'number' : 'text'"
@@ -362,7 +437,7 @@
                                 </template>
                             </div>
 
-                            <template x-if="visibleMetaModalDefinitions.length === 0">
+                            <template x-if="(metaModalSearch.trim() || metaModalSubgroup !== 'active') && visibleMetaModalDefinitions.length === 0">
                                 <div class="alert alert-light border text-center small text-muted py-4">
                                     {{ __('Aucune métadonnée ne correspond au filtre actif. Essayez « Toutes » ou modifiez la recherche.') }}
                                 </div>
@@ -382,8 +457,9 @@
                                                 </svg>
                                             </div>
                                             <div class="min-w-0 flex-fill">
-                                                <code class="font-weight-bold d-block text-truncate" x-text="focusedMetaDef.reference"></code>
+                                                <div class="font-weight-bold small text-dark" x-text="focusedMetaDef.title_fr || focusedMetaDef.reference"></div>
                                                 <div class="small text-muted">
+                                                    <code x-text="focusedMetaDef.reference"></code> ·
                                                     <span x-text="focusedMetaDef.type"></span> ·
                                                     <span x-text="focusedMetaDef.supported_v3 ? 'Natif V3' : 'Legacy'"></span>
                                                 </div>
@@ -411,7 +487,7 @@
                                 <template x-if="!focusedMetaDef">
                                     <div class="text-center text-muted small py-5">
                                         <i class="fas fa-mouse-pointer fa-2x mb-2 text-info"></i>
-                                        <div>{{ __('Cliquez sur une métadonnée à gauche pour afficher son schéma SVG, son aide à la saisie et son exemple.') }}</div>
+                                        <div>{{ __('Cliquez sur un sous-groupe ou une métadonnée à gauche pour afficher son schéma SVG, son aide à la saisie et son exemple.') }}</div>
                                     </div>
                                 </template>
                             </div>

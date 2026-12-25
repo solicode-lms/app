@@ -11,8 +11,9 @@
 <div class="p-3 gapp-guide-drawer-body">
     <template x-if="$store.gappStudio.currentGuide">
         <div>
+            <div class="font-weight-bold small text-dark mb-1" x-text="$store.gappStudio.currentGuide.title_fr || $store.gappStudio.currentGuide.name"></div>
             <div class="d-flex justify-content-between align-items-center mb-1">
-                <code class="font-weight-bold" style="font-size: 0.95rem;" x-text="$store.gappStudio.currentGuide.name"></code>
+                <code class="font-weight-bold" style="font-size: 0.88rem;" x-text="$store.gappStudio.currentGuide.name"></code>
                 <span class="badge" :class="$store.gappStudio.currentGuide.supported_v3 ? 'badge-success' : 'badge-warning text-dark'"
                       x-text="$store.gappStudio.currentGuide.supported_v3 ? 'Natif V3' : 'Non câblé V3'"></span>
             </div>

@@ -73,10 +73,12 @@ trait OwnedByUser
             foreach ($segments as $relation) {
                 $next = [];
                 foreach ($candidates as $candidate) {
-                    if (! method_exists($candidate, $relation)) {
+                    $relationKey = lcfirst($relation);
+                    $resolvedRelation = method_exists($candidate, $relationKey) ? $relationKey : $relation;
+                    if (! method_exists($candidate, $resolvedRelation)) {
                         continue;
                     }
-                    $result = $candidate->$relation;
+                    $result = $candidate->{$resolvedRelation};
                     if ($result instanceof Collection) {
                         // belongsToMany ou hasMany
                         foreach ($result as $item) {

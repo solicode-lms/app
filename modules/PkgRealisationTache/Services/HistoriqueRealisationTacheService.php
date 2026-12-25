@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Utils\DateUtil;
+use Modules\PkgAutorisation\Models\User;
 use Modules\PkgNotification\Enums\NotificationType;
 use Modules\PkgNotification\Services\NotificationService;
 use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
@@ -19,6 +20,26 @@ use Modules\PkgRealisationTache\Services\Base\BaseHistoriqueRealisationTacheServ
  */
 class HistoriqueRealisationTacheService extends BaseHistoriqueRealisationTacheService
 {
+    /**
+     * Initialise uniquement le filtre léger `user_id` sans charger toute la table `realisation_taches`.
+     */
+    public function initFieldsFilterable(): void
+    {
+        $this->fieldsFilterable = [];
+
+        $userIds = $this->getAvailableFilterValues('user_id');
+        $users = !empty($userIds)
+            ? User::query()->whereIn('id', $userIds)->orderBy('name')->get(['id', 'name', 'email'])
+            : collect();
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgAutorisation::user.plural'),
+            'user_id',
+            User::class,
+            'name',
+            $users
+        );
+    }
     /**
      * Sérialise une entrée d'historique avec les champs formatés pour le rendu Alpine V3 sans XSS.
      *
