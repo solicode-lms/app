@@ -180,10 +180,11 @@ class BesoinAideAndSuiviAccompagnementTest extends TestCase
 
         $resW06Two = $w06->getData($ctx['formateurUser']);
         $this->assertSame(2, $resW06Two->payload['count']);
-        $journalUrl = (string) ($resW06Two->payload['link'] ?? '');
-        $this->assertStringContainsString('/admin/PkgTableauBord/indicateurs/intervention', $journalUrl);
-        $this->assertStringNotContainsString('/admin/PkgRealisationTache/realisationTaches', $journalUrl);
-        $this->actingAs($ctx['formateurUser'])->get($journalUrl)->assertOk();
+        $this->assertArrayNotHasKey('link', $resW06Two->payload);
+        $this->assertArrayNotHasKey('link_label', $resW06Two->payload);
+        $htmlTwo = $this->renderW06($w06, $ctx['formateurUser']);
+        $this->assertStringNotContainsString('Journal complet', $htmlTwo);
+        $this->assertStringNotContainsString('/admin/PkgTableauBord/indicateurs/intervention', $htmlTwo);
 
         // Tâche déjà validée (APPROVED) : exclue de À accompagner et refus 422 sur En cours
         $rt2->update(['etat_realisation_tache_id' => $ctx['etats']['APPROVED']->id]);

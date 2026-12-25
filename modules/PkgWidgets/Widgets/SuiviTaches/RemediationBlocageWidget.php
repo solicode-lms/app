@@ -10,7 +10,6 @@ use Modules\PkgWidgets\Enums\WidgetSectionEnum;
 use Modules\PkgWidgets\Enums\WidgetTypeEnum;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 use Modules\PkgWidgets\Widgets\AbstractWidget;
-use Modules\PkgWidgets\Widgets\Recherche\InterventionRemediationRechercheWidget;
 use Modules\PkgWidgets\Widgets\WidgetDataResult;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 use Throwable;
@@ -296,21 +295,6 @@ class RemediationBlocageWidget extends AbstractWidget
             ];
         }, $treatedItems);
 
-        $journalUrl = null;
-        if (
-            app(InterventionRemediationRechercheWidget::class)->canAccessDetail($user)
-            || ($this->canAccessDetail($user) && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]))
-        ) {
-            $journalUrl = $this->safeRoute('admin.PkgTableauBord.indicateurs.intervention', array_filter([
-                'from' => 'widgets',
-                'filiere_id' => $context?->filiereId,
-                'groupe_id' => $context?->groupeId,
-                'projet_id' => $context?->projetId,
-            ], static fn ($v) => $v !== null));
-        } elseif ($user->can('index-remediation')) {
-            $journalUrl = $this->safeRoute('remediations.index');
-        }
-
         return WidgetDataResult::disponible([
             'count' => $stats['total'],
             'treated_count' => $treatedCount,
@@ -322,8 +306,6 @@ class RemediationBlocageWidget extends AbstractWidget
             'columns' => [__('Apprenant'), __('Tâche'), __('Action')],
             'rows' => $rows,
             'treated_rows' => $treatedRows,
-            'link' => $journalUrl,
-            'link_label' => $journalUrl ? __('Journal complet') : null,
         ]);
     }
 
