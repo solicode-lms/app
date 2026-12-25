@@ -727,5 +727,17 @@
         "value_string": "full_crud",
         "e_model_reference": "sys_colors",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "SysColor_hex_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "SysColor_hex",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "SysColor_updated_at_displayInTable",
+        "value_boolean": 0,
+        "e_data_field_reference": "SysColor_updated_at",
+        "e_metadata_definition_reference": "displayInTable"
     }
 ]

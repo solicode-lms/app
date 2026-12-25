@@ -1,6 +1,6 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
-@extends('layouts.admin')
+@extends('layouts.admin-v3')
 @section('title', curd_index_title('PkgAbsences::presenceTacheAbsence'))
 @section('content')
     @include('PkgAbsences::presenceTacheAbsence._index')

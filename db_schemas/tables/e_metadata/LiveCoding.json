@@ -394,5 +394,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "LiveCoding_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "live_codings_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "live_codings",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

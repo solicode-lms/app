@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -43,9 +43,9 @@ class BasePresenceTacheAbsenceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'presence_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::PresenceTacheAbsence.presence_id')]),
-            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::PresenceTacheAbsence.realisation_tache_id')]),
-            'ancien_etat_realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::PresenceTacheAbsence.ancien_etat_realisation_tache_id')])
+            'presence_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::presenceTacheAbsence.presence_id')]),
+            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::presenceTacheAbsence.realisation_tache_id')]),
+            'ancien_etat_realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::presenceTacheAbsence.ancien_etat_realisation_tache_id')])
         ];
     }
 

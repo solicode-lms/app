@@ -1,0 +1,11 @@
+{
+  "module": "PkgRealisationTache",
+  "models": {
+    "CommentaireRealisationTache": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-25T18:33:29.010Z",
+      "generation_mode": "business_only"
+    }
+  }
+}

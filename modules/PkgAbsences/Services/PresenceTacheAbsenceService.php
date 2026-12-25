@@ -1,11 +1,14 @@
 <?php
+
 namespace Modules\PkgAbsences\Services;
+
 use Modules\PkgAbsences\Services\Base\BasePresenceTacheAbsenceService;
 
 /**
- * Classe PresenceTacheAbsenceService pour gérer la persistance de l'entité PresenceTacheAbsence.
+ * Service métier PresenceTacheAbsence — réservé aux personnalisations et règles du développeur.
+ *
+ * @gapp-version V3
  */
 class PresenceTacheAbsenceService extends BasePresenceTacheAbsenceService
 {
-
 }

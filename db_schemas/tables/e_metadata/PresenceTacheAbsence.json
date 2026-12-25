@@ -342,5 +342,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "PresenceTacheAbsence_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "presence_tache_absences_generationMode",
+        "value_string": "embedded_crud",
+        "e_model_reference": "presence_tache_absences",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

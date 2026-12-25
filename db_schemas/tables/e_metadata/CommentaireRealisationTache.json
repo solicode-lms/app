@@ -421,5 +421,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "CommentaireRealisationTache_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "commentaire_realisation_taches_generationMode",
+        "value_string": "business_only",
+        "e_model_reference": "commentaire_realisation_taches",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

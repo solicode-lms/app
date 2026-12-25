@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgAutorisation\Models\User;
 
 class BasePresenceTacheAbsenceSeeder extends Seeder
 {
-    public static int $order = 127;
+    public static int $order = 123;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -92,11 +92,11 @@ class BasePresenceTacheAbsenceSeeder extends Seeder
                 }
 
 
-                $presenceTacheAbsenceData =[
-                        "presence_id" => $presence_id,
-                        "realisation_tache_id" => $realisation_tache_id,
-                        "ancien_etat_realisation_tache_id" => $ancien_etat_realisation_tache_id,
-                    "reference" => $row["reference"] ?? null ,
+                $presenceTacheAbsenceData = [
+                        'presence_id' => $presence_id,
+                        'realisation_tache_id' => $realisation_tache_id,
+                        'ancien_etat_realisation_tache_id' => $ancien_etat_realisation_tache_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $presenceTacheAbsence = null;
@@ -110,6 +110,7 @@ class BasePresenceTacheAbsenceSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

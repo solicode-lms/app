@@ -537,5 +537,11 @@
         ],
         "e_model_reference": "workflow_taches",
         "e_metadata_definition_reference": "indexActions"
+    },
+    {
+        "reference": "workflow_taches_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "workflow_taches",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]
