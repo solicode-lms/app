@@ -29,8 +29,13 @@
                 data-widget-action-payload="{{ json_encode($cell['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
                 @click.stop.prevent="
                     const b = $el;
-                    if (b.disabled) return;
+                    if (b.disabled || b.dataset.busy === '1') return;
+                    b.dataset.busy = '1';
+                    const origHtml = b.innerHTML;
+                    const row = b.closest('tr');
                     b.disabled = true;
+                    b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>' + (b.dataset.loadingLabel || '{{ __('Traitement...') }}');
+                    if (row) { row.style.opacity = '0.55'; row.style.pointerEvents = 'none'; row.setAttribute('aria-busy', 'true'); }
                     fetch(b.dataset.widgetActionUrl || '', {
                         method: b.dataset.widgetActionMethod || 'POST',
                         headers: {
@@ -43,13 +48,18 @@
                     })
                     .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                     .then(function (d) {
+                        b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Actualisation...') }}';
                         if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                         window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                        setTimeout(function () { if (b.isConnected) { b.disabled = false; b.dataset.busy = '0'; b.innerHTML = origHtml; if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); } } }, 6000);
                     })
                     .catch(function (e) {
+                        b.disabled = false;
+                        b.dataset.busy = '0';
+                        b.innerHTML = origHtml;
+                        if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); }
                         if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
-                    })
-                    .finally(function () { b.disabled = false; });
+                    });
                 ">
             @if(!empty($cell['icon']))
                 <i class="{{ $cell['icon'] }} mr-1"></i>
@@ -71,8 +81,13 @@
                     data-widget-action-payload="{{ json_encode($primary['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
                     @click.stop.prevent="
                         const b = $el;
-                        if (b.disabled) return;
+                        if (b.disabled || b.dataset.busy === '1') return;
+                        b.dataset.busy = '1';
+                        const origHtml = b.innerHTML;
+                        const row = b.closest('tr');
                         b.disabled = true;
+                        b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Traitement...') }}';
+                        if (row) { row.style.opacity = '0.55'; row.style.pointerEvents = 'none'; row.setAttribute('aria-busy', 'true'); }
                         fetch(b.dataset.widgetActionUrl || '', {
                             method: b.dataset.widgetActionMethod || 'POST',
                             headers: {
@@ -85,13 +100,18 @@
                         })
                         .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                         .then(function (d) {
+                            b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Actualisation...') }}';
                             if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                             window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                            setTimeout(function () { if (b.isConnected) { b.disabled = false; b.dataset.busy = '0'; b.innerHTML = origHtml; if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); } } }, 6000);
                         })
                         .catch(function (e) {
+                            b.disabled = false;
+                            b.dataset.busy = '0';
+                            b.innerHTML = origHtml;
+                            if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); }
                             if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
-                        })
-                        .finally(function () { b.disabled = false; });
+                        });
                     ">
                 @if(!empty($primary['icon']))
                     <i class="{{ $primary['icon'] }} mr-1"></i>
@@ -117,6 +137,11 @@
                            data-widget-action-payload="{{ json_encode($dItem['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
                            @click.stop.prevent="
                                const a = $el;
+                               const row = a.closest('tr');
+                               const btn = a.closest('.btn-group')?.querySelector('button');
+                               const origBtnHtml = btn ? btn.innerHTML : null;
+                               if (btn) { btn.disabled = true; btn.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Traitement...') }}'; }
+                               if (row) { row.style.opacity = '0.55'; row.style.pointerEvents = 'none'; row.setAttribute('aria-busy', 'true'); }
                                fetch(a.dataset.widgetActionUrl || '', {
                                    method: a.dataset.widgetActionMethod || 'POST',
                                    headers: {
@@ -129,10 +154,14 @@
                                })
                                .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                                .then(function (d) {
+                                   if (btn) { btn.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Actualisation...') }}'; }
                                    if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                                    window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                                   setTimeout(function () { if (row && row.isConnected) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); if (btn && origBtnHtml !== null) { btn.disabled = false; btn.innerHTML = origBtnHtml; } } }, 6000);
                                })
                                .catch(function (e) {
+                                   if (btn && origBtnHtml !== null) { btn.disabled = false; btn.innerHTML = origBtnHtml; }
+                                   if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); }
                                    if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
                                });
                            ">
