@@ -23,6 +23,8 @@ class RealisationTache extends BaseRealisationTache
     {
         parent::__construct($attributes);
 
+        $this->ownerRelationPath = 'RealisationProjet.AffectationProjet.Projet.Formateur.user,RealisationProjet.AffectationProjet.evaluateurs.user,RealisationProjet.Apprenant.user';
+
         // Colonne dynamique : formateur_name
         $sql = "SELECT f.nom
         FROM realisation_projets rp

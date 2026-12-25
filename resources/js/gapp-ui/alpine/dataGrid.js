@@ -148,6 +148,10 @@ export function dataGrid(config = {}) {
             return hasSearch || hasExtra;
         },
 
+        get hasCustomSort() {
+            return this.sort !== this.defaultSort || this.dir !== this.defaultDir;
+        },
+
         get isAllSelected() {
             return this.items.length > 0 && this.items.every((item) => this.selectedIds.includes(item.id));
         },
@@ -398,30 +402,72 @@ export function dataGrid(config = {}) {
             return false;
         },
 
+        resolveFilterCascadeTarget(targetSelector) {
+            if (!this.$el || !targetSelector) return null;
+            const clean = String(targetSelector).trim();
+            if (!clean) return null;
+
+            const directFilter = this.$el.querySelector(`select[data-gapp-filter="${clean}"]`);
+            if (directFilter) return directFilter;
+
+            try {
+                const bySelector = this.$el.querySelector(clean);
+                if (bySelector) return bySelector;
+            } catch (_) {
+                // Sélecteur CSS non standard
+            }
+
+            const nameMatch = clean.match(/\[name=['"]([^'"]+)['"]\]/);
+            if (nameMatch?.[1]) {
+                return this.$el.querySelector(`select[data-gapp-filter="${nameMatch[1]}"]`);
+            }
+
+            return null;
+        },
+
         async handleFilterCascade(filterKey, value) {
             const sourceEl = this.$el.querySelector(`select[data-gapp-filter="${filterKey}"]`);
             if (!sourceEl) return;
 
-            const targetField = sourceEl.dataset.targetDropdown;
-            const apiUrl = sourceEl.dataset.targetApiUrl;
-            const cascadeParam = sourceEl.dataset.targetFilter || filterKey;
-            if (!targetField || !apiUrl) return;
+            const rawTargets = sourceEl.dataset.targetDropdown || '';
+            const rawApiUrls = sourceEl.dataset.targetApiUrl || '';
+            const rawFilters = sourceEl.dataset.targetFilter || filterKey;
+            if (!rawTargets || !rawApiUrls) return;
 
-            const targetEl = this.$el.querySelector(`select[data-gapp-filter="${targetField}"]`);
-            if (!targetEl) return;
+            const targets = rawTargets.split(',').map((s) => s.trim()).filter(Boolean);
+            const apiUrls = rawApiUrls.split(',').map((u) => u.trim()).filter(Boolean);
+            const cascadeParams = rawFilters.split(',').map((f) => f.trim()).filter(Boolean);
+            if (!targets.length || !apiUrls.length) return;
 
-            this.filters[targetField] = '';
-            if (!value) {
-                Select2Adapter.updateOptions(targetEl, []);
-                return;
-            }
+            await Promise.all(targets.map(async (targetSelector, idx) => {
+                const targetEl = this.resolveFilterCascadeTarget(targetSelector);
+                if (!targetEl) return;
 
-            try {
-                const items = await HttpClient.get(apiUrl, { filter: cascadeParam, value });
-                Select2Adapter.updateOptions(targetEl, Array.isArray(items) ? items : []);
-            } catch (_) {
-                Select2Adapter.updateOptions(targetEl, []);
-            }
+                const targetField = targetEl.dataset?.gappFilter
+                    || (targetEl.getAttribute('name') || '').replace(/\[\]$/, '');
+                if (!targetField) return;
+
+                const apiUrl = apiUrls[idx] || apiUrls[0];
+                const cascadeParam = cascadeParams[idx] || cascadeParams[0] || filterKey;
+
+                Select2Adapter.cacheInitialOptions(targetEl);
+                this.filters[targetField] = '';
+
+                if (!value) {
+                    Select2Adapter.restoreInitialOptions(targetEl, '');
+                    return;
+                }
+
+                try {
+                    const response = await HttpClient.get(apiUrl, { filter: cascadeParam, value });
+                    const items = Array.isArray(response)
+                        ? response
+                        : (Array.isArray(response?.data) ? response.data : []);
+                    Select2Adapter.updateOptions(targetEl, items);
+                } catch (_) {
+                    Select2Adapter.updateOptions(targetEl, []);
+                }
+            }));
         },
 
         handleInitialModalIntent(urlState) {
@@ -1076,6 +1122,9 @@ export function dataGrid(config = {}) {
         resetFilters() {
             clearTimeout(this._searchTimer);
             this.search = '';
+            this.$el?.querySelectorAll('select.select2[data-gapp-filter]').forEach((el) => {
+                Select2Adapter.restoreInitialOptions(el, '');
+            });
             const scopeKeys = new Set(Object.keys(this.scope || {}));
             Object.keys(this.filters || {}).forEach((key) => {
                 if (!scopeKeys.has(key)) {
@@ -1093,9 +1142,23 @@ export function dataGrid(config = {}) {
             }));
         },
 
+        resetSort() {
+            this.sort = this.defaultSort;
+            this.dir = this.defaultDir;
+            this.page = 1;
+            this.fetchItems();
+        },
+
         toggleSort(field) {
-            if (this.sort === field) {
-                this.dir = this.dir === 'asc' ? 'desc' : 'asc';
+            if (!this.hasCustomSort && field === this.defaultSort) {
+                this.dir = this.defaultDir === 'asc' ? 'desc' : 'asc';
+            } else if (this.sort === field) {
+                if (this.dir === 'asc') {
+                    this.dir = 'desc';
+                } else {
+                    this.sort = this.defaultSort;
+                    this.dir = this.defaultDir;
+                }
             } else {
                 this.sort = field;
                 this.dir = 'asc';

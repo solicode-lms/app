@@ -10,6 +10,9 @@
         ];
     })->values()->all();
 
+    $etatsByFormateurList = $etatsByFormateur
+        ?? app(\Modules\PkgRealisationTache\Services\RealisationTacheService::class)->loadEtatsByFormateur();
+
     $user = auth()->user();
     $isPrivilegedKanban = !$user || $user->hasAnyRole([
         \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE,
@@ -20,10 +23,57 @@
 
     $kanbanConfig = [
         'workflows' => $workflowsPayload,
-        'etatsByFormateur' => $etatsByFormateurAndWorkflow ?? ['__default__' => []],
+        'etatsByFormateurAndWorkflow' => $etatsByFormateurAndWorkflow ?? ['__default__' => []],
+        'etatsByFormateur' => $etatsByFormateurList,
         'isPrivileged' => $isPrivilegedKanban,
     ];
 @endphp
+
+@once
+<style>
+.gapp-kanban-board-4col {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    width: 100%;
+    height: calc(100vh - 220px);
+    min-height: 420px;
+    overflow-x: hidden;
+}
+
+.gapp-kanban-board-4col .gapp-kanban-column {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    height: 100%;
+}
+
+.gapp-kanban-board-4col .gapp-kanban-column-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background-color: #f8f9fa;
+}
+
+@media (max-width: 991.98px) {
+    .gapp-kanban-board-4col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        height: auto;
+    }
+    .gapp-kanban-board-4col .gapp-kanban-column-body {
+        max-height: 60vh;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .gapp-kanban-board-4col {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+@endonce
 
 <div id="{{ $channelSlug }}-kanban-container"
      class="p-3 bg-light"
@@ -34,17 +84,7 @@
             <i class="fas fa-columns text-info mr-1"></i>
             <strong x-text="grid ? grid.items.length : 0"></strong> {{ __('tâche(s) affichée(s)') }}
             <span class="mx-1">·</span>
-            <span x-text="visibleWorkflows().length"></span> {{ __('colonne(s)') }}
-        </div>
-
-        <div class="custom-control custom-switch">
-            <input type="checkbox"
-                   class="custom-control-input"
-                   id="{{ $channelSlug }}-kanban-hide-empty"
-                   x-model="hideEmptyColumns">
-            <label class="custom-control-label small text-muted" for="{{ $channelSlug }}-kanban-hide-empty" style="cursor: pointer;">
-                {{ __('Masquer les colonnes vides') }}
-            </label>
+            <span x-text="columns.length"></span> {{ __('colonnes') }}
         </div>
     </div>
 
@@ -63,38 +103,37 @@
         </div>
     </template>
 
-    {{-- Tableau horizontal de colonnes WorkflowTache --}}
-    <div class="d-flex flex-nowrap overflow-auto pb-2" style="gap: 0.75rem;" x-show="grid && grid.items.length > 0">
-        <template x-for="wf in visibleWorkflows()" :key="wf.id">
-            <div class="card mb-0 flex-shrink-0 shadow-sm"
-                 style="width: 300px; min-width: 280px; max-height: 75vh; display: flex; flex-direction: column;"
-                 :style="'border-top: 3px solid ' + (wf.color || '#6c757d') + ';'"
-                 :class="{ 'border border-info bg-white': Number(dragOverWorkflowId) === Number(wf.id) }"
-                 @dragover.prevent="onDragOver($event, wf.id)"
-                 @dragleave="onDragLeave(wf.id)"
-                 @drop.prevent="onDrop($event, wf.id)">
+    {{-- Grille fixe 4 colonnes 100 % largeur & hauteur, zéro scroll horizontal --}}
+    <div class="gapp-kanban-board-4col" x-show="grid && grid.items.length > 0">
+        <template x-for="col in columns" :key="col.key">
+            <div class="card mb-0 shadow-sm gapp-kanban-column"
+                 :style="'border-top: 3px solid ' + col.color + ';'"
+                 :class="{ 'border border-info bg-white': dragOverColumnKey === col.key }"
+                 @dragover.prevent="onDragOver($event, col.key)"
+                 @dragleave="onDragLeave(col.key)"
+                 @drop.prevent="onDrop($event, col)">
 
                 {{-- En-tête colonne --}}
                 <div class="card-header py-2 px-3 bg-white d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center text-truncate pr-2">
                         <span class="rounded-circle mr-2 flex-shrink-0"
                               style="width: 10px; height: 10px; display: inline-block;"
-                              :style="'background-color: ' + (wf.color || '#6c757d')"></span>
-                        <strong class="small text-truncate" x-text="wf.titre" :title="wf.titre"></strong>
+                              :style="'background-color: ' + col.color"></span>
+                        <strong class="small text-truncate" x-text="col.titre" :title="col.titre"></strong>
                     </div>
                     <span class="badge badge-pill badge-light border"
-                          x-text="cardsForWorkflow(wf.id).length"></span>
+                          x-text="cardsForColumn(col).length"></span>
                 </div>
 
-                {{-- Liste des cartes de la colonne --}}
-                <div class="card-body p-2 overflow-auto" style="background-color: #f8f9fa; flex: 1 1 auto;">
-                    <template x-if="cardsForWorkflow(wf.id).length === 0">
+                {{-- Liste scrollable indépendante des cartes de la colonne --}}
+                <div class="card-body p-2 gapp-kanban-column-body">
+                    <template x-if="cardsForColumn(col).length === 0">
                         <div class="text-center text-muted small py-4 border border-dashed rounded bg-white">
                             {{ __('Aucune tâche') }}
                         </div>
                     </template>
 
-                    <template x-for="item in cardsForWorkflow(wf.id)" :key="item.id">
+                    <template x-for="item in cardsForColumn(col)" :key="item.id">
                         <div class="card mb-2 shadow-sm gapp-kanban-card"
                              :data-kanban-card-id="item.id"
                              :draggable="canTransitionCard(item) && Number(updatingCardId) !== Number(item.id)"
@@ -108,12 +147,19 @@
                             <div class="card-body p-2">
                                 {{-- Alerte inactivité si active --}}
                                 <template x-if="item.inactivite_info">
-                                    <div class="badge badge-danger d-block text-left mb-1 text-truncate"
+                                    <div class="alert alert-danger py-1 px-2 mb-1 text-truncate small"
                                          :title="item.inactivite_info.dernier_changement || ''">
                                         <i class="fas fa-user-clock mr-1"></i>
                                         <span x-text="'Inactif : ' + (item.inactivite_info.duree_formatee || '')"></span>
                                     </div>
                                 </template>
+
+                                {{-- Badge coloré exact de l'état --}}
+                                <div class="mb-2">
+                                    <span class="badge badge-etat text-white"
+                                          :style="'--etat-color: ' + (item.etat_color || '#6c757d') + '; --badge-accent: ' + (item.etat_color || '#6c757d') + '; background-color: ' + (item.etat_color || '#6c757d') + ';'"
+                                          x-text="item.etat_nom || '—'"></span>
+                                </div>
 
                                 {{-- Titre tâche + lien tuto externe --}}
                                 <div class="d-flex align-items-start justify-content-between mb-1">
@@ -179,18 +225,18 @@
                                     </template>
                                 </div>
 
-                                {{-- Sélecteur rapide de changement d'état (fallback clavier/mobile + validation serveur) --}}
+                                {{-- Sélecteur rapide d'état filtré aux états du formateur du projet --}}
                                 <template x-if="canTransitionCard(item)">
                                     <div class="mb-2">
                                         <select class="form-control form-control-sm"
                                                 aria-label="{{ __('Changer l’état') }}"
                                                 :disabled="Number(updatingCardId) === Number(item.id)"
-                                                :value="String(item.workflow_tache_id || '')"
-                                                @change="onSelectWorkflowChange(item, $event)">
-                                            <template x-for="optWf in allowedTargetWorkflowsForCard(item)" :key="optWf.id">
-                                                <option :value="String(optWf.id)"
-                                                        :selected="Number(optWf.id) === Number(item.workflow_tache_id)"
-                                                        x-text="optWf.titre"></option>
+                                                :value="String(item.etat_realisation_tache_id || '')"
+                                                @change="onSelectEtatChange(item, $event)">
+                                            <template x-for="optEtat in allowedTargetEtatsForCard(item)" :key="optEtat.id">
+                                                <option :value="String(optEtat.id)"
+                                                        :selected="Number(optEtat.id) === Number(item.etat_realisation_tache_id)"
+                                                        x-text="optEtat.nom"></option>
                                             </template>
                                         </select>
                                     </div>
@@ -199,9 +245,17 @@
                                 {{-- Actions carte --}}
                                 <div class="d-flex align-items-center justify-content-between pt-1 border-top">
                                     <small class="text-muted text-truncate"
-                                           style="max-width: 140px;"
+                                           style="max-width: 110px;"
                                            x-text="item.last_modified_human || ''"></small>
                                     <div class="btn-group btn-group-xs">
+                                        <template x-if="(item.livrables_visibles || []).length > 0 || item.livrables_url">
+                                            <button type="button"
+                                                    class="btn btn-xs btn-default"
+                                                    @click="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: grid.channel, item: item } }))"
+                                                    title="{{ __('Livrables') }}">
+                                                <i class="fas fa-file-alt"></i>
+                                            </button>
+                                        </template>
                                         <template x-if="grid.permissions.show && grid.canItem('view', item.id)">
                                             <button type="button"
                                                     class="btn btn-xs btn-default"
@@ -270,57 +324,97 @@
 window.realisationTacheKanban = function (config) {
     return {
         workflows: Array.isArray(config?.workflows) ? config.workflows : [],
-        etatsByFormateur: config?.etatsByFormateur || { __default__: {} },
+        etatsByFormateurAndWorkflow: config?.etatsByFormateurAndWorkflow || { __default__: {} },
+        etatsByFormateur: config?.etatsByFormateur || { __default__: [] },
         isPrivileged: Boolean(config?.isPrivileged),
-        hideEmptyColumns: false,
         draggedItemId: null,
-        dragOverWorkflowId: null,
+        dragOverColumnKey: null,
         updatingCardId: null,
+
+        columns: [
+            {
+                key: 'todo',
+                titre: '{{ __("À faire") }}',
+                color: '#6c757d',
+                dropCode: 'TODO',
+                codes: ['TODO', 'PAUSED', 'ABSENT', 'LATE'],
+            },
+            {
+                key: 'in_progress',
+                titre: '{{ __("En cours") }}',
+                color: '#17a2b8',
+                dropCode: 'IN_PROGRESS',
+                codes: ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'BESOIN_AIDE'],
+            },
+            {
+                key: 'to_approve',
+                titre: '{{ __("En validation") }}',
+                color: '#ffc107',
+                dropCode: 'TO_APPROVE',
+                codes: ['TO_APPROVE', 'A_VALIDER_LIVE_CODING', 'EN_EVALUATION'],
+            },
+            {
+                key: 'done',
+                titre: '{{ __("Terminé") }}',
+                color: '#28a745',
+                dropCode: 'APPROVED',
+                codes: ['APPROVED', 'NOT_VALIDATED', 'VALIDE_INTERMEDIAIRE'],
+            },
+        ],
 
         get grid() {
             const root = this.$el?.closest('.crud');
             return (root && window.Alpine) ? window.Alpine.$data(root) : null;
         },
 
-        cardsForWorkflow(workflowId) {
+        cardsForColumn(col) {
             const list = this.grid?.items || [];
-            return list.filter((item) => Number(item.workflow_tache_id) === Number(workflowId));
-        },
-
-        visibleWorkflows() {
-            if (!this.hideEmptyColumns) {
-                return this.workflows;
-            }
-            return this.workflows.filter((wf) => this.cardsForWorkflow(wf.id).length > 0);
+            const knownCodes = new Set(this.columns.flatMap((c) => c.codes));
+            return list.filter((item) => {
+                const code = String(item.workflow_code || '');
+                if (col.codes.includes(code)) {
+                    return true;
+                }
+                return col.key === 'todo' && !knownCodes.has(code);
+            });
         },
 
         canTransitionCard(item) {
             return Boolean(this.grid && this.grid.canInlineEdit(item, 'etat_realisation_tache_id'));
         },
 
-        resolveTargetEtatMeta(item, workflowId) {
-            const wfKey = String(workflowId);
+        allowedTargetEtatsForCard(item) {
             const fKey = item?.formateur_id ? String(item.formateur_id) : '__default__';
-            const formateurMap = this.etatsByFormateur?.[fKey] || this.etatsByFormateur?.__default__ || {};
-            if (formateurMap[wfKey]) {
-                return formateurMap[wfKey];
-            }
-            if (this.etatsByFormateur?.__default__?.[wfKey]) {
-                return this.etatsByFormateur.__default__[wfKey];
-            }
-            const fallbackId = item?.etat_options_by_workflow?.[wfKey];
-            return fallbackId ? { id: fallbackId, is_editable_only_by_formateur: false } : null;
+            const list = Array.isArray(this.etatsByFormateur?.[fKey]) && this.etatsByFormateur[fKey].length > 0
+                ? this.etatsByFormateur[fKey]
+                : (this.etatsByFormateur?.__default__ || []);
+
+            return list.filter((etat) => {
+                if (this.isPrivileged) return true;
+                if (Number(etat.id) === Number(item.etat_realisation_tache_id)) return true;
+                if (!etat.is_editable_only_by_formateur) return true;
+                return etat.workflow_code === 'BESOIN_AIDE';
+            });
         },
 
-        allowedTargetWorkflowsForCard(item) {
-            return this.workflows.filter((wf) => {
-                const meta = this.resolveTargetEtatMeta(item, wf.id);
-                if (!meta) return false;
-                if (this.isPrivileged) return true;
-                if (Number(wf.id) === Number(item.workflow_tache_id)) return true;
-                if (!meta.is_editable_only_by_formateur) return true;
-                return wf.code === 'BESOIN_AIDE';
-            });
+        resolveTargetEtatIdForWorkflowCode(item, workflowCode) {
+            const wf = this.workflows.find((w) => w.code === workflowCode);
+            const wfKey = wf ? String(wf.id) : null;
+            const fKey = item?.formateur_id ? String(item.formateur_id) : '__default__';
+
+            if (wfKey) {
+                const formateurMap = this.etatsByFormateurAndWorkflow?.[fKey]
+                    || this.etatsByFormateurAndWorkflow?.__default__
+                    || {};
+                if (formateurMap[wfKey]?.id) {
+                    return formateurMap[wfKey].id;
+                }
+                if (this.etatsByFormateurAndWorkflow?.__default__?.[wfKey]?.id) {
+                    return this.etatsByFormateurAndWorkflow.__default__[wfKey].id;
+                }
+            }
+
+            return item?.etat_options_by_workflow?.[workflowCode] || null;
         },
 
         onDragStart(event, item) {
@@ -335,42 +429,52 @@ window.realisationTacheKanban = function (config) {
             }
         },
 
-        onDragOver(event, workflowId) {
+        onDragOver(event, colKey) {
             if (!this.draggedItemId) return;
             if (event.dataTransfer) {
                 event.dataTransfer.dropEffect = 'move';
             }
-            this.dragOverWorkflowId = workflowId;
+            this.dragOverColumnKey = colKey;
         },
 
-        onDragLeave(workflowId) {
-            if (Number(this.dragOverWorkflowId) === Number(workflowId)) {
-                this.dragOverWorkflowId = null;
+        onDragLeave(colKey) {
+            if (this.dragOverColumnKey === colKey) {
+                this.dragOverColumnKey = null;
             }
         },
 
         onDragEnd() {
             this.draggedItemId = null;
-            this.dragOverWorkflowId = null;
+            this.dragOverColumnKey = null;
         },
 
-        async onDrop(event, targetWorkflowId) {
+        async onDrop(event, col) {
             const rawId = event.dataTransfer?.getData('text/plain') || this.draggedItemId;
-            this.dragOverWorkflowId = null;
+            this.dragOverColumnKey = null;
             this.draggedItemId = null;
-            if (!rawId) return;
+            if (!rawId || !col) return;
 
             const item = (this.grid?.items || []).find((row) => Number(row.id) === Number(rawId));
             if (!item) return;
 
-            await this.transitionCardToWorkflow(item, targetWorkflowId);
+            if (col.codes.includes(String(item.workflow_code || ''))) {
+                return;
+            }
+
+            const targetEtatId = this.resolveTargetEtatIdForWorkflowCode(item, col.dropCode);
+            if (!targetEtatId) {
+                window.GappUI?.Notifier?.error('Aucun état correspondant trouvé pour ce formateur.');
+                return;
+            }
+
+            await this.transitionCardToEtat(item, targetEtatId);
         },
 
-        async onSelectWorkflowChange(item, event) {
-            const targetWorkflowId = event.target.value;
-            const ok = await this.transitionCardToWorkflow(item, targetWorkflowId);
+        async onSelectEtatChange(item, event) {
+            const targetEtatId = Number(event.target.value);
+            const ok = await this.transitionCardToEtat(item, targetEtatId);
             if (!ok) {
-                event.target.value = String(item.workflow_tache_id || '');
+                event.target.value = String(item.etat_realisation_tache_id || '');
             }
         },
 
@@ -381,21 +485,15 @@ window.realisationTacheKanban = function (config) {
             return (doc.body.textContent || '').replace(/\s+/g, ' ').trim().replace(/\s*·\s*$/, '') || 'Transition impossible.';
         },
 
-        async transitionCardToWorkflow(item, targetWorkflowId) {
+        async transitionCardToEtat(item, targetEtatId) {
             const grid = this.grid;
-            if (!grid || !item?.id) return false;
-            if (Number(item.workflow_tache_id) === Number(targetWorkflowId)) {
+            if (!grid || !item?.id || !targetEtatId) return false;
+            if (Number(item.etat_realisation_tache_id) === Number(targetEtatId)) {
                 return true;
             }
 
             if (!this.canTransitionCard(item)) {
                 window.GappUI?.Notifier?.error('Vous n’êtes pas autorisé à modifier cet état.');
-                return false;
-            }
-
-            const meta = this.resolveTargetEtatMeta(item, targetWorkflowId);
-            if (!meta?.id) {
-                window.GappUI?.Notifier?.error('Aucun état correspondant trouvé pour ce formateur.');
                 return false;
             }
 
@@ -406,7 +504,7 @@ window.realisationTacheKanban = function (config) {
             try {
                 const res = await window.GappUI.HttpClient.patch(
                     url,
-                    { changes: { etat_realisation_tache_id: meta.id } },
+                    { changes: { etat_realisation_tache_id: Number(targetEtatId) } },
                     headers
                 );
 

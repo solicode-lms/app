@@ -55,5 +55,23 @@ Route::middleware('auth')->group(function () {
         Route::post('realisationTaches/{id}/valider-widget', [RealisationTacheController::class, 'validerDepuisWidget'])
             ->whereNumber('id')
             ->name('realisationTaches.validerDepuisWidget');
+
+        Route::get('realisationTaches/{realisationTache}/messages', [RealisationTacheController::class, 'messagesIndex'])
+            ->whereNumber('realisationTache')
+            ->name('realisationTaches.messages.index');
+
+        Route::post('realisationTaches/{realisationTache}/messages', [RealisationTacheController::class, 'messagesStore'])
+            ->whereNumber('realisationTache')
+            ->name('realisationTaches.messages.store');
+
+        Route::patch('realisationTaches/{realisationTache}/messages/{message}', [RealisationTacheController::class, 'messagesUpdate'])
+            ->whereNumber('realisationTache')
+            ->whereNumber('message')
+            ->name('realisationTaches.messages.update');
+
+        Route::delete('realisationTaches/{realisationTache}/messages/{message}', [RealisationTacheController::class, 'messagesDestroy'])
+            ->whereNumber('realisationTache')
+            ->whereNumber('message')
+            ->name('realisationTaches.messages.destroy');
     });
 });

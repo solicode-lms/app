@@ -75,8 +75,8 @@
                             </small>
                             <small class="d-block text-muted mt-1">
                                 — {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }} :
-                                <span class="badge text-white"
-                                      :style="'background-color: ' + (item.etat_color || '#6c757d')"
+                                <span class="badge badge-etat text-white"
+                                      :style="'--etat-color: ' + (item.etat_color || '#6c757d') + '; --badge-accent: ' + (item.etat_color || '#6c757d') + '; background-color: ' + (item.etat_color || '#6c757d') + ';'"
                                       x-text="item.etat_nom || '—'"></span>
                             </small>
                             <template x-if="item.tache_date_fin">
@@ -176,12 +176,13 @@
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
                                 <div class="actions-secondary-group">
-                                    <template x-if="permissions.indexLivrablesRealisation && item.livrables_url">
-                                        <a :href="item.livrables_url"
-                                           class="btn btn-default btn-sm btn-action-secondary d-none d-md-inline"
-                                           title="{{ __('Livrables') }}">
+                                    <template x-if="(item.livrables_visibles || []).length > 0 || item.livrables_url">
+                                        <button type="button"
+                                                @click.prevent="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: channel, item: item } }))"
+                                                class="btn btn-default btn-sm btn-action-secondary d-none d-md-inline"
+                                                title="{{ __('Livrables') }}">
                                             <i class="fas fa-file-alt"></i>
-                                        </a>
+                                        </button>
                                     </template>
                                     <template x-if="permissions.showProjet && item.projet_show_url">
                                         <a :href="item.projet_show_url"

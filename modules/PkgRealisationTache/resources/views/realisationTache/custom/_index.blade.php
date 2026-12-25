@@ -21,6 +21,10 @@
         ?? \Modules\PkgRealisationTache\Services\SituationPedagogiqueService::SITUATION_WORKFLOW_MAP;
     $resolvedEtatsByFormateur = $etatsByFormateurAndWorkflow
         ?? app(\Modules\PkgRealisationTache\Services\RealisationTacheService::class)->loadEtatsByFormateurAndWorkflow();
+    $resolvedEtatsByFormateurList = $etatsByFormateur
+        ?? app(\Modules\PkgRealisationTache\Services\RealisationTacheService::class)->loadEtatsByFormateur();
+    $resolvedIsEvaluateur = $isEvaluateur
+        ?? (bool) (auth()->user() && auth()->user()->hasRole(\Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE));
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
         ...(!$isMany ? [[
@@ -84,8 +88,8 @@
             'updateAttributes' => route('realisationTaches.updateAttributes'),
             'notifications' => route('notifications.getUserNotifications'),
         ],
-        'defaultSort' => 'updated_at',
-        'defaultDir' => 'desc',
+        'defaultSort' => 'tache_ordre',
+        'defaultDir' => 'asc',
         'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
         'initialData' => $isMany ? [] : ($initialData ?? []),
         'initialMeta' => $isMany
@@ -206,27 +210,18 @@
                                         @endcanany
 
                                         <template x-if="viewTypes.length > 1">
-                                            <div class="dropdown mr-2">
-                                                <button class="btn btn-outline-info btn-sm dropdown-toggle"
-                                                        type="button"
-                                                        id="{{ $channelSlug }}-viewTypeDropdown"
-                                                        data-toggle="dropdown"
-                                                        aria-haspopup="true"
-                                                        aria-expanded="false">
-                                                    <i :class="(viewTypes.find(v => v.type === viewType)?.icon) || 'fas fa-table'"></i>
-                                                    <span class="d-none d-md-inline ml-1" x-text="viewTypes.find(v => v.type === viewType)?.label || '{{ __('Vue') }}'"></span>
-                                                </button>
-                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="{{ $channelSlug }}-viewTypeDropdown">
-                                                    <template x-for="vt in viewTypes" :key="vt.type">
-                                                        <button type="button"
-                                                                class="dropdown-item"
-                                                                :class="{ 'active': viewType === vt.type }"
-                                                                @click="setViewType(vt.type)">
-                                                            <i :class="vt.icon + ' mr-2'"></i>
-                                                            <span x-text="vt.label"></span>
-                                                        </button>
-                                                    </template>
-                                                </div>
+                                            <div class="btn-group btn-group-sm mr-2" role="group" aria-label="{{ __('Modes d’affichage') }}">
+                                                <template x-for="vt in viewTypes" :key="vt.type">
+                                                    <button type="button"
+                                                            class="btn"
+                                                            :class="viewType === vt.type ? 'btn-info' : 'btn-outline-info'"
+                                                            :title="vt.label"
+                                                            :aria-label="vt.label"
+                                                            data-toggle="tooltip"
+                                                            @click="setViewType(vt.type)">
+                                                        <i :class="vt.icon"></i>
+                                                    </button>
+                                                </template>
                                             </div>
                                         </template>
                                     @endif
@@ -408,6 +403,7 @@
                             'channelSlug' => $channelSlug,
                             'workflowTachesList' => $resolvedWorkflowTachesList,
                             'etatsByFormateurAndWorkflow' => $resolvedEtatsByFormateur,
+                            'etatsByFormateur' => $resolvedEtatsByFormateurList,
                         ])
                     </div>
 
@@ -453,11 +449,99 @@
         'tacheAffectations' => $tacheAffectations ?? collect(),
         'editableFields' => $editableFields ?? [],
         'tachesMeta' => $tachesMeta ?? [],
+        'etatsByFormateur' => $resolvedEtatsByFormateurList,
+        'isEvaluateur' => $resolvedIsEvaluateur,
     ])
     @include('PkgRealisationTache::realisationTache._show', [
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+
+    {{-- Modale Livrables (hors <form>, niveau racine iziModal) --}}
+    <div id="{{ $channelSlug }}-livrables-modal"
+         class="iziModal"
+         data-gapp-modal="{{ $channelSlug }}-livrables"
+         data-width="760">
+        <div x-data="realisationTacheLivrablesModal('{{ $channel }}')" x-cloak>
+            <div class="p-2">
+                <div class="bg-light border rounded p-3 mb-3">
+                    <div class="font-weight-bold text-dark mb-1" x-text="item?.tache_display_title || item?.tache_titre || '—'"></div>
+                    <div class="small text-muted d-flex flex-wrap" style="gap: 12px;">
+                        <span>
+                            <i class="fas fa-user mr-1"></i>
+                            <strong>{{ __('Apprenant :') }}</strong>
+                            <span x-text="item?.apprenant_nom || '—'"></span>
+                        </span>
+                        <span>
+                            <i class="fas fa-project-diagram mr-1"></i>
+                            <strong>{{ __('Projet :') }}</strong>
+                            <span x-text="item?.projet_titre || '—'"></span>
+                        </span>
+                    </div>
+                </div>
+
+                <template x-if="(item?.livrables_visibles || []).length === 0">
+                    <div class="text-center text-muted py-4 border rounded bg-white">
+                        <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                        <span>{{ __('Aucun livrable attendu pour cette tâche.') }}</span>
+                    </div>
+                </template>
+
+                <ul class="list-group mb-3" x-show="(item?.livrables_visibles || []).length > 0">
+                    <template x-for="liv in (item?.livrables_visibles || [])" :key="liv.id">
+                        <li class="list-group-item d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px;">
+                            <div class="d-flex align-items-start" style="gap: 10px; min-width: 0; flex: 1 1 240px;">
+                                <i :class="(liv.icon || 'fas fa-file') + ' mt-1 text-info'"></i>
+                                <div class="min-w-0">
+                                    <div class="font-weight-bold text-dark" x-text="liv.titre || '—'"></div>
+                                    <template x-if="liv.sous_titre">
+                                        <small class="text-muted d-block" x-text="liv.sous_titre"></small>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
+                                <span class="badge"
+                                      :class="liv.manquant ? 'badge-warning' : 'badge-success'"
+                                      x-text="liv.manquant ? '{{ __('Manquant') }}' : '{{ __('Déposé') }}'"></span>
+
+                                <template x-if="!liv.manquant && liv.lien">
+                                    <a :href="liv.lien"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="btn btn-xs btn-outline-info">
+                                        <i class="fas fa-external-link-alt mr-1"></i>{{ __('Ouvrir') }}
+                                    </a>
+                                </template>
+
+                                <template x-if="!liv.manquant && liv.dev_url">
+                                    <a :href="liv.dev_url"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="btn btn-xs btn-outline-dark"
+                                       title="{{ __('Ouvrir le code dans l’éditeur web VS Code (.dev)') }}">
+                                        <i class="fas fa-code mr-1"></i>.dev
+                                    </a>
+                                </template>
+                            </div>
+                        </li>
+                    </template>
+                </ul>
+
+                <div class="modal-footer px-0 pb-0 pt-2 border-top d-flex justify-content-between align-items-center">
+                    <div>
+                        <template x-if="item?.livrables_url">
+                            <a :href="item.livrables_url" class="btn btn-sm btn-outline-info">
+                                <i class="fas fa-folder-open mr-1"></i>{{ __('Voir tous les livrables du projet') }}
+                            </a>
+                        </template>
+                    </div>
+                    <button type="button" class="btn btn-default btn-sm" @click="close()">
+                        <i class="fas fa-times mr-1"></i>{{ __('Fermer') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
@@ -472,57 +556,54 @@
         'channel' => 'realisationTache.historiqueRealisationTaches',
         'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
     ])
-    @include('PkgRealisationTache::liveCoding._fields', [
-        'channel' => 'realisationTache.liveCodings',
-        'modalIdPrefix' => 'realisationTache-liveCodings',
-        'lockedFields' => ['realisation_tache_id'],
-        'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
-    ])
-    @include('PkgRealisationTache::liveCoding._show', [
-        'channel' => 'realisationTache.liveCodings',
-        'modalIdPrefix' => 'realisationTache-liveCodings',
-    ])
-    @include('PkgAbsences::presenceTacheAbsence._fields', [
-        'channel' => 'realisationTache.presenceTacheAbsences',
-        'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
-        'lockedFields' => ['realisation_tache_id'],
-        'editableFields' => [],
-        'presences' => $presences ?? collect(),
-        'realisationTaches' => $realisationTaches ?? collect(),
-        'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
-    ])
-    @include('PkgAbsences::presenceTacheAbsence._show', [
-        'channel' => 'realisationTache.presenceTacheAbsences',
-        'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
-    ])
-    @include('PkgRealisationTache::revisionTache._fields', [
-        'channel' => 'realisationTache.revisionTaches',
-        'modalIdPrefix' => 'realisationTache-revisionTaches',
-        'lockedFields' => ['realisation_tache_id'],
-        'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
-    ])
-    @include('PkgRealisationTache::revisionTache._show', [
-        'channel' => 'realisationTache.revisionTaches',
-        'modalIdPrefix' => 'realisationTache-revisionTaches',
-    ])
-    @include('PkgTableauBord::suiviAccompagnement._fields', [
-        'channel' => 'realisationTache.suiviAccompagnements',
-        'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
-        'lockedFields' => ['realisation_tache_id'],
-        'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
-    ])
-    @include('PkgTableauBord::suiviAccompagnement._show', [
-        'channel' => 'realisationTache.suiviAccompagnements',
-        'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
-    ])
 @endif
 
 @once
 <script>
+window.realisationTacheLivrablesModal = function (channel) {
+    return {
+        channel: channel || 'realisationTache',
+        modalEl: null,
+        item: null,
+
+        init() {
+            this.modalEl = this.$el.closest('.iziModal');
+            if (this.modalEl && window.GappUI?.IziModalAdapter) {
+                window.GappUI.IziModalAdapter.ensureInit(this.modalEl, {
+                    title: '{{ __("Livrables de la tâche") }}',
+                    headerColor: '#17a2b8',
+                    width: 760,
+                });
+            }
+
+            window.addEventListener('realisation-tache:open-livrables', (event) => {
+                const detail = event.detail || {};
+                if (detail.channel && detail.channel !== this.channel) {
+                    return;
+                }
+                this.item = detail.item || null;
+                const taskTitle = this.item?.tache_display_title || this.item?.tache_titre || '';
+                const modalTitle = taskTitle
+                    ? '{{ __("Livrables") }} : ' + taskTitle
+                    : '{{ __("Livrables de la tâche") }}';
+
+                if (this.modalEl && window.GappUI?.IziModalAdapter) {
+                    window.GappUI.IziModalAdapter.open(this.modalEl, {
+                        title: modalTitle,
+                        headerColor: '#17a2b8',
+                        width: 760,
+                    });
+                }
+            });
+        },
+
+        close() {
+            if (this.modalEl && window.GappUI?.IziModalAdapter) {
+                window.GappUI.IziModalAdapter.close(this.modalEl);
+            }
+        }
+    };
+};
 window.realisationTacheSituations = function (situationWorkflowMap) {
     return {
         situationWorkflowMap: situationWorkflowMap || {},

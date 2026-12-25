@@ -185,7 +185,12 @@ export class Select2Adapter {
             }
 
             selectEl.dataset.gappSyncing = '1';
-            $select.val(targetValue).trigger('change.select2');
+            if (!isMultiple && targetValue === '') {
+                selectEl.value = '';
+                $select.val(null).trigger('change.select2');
+            } else {
+                $select.val(targetValue).trigger('change.select2');
+            }
             delete selectEl.dataset.gappSyncing;
         });
 

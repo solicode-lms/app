@@ -55,6 +55,17 @@
             </button>
         </template>
 
+        <template x-if="hasCustomSort">
+            <button type="button"
+                    @click="resetSort()"
+                    class="btn btn-xs btn-outline-secondary mr-2 mb-1 px-2 py-1 d-inline-flex align-items-center"
+                    title="{{ __('Réinitialiser le tri par défaut') }}">
+                <i class="fas fa-sort mr-1"></i>
+                <span>{{ __('Supprimer tri') }}</span>
+                <i class="fas fa-times ml-2"></i>
+            </button>
+        </template>
+
         <template x-if="hasActiveFilters && pinFilterUrl">
             <button type="button"
                     @click="togglePinFilters()"

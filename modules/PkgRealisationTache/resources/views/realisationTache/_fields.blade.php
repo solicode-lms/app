@@ -17,26 +17,6 @@
                 'foreignKey' => 'realisation_tache_id',
                 'tab' => 'historiqueRealisationTaches',
             ],
-            [
-                'channel' => 'realisationTache.liveCodings',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'liveCodings',
-            ],
-            [
-                'channel' => 'realisationTache.presenceTacheAbsences',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'presenceTacheAbsences',
-            ],
-            [
-                'channel' => 'realisationTache.revisionTaches',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'revisionTaches',
-            ],
-            [
-                'channel' => 'realisationTache.suiviAccompagnements',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'suiviAccompagnements',
-            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationTache::realisationTache.singular'),
@@ -87,38 +67,6 @@
                    :class="{ 'active': activeTab === 'historiqueRealisationTaches' }"
                    @click.prevent="activeTab = 'historiqueRealisationTaches'">
                     <i class="fas fa-history mr-1"></i> {{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'liveCodings' }"
-                   @click.prevent="activeTab = 'liveCodings'">
-                    <i class="fas fa-table mr-1"></i> {{ __('PkgRealisationTache::liveCoding.plural') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'presenceTacheAbsences' }"
-                   @click.prevent="activeTab = 'presenceTacheAbsences'">
-                    <i class="fas fa-table mr-1"></i> {{ __('PkgAbsences::presenceTacheAbsence.plural') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'revisionTaches' }"
-                   @click.prevent="activeTab = 'revisionTaches'">
-                    <i class="fas fa-table mr-1"></i> {{ __('PkgRealisationTache::revisionTache.plural') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'suiviAccompagnements' }"
-                   @click.prevent="activeTab = 'suiviAccompagnements'">
-                    <i class="fas fa-table mr-1"></i> {{ __('PkgTableauBord::suiviAccompagnement.plural') }}
                 </a>
             </li>
         </ul>
@@ -404,81 +352,6 @@
                 'realisationTaches' => $realisationTaches ?? collect(),
                 'users' => $users ?? collect(),
                 'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? ($permissions ?? []),
-            ])
-
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
-                </button>
-            </div>
-        </div>
-        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'liveCodings'" x-cloak>
-            @include('PkgRealisationTache::liveCoding._index', [
-                'isMany' => true,
-                'channel' => 'realisationTache.liveCodings',
-                'modalIdPrefix' => 'realisationTache-liveCodings',
-                'includeModals' => false,
-                'lockedFields' => ['realisation_tache_id'],
-                'realisationTaches' => $realisationTaches ?? collect(),
-                'liveCodingPermissions' => $liveCodingPermissions ?? ($permissions ?? []),
-            ])
-
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
-                </button>
-            </div>
-        </div>
-        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'presenceTacheAbsences'" x-cloak>
-            @include('PkgAbsences::presenceTacheAbsence._index', [
-                'isMany' => true,
-                'channel' => 'realisationTache.presenceTacheAbsences',
-                'modalIdPrefix' => 'realisationTache-presenceTacheAbsences',
-                'includeModals' => false,
-                'lockedFields' => ['realisation_tache_id'],
-                'presences' => $presences ?? collect(),
-                'realisationTaches' => $realisationTaches ?? collect(),
-                'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
-                'presenceTacheAbsencePermissions' => $presenceTacheAbsencePermissions ?? ($permissions ?? []),
-            ])
-
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
-                </button>
-            </div>
-        </div>
-        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'revisionTaches'" x-cloak>
-            @include('PkgRealisationTache::revisionTache._index', [
-                'isMany' => true,
-                'channel' => 'realisationTache.revisionTaches',
-                'modalIdPrefix' => 'realisationTache-revisionTaches',
-                'includeModals' => false,
-                'lockedFields' => ['realisation_tache_id'],
-                'realisationTaches' => $realisationTaches ?? collect(),
-                'revisionTachePermissions' => $revisionTachePermissions ?? ($permissions ?? []),
-            ])
-
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
-                </button>
-            </div>
-        </div>
-        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'suiviAccompagnements'" x-cloak>
-            @include('PkgTableauBord::suiviAccompagnement._index', [
-                'isMany' => true,
-                'channel' => 'realisationTache.suiviAccompagnements',
-                'modalIdPrefix' => 'realisationTache-suiviAccompagnements',
-                'includeModals' => false,
-                'lockedFields' => ['realisation_tache_id'],
-                'realisationTaches' => $realisationTaches ?? collect(),
-                'formateurs' => $formateurs ?? collect(),
-                'suiviAccompagnementPermissions' => $suiviAccompagnementPermissions ?? ($permissions ?? []),
             ])
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">

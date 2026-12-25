@@ -63,6 +63,17 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
         );
         $this->assertStringNotContainsString('guide-aide-button', $customIndex);
         $this->assertStringNotContainsString('ViewStateService', $customIndex);
+        $this->assertStringContainsString('btn-group btn-group-sm', $customIndex);
+        $this->assertStringNotContainsString('viewTypeDropdown', $customIndex);
+
+        $customKanban = (string) file_get_contents(
+            base_path('modules/PkgRealisationTache/resources/views/realisationTache/custom/_kanban.blade.php')
+        );
+        $this->assertStringContainsString('gapp-kanban-board-4col', $customKanban);
+        $this->assertStringContainsString('À faire', $customKanban);
+        $this->assertStringContainsString('En cours', $customKanban);
+        $this->assertStringContainsString('En validation', $customKanban);
+        $this->assertStringContainsString('Terminé', $customKanban);
     }
 
     public function test_index_renders_kanban_and_evaluateur_defaults_to_table_evaluation(): void
@@ -86,13 +97,23 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
         $this->assertSame(['table', 'kanban', 'table-evaluation'], $viewTypes);
         $this->assertNotEmpty($jsonRes->json('data.0.etat_options_by_workflow'));
         $this->assertArrayHasKey('tache_bareme', $jsonRes->json('data.0'));
+        $this->assertArrayHasKey('is_live_coding_task', $jsonRes->json('data.0'));
+        $this->assertArrayHasKey('formateur_id', $jsonRes->json('data.0'));
         $this->assertArrayHasKey('livrables_visibles', $jsonRes->json('data.0'));
 
+        [$rt1, $rt2] = $ctx['rts'];
+        $idsAsc = array_column($jsonRes->json('data'), 'id');
+        $this->assertSame([$rt1->id, $rt2->id], array_values(array_intersect($idsAsc, [$rt1->id, $rt2->id])));
+        $this->assertSame($rt1->tache->titre, collect($jsonRes->json('data'))->firstWhere('id', $rt1->id)['label']);
+
+        $descRes = $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.index', ['sort' => 'tache_ordre', 'dir' => 'desc']))->assertOk();
+        $idsDesc = array_column($descRes->json('data'), 'id');
+        $this->assertSame([$rt2->id, $rt1->id], array_values(array_intersect($idsDesc, [$rt1->id, $rt2->id])));
+
         // Évaluateur (non-formateur) => table-evaluation par défaut si view_type absent
-        $evalRes = $this->actingAs($ctx['evaluateurUser'])
-            ->getJson(route('realisationTaches.index'));
-        $evalRes->assertOk()
-            ->assertJsonPath('viewType', 'table-evaluation');
+        $this->actingAs($ctx['evaluateurUser'])->getJson(route('realisationTaches.index'))
+            ->assertOk()->assertJsonPath('viewType', 'table-evaluation');
     }
 
     public function test_kanban_patch_inline_transition_valide_et_blocage_422_livrable_manquant(): void
@@ -211,6 +232,141 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
         $this->assertSame(40, (int) $ta->fresh()->seuil_live_coding);
     }
 
+    public function test_remarque_evaluateur_restreint_au_role_evaluateur(): void
+    {
+        $ctx = $this->createContext();
+        [$rt1] = $ctx['rts'];
+        $etatInProgress = $this->resolveEtatByWorkflowCode('IN_PROGRESS', $ctx['formateur']->id);
+
+        // Formateur (non-évaluateur) bloqué sur patchInline et sanitized sur PUT
+        $this->actingAs($ctx['formateurUser'])
+            ->patchJson(route('realisationTaches.patchInline', ['id' => $rt1->id]), [
+                'changes' => ['remarque_evaluateur' => 'Modification formateur'],
+            ])
+            ->assertStatus(422);
+
+        $this->actingAs($ctx['apprenantUser'])
+            ->patchJson(route('realisationTaches.patchInline', ['id' => $rt1->id]), [
+                'changes' => ['remarque_evaluateur' => 'Modification apprenant'],
+            ])
+            ->assertStatus(422);
+
+        $this->actingAs($ctx['apprenantUser'])
+            ->putJson(route('realisationTaches.update', ['realisationTache' => $rt1->id]), [
+                'tache_id' => $rt1->tache_id,
+                'etat_realisation_tache_id' => $etatInProgress?->id ?? $rt1->etat_realisation_tache_id,
+                'realisation_projet_id' => $rt1->realisation_projet_id,
+                'dateDebut' => now()->format('Y-m-d H:i:s'),
+                'cache_nombre_revisions' => 0,
+                'tache_affectation_id' => $rt1->tache_affectation_id,
+                'remarque_evaluateur' => 'Modification interdite',
+            ])
+            ->assertOk();
+        $this->assertNull($rt1->fresh()->remarque_evaluateur);
+
+        $this->actingAs($ctx['formateurUser']);
+        $this->assertThrows(
+            static fn () => app(RealisationTacheService::class)->update($rt1->id, [
+                'remarque_evaluateur' => 'Direct update interdit',
+            ]),
+            \Illuminate\Validation\ValidationException::class
+        );
+        $this->assertNull($rt1->fresh()->remarque_evaluateur);
+
+        // Évaluateur autorisé via patchInline
+        foreach (['edit-realisationTache', 'update-realisationTache'] as $pName) {
+            $perm = Permission::firstOrCreate(['name' => $pName, 'guard_name' => 'web'], ['reference' => $pName]);
+            $ctx['evaluateurUser']->givePermissionTo($perm);
+        }
+
+        $this->actingAs($ctx['evaluateurUser'])
+            ->patchJson(route('realisationTaches.patchInline', ['id' => $rt1->id]), [
+                'changes' => ['remarque_evaluateur' => 'Validation évaluateur OK'],
+            ])
+            ->assertOk();
+        $this->assertSame('Validation évaluateur OK', $rt1->fresh()->remarque_evaluateur);
+    }
+
+    public function test_chat_whatsapp_crud_et_controle_auteur_strict(): void
+    {
+        $ctx = $this->createContext();
+        [$rt1] = $ctx['rts'];
+
+        // 1. Apprenant propriétaire poste un message
+        $storeRes = $this->actingAs($ctx['apprenantUser'])
+            ->postJson(route('realisationTaches.messages.store', ['realisationTache' => $rt1->id]), [
+                'commentaire' => 'Question sur la tâche',
+            ]);
+        $storeRes->assertCreated()
+            ->assertJsonPath('data.sender_role', 'apprenant')
+            ->assertJsonPath('data.is_mine', true)
+            ->assertJsonPath('data.is_edited', false)
+            ->assertJsonPath('data.can_edit', true)
+            ->assertJsonPath('data.can_delete', true);
+        $msgId = $storeRes->json('data.id');
+
+        // 2. Formateur lit le fil et ne peut ni modifier ni supprimer le message de l'apprenant (403)
+        $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.messages.index', ['realisationTache' => $rt1->id]))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $msgId)
+            ->assertJsonPath('data.0.is_mine', false)
+            ->assertJsonPath('data.0.can_edit', false)
+            ->assertJsonPath('data.0.can_delete', false);
+
+        $this->actingAs($ctx['formateurUser'])
+            ->patchJson(route('realisationTaches.messages.update', ['realisationTache' => $rt1->id, 'message' => $msgId]), [
+                'commentaire' => 'Piratage',
+            ])
+            ->assertStatus(403);
+
+        $this->actingAs($ctx['formateurUser'])
+            ->deleteJson(route('realisationTaches.messages.destroy', ['realisationTache' => $rt1->id, 'message' => $msgId]))
+            ->assertStatus(403);
+
+        // 3. Apprenant propriétaire modifie son message -> is_edited = true
+        $this->actingAs($ctx['apprenantUser'])
+            ->patchJson(route('realisationTaches.messages.update', ['realisationTache' => $rt1->id, 'message' => $msgId]), [
+                'commentaire' => 'Question mise à jour',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.commentaire', 'Question mise à jour')
+            ->assertJsonPath('data.is_edited', true);
+
+        // 4. Formateur répond, apprenant bloqué (403) sur le message du formateur, autre apprenant bloqué (403)
+        $formMsgId = $this->actingAs($ctx['formateurUser'])
+            ->postJson(route('realisationTaches.messages.store', ['realisationTache' => $rt1->id]), [
+                'commentaire' => 'Réponse formateur',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.sender_role', 'formateur')
+            ->json('data.id');
+
+        $this->actingAs($ctx['apprenantUser'])
+            ->patchJson(route('realisationTaches.messages.update', ['realisationTache' => $rt1->id, 'message' => $formMsgId]), [
+                'commentaire' => 'Edit interdit',
+            ])
+            ->assertStatus(403);
+
+        $otherApp = $this->createApprenantWithUser($ctx['groupe'], ['index-realisationTache']);
+        $this->actingAs($otherApp['user'])
+            ->getJson(route('realisationTaches.messages.index', ['realisationTache' => $rt1->id]))
+            ->assertStatus(403);
+
+        // 5. Garde must_change_password
+        $ctx['apprenantUser']->forceFill(['must_change_password' => true])->save();
+        $this->actingAs($ctx['apprenantUser'])
+            ->getJson(route('realisationTaches.messages.index', ['realisationTache' => $rt1->id]))
+            ->assertStatus(403);
+        $ctx['apprenantUser']->forceFill(['must_change_password' => false])->save();
+
+        // 6. Suppression par l'auteur
+        $this->actingAs($ctx['apprenantUser'])
+            ->deleteJson(route('realisationTaches.messages.destroy', ['realisationTache' => $rt1->id, 'message' => $msgId]))
+            ->assertOk();
+        $this->assertDatabaseMissing('commentaire_realisation_taches', ['id' => $msgId]);
+    }
+
     private function createContext(bool $withLivrableOnSecondTask = false): array
     {
         $filiere = Filiere::query()->first();
@@ -262,31 +418,20 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
             'formateur_id' => $formateurCtx['formateur']->id,
         ]);
         $tache1 = Tache::create([
-            'ordre' => 1,
-            'priorite' => 1,
-            'titre' => 'Tâche Kanban 1 ' . $uid,
-            'projet_id' => $projet->id,
-            'note' => 20,
-            'is_live_coding_task' => true,
-            'seuil_live_coding' => 50,
-            'reference' => 't-kb1-' . $uid,
+            'ordre' => 1, 'priorite' => 1, 'titre' => 'Tâche Kanban 1 ' . $uid,
+            'projet_id' => $projet->id, 'note' => 20, 'is_live_coding_task' => true,
+            'seuil_live_coding' => 50, 'reference' => 't-kb1-' . $uid,
         ]);
         $tache2 = Tache::create([
-            'ordre' => 2,
-            'priorite' => 2,
-            'titre' => 'Tâche Kanban 2 ' . $uid,
-            'projet_id' => $projet->id,
-            'note' => 10,
-            'reference' => 't-kb2-' . $uid,
+            'ordre' => 2, 'priorite' => 2, 'titre' => 'Tâche Kanban 2 ' . $uid,
+            'projet_id' => $projet->id, 'note' => 10, 'reference' => 't-kb2-' . $uid,
         ]);
 
         if ($withLivrableOnSecondTask) {
             $nature = NatureLivrable::first() ?? NatureLivrable::create(['nom' => 'Code', 'reference' => 'nat-' . $uid]);
             $livrable = Livrable::create([
-                'titre' => 'Livrable requis ' . $uid,
-                'projet_id' => $projet->id,
-                'nature_livrable_id' => $nature->id,
-                'reference' => 'liv-' . $uid,
+                'titre' => 'Livrable requis ' . $uid, 'projet_id' => $projet->id,
+                'nature_livrable_id' => $nature->id, 'reference' => 'liv-' . $uid,
             ]);
             $tache2->livrables()->attach($livrable->id);
         }
@@ -295,49 +440,31 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
         $affectation->evaluateurs()->sync([$evaluateur->id]);
 
         $ta1 = TacheAffectation::create([
-            'tache_id' => $tache1->id,
-            'affectation_projet_id' => $affectation->id,
-            'seuil_live_coding' => 50,
-            'pourcentage_realisation_cache' => 0,
-            'reference' => 'ta-kb1-' . $uid,
+            'tache_id' => $tache1->id, 'affectation_projet_id' => $affectation->id,
+            'seuil_live_coding' => 50, 'pourcentage_realisation_cache' => 0, 'reference' => 'ta-kb1-' . $uid,
         ]);
         $ta2 = TacheAffectation::create([
-            'tache_id' => $tache2->id,
-            'affectation_projet_id' => $affectation->id,
-            'seuil_live_coding' => 50,
-            'pourcentage_realisation_cache' => 0,
-            'reference' => 'ta-kb2-' . $uid,
+            'tache_id' => $tache2->id, 'affectation_projet_id' => $affectation->id,
+            'seuil_live_coding' => 50, 'pourcentage_realisation_cache' => 0, 'reference' => 'ta-kb2-' . $uid,
         ]);
 
         $rp = RealisationProjet::create([
-            'affectation_projet_id' => $affectation->id,
-            'apprenant_id' => $appCtx['apprenant']->id,
-            'etats_realisation_projet_id' => $etatRp->id,
-            'date_debut' => now(),
-            'date_fin' => now()->addDays(7),
-            'reference' => 'rp-kb-' . $uid,
+            'affectation_projet_id' => $affectation->id, 'apprenant_id' => $appCtx['apprenant']->id,
+            'etats_realisation_projet_id' => $etatRp->id, 'date_debut' => now(),
+            'date_fin' => now()->addDays(7), 'reference' => 'rp-kb-' . $uid,
         ]);
 
         $rt1 = Model::withoutEvents(static fn () => RealisationTache::create([
-            'tache_id' => $tache1->id,
-            'etat_realisation_tache_id' => $etatTodo->id,
-            'realisation_projet_id' => $rp->id,
-            'tache_affectation_id' => $ta1->id,
-            'dateDebut' => now(),
-            'cache_nombre_revisions' => 0,
-            'reference' => 'rt-kb1-' . $uid,
+            'tache_id' => $tache1->id, 'etat_realisation_tache_id' => $etatTodo->id, 'realisation_projet_id' => $rp->id,
+            'tache_affectation_id' => $ta1->id, 'dateDebut' => now(), 'cache_nombre_revisions' => 0, 'reference' => 'rt-kb1-' . $uid,
         ]));
         $rt2 = Model::withoutEvents(static fn () => RealisationTache::create([
-            'tache_id' => $tache2->id,
-            'etat_realisation_tache_id' => $etatTodo->id,
-            'realisation_projet_id' => $rp->id,
-            'tache_affectation_id' => $ta2->id,
-            'dateDebut' => now(),
-            'cache_nombre_revisions' => 0,
-            'reference' => 'rt-kb2-' . $uid,
+            'tache_id' => $tache2->id, 'etat_realisation_tache_id' => $etatTodo->id, 'realisation_projet_id' => $rp->id,
+            'tache_affectation_id' => $ta2->id, 'dateDebut' => now(), 'cache_nombre_revisions' => 0, 'reference' => 'rt-kb2-' . $uid,
         ]));
 
         return [
+            'groupe' => $groupe,
             'formateur' => $formateurCtx['formateur'],
             'formateurUser' => $formateurCtx['user'],
             'apprenantUser' => $appCtx['user'],

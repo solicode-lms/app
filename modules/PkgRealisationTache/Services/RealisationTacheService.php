@@ -212,6 +212,50 @@ class RealisationTacheService extends BaseRealisationTacheService
     }
 
     /**
+     * Restreint `remarque_evaluateur` au rôle `evaluateur` uniquement.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public function editableFieldsByRoles(): array
+    {
+        return array_merge(parent::editableFieldsByRoles(), [
+            'remarque_evaluateur' => [Role::EVALUATEUR_ROLE],
+        ]);
+    }
+
+    /**
+     * Résout les champs éditables en tenant compte de tous les rôles actifs de l'utilisateur.
+     *
+     * @return array<int, string>
+     */
+    public function getFieldsEditable(): array
+    {
+        $roleNames = Auth::user()?->roles()->pluck('name')->all() ?? [];
+        if (empty($roleNames)) {
+            return [];
+        }
+
+        $roleMap = $this->editableFieldsByRoles();
+
+        $restricted = collect($roleMap)
+            ->filter(static fn (array $roles) => count(array_intersect($roleNames, $roles)) > 0)
+            ->keys();
+
+        $defaults = collect($this->fieldsSearchable)
+            ->reject(static fn (string $field) => array_key_exists($field, $roleMap));
+
+        $manyToMany = collect($this->manyToManyFields)
+            ->reject(static fn (string $field) => array_key_exists($field, $roleMap));
+
+        return $restricted
+            ->merge($defaults)
+            ->merge($manyToMany)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Retourne les 3 types de vues supportés par l'écran index V3.
      *
      * @return array<int, array{type: string, label: string, icon: string}>
@@ -345,6 +389,35 @@ class RealisationTacheService extends BaseRealisationTacheService
         }
 
         return $map;
+    }
+
+    /**
+     * Retourne la liste des états groupée par `formateur_id` (`id`, `nom`, `color`).
+     *
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    public function loadEtatsByFormateur(): array
+    {
+        $etats = EtatRealisationTache::with(['sysColor', 'workflowTache'])
+            ->orderBy('ordre')
+            ->get();
+
+        $grouped = ['__default__' => []];
+        foreach ($etats as $etat) {
+            $entry = [
+                'id' => (int) $etat->id,
+                'nom' => (string) $etat->nom,
+                'color' => (string) ($etat->sysColor?->hex ?? '#6c757d'),
+                'workflow_tache_id' => $etat->workflow_tache_id ? (int) $etat->workflow_tache_id : null,
+                'workflow_code' => $etat->workflowTache?->code,
+                'is_editable_only_by_formateur' => (bool) $etat->is_editable_only_by_formateur,
+            ];
+
+            $fKey = $etat->formateur_id ? (string) $etat->formateur_id : '__default__';
+            $grouped[$fKey][] = $entry;
+        }
+
+        return $grouped;
     }
 
     /**
@@ -499,6 +572,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         $projetId = $projet?->id;
 
         $data['etag'] = $this->etag($item);
+        $data['label'] = $tacheTitle !== '' ? $tacheTitle : (string) ($data['label'] ?? $item->getKey());
         $data['tache_titre'] = $tacheTitle;
         $data['tache_display_title'] = $tacheDisplayTitle;
         $data['tache_description_excerpt'] = $tache?->description
@@ -542,6 +616,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         $data['remarques_apprenant_text'] = $this->sanitizePlainText($item->remarques_apprenant);
 
         $data['is_live_coding'] = (bool) $item->is_live_coding;
+        $data['is_live_coding_task'] = (bool) ($tache?->is_live_coding_task ?? false);
         $data['is_live_coding_eligible'] = method_exists($item, 'isLiveCodingEligible') ? $item->isLiveCodingEligible() : false;
         $data['seuil_live_coding'] = method_exists($item, 'getSeuilLiveCoding') ? $item->getSeuilLiveCoding() : 50;
         $data['progression_collective'] = $item->tacheAffectation?->pourcentage_realisation_cache !== null

@@ -39,10 +39,10 @@
 
 /* Ce Style est appliquer su tous les badge même qui ne sont pas dans realisation-etat card */
 
-/* Badge pilule avec pastille blanche (aligné à --etat-color) */
+/* Badge pilule avec pastille blanche (aligné à --etat-color / --badge-accent) */
  .badge-etat{
-  --badge-accent: var(--badge-accent, var(--accent));
-  --badge-fg: var(--badge-fg, #0b1324);
+  --badge-accent: var(--etat-color, var(--accent, #6c757d));
+  --badge-fg: #0b1324;
   --badge-bg: color-mix(in srgb, var(--badge-accent) 100%, #ffffff);
   --badge-stroke: color-mix(in srgb, var(--badge-accent) 28%, #e5e7eb);
 
@@ -63,7 +63,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 
-  background: var(--badge-bg) !important;
+  background-color: var(--badge-bg);
   color: var(--badge-fg);
   border: 1px solid var(--badge-stroke);
 }
@@ -124,8 +124,9 @@
 
 /* Avec Progress bar */
 .realisation-etat.with-progress .badge-etat{
-  color: #0b1324 !important;
-  background: #ffffff !important;
+  --badge-accent: var(--etat-color, var(--accent, #6c757d));
+  color: var(--badge-fg, #0b1324);
+  background-color: var(--badge-bg);
 }
 
 
@@ -135,7 +136,7 @@
   .realisation-etat { border-color:#e5e7eb; }
   .realisation-etat .progress{ background:#f3f4f6; }
   .realisation-etat .badge-etat{
-    background: #f9fafb !important;
+    background-color: var(--badge-accent, var(--etat-color, #f9fafb));
     border-color: #e5e7eb;
     color: #0b1324;
   }

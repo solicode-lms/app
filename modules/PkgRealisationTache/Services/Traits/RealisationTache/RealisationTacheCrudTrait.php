@@ -78,6 +78,17 @@ trait RealisationTacheCrudTrait
         }
 
         $currentUser = \Illuminate\Support\Facades\Auth::user();
+        if (
+            $currentUser
+            && array_key_exists('remarque_evaluateur', $data)
+            && ($data['remarque_evaluateur'] ?? '') !== ($realisationTache->remarque_evaluateur ?? '')
+            && !$currentUser->hasRole(\Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE)
+        ) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'remarque_evaluateur' => __('Seul un évaluateur peut modifier la remarque évaluateur.'),
+            ]);
+        }
+
         $isFormateur = $currentUser ? (
             $currentUser->hasRole(\Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE) ||
             $currentUser->hasRole(\Modules\PkgAutorisation\Models\Role::ADMIN_ROLE) ||

@@ -9,8 +9,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgRealisationTache\Controllers\Base\BaseRealisationTacheController;
+use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
+use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgRealisationTache\Services\CommentaireRealisationTacheService;
 use Modules\PkgRealisationTache\Services\SituationPedagogiqueService;
 
 /**
@@ -30,6 +34,13 @@ class RealisationTacheController extends BaseRealisationTacheController
             && !$user->hasRole('formateur')
         ) {
             $request->query->set('view_type', 'table-evaluation');
+        }
+
+        if (!$request->query->has('sort')) {
+            $request->query->set('sort', 'tache_ordre');
+        }
+        if (!$request->query->has('dir') && $request->query('sort', 'tache_ordre') === 'tache_ordre') {
+            $request->query->set('dir', 'asc');
         }
 
         $this->realisationTacheService->setActiveFilters($this->extractIndexFilters($request));
@@ -70,20 +81,31 @@ class RealisationTacheController extends BaseRealisationTacheController
 
         $workflowTachesList = WorkflowTache::with('sysColor')->orderBy('ordre')->get();
         $etatsByFormateurAndWorkflow = $this->realisationTacheService->loadEtatsByFormateurAndWorkflow();
+        $etatsByFormateur = $this->realisationTacheService->loadEtatsByFormateur();
 
-        $tachesMeta = ($base['taches'] ?? collect())->mapWithKeys(static fn ($tache) => [
+        $taches = $base['taches'] ?? collect();
+        if ($taches instanceof \Illuminate\Database\Eloquent\Collection) {
+            $taches->loadMissing('projet');
+        }
+
+        $tachesMeta = $taches->mapWithKeys(static fn ($tache) => [
             (string) $tache->id => [
                 'is_live_coding_task' => (bool) ($tache->is_live_coding_task ?? false),
                 'note' => $tache->note !== null ? (float) $tache->note : null,
+                'formateur_id' => $tache->projet?->formateur_id ? (int) $tache->projet->formateur_id : null,
             ],
         ])->all();
 
+        $user = Auth::user();
+        $isEvaluateur = (bool) ($user && $user->hasRole(Role::EVALUATEUR_ROLE));
         $inactiviteData = $this->realisationTacheService->getLastInactiviteData();
 
         return array_merge($base, [
             'workflowTachesList' => $workflowTachesList,
             'situationWorkflowMap' => SituationPedagogiqueService::SITUATION_WORKFLOW_MAP,
             'etatsByFormateurAndWorkflow' => $etatsByFormateurAndWorkflow,
+            'etatsByFormateur' => $etatsByFormateur,
+            'isEvaluateur' => $isEvaluateur,
             'tachesMeta' => $tachesMeta,
             'inactiviteResume' => $inactiviteData['resume'] ?? null,
             'inactiviteSeanceNom' => $inactiviteData['seance_nom'] ?? null,
@@ -534,6 +556,104 @@ class RealisationTacheController extends BaseRealisationTacheController
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
         } catch (BlException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Liste les messages du chat d'une réalisation de tâche.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesIndex(int $realisationTache): JsonResponse
+    {
+        $entity = RealisationTache::findOrFail($realisationTache);
+
+        try {
+            $messages = app(CommentaireRealisationTacheService::class)
+                ->getMessagesForRealisationTache($entity, Auth::user());
+
+            return response()->json([
+                'success' => true,
+                'data' => $messages,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Ajoute un message au chat d'une réalisation de tâche.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesStore(Request $request, int $realisationTache): JsonResponse
+    {
+        $entity = RealisationTache::findOrFail($realisationTache);
+        $request->merge(['commentaire' => trim((string) $request->input('commentaire', ''))]);
+        $validated = $request->validate([
+            'commentaire' => ['required', 'string', 'max:5000'],
+        ]);
+
+        try {
+            $message = app(CommentaireRealisationTacheService::class)
+                ->createMessageForRealisationTache($entity, Auth::user(), $validated['commentaire']);
+
+            return response()->json([
+                'success' => true,
+                'data' => $message,
+            ], 201);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Met à jour un message du chat (auteur uniquement).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesUpdate(Request $request, int $realisationTache, int $message): JsonResponse
+    {
+        $entity = RealisationTache::findOrFail($realisationTache);
+        $commentaire = CommentaireRealisationTache::findOrFail($message);
+
+        $request->merge(['commentaire' => trim((string) $request->input('commentaire', ''))]);
+        $validated = $request->validate([
+            'commentaire' => ['required', 'string', 'max:5000'],
+        ]);
+
+        try {
+            $updated = app(CommentaireRealisationTacheService::class)
+                ->updateMessageForRealisationTache($entity, $commentaire, Auth::user(), $validated['commentaire']);
+
+            return response()->json([
+                'success' => true,
+                'data' => $updated,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Supprime un message du chat (auteur uniquement).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesDestroy(int $realisationTache, int $message): JsonResponse
+    {
+        $entity = RealisationTache::findOrFail($realisationTache);
+        $commentaire = CommentaireRealisationTache::findOrFail($message);
+
+        try {
+            app(CommentaireRealisationTacheService::class)
+                ->deleteMessageForRealisationTache($entity, $commentaire, Auth::user());
+
+            return response()->json([
+                'success' => true,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
         }
     }
 }

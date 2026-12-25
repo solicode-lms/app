@@ -1756,7 +1756,7 @@
     },
     {
         "reference": "realisation_taches_hasMany_live_codings_realisation_tache_id_editHasMany",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "realisation_taches_hasMany_live_codings_realisation_tache_id",
         "e_metadata_definition_reference": "editHasMany"
     },
@@ -1780,7 +1780,7 @@
     },
     {
         "reference": "realisation_taches_hasMany_revision_taches_realisation_tache_id_editHasMany",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "realisation_taches_hasMany_revision_taches_realisation_tache_id",
         "e_metadata_definition_reference": "editHasMany"
     },
@@ -1804,7 +1804,7 @@
     },
     {
         "reference": "realisation_taches_hasMany_presence_tache_absences_realisation_tache_id_editHasMany",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "realisation_taches_hasMany_presence_tache_absences_realisation_tache_id",
         "e_metadata_definition_reference": "editHasMany"
     },
@@ -1828,7 +1828,7 @@
     },
     {
         "reference": "realisation_taches_hasMany_suivi_accompagnements_realisation_tache_id_editHasMany",
-        "value_boolean": 1,
+        "value_boolean": 0,
         "e_data_field_reference": "realisation_taches_hasMany_suivi_accompagnements_realisation_tache_id",
         "e_metadata_definition_reference": "editHasMany"
     },

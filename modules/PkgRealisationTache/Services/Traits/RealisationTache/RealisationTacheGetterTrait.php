@@ -138,22 +138,24 @@ trait RealisationTacheGetterTrait
 
     /**
      * Tri par défaut :
-     * 1. Date de fin de l'affectation décroissante
-     * 2. Ordre de tâche croissant
+     * 1. Ordre de tâche croissant
+     * 2. Date de fin de l'affectation décroissante
+     * 3. ID réalisation de tâche croissant
      */
     public function defaultSort($query)
     {
         return $query
-            ->join('realisation_projets as sort_rp', 'realisation_taches.realisation_projet_id', '=', 'sort_rp.id')
-            ->join('affectation_projets as sort_ap', 'sort_rp.affectation_projet_id', '=', 'sort_ap.id')
-            ->join('taches as sort_tache', 'realisation_taches.tache_id', '=', 'sort_tache.id')
-            ->orderBy('sort_ap.date_fin', 'desc')
+            ->leftJoin('realisation_projets as sort_rp', 'realisation_taches.realisation_projet_id', '=', 'sort_rp.id')
+            ->leftJoin('affectation_projets as sort_ap', 'sort_rp.affectation_projet_id', '=', 'sort_ap.id')
+            ->leftJoin('taches as sort_tache', 'realisation_taches.tache_id', '=', 'sort_tache.id')
             ->orderBy('sort_tache.ordre', 'asc')
+            ->orderBy('sort_ap.date_fin', 'desc')
+            ->orderBy('realisation_taches.id', 'asc')
             ->select('realisation_taches.*');
     }
 
     /**
-     * Applique le tri sécurisé V3 en gérant les jointures relationnelles (`tache_id`, `etat_realisation_tache_id`, `nombre_livrables`).
+     * Applique le tri sécurisé V3 en gérant les jointures relationnelles (`tache_ordre`, `tache_id`, `etat_realisation_tache_id`, `nombre_livrables`).
      */
     public function applySort($query, $sortFields)
     {
@@ -166,6 +168,19 @@ trait RealisationTacheGetterTrait
 
         foreach ($sortFields as $field => $direction) {
             $dir = strtolower((string) $direction) === 'asc' ? 'asc' : 'desc';
+
+            if ($field === 'tache_ordre' || $field === 'taches.ordre') {
+                $query
+                    ->leftJoin('realisation_projets as sort_rp', "{$table}.realisation_projet_id", '=', 'sort_rp.id')
+                    ->leftJoin('affectation_projets as sort_ap', 'sort_rp.affectation_projet_id', '=', 'sort_ap.id')
+                    ->leftJoin('taches as sort_tache', "{$table}.tache_id", '=', 'sort_tache.id')
+                    ->orderBy('sort_tache.ordre', $dir)
+                    ->orderBy('sort_ap.date_fin', 'desc')
+                    ->orderBy("{$table}.id", 'asc')
+                    ->addSelect("{$table}.*");
+                $applied = true;
+                continue;
+            }
 
             if ($field === 'tache_id') {
                 $query
