@@ -2,7 +2,7 @@ import { HttpClient } from '../gapp-ui/core/HttpClient';
 import { Notifier } from '../gapp-ui/core/Notifier';
 
 /**
- * Orchestrateur Alpine.js de Gapp Studio (3 volets Master-Detail).
+ * Orchestrateur Alpine.js de Gapp Studio (Workspace pleine largeur + Explorateur compact repliable + Tiroir Guide).
  */
 export function gappStudio(config = {}) {
     return {
@@ -23,6 +23,10 @@ export function gappStudio(config = {}) {
         explorerFilter: 'all',
         collapsedPackages: {},
 
+        explorerOpen: true,
+        guideDrawerOpen: false,
+        consoleOpen: false,
+
         hasPendingExport: false,
         loadingWorkspace: false,
         savingKey: '',
@@ -36,6 +40,34 @@ export function gappStudio(config = {}) {
             if (typeof document !== 'undefined' && document.body) {
                 document.body.classList.add('sidebar-collapse');
             }
+            try {
+                const saved = localStorage.getItem('gapp_studio_explorer_open');
+                if (saved === '0' || saved === 'false') {
+                    this.explorerOpen = false;
+                }
+            } catch (e) {
+                // Ignore localStorage restrictions
+            }
+        },
+
+        toggleExplorer() {
+            this.explorerOpen = !this.explorerOpen;
+            try {
+                localStorage.setItem('gapp_studio_explorer_open', this.explorerOpen ? '1' : '0');
+            } catch (e) {
+                // Ignore localStorage restrictions
+            }
+        },
+
+        openGuide(ref = null) {
+            if (ref) {
+                this.activeGuideRef = ref;
+            }
+            this.guideDrawerOpen = true;
+        },
+
+        closeGuide() {
+            this.guideDrawerOpen = false;
         },
 
         get currentModel() {
@@ -88,18 +120,19 @@ export function gappStudio(config = {}) {
         },
 
         async selectModel(modelId) {
-            if (!modelId || modelId === this.selectedModelId) return;
+            const numericId = Number(modelId || 0);
+            if (!numericId || numericId === Number(this.selectedModelId)) return;
             this.loadingWorkspace = true;
             try {
-                const url = String(this.urls.workspace || '').replace(':id', String(modelId));
+                const url = String(this.urls.workspace || '').replace(':id', String(numericId));
                 const res = await HttpClient.request(url, { method: 'GET' });
                 if (res?.workspace) {
                     this.workspace = res.workspace;
-                    this.selectedModelId = Number(modelId);
+                    this.selectedModelId = numericId;
                     this.selectedFieldId = res.workspace.fields?.[0]?.id || null;
                     if (typeof window !== 'undefined' && window.history?.replaceState) {
                         const nextUrl = new URL(window.location.href);
-                        nextUrl.searchParams.set('e_model_id', String(modelId));
+                        nextUrl.searchParams.set('e_model_id', String(numericId));
                         window.history.replaceState({}, '', nextUrl.toString());
                     }
                 }
@@ -117,9 +150,7 @@ export function gappStudio(config = {}) {
         },
 
         focusGuide(ref) {
-            if (ref) {
-                this.activeGuideRef = ref;
-            }
+            this.openGuide(ref);
         },
 
         async toggleFieldBool(field, defRef) {
@@ -266,6 +297,7 @@ export function gappStudio(config = {}) {
         async runCli(action) {
             if (!this.canExecuteCli || this.cliRunning) return;
             this.cliRunning = true;
+            this.consoleOpen = true;
             this.appendLog(`$ gapp ${action}${action === 'make:crud' ? ' ' + (this.currentModel?.name || '') : ''} .`);
 
             try {

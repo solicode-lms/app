@@ -1,7 +1,7 @@
 <div class="card card-outline card-info mb-0">
     <div class="card-header bg-white py-2 px-3">
         <template x-if="currentModel">
-            <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div class="d-flex flex-wrap justify-content-between align-items-center" style="gap: 0.5rem;">
                 <div>
                     <div class="d-flex flex-wrap align-items-center" style="gap: 0.4rem;">
                         <span class="badge badge-info" x-text="currentModel.package_name"></span>
@@ -16,10 +16,30 @@
                               x-text="(currentAudit.affichage_count + currentAudit.traitement_count) > 0 ? ((currentAudit.affichage_count + currentAudit.traitement_count) + ' custom/') : '100 % Natif'"></span>
                     </div>
                 </div>
-                <div class="mt-2 mt-sm-0">
-                    <a :href="'{{ route('eDataFields.index') }}?e_model_id=' + currentModel.id" class="btn btn-xs btn-outline-info">
+
+                <!-- Actions CLI directement dans la barre d'outils -->
+                <div class="d-flex flex-wrap align-items-center" style="gap: 0.35rem;">
+                    <a :href="'{{ route('eDataFields.index') }}?e_model_id=' + currentModel.id" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-external-link-alt mr-1"></i>{{ __('CRUD Champs') }}
                     </a>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-info"
+                            @click="requestCli('meta:status')"
+                            :disabled="!canExecuteCli || cliRunning">
+                        <i class="fas fa-sync-alt mr-1"></i><code>meta:status</code>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            @click="requestCli('meta:export')"
+                            :disabled="!canExecuteCli || cliRunning">
+                        <i class="fas fa-file-export mr-1"></i><code>meta:export</code>
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-info"
+                            @click="requestCli('make:crud')"
+                            :disabled="!canExecuteCli || cliRunning || !currentModel">
+                        <i class="fas fa-bolt mr-1"></i><code>make:crud</code>
+                    </button>
                 </div>
             </div>
         </template>
@@ -34,7 +54,7 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a href="#" class="nav-link small font-weight-bold" :class="{ 'active': activeTab === 'model' }" @click.prevent="activeTab = 'model'; focusGuide('generationMode')">
+                <a href="#" class="nav-link small font-weight-bold" :class="{ 'active': activeTab === 'model' }" @click.prevent="activeTab = 'model'">
                     <i class="fas fa-sliders-h mr-1"></i>{{ __('Paramètres & generationMode') }}
                 </a>
             </li>
@@ -67,10 +87,22 @@
                             <th style="width: 74px;">#</th>
                             <th>{{ __('Champ') }}</th>
                             <th>{{ __('Type') }}</th>
-                            <th class="text-center">InTable</th>
-                            <th class="text-center">Form</th>
-                            <th class="text-center">Sortable</th>
-                            <th class="text-center">Filter</th>
+                            <th class="text-center">
+                                InTable
+                                <button type="button" class="btn btn-xs btn-link p-0 ml-1" @click.stop="openGuide('displayInTable')" title="Guide"><i class="fas fa-question-circle text-info"></i></button>
+                            </th>
+                            <th class="text-center">
+                                Form
+                                <button type="button" class="btn btn-xs btn-link p-0 ml-1" @click.stop="openGuide('displayInForm')" title="Guide"><i class="fas fa-question-circle text-info"></i></button>
+                            </th>
+                            <th class="text-center">
+                                Sortable
+                                <button type="button" class="btn btn-xs btn-link p-0 ml-1" @click.stop="openGuide('sortable')" title="Guide"><i class="fas fa-question-circle text-info"></i></button>
+                            </th>
+                            <th class="text-center">
+                                Filter
+                                <button type="button" class="btn btn-xs btn-link p-0 ml-1" @click.stop="openGuide('filterable')" title="Guide"><i class="fas fa-question-circle text-info"></i></button>
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -115,11 +147,13 @@
             <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <strong class="small">{{ __('Mode de génération (generationMode)') }}</strong>
-                    <button type="button" class="btn btn-xs btn-link" @click="focusGuide('generationMode')">{{ __('Voir guide') }}</button>
+                    <button type="button" class="btn btn-xs btn-outline-info" @click="openGuide('generationMode')">
+                        <i class="fas fa-book mr-1"></i>{{ __('Ouvrir guide') }}
+                    </button>
                 </div>
                 <div class="row">
                     <template x-for="mode in allowedGenerationModes" :key="mode">
-                        <div class="col-md-6 mb-2">
+                        <div class="col-md-3 col-sm-6 mb-2">
                             <div class="gapp-genmode-card" :class="{ 'is-active': currentModel?.generation_mode === mode }" @click="setGenerationMode(mode)">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <code class="font-weight-bold" x-text="mode"></code>
@@ -145,7 +179,7 @@
                             <td><code x-text="mm.definition_reference"></code></td>
                             <td class="small" x-text="mm.value ?? '—'"></td>
                             <td class="text-right">
-                                <button type="button" class="btn btn-xs btn-outline-info" @click="focusGuide(mm.definition_reference)">Guide</button>
+                                <button type="button" class="btn btn-xs btn-outline-info" @click="openGuide(mm.definition_reference)">Guide</button>
                             </td>
                         </tr>
                     </template>
@@ -180,7 +214,7 @@
 
         <div x-show="!loadingWorkspace && activeTab === 'audit'" x-cloak>
             <div class="row">
-                <div class="col-md-6 mb-2">
+                <div class="col-md-4 mb-2">
                     <div class="border rounded p-2 h-100 small">
                         <div class="font-weight-bold text-primary mb-1">{{ __('Affichage personnalisé') }} (<span x-text="currentAudit.affichage_count"></span>)</div>
                         <template x-if="(currentAudit.affichage_files || []).length === 0">
@@ -193,7 +227,7 @@
                         </ul>
                     </div>
                 </div>
-                <div class="col-md-6 mb-2">
+                <div class="col-md-4 mb-2">
                     <div class="border rounded p-2 h-100 small">
                         <div class="font-weight-bold text-info mb-1">{{ __('Traitement personnalisé') }} (<span x-text="currentAudit.traitement_count"></span>)</div>
                         <template x-if="(currentAudit.traitement_files || []).length === 0">
@@ -206,8 +240,8 @@
                         </ul>
                     </div>
                 </div>
-                <div class="col-12">
-                    <div class="border rounded p-2 small" :class="(currentAudit.unlocked_base_files || []).length > 0 ? 'border-danger bg-light' : 'bg-light'">
+                <div class="col-md-4 mb-2">
+                    <div class="border rounded p-2 h-100 small" :class="(currentAudit.unlocked_base_files || []).length > 0 ? 'border-danger bg-light' : 'bg-light'">
                         <div class="font-weight-bold mb-1">{{ __('Fichiers Base* déverrouillés') }} (<span x-text="(currentAudit.unlocked_base_files || []).length"></span>)</div>
                         <template x-if="(currentAudit.unlocked_base_files || []).length === 0">
                             <span class="text-muted">{{ __('Tous les verrous Base* sont intacts.') }}</span>
@@ -221,5 +255,24 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Console CLI escamotable (masquée au repos) -->
+    <div class="card-footer bg-light p-2" x-show="consoleOpen" x-cloak>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small font-weight-bold">
+                <i class="fas fa-terminal mr-1"></i>{{ __('Console CLI Gapp') }}
+                <span class="text-muted font-weight-normal" x-show="cliRunning">({{ __('Exécution en cours...') }})</span>
+            </span>
+            <div>
+                <button type="button" class="btn btn-xs btn-outline-secondary mr-1" @click="cliLogs = ''">
+                    {{ __('Vider') }}
+                </button>
+                <button type="button" class="btn btn-xs btn-outline-secondary" @click="consoleOpen = false">
+                    <i class="fas fa-times"></i> {{ __('Masquer') }}
+                </button>
+            </div>
+        </div>
+        <div class="gapp-studio-console" x-ref="cliConsole" x-text="cliLogs"></div>
     </div>
 </div>

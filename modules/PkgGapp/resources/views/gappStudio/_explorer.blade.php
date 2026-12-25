@@ -1,10 +1,16 @@
 <div class="card card-outline card-info mb-0">
     <div class="card-header p-2 bg-light">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="small font-weight-bold text-muted text-uppercase">{{ __('Explorateur') }}</span>
+            <button type="button" class="btn btn-xs btn-light border" @click="toggleExplorer()" title="{{ __('Replier') }}">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
         <div class="input-group input-group-sm mb-2">
             <div class="input-group-prepend">
                 <span class="input-group-text bg-white"><i class="fas fa-search"></i></span>
             </div>
-            <input type="text" class="form-control" x-model="search" placeholder="{{ __('Filtrer package ou modèle...') }}">
+            <input type="text" class="form-control" x-model="search" placeholder="{{ __('Filtrer...') }}">
         </div>
         <div class="btn-group btn-group-sm w-100" role="group">
             <button type="button" class="btn" :class="explorerFilter === 'all' ? 'btn-info' : 'btn-outline-secondary'" @click="explorerFilter = 'all'">{{ __('Tous') }}</button>
@@ -33,7 +39,7 @@
 
                 <div x-show="!collapsedPackages[pkg.id]">
                     <template x-for="m in pkg.models" :key="m.id">
-                        <div class="gapp-studio-model-item d-flex justify-content-between align-items-center px-3 py-2 border-bottom small"
+                        <div class="gapp-studio-model-item d-flex justify-content-between align-items-center px-2 py-2 border-bottom small"
                              :class="{ 'is-active': Number(selectedModelId) === Number(m.id) }"
                              @click="selectModel(m.id)">
                             <div class="text-truncate mr-1">
