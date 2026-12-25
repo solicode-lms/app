@@ -21,124 +21,13 @@
     <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
         <div class="px-1 pt-1 pb-2">
             <h6 class="text-muted mb-2">
-                <i class="fas fa-sitemap mr-1"></i>{{ __('Rôle et structure') }}
+                <i class="fas fa-info-circle mr-1"></i>{{ __('Détails') }}
             </h6>
             <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.singular')) }}</small>
-                        <span x-text="item.parent_label || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgAutorisation::role.singular')) }}</small>
-                        <span x-text="item.role_name || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::sysModule.singular')) }}</small>
-                        <span :style="item.sysModule_color ? ('border-left: 4px solid ' + item.sysModule_color + '; padding-left: 8px; display: inline-block;') : ''"
-                              x-text="item.sysModule_name || '—'"></span>
-                    </div>
-                </div>
-
-
-            </div>
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-palette mr-1"></i>{{ __('Affichage et statut') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-2 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.ordre')) }}</small>
-                        <strong x-text="item.ordre ?? '—'"></strong>
-                    </div>
-                </div>
-
-
                 <div class="show_group col-12 col-md-6 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
                         <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.label')) }}</small>
                         <strong x-text="item.label || '—'"></strong>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.icon')) }}</small>
-                        <i :class="item.icon"></i>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.is_active')) }}</small>
-                        <span class="badge"
-                              :class="item.is_active ? 'badge-success' : 'badge-secondary'"
-                              x-text="item.is_active ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.is_custom')) }}</small>
-                        <span class="badge"
-                              :class="item.is_custom ? 'badge-success' : 'badge-secondary'"
-                              x-text="item.is_custom ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </div>
-                </div>
-
-
-            </div>
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-route mr-1"></i>{{ __('Navigation et droits') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.route_name')) }}</small>
-                        <span x-text="item.route_name || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.permission_name')) }}</small>
-                        <span x-text="item.permission_name || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.url_pattern')) }}</small>
-                        <span x-text="item.url_pattern || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.route_params')) }}</small>
-                        <span x-text="item.route_params || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.reference')) }}</small>
-                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
                     </div>
                 </div>
 

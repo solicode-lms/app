@@ -25,6 +25,9 @@
                     <th :class="sortClass('name')" @click="toggleSort('name')">
                         {{ ucfirst(__('Core::sysColor.name')) }}
                     </th>
+                    <th :class="sortClass('hex')" @click="toggleSort('hex')">
+                        {{ ucfirst(__('Core::sysColor.hex')) }}
+                    </th>
                     <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
             </thead>
@@ -32,7 +35,7 @@
                 @section('sysColor-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 3 : 3 }}" class="text-center py-4 text-muted">
+                        <td colspan="{{ $isMany ? 4 : 4 }}" class="text-center py-4 text-muted">
                             <i class="fas fa-inbox fa-lg d-block mb-2"></i>
                             <span>{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -87,6 +90,35 @@
                                 <span class="badge"
                                       :style="'background-color: ' + (item.hex || '#6c757d') + '; color: #fff;'"
                                       x-text="item.name || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td style="white-space: normal; max-width: 240px;"
+                            :class="{ 'editable-cell': canInlineEdit(item, 'hex') }"
+                            data-gapp-inline-field="hex"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'hex')">
+                            <template x-if="isInlineEditing(item.id, 'hex')">
+                                <div class="input-group input-group-sm">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           :data-gapp-inline-input="item.id + '-hex'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'hex')">
+                                <span x-text="item.hex || '—'"></span>
                             </template>
                         </td>
 

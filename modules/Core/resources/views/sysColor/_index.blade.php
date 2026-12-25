@@ -11,7 +11,7 @@
     $package = __('Core::Core.name');
     $titre = __('Core::sysColor.singular');
     $sysColorPermissions = $sysColorPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['name'];
+    $resolvedInlineFields = $inlineFields ?? ['name', 'hex'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [

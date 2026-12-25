@@ -30,10 +30,12 @@ class BaseSysColorService extends Base3Service
 
     protected array $inlineEditableFields = [
         'name',
+        'hex',
     ];
 
     protected array $inlineFieldTypes = [
         'name' => 'string',
+        'hex' => 'string',
     ];
 
     /**

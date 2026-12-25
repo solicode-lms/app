@@ -15,15 +15,10 @@
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
-        [
+        ...(!$isMany ? [[
             'field' => 'parent_id',
             'placeholder' => __('Core::menuItem.plural'),
             'options' => ($parents ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->label])->all(),
-        ],
-        ...(!$isMany ? [[
-            'field' => 'role_id',
-            'placeholder' => __('PkgAutorisation::role.plural'),
-            'options' => ($roles ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->name])->all(),
         ]] : []),
         [
             'field' => 'is_active',
@@ -320,6 +315,21 @@
     @include('Core::menuItem._show', [
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
+    ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    @include('Core::menuItem._fields', [
+        'channel' => 'menuItem.menuItems',
+        'modalIdPrefix' => 'menuItem-menuItems',
+        'lockedFields' => ['parent_id'],
+        'editableFields' => [],
+        'parents' => $parents ?? collect(),
+        'roles' => $roles ?? collect(),
+        'sysModules' => $sysModules ?? collect(),
+    ])
+    @include('Core::menuItem._show', [
+        'channel' => 'menuItem.menuItems',
+        'modalIdPrefix' => 'menuItem-menuItems',
     ])
 @endif
 @show

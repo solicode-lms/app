@@ -1,6 +1,6 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-25T15:12:53.237Z",
+  "updated_at": "2026-12-25T15:44:40.259Z",
   "db_state": {
     "migrations_count": 263,
     "last_migration": "2026_12_25_000002_drop_sous_groupe_id_from_affectation_projets_table",

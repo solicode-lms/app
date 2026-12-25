@@ -31,7 +31,7 @@ class BaseMenuItemController extends CrudController
     protected string $singularTranslationKey = 'Core::menuItem.singular';
     protected string $pluralTranslationKey = 'Core::menuItem.plural';
 
-    protected array $filterableFields = ['parent_id', 'role_id', 'is_active', 'sys_module_id'];
+    protected array $filterableFields = ['parent_id', 'is_active', 'sys_module_id', 'role_id'];
     protected array $nullableFields = ['parent_id', 'route_name', 'permission_name', 'sys_module_id', 'url_pattern', 'route_params'];
     protected array $booleanFields = ['is_active', 'is_custom'];
     protected array $defaultFormValues = [
@@ -98,6 +98,7 @@ class BaseMenuItemController extends CrudController
             'parents' => $this->menuItemService->all(),
             'roles' => $this->roleService->all(),
             'sysModules' => SysModule::with('sysColor')->orderBy('ordre')->get(),
+            'menuItemPermissions' => $this->buildEntityPermissions('menuItem'),
         ];
     }
 
