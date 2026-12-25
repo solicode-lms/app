@@ -51,32 +51,67 @@
          },
          widgetQuery: '',
          selectedApprenantId: '',
+         apprenantMenuOpen: false,
          apprenantOptions: @js($apprenantFilterOptions),
          get currentApprenantOptions() {
              return this.apprenantOptions?.[this.activeTab] || [];
          },
-         setApprenantFilter(val) {
-             this.selectedApprenantId = String(val || '');
+         get filteredApprenantOptions() {
+             const q = (this.widgetQuery || '').trim().toLowerCase();
+             const selected = this.currentApprenantOptions.find(o => String(o.id) === String(this.selectedApprenantId));
+             if (!q || (selected && q === selected.label.toLowerCase())) {
+                 return this.currentApprenantOptions;
+             }
+             return this.currentApprenantOptions.filter(o => o.label.toLowerCase().includes(q));
+         },
+         setApprenantFilter(id, label = '') {
+             this.selectedApprenantId = String(id || '');
+             this.widgetQuery = this.selectedApprenantId ? String(label || '') : '';
+             this.apprenantMenuOpen = false;
              const wid = Number(this.$root?.dataset?.expandWidgetId || 0);
              if (wid > 0) {
                  window.__gappW06ApprenantFilter = window.__gappW06ApprenantFilter || {};
-                 window.__gappW06ApprenantFilter[wid] = { id: this.selectedApprenantId, ts: Date.now() };
+                 window.__gappW06ApprenantFilter[wid] = {
+                     id: this.selectedApprenantId,
+                     query: this.widgetQuery,
+                     ts: Date.now(),
+                 };
              }
+         },
+         onFilterInput(val) {
+             this.widgetQuery = String(val || '');
+             this.selectedApprenantId = '';
+             this.apprenantMenuOpen = true;
+             const wid = Number(this.$root?.dataset?.expandWidgetId || 0);
+             if (wid > 0) {
+                 window.__gappW06ApprenantFilter = window.__gappW06ApprenantFilter || {};
+                 window.__gappW06ApprenantFilter[wid] = {
+                     id: '',
+                     query: this.widgetQuery,
+                     ts: Date.now(),
+                 };
+             }
+         },
+         clearFilter() {
+             this.setApprenantFilter('', '');
          },
          matchesFilters(el) {
              if (this.selectedApprenantId && String(el.dataset.apprenantId || '') !== String(this.selectedApprenantId)) {
                  return false;
              }
-             const q = (this.widgetQuery || '').trim().toLowerCase();
-             if (q && !el.textContent.toLowerCase().includes(q)) {
-                 return false;
+             if (!this.selectedApprenantId) {
+                 const q = (this.widgetQuery || '').trim().toLowerCase();
+                 if (q && !el.textContent.toLowerCase().includes(q)) {
+                     return false;
+                 }
              }
              return true;
          },
          setActiveTab(tab) {
              this.activeTab = tab;
+             this.apprenantMenuOpen = false;
              if (this.selectedApprenantId && !this.currentApprenantOptions.some(o => String(o.id) === String(this.selectedApprenantId))) {
-                 this.setApprenantFilter('');
+                 this.setApprenantFilter('', '');
              }
              const wid = Number(this.$root?.dataset?.expandWidgetId || 0);
              if (wid > 0) {
@@ -183,10 +218,16 @@
              }
          }
          const savedApp = wid > 0 ? window.__gappW06ApprenantFilter?.[wid] : null;
-         if (savedApp && savedApp.id && (Date.now() - savedApp.ts) < 60000) {
+         if (savedApp && (Date.now() - savedApp.ts) < 60000) {
              const opts = apprenantOptions?.[activeTab] || [];
-             if (opts.some(o => String(o.id) === String(savedApp.id))) {
-                 selectedApprenantId = String(savedApp.id);
+             if (savedApp.id) {
+                 const matched = opts.find(o => String(o.id) === String(savedApp.id));
+                 if (matched) {
+                     selectedApprenantId = String(matched.id);
+                     widgetQuery = matched.label;
+                 }
+             } else if (savedApp.query) {
+                 widgetQuery = String(savedApp.query);
              }
          }
          if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') {
@@ -245,45 +286,72 @@
                         <i class="fas fa-check-circle mr-1"></i>{{ __('Traités') }} ({{ $treatedCount }})
                     </button>
                 </div>
-                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                    <template x-if="currentApprenantOptions.length > 1 || selectedApprenantId">
-                        <div class="d-inline-flex align-items-center" style="gap: 3px;">
-                            <select class="form-control form-control-sm py-0 px-2"
-                                    style="width: auto; min-width: 150px; max-width: 220px; height: 26px; font-size: 0.78rem;"
-                                    data-w06-apprenant-filter="1"
-                                    x-model="selectedApprenantId"
-                                    @change="setApprenantFilter($event.target.value)"
-                                    aria-label="{{ __('Filtrer par apprenant') }}">
-                                <option value="">{{ __('Tous apprenants') }}</option>
-                                <template x-for="opt in currentApprenantOptions" :key="'w06-app-' + activeTab + '-' + opt.id">
-                                    <option :value="opt.id" x-text="opt.label + ' (' + opt.count + ')'"></option>
-                                </template>
-                            </select>
+                <div class="position-relative"
+                     style="min-width: 220px; max-width: 280px; flex: 1 1 220px;"
+                     @click.outside="apprenantMenuOpen = false"
+                     x-show="currentApprenantOptions.length > 1 || selectedApprenantId || widgetQuery || {{ $hasFilterInput ? 'true' : 'false' }}">
+                    <div class="input-group input-group-sm">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text bg-white px-2 py-0" style="height: 26px;">
+                                <i class="fas fa-search text-muted" style="font-size: 0.72rem;" x-show="!selectedApprenantId"></i>
+                                <i class="fas fa-user-graduate text-info" style="font-size: 0.72rem;" x-show="selectedApprenantId" x-cloak></i>
+                            </span>
+                        </div>
+                        <input type="text"
+                               class="form-control form-control-sm py-0 px-2"
+                               style="height: 26px; font-size: 0.78rem;"
+                               data-w06-apprenant-filter="1"
+                               data-widget-filter-input="1"
+                               :value="widgetQuery"
+                               @focus="apprenantMenuOpen = true"
+                               @input="onFilterInput($event.target.value)"
+                               @keydown.escape="apprenantMenuOpen = false"
+                               placeholder="{{ __('Filtrer / choisir un apprenant...') }}"
+                               aria-label="{{ __('Filtrer ou choisir un apprenant') }}"
+                               autocomplete="off">
+                        <div class="input-group-append">
                             <button type="button"
-                                    class="btn btn-xs btn-outline-secondary"
-                                    x-show="selectedApprenantId"
+                                    class="btn btn-sm btn-default py-0 px-2"
+                                    style="height: 26px;"
+                                    x-show="selectedApprenantId || widgetQuery.length > 0"
                                     x-cloak
-                                    title="{{ __('Effacer le filtre apprenant') }}"
-                                    @click="setApprenantFilter('')">
-                                <i class="fas fa-times"></i>
+                                    title="{{ __('Effacer le filtre') }}"
+                                    @click="clearFilter()">
+                                <i class="fas fa-times text-muted" style="font-size: 0.72rem;"></i>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-default py-0 px-2"
+                                    style="height: 26px;"
+                                    x-show="currentApprenantOptions.length > 0"
+                                    title="{{ __('Choisir un apprenant') }}"
+                                    @click="apprenantMenuOpen = !apprenantMenuOpen">
+                                <i class="fas fa-chevron-down text-muted" style="font-size: 0.68rem;"></i>
                             </button>
                         </div>
-                    </template>
-                    @if($hasFilterInput)
-                        <div class="input-group input-group-xs" style="max-width: 190px;">
-                            <input type="text"
-                                   class="form-control form-control-sm"
-                                   style="height: 26px; font-size: 0.78rem;"
-                                   data-widget-filter-input="1"
-                                   x-model="widgetQuery"
-                                   placeholder="{{ __('Filtrer...') }}">
-                            <div class="input-group-append" x-show="widgetQuery.length > 0" x-cloak>
-                                <button type="button" class="btn btn-sm btn-default py-0" @click="widgetQuery = ''">
-                                    <i class="fas fa-times text-muted"></i>
-                                </button>
-                            </div>
-                        </div>
-                    @endif
+                    </div>
+                    <div class="dropdown-menu dropdown-menu-right w-100 shadow-sm py-1"
+                         :class="apprenantMenuOpen && currentApprenantOptions.length > 0 ? 'show' : ''"
+                         style="max-height: 220px; overflow-y: auto; z-index: 1050; font-size: 0.8rem;">
+                        <button type="button"
+                                class="dropdown-item d-flex align-items-center justify-content-between py-1 px-2"
+                                :class="!selectedApprenantId && !widgetQuery ? 'active' : ''"
+                                @click="clearFilter()">
+                            <span><i class="fas fa-users mr-1"></i>{{ __('Tous apprenants') }}</span>
+                        </button>
+                        <div class="dropdown-divider my-1"></div>
+                        <template x-for="opt in filteredApprenantOptions" :key="'w06-app-' + activeTab + '-' + opt.id">
+                            <button type="button"
+                                    class="dropdown-item d-flex align-items-center justify-content-between py-1 px-2"
+                                    :class="String(selectedApprenantId) === String(opt.id) ? 'active' : ''"
+                                    @click="setApprenantFilter(opt.id, opt.label)">
+                                <span class="text-truncate mr-2" x-text="opt.label"></span>
+                                <span class="badge badge-light border" x-text="opt.count"></span>
+                            </button>
+                        </template>
+                        <template x-if="filteredApprenantOptions.length === 0">
+                            <div class="px-2 py-1 text-muted small">{{ __('Aucun apprenant correspondant') }}</div>
+                        </template>
+                    </div>
                 </div>
             </div>
 
