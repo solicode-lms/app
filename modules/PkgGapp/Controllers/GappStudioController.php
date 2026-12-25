@@ -44,8 +44,8 @@ class GappStudioController extends Controller
             'catalog' => $catalog,
             'initialWorkspace' => $initialWorkspace,
             'metadataGuides' => $this->guideService->getAllGuidesKeyedByDefinitionId(),
-            'canExecuteCli' => $this->studioService->canExecuteCli($user) && app()->environment(['local', 'testing']),
-            'isLocalEnv' => app()->environment(['local', 'testing']),
+            'canExecuteCli' => $this->studioService->canExecuteCli($user),
+            'appEnv' => (string) app()->environment(),
             'allowedGenerationModes' => GappStudioService::ALLOWED_GENERATION_MODES,
         ]);
     }
@@ -168,8 +168,8 @@ class GappStudioController extends Controller
                 'result' => $result,
                 'message' => $result['success']
                     ? __('Commande :cmd exécutée.', ['cmd' => $result['command']])
-                    : __('Échec de :cmd.', ['cmd' => $result['command']]),
-            ], $result['success'] ? 200 : 422);
+                    : __('Commande :cmd terminée (code :code).', ['cmd' => $result['command'], 'code' => $result['exit_code']]),
+            ], 200);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
         } catch (BlException $e) {

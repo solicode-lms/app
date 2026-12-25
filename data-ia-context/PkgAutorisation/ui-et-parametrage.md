@@ -8,12 +8,14 @@
 - **`Permission` (`PermissionService`) :**
   - `$index_with_relations = ['controller', 'features', 'roles']` et filtre `controller_id` (`SysController`).
   - Purge du cache Spatie (`PermissionRegistrar`) après création/mise à jour.
-- **`Role` (`RoleController`, `RoleService`, `role/custom/_fields.blade.php`) :**
+- **`Role` (`RoleController`, `RoleService`, `RoleRoute.custom.php`, `role/custom/_fields.blade.php`, `custom/_table.blade.php`, `custom/permissions_matrix.blade.php`) :**
   - `RoleService::serializeItem()` expose `users` (IDs) et `features` (IDs calculés sans N+1 via `feature_permission`).
   - `RoleService::create()` / `update()` synchronisent `features` -> permissions Spatie (`syncPermissions`) uniquement si la clé `'features'` est présente dans `$data`, plus `users` (`morphedByMany`) et purge cache Spatie.
   - `RoleRequest` n'injecte pas de tableaux vides pour les clés absentes afin de préserver `permissions`, `widgets` et `users`.
   - `RoleController::indexViewData()` fournit `sysModules` avec `featureDomains.features.permissions` et `users`.
-  - `role/custom/_fields.blade.php` : accordéon Alpine `SysModule -> FeatureDomain -> Feature` lié à `form.features` (tout cocher/décocher par module) + conservation de l'onglet `EditHasMany` `menuItems`.
+  - `role/custom/_fields.blade.php` : accordéon Alpine `SysModule -> FeatureDomain -> Feature` lié à `form.features` (tout cocher/décocher par module), bouton d'accès rapide « Ouvrir dans la matrice avancée par acteur » en mode `edit`, et conservation de l'onglet `EditHasMany` `menuItems`.
+  - `role/custom/_table.blade.php` : bouton bouclier `fas fa-shield-alt` (`@section('role-actions-secondary')`) vers `roles.permissionsMatrix?role_id=...`.
+  - **Matrice Droits & Permissions par Acteur (`resources/js/pkg-autorisation/permissionsMatrix.js`, `roles.permissionsMatrix`) :** page dédiée `admin-v3` à 2 volets (liste acteurs + copie `replace`/`merge`, barre sticky diff `+X/-Y` + recherche multi-niveaux + filtre `all|granted|partial|missing`, arborescence tri-état `SysModule -> FeatureDomain` avec preset `Lecture seule` `index-`/`show-` -> `Feature` -> permissions atomiques + permissions sans fonctionnalité). Routes custom sous `@DynamicPermissionIgnore` avec garde `must_change_password` et contrôle `edit-role`/`index-role`/`root`, et entrée menu `Droits par acteur` dans `MenuRegistry::buildFullAdminMenu()`.
 - **`Profile` (`ProfileController`, `ProfileService`, `ProfileRequest`, `profile/custom/_fields.blade.php`) :**
   - `OwnedByUser` actif : tout rôle non-admin (`formateur`, `apprenant`, `evaluateur`, `chercheur`, etc.) ne voit et ne modifie que son propre profil ; `user_id` est réservé à `root` (`editableFieldsByRoles`).
   - `ProfileController::index()` émet le flash `warning` si `must_change_password = true`.

@@ -9,7 +9,7 @@
         'initialWorkspace' => $initialWorkspace,
         'metadataGuides' => $metadataGuides,
         'canExecuteCli' => $canExecuteCli,
-        'isLocalEnv' => $isLocalEnv,
+        'appEnv' => $appEnv,
         'allowedGenerationModes' => $allowedGenerationModes,
         'urls' => [
             'workspace' => route('gappStudio.workspace', ['id' => ':id']),
@@ -85,8 +85,8 @@
                     </h1>
                 </div>
                 <div class="d-flex align-items-center mt-2 mt-sm-0" style="gap: 0.5rem;">
-                    <span class="badge" :class="isLocalEnv ? 'badge-success' : 'badge-secondary'">
-                        <i class="fas fa-terminal mr-1"></i>{{ $isLocalEnv ? 'env=local/test' : 'production (CLI verrouillé)' }}
+                    <span class="badge" :class="canExecuteCli ? 'badge-success' : 'badge-secondary'">
+                        <i class="fas fa-terminal mr-1"></i>env={{ $appEnv }} · {{ $canExecuteCli ? __('CLI actif') : __('Lecture seule') }}
                     </span>
                     <span class="badge" :class="hasPendingExport ? 'badge-warning' : 'badge-success'"
                           x-text="hasPendingExport ? '{{ __('Modifications non exportées') }}' : 'SYNCED'"></span>

@@ -174,6 +174,20 @@
                         </div>
 
                         <div class="form-group col-12" x-show="canEditField('features') && mode !== 'bulk'">
+                            <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between py-2 px-3 mb-2"
+                                 x-show="mode === 'edit' && entityId"
+                                 x-cloak>
+                                <span class="small text-muted">
+                                    <i class="fas fa-shield-alt text-info mr-1"></i>
+                                    {{ __('Droits partiels, lecture seule ou permissions atomiques') }}
+                                </span>
+                                <a :href="'{{ route('roles.permissionsMatrix') }}?role_id=' + entityId"
+                                   class="btn btn-xs btn-outline-info ml-2 text-nowrap">
+                                    <i class="fas fa-external-link-alt mr-1"></i>
+                                    {{ __('Ouvrir dans la matrice avancée par acteur') }}
+                                </a>
+                            </div>
+
                             <label class="d-block mb-2">
                                 {{ ucfirst(__('Core::feature.plural')) }}
                             </label>

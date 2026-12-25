@@ -13,7 +13,7 @@ Gestion de l'authentification, des comptes utilisateurs (`User`), des profils (`
 - **Liens principaux :** `User` est lié à `PkgFormation::Formateur` (onglet V3 `formateurs`), `PkgApprenants::Apprenant`, `PkgEvaluateurs::Evaluateur`, `PkgWidgets::WidgetUtilisateur` et `PkgTableauBord::LogActiviteFormateur`. `Role` est lié au pivot `role_widget` *(PkgWidgets)* et `Core::MenuItem` (onglet V3 `menuItems`).
 
 ## 3. Cadres & Architecture UI (100 % V3)
-- **Migration V3 complète (`Base3Service` + `CrudController` + `gapp-ui`) :** `User`, `Role`, `Permission` et `Profile` sont en V3 (`generationMode: full_crud`).
+- **Migration V3 complète (`Base3Service` + `CrudController` + `gapp-ui`) :** `User`, `Role`, `Permission` et `Profile` sont en V3 (`generationMode: full_crud`), complétés par la matrice **Droits & Permissions par Acteur** (`roles/permissions-matrix`).
 - **Détails UI et paramétrage :** voir [ui-et-parametrage.md](./ui-et-parametrage.md).
 - **Cas d'utilisation :** voir [use-cases.md](./use-cases.md).
 

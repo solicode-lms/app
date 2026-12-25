@@ -4,6 +4,7 @@ namespace Modules\PkgAutorisation\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Modules\Core\Models\SysModule;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Services\Base\BaseRoleService;
@@ -162,5 +163,131 @@ class RoleService extends BaseRoleService
         $this->featurePermissionsMap = $grouped;
 
         return $this->featurePermissionsMap;
+    }
+
+    /**
+     * Retourne le catalogue complet de la matrice Droits & Permissions par acteur :
+     * rôles, arborescence SysModule -> FeatureDomain -> Feature -> Permissions,
+     * et permissions sans fonctionnalité associée.
+     *
+     * @return array{
+     *     roles: array<int, array<string, mixed>>,
+     *     sys_modules: array<int, array<string, mixed>>,
+     *     unassigned_permissions: array<int, array<string, mixed>>
+     * }
+     */
+    public function getPermissionsMatrixCatalog(): array
+    {
+        $roles = Role::query()
+            ->with(['permissions:id'])
+            ->withCount('users')
+            ->orderBy('name')
+            ->get(['id', 'name', 'guard_name'])
+            ->map(static fn (Role $role) => [
+                'id' => (int) $role->id,
+                'name' => (string) $role->name,
+                'guard_name' => (string) $role->guard_name,
+                'users_count' => (int) $role->users_count,
+                'permission_ids' => $role->permissions
+                    ->pluck('id')
+                    ->map(static fn ($id) => (int) $id)
+                    ->values()
+                    ->all(),
+            ])
+            ->values()
+            ->all();
+
+        $sysModules = SysModule::query()
+            ->with([
+                'sysColor',
+                'featureDomains' => static fn ($q) => $q->orderBy('name'),
+                'featureDomains.features' => static fn ($q) => $q->orderBy('name'),
+                'featureDomains.features.permissions' => static fn ($q) => $q->orderBy('name'),
+            ])
+            ->orderBy('ordre')
+            ->orderBy('id')
+            ->get()
+            ->map(static function (SysModule $module): array {
+                $domains = $module->featureDomains
+                    ->map(static function ($domain): array {
+                        $features = $domain->features
+                            ->map(static function ($feature): array {
+                                $permissions = $feature->permissions
+                                    ->map(static fn (Permission $permission) => [
+                                        'id' => (int) $permission->id,
+                                        'name' => (string) $permission->name,
+                                        'guard_name' => (string) $permission->guard_name,
+                                    ])
+                                    ->values()
+                                    ->all();
+
+                                return [
+                                    'id' => (int) $feature->id,
+                                    'name' => (string) $feature->name,
+                                    'description' => (string) ($feature->description ?? ''),
+                                    'permissions' => $permissions,
+                                ];
+                            })
+                            ->filter(static fn (array $feature) => !empty($feature['permissions']))
+                            ->values()
+                            ->all();
+
+                        return [
+                            'id' => (int) $domain->id,
+                            'name' => (string) $domain->name,
+                            'features' => $features,
+                        ];
+                    })
+                    ->filter(static fn (array $domain) => !empty($domain['features']))
+                    ->values()
+                    ->all();
+
+                return [
+                    'id' => (int) $module->id,
+                    'name' => (string) $module->name,
+                    'slug' => (string) $module->slug,
+                    'color' => (string) ($module->sysColor?->hex ?? '#17a2b8'),
+                    'domains' => $domains,
+                ];
+            })
+            ->filter(static fn (array $module) => !empty($module['domains']))
+            ->values()
+            ->all();
+
+        $unassignedPermissions = Permission::query()
+            ->whereDoesntHave('features')
+            ->orderBy('name')
+            ->get(['id', 'name', 'guard_name'])
+            ->map(static fn (Permission $permission) => [
+                'id' => (int) $permission->id,
+                'name' => (string) $permission->name,
+                'guard_name' => (string) $permission->guard_name,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'roles' => $roles,
+            'sys_modules' => $sysModules,
+            'unassigned_permissions' => $unassignedPermissions,
+        ];
+    }
+
+    /**
+     * Synchronise directement les permissions Spatie d'un rôle et purge le cache Spatie.
+     *
+     * @param array<int, int|string> $permissionIds
+     */
+    public function syncDirectPermissions(Role $role, array $permissionIds): Role
+    {
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $permissionIds))));
+        $permissions = empty($cleanIds)
+            ? collect()
+            : Permission::query()->whereIn('id', $cleanIds)->get();
+
+        $role->syncPermissions($permissions);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $role->load('permissions');
     }
 }

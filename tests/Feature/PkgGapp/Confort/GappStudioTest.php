@@ -5,6 +5,7 @@ namespace Tests\Feature\PkgGapp\Confort;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\PkgAutorisation\Models\Role;
@@ -162,5 +163,29 @@ class GappStudioTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('success', true)
             ->assertJsonPath('result.simulated', true);
+
+        // Vérifie que l'exécution CLI reste active pour gapp même avec APP_ENV=production (Windows)
+        Process::fake([
+            '*' => Process::result(output: '[FAKE] meta:status SYNCED', exitCode: 0),
+        ]);
+        $previousEnv = app()->environment();
+        app()->detectEnvironment(static fn () => 'production');
+        try {
+            $this->actingAs($gappUser)
+                ->get(route('gappStudio.index'))
+                ->assertStatus(200)
+                ->assertSee('env=production', false)
+                ->assertSee(__('CLI actif'), false);
+
+            $this->actingAs($gappUser)
+                ->withSession(['_token' => 'test-csrf'])
+                ->withHeader('X-CSRF-TOKEN', 'test-csrf')
+                ->postJson(route('gappStudio.runCommand'), ['action' => 'meta:status'])
+                ->assertStatus(200)
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('result.output', '[FAKE] meta:status SYNCED');
+        } finally {
+            app()->detectEnvironment(static fn () => $previousEnv);
+        }
     }
 }

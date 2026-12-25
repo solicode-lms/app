@@ -253,6 +253,20 @@ class MenuRegistry
                     $moduleSlug,
                     $groupRef
                 );
+
+                if ($moduleSlug === 'PkgAutorisation' && $routeEntry['route_name'] === 'roles.index') {
+                    $entries[] = self::item(
+                        "menu:{$roleName}:roles-permissions-matrix",
+                        'Droits par acteur',
+                        'fas fa-shield-alt',
+                        'roles.permissionsMatrix',
+                        'edit-role',
+                        'admin/PkgAutorisation/roles/permissions-matrix*',
+                        $childOrdre++,
+                        $moduleSlug,
+                        $groupRef
+                    );
+                }
             }
 
             $ordre += 100;

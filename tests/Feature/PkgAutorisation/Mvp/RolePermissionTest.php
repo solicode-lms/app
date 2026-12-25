@@ -255,4 +255,122 @@ class RolePermissionTest extends TestCase
         $this->assertTrue($targetUserB->fresh()->hasRole($role->name));
         $this->assertTrue($targetUserB->fresh()->can("perm3-{$uid}"));
     }
+
+    public function test_permissions_matrix_access_sync_and_guards(): void
+    {
+        $root = $this->createUserWithRole('root');
+        $admin = $this->createUserWithRole('admin');
+        $adminRole = Role::where('name', 'admin')->firstOrFail();
+        foreach (['index-role', 'edit-role'] as $permName) {
+            $perm = Permission::firstOrCreate(['name' => $permName, 'guard_name' => 'web'], ['reference' => $permName]);
+            if (!$adminRole->hasPermissionTo($perm)) {
+                $adminRole->givePermissionTo($perm);
+            }
+        }
+        $admin = $admin->fresh(['roles', 'permissions']);
+        $formateur = $this->createUserWithRole('formateur');
+        $targetUser = $this->createUserWithRole('apprenant');
+
+        $uid = Str::lower(Str::random(6));
+        $sysColor = SysColor::firstOrCreate(
+            ['reference' => 'test-info'],
+            ['name' => 'Info', 'hex' => '#17a2b8']
+        );
+        $sysModule = SysModule::create([
+            'name' => 'MatrixMod ' . $uid,
+            'slug' => 'matrixmod-' . $uid,
+            'ordre' => 902,
+            'is_active' => true,
+            'version' => '1.0.0',
+            'sys_color_id' => $sysColor->id,
+            'reference' => 'matrixmod-' . $uid,
+        ]);
+        $domain = FeatureDomain::create([
+            'name' => 'MatrixDom ' . $uid,
+            'slug' => 'matrixdom-' . $uid,
+            'sys_module_id' => $sysModule->id,
+            'reference' => 'matrixdom-' . $uid,
+        ]);
+
+        $permIndex = Permission::create(['name' => "index-item{$uid}", 'guard_name' => 'web']);
+        $permShow = Permission::create(['name' => "show-item{$uid}", 'guard_name' => 'web']);
+        $permCreate = Permission::create(['name' => "create-item{$uid}", 'guard_name' => 'web']);
+        $permOrphan = Permission::create(['name' => "orphan-action-{$uid}", 'guard_name' => 'web']);
+
+        $feature = Feature::create([
+            'name' => "MatrixFeat {$uid}",
+            'feature_domain_id' => $domain->id,
+            'reference' => "matrixfeat-{$uid}",
+        ]);
+        $feature->permissions()->sync([$permIndex->id, $permShow->id, $permCreate->id]);
+
+        $targetRole = Role::create([
+            'name' => "matrix-actor-{$uid}",
+            'guard_name' => 'web',
+            'reference' => "matrix-actor-{$uid}",
+        ]);
+        $targetUser->assignRole($targetRole);
+
+        // 1) Acteur non autorisé => 403
+        $this->actingAs($formateur)
+            ->get(route('roles.permissionsMatrix'))
+            ->assertStatus(403);
+
+        $this->actingAs($formateur)
+            ->putJson(route('roles.permissionsMatrix.update', ['role' => $targetRole->id]), [
+                'permission_ids' => [$permIndex->id],
+            ])
+            ->assertStatus(403);
+
+        // 2) Garde must_change_password sur HTML et JSON
+        $root->update(['must_change_password' => true]);
+        $this->actingAs($root)
+            ->get(route('roles.permissionsMatrix'))
+            ->assertRedirect(route('profiles.index', [
+                'modal' => 'edit',
+                'id' => $root->profile->id,
+            ]));
+        $this->actingAs($root)
+            ->getJson(route('roles.permissionsMatrix.show', ['role' => $targetRole->id]))
+            ->assertStatus(403);
+        $root->update(['must_change_password' => false]);
+
+        // 3) Accès Root & Admin OK + liens matrice sur roles.index
+        $this->actingAs($root)
+            ->get(route('roles.index'))
+            ->assertOk()
+            ->assertSee('Ouvrir dans la matrice avancée par acteur', false)
+            ->assertSee('roles/permissions-matrix', false);
+
+        $this->actingAs($admin)
+            ->get(route('roles.permissionsMatrix', ['role_id' => $targetRole->id]))
+            ->assertOk()
+            ->assertSee('permissionsMatrix', false)
+            ->assertSee("orphan-action-{$uid}", false);
+
+        $this->actingAs($admin)
+            ->getJson(route('roles.permissionsMatrix.show', ['role' => $targetRole->id]))
+            ->assertOk()
+            ->assertJsonPath('role.id', $targetRole->id);
+
+        // 4) Validation 422 si permission_ids absent
+        $this->actingAs($admin)
+            ->putJson(route('roles.permissionsMatrix.update', ['role' => $targetRole->id]), [])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['permission_ids']);
+
+        // 5) Synchronisation partielle (index-* + show-*) et permission hors Feature + purge cache Spatie
+        $this->actingAs($admin)
+            ->putJson(route('roles.permissionsMatrix.update', ['role' => $targetRole->id]), [
+                'permission_ids' => [$permIndex->id, $permShow->id, $permOrphan->id],
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $freshUser = $targetUser->fresh();
+        $this->assertTrue($freshUser->can("index-item{$uid}"));
+        $this->assertTrue($freshUser->can("show-item{$uid}"));
+        $this->assertTrue($freshUser->can("orphan-action-{$uid}"));
+        $this->assertFalse($freshUser->can("create-item{$uid}"));
+    }
 }

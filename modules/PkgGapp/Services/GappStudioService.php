@@ -241,7 +241,7 @@ class GappStudioService
     }
 
     /**
-     * Exécute une commande CLI Gapp blanche uniquement en environnement local ou testing.
+     * Exécute une commande CLI Gapp blanche pour les rôles root et gapp (y compris en APP_ENV=production sous Windows).
      *
      * @return array<string, mixed>
      * @throws AuthorizationException|BlException
@@ -250,9 +250,6 @@ class GappStudioService
     {
         if (!$this->canExecuteCli($user)) {
             throw new AuthorizationException(__("Seuls les rôles root et gapp peuvent exécuter des commandes Gapp."));
-        }
-        if (!app()->environment(['local', 'testing'])) {
-            throw new AuthorizationException(__("L'exécution de commandes Gapp est strictement réservée aux environnements locaux."));
         }
         if (!in_array($action, self::ALLOWED_CLI_ACTIONS, true)) {
             throw new BlException(__('Commande Gapp non autorisée : :cmd', ['cmd' => $action]));
@@ -284,7 +281,7 @@ class GappStudioService
             ];
         }
 
-        $gappBin = env('GAPP_PATH', 'gapp.cmd');
+        $gappBin = (string) (config('app.gapp_path') ?: env('GAPP_PATH') ?: 'gapp.cmd');
         $result = Process::path(base_path())->timeout(180)->run(array_merge([$gappBin], $args));
 
         return [

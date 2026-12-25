@@ -11,7 +11,7 @@ export function gappStudio(config = {}) {
         metadataGuides: config.metadataGuides || {},
         urls: config.urls || {},
         canExecuteCli: Boolean(config.canExecuteCli),
-        isLocalEnv: Boolean(config.isLocalEnv),
+        appEnv: config.appEnv || 'production',
         allowedGenerationModes: Array.isArray(config.allowedGenerationModes)
             ? config.allowedGenerationModes
             : ['business_only', 'full_crud', 'embedded_crud', 'none'],
@@ -285,7 +285,11 @@ export function gappStudio(config = {}) {
                 if (result.audit && this.workspace) {
                     this.workspace.audit = result.audit;
                 }
-                Notifier.success(res?.message || `Commande ${action} terminée.`);
+                if (res?.success) {
+                    Notifier.success(res?.message || `Commande ${action} terminée.`);
+                } else {
+                    Notifier.warning(res?.message || `Commande ${action} terminée avec avertissement.`);
+                }
             } catch (e) {
                 this.appendLog(`[FAIL] ${e.message || 'Erreur exécution CLI.'}`);
                 Notifier.error(e.message || 'Échec de la commande CLI.');
