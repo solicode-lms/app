@@ -247,7 +247,8 @@
                         <template x-for="mm in ($store.gappStudio.workspace?.model_metadata || [])" :key="mm.id">
                             <tr>
                                 <td class="align-middle">
-                                    <code class="font-weight-bold small" x-text="mm.definition_reference"></code>
+                                    <div class="font-weight-bold small text-dark" x-text="mm.title_fr || mm.definition_reference"></div>
+                                    <code class="small" x-text="mm.definition_reference"></code>
                                     <span class="badge ml-1" :class="mm.supported_v3 ? 'badge-success' : 'badge-warning text-dark'"
                                           x-text="mm.supported_v3 ? 'V3' : 'Legacy'"></span>
                                 </td>

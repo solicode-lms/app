@@ -284,6 +284,7 @@ abstract class Base3Service implements ServiceInterface
             $query->select($column);
 
             return $query
+                ->reorder()
                 ->distinct()
                 ->pluck($column)
                 ->filter()

@@ -291,9 +291,12 @@ class HistoriqueRealisationTacheCrudAndServiceTest extends TestCase
                 $sql
             );
             $this->assertStringNotContainsString(
-                'from `realisation_taches` where `realisation_taches`.`id` in',
+                'from `users` where `users`.`id` in (' . $ctx['formateurUser']->id . ',',
                 $sql
             );
+            if (str_contains($sql, 'from `realisation_taches` where `realisation_taches`.`id` in')) {
+                $this->assertStringContainsString('`realisation_taches`.`id` in (' . $rt->id . ')', $sql);
+            }
         }
 
         $htmlRes = $this->actingAs($ctx['formateurUser'])

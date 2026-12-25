@@ -76,7 +76,10 @@ class GappStudioTest extends TestCase
             ->assertSee('gapp-modal-fullscreen', false)
             ->assertSee('gapp-studio-meta-modal', false)
             ->assertSee('gapp-svg-group-base_sql', false)
+            ->assertSee('gapp-svg-sub-eye', false)
             ->assertSee('gapp-svg-meta-required', false)
+            ->assertSee('title_fr', false)
+            ->assertSee('ui_subgroup', false)
             ->assertSee('ui_tab', false);
     }
 

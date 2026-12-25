@@ -275,6 +275,7 @@ trait FilterTrait
 
             // 🔁 Extraire les valeurs, les filtrer, les rendre uniques
             return $query
+                ->reorder()
                 ->distinct()
                 ->pluck($column)    // ← colonne simple, pas besoin d'alias
                 ->filter()
