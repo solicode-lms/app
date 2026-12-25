@@ -1,7 +1,6 @@
-{{-- Sprites SVG abstraits pour les MetaData individuelles (motifs V3 + archétypes typés par onglet) --}}
+{{-- Sprites SVG abstraits uniformes 40x40 (cadre strict 36x36 rx=9) pour les 97 MetaData --}}
 <svg class="d-none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
-        <!-- Motifs dédiés phares -->
         <symbol id="gapp-svg-meta-required" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#ef4444" fill-opacity="0.12"/>
             <rect x="7" y="15" width="26" height="12" rx="3" fill="none" stroke="#10b981" stroke-width="2"/>
@@ -87,9 +86,7 @@
             <path d="M12 24h10M12 28h14" stroke="#4f46e5" stroke-width="1.8" stroke-linecap="round"/>
         </symbol>
 
-        <symbol id="gapp-svg-meta-options" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-enum"></use>
-        </symbol>
+        <symbol id="gapp-svg-meta-options" viewBox="0 0 40 40"><use href="#gapp-svg-meta-enum"></use></symbol>
 
         <symbol id="gapp-svg-meta-isRichText" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#10b981" fill-opacity="0.14"/>
@@ -98,9 +95,7 @@
             <circle cx="12" cy="12.5" r="1.2" fill="#059669"/><circle cx="17" cy="12.5" r="1.2" fill="#059669"/>
         </symbol>
 
-        <symbol id="gapp-svg-meta-editor" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-isRichText"></use>
-        </symbol>
+        <symbol id="gapp-svg-meta-editor" viewBox="0 0 40 40"><use href="#gapp-svg-meta-isRichText"></use></symbol>
 
         <symbol id="gapp-svg-meta-dynamicDropdown" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#f59e0b" fill-opacity="0.15"/>
@@ -128,9 +123,8 @@
             <path d="M27 17l5 2v4c0 3-2 5.5-5 6.5-3-1-5-3.5-5-6.5v-4l5-2z" fill="#f59e0b" fill-opacity="0.25" stroke="#b45309" stroke-width="1.8"/>
         </symbol>
 
-        <symbol id="gapp-svg-meta-editableByRoles" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-scopeDataByRole"></use>
-        </symbol>
+        <symbol id="gapp-svg-meta-editableByRoles" viewBox="0 0 40 40"><use href="#gapp-svg-meta-scopeDataByRole"></use></symbol>
+        <symbol id="gapp-svg-meta-ownedByUser" viewBox="0 0 40 40"><use href="#gapp-svg-meta-scopeDataByRole"></use></symbol>
 
         <symbol id="gapp-svg-meta-editHasMany" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#ec4899" fill-opacity="0.14"/>
@@ -146,9 +140,7 @@
             <path d="M18.5 20h8" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
         </symbol>
 
-        <symbol id="gapp-svg-meta-badgeStyle" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-badge"></use>
-        </symbol>
+        <symbol id="gapp-svg-meta-badgeStyle" viewBox="0 0 40 40"><use href="#gapp-svg-meta-badge"></use></symbol>
 
         <symbol id="gapp-svg-meta-imageThumbnail" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#0ea5e9" fill-opacity="0.14"/>
@@ -192,9 +184,7 @@
             <rect x="7" y="21.5" width="26" height="9.5" rx="2.5" fill="none" stroke="#10b981" stroke-width="1.8"/>
         </symbol>
 
-        <symbol id="gapp-svg-meta-viewFormSections" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-viewFormGroups"></use>
-        </symbol>
+        <symbol id="gapp-svg-meta-viewFormSections" viewBox="0 0 40 40"><use href="#gapp-svg-meta-viewFormGroups"></use></symbol>
 
         <symbol id="gapp-svg-meta-viewShowGroups" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#8b5cf6" fill-opacity="0.14"/>
@@ -202,9 +192,7 @@
             <rect x="21" y="9" width="12" height="22" rx="2.5" fill="none" stroke="#8b5cf6" stroke-width="1.8"/>
         </symbol>
 
-        <symbol id="gapp-svg-meta-viewShowSections" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-viewShowGroups"></use>
-        </symbol>
+        <symbol id="gapp-svg-meta-viewShowSections" viewBox="0 0 40 40"><use href="#gapp-svg-meta-viewShowGroups"></use></symbol>
 
         <symbol id="gapp-svg-meta-indexActions" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#0ea5e9" fill-opacity="0.14"/>
@@ -213,13 +201,8 @@
             <path d="M8 23h24M8 28h18" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
         </symbol>
 
-        <symbol id="gapp-svg-meta-entityActions" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-indexActions"></use>
-        </symbol>
-
-        <symbol id="gapp-svg-meta-linksAction" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-indexActions"></use>
-        </symbol>
+        <symbol id="gapp-svg-meta-entityActions" viewBox="0 0 40 40"><use href="#gapp-svg-meta-indexActions"></use></symbol>
+        <symbol id="gapp-svg-meta-linksAction" viewBox="0 0 40 40"><use href="#gapp-svg-meta-indexActions"></use></symbol>
 
         <symbol id="gapp-svg-meta-editOnFullScreen" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#10b981" fill-opacity="0.14"/>
@@ -230,10 +213,6 @@
             <rect x="2" y="2" width="36" height="36" rx="9" fill="#0f766e" fill-opacity="0.14"/>
             <rect x="7" y="9" width="26" height="22" rx="3" fill="none" stroke="#0f766e" stroke-width="2"/>
             <rect x="7" y="9" width="9" height="22" rx="2" fill="#14b8a6" fill-opacity="0.35"/>
-        </symbol>
-
-        <symbol id="gapp-svg-meta-ownedByUser" viewBox="0 0 40 40">
-            <use href="#gapp-svg-meta-scopeDataByRole"></use>
         </symbol>
 
         <symbol id="gapp-svg-meta-metaLabel" viewBox="0 0 40 40">
@@ -248,7 +227,7 @@
             <rect x="14" y="20" width="12" height="10" rx="1.5" fill="none" stroke="#059669" stroke-width="1.8"/>
         </symbol>
 
-        <!-- Archétypes typés (colorés via currentColor selon l'onglet parent) -->
+        <!-- Archétypes uniformes 40x40 colorés selon l'onglet parent -->
         <symbol id="gapp-svg-arch-boolean" viewBox="0 0 40 40">
             <rect x="2" y="2" width="36" height="36" rx="9" fill="currentColor" fill-opacity="0.13"/>
             <rect x="7" y="13" width="26" height="14" rx="7" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/>

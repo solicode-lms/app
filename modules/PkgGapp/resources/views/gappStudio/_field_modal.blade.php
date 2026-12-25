@@ -3,7 +3,7 @@
         <div class="modal-content">
             <div class="modal-header bg-success text-white py-2">
                 <h6 class="modal-title font-weight-bold mb-0">
-                    <i class="fas fa-plus-circle mr-2"></i>{{ __('Nouveau champ sur') }} <span x-text="currentModel?.name || ''"></span>
+                    <i class="fas fa-plus-circle mr-2"></i>{{ __('Nouveau champ sur') }} <span x-text="$store.gappStudio.currentModel?.name || ''"></span>
                 </h6>
                 <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
@@ -19,7 +19,7 @@
                         <div class="col-md-6 mb-2">
                             <label class="font-weight-bold mb-1">{{ __('Type *') }}</label>
                             <select class="form-control form-control-sm" x-model="newFieldForm.data_type">
-                                <template x-for="t in fieldTypes" :key="'nft-' + t">
+                                <template x-for="t in $store.gappStudio.fieldTypes" :key="'nft-' + t">
                                     <option :value="t" x-text="t"></option>
                                 </template>
                             </select>
@@ -73,7 +73,7 @@
                 </div>
                 <div class="modal-footer py-2">
                     <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ __('Annuler') }}</button>
-                    <button type="submit" class="btn btn-sm btn-success text-white font-weight-bold" :disabled="savingKey === 'create-field'">
+                    <button type="submit" class="btn btn-sm btn-success text-white font-weight-bold" :disabled="$store.gappStudio.savingKey === 'create-field'">
                         <i class="fas fa-plus mr-1"></i>{{ __('Créer le champ') }}
                     </button>
                 </div>

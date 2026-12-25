@@ -1,8 +1,8 @@
-<div class="card card-outline card-info mb-0">
+<div class="card card-outline card-info mb-0" x-data="gappStudioExplorer">
     <div class="card-header p-2 bg-light">
         <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="small font-weight-bold text-muted text-uppercase">{{ __('Explorateur') }}</span>
-            <button type="button" class="btn btn-xs btn-light border" @click="toggleExplorer()" title="{{ __('Replier') }}">
+            <button type="button" class="btn btn-xs btn-light border" @click="$store.gappStudio.toggleExplorer()" title="{{ __('Replier') }}">
                 <i class="fas fa-times"></i>
             </button>
         </div>
@@ -18,7 +18,7 @@
             <button type="button" class="btn" :class="explorerFilter === 'V1' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'V1'">V1</button>
             <button type="button" class="btn" :class="explorerFilter === 'custom' ? 'btn-info text-white' : 'btn-outline-secondary'" @click="explorerFilter = 'custom'">Custom</button>
             <button type="button" class="btn" :class="explorerFilter === 'dirty' ? 'btn-warning text-dark font-weight-bold' : 'btn-outline-secondary'" @click="explorerFilter = 'dirty'">
-                <span x-text="dirtyCount > 0 ? ('Modifiés (' + dirtyCount + ')') : '{{ __('Modifiés') }}'"></span>
+                <span x-text="$store.gappStudio.dirtyCount > 0 ? ('Modifiés (' + $store.gappStudio.dirtyCount + ')') : '{{ __('Modifiés') }}'"></span>
             </button>
         </div>
     </div>
@@ -43,12 +43,12 @@
                 <div x-show="!collapsedPackages[pkg.id]">
                     <template x-for="m in pkg.models" :key="m.id">
                         <div class="gapp-studio-model-item d-flex justify-content-between align-items-center px-2 py-2 border-bottom small"
-                             :class="{ 'is-active': Number(selectedModelId) === Number(m.id) }"
-                             @click="selectModel(m.id)">
+                             :class="{ 'is-active': Number($store.gappStudio.selectedModelId) === Number(m.id) }"
+                             @click="$store.gappStudio.selectModel(m.id)">
                             <div class="text-truncate mr-1">
                                 <span class="d-inline-block rounded-circle mr-1"
                                       style="width: 8px; height: 8px; background: #f59e0b;"
-                                      x-show="isModelDirty(m.id)"
+                                      x-show="$store.gappStudio.isModelDirty(m.id)"
                                       title="{{ __('Modifications non exportées') }}"></span>
                                 <i class="fas mr-1 text-muted" :class="m.icone || 'fa-table'"></i>
                                 <span x-text="m.name"></span>

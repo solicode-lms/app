@@ -1,0 +1,217 @@
+import { Notifier } from '../../gapp-ui/core/Notifier';
+
+/**
+ * Composant Alpine Modale Plein Écran d'édition des MetaData (Onglets SVG, Select2 Champ, Cartes uniformes).
+ */
+export function studioMetaModal() {
+    return {
+        metaModalScope: 'field',
+        metaModalTab: 'form',
+        metaModalFilterMode: 'v3',
+        metaModalSearch: '',
+        focusedMetaRef: 'displayInForm',
+        isFullscreen: true,
+
+        init() {
+            try {
+                const fs = localStorage.getItem('gapp_studio_meta_fullscreen');
+                if (fs === '0' || fs === 'false') this.isFullscreen = false;
+            } catch (e) {}
+
+            window.addEventListener('gapp-open-meta-modal', (ev) => {
+                const detail = ev?.detail || {};
+                this.open(detail.scope || 'field', detail.tab || null, detail.focusRef || null);
+            });
+
+            this.$watch('$store.gappStudio.selectedFieldId', () => {
+                this.$nextTick(() => this.syncFieldSelect2());
+            });
+        },
+
+        open(scope = 'field', initialTab = null, focusRef = null) {
+            const store = this.$store.gappStudio;
+            this.metaModalScope = scope;
+            this.metaModalSearch = '';
+            this.metaModalTab = initialTab || (focusRef ? this.findTabForRef(scope, focusRef) : (scope === 'model' ? 'identity' : 'form'));
+            this.focusedMetaRef = focusRef || (this.visibleMetaModalDefinitions[0]?.reference || (scope === 'model' ? 'generationMode' : 'displayInForm'));
+
+            if (window.jQuery) {
+                const $modal = window.jQuery('#gapp-studio-meta-modal');
+                // Permet la saisie clavier dans le champ de recherche Select2 à l'intérieur de Bootstrap 4 Modal
+                if (window.jQuery.fn?.modal?.Constructor) {
+                    $modal.data('bs.modal') || $modal.modal({ show: false });
+                    const inst = $modal.data('bs.modal');
+                    if (inst) inst._enforceFocus = () => {};
+                }
+                $modal.modal('show');
+                $modal.off('shown.bs.modal.gappfield').on('shown.bs.modal.gappfield', () => {
+                    this.initFieldSelect2();
+                });
+            }
+        },
+
+        toggleFullscreen() {
+            this.isFullscreen = !this.isFullscreen;
+            try { localStorage.setItem('gapp_studio_meta_fullscreen', this.isFullscreen ? '1' : '0'); } catch (e) {}
+        },
+
+        initFieldSelect2() {
+            if (this.metaModalScope !== 'field') return;
+            const el = this.$refs?.modalFieldSelect2;
+            const $ = window.jQuery;
+            if (!el || !$ || !$.fn?.select2) return;
+
+            const $el = $(el);
+            if ($el.hasClass('select2-hidden-accessible')) $el.select2('destroy');
+
+            $el.select2({
+                theme: 'bootstrap4',
+                width: '250px',
+                dropdownParent: $('#gapp-studio-meta-modal'),
+                placeholder: 'Choisir un champ...',
+            });
+            $el.val(String(this.$store.gappStudio.selectedFieldId || '')).trigger('change.select2');
+            $el.off('select2:select.gappfield').on('select2:select.gappfield', (e) => {
+                const fieldId = Number(e?.params?.data?.id || 0);
+                const field = (this.$store.gappStudio.workspace?.fields || []).find((f) => Number(f.id) === fieldId);
+                if (field) this.$store.gappStudio.selectField(field);
+            });
+        },
+
+        syncFieldSelect2() {
+            const el = this.$refs?.modalFieldSelect2;
+            const $ = window.jQuery;
+            if (!el || !$ || !$.fn?.select2 || !$(el).hasClass('select2-hidden-accessible')) return;
+            $(el).val(String(this.$store.gappStudio.selectedFieldId || '')).trigger('change.select2');
+        },
+
+        findTabForRef(scope, ref) {
+            const match = (this.$store.gappStudio.definitionsCatalog || []).find((d) => d.scope === scope && d.reference === ref);
+            return match?.ui_tab || (scope === 'model' ? 'identity' : 'form');
+        },
+
+        get metaModalTabs() {
+            const store = this.$store.gappStudio;
+            const tabDefs = this.metaModalScope === 'model'
+                ? (store.uiTabsConfig?.model_tabs || {})
+                : (store.uiTabsConfig?.field_tabs || {});
+            const defs = (store.definitionsCatalog || []).filter((d) => d.scope === this.metaModalScope);
+
+            return Object.entries(tabDefs)
+                .sort((a, b) => (a[1].order || 0) - (b[1].order || 0))
+                .map(([key, info]) => {
+                    const tabItems = defs.filter((d) => d.ui_tab === key);
+                    const activeCount = tabItems.filter((d) => Boolean(store.findActiveMetadatum(d.scope, d.reference))).length;
+                    return {
+                        key,
+                        label: info.label || key,
+                        short: info.short || info.label || key,
+                        accent: info.accent || '#0ea5e9',
+                        description: info.description || '',
+                        totalCount: tabItems.length,
+                        activeCount,
+                    };
+                });
+        },
+
+        get activeMetaTabInfo() {
+            return this.metaModalTabs.find((t) => t.key === this.metaModalTab) || this.metaModalTabs[0] || null;
+        },
+
+        get visibleMetaModalDefinitions() {
+            const store = this.$store.gappStudio;
+            const q = (this.metaModalSearch || '').trim().toLowerCase();
+            return (store.definitionsCatalog || []).filter((d) => {
+                if (d.scope !== this.metaModalScope) return false;
+                if (!q && d.ui_tab !== this.metaModalTab) return false;
+                const isActive = Boolean(store.findActiveMetadatum(d.scope, d.reference));
+                if (this.metaModalFilterMode === 'v3' && !d.supported_v3 && !isActive) return false;
+                if (this.metaModalFilterMode === 'active' && !isActive) return false;
+                if (q) {
+                    const hay = `${d.reference} ${d.description} ${d.groupe} ${d.ui_tab_label || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        },
+
+        get focusedMetaDef() {
+            const defs = this.$store.gappStudio.definitionsCatalog || [];
+            return (
+                defs.find((d) => d.scope === this.metaModalScope && d.reference === this.focusedMetaRef) ||
+                this.visibleMetaModalDefinitions[0] ||
+                null
+            );
+        },
+
+        get dirtyModalDraftCount() {
+            const store = this.$store.gappStudio;
+            const prefix = this.metaModalScope === 'field' ? `field:${store.selectedFieldId}:` : 'model:';
+            return (store.dirtyDraftKeys || []).filter((k) => k.startsWith(prefix)).length;
+        },
+
+        canNavigateField(delta) {
+            const store = this.$store.gappStudio;
+            const fields = store.workspace?.fields || [];
+            const idx = fields.findIndex((f) => Number(f.id) === Number(store.selectedFieldId));
+            return idx !== -1 && idx + delta >= 0 && idx + delta < fields.length;
+        },
+
+        navigateFieldModal(delta) {
+            const store = this.$store.gappStudio;
+            const fields = store.workspace?.fields || [];
+            const idx = fields.findIndex((f) => Number(f.id) === Number(store.selectedFieldId));
+            if (idx !== -1 && fields[idx + delta]) {
+                store.selectField(fields[idx + delta]);
+            }
+        },
+
+        focusMetaDef(def) {
+            if (def) this.focusedMetaRef = def.reference;
+        },
+
+        resolveMetaSvgId(def) {
+            if (!def) return 'arch-text';
+            if (def.svg_key) return `meta-${def.svg_key}`;
+            const t = String(def.type || '').toLowerCase();
+            if (t === 'boolean') return 'arch-boolean';
+            if (t === 'integer' || t === 'float') return 'arch-number';
+            if (t === 'json') return 'arch-json';
+            return 'arch-text';
+        },
+
+        formatJsonDraft(def) {
+            const store = this.$store.gappStudio;
+            const key = store.draftKey(def.scope, def.reference);
+            const raw = String(store.draftMetaValues[key] || '').trim();
+            if (!raw) return;
+            try {
+                store.draftMetaValues[key] = JSON.stringify(JSON.parse(raw), null, 2);
+                store.markDraftDirty(def.scope, def.reference);
+            } catch (e) {
+                Notifier.warning(`JSON invalide sur ${def.reference} : ${e.message}`);
+            }
+        },
+
+        async saveActiveModalTabBatch() {
+            const store = this.$store.gappStudio;
+            store.savingKey = 'modal-batch';
+            try {
+                if (this.metaModalScope === 'field' && this.metaModalTab === 'base_sql' && store.currentField) {
+                    await store.saveFieldProps();
+                } else if (this.metaModalScope === 'model' && this.metaModalTab === 'identity' && store.currentModel) {
+                    await store.saveEntityProps();
+                }
+                const prefix = this.metaModalScope === 'field' ? `field:${store.selectedFieldId}:` : 'model:';
+                const pendingRefs = store.dirtyDraftKeys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+                for (const ref of pendingRefs) {
+                    const def = store.definitionsCatalog.find((d) => d.scope === this.metaModalScope && d.reference === ref);
+                    if (def) await store.saveDefinitionValue(def);
+                }
+                if (pendingRefs.length === 0) Notifier.success('Onglet enregistré.');
+            } finally {
+                store.savingKey = '';
+            }
+        },
+    };
+}

@@ -1,32 +1,38 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\PkgGapp\Controllers\GappStudioController;
+use Modules\PkgGapp\Controllers\GappStudio\StudioCliController;
+use Modules\PkgGapp\Controllers\GappStudio\StudioMetadataController;
+use Modules\PkgGapp\Controllers\GappStudio\StudioSchemaController;
+use Modules\PkgGapp\Controllers\GappStudio\StudioWorkspaceController;
 
 Route::middleware('auth')->prefix('/admin/PkgGapp')->group(function () {
-    Route::get('studio', [GappStudioController::class, 'index'])
+    Route::get('studio', [StudioWorkspaceController::class, 'index'])
         ->name('gappStudio.index');
-    Route::get('studio/models/{id}', [GappStudioController::class, 'workspace'])
+    Route::get('studio/models/{id}', [StudioWorkspaceController::class, 'workspace'])
         ->whereNumber('id')
         ->name('gappStudio.workspace');
-    Route::post('studio/toggle-metadata', [GappStudioController::class, 'toggleMetadata'])
+
+    Route::post('studio/toggle-metadata', [StudioMetadataController::class, 'toggle'])
         ->name('gappStudio.toggleMetadata');
-    Route::delete('studio/metadata/{id}', [GappStudioController::class, 'deleteMetadata'])
+    Route::delete('studio/metadata/{id}', [StudioMetadataController::class, 'destroy'])
         ->whereNumber('id')
         ->name('gappStudio.deleteMetadata');
-    Route::post('studio/models/{id}/entity', [GappStudioController::class, 'saveEntity'])
+
+    Route::post('studio/models/{id}/entity', [StudioSchemaController::class, 'saveEntity'])
         ->whereNumber('id')
         ->name('gappStudio.saveEntity');
-    Route::post('studio/fields/{id}', [GappStudioController::class, 'saveField'])
+    Route::post('studio/fields/{id}', [StudioSchemaController::class, 'saveField'])
         ->whereNumber('id')
         ->name('gappStudio.saveField');
-    Route::post('studio/models/{modelId}/fields', [GappStudioController::class, 'createField'])
+    Route::post('studio/models/{modelId}/fields', [StudioSchemaController::class, 'createField'])
         ->whereNumber('modelId')
         ->name('gappStudio.createField');
-    Route::post('studio/reorder-field', [GappStudioController::class, 'reorderField'])
+    Route::post('studio/reorder-field', [StudioSchemaController::class, 'reorderField'])
         ->name('gappStudio.reorderField');
-    Route::post('studio/run-command', [GappStudioController::class, 'runCommand'])
+
+    Route::post('studio/run-command', [StudioCliController::class, 'runCommand'])
         ->name('gappStudio.runCommand');
-    Route::post('studio/run-batch', [GappStudioController::class, 'runBatch'])
+    Route::post('studio/run-batch', [StudioCliController::class, 'runBatch'])
         ->name('gappStudio.runBatch');
 });
