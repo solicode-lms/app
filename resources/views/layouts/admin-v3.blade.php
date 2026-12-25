@@ -34,7 +34,7 @@
         ], static fn ($value) => $value !== null));
     @endphp
     <script id="gapp-ui-context" type="application/json">@json($resolvedUiContext)</script>
-    <script>try{if(localStorage.getItem('solilms_ui_theme')==='tailwind'){document.documentElement.setAttribute('data-ui-theme','tailwind');}}catch(e){}</script>
+    <script>try{var t=localStorage.getItem('solilms_ui_theme');if(t==='tailwind'||t==='dark'){document.documentElement.setAttribute('data-ui-theme',t);}}catch(e){}</script>
     @vite(['resources/css/admin.css', 'resources/js/admin-v3.js'])
 </head>
 

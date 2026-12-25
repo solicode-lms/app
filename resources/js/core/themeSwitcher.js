@@ -1,49 +1,65 @@
 export const THEME_STORAGE_KEY = 'solilms_ui_theme';
 export const THEME_ADMINLTE = 'adminlte';
-export const THEME_TAILWIND = 'tailwind';
+export const THEME_TAILWIND = 'tailwind'; // Thème « Doux » (valeur historique conservée)
+export const THEME_DARK = 'dark';
+
+const THEMES = {
+    [THEME_ADMINLTE]: { label: 'AdminLTE', icon: 'fa-palette' },
+    [THEME_TAILWIND]: { label: 'Doux', icon: 'fa-palette' },
+    [THEME_DARK]: { label: 'Sombre', icon: 'fa-moon' },
+};
+
+function normalizeTheme(theme) {
+    return Object.prototype.hasOwnProperty.call(THEMES, theme) ? theme : THEME_ADMINLTE;
+}
 
 export function getCurrentTheme() {
-    if (document.documentElement.getAttribute('data-ui-theme') === THEME_TAILWIND) {
-        return THEME_TAILWIND;
+    const fromAttribute = document.documentElement.getAttribute('data-ui-theme');
+    if (fromAttribute === THEME_TAILWIND || fromAttribute === THEME_DARK) {
+        return fromAttribute;
     }
 
     try {
-        return window.localStorage.getItem(THEME_STORAGE_KEY) === THEME_TAILWIND
-            ? THEME_TAILWIND
-            : THEME_ADMINLTE;
+        return normalizeTheme(window.localStorage.getItem(THEME_STORAGE_KEY));
     } catch {
         return THEME_ADMINLTE;
     }
 }
 
 export function syncThemeButtons(activeTheme = getCurrentTheme()) {
-    const isTailwind = activeTheme === THEME_TAILWIND;
-    const buttons = document.querySelectorAll('[data-theme-toggle]');
+    const theme = normalizeTheme(activeTheme);
+    const config = THEMES[theme];
 
-    buttons.forEach((button) => {
-        button.setAttribute('data-active-theme', activeTheme);
-        button.setAttribute('aria-pressed', isTailwind ? 'true' : 'false');
-        button.setAttribute(
-            'title',
-            isTailwind
-                ? 'Thème Doux actif — cliquer pour revenir à AdminLTE'
-                : 'Thème AdminLTE actif — cliquer pour passer au thème Doux'
-        );
+    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+        button.setAttribute('data-active-theme', theme);
+        button.setAttribute('title', `Thème actif : ${config.label} — cliquer pour changer`);
 
         const label = button.querySelector('[data-theme-label]');
         if (label) {
-            label.textContent = isTailwind ? 'Doux' : 'AdminLTE';
+            label.textContent = config.label;
         }
+
+        const icon = button.querySelector('[data-theme-icon]');
+        if (icon) {
+            Object.values(THEMES).forEach((item) => icon.classList.remove(item.icon));
+            icon.classList.add(config.icon);
+        }
+    });
+
+    document.querySelectorAll('[data-theme-option]').forEach((option) => {
+        const isActive = option.getAttribute('data-theme-option') === theme;
+        option.classList.toggle('active', isActive);
+        option.setAttribute('aria-current', isActive ? 'true' : 'false');
     });
 }
 
 export function applyTheme(theme) {
-    const normalized = theme === THEME_TAILWIND ? THEME_TAILWIND : THEME_ADMINLTE;
+    const normalized = normalizeTheme(theme);
 
-    if (normalized === THEME_TAILWIND) {
-        document.documentElement.setAttribute('data-ui-theme', THEME_TAILWIND);
-    } else {
+    if (normalized === THEME_ADMINLTE) {
         document.documentElement.removeAttribute('data-ui-theme');
+    } else {
+        document.documentElement.setAttribute('data-ui-theme', normalized);
     }
 
     try {
@@ -62,15 +78,10 @@ export function applyTheme(theme) {
     return normalized;
 }
 
-export function toggleTheme() {
-    const nextTheme = getCurrentTheme() === THEME_TAILWIND ? THEME_ADMINLTE : THEME_TAILWIND;
-    return applyTheme(nextTheme);
-}
-
 export function initThemeSwitcher() {
     const activeTheme = getCurrentTheme();
-    if (activeTheme === THEME_TAILWIND) {
-        document.documentElement.setAttribute('data-ui-theme', THEME_TAILWIND);
+    if (activeTheme !== THEME_ADMINLTE) {
+        document.documentElement.setAttribute('data-ui-theme', activeTheme);
     }
 
     syncThemeButtons(activeTheme);
@@ -81,12 +92,12 @@ export function initThemeSwitcher() {
 
     document.documentElement.dataset.themeSwitcherBound = 'true';
     document.addEventListener('click', (event) => {
-        const trigger = event.target.closest('[data-theme-toggle]');
-        if (!trigger) {
+        const option = event.target.closest('[data-theme-option]');
+        if (!option) {
             return;
         }
 
         event.preventDefault();
-        toggleTheme();
+        applyTheme(option.getAttribute('data-theme-option'));
     });
 }

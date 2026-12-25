@@ -74,10 +74,13 @@ class UiThemeSwitcherTest extends TestCase
 
         $htmlV3 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
         $this->assertStringContainsString("localStorage.getItem('solilms_ui_theme')", $htmlV3);
-        $this->assertStringContainsString("setAttribute('data-ui-theme','tailwind')", $htmlV3);
+        $this->assertStringContainsString("t==='tailwind'||t==='dark'", $htmlV3);
+        foreach (['adminlte', 'tailwind', 'dark'] as $theme) {
+            $this->assertStringContainsString('data-theme-option="' . $theme . '"', $htmlV3);
+        }
         $this->assertStringContainsString('data-theme-toggle', $htmlV3);
         $this->assertStringContainsString('data-active-theme="adminlte"', $htmlV3);
-        $this->assertStringContainsString('aria-pressed="false"', $htmlV3);
+        $this->assertStringContainsString('data-toggle="dropdown"', $htmlV3);
 
         $htmlV1 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin', [
             'contextState' => [],
@@ -86,7 +89,8 @@ class UiThemeSwitcherTest extends TestCase
             'unreadNotificationCount' => 0,
         ])->render());
         $this->assertStringContainsString("localStorage.getItem('solilms_ui_theme')", $htmlV1);
-        $this->assertStringContainsString("setAttribute('data-ui-theme','tailwind')", $htmlV1);
+        $this->assertStringContainsString("t==='tailwind'||t==='dark'", $htmlV1);
+        $this->assertStringContainsString('data-theme-option="dark"', $htmlV1);
         $this->assertStringContainsString('data-theme-toggle', $htmlV1);
         $this->assertStringContainsString('data-active-theme="adminlte"', $htmlV1);
     }
@@ -100,7 +104,9 @@ class UiThemeSwitcherTest extends TestCase
         $css = file_get_contents($cssPath);
         $adminCss = file_get_contents($adminCssPath);
 
-        $this->assertStringContainsString('html[data-ui-theme="tailwind"]', $css);
+        $this->assertStringContainsString('[data-ui-theme="tailwind"]', $css);
+        $this->assertStringContainsString('html[data-ui-theme="dark"] {', $css);
+        $this->assertStringContainsString('color-scheme: dark;', $css);
         $this->assertStringNotContainsString('@tailwind base', $css);
 
         // Thème doux : cibles AdminLTE neutralisées et aucune couleur saturée de l'ancienne version.
