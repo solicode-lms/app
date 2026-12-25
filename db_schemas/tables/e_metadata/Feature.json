@@ -365,5 +365,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "features_permissions_feature_permission_m2m_m2m",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "features_generationMode",
+        "value_string": "business_only",
+        "e_model_reference": "features",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

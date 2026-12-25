@@ -256,5 +256,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "UserPackageParametre_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "user_package_parametres_generationMode",
+        "value_string": "none",
+        "e_model_reference": "user_package_parametres",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

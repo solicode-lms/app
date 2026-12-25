@@ -93,6 +93,15 @@
                         <td class="text-right wrappable crud-actions-cell">
                             <div class="crud-actions-wrapper">
                                 <div class="actions-secondary-group">
+                                    @section('sysColor-actions-secondary')
+                                    @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['sysColor-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">
@@ -127,6 +136,13 @@
                     </tr>
                 </template>
                 @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['sysColor-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
             </tbody>
         </table>
     </div>
@@ -168,3 +184,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['sysColor-actions-secondary'], $this->sections['sysColor-table-tbody'], $this->sections['sysColor-table']);
+        }, $__env, $__env))();
+    }
+@endphp

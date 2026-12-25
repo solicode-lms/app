@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\Core\Models\Base;
@@ -13,7 +13,6 @@ use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
 use Modules\Core\Models\SysModule;
 use Modules\Core\Models\SysColor;
-use Modules\PkgWidgets\Models\Widget;
 
 /**
  * Classe BaseSysModel
@@ -82,15 +81,6 @@ class BaseSysModel extends BaseModel
     }
 
 
-    /**
-     * Relation HasMany pour SysModels.
-     *
-     * @return HasMany
-     */
-    public function modelIdWidgets(): HasMany
-    {
-        return $this->hasMany(Widget::class, 'model_id', 'id');
-    }
 
 
 

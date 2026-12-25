@@ -641,5 +641,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "sys_modules_hasMany_menu_items_sys_module_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "sys_modules_generationMode",
+        "value_string": "business_only",
+        "e_model_reference": "sys_modules",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

@@ -36,11 +36,6 @@ class SysModuleSeeder extends BaseSysModuleSeeder
 
     public function run(): void
     {
-        // il est exécuter par UserSeeder : le premier seeder 
-        // $this->seedFromCsv();
-
-        // Ajouter le contrôleur, le domaine, les fonctionnalités et leurs permissions
-        $this->addDefaultControllerDomainFeatures();
-
+        // seedFromCsv() est exécuté en amont par UserSeeder.
     }
 }

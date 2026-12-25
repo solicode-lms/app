@@ -11,20 +11,20 @@
     $package = __('Core::Core.name');
     $titre = __('Core::menuItem.singular');
     $menuItemPermissions = $menuItemPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['ordre', 'role_id', 'label', 'parent_id', 'icon', 'route_name', 'permission_name', 'is_active'];
+    $resolvedInlineFields = $inlineFields ?? ['parent_id', 'ordre', 'role_id', 'label', 'icon', 'route_name', 'permission_name', 'is_active'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
-        ...(!$isMany ? [[
-            'field' => 'role_id',
-            'placeholder' => __('PkgAutorisation::role.plural'),
-            'options' => ($roles ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->name])->all(),
-        ]] : []),
         [
             'field' => 'parent_id',
             'placeholder' => __('Core::menuItem.plural'),
             'options' => ($parents ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->label])->all(),
         ],
+        ...(!$isMany ? [[
+            'field' => 'role_id',
+            'placeholder' => __('PkgAutorisation::role.plural'),
+            'options' => ($roles ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->name])->all(),
+        ]] : []),
         [
             'field' => 'is_active',
             'placeholder' => ucfirst(__('Core::menuItem.is_active')),
@@ -102,8 +102,8 @@
             $includeModals = true;
         }
         $editableFields = $editableFields ?? ($menuItem_editableFields ?? []);
-        $roles = $roles ?? ($menuItem_relationData['roles'] ?? collect());
         $parents = $parents ?? ($menuItem_relationData['parents'] ?? collect());
+        $roles = $roles ?? ($menuItem_relationData['roles'] ?? collect());
         $sysModules = $sysModules ?? ($menuItem_relationData['sysModules'] ?? collect());
 
         $gridConfig['channel'] = $channel;
@@ -312,8 +312,8 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
         'lockedFields' => $lockedFields,
-        'roles' => $roles ?? collect(),
         'parents' => $parents ?? collect(),
+        'roles' => $roles ?? collect(),
         'sysModules' => $sysModules ?? collect(),
         'editableFields' => $editableFields ?? [],
     ])
@@ -323,3 +323,10 @@
     ])
 @endif
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['menuItem-index']);
+        }, $__env, $__env))();
+    }
+@endphp

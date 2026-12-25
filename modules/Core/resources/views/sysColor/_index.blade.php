@@ -292,10 +292,42 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    @include('PkgCreationProjet::equipeProjet._fields', [
+        'channel' => 'sysColor.equipeProjets',
+        'modalIdPrefix' => 'sysColor-equipeProjets',
+        'lockedFields' => ['sys_color_id'],
+        'editableFields' => [],
+        'sysColors' => $sysColors ?? collect(),
+        'projets' => $projets ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+    ])
+    @include('PkgCreationProjet::equipeProjet._show', [
+        'channel' => 'sysColor.equipeProjets',
+        'modalIdPrefix' => 'sysColor-equipeProjets',
+    ])
+    @include('PkgCreationTache::tache._fields', [
+        'channel' => 'equipeProjet.taches',
+        'modalIdPrefix' => 'equipeProjet-taches',
+        'lockedFields' => ['equipe_projet_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+        'equipeProjets' => $equipeProjets ?? collect(),
+        'phaseProjets' => $phaseProjets ?? collect(),
+        'phaseEvaluations' => $phaseEvaluations ?? collect(),
+        'chapitres' => $chapitres ?? collect(),
+        'mobilisationUas' => $mobilisationUas ?? collect(),
+        'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
+        'livrables' => $livrables ?? collect(),
+    ])
+    @include('PkgCreationTache::tache._show', [
+        'channel' => 'equipeProjet.taches',
+        'modalIdPrefix' => 'equipeProjet-taches',
+    ])
     @include('PkgRealisationTache::etatRealisationTache._fields', [
         'channel' => 'sysColor.etatRealisationTaches',
         'modalIdPrefix' => 'sysColor-etatRealisationTaches',
         'lockedFields' => ['sys_color_id'],
+        'editableFields' => [],
         'workflowTaches' => $workflowTaches ?? collect(),
         'sysColors' => $sysColors ?? collect(),
         'formateurs' => $formateurs ?? collect(),
@@ -308,6 +340,7 @@
         'channel' => 'sysColor.widgets',
         'modalIdPrefix' => 'sysColor-widgets',
         'lockedFields' => ['sys_color_id'],
+        'editableFields' => [],
         'sysColors' => $sysColors ?? collect(),
         'roles' => $roles ?? collect(),
     ])
@@ -317,3 +350,10 @@
     ])
 @endif
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['sysColor-index']);
+        }, $__env, $__env))();
+    }
+@endphp

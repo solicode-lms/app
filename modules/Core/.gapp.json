@@ -4,7 +4,54 @@
     "MenuItem": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T14:32:59.075Z"
+      "updated_at": "2026-12-25T14:51:45.931Z",
+      "generation_mode": "full_crud"
+    },
+    "SysModule": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-25T14:45:53.493Z",
+      "generation_mode": "business_only"
+    },
+    "SysModel": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-25T14:46:19.019Z",
+      "generation_mode": "business_only"
+    },
+    "SysController": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-25T14:46:26.608Z",
+      "generation_mode": "business_only"
+    },
+    "FeatureDomain": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-25T14:46:34.520Z",
+      "generation_mode": "business_only"
+    },
+    "Feature": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-25T14:46:42.333Z",
+      "generation_mode": "business_only"
+    },
+    "UserModelFilter": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-25T14:46:50.554Z",
+      "generation_mode": "business_only"
+    },
+    "SysColor": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-25T14:47:06.446Z",
+      "generation_mode": "full_crud"
+    },
+    "UserPackageParametre": {
+      "mode": "manual-core",
+      "generation_mode": "none"
     }
   }
 }

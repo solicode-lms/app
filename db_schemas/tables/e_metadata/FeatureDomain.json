@@ -395,5 +395,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "feature_domains_hasMany_features_feature_domain_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "feature_domains_generationMode",
+        "value_string": "business_only",
+        "e_model_reference": "feature_domains",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

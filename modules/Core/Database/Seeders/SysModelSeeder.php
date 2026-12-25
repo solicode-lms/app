@@ -24,16 +24,8 @@ class SysModelSeeder extends BaseSysModelSeeder
  
     public function run(): void
     {
-        $AdminRole = User::ADMIN;
-        $MembreRole = User::MEMBRE;
-
-        // Ajouter les données à partir d'un fichier CSV
         // Charger dynamiquement les modèles
         $this->seedFromModels();
-
-        // Ajouter le contrôleur, le domaine, les fonctionnalités et leurs permissions
-        parent::addDefaultControllerDomainFeatures();
-
     }
 
     public function seedFromModels(): void

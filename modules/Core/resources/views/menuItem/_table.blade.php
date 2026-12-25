@@ -25,14 +25,14 @@
                     <th style="width: 70px;" :class="sortClass('ordre')" @click="toggleSort('ordre')">
                         {{ ucfirst(__('Core::menuItem.ordre')) }}
                     </th>
+                    <th :class="sortClass('label')" @click="toggleSort('label')">
+                        {{ __('Menu') }}
+                    </th>
                     @if(!$isMany)
                     <th :class="sortClass('role_id')" @click="toggleSort('role_id')">
                         {{ ucfirst(__('PkgAutorisation::role.singular')) }}
                     </th>
                     @endif
-                    <th :class="sortClass('label')" @click="toggleSort('label')">
-                        {{ __('Menu') }}
-                    </th>
                     <th class="text-center" :class="sortClass('is_active')" @click="toggleSort('is_active')">
                         {{ ucfirst(__('Core::menuItem.is_active')) }}
                     </th>
@@ -107,37 +107,6 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
-                        <td
-                            :class="{ 'editable-cell': canInlineEdit(item, 'role_id') }"
-                            data-gapp-inline-field="role_id"
-                            :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'role_id')">
-                            <template x-if="isInlineEditing(item.id, 'role_id')">
-                                <div class="input-group input-group-sm">
-                                    <select class="form-control form-control-sm"
-                                            :data-gapp-inline-input="item.id + '-role_id'"
-                                            x-model="inlineEdit.value"
-                                            :disabled="inlineEdit.saving"
-                                            @change="commitInlineEdit()"
-                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
-                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
-                                        </template>
-                                    </select>
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </template>
-                            <template x-if="!isInlineEditing(item.id, 'role_id')">
-                                <span x-text="item.role_name || '—'"></span>
-                            </template>
-                        </td>
-                        @endif
-
                         <td style="white-space: normal; max-width: 240px;"
                             :class="{ 'editable-cell': canInlineEdit(item, 'label') }"
                             data-gapp-inline-field="label"
@@ -178,6 +147,37 @@
                                 @endif
                             </template>
                         </td>
+
+                        @if(!$isMany)
+                        <td
+                            :class="{ 'editable-cell': canInlineEdit(item, 'role_id') }"
+                            data-gapp-inline-field="role_id"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'role_id')">
+                            <template x-if="isInlineEditing(item.id, 'role_id')">
+                                <div class="input-group input-group-sm">
+                                    <select class="form-control form-control-sm"
+                                            :data-gapp-inline-input="item.id + '-role_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'role_id')">
+                                <span x-text="item.role_name || '—'"></span>
+                            </template>
+                        </td>
+                        @endif
 
                         <td class="text-center"
                             :class="{ 'editable-cell': canInlineEdit(item, 'is_active') }"
@@ -226,6 +226,13 @@
                                 <div class="actions-secondary-group">
                                     @section('menuItem-actions-secondary')
                                     @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['menuItem-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
                                 </div>
                                 <div class="actions-main-group">
                                     <template x-if="permissions.edit && canItem('update', item.id)">
@@ -260,6 +267,13 @@
                     </tr>
                 </template>
                 @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['menuItem-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
             </tbody>
         </table>
     </div>
@@ -301,3 +315,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['menuItem-actions-secondary'], $this->sections['menuItem-table-tbody'], $this->sections['menuItem-table']);
+        }, $__env, $__env))();
+    }
+@endphp

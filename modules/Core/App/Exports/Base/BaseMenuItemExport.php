@@ -32,10 +32,10 @@ class BaseMenuItemExport implements FromCollection, WithHeadings, ShouldAutoSize
     {
         if ($this->format === 'csv') {
             return [
+                'parent_reference' => 'menu_item_reference',
                 'ordre' => 'ordre',
                 'role_reference' => 'role_reference',
                 'label' => 'label',
-                'parent_reference' => 'menu_item_reference',
                 'icon' => 'icon',
                 'route_name' => 'route_name',
                 'permission_name' => 'permission_name',
@@ -48,10 +48,10 @@ class BaseMenuItemExport implements FromCollection, WithHeadings, ShouldAutoSize
             ];
         } else {
             return [
+                'parent_reference' => __('Core::menuItem.singular'),
                 'ordre' => __('Core::menuItem.ordre'),
                 'role_reference' => __('PkgAutorisation::role.singular'),
                 'label' => __('Core::menuItem.label'),
-                'parent_reference' => __('Core::menuItem.singular'),
                 'icon' => __('Core::menuItem.icon'),
                 'route_name' => __('Core::menuItem.route_name'),
                 'permission_name' => __('Core::menuItem.permission_name'),
@@ -72,10 +72,10 @@ class BaseMenuItemExport implements FromCollection, WithHeadings, ShouldAutoSize
     {
         return $this->data->map(function ($menuItem) {
             return [
+                'menu_item_reference' => $menuItem->parent?->reference,
                 'ordre' => (string) $menuItem->ordre,
                 'role_reference' => $menuItem->role?->reference,
                 'label' => $menuItem->label,
-                'menu_item_reference' => $menuItem->parent?->reference,
                 'icon' => $menuItem->icon,
                 'route_name' => $menuItem->route_name,
                 'permission_name' => $menuItem->permission_name,

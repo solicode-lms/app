@@ -1,1 +1,0 @@
-@extends('Core::sysModule._index')

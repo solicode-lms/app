@@ -37,10 +37,10 @@ class BaseMenuItemImport implements ToModel, WithHeadingRow
 
         if ($existingRecord) {
             $existingRecord->update([
-                'ordre' => $values[0] ?? $existingRecord->ordre,
-                'role_id' => $values[1] ?? $existingRecord->role_id,
-                'label' => $values[2] ?? $existingRecord->label,
-                'parent_id' => $values[3] ?? $existingRecord->parent_id,
+                'parent_id' => $values[0] ?? $existingRecord->parent_id,
+                'ordre' => $values[1] ?? $existingRecord->ordre,
+                'role_id' => $values[2] ?? $existingRecord->role_id,
+                'label' => $values[3] ?? $existingRecord->label,
                 'icon' => $values[4] ?? $existingRecord->icon,
                 'route_name' => $values[5] ?? $existingRecord->route_name,
                 'permission_name' => $values[6] ?? $existingRecord->permission_name,
@@ -57,10 +57,10 @@ class BaseMenuItemImport implements ToModel, WithHeadingRow
         }
 
         return new MenuItem([
-            'ordre' => $values[0] ?? null,
-            'role_id' => $values[1] ?? null,
-            'label' => $values[2] ?? null,
-            'parent_id' => $values[3] ?? null,
+            'parent_id' => $values[0] ?? null,
+            'ordre' => $values[1] ?? null,
+            'role_id' => $values[2] ?? null,
+            'label' => $values[3] ?? null,
             'icon' => $values[4] ?? null,
             'route_name' => $values[5] ?? null,
             'permission_name' => $values[6] ?? null,

@@ -21,6 +21,8 @@ use Modules\PkgAutorisation\Services\RoleService;
  */
 class BaseMenuItemController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'menuItem';
     protected string $viewPrefix = 'Core::menuItem';
     protected string $routePrefix = 'menuItems';
@@ -29,14 +31,14 @@ class BaseMenuItemController extends CrudController
     protected string $singularTranslationKey = 'Core::menuItem.singular';
     protected string $pluralTranslationKey = 'Core::menuItem.plural';
 
-    protected array $filterableFields = ['role_id', 'parent_id', 'is_active', 'sys_module_id'];
+    protected array $filterableFields = ['parent_id', 'role_id', 'is_active', 'sys_module_id'];
     protected array $nullableFields = ['parent_id', 'route_name', 'permission_name', 'sys_module_id', 'url_pattern', 'route_params'];
     protected array $booleanFields = ['is_active', 'is_custom'];
     protected array $defaultFormValues = [
+        'parent_id' => '',
         'ordre' => '',
         'role_id' => '',
         'label' => '',
-        'parent_id' => '',
         'icon' => '',
         'route_name' => '',
         'permission_name' => '',
@@ -93,8 +95,8 @@ class BaseMenuItemController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'roles' => $this->roleService->all(),
             'parents' => $this->menuItemService->all(),
+            'roles' => $this->roleService->all(),
             'sysModules' => SysModule::with('sysColor')->orderBy('ordre')->get(),
         ];
     }

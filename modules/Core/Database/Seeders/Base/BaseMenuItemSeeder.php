@@ -75,14 +75,14 @@ class BaseMenuItemSeeder extends Seeder
             if ($row) {
 
 
-                $role_id = null;
-                if (!empty($row["role_reference"])) {
-                    $role_id = \Modules\PkgAutorisation\Models\Role::where('reference', $row["role_reference"])
-                        ->value('id');
-                }
                 $parent_id = null;
                 if (!empty($row["parent_reference"])) {
                     $parent_id = \Modules\Core\Models\MenuItem::where('reference', $row["menu_item_reference"])
+                        ->value('id');
+                }
+                $role_id = null;
+                if (!empty($row["role_reference"])) {
+                    $role_id = \Modules\PkgAutorisation\Models\Role::where('reference', $row["role_reference"])
                         ->value('id');
                 }
                 $sys_module_id = null;
@@ -93,10 +93,10 @@ class BaseMenuItemSeeder extends Seeder
 
 
                 $menuItemData = [
+                        'parent_id' => $parent_id,
                         'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
                         'role_id' => $role_id,
                         'label' => isset($row['label']) && $row['label'] !== '' ? $row['label'] : null,
-                        'parent_id' => $parent_id,
                         'icon' => isset($row['icon']) && $row['icon'] !== '' ? $row['icon'] : null,
                         'route_name' => isset($row['route_name']) && $row['route_name'] !== '' ? $row['route_name'] : null,
                         'permission_name' => isset($row['permission_name']) && $row['permission_name'] !== '' ? $row['permission_name'] : null,
@@ -119,6 +119,7 @@ class BaseMenuItemSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

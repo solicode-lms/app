@@ -13,6 +13,11 @@
         'editHasMany' => true,
         'hasMany' => [
             [
+                'channel' => 'sysColor.equipeProjets',
+                'foreignKey' => 'sys_color_id',
+                'tab' => 'equipeProjets',
+            ],
+            [
                 'channel' => 'sysColor.etatRealisationTaches',
                 'foreignKey' => 'sys_color_id',
                 'tab' => 'etatRealisationTaches',
@@ -29,6 +34,9 @@
         'bulkTitlePrefix' => __('Core::sysColor.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'sysColor_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
@@ -56,6 +64,14 @@
                    :class="{ 'active': activeTab === 'main' }"
                    @click.prevent="activeTab = 'main'">
                     <i class="fas fa-palette mr-1"></i> {{ __('Core::sysColor.singular') }}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link"
+                   :class="{ 'active': activeTab === 'equipeProjets' }"
+                   @click.prevent="activeTab = 'equipeProjets'">
+                    <i class="fas fa-users mr-1"></i> {{ __('PkgCreationProjet::equipeProjet.plural') }}
                 </a>
             </li>
             <li class="nav-item">
@@ -110,8 +126,10 @@
                             name="name"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.name }"
+                            :class="{ 'is-invalid': errors.name, 'bg-light': isReadOnly('name') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('name')"
+                            :disabled="isLocked('name')"
                             placeholder="{{ __('Core::sysColor.name') }}"
                             x-model="form.name"
                             @input="markBulkField('name')"
@@ -141,8 +159,10 @@
                             name="hex"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.hex }"
+                            :class="{ 'is-invalid': errors.hex, 'bg-light': isReadOnly('hex') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('hex')"
+                            :disabled="isLocked('hex')"
                             placeholder="{{ __('Core::sysColor.hex') }}"
                             x-model="form.hex"
                             @input="markBulkField('hex')"
@@ -157,7 +177,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
@@ -169,6 +189,26 @@
         </form>
         </div>
 
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'equipeProjets'" x-cloak>
+            @include('PkgCreationProjet::equipeProjet._index', [
+                'isMany' => true,
+                'channel' => 'sysColor.equipeProjets',
+                'modalIdPrefix' => 'sysColor-equipeProjets',
+                'includeModals' => false,
+                'lockedFields' => ['sys_color_id'],
+                'sysColors' => $sysColors ?? collect(),
+                'projets' => $projets ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'equipeProjetPermissions' => $equipeProjetPermissions ?? ($permissions ?? []),
+            ])
+
+            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
+                <button type="button" class="btn btn-default" @click="close()">
+                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+                </button>
+            </div>
+        </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'etatRealisationTaches'" x-cloak>
             @include('PkgRealisationTache::etatRealisationTache._index', [
@@ -211,3 +251,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['sysColor-form']);
+        }, $__env, $__env))();
+    }
+@endphp

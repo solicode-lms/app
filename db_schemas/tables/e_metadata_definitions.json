@@ -1157,9 +1157,9 @@
         "name": "generationMode",
         "type": "String",
         "scope": "model",
-        "default_value": "model_only",
+        "default_value": "business_only",
         "groupe": "general",
-        "description": "Mode de génération Gapp du modèle (full_crud, embedded_crud, model_only, none).",
+        "description": "Mode de génération Gapp du modèle (full_crud, embedded_crud, business_only, none).",
         "created_at": null,
         "updated_at": null
     }

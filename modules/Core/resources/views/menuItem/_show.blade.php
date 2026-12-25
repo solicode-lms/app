@@ -26,16 +26,16 @@
             <div class="row no-gutters mb-3">
                 <div class="show_group col-12 col-md-4 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgAutorisation::role.singular')) }}</small>
-                        <span x-text="item.role_name || '—'"></span>
+                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.singular')) }}</small>
+                        <span x-text="item.parent_label || '—'"></span>
                     </div>
                 </div>
 
 
                 <div class="show_group col-12 col-md-4 mb-3 px-2">
                     <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::menuItem.singular')) }}</small>
-                        <span x-text="item.parent_label || '—'"></span>
+                        <small class="text-muted d-block">{{ ucfirst(__('PkgAutorisation::role.singular')) }}</small>
+                        <span x-text="item.role_name || '—'"></span>
                     </div>
                 </div>
 
@@ -201,3 +201,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['menuItem-show']);
+        }, $__env, $__env))();
+    }
+@endphp

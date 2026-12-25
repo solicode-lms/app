@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\Core\Models\Base;
@@ -13,6 +13,7 @@ use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
 use Modules\Core\Models\SysColor;
 use Modules\Core\Models\FeatureDomain;
+use Modules\Core\Models\MenuItem;
 use Modules\Core\Models\SysController;
 use Modules\Core\Models\SysModel;
 
@@ -76,6 +77,15 @@ class BaseSysModule extends BaseModel
     public function featureDomains(): HasMany
     {
         return $this->hasMany(FeatureDomain::class, 'sys_module_id', 'id');
+    }
+    /**
+     * Relation HasMany pour SysModules.
+     *
+     * @return HasMany
+     */
+    public function menuItems(): HasMany
+    {
+        return $this->hasMany(MenuItem::class, 'sys_module_id', 'id');
     }
     /**
      * Relation HasMany pour SysModules.

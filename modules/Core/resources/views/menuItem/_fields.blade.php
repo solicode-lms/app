@@ -15,13 +15,16 @@
         'bulkTitlePrefix' => __('Core::menuItem.singular') . ' : ' . __('Core::msg.edition_en_masse'),
         'bulkIdsKey' => 'menuItem_ids',
         'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => false,
         'defaultFields' => [
+            'parent_id' => '',
             'ordre' => '',
             'role_id' => '',
             'label' => '',
-            'parent_id' => '',
             'icon' => '',
             'route_name' => '',
             'permission_name' => '',
@@ -78,9 +81,9 @@
                             id="{{ $modalIdPrefix }}_role_id"
                             name="role_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.role_id }"
+                            :class="{ 'is-invalid': errors.role_id, 'bg-light': isReadOnly('role_id') }"
                             :required="mode !== 'bulk'"
-                            :disabled="isLocked('role_id')"
+                            :disabled="isLocked('role_id') || isReadOnly('role_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($roles ?? collect()) as $role)
@@ -112,8 +115,8 @@
                             id="{{ $modalIdPrefix }}_parent_id"
                             name="parent_id"
                             class="form-control select2"
-                            :class="{ 'is-invalid': errors.parent_id }"
-                            :disabled="isLocked('parent_id')"
+                            :class="{ 'is-invalid': errors.parent_id, 'bg-light': isReadOnly('parent_id') }"
+                            :disabled="isLocked('parent_id') || isReadOnly('parent_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($parents ?? collect()) as $menuItem)
@@ -145,8 +148,8 @@
                             id="{{ $modalIdPrefix }}_sys_module_id"
                             name="sys_module_id"
                             class="form-control select2 select2Color"
-                            :class="{ 'is-invalid': errors.sys_module_id }"
-                            :disabled="isLocked('sys_module_id')"
+                            :class="{ 'is-invalid': errors.sys_module_id, 'bg-light': isReadOnly('sys_module_id') }"
+                            :disabled="isLocked('sys_module_id') || isReadOnly('sys_module_id')"
                         >
                             <option value="">{{ __('Sélectionnez une option') }}</option>
                             @foreach(($sysModules ?? collect()) as $sysModule)
@@ -185,8 +188,10 @@
                             name="label"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.label }"
+                            :class="{ 'is-invalid': errors.label, 'bg-light': isReadOnly('label') }"
                             :required="mode !== 'bulk'"
+                            :readonly="isReadOnly('label')"
+                            :disabled="isLocked('label')"
                             placeholder="{{ __('Core::menuItem.label') }}"
                             x-model="form.label"
                             @input="markBulkField('label')"
@@ -215,7 +220,9 @@
                             name="icon"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.icon }"
+                            :class="{ 'is-invalid': errors.icon, 'bg-light': isReadOnly('icon') }"
+                            :readonly="isReadOnly('icon')"
+                            :disabled="isLocked('icon')"
                             placeholder="{{ __('Core::menuItem.icon') }}"
                             x-model="form.icon"
                             @input="markBulkField('icon')"
@@ -244,7 +251,9 @@
                             name="ordre"
                             type="number"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.ordre }"
+                            :class="{ 'is-invalid': errors.ordre, 'bg-light': isReadOnly('ordre') }"
+                            :readonly="isReadOnly('ordre')"
+                            :disabled="isLocked('ordre')"
                             placeholder="{{ __('Core::menuItem.ordre') }}"
                             x-model="form.ordre"
                             @input="markBulkField('ordre')"
@@ -272,8 +281,10 @@
                             <input
                                 type="checkbox"
                                 class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('is_active') }"
                                 id="{{ $modalIdPrefix }}_is_active"
                                 name="is_active"
+                                :disabled="isLocked('is_active') || isReadOnly('is_active')"
                                 x-model="form.is_active"
                                 @change="markBulkField('is_active')"
                             >
@@ -302,8 +313,10 @@
                             <input
                                 type="checkbox"
                                 class="custom-control-input"
+                                :class="{ 'bg-light': isReadOnly('is_custom') }"
                                 id="{{ $modalIdPrefix }}_is_custom"
                                 name="is_custom"
+                                :disabled="isLocked('is_custom') || isReadOnly('is_custom')"
                                 x-model="form.is_custom"
                                 @change="markBulkField('is_custom')"
                             >
@@ -338,7 +351,9 @@
                             name="route_name"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.route_name }"
+                            :class="{ 'is-invalid': errors.route_name, 'bg-light': isReadOnly('route_name') }"
+                            :readonly="isReadOnly('route_name')"
+                            :disabled="isLocked('route_name')"
                             placeholder="{{ __('Core::menuItem.route_name') }}"
                             x-model="form.route_name"
                             @input="markBulkField('route_name')"
@@ -367,7 +382,9 @@
                             name="permission_name"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.permission_name }"
+                            :class="{ 'is-invalid': errors.permission_name, 'bg-light': isReadOnly('permission_name') }"
+                            :readonly="isReadOnly('permission_name')"
+                            :disabled="isLocked('permission_name')"
                             placeholder="{{ __('Core::menuItem.permission_name') }}"
                             x-model="form.permission_name"
                             @input="markBulkField('permission_name')"
@@ -396,7 +413,9 @@
                             name="url_pattern"
                             type="text"
                             class="form-control"
-                            :class="{ 'is-invalid': errors.url_pattern }"
+                            :class="{ 'is-invalid': errors.url_pattern, 'bg-light': isReadOnly('url_pattern') }"
+                            :readonly="isReadOnly('url_pattern')"
+                            :disabled="isLocked('url_pattern')"
                             placeholder="{{ __('Core::menuItem.url_pattern') }}"
                             x-model="form.url_pattern"
                             @input="markBulkField('url_pattern')"
@@ -439,7 +458,7 @@
             </div>
 
             <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
+                <button type="button" class="btn btn-default" @click="close()">
                     <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
                 </button>
                 <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
@@ -452,3 +471,10 @@
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['menuItem-form']);
+        }, $__env, $__env))();
+    }
+@endphp

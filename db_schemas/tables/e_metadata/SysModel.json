@@ -473,5 +473,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "SysModel_updated_at",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "sys_models_generationMode",
+        "value_string": "business_only",
+        "e_model_reference": "sys_models",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

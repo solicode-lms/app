@@ -10,7 +10,15 @@ use Modules\Core\App\Imports\SysColorImport;
 use Modules\Core\App\Requests\SysColorRequest;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
+use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgAutorisation\Services\RoleService;
+use Modules\PkgCompetences\Services\ChapitreService;
+use Modules\PkgCompetences\Services\PhaseEvaluationService;
+use Modules\PkgCreationProjet\Models\EquipeProjet;
+use Modules\PkgCreationProjet\Services\LivrableService;
+use Modules\PkgCreationProjet\Services\MobilisationUaService;
+use Modules\PkgCreationProjet\Services\ProjetService;
+use Modules\PkgCreationTache\Services\PhaseProjetService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 
@@ -21,6 +29,8 @@ use Modules\PkgRealisationTache\Models\WorkflowTache;
  */
 class BaseSysColorController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'sysColor';
     protected string $viewPrefix = 'Core::sysColor';
     protected string $routePrefix = 'sysColors';
@@ -38,6 +48,13 @@ class BaseSysColorController extends CrudController
     protected ?string $importClass = SysColorImport::class;
 
     protected SysColorService $sysColorService;
+    protected ProjetService $projetService;
+    protected ApprenantService $apprenantService;
+    protected PhaseProjetService $phaseProjetService;
+    protected PhaseEvaluationService $phaseEvaluationService;
+    protected ChapitreService $chapitreService;
+    protected MobilisationUaService $mobilisationUaService;
+    protected LivrableService $livrableService;
     protected FormateurService $formateurService;
     protected RoleService $roleService;
 
@@ -46,12 +63,26 @@ class BaseSysColorController extends CrudController
      */
     public function __construct(
         SysColorService $sysColorService,
+        ProjetService $projetService,
+        ApprenantService $apprenantService,
+        PhaseProjetService $phaseProjetService,
+        PhaseEvaluationService $phaseEvaluationService,
+        ChapitreService $chapitreService,
+        MobilisationUaService $mobilisationUaService,
+        LivrableService $livrableService,
         FormateurService $formateurService,
         RoleService $roleService
     ) {
         parent::__construct();
         $this->service = $sysColorService;
         $this->sysColorService = $sysColorService;
+        $this->projetService = $projetService;
+        $this->apprenantService = $apprenantService;
+        $this->phaseProjetService = $phaseProjetService;
+        $this->phaseEvaluationService = $phaseEvaluationService;
+        $this->chapitreService = $chapitreService;
+        $this->mobilisationUaService = $mobilisationUaService;
+        $this->livrableService = $livrableService;
         $this->formateurService = $formateurService;
         $this->roleService = $roleService;
     }
@@ -80,8 +111,19 @@ class BaseSysColorController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
             'sysColors' => $this->sysColorService->all(),
+            'projets' => $this->projetService->all(),
+            'apprenants' => $this->apprenantService->all(),
+            'equipeProjetPermissions' => $this->buildEntityPermissions('equipeProjet'),
+            'equipeProjets' => EquipeProjet::with('sysColor')->get(),
+            'phaseProjets' => $this->phaseProjetService->all(),
+            'phaseEvaluations' => $this->phaseEvaluationService->all(),
+            'chapitres' => $this->chapitreService->all(),
+            'mobilisationUas' => $this->mobilisationUaService->all(),
+            'projetOrigineNotes' => $this->projetService->all(),
+            'livrables' => $this->livrableService->all(),
+            'tachePermissions' => $this->buildEntityPermissions('tache'),
+            'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
             'formateurs' => $this->formateurService->all(),
             'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
             'roles' => $this->roleService->all(),

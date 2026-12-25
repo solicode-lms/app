@@ -298,5 +298,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "UserModelFilter_context_key",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "user_model_filters_generationMode",
+        "value_string": "business_only",
+        "e_model_reference": "user_model_filters",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

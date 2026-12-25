@@ -29,10 +29,10 @@ class BaseMenuItemRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'parent_id' => 'nullable',
             'ordre' => 'nullable|integer',
             'role_id' => 'required',
             'label' => 'required|string|max:255',
-            'parent_id' => 'nullable',
             'icon' => 'nullable|string|max:255',
             'route_name' => 'nullable|string|max:255',
             'permission_name' => 'nullable|string|max:255',
@@ -52,11 +52,11 @@ class BaseMenuItemRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'parent_id.required' => __('validation.required', ['attribute' => __('Core::menuItem.parent_id')]),
             'ordre.required' => __('validation.required', ['attribute' => __('Core::menuItem.ordre')]),
             'role_id.required' => __('validation.required', ['attribute' => __('Core::menuItem.role_id')]),
             'label.required' => __('validation.required', ['attribute' => __('Core::menuItem.label')]),
             'label.max' => __('validation.labelMax'),
-            'parent_id.required' => __('validation.required', ['attribute' => __('Core::menuItem.parent_id')]),
             'icon.required' => __('validation.required', ['attribute' => __('Core::menuItem.icon')]),
             'icon.max' => __('validation.iconMax'),
             'route_name.required' => __('validation.required', ['attribute' => __('Core::menuItem.route_name')]),

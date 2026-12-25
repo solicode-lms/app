@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Traits\OwnedByUser;
 use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
-use Modules\PkgAutorisation\Models\Role;
 use Modules\Core\Models\MenuItem;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\Core\Models\SysModule;
 
 /**
@@ -29,8 +29,8 @@ class BaseMenuItem extends BaseModel
      * @var array
      */
     protected $with = [
-      //  'role',
       //  'parent',
+      //  'role',
       //  'sysModule'
     ];
 
@@ -47,18 +47,18 @@ class BaseMenuItem extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'ordre', 'role_id', 'label', 'parent_id', 'icon', 'route_name', 'permission_name', 'is_active', 'sys_module_id', 'url_pattern', 'route_params', 'is_custom', 'reference'
+        'parent_id', 'ordre', 'role_id', 'label', 'icon', 'route_name', 'permission_name', 'is_active', 'sys_module_id', 'url_pattern', 'route_params', 'is_custom', 'reference'
     ];
     public $manyToOne = [
-        'role' => [
-            'model' => "Modules\\PkgAutorisation\\Models\\Role",
-            'relation' => 'role' , 
-            "foreign_key" => "role_id", 
-            ],
         'parent' => [
             'model' => "Modules\\Core\\Models\\MenuItem",
             'relation' => 'parent' , 
             "foreign_key" => "parent_id", 
+            ],
+        'role' => [
+            'model' => "Modules\\PkgAutorisation\\Models\\Role",
+            'relation' => 'role' , 
+            "foreign_key" => "role_id", 
             ],
         'sysModule' => [
             'model' => "Modules\\Core\\Models\\SysModule",
@@ -69,15 +69,6 @@ class BaseMenuItem extends BaseModel
 
 
     /**
-     * Relation BelongsTo pour Role.
-     *
-     * @return BelongsTo
-     */
-    public function role(): BelongsTo
-    {
-        return $this->belongsTo(Role::class, 'role_id', 'id');
-    }
-    /**
      * Relation BelongsTo pour MenuItem.
      *
      * @return BelongsTo
@@ -85,6 +76,15 @@ class BaseMenuItem extends BaseModel
     public function parent(): BelongsTo
     {
         return $this->belongsTo(MenuItem::class, 'parent_id', 'id');
+    }
+    /**
+     * Relation BelongsTo pour Role.
+     *
+     * @return BelongsTo
+     */
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role_id', 'id');
     }
     /**
      * Relation BelongsTo pour SysModule.

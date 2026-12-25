@@ -4,8 +4,13 @@
 Socle technique universel partagé par tous les packages de Solicode LMS : classes de base V1 et V3, contrôleurs abstraits, gestion d'exceptions (`BlException`), états de vue (`ViewState`), requêtes stateless (`StatelessQueryTrait`), traitement asynchrone (`JobManager`) et métadonnées système (`SysModel`, `SysModule`, `Feature`).
 
 ## 2. Entités & Composants Clés
-- **Modèles système (`modules/Core/Models/`) :** `BaseModel`, `Feature`, `FeatureDomain`, `MenuItem` (`menu_items`, menu dynamique par `role_id`), `SysColor`, `SysController`, `SysModel`, `SysModule`, `UserModelFilter`, `UserPackageParametre`.
-- **Socle V1 :** `BaseService`, `AdminController`, `ViewState`, `SessionState`.
+- **Modèles système (`modules/Core/Models/`) :** `BaseModel`, `Feature`, `FeatureDomain`, `MenuItem` (`menu_items`, menu dynamique par `role_id`), `SysColor`, `SysController`, `SysModel`, `SysModule`, `UserModelFilter`, `UserPackageParametre` + table pivot `feature_permission` (sans `Model`).
+- **Génération & Finalisation V3 (`modules/Core/.gapp.json`) :**
+  - `full_crud` V3 (`0.5.0`) : `MenuItem` et `SysColor` (seules entrées CRUD exposées dans `modules/Core/resources/views/layouts/_sidebar.blade.php`).
+  - `business_only` V3 (`0.5.0`) : `SysModule`, `SysModel`, `SysController`, `FeatureDomain`, `Feature`, `UserModelFilter` — socle `Base<Model>` + `Base<Model>Service` (`extends Base3Service`, stateless sans `ViewStateService`) + `Base<Model>Seeder` (`seedFromCsv()` uniquement, sans contrôleur, requêtes, exports/imports, vues ni permissions CRUD). `SysModuleSeeder` et `SysModelSeeder` conservent uniquement `seedFromCsv()` / `seedFromModels()`.
+  - Contrôleur technique autonome : `UserModelFilterController` (`extends Illuminate\Routing\Controller`, injection `UserModelFilterService`, méthodes `@DynamicPermissionIgnore` `pinFilter` / `unpinFilter` via `Routes/UserModelFilterRoute.custom.php`).
+  - Modèle manuel : `UserPackageParametre` (`generationMode: none`, `.gapp.json` `mode: manual-core`, géré par `UserPackageParametreService` et `ActiveRoleService`).
+- **Socle V1 :** `BaseService`, `AdminController`, `ViewState`, `SessionState` (conservés pour compatibilité des packages encore en V1).
 - **Socle V3 :** `Base3Service` (`StatsTrait`, `StatelessQueryTrait`), `Admin3Controller`, `CrudController`, `JsonCrudControllerTrait`, `PollingTraitementController`.
 
 ## 3. Cadre & Mécanismes Réutilisables

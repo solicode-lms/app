@@ -26,10 +26,10 @@ class BaseMenuItemService extends Base3Service
      * @var array<int, string>
      */
     protected array $fieldsSearchable = [
+        'parent_id',
         'ordre',
         'role_id',
         'label',
-        'parent_id',
         'icon',
         'route_name',
         'permission_name',
@@ -41,16 +41,16 @@ class BaseMenuItemService extends Base3Service
         'reference',
     ];
 
-    protected array $index_with_relations = ['role', 'parent', 'sysModule.sysColor'];
+    protected array $index_with_relations = ['parent', 'role', 'sysModule.sysColor'];
     protected array $booleanFields = ['is_active', 'is_custom'];
-    protected array $manyToOneMeta = ['role' => 'name', 'parent' => 'label', 'sysModule' => 'name'];
+    protected array $manyToOneMeta = ['parent' => 'label', 'role' => 'name', 'sysModule' => 'name'];
     protected string $labelAttribute = 'label';
 
     protected array $inlineEditableFields = [
+        'parent_id',
         'ordre',
         'role_id',
         'label',
-        'parent_id',
         'icon',
         'route_name',
         'permission_name',
@@ -58,10 +58,10 @@ class BaseMenuItemService extends Base3Service
     ];
 
     protected array $inlineFieldTypes = [
+        'parent_id' => 'select',
         'ordre' => 'number',
         'role_id' => 'select',
         'label' => 'string',
-        'parent_id' => 'select',
         'icon' => 'string',
         'route_name' => 'string',
         'permission_name' => 'string',
@@ -84,18 +84,6 @@ class BaseMenuItemService extends Base3Service
     {
         $this->fieldsFilterable = [];
 
-        $roleService = new RoleService();
-        $roleIds = $this->getAvailableFilterValues('role_id');
-        $roles = $roleService->getByIds($roleIds);
-
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgAutorisation::role.plural'),
-            'role_id',
-            Role::class,
-            'name',
-            $roles
-        );
-
         $menuItemService = new MenuItemService();
         $menuItemIds = $this->getAvailableFilterValues('parent_id');
         $menuItems = $menuItemService->getByIds($menuItemIds);
@@ -106,6 +94,18 @@ class BaseMenuItemService extends Base3Service
             MenuItem::class,
             'label',
             $menuItems
+        );
+
+        $roleService = new RoleService();
+        $roleIds = $this->getAvailableFilterValues('role_id');
+        $roles = $roleService->getByIds($roleIds);
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgAutorisation::role.plural'),
+            'role_id',
+            Role::class,
+            'name',
+            $roles
         );
 
         $this->fieldsFilterable[] = [
@@ -143,7 +143,7 @@ class BaseMenuItemService extends Base3Service
         $parentIdMenuItemsPreview = $menuItem->parentIdMenuItems()
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'ordre', 'role_id', 'label', 'parent_id', 'icon', 'route_name', 'permission_name', 'is_active', 'sys_module_id', 'url_pattern', 'route_params', 'is_custom', 'reference'])
+            ->get(['id', 'parent_id', 'ordre', 'role_id', 'label', 'icon', 'route_name', 'permission_name', 'is_active', 'sys_module_id', 'url_pattern', 'route_params', 'is_custom', 'reference'])
             ->map(static fn ($menuItem) => [
                 'id' => $menuItem->id,
                 'ordre' => $menuItem->ordre,

@@ -3,11 +3,14 @@ namespace Modules\Core\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Controllers\Base\BaseUserModelFilterController;
+use Modules\Core\Services\UserModelFilterService;
 
-class UserModelFilterController extends BaseUserModelFilterController
+class UserModelFilterController extends Controller
 {
+    public function __construct(protected UserModelFilterService $userModelFilterService) {}
+
     /**
      * Enregistre (attache) le filtre actif en base pour l'utilisateur connecté.
      *

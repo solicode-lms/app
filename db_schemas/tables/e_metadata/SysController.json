@@ -449,5 +449,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "sys_controllers_hasMany_permissions_controller_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "sys_controllers_generationMode",
+        "value_string": "business_only",
+        "e_model_reference": "sys_controllers",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]
