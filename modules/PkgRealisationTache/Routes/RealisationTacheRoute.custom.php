@@ -60,6 +60,10 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('realisationTache')
             ->name('realisationTaches.messages.index');
 
+        Route::post('realisationTaches/{realisationTache}/messages/typing', [RealisationTacheController::class, 'messagesTyping'])
+            ->whereNumber('realisationTache')
+            ->name('realisationTaches.messages.typing');
+
         Route::post('realisationTaches/{realisationTache}/messages', [RealisationTacheController::class, 'messagesStore'])
             ->whereNumber('realisationTache')
             ->name('realisationTaches.messages.store');

@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\Base3Service;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
@@ -468,6 +469,7 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
             'groupe' => $groupe,
             'formateur' => $formateurCtx['formateur'],
             'formateurUser' => $formateurCtx['user'],
+            'apprenant' => $appCtx['apprenant'],
             'apprenantUser' => $appCtx['user'],
             'evaluateurUser' => $evalUser,
             'ta1' => $ta1,
@@ -539,5 +541,134 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
         ] as $key) {
             $this->assertArrayHasKey($key, $showRes->json('relations'));
         }
+    }
+
+    public function test_kanban_restriction_by_role_and_apprenant_filter(): void
+    {
+        $ctx = $this->createContext();
+
+        // Formateur sans filtre apprenant => rabattu vers table
+        $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.index', ['view_type' => 'kanban']))
+            ->assertOk()
+            ->assertJsonPath('viewType', 'table');
+
+        // Évaluateur pur sans filtre apprenant => rabattu vers table-evaluation
+        $this->actingAs($ctx['evaluateurUser'])
+            ->getJson(route('realisationTaches.index', ['view_type' => 'kanban']))
+            ->assertOk()
+            ->assertJsonPath('viewType', 'table-evaluation');
+
+        // Formateur avec filtre apprenant => kanban autorisé
+        $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.index', [
+                'view_type' => 'kanban',
+                'RealisationProjet.Apprenant_id' => $ctx['apprenant']->id,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('viewType', 'kanban');
+
+        // Apprenant seul sans filtre => kanban autorisé
+        $this->actingAs($ctx['apprenantUser'])
+            ->getJson(route('realisationTaches.index', ['view_type' => 'kanban']))
+            ->assertOk()
+            ->assertJsonPath('viewType', 'kanban');
+
+        // Multi-rôle (formateur + apprenant) selon ActiveRoleService
+        $multiUser = $ctx['formateurUser'];
+        $multiUser->assignRole(Role::APPRENANT_ROLE);
+        $activeRoleService = app(ActiveRoleService::class);
+
+        $activeRoleService->setActiveRole($multiUser, Role::APPRENANT_ROLE);
+        $this->actingAs($multiUser)
+            ->getJson(route('realisationTaches.index', ['view_type' => 'kanban']))
+            ->assertOk()
+            ->assertJsonPath('viewType', 'kanban');
+
+        $activeRoleService->setActiveRole($multiUser, Role::FORMATEUR_ROLE);
+        $this->actingAs($multiUser)
+            ->getJson(route('realisationTaches.index', ['view_type' => 'kanban']))
+            ->assertOk()
+            ->assertJsonPath('viewType', 'table');
+
+        // Vue HTML index expose isKanbanApprenantOnly et les gardes UI
+        $htmlRes = $this->actingAs($multiUser)->get(route('realisationTaches.index'))->assertOk();
+        $htmlRes->assertViewHas('isKanbanApprenantOnly', false);
+        $html = $htmlRes->getContent();
+        $this->assertStringContainsString('initRealisationTacheKanbanGuard', $html);
+        $this->assertStringContainsString('Sélectionnez un apprenant dans les filtres pour activer le Kanban', $html);
+    }
+
+    public function test_chat_typing_status_and_messages_index_typing_users(): void
+    {
+        $ctx = $this->createContext();
+        [$rt1] = $ctx['rts'];
+
+        $this->actingAs($ctx['apprenantUser'])
+            ->postJson(route('realisationTaches.messages.typing', ['realisationTache' => $rt1->id]), [
+                'typing' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        // Le formateur voit l'apprenant en train d'écrire, mais pas l'apprenant lui-même
+        $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.messages.index', ['realisationTache' => $rt1->id]))
+            ->assertOk()
+            ->assertJsonPath('typing_users.0.id', $ctx['apprenantUser']->id);
+
+        $this->actingAs($ctx['apprenantUser'])
+            ->getJson(route('realisationTaches.messages.index', ['realisationTache' => $rt1->id]))
+            ->assertOk()
+            ->assertJsonCount(0, 'typing_users');
+
+        // Vidage du statut typing
+        $this->actingAs($ctx['apprenantUser'])
+            ->postJson(route('realisationTaches.messages.typing', ['realisationTache' => $rt1->id]), [
+                'typing' => false,
+            ])
+            ->assertOk();
+
+        $this->actingAs($ctx['formateurUser'])
+            ->getJson(route('realisationTaches.messages.index', ['realisationTache' => $rt1->id]))
+            ->assertOk()
+            ->assertJsonCount(0, 'typing_users');
+
+        // Autre apprenant refusé (403)
+        $otherApp = $this->createApprenantWithUser($ctx['groupe'], ['index-realisationTache']);
+        $this->actingAs($otherApp['user'])
+            ->postJson(route('realisationTaches.messages.typing', ['realisationTache' => $rt1->id]), [
+                'typing' => true,
+            ])
+            ->assertStatus(403);
+    }
+
+    public function test_edit_modal_fields_renders_whatsapp_colors_recap_polling_without_remarques_formateur_apprenant(): void
+    {
+        $ctx = $this->createContext();
+
+        $this->actingAs($ctx['formateurUser']);
+        $rendered = view('PkgRealisationTache::realisationTache._fields', [
+            'isEvaluateur' => false,
+            'taches' => collect(),
+            'etatRealisationTaches' => collect(),
+            'tachesMeta' => [],
+            'etatsByFormateur' => ['__default__' => []],
+        ])->render();
+
+        $this->assertStringContainsString('card-outline card-success', $rendered);
+        $this->assertStringContainsString('#efeae2', $rendered);
+        $this->assertStringContainsString('#d9fdd3', $rendered);
+        $this->assertStringContainsString('fas fa-comments', $rendered);
+        $this->assertStringContainsString('fas fa-paper-plane', $rendered);
+        $this->assertStringNotContainsString('fa-whatsapp', $rendered);
+        $this->assertStringNotContainsString('remarques_formateur', $rendered);
+        $this->assertStringNotContainsString('remarques_apprenant', $rendered);
+        $this->assertStringContainsString('Informations générales', $rendered);
+        $this->assertStringContainsString('currentCachedItem()?.projet_titre', $rendered);
+        $this->assertStringContainsString('currentCachedItem()?.apprenant_nom', $rendered);
+        $this->assertStringContainsString('currentCachedItem()?.equipes_apprenant', $rendered);
+        $this->assertStringContainsString('startPolling', $rendered);
+        $this->assertStringContainsString('1000', $rendered);
     }
 }

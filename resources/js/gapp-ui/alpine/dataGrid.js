@@ -770,8 +770,9 @@ export function dataGrid(config = {}) {
 
             const cfg = this.widgetViewConfig || {};
             const titleKey = cfg.title_field || 'label';
-            const title = String(item[titleKey] ?? item.toString ?? item.name ?? item.titre ?? item.nom ?? item.code ?? `#${item.id ?? ''}`);
-            const toString = String((item.toString !== undefined && item.toString !== null && String(item.toString).trim() !== '') ? item.toString : title);
+            const rawToString = (typeof item.toString === 'string' && item.toString.trim() !== '') ? item.toString : null;
+            const title = String(item[titleKey] ?? rawToString ?? item.name ?? item.titre ?? item.nom ?? item.code ?? `#${item.id ?? ''}`);
+            const toString = rawToString !== null ? rawToString : title;
 
             const stripHtml = (raw) => {
                 if (raw === null || raw === undefined) return '';
@@ -1119,7 +1120,7 @@ export function dataGrid(config = {}) {
             }
         },
 
-        resetFilters() {
+        async resetFilters() {
             clearTimeout(this._searchTimer);
             this.search = '';
             this.$el?.querySelectorAll('select.select2[data-gapp-filter]').forEach((el) => {
@@ -1135,11 +1136,14 @@ export function dataGrid(config = {}) {
             this.sort = this.defaultSort;
             this.dir = this.defaultDir;
             this.page = 1;
-            this.unpinFilters({ silent: true });
-            this.fetchItems(this.syncUrl);
             window.dispatchEvent(new CustomEvent('gapp:context-filters-reset', {
                 detail: { channel: this.channel },
             }));
+            await this.unpinFilters({ silent: true });
+            await this.fetchItems(this.syncUrl);
+            this.$nextTick(() => {
+                Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
+            });
         },
 
         resetSort() {

@@ -36,6 +36,20 @@ export class Select2Adapter {
     }
 
     /**
+     * Résout de manière sûre le libellé d'une option (évite `Object.prototype.toString`).
+     * @param {Record<string, any>} item
+     * @param {string} fallback
+     * @returns {string}
+     */
+    static resolveOptionLabel(item, fallback = '') {
+        if (typeof item?.toString === 'string' && item.toString.trim() !== '') {
+            return item.toString;
+        }
+        const candidate = item?.label ?? item?.nom ?? item?.titre ?? item?.name ?? fallback;
+        return candidate !== null && candidate !== undefined ? String(candidate) : '';
+    }
+
+    /**
      * Exclut les filtres `data-gapp-filter` lorsque le sélecteur formulaire générique est utilisé.
      * @param {string} selector
      * @returns {string}
@@ -109,7 +123,32 @@ export class Select2Adapter {
                 } : {}),
             });
 
-            $select.off('select2:open.gappSelect2Z change.gappSelect2');
+            $select.off('select2:open.gappSelect2Z select2:opening.gappSelect2 select2:unselecting.gappSelect2 select2:clear.gappSelect2 change.gappSelect2');
+
+            $select.on('select2:unselecting.gappSelect2', () => {
+                $select.data('gappUnselecting', true);
+            });
+
+            $select.on('select2:opening.gappSelect2', (event) => {
+                if ($select.data('gappUnselecting')) {
+                    $select.removeData('gappUnselecting');
+                    event.preventDefault();
+                }
+            });
+
+            $select.on('select2:clear.gappSelect2', () => {
+                $select.data('gappUnselecting', true);
+                setTimeout(() => {
+                    $select.removeData('gappUnselecting');
+                    try {
+                        if ($select.data('select2')) {
+                            $select.select2('close');
+                        }
+                    } catch (_) {
+                        // Ignorer si détruit
+                    }
+                }, 0);
+            });
 
             $select.on('select2:open.gappSelect2Z', () => {
                 const $activeModal = $select.closest('.iziModal, .modal');
@@ -186,8 +225,19 @@ export class Select2Adapter {
 
             selectEl.dataset.gappSyncing = '1';
             if (!isMultiple && targetValue === '') {
+                let emptyOpt = Array.from(selectEl.options).find((opt) => opt.value === '');
+                if (!emptyOpt) {
+                    emptyOpt = document.createElement('option');
+                    emptyOpt.value = '';
+                    emptyOpt.textContent = '';
+                    selectEl.insertBefore(emptyOpt, selectEl.firstChild);
+                }
+                Array.from(selectEl.options).forEach((opt) => {
+                    opt.removeAttribute('selected');
+                    opt.selected = (opt.value === '');
+                });
                 selectEl.value = '';
-                $select.val(null).trigger('change.select2');
+                $select.val('').trigger('change.select2');
             } else {
                 $select.val(targetValue).trigger('change.select2');
             }
@@ -308,13 +358,12 @@ export class Select2Adapter {
 
         const $ = window.jQuery;
         const isMultiple = selectEl.hasAttribute('multiple');
-        const placeholder = selectEl.dataset.placeholder || (isMultiple ? '' : 'Sélectionnez une option');
         const fragment = document.createDocumentFragment();
 
         if (!isMultiple) {
             const emptyOpt = document.createElement('option');
             emptyOpt.value = '';
-            emptyOpt.textContent = placeholder;
+            emptyOpt.textContent = '';
             fragment.appendChild(emptyOpt);
         }
 
@@ -329,7 +378,7 @@ export class Select2Adapter {
             validValues.add(val);
             const option = document.createElement('option');
             option.value = val;
-            option.textContent = String(item.toString ?? item.label ?? item.nom ?? item.titre ?? val);
+            option.textContent = Select2Adapter.resolveOptionLabel(item, val);
             const color = item.color ?? item.hex ?? item.sysColor_hex ?? item.sys_color_hex ?? item.sys_color?.hex ?? null;
             if (color) {
                 option.dataset.color = String(color);

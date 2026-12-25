@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\Core\Services\ActiveRoleService;
+use Modules\Core\Services\UserModelFilterService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCreationTache\Models\Tache;
@@ -30,12 +32,11 @@ class RealisationTacheController extends BaseRealisationTacheController
     public function index(Request $request)
     {
         $user = Auth::user();
-        if (
-            !$request->query->has('view_type')
-            && $user
-            && $user->hasRole('evaluateur')
-            && !$user->hasRole('formateur')
-        ) {
+        $isPureEvaluateur = $this->isPureEvaluateur($user);
+        $isKanbanApprenantOnly = $this->isKanbanApprenantOnly($user);
+        $fallbackViewType = $isPureEvaluateur ? 'table-evaluation' : 'table';
+
+        if (!$request->query->has('view_type') && $isPureEvaluateur) {
             $request->query->set('view_type', 'table-evaluation');
         }
 
@@ -46,7 +47,31 @@ class RealisationTacheController extends BaseRealisationTacheController
             $request->query->set('dir', 'asc');
         }
 
-        $this->realisationTacheService->setActiveFilters($this->extractIndexFilters($request));
+        $extractedFilters = $this->extractIndexFilters($request);
+
+        if ((string) $request->query('view_type', '') === 'kanban' && !$isKanbanApprenantOnly) {
+            $hasApprenantFilter = !empty($extractedFilters['RealisationProjet.Apprenant_id']);
+            $isAjax = $request->wantsJson() || $request->ajax();
+            if (
+                !$hasApprenantFilter
+                && !$isAjax
+                && $user
+                && empty($extractedFilters)
+                && trim((string) $request->query('search', '')) === ''
+                && !$request->boolean('reset')
+            ) {
+                $modelKey = $this->entitySlug ?: class_basename($this->service);
+                $contextKey = (string) $request->query('channel', $modelKey ?: 'default');
+                $saved = app(UserModelFilterService::class)->getLastSavedFilter($contextKey, $modelKey);
+                $hasApprenantFilter = !empty($saved['RealisationProjet.Apprenant_id']);
+            }
+
+            if (!$hasApprenantFilter) {
+                $request->query->set('view_type', $fallbackViewType);
+            }
+        }
+
+        $this->realisationTacheService->setActiveFilters($extractedFilters);
 
         $response = parent::index($request);
 
@@ -55,6 +80,49 @@ class RealisationTacheController extends BaseRealisationTacheController
         }
 
         return $response;
+    }
+
+    /**
+     * Détermine si l'utilisateur agit en UI uniquement en tant qu'apprenant
+     * (sans rôle actif formateur, admin-formateur, admin, root ni évaluateur).
+     */
+    protected function isKanbanApprenantOnly(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        $activeRoleService = app(ActiveRoleService::class);
+        $isApprenant = $activeRoleService->hasActiveUiRole($user, Role::APPRENANT_ROLE);
+        $hasPrivilegedOrEvaluateur = $activeRoleService->hasActiveUiRole($user, [
+            Role::FORMATEUR_ROLE,
+            Role::ADMIN_FORMATEUR_ROLE,
+            Role::ADMIN_ROLE,
+            'root',
+            Role::EVALUATEUR_ROLE,
+        ]);
+
+        return $isApprenant && !$hasPrivilegedOrEvaluateur;
+    }
+
+    /**
+     * Détermine si l'utilisateur agit en UI en tant qu'évaluateur pur (sans rôle formateur/admin).
+     */
+    protected function isPureEvaluateur(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        $activeRoleService = app(ActiveRoleService::class);
+
+        return $activeRoleService->hasActiveUiRole($user, Role::EVALUATEUR_ROLE)
+            && !$activeRoleService->hasActiveUiRole($user, [
+                Role::FORMATEUR_ROLE,
+                Role::ADMIN_FORMATEUR_ROLE,
+                Role::ADMIN_ROLE,
+                'root',
+            ]);
     }
 
     /**
@@ -117,6 +185,8 @@ class RealisationTacheController extends BaseRealisationTacheController
             'etatsByFormateurAndWorkflow' => $etatsByFormateurAndWorkflow,
             'etatsByFormateur' => $etatsByFormateur,
             'isEvaluateur' => $isEvaluateur,
+            'isKanbanApprenantOnly' => $this->isKanbanApprenantOnly($user),
+            'kanbanFallbackViewType' => $this->isPureEvaluateur($user) ? 'table-evaluation' : 'table',
             'tachesMeta' => $tachesMeta,
             'inactiviteResume' => $inactiviteData['resume'] ?? null,
             'inactiviteSeanceNom' => $inactiviteData['seance_nom'] ?? null,
@@ -571,7 +641,7 @@ class RealisationTacheController extends BaseRealisationTacheController
     }
 
     /**
-     * Liste les messages du chat d'une réalisation de tâche.
+     * Liste les messages du chat d'une réalisation de tâche et les utilisateurs en train d'écrire.
      *
      * @DynamicPermissionIgnore
      */
@@ -580,12 +650,39 @@ class RealisationTacheController extends BaseRealisationTacheController
         $entity = RealisationTache::findOrFail($realisationTache);
 
         try {
-            $messages = app(CommentaireRealisationTacheService::class)
-                ->getMessagesForRealisationTache($entity, Auth::user());
+            $chatService = app(CommentaireRealisationTacheService::class);
+            $user = Auth::user();
+            $messages = $chatService->getMessagesForRealisationTache($entity, $user);
+            $typingUsers = $chatService->getActiveTypingUsers($entity, $user);
 
             return response()->json([
                 'success' => true,
                 'data' => $messages,
+                'typing_users' => $typingUsers,
+            ]);
+        } catch (AuthorizationException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 403);
+        }
+    }
+
+    /**
+     * Met à jour le statut « en train d'écrire » de l'utilisateur courant sur le chat de la tâche.
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function messagesTyping(Request $request, int $realisationTache): JsonResponse
+    {
+        $entity = RealisationTache::findOrFail($realisationTache);
+        $validated = $request->validate([
+            'typing' => ['required', 'boolean'],
+        ]);
+
+        try {
+            app(CommentaireRealisationTacheService::class)
+                ->markTypingStatus($entity, Auth::user(), (bool) $validated['typing']);
+
+            return response()->json([
+                'success' => true,
             ]);
         } catch (AuthorizationException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 403);

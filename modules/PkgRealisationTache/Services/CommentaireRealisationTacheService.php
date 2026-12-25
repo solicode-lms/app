@@ -4,6 +4,7 @@ namespace Modules\PkgRealisationTache\Services;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
@@ -55,7 +56,11 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
         $this->assertCanAccessChat($realisationTache, $user);
 
         return CommentaireRealisationTache::query()
-            ->with(['formateur', 'apprenant'])
+            ->setEagerLoads([])
+            ->with([
+                'formateur' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'nom', 'prenom', 'user_id']),
+                'apprenant' => static fn ($q) => $q->setEagerLoads([])->select(['id', 'nom', 'prenom', 'user_id']),
+            ])
             ->where('realisation_tache_id', $realisationTache->id)
             ->orderByRaw('COALESCE(dateCommentaire, created_at) asc')
             ->orderBy('id', 'asc')
@@ -63,6 +68,125 @@ class CommentaireRealisationTacheService extends BaseCommentaireRealisationTache
             ->map(fn (CommentaireRealisationTache $msg) => $this->serializeChatMessage($msg, $user))
             ->values()
             ->all();
+    }
+
+    /**
+     * Enregistre ou efface l'état « en train d'écrire » de l'utilisateur (TTL 4 secondes).
+     *
+     * @throws AuthorizationException
+     */
+    public function markTypingStatus(RealisationTache $realisationTache, User $user, bool $typing): void
+    {
+        $this->assertCanAccessChat($realisationTache, $user);
+
+        $rtId = (int) $realisationTache->id;
+        $userId = (int) $user->id;
+        $indexKey = $this->typingIndexCacheKey($rtId);
+        $userKey = $this->typingUserCacheKey($rtId, $userId);
+
+        $indexedIds = Cache::get($indexKey, []);
+        $indexedIds = is_array($indexedIds)
+            ? array_values(array_unique(array_map('intval', $indexedIds)))
+            : [];
+
+        if ($typing) {
+            Cache::put($userKey, [
+                'id' => $userId,
+                'name' => $this->resolveTypingDisplayName($user),
+            ], now()->addSeconds(4));
+
+            if (!in_array($userId, $indexedIds, true)) {
+                $indexedIds[] = $userId;
+            }
+            Cache::put($indexKey, $indexedIds, now()->addMinutes(5));
+
+            return;
+        }
+
+        Cache::forget($userKey);
+        $remaining = array_values(array_filter($indexedIds, static fn (int $id) => $id !== $userId));
+        if (empty($remaining)) {
+            Cache::forget($indexKey);
+        } else {
+            Cache::put($indexKey, $remaining, now()->addMinutes(5));
+        }
+    }
+
+    /**
+     * Retourne les utilisateurs actifs en train d'écrire (hors utilisateur courant).
+     *
+     * @return array<int, array{id: int, name: string}>
+     * @throws AuthorizationException
+     */
+    public function getActiveTypingUsers(RealisationTache $realisationTache, User $currentUser): array
+    {
+        $this->assertCanAccessChat($realisationTache, $currentUser);
+
+        $rtId = (int) $realisationTache->id;
+        $indexKey = $this->typingIndexCacheKey($rtId);
+        $indexedIds = Cache::get($indexKey, []);
+        if (!is_array($indexedIds) || empty($indexedIds)) {
+            return [];
+        }
+
+        $stillActiveIds = [];
+        $activeUsers = [];
+
+        foreach (array_unique(array_map('intval', $indexedIds)) as $uid) {
+            $entry = Cache::get($this->typingUserCacheKey($rtId, $uid));
+            if (!is_array($entry) || empty($entry['name'])) {
+                continue;
+            }
+
+            $stillActiveIds[] = $uid;
+            if ($uid !== (int) $currentUser->id) {
+                $activeUsers[] = [
+                    'id' => (int) ($entry['id'] ?? $uid),
+                    'name' => (string) $entry['name'],
+                ];
+            }
+        }
+
+        if (count($stillActiveIds) !== count($indexedIds)) {
+            if (empty($stillActiveIds)) {
+                Cache::forget($indexKey);
+            } else {
+                Cache::put($indexKey, $stillActiveIds, now()->addMinutes(5));
+            }
+        }
+
+        return $activeUsers;
+    }
+
+    protected function typingIndexCacheKey(int $realisationTacheId): string
+    {
+        return "realisation_tache_chat_typing_index_{$realisationTacheId}";
+    }
+
+    protected function typingUserCacheKey(int $realisationTacheId, int $userId): string
+    {
+        return "realisation_tache_chat_typing_{$realisationTacheId}_{$userId}";
+    }
+
+    protected function resolveTypingDisplayName(User $user): string
+    {
+        if ($user->apprenant) {
+            $fullName = trim(($user->apprenant->nom ?? '') . ' ' . ($user->apprenant->prenom ?? ''));
+            if ($fullName !== '') {
+                return $fullName;
+            }
+        }
+
+        if ($user->formateur) {
+            $fullName = trim(($user->formateur->nom ?? '') . ' ' . ($user->formateur->prenom ?? ''));
+            if ($fullName !== '') {
+                return $fullName;
+            }
+        }
+
+        $userName = trim((string) ($user->name ?? ''));
+
+        return $userName !== '' ? $userName : __('Utilisateur');
     }
 
     /**

@@ -40,8 +40,6 @@
             'remarque_evaluateur' => '',
             'note' => '',
             'is_live_coding' => false,
-            'remarques_formateur' => '',
-            'remarques_apprenant' => '',
         ],
         'urls' => [
             'store' => route('realisationTaches.store'),
@@ -57,8 +55,42 @@
         'store' => route('realisationTaches.messages.store', ['realisationTache' => ':id']),
         'update' => route('realisationTaches.messages.update', ['realisationTache' => ':id', 'message' => ':msgId']),
         'destroy' => route('realisationTaches.messages.destroy', ['realisationTache' => ':id', 'message' => ':msgId']),
+        'typing' => route('realisationTaches.messages.typing', ['realisationTache' => ':id']),
     ];
 @endphp
+
+@once
+<style>
+.gapp-typing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.gapp-typing-dots span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: #28a745;
+    animation: gappTypingBounce 1.2s infinite ease-in-out;
+}
+.gapp-typing-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+.gapp-typing-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+@keyframes gappTypingBounce {
+    0%, 80%, 100% {
+        transform: translateY(0);
+        opacity: 0.4;
+    }
+    40% {
+        transform: translateY(-4px);
+        opacity: 1;
+    }
+}
+</style>
+@endonce
 
 @section('realisationTache-form')
 <div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form" data-width="1200">
@@ -109,7 +141,7 @@
                             <h6 class="debut-groupe-title text-info">{{ __('Informations générales') }}</h6>
                             <hr class="debut-groupe-hr">
                             <div class="row">
-                                <div class="form-group col-12 col-md-12" x-show="canEditField('tache_id')">
+                                <div class="form-group col-12 col-md-12" x-show="mode !== 'edit' && canEditField('tache_id')">
                                     <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('tache_id')" x-cloak>
                                         <input
                                             type="checkbox"
@@ -129,7 +161,7 @@
                                         name="tache_id"
                                         class="form-control select2"
                                         :class="{ 'is-invalid': errors.tache_id, 'bg-light': isReadOnly('tache_id') }"
-                                        :required="mode !== 'bulk'"
+                                        :required="mode === 'create'"
                                         :disabled="isLocked('tache_id') || isReadOnly('tache_id')"
                                     >
                                         <option value="">{{ __('Sélectionnez une option') }}</option>
@@ -139,6 +171,66 @@
                                             </option>
                                         @endforeach
                                     </select>
+                                    <div class="invalid-feedback d-block" x-show="errors.tache_id" x-text="errors.tache_id?.[0]"></div>
+                                </div>
+
+                                <div class="col-12 mb-3" x-show="mode === 'edit'" x-cloak>
+                                    <div class="bg-light border rounded px-3 py-2 small">
+                                        <div class="d-flex flex-wrap align-items-center justify-content-between mb-1" style="gap: 6px;">
+                                            <div class="font-weight-bold text-dark">
+                                                <i class="fas fa-tasks text-info mr-1"></i>
+                                                <span x-text="currentCachedItem()?.tache_display_title || currentCachedItem()?.tache_titre || '—'"></span>
+                                                <template x-if="currentCachedItem()?.chapitre_url">
+                                                    <a :href="currentCachedItem().chapitre_url"
+                                                       target="_blank"
+                                                       rel="noopener"
+                                                       class="ml-1 text-info"
+                                                       title="{{ __('Consulter le chapitre') }}">
+                                                        <i class="fas fa-external-link-alt fa-xs"></i>
+                                                    </a>
+                                                </template>
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-center" style="gap: 6px;">
+                                                <template x-if="currentCachedItem()?.tache_date_fin">
+                                                    <span class="badge badge-light border"
+                                                          :class="currentCachedItem()?.tache_deadline_is_late ? 'text-danger border-danger' : 'text-muted'">
+                                                        <i class="far fa-calendar-alt mr-1"></i>
+                                                        <span x-text="currentCachedItem().tache_date_fin"></span>
+                                                    </span>
+                                                </template>
+                                                <template x-if="currentCachedItem()?.tache_bareme !== null && currentCachedItem()?.tache_bareme !== undefined">
+                                                    <span class="badge badge-info">
+                                                        <i class="fas fa-star fa-xs mr-1"></i>
+                                                        {{ __('Barème :') }} <span x-text="currentCachedItem().tache_bareme"></span>
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex flex-wrap align-items-center text-muted" style="gap: 12px;">
+                                            <span>
+                                                <i class="fas fa-project-diagram mr-1"></i>
+                                                <strong>{{ __('Projet :') }}</strong>
+                                                <span x-text="currentCachedItem()?.projet_titre || '—'"></span>
+                                            </span>
+                                            <span>
+                                                <i class="fas fa-user mr-1"></i>
+                                                <strong>{{ __('Apprenant :') }}</strong>
+                                                <span x-text="currentCachedItem()?.apprenant_nom || '—'"></span>
+                                            </span>
+                                            <span class="d-inline-flex align-items-center flex-wrap" style="gap: 4px;">
+                                                <i class="fas fa-users mr-1"></i>
+                                                <strong>{{ __('Équipes :') }}</strong>
+                                                <template x-if="(currentCachedItem()?.equipes_apprenant || []).length === 0">
+                                                    <span>—</span>
+                                                </template>
+                                                <template x-for="eq in (currentCachedItem()?.equipes_apprenant || [])" :key="eq.id">
+                                                    <span class="badge text-white"
+                                                          :style="'background-color: ' + (eq.color || '#6c757d')"
+                                                          x-text="eq.nom"></span>
+                                                </template>
+                                            </span>
+                                        </div>
+                                    </div>
                                     <div class="invalid-feedback d-block" x-show="errors.tache_id" x-text="errors.tache_id?.[0]"></div>
                                 </div>
                             </div>
@@ -243,70 +335,9 @@
                                 </div>
                             </div>
 
-                            <h6 class="debut-groupe-title text-info">{{ __('Remarques') }}</h6>
-                            <hr class="debut-groupe-hr">
-                            <div class="row">
-                                <div class="form-group col-12 col-md-6" x-show="canEditField('remarques_formateur')">
-                                    <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                                        <input
-                                            type="checkbox"
-                                            class="check-input"
-                                            value="remarques_formateur"
-                                            x-model="bulkFields"
-                                            id="{{ $modalIdPrefix }}_bulk_field_remarques_formateur"
-                                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                                        >
-                                    </div>
-                                    <label for="{{ $modalIdPrefix }}_remarques_formateur">
-                                        {{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_formateur')) }}
-                                    </label>
-                                    <textarea
-                                        id="{{ $modalIdPrefix }}_remarques_formateur"
-                                        name="remarques_formateur"
-                                        rows="4"
-                                        class="form-control richText"
-                                        :class="{ 'is-invalid': errors.remarques_formateur, 'bg-light': isReadOnly('remarques_formateur') }"
-                                        :readonly="isReadOnly('remarques_formateur')"
-                                        :disabled="isLocked('remarques_formateur')"
-                                        x-model="form.remarques_formateur"
-                                        @input="markBulkField('remarques_formateur')"
-                                    ></textarea>
-                                    <small class="form-text text-info gapp-revision-hint mt-1">
-                                        <i class="fas fa-info-circle mr-1"></i>{{ __('Ajouter ou modifier une remarque formateur bascule la tâche en « Révision nécessaire » (hors états finaux ou changement d’état manuel).') }}
-                                    </small>
-                                    <div class="invalid-feedback d-block" x-show="errors.remarques_formateur" x-text="errors.remarques_formateur?.[0]"></div>
-                                </div>
-
-                                <div class="form-group col-12 col-md-6" x-show="canEditField('remarques_apprenant')">
-                                    <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                                        <input
-                                            type="checkbox"
-                                            class="check-input"
-                                            value="remarques_apprenant"
-                                            x-model="bulkFields"
-                                            id="{{ $modalIdPrefix }}_bulk_field_remarques_apprenant"
-                                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                                        >
-                                    </div>
-                                    <label for="{{ $modalIdPrefix }}_remarques_apprenant">
-                                        {{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_apprenant')) }}
-                                    </label>
-                                    <textarea
-                                        id="{{ $modalIdPrefix }}_remarques_apprenant"
-                                        name="remarques_apprenant"
-                                        rows="4"
-                                        class="form-control richText"
-                                        :class="{ 'is-invalid': errors.remarques_apprenant, 'bg-light': isReadOnly('remarques_apprenant') }"
-                                        :readonly="isReadOnly('remarques_apprenant')"
-                                        :disabled="isLocked('remarques_apprenant')"
-                                        x-model="form.remarques_apprenant"
-                                        @input="markBulkField('remarques_apprenant')"
-                                    ></textarea>
-                                    <div class="invalid-feedback d-block" x-show="errors.remarques_apprenant" x-text="errors.remarques_apprenant?.[0]"></div>
-                                </div>
-                            </div>
-
                             @if($resolvedIsEvaluateur)
+                                <h6 class="debut-groupe-title text-info">{{ __('Évaluation') }}</h6>
+                                <hr class="debut-groupe-hr">
                                 <div class="row">
                                     <div class="form-group col-12 col-md-12" x-show="canEditField('remarque_evaluateur')">
                                         <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
@@ -360,7 +391,7 @@
                          x-effect="syncTarget(isOpen && mode === 'edit' ? entityId : null)">
                         <div class="card-header py-2 px-3 bg-white d-flex align-items-center justify-content-between">
                             <span class="font-weight-bold small text-dark">
-                                <i class="fab fa-whatsapp text-success mr-1"></i>
+                                <i class="fas fa-comments text-success mr-1"></i>
                                 {{ __('Échanges sur la tâche') }}
                             </span>
                             <span class="badge badge-pill badge-light border" x-text="messages.length"></span>
@@ -438,6 +469,15 @@
                                     </div>
                                 </div>
                             </template>
+
+                            <template x-if="!loading && !errorMessage && typingUsers.length > 0">
+                                <div class="d-flex justify-content-start mb-2">
+                                    <div class="rounded px-3 py-1 bg-white shadow-sm text-muted small font-italic d-inline-flex align-items-center" style="gap: 6px;">
+                                        <span class="gapp-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                                        <span x-text="typingLabel()"></span>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
 
                         <div class="card-footer p-2 bg-light border-top">
@@ -460,7 +500,8 @@
                                     class="form-control"
                                     placeholder="{{ __('Écrire un message... (Entrée pour envoyer)') }}"
                                     :disabled="sending"
-                                    @keydown.enter.exact.prevent="sendMessage()"
+                                    @input="onDraftInput()"
+                                    @keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); sendMessage(); }"
                                     @keydown.escape="if (editingId !== null) { $event.preventDefault(); $event.stopPropagation(); cancelEdit(); }"
                                     style="resize: none;"
                                 ></textarea>
@@ -512,6 +553,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
         etatsByFormateur: cfg?.etatsByFormateur || {},
         showUrl: cfg?.showUrl || '',
         itemsCache: {},
+        cacheVersion: 0,
         _fetchingIds: {},
         _currentMode: 'create',
         _currentEntityId: null,
@@ -524,6 +566,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
                 if (detail.entity && detail.entity !== 'realisationTache') return;
                 if (detail.item && detail.item.id) {
                     this.itemsCache[String(detail.item.id)] = detail.item;
+                    this.cacheVersion++;
                 }
             };
             window.addEventListener('gapp:open-edit', onOpen);
@@ -566,13 +609,14 @@ window.realisationTacheModalEnhancer = function (cfg) {
             const meta = this.tachesMeta[tacheId] || {};
             let formateurId = cached?.formateur_id ?? meta?.formateur_id ?? null;
 
-            if (!formateurId && entityId && this.showUrl && !this._fetchingIds[String(entityId)]) {
+            if ((!cached || !formateurId) && entityId && this.showUrl && !this._fetchingIds[String(entityId)]) {
                 this._fetchingIds[String(entityId)] = true;
                 window.GappUI.HttpClient.get(this.showUrl.replace(':id', String(entityId)))
                     .then((payload) => {
                         const loaded = payload?.item || payload;
                         if (loaded && loaded.id) {
                             this.itemsCache[String(loaded.id)] = loaded;
+                            this.cacheVersion++;
                             this._lastFilterSig = '';
                             this.applyFormateurEtats(etatSelect, loaded.formateur_id, String(loaded.etat_realisation_tache_id || formEtatId || ''));
                         }
@@ -606,6 +650,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
         },
 
         currentCachedItem() {
+            void this.cacheVersion;
             return this._currentEntityId ? (this.itemsCache[String(this._currentEntityId)] || null) : null;
         },
 
@@ -658,25 +703,96 @@ window.realisationTacheChat = function (urls) {
         urls: urls || {},
         activeTaskId: null,
         messages: [],
+        _lastMessagesSig: '',
+        typingUsers: [],
         draft: '',
         editingId: null,
         loading: false,
         sending: false,
         errorMessage: '',
+        _pollTimer: null,
+        _pollInFlight: false,
+        _typingActive: false,
+        _lastTypingSentAt: 0,
+        _visibilityHandler: null,
+
+        init() {
+            this._visibilityHandler = () => {
+                if (document.hidden) {
+                    this.stopPolling();
+                } else if (this.activeTaskId) {
+                    this.fetchMessages(this.activeTaskId, { silent: true });
+                    this.startPolling();
+                }
+            };
+            document.addEventListener('visibilitychange', this._visibilityHandler);
+        },
+
+        destroy() {
+            this.stopPolling();
+            if (this._visibilityHandler) {
+                document.removeEventListener('visibilitychange', this._visibilityHandler);
+                this._visibilityHandler = null;
+            }
+            if (this._typingActive && this.activeTaskId) {
+                this.sendTypingStatus(this.activeTaskId, false);
+                this._typingActive = false;
+                this._lastTypingSentAt = 0;
+            }
+        },
 
         syncTarget(taskId) {
             const nextId = taskId ? Number(taskId) : null;
             if (nextId === this.activeTaskId) return;
 
+            const prevId = this.activeTaskId;
+            this.stopPolling();
+            if (this._typingActive && prevId) {
+                this.sendTypingStatus(prevId, false);
+            }
+
             this.activeTaskId = nextId;
             this.messages = [];
+            this._lastMessagesSig = '';
+            this.typingUsers = [];
             this.draft = '';
             this.editingId = null;
             this.errorMessage = '';
+            this._typingActive = false;
+            this._lastTypingSentAt = 0;
+            this._pollInFlight = false;
 
             if (nextId) {
-                this.fetchMessages(nextId);
+                this.fetchMessages(nextId, { silent: false });
+                if (!document.hidden) {
+                    this.startPolling();
+                }
             }
+        },
+
+        startPolling() {
+            this.stopPolling();
+            if (!this.activeTaskId || document.hidden) return;
+
+            this._pollTimer = setInterval(() => {
+                if (!this.activeTaskId || document.hidden || this._pollInFlight || this.sending) {
+                    return;
+                }
+                this.fetchMessages(this.activeTaskId, { silent: true });
+            }, 1000);
+        },
+
+        stopPolling() {
+            if (this._pollTimer) {
+                clearInterval(this._pollTimer);
+                this._pollTimer = null;
+            }
+        },
+
+        isNearBottom() {
+            const container = this.$refs.messagesContainer;
+            if (!container) return true;
+            return (container.scrollHeight - container.scrollTop - container.clientHeight) <= 60;
         },
 
         scrollToBottom() {
@@ -688,23 +804,90 @@ window.realisationTacheChat = function (urls) {
             });
         },
 
-        async fetchMessages(taskId) {
+        async fetchMessages(taskId, options = {}) {
+            const silent = Boolean(options?.silent);
             if (!taskId || !this.urls.index) return;
-            this.loading = true;
-            this.errorMessage = '';
+            if (silent && (this._pollInFlight || this.sending || document.hidden)) return;
+
+            if (silent) {
+                this._pollInFlight = true;
+            } else {
+                this.loading = true;
+                this.errorMessage = '';
+            }
+
             try {
+                const wasNearBottom = silent ? this.isNearBottom() : true;
                 const res = await window.GappUI.HttpClient.get(this.urls.index.replace(':id', String(taskId)));
                 if (this.activeTaskId !== taskId) return;
-                this.messages = Array.isArray(res?.data) ? res.data : [];
-                this.scrollToBottom();
+
+                const incomingMessages = Array.isArray(res?.data) ? res.data : [];
+                const nextSig = JSON.stringify(incomingMessages);
+                const messagesChanged = nextSig !== this._lastMessagesSig;
+                if (messagesChanged) {
+                    this._lastMessagesSig = nextSig;
+                    this.messages = incomingMessages;
+                }
+
+                const incomingTyping = Array.isArray(res?.typing_users) ? res.typing_users : [];
+                const prevTypingCount = this.typingUsers.length;
+                if (JSON.stringify(incomingTyping) !== JSON.stringify(this.typingUsers)) {
+                    this.typingUsers = incomingTyping;
+                }
+
+                if (!silent || (wasNearBottom && (messagesChanged || (incomingTyping.length > 0 && prevTypingCount === 0)))) {
+                    this.scrollToBottom();
+                }
             } catch (error) {
                 if (this.activeTaskId !== taskId) return;
-                this.errorMessage = error?.message || 'Impossible de charger les messages.';
+                if (!silent) {
+                    this.errorMessage = error?.message || 'Impossible de charger les messages.';
+                }
             } finally {
-                if (this.activeTaskId === taskId) {
+                if (silent) {
+                    this._pollInFlight = false;
+                } else if (this.activeTaskId === taskId) {
                     this.loading = false;
                 }
             }
+        },
+
+        onDraftInput() {
+            if (!this.activeTaskId) return;
+            const hasText = (this.draft || '').trim().length > 0;
+            if (hasText) {
+                const now = Date.now();
+                if (!this._typingActive || (now - this._lastTypingSentAt) >= 1500) {
+                    this._typingActive = true;
+                    this._lastTypingSentAt = now;
+                    this.sendTypingStatus(this.activeTaskId, true);
+                }
+            } else if (this._typingActive) {
+                this._typingActive = false;
+                this._lastTypingSentAt = 0;
+                this.sendTypingStatus(this.activeTaskId, false);
+            }
+        },
+
+        async sendTypingStatus(taskId, typing) {
+            if (!taskId || !this.urls.typing || !window.GappUI?.HttpClient) return;
+            try {
+                await window.GappUI.HttpClient.post(
+                    this.urls.typing.replace(':id', String(taskId)),
+                    { typing: Boolean(typing) }
+                );
+            } catch (_) {
+                // Indicateur de saisie best-effort
+            }
+        },
+
+        typingLabel() {
+            const names = (this.typingUsers || []).map((u) => u?.name).filter(Boolean);
+            if (names.length === 0) return '';
+            if (names.length === 1) {
+                return names[0] + ' {{ __("est en train d’écrire...") }}';
+            }
+            return names.join(', ') + ' {{ __("sont en train d’écrire...") }}';
         },
 
         startEdit(msg) {
@@ -719,11 +902,25 @@ window.realisationTacheChat = function (urls) {
         cancelEdit() {
             this.editingId = null;
             this.draft = '';
+            if (this._typingActive && this.activeTaskId) {
+                this._typingActive = false;
+                this._lastTypingSentAt = 0;
+                this.sendTypingStatus(this.activeTaskId, false);
+            }
         },
 
         async sendMessage() {
-            const text = (this.draft || '').trim();
+            const rawDraft = (this.draft && this.draft.length > 0)
+                ? this.draft
+                : (this.$refs.chatInput?.value ?? '');
+            const text = String(rawDraft).trim();
             if (!text || !this.activeTaskId || this.sending) return;
+
+            if (this._typingActive) {
+                this._typingActive = false;
+                this._lastTypingSentAt = 0;
+                this.sendTypingStatus(this.activeTaskId, false);
+            }
 
             this.sending = true;
             try {
@@ -739,15 +936,23 @@ window.realisationTacheChat = function (urls) {
                             this.messages.splice(idx, 1, updated);
                         }
                     }
+                    this._lastMessagesSig = JSON.stringify(this.messages);
                     this.editingId = null;
                     this.draft = '';
+                    if (this.$refs.chatInput) {
+                        this.$refs.chatInput.value = '';
+                    }
                 } else {
                     const url = this.urls.store.replace(':id', String(this.activeTaskId));
                     const res = await window.GappUI.HttpClient.post(url, { commentaire: text });
                     if (res?.data) {
                         this.messages.push(res.data);
                     }
+                    this._lastMessagesSig = JSON.stringify(this.messages);
                     this.draft = '';
+                    if (this.$refs.chatInput) {
+                        this.$refs.chatInput.value = '';
+                    }
                     this.scrollToBottom();
                 }
             } catch (error) {
@@ -772,6 +977,7 @@ window.realisationTacheChat = function (urls) {
                     .replace(':msgId', String(msg.id));
                 await window.GappUI.HttpClient.delete(url);
                 this.messages = this.messages.filter((m) => Number(m.id) !== Number(msg.id));
+                this._lastMessagesSig = JSON.stringify(this.messages);
                 if (Number(this.editingId) === Number(msg.id)) {
                     this.cancelEdit();
                 }

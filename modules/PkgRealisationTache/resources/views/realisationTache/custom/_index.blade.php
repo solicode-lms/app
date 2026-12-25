@@ -26,6 +26,32 @@
     $resolvedIsEvaluateur = $isEvaluateur
         ?? (bool) (auth()->user() && auth()->user()->hasRole(\Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE));
 
+    $authUser = auth()->user();
+    $activeRoleService = app(\Modules\Core\Services\ActiveRoleService::class);
+    $resolvedIsKanbanApprenantOnly = $isKanbanApprenantOnly
+        ?? (bool) ($authUser
+            && $activeRoleService->hasActiveUiRole($authUser, \Modules\PkgAutorisation\Models\Role::APPRENANT_ROLE)
+            && !$activeRoleService->hasActiveUiRole($authUser, [
+                \Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE,
+                \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE,
+                \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE,
+                'root',
+                \Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE,
+            ]));
+    $resolvedKanbanFallbackViewType = $kanbanFallbackViewType
+        ?? (($authUser
+            && $activeRoleService->hasActiveUiRole($authUser, \Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE)
+            && !$activeRoleService->hasActiveUiRole($authUser, [
+                \Modules\PkgAutorisation\Models\Role::FORMATEUR_ROLE,
+                \Modules\PkgAutorisation\Models\Role::ADMIN_FORMATEUR_ROLE,
+                \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE,
+                'root',
+            ])) ? 'table-evaluation' : 'table');
+    $kanbanGuardConfig = [
+        'isKanbanApprenantOnly' => $resolvedIsKanbanApprenantOnly,
+        'fallbackViewType' => $resolvedKanbanFallbackViewType,
+    ];
+
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'tache_id',
@@ -60,6 +86,7 @@
             [
                 'situation_pedagogique' => '',
                 'custom_etats' => '',
+                'RealisationProjet.Apprenant_id' => '',
             ]
         );
 
@@ -142,7 +169,10 @@
     }
 @endphp
 
-<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+<div id="{{ $channelSlug }}-crud"
+     class="crud"
+     x-data='dataGrid(@json($gridConfig))'
+     x-init='initRealisationTacheKanbanGuard($data, @json($kanbanGuardConfig))'>
     @if(!$isMany)
         <x-crud-header
             id="{{ $channelSlug }}-crud-header"
@@ -215,8 +245,9 @@
                                                     <button type="button"
                                                             class="btn"
                                                             :class="viewType === vt.type ? 'btn-info' : 'btn-outline-info'"
-                                                            :title="vt.label"
-                                                            :aria-label="vt.label"
+                                                            :disabled="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)"
+                                                            :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
+                                                            :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant dans les filtres pour activer le Kanban') }}' : vt.label"
                                                             data-toggle="tooltip"
                                                             @click="setViewType(vt.type)">
                                                         <i :class="vt.icon"></i>
@@ -404,6 +435,7 @@
                             'workflowTachesList' => $resolvedWorkflowTachesList,
                             'etatsByFormateurAndWorkflow' => $resolvedEtatsByFormateur,
                             'etatsByFormateur' => $resolvedEtatsByFormateurList,
+                            'isKanbanApprenantOnly' => $resolvedIsKanbanApprenantOnly,
                         ])
                     </div>
 
@@ -560,6 +592,49 @@
 
 @once
 <script>
+window.initRealisationTacheKanbanGuard = function (grid, cfg = {}) {
+    if (!grid) return;
+
+    const isKanbanApprenantOnly = Boolean(cfg?.isKanbanApprenantOnly);
+    const fallbackViewType = cfg?.fallbackViewType || 'table';
+
+    grid.isKanbanApprenantOnly = isKanbanApprenantOnly;
+    grid.kanbanFallbackViewType = fallbackViewType;
+    grid.canUseKanban = function () {
+        if (this.isMany) return false;
+        return this.isKanbanApprenantOnly || Boolean(this.filters && this.filters['RealisationProjet.Apprenant_id']);
+    };
+
+    if (grid.isMany) {
+        return;
+    }
+
+    const baseSetViewType = typeof grid.setViewType === 'function'
+        ? grid.setViewType.bind(grid)
+        : null;
+
+    if (baseSetViewType) {
+        grid.setViewType = function (nextType) {
+            if (nextType === 'kanban' && !this.canUseKanban()) {
+                return;
+            }
+            return baseSetViewType(nextType);
+        };
+    }
+
+    if (grid.viewType === 'kanban' && !grid.canUseKanban() && baseSetViewType) {
+        baseSetViewType(fallbackViewType);
+    }
+
+    if (typeof grid.$watch === 'function') {
+        grid.$watch("filters['RealisationProjet.Apprenant_id']", (value) => {
+            if (!grid.isKanbanApprenantOnly && !value && grid.viewType === 'kanban' && baseSetViewType) {
+                baseSetViewType(fallbackViewType);
+            }
+        });
+    }
+};
+
 window.realisationTacheLivrablesModal = function (channel) {
     return {
         channel: channel || 'realisationTache',

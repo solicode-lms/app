@@ -26,6 +26,7 @@
         'etatsByFormateurAndWorkflow' => $etatsByFormateurAndWorkflow ?? ['__default__' => []],
         'etatsByFormateur' => $etatsByFormateurList,
         'isPrivileged' => $isPrivilegedKanban,
+        'isKanbanApprenantOnly' => $isKanbanApprenantOnly ?? false,
     ];
 @endphp
 
@@ -78,6 +79,21 @@
 <div id="{{ $channelSlug }}-kanban-container"
      class="p-3 bg-light"
      x-data="realisationTacheKanban(@js($kanbanConfig))">
+    <template x-if="!canUseKanban">
+        <div class="alert alert-info mb-0 d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
+            <span>
+                <i class="fas fa-info-circle mr-2"></i>
+                {{ __('Sélectionnez un apprenant dans les filtres pour activer le Kanban.') }}
+            </span>
+            <button type="button"
+                    class="btn btn-sm btn-outline-info"
+                    @click="grid && grid.setViewType(grid.kanbanFallbackViewType || 'table')">
+                <i class="fas fa-table mr-1"></i>{{ __('Revenir au tableau') }}
+            </button>
+        </div>
+    </template>
+
+    <div x-show="canUseKanban">
     {{-- Barre d'outils Kanban --}}
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 pb-2 border-bottom">
         <div class="small text-muted">
@@ -317,6 +333,7 @@
             </ul>
         </nav>
     </div>
+    </div>
 </div>
 
 @once
@@ -327,6 +344,7 @@ window.realisationTacheKanban = function (config) {
         etatsByFormateurAndWorkflow: config?.etatsByFormateurAndWorkflow || { __default__: {} },
         etatsByFormateur: config?.etatsByFormateur || { __default__: [] },
         isPrivileged: Boolean(config?.isPrivileged),
+        isKanbanApprenantOnly: Boolean(config?.isKanbanApprenantOnly),
         draggedItemId: null,
         dragOverColumnKey: null,
         updatingCardId: null,
@@ -365,6 +383,14 @@ window.realisationTacheKanban = function (config) {
         get grid() {
             const root = this.$el?.closest('.crud');
             return (root && window.Alpine) ? window.Alpine.$data(root) : null;
+        },
+
+        get canUseKanban() {
+            if (this.isKanbanApprenantOnly) {
+                return true;
+            }
+
+            return Boolean(this.grid?.filters?.['RealisationProjet.Apprenant_id']);
         },
 
         cardsForColumn(col) {
