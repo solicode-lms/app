@@ -432,5 +432,41 @@
         "value_boolean": 1,
         "e_data_field_reference": "TacheAffectation_seuil_live_coding",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "TacheAffectation_date_fin_live_coding_collectif_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "TacheAffectation_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "TacheAffectation_date_fin_live_coding_collectif_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "TacheAffectation_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "TacheAffectation_date_fin_live_coding_collectif_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "TacheAffectation_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "TacheAffectation_date_fin_live_coding_collectif_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "TacheAffectation_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "TacheAffectation_date_fin_live_coding_collectif_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "TacheAffectation_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "TacheAffectation_date_fin_live_coding_collectif_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "TacheAffectation_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
     }
 ]

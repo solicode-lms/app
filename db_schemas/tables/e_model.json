@@ -1009,18 +1009,6 @@
     },
     {
         "id": 85,
-        "reference": "remediations",
-        "name": "Remediation",
-        "table_name": "remediations",
-        "icon": "fa-table",
-        "description": "Automatically generated model for remediations",
-        "e_package_id": 19,
-        "is_pivot_table": 0,
-        "created_at": null,
-        "updated_at": null
-    },
-    {
-        "id": 86,
         "reference": "reponse_qcms",
         "name": "ReponseQcm",
         "table_name": "reponse_qcms",
@@ -1032,7 +1020,7 @@
         "updated_at": null
     },
     {
-        "id": 87,
+        "id": 86,
         "reference": "resources",
         "name": "Resource",
         "table_name": "resources",
@@ -1044,7 +1032,7 @@
         "updated_at": null
     },
     {
-        "id": 88,
+        "id": 87,
         "reference": "revision_taches",
         "name": "RevisionTache",
         "table_name": "revision_taches",
@@ -1056,7 +1044,7 @@
         "updated_at": null
     },
     {
-        "id": 89,
+        "id": 88,
         "reference": "role_has_permissions",
         "name": "RoleHasPermission",
         "table_name": "role_has_permissions",
@@ -1068,7 +1056,7 @@
         "updated_at": null
     },
     {
-        "id": 90,
+        "id": 89,
         "reference": "role_widget",
         "name": "RoleWidget",
         "table_name": "role_widget",
@@ -1080,7 +1068,7 @@
         "updated_at": null
     },
     {
-        "id": 91,
+        "id": 90,
         "reference": "roles",
         "name": "Role",
         "table_name": "roles",
@@ -1092,7 +1080,7 @@
         "updated_at": null
     },
     {
-        "id": 92,
+        "id": 91,
         "reference": "seance_formations",
         "name": "SeanceFormation",
         "table_name": "seance_formations",
@@ -1104,7 +1092,7 @@
         "updated_at": null
     },
     {
-        "id": 93,
+        "id": 92,
         "reference": "seance_plannings",
         "name": "SeancePlanning",
         "table_name": "seance_plannings",
@@ -1116,7 +1104,7 @@
         "updated_at": null
     },
     {
-        "id": 94,
+        "id": 93,
         "reference": "session_formations",
         "name": "SessionFormation",
         "table_name": "session_formations",
@@ -1128,7 +1116,7 @@
         "updated_at": null
     },
     {
-        "id": 95,
+        "id": 94,
         "reference": "sous_groupes",
         "name": "SousGroupe",
         "table_name": "sous_groupes",
@@ -1140,13 +1128,25 @@
         "updated_at": null
     },
     {
-        "id": 96,
+        "id": 95,
         "reference": "specialites",
         "name": "Specialite",
         "table_name": "specialites",
         "icon": "fa-table",
         "description": "Automatically generated model for specialites",
         "e_package_id": 5,
+        "is_pivot_table": 0,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 96,
+        "reference": "suivi_accompagnements",
+        "name": "SuiviAccompagnement",
+        "table_name": "suivi_accompagnements",
+        "icon": "fa-table",
+        "description": "Automatically generated model for suivi_accompagnements",
+        "e_package_id": 19,
         "is_pivot_table": 0,
         "created_at": null,
         "updated_at": null
