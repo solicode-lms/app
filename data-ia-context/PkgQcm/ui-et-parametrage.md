@@ -1,8 +1,9 @@
 # `PkgQcm` — UI & Paramétrage ActiveUI (`V3`)
 
 ## 1. Vues `custom/` ActiveUI (`0` Bootstrap / `0` jQuery / `0` CDN)
+- **`question/custom/_table.blade.php` :** badge `type_label` (`QuestionTypeEnum`) et compteur `proposition_reponses_count` chargés via `withCount` sans N+1.
 - **`question/custom/_fields.blade.php` :** sélecteur `<select>` sur `QuestionTypeEnum::cases()` (`Choix unique`, `Choix multiple`, `Vrai/Faux`) + onglets `EditHasMany` vers `propositionReponses` et `reponseQcms`.
-- **`realisationQcm/custom/_table.blade.php` :** affichage enrichi `note_obtenu` (`note / note_bareme` + sous-détail auto-calcul `Prototype` / `Projet` via `serializeItem()` sans N+1), bouton `Passer le QCM` (`passer-qcm`) et action AJAX `Initialiser le QCM` (`initQcm`).
+- **`realisationQcm/custom/_table.blade.php` & `custom/_show.blade.php` :** affichage `apprenant_nom_complet` (`nom prénom`), contexte `affectation_label` (`Projet — Groupe`), note enrichie `note_obtenu` (`note / note_bareme` ou badge neutre `Historique` si `note_bareme = 0` + auto-calcul `Prototype` / `Projet` sans N+1), bouton `Passer le QCM` et action `Initialiser le QCM` (`initQcm`).
 - **`affectationQcmProjet/custom/_table.blade.php` :** bouton secondaire `Générer un prompt IA` vers `affectationQcmProjets.prompt`.
 - **`affectationQcmProjet/prompt.blade.php` :** interface `@extends('layouts.admin-tw')` 100 % Alpine.js + ActiveUI (paramètres persistés, accordéon par UA, éditeur JSON sans CDN avec formatage au collage, modale `<x-ui.modal name="ia-questions-preview">`).
 

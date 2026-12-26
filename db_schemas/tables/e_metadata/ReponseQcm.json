@@ -391,5 +391,24 @@
         "value_string": "embedded_crud",
         "e_model_reference": "reponse_qcms",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "reponse_qcms_ownedByUser",
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "scope",
+                "userModelName": "User",
+                "ownerRelationPath": "realisationQcm.qcm.formateur.user"
+            },
+            {
+                "role": "apprenant",
+                "dataScope": "scope",
+                "userModelName": "Apprenant",
+                "ownerRelationPath": "realisationQcm.apprenant.user"
+            }
+        ],
+        "e_model_reference": "reponse_qcms",
+        "e_metadata_definition_reference": "ownedByUser"
     }
 ]

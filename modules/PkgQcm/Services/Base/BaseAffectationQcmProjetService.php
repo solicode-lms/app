@@ -65,17 +65,19 @@ class BaseAffectationQcmProjetService extends Base3Service
     {
         $this->fieldsFilterable = [];
 
-        $qcmService = new QcmService();
-        $qcmIds = $this->getAvailableFilterValues('qcm_id');
-        $qcms = $qcmService->getByIds($qcmIds);
+        if (!$this->shouldScopeByOwnership()) {
+            $qcmService = new QcmService();
+            $qcmIds = $this->getAvailableFilterValues('qcm_id');
+            $qcms = $qcmService->getByIds($qcmIds);
 
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgQcm::qcm.plural'),
-            'qcm_id',
-            Qcm::class,
-            'titre',
-            $qcms
-        );
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgQcm::qcm.plural'),
+                'qcm_id',
+                Qcm::class,
+                'titre',
+                $qcms
+            );
+        }
 
         $affectationProjetService = new AffectationProjetService();
         $affectationProjetIds = $this->getAvailableFilterValues('affectation_projet_id');

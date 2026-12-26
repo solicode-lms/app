@@ -209,6 +209,25 @@
                 </div>
             </div>
 
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                @if(view()->exists('PkgBlog::article.custom._secondary_actions'))
+                    @php
+                        $secondaryActionsHtml = trim(
+                            view(
+                                'PkgBlog::article.custom._secondary_actions',
+                                \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])
+                            )->render()
+                        );
+                    @endphp
+                    @if($secondaryActionsHtml !== '')
+                        <div class="aui-crud-subbar">
+                            {!! $secondaryActionsHtml !!}
+                        </div>
+                    @endif
+                @endif
+            @endif
+
             {{-- Barre de recherche & filtres dynamiques stateless --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">

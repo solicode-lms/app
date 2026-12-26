@@ -88,8 +88,8 @@ class BaseArticleController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'categories' => $this->categorieService->all(),
-            'tags' => $this->tagService->all(),
+            'categories' => $this->categorieService->allForSelect(),
+            'tags' => $this->tagService->allForSelect(),
         ];
     }
 }

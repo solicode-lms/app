@@ -79,7 +79,7 @@ class BaseTagController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'articles' => $this->articleService->all(),
+            'articles' => $this->articleService->allForSelect(),
         ];
     }
 }

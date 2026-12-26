@@ -428,5 +428,18 @@
         "value_string": "embedded_crud",
         "e_model_reference": "affectation_qcm_projets",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "affectation_qcm_projets_ownedByUser",
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "scope",
+                "userModelName": "Formateur",
+                "ownerRelationPath": "qcm.formateur.user"
+            }
+        ],
+        "e_model_reference": "affectation_qcm_projets",
+        "e_metadata_definition_reference": "ownedByUser"
     }
 ]

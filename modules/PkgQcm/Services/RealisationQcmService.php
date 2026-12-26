@@ -23,7 +23,8 @@ class RealisationQcmService extends BaseRealisationQcmService
     use RealisationQcmScoringTrait;
 
     protected array $index_with_relations = [
-        'affectationQcmProjet',
+        'affectationQcmProjet.affectationProjet.projet:id,titre',
+        'affectationQcmProjet.affectationProjet.groupe:id,code',
         'qcm.questions:id,qcm_id,bareme',
         'apprenant',
         'etatRealisationQcm.sysColor',
@@ -83,6 +84,13 @@ class RealisationQcmService extends BaseRealisationQcmService
         $data['can_passer_qcm'] = empty($item->date_soumission) && $etatRef !== 'SOUMIS';
         $data['note_bareme'] = $this->resolveQcmBareme($item);
         $data['auto_note_details'] = $this->resolveAutoNoteDetails($item);
+        $nomComplet = trim(($item->apprenant?->nom ?? '') . ' ' . ($item->apprenant?->prenom ?? ''));
+        $data['apprenant_nom_complet'] = $nomComplet !== '' ? $nomComplet : ($data['apprenant_nom'] ?? null);
+        $affectationProjet = $item->affectationQcmProjet?->affectationProjet;
+        $data['affectation_label'] = implode(' — ', array_filter([
+            $affectationProjet?->projet?->titre,
+            $affectationProjet?->groupe?->code,
+        ])) ?: null;
 
         return $data;
     }

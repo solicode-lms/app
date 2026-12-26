@@ -78,8 +78,7 @@ class BaseCategorieController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'categories' => $this->categorieService->all(),
-            'tags' => $this->tagService->all(),
+            'tags' => $this->tagService->allForSelect(),
             'articlePermissions' => $this->buildEntityPermissions('article'),
         ];
     }

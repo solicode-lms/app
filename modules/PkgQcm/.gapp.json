@@ -16,13 +16,13 @@
     "ReponseQcm": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T17:59:37.654Z",
+      "updated_at": "2026-12-26T18:50:08.504Z",
       "generation_mode": "embedded_crud"
     },
     "Question": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T18:06:13.478Z",
+      "updated_at": "2026-12-26T18:49:51.862Z",
       "generation_mode": "full_crud"
     },
     "RealisationQcm": {
@@ -34,7 +34,7 @@
     "AffectationQcmProjet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T18:00:03.344Z",
+      "updated_at": "2026-12-26T18:50:00.080Z",
       "generation_mode": "embedded_crud"
     },
     "Qcm": {

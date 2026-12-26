@@ -81,8 +81,8 @@
                 </div>
             </template>
             <template x-if="!isInlineEditing(item.id, 'apprenant_id')">
-                <span class="aui-badge aui-badge-neutral" x-show="item.apprenant_nom" x-text="item.apprenant_nom"></span>
-                <span x-show="!item.apprenant_nom" style="color: var(--aui-text-muted);">—</span>
+                <span class="aui-badge aui-badge-neutral" x-show="item.apprenant_nom_complet || item.apprenant_nom" x-text="item.apprenant_nom_complet || item.apprenant_nom"></span>
+                <span x-show="!item.apprenant_nom_complet && !item.apprenant_nom" style="color: var(--aui-text-muted);">—</span>
             </template>
         </td>
 
@@ -139,13 +139,20 @@
             <template x-if="!isInlineEditing(item.id, 'note_obtenu')">
                 <div class="space-y-1.5">
                     <template x-if="item.note_obtenu !== null && item.note_obtenu !== undefined && item.note_obtenu !== ''">
-                        <div class="flex items-baseline gap-1 aui-tabular">
+                        <div class="flex flex-wrap items-baseline gap-1.5 aui-tabular">
                             <span class="text-sm font-bold"
-                                  :style="(Number(item.note_bareme || 0) > 0 && (Number(item.note_obtenu) / Number(item.note_bareme)) * 100 >= 50)
-                                      ? 'color: var(--aui-status-success-text);'
-                                      : 'color: var(--aui-status-danger-text);'"
+                                  :style="Number(item.note_bareme || 0) > 0
+                                      ? ((Number(item.note_obtenu) / Number(item.note_bareme)) * 100 >= 50
+                                          ? 'color: var(--aui-status-success-text);'
+                                          : 'color: var(--aui-status-danger-text);')
+                                      : 'color: var(--aui-text);'"
                                   x-text="Number(item.note_obtenu).toFixed(2)"></span>
-                            <span class="text-xs" style="color: var(--aui-text-muted);" x-text="'/ ' + Number(item.note_bareme || 0).toFixed(0)"></span>
+                            <template x-if="Number(item.note_bareme || 0) > 0">
+                                <span class="text-xs" style="color: var(--aui-text-muted);" x-text="'/ ' + Number(item.note_bareme).toFixed(0)"></span>
+                            </template>
+                            <template x-if="Number(item.note_bareme || 0) <= 0">
+                                <span class="aui-badge aui-badge-neutral text-[10px]">{{ __('Historique') }}</span>
+                            </template>
                         </div>
                     </template>
                     <template x-if="item.note_obtenu === null || item.note_obtenu === undefined || item.note_obtenu === ''">

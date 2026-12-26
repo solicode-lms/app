@@ -256,6 +256,146 @@ class PkgQcmV3Test extends TestCase
         }
     }
 
+    public function test_question_enum_serialization_and_formateur_ownership_and_realisation_metadata(): void
+    {
+        if (!Schema::hasTable('qcms') || !Schema::hasTable('questions') || !Schema::hasTable('realisation_qcms')) {
+            $this->markTestSkipped('Tables PkgQcm absentes.');
+        }
+
+        $root = $this->createUserWithRole('root');
+        $formateurUserA = $this->createUserWithRole(Role::FORMATEUR_ROLE);
+        $formateurUserB = $this->createUserWithRole(Role::FORMATEUR_ROLE);
+        $formateurUserA->givePermissionTo(['index-question', 'index-affectationQcmProjet', 'index-reponseQcm', 'index-realisationQcm']);
+        $formateurUserB->givePermissionTo(['index-question', 'index-affectationQcmProjet', 'index-reponseQcm', 'index-realisationQcm']);
+
+        $suffix = Str::upper(Str::random(6));
+        $formateurA = Formateur::create([
+            'nom' => 'FormA',
+            'prenom' => 'Test',
+            'matricule' => 'MAT-A-' . $suffix,
+            'user_id' => $formateurUserA->id,
+            'reference' => 'FRM-A-' . $suffix,
+        ]);
+        $formateurB = Formateur::create([
+            'nom' => 'FormB',
+            'prenom' => 'Test',
+            'matricule' => 'MAT-B-' . $suffix,
+            'user_id' => $formateurUserB->id,
+            'reference' => 'FRM-B-' . $suffix,
+        ]);
+
+        $qcmA = Qcm::create([
+            'reference' => 'QCM-A-' . $suffix,
+            'titre' => 'QCM Formateur A ' . $suffix,
+            'is_publie' => true,
+            'formateur_id' => $formateurA->id,
+        ]);
+        $qcmB = Qcm::create([
+            'reference' => 'QCM-B-' . $suffix,
+            'titre' => 'QCM Formateur B ' . $suffix,
+            'is_publie' => true,
+            'formateur_id' => $formateurB->id,
+        ]);
+
+        $questionA = Question::create([
+            'reference' => 'QST-A-' . $suffix,
+            'ordre' => 1,
+            'enonce' => 'Question Vrai/Faux A',
+            'type' => QuestionTypeEnum::VRAI_FAUX,
+            'is_actif' => true,
+            'bareme' => 2,
+            'qcm_id' => $qcmA->id,
+        ]);
+        $questionA->propositionReponses()->create([
+            'libelle' => 'Vrai',
+            'is_correcte' => true,
+        ]);
+
+        $questionB = Question::create([
+            'reference' => 'QST-B-' . $suffix,
+            'ordre' => 1,
+            'enonce' => 'Question B isolée',
+            'type' => QuestionTypeEnum::CHOIX_UNIQUE,
+            'is_actif' => true,
+            'bareme' => 1,
+            'qcm_id' => $qcmB->id,
+        ]);
+
+        // 1. Aucune erreur 500 Enum QuestionTypeEnum sur HTML + JSON
+        $this->actingAs($root)->get(route('questions.index'))->assertOk();
+        $this->actingAs($formateurUserA)->get(route('questions.index'))->assertOk();
+
+        $jsonFormateurA = $this->actingAs($formateurUserA)
+            ->getJson(route('questions.index'))
+            ->assertOk();
+        $itemsA = collect($jsonFormateurA->json('data'));
+        $this->assertTrue($itemsA->contains('id', $questionA->id));
+        $this->assertFalse($itemsA->contains('id', $questionB->id), 'Question d un autre formateur doit être masquée');
+
+        $serializedA = $itemsA->firstWhere('id', $questionA->id);
+        $this->assertSame('Vrai/Faux', $serializedA['type']);
+        $this->assertSame('Vrai / Faux', $serializedA['label']);
+        $this->assertSame('Vrai / Faux', $serializedA['type_label']);
+        $this->assertSame(1, $serializedA['proposition_reponses_count']);
+
+        // 2. AffectationQcmProjet cloisonnée par formateur
+        $affectationProjet = AffectationProjet::with(['projet', 'groupe'])->first();
+        if ($affectationProjet) {
+            $affA = AffectationQcmProjet::create([
+                'reference' => 'AQP-A-' . $suffix,
+                'qcm_id' => $qcmA->id,
+                'affectation_projet_id' => $affectationProjet->id,
+                'date_affectation' => now()->subMinute(),
+            ]);
+            $affB = AffectationQcmProjet::create([
+                'reference' => 'AQP-B-' . $suffix,
+                'qcm_id' => $qcmB->id,
+                'affectation_projet_id' => $affectationProjet->id,
+                'date_affectation' => now()->subMinute(),
+            ]);
+
+            $affIdsA = collect($this->actingAs($formateurUserA)->getJson(route('affectationQcmProjets.index'))->assertOk()->json('data'))
+                ->pluck('id')
+                ->all();
+            $this->assertContains($affA->id, $affIdsA);
+            $this->assertNotContains($affB->id, $affIdsA);
+
+            // 3. RealisationQcm sans questions en base => note_bareme=0, nom complet + affectation_label exposés
+            $qcmHistorique = Qcm::create([
+                'reference' => 'QCM-HIST-' . $suffix,
+                'titre' => 'QCM Historique ' . $suffix,
+                'is_publie' => true,
+                'formateur_id' => $formateurA->id,
+            ]);
+            $affHist = AffectationQcmProjet::create([
+                'reference' => 'AQP-HIST-' . $suffix,
+                'qcm_id' => $qcmHistorique->id,
+                'affectation_projet_id' => $affectationProjet->id,
+                'date_affectation' => now()->subMinute(),
+            ]);
+            $apprenant = Apprenant::first();
+            if ($apprenant) {
+                $realHist = RealisationQcm::create([
+                    'reference' => 'RQCM-HIST-' . $suffix,
+                    'affectation_qcm_projet_id' => $affHist->id,
+                    'qcm_id' => $qcmHistorique->id,
+                    'apprenant_id' => $apprenant->id,
+                    'note_obtenu' => 35,
+                ]);
+                $serializedHist = app(RealisationQcmService::class)->serializeItem(
+                    $realHist->fresh(['affectationQcmProjet.affectationProjet.projet', 'affectationQcmProjet.affectationProjet.groupe', 'qcm.questions', 'apprenant', 'etatRealisationQcm'])
+                );
+                $this->assertSame(0.0, (float) $serializedHist['note_bareme']);
+                $this->assertSame(35.0, (float) $serializedHist['note_obtenu']);
+                $this->assertSame(
+                    trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? '')),
+                    $serializedHist['apprenant_nom_complet']
+                );
+                $this->assertNotEmpty($serializedHist['affectation_label']);
+            }
+        }
+    }
+
     private function createUserWithRole(string $roleName): User
     {
         $uid = Str::lower(Str::random(6));

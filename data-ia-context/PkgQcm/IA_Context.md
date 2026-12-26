@@ -3,10 +3,10 @@
 ## 1. Mission & Périmètre (`100 % V3 ActiveUI`)
 Conception des questionnaires QCM, banque de questions, affectation aux projets, assistant IA par UA et suivi des résultats :
 1. **`Qcm` (`full_crud` V3)** : paramétrage (durée, publication par défaut, formateur propriétaire).
-2. **`Question` (`full_crud` V3)** : énoncé, type `QuestionTypeEnum` (`Choix unique`, `Choix multiple`, `Vrai/Faux`), ordre automatique, barème et UA (`PkgCompetences`).
-3. **`PropositionReponse` (`embedded_crud` V3)** & **`ReponseQcm` (`embedded_crud` V3)** : sous-CRUDs embarqués (`EditHasMany` dans `Question` et `RealisationQcm`).
-4. **`AffectationQcmProjet` (`embedded_crud` V3)** : affectation projet (`Qcm` / `AffectationProjet`), création automatique des `RealisationQcm` `A_FAIRE` et assistant IA (`prompt` / `importIaProcess` / `getQuestionsCount`).
-5. **`RealisationQcm` (`full_crud` V3)** : suivi des passages, réinitialisation `initQcm`, scope `apprenant` (`is_publie = true`, `date_affectation <= now()`), intégration `PkgPasserQcm`.
+2. **`Question` (`full_crud` V3)** : énoncé, type `QuestionTypeEnum` (`Choix unique`, `Choix multiple`, `Vrai/Faux`), ordre automatique, barème, UA (`PkgCompetences`), compteur `proposition_reponses_count` et scope formateur `qcm.formateur.user`.
+3. **`PropositionReponse` (`embedded_crud` V3)** & **`ReponseQcm` (`embedded_crud` V3)** : sous-CRUDs embarqués (`EditHasMany` dans `Question` et `RealisationQcm`) ; `ReponseQcm` scopé `OwnedByUser` (`realisationQcm.qcm.formateur.user`, `realisationQcm.apprenant.user`).
+4. **`AffectationQcmProjet` (`embedded_crud` V3)** : affectation projet (`Qcm` / `AffectationProjet`), scope `qcm.formateur.user`, création automatique des `RealisationQcm` `A_FAIRE` et assistant IA (`prompt` / `importIaProcess` / `getQuestionsCount`).
+5. **`RealisationQcm` (`full_crud` V3)** : suivi des passages (`apprenant_nom_complet`, `affectation_label`), réinitialisation `initQcm`, scope `apprenant` (`is_publie = true`, `date_affectation <= now()`), intégration `PkgPasserQcm`.
 6. **`EtatRealisationQcm` (`business_only`)** : référentiel d'états sans contrôleur/route CRUD (`--keep-business`), lié à `SysColor`.
 7. **Pivots (`none`)** : `PropositionReponseReponseQcm`, `RealisationUaPrototypeReponseQcm`.
 

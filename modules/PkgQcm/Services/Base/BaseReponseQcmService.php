@@ -64,17 +64,19 @@ class BaseReponseQcmService extends Base3Service
     {
         $this->fieldsFilterable = [];
 
-        $realisationQcmService = new RealisationQcmService();
-        $realisationQcmIds = $this->getAvailableFilterValues('realisation_qcm_id');
-        $realisationQcms = $realisationQcmService->getByIds($realisationQcmIds);
+        if (!$this->shouldScopeByOwnership()) {
+            $realisationQcmService = new RealisationQcmService();
+            $realisationQcmIds = $this->getAvailableFilterValues('realisation_qcm_id');
+            $realisationQcms = $realisationQcmService->getByIds($realisationQcmIds);
 
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgQcm::realisationQcm.plural'),
-            'realisation_qcm_id',
-            RealisationQcm::class,
-            'id',
-            $realisationQcms
-        );
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgQcm::realisationQcm.plural'),
+                'realisation_qcm_id',
+                RealisationQcm::class,
+                'id',
+                $realisationQcms
+            );
+        }
 
         $questionService = new QuestionService();
         $questionIds = $this->getAvailableFilterValues('question_id');

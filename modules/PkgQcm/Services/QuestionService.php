@@ -3,6 +3,8 @@
 namespace Modules\PkgQcm\Services;
 
 use Exception;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Modules\PkgCompetences\Models\UniteApprentissage;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
@@ -18,6 +20,48 @@ use Modules\PkgQcm\Services\Base\BaseQuestionService;
  */
 class QuestionService extends BaseQuestionService
 {
+    /**
+     * Inclut systématiquement le compteur `propositionReponses` en pagination stateless.
+     *
+     * @param array<string, mixed> $params
+     * @param array<int, string> $withCount
+     * @param array<int, string> $columns
+     */
+    public function paginateStateless(
+        array $params = [],
+        int $perPage = 0,
+        array $withCount = [],
+        array $columns = ['*']
+    ): LengthAwarePaginator {
+        if (empty($withCount)) {
+            $withCount = ['propositionReponses'];
+        }
+
+        return parent::paginateStateless($params, $perPage, $withCount, $columns);
+    }
+
+    /**
+     * Expose le libellé Enum et le compteur de propositions sans N+1.
+     *
+     * @return array<string, mixed>
+     */
+    public function serializeItem(Model $item): array
+    {
+        $data = parent::serializeItem($item);
+        if (!$item instanceof Question) {
+            return $data;
+        }
+
+        if ($item->proposition_reponses_count === null) {
+            $item->loadCount('propositionReponses');
+        }
+
+        $data['type_label'] = $item->type ? $item->type->label() : null;
+        $data['proposition_reponses_count'] = (int) ($item->proposition_reponses_count ?? 0);
+
+        return $data;
+    }
+
     /**
      * Calcule automatiquement l'ordre de la question au sein de son QCM.
      *

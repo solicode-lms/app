@@ -555,13 +555,14 @@ abstract class Base3Service implements ServiceInterface
             } elseif (str_ends_with($field, '_id')) {
                 $data[$field] = $value !== null && $value !== '' ? (int) $value : null;
             } else {
-                $data[$field] = $value;
+                $data[$field] = $this->resolveScalarOrEnumValue($value);
             }
         }
 
-        $labelSource = $this->labelAttribute !== ''
+        $rawLabelSource = $this->labelAttribute !== ''
             ? $item->getAttribute($this->labelAttribute)
             : (string) $item;
+        $labelSource = $this->resolveScalarOrEnumValue($rawLabelSource, true);
         $toString = trim((string) $item);
         $data['label'] = $labelSource !== null && $labelSource !== '' ? (string) $labelSource : $toString;
         $data['toString'] = $toString !== '' ? $toString : $data['label'];
@@ -569,7 +570,7 @@ abstract class Base3Service implements ServiceInterface
         foreach ($this->manyToOneMeta as $relation => $displayField) {
             $related = $item->getRelationValue($relation);
             $data["{$relation}_{$displayField}"] = $related
-                ? ($related->getAttribute($displayField) ?? (string) $related)
+                ? $this->resolveScalarOrEnumValue($related->getAttribute($displayField) ?? (string) $related, true)
                 : null;
 
             if ($related instanceof Model) {
@@ -592,9 +593,12 @@ abstract class Base3Service implements ServiceInterface
                 ->all();
 
             $data["{$relation}_items"] = $collection
-                ->map(static fn ($related) => [
+                ->map(fn ($related) => [
                     'id' => (int) $related->getKey(),
-                    $displayField => $related->getAttribute($displayField) ?? (string) $related,
+                    $displayField => $this->resolveScalarOrEnumValue(
+                        $related->getAttribute($displayField) ?? (string) $related,
+                        true
+                    ),
                 ])
                 ->values()
                 ->all();
@@ -603,6 +607,26 @@ abstract class Base3Service implements ServiceInterface
         $data['updated_at'] = $item->updated_at?->toISOString();
 
         return $data;
+    }
+
+    /**
+     * Convertit un Enum PHP (BackedEnum / UnitEnum) en valeur scalaire ou libellé lisible.
+     */
+    protected function resolveScalarOrEnumValue(mixed $value, bool $preferLabel = false): mixed
+    {
+        if ($value instanceof \BackedEnum) {
+            return ($preferLabel && method_exists($value, 'label'))
+                ? $value->label()
+                : $value->value;
+        }
+
+        if ($value instanceof \UnitEnum) {
+            return ($preferLabel && method_exists($value, 'label'))
+                ? $value->label()
+                : $value->name;
+        }
+
+        return $value;
     }
 
     public function getCrudJobToken(): ?string
