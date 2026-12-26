@@ -137,8 +137,20 @@ class EvaluationRealisationProjetService extends BaseEvaluationRealisationProjet
             $nomApprenant = trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? ''));
         }
 
-        $note = $item->note !== null ? (float) $item->note : null;
-        $baremeNote = $item->bareme_note !== null ? (float) $item->bareme_note : null;
+        $hasDynamicNote = array_key_exists('note', $item->getAttributes());
+        $hasDynamicBareme = array_key_exists('bareme_note', $item->getAttributes());
+
+        if ($hasDynamicNote && $hasDynamicBareme) {
+            $note = $item->note !== null ? (float) $item->note : null;
+            $baremeNote = $item->bareme_note !== null ? (float) $item->bareme_note : null;
+        } else {
+            $item->loadMissing('evaluationRealisationTaches.realisationTache.tache');
+            $tachesNotees = $item->evaluationRealisationTaches->filter(static fn ($t) => !is_null($t->note));
+            $note = $tachesNotees->isNotEmpty() ? (float) $tachesNotees->sum('note') : null;
+            $baremeNote = $tachesNotees->isNotEmpty()
+                ? (float) $tachesNotees->sum(static fn ($t) => (float) ($t->realisationTache?->tache?->note ?? 0))
+                : null;
+        }
 
         $projetNote = $rp?->note_cache !== null
             ? (float) $rp->note_cache
