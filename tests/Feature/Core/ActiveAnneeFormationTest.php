@@ -17,8 +17,10 @@ use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgFormation\Models\AnneeFormation;
 use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Models\Formateur;
 use Tests\TestCase;
 
 class ActiveAnneeFormationTest extends TestCase
@@ -322,5 +324,98 @@ class ActiveAnneeFormationTest extends TestCase
         $this->assertStringContainsString('data-aui-annee-selector', $html);
         $this->assertStringContainsString('2087-' . $uid, $html);
         $this->assertStringContainsString(route('core.active-annee-formation.switch'), $html);
+    }
+
+    public function test_switching_active_annee_filters_projets_index_html_json_and_stats(): void
+    {
+        $uid = Str::upper(Str::random(6));
+        $admin = $this->createUserWithRole($uid, Role::ADMIN_ROLE);
+        foreach (['index-projet', 'show-projet', 'create-projet'] as $permName) {
+            $perm = Permission::firstOrCreate(
+                ['name' => $permName, 'guard_name' => 'web'],
+                ['reference' => $permName]
+            );
+            $admin->givePermissionTo($perm);
+        }
+
+        $anneeA = $this->createAnnee('2088-' . $uid, '2088-09-01', '2089-07-01');
+        $anneeB = $this->createAnnee('2089-' . $uid, '2089-09-01', '2090-07-01');
+
+        $filiere = Filiere::create([
+            'code' => 'FP-' . $uid,
+            'nom' => 'Filière P ' . $uid,
+            'reference' => 'FP-' . $uid,
+        ]);
+        $formateur = Formateur::create([
+            'matricule' => 'MF-' . $uid,
+            'nom' => 'Form',
+            'prenom' => 'Test',
+            'email' => 'mf-' . strtolower($uid) . '@example.test',
+            'user_id' => $admin->id,
+            'reference' => 'MF-' . $uid,
+        ]);
+        $groupeA = Groupe::create([
+            'code' => 'GPA-' . $uid,
+            'nom' => 'GPA',
+            'filiere_id' => $filiere->id,
+            'annee_formation_id' => $anneeA->id,
+            'reference' => 'GPA-' . $uid . '-' . $anneeA->reference,
+        ]);
+        $groupeB = Groupe::create([
+            'code' => 'GPB-' . $uid,
+            'nom' => 'GPB',
+            'filiere_id' => $filiere->id,
+            'annee_formation_id' => $anneeB->id,
+            'reference' => 'GPB-' . $uid . '-' . $anneeB->reference,
+        ]);
+
+        $projetA = Projet::create([
+            'ordre' => 1,
+            'filiere_id' => $filiere->id,
+            'groupe_id' => $groupeA->id,
+            'formateur_id' => $formateur->id,
+            'titre' => 'Projet Année A ' . $uid,
+            'travail_a_faire' => '<p>A</p>',
+            'critere_de_travail' => '<p>A</p>',
+            'reference' => 'PA-' . $uid,
+        ]);
+        $projetB = Projet::create([
+            'ordre' => 2,
+            'filiere_id' => $filiere->id,
+            'groupe_id' => $groupeB->id,
+            'formateur_id' => $formateur->id,
+            'titre' => 'Projet Année B ' . $uid,
+            'travail_a_faire' => '<p>B</p>',
+            'critere_de_travail' => '<p>B</p>',
+            'reference' => 'PB-' . $uid,
+        ]);
+
+        // Bascule sur l'année A depuis /admin/PkgCreationProjet/projets
+        $this->actingAs($admin)
+            ->from('/admin/PkgCreationProjet/projets')
+            ->post(route('core.active-annee-formation.switch'), [
+                'annee_formation_id' => $anneeA->id,
+            ])
+            ->assertRedirect('/admin/PkgCreationProjet/projets');
+
+        $jsonA = $this->actingAs($admin)->getJson('/admin/PkgCreationProjet/projets')->assertOk()->json();
+        $idsA = collect($jsonA['data'])->pluck('id')->all();
+        $this->assertContains($projetA->id, $idsA);
+        $this->assertNotContains($projetB->id, $idsA);
+        $this->assertSame(1, (int) ($jsonA['stats'][0]['value'] ?? -1));
+
+        // Bascule sur l'année B : seul Projet B est affiché
+        $this->actingAs($admin)
+            ->from('/admin/PkgCreationProjet/projets')
+            ->post(route('core.active-annee-formation.switch'), [
+                'annee_formation_id' => $anneeB->id,
+            ])
+            ->assertRedirect('/admin/PkgCreationProjet/projets');
+
+        $jsonB = $this->actingAs($admin)->getJson('/admin/PkgCreationProjet/projets')->assertOk()->json();
+        $idsB = collect($jsonB['data'])->pluck('id')->all();
+        $this->assertContains($projetB->id, $idsB);
+        $this->assertNotContains($projetA->id, $idsB);
+        $this->assertSame(1, (int) ($jsonB['stats'][0]['value'] ?? -1));
     }
 }

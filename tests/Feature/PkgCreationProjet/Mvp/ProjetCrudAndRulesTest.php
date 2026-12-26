@@ -297,7 +297,7 @@ class ProjetCrudAndRulesTest extends TestCase
         $htmlResp->assertSee('data-target-dynamic-dropdown="#session_formation_id, #groupe_id"', false);
         $htmlResp->assertSee('session_formation_id', false);
         $htmlResp->assertSee('affectationProjet-realisationProjets-form-modal', false);
-        $htmlResp->assertSee('realisationProjet-livrablesRealisations-form-modal', false);
+        $htmlResp->assertSee('tache-realisationTaches-form-modal', false);
 
         $renderedHtml = $htmlResp->getContent();
         foreach ([

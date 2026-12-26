@@ -59,6 +59,25 @@ class BaseProjet extends BaseModel
     protected $fillable = [
         'filiere_id', 'ordre', 'groupe_id', 'session_formation_id', 'titre', 'travail_a_faire', 'critere_de_travail', 'formateur_id', 'description', 'reference', 'is_auto_insert_chapitres', 'is_auto_calcule_note_realisation', 'is_session_formation'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => 'groupe',
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => false,
+            'immutableOnUpdate' => false,
+            'hideInFilters' => false,
+            'hideInForm' => false,
+        ]
+    ];
     public $manyToOne = [
         'filiere' => [
             'model' => "Modules\\PkgFormation\\Models\\Filiere",

@@ -5,6 +5,7 @@ namespace Modules\PkgCreationProjet\Services;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Modules\Core\Services\ActiveAnneeFormationService;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgCreationProjet\Models\Projet;
@@ -117,7 +118,7 @@ class ProjetService extends BaseProjetService
      */
     public function getIndexStats(): array
     {
-        $baseQuery = $this->applyOwnershipScope($this->model->newQuery());
+        $baseQuery = $this->applySystemContextScope($this->applyOwnershipScope($this->model->newQuery()));
         $total = $this->totalFilteredCount !== null ? $this->totalFilteredCount : (clone $baseQuery)->count();
         $affected = (clone $baseQuery)->whereHas('affectationProjets')->count();
         $unassigned = (clone $baseQuery)->whereDoesntHave('affectationProjets')->count();
@@ -165,7 +166,13 @@ class ProjetService extends BaseProjetService
             && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']));
 
         if ($isFormateurScoped) {
-            $formateur = Formateur::with(['groupes' => fn ($q) => $q->with('filiere')->orderBy('code')])
+            $activeAnneeId = ActiveAnneeFormationService::resolveActiveId();
+            $formateur = Formateur::with(['groupes' => function ($q) use ($activeAnneeId): void {
+                    $q->with('filiere')->orderBy('code');
+                    if ($activeAnneeId !== null) {
+                        $q->where('annee_formation_id', $activeAnneeId);
+                    }
+                }])
                 ->where('user_id', $user->id)
                 ->first();
             $groupes = $formateur?->groupes ?? collect();
@@ -213,7 +220,15 @@ class ProjetService extends BaseProjetService
             return $config;
         }
 
-        $formateur = Formateur::with('groupes.filiere')->where('user_id', $user->id)->first();
+        $activeAnneeId = ActiveAnneeFormationService::resolveActiveId();
+        $formateur = Formateur::with(['groupes' => function ($q) use ($activeAnneeId): void {
+                $q->with('filiere');
+                if ($activeAnneeId !== null) {
+                    $q->where('annee_formation_id', $activeAnneeId);
+                }
+            }])
+            ->where('user_id', $user->id)
+            ->first();
         $groupes = $formateur?->groupes ?? collect();
         $filieres = $groupes->pluck('filiere')->filter()->unique('id')->values();
 

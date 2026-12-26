@@ -30,7 +30,14 @@ trait ProjetCrudTrait
             }
 
             if ($user->hasRole('formateur') && (!method_exists($user, 'hasAnyRole') || !$user->hasAnyRole(['admin', 'root']))) {
-                $formateur = \Modules\PkgFormation\Models\Formateur::with('groupes')->where('user_id', $user->id)->first();
+                $activeAnneeId = \Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId();
+                $formateur = \Modules\PkgFormation\Models\Formateur::with(['groupes' => function ($q) use ($activeAnneeId): void {
+                        if ($activeAnneeId !== null) {
+                            $q->where('annee_formation_id', $activeAnneeId);
+                        }
+                    }])
+                    ->where('user_id', $user->id)
+                    ->first();
                 if ($formateur && $formateur->groupes->count() === 1) {
                     $uniqueGroupe = $formateur->groupes->first();
                     $projet->groupe_id = $uniqueGroupe->id;

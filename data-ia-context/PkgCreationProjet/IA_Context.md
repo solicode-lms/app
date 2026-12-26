@@ -4,7 +4,7 @@
 Cœur de l'ingénierie pédagogique des projets : création et clonage des projets (`Projet`, **V3**), natures de livrables (`NatureLivrable`, **`business_only` V3**), livrables attendus (`Livrable`, **V3**), ressources (`Resource`, **V3**), mobilisation d'unités d'apprentissage (`MobilisationUa`, **V3**) et équipes (`EquipeProjet`, **V3**). Package **`100 % V3`**.
 
 ## 2. Entités & Liens Inter-Packages
-- **`Projet`** (`projets`, **V3**) : Projet conçu par un formateur (`PkgFormation::Filiere`, `Formateur`, `PkgApprenants::Groupe`, `PkgSessions::SessionFormation`, `PkgCreationTache::Tache` V3, `PkgRealisationProjets::AffectationProjet` V3).
+- **`Projet`** (`projets`, **V3**) : Projet conçu par un formateur (`PkgFormation::Filiere`, `Formateur`, `PkgApprenants::Groupe`, `PkgSessions::SessionFormation`, `PkgCreationTache::Tache` V3, `PkgRealisationProjets::AffectationProjet` V3) ; filtré sur l'année de formation active via la métadonnée Gapp `systemContextScope` portée par `BaseProjet` (`relationPath: 'groupe'`).
 - **`Livrable`** (`livrables`, **V3**) & **`NatureLivrable`** (`nature_livrables`, **`business_only` V3**, sans CRUD HTTP/UI) : Dépôts attendus (`Tache` via `livrable_tache`, `PkgRealisationProjets::LivrablesRealisation`).
 - **`Resource`** (`resources`, V3) : Supports didactiques rattachés à un `Projet`.
 - **`MobilisationUa`** (`mobilisation_uas`, V3) : Alignement d'une `PkgCompetences::UniteApprentissage` sur un `Projet` et génération des tâches N1/N2/N3 (`Tache`).
