@@ -145,8 +145,8 @@
                     </div>
                 @endforeach
             </div>
-        @else
-            {{-- Navigation de prévisualisation (mode Vitrine sans session) --}}
+        @elseif (request()->routeIs('core.design-system.showcase'))
+            {{-- Navigation de prévisualisation (uniquement sur la page Vitrine /dev/design-system) --}}
             <div class="space-y-4">
                 <div>
                     <p class="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-wider"
@@ -194,6 +194,65 @@
                     </ul>
                 </div>
             </div>
+        @else
+            {{-- Repli dynamique pour tout rôle connecté sans entrées dans menu_items --}}
+            @php
+                $twDiscoveredByModule = \Modules\Core\Menus\MenuRegistry::discoverModuleIndexEntries();
+            @endphp
+            <ul class="space-y-0.5">
+                @if (app('router')->has('dashbaord'))
+                    <li>
+                        <a href="{{ route('dashbaord') }}"
+                           class="aui-nav-link {{ request()->is('admin') || request()->is('admin/PkgWidgets/widgetUtilisateurs*') ? 'aui-nav-link-active' : '' }}"
+                           title="{{ __('Core::dashboard.title') }}">
+                            <i class="fas fa-home w-4 shrink-0 text-center text-xs"></i>
+                            <span class="truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">{{ __('Core::dashboard.title') }}</span>
+                        </a>
+                    </li>
+                @endif
+                @if ($twUser && app('router')->has('gappStudio.index') && $twUser->hasAnyRole(['root', \Modules\PkgAutorisation\Models\Role::GAPP_ROLE, \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE]))
+                    <li>
+                        <a href="{{ route('gappStudio.index') }}"
+                           class="aui-nav-link {{ request()->is('admin/PkgGapp/studio*') ? 'aui-nav-link-active' : '' }}"
+                           title="Gapp Studio">
+                            <i class="fas fa-cubes w-4 shrink-0 text-center text-xs"></i>
+                            <span class="truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">Gapp Studio</span>
+                        </a>
+                    </li>
+                @endif
+                @foreach ($twDiscoveredByModule as $twModSlug => $twModRoutes)
+                    @php
+                        $twVisibleRoutes = array_values(array_filter($twModRoutes, static fn ($r) => $twUser && $twUser->can($r['permission_name']) && app('router')->has($r['route_name'])));
+                    @endphp
+                    @if (!empty($twVisibleRoutes))
+                        <li x-data="{ open: @js(request()->is('admin/' . $twModSlug . '*')) }">
+                            <button type="button"
+                                    @click="open = !open"
+                                    class="aui-nav-link w-full justify-between {{ request()->is('admin/' . $twModSlug . '*') ? 'aui-nav-link-active' : '' }}"
+                                    title="{{ $twModSlug }}">
+                                <span class="flex min-w-0 items-center gap-2.5">
+                                    <i class="fas fa-folder w-4 shrink-0 text-center text-xs"></i>
+                                    <span class="truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">{{ \Illuminate\Support\Facades\Lang::has($twModSlug . '::' . $twModSlug . '.name') ? __($twModSlug . '::' . $twModSlug . '.name') : $twModSlug }}</span>
+                                </span>
+                                <i class="fas fa-chevron-right text-[10px] transition-transform duration-150"
+                                   :class="open ? 'rotate-90' : ''"
+                                   x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen"></i>
+                            </button>
+                            <ul x-show="open && (!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen)" x-cloak class="mt-0.5 space-y-0.5 pl-6">
+                                @foreach ($twVisibleRoutes as $twRoute)
+                                    <li>
+                                        <a href="{{ route($twRoute['route_name']) }}"
+                                           class="aui-nav-link py-1.5 text-xs {{ request()->is($twRoute['url_pattern']) ? 'aui-nav-link-active' : '' }}">
+                                            <i class="{{ $twRoute['icon'] }} w-3.5 shrink-0 text-center text-[11px]"></i>
+                                            <span class="truncate">{{ $twRoute['label'] }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </li>
+                    @endif
+                @endforeach
+            </ul>
         @endif
     </nav>
 

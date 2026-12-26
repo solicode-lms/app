@@ -28,6 +28,7 @@ class MenuRegistry
             Role::EVALUATEUR_ROLE => self::evaluateurMenu(),
             Role::SURVEILLANT_GENERAL_ROLE => self::surveillantGeneralMenu(),
             Role::CHERCHEUR_ROLE => self::chercheurMenu(),
+            Role::GAPP_ROLE => self::gappMenu(),
         ];
 
         $definitions[Role::ADMIN_ROLE] = self::buildFullAdminMenu(Role::ADMIN_ROLE);
@@ -48,6 +49,7 @@ class MenuRegistry
             Role::EVALUATEUR_ROLE,
             Role::SURVEILLANT_GENERAL_ROLE,
             Role::CHERCHEUR_ROLE,
+            Role::GAPP_ROLE,
             Role::ADMIN_ROLE,
             'root',
         ], true);
@@ -67,6 +69,7 @@ class MenuRegistry
             Role::EVALUATEUR_ROLE => self::evaluateurMenu(),
             Role::SURVEILLANT_GENERAL_ROLE => self::surveillantGeneralMenu(),
             Role::CHERCHEUR_ROLE => self::chercheurMenu(),
+            Role::GAPP_ROLE => self::gappMenu(),
             Role::ADMIN_ROLE => self::buildFullAdminMenu(Role::ADMIN_ROLE),
             'root' => self::buildFullAdminMenu('root'),
             default => null,
@@ -201,6 +204,29 @@ class MenuRegistry
     }
 
     /**
+     * Menu du rôle Gapp (Gapp Studio + Gapp Web CRUD).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function gappMenu(): array
+    {
+        return [
+            self::item('menu:gapp:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:gapp:studio', 'Gapp Studio', 'fas fa-cubes', 'gappStudio.index', null, 'admin/PkgGapp/studio*', 15, 'PkgGapp'),
+
+            self::group('menu:gapp:pkg-gapp', 'Gapp Web CRUD', 'fas fa-database', 'admin/PkgGapp/*', 20, 'PkgGapp'),
+            self::item('menu:gapp:e-packages', 'Packages', 'fas fa-box', 'ePackages.index', 'index-ePackage', 'admin/PkgGapp/ePackages*', 21, 'PkgGapp', 'menu:gapp:pkg-gapp'),
+            self::item('menu:gapp:e-models', 'Modèles', 'fas fa-table', 'eModels.index', 'index-eModel', 'admin/PkgGapp/eModels*', 22, 'PkgGapp', 'menu:gapp:pkg-gapp'),
+            self::item('menu:gapp:e-data-fields', 'Champs', 'fas fa-th', 'eDataFields.index', 'index-eDataField', 'admin/PkgGapp/eDataFields*', 23, 'PkgGapp', 'menu:gapp:pkg-gapp'),
+            self::item('menu:gapp:e-relationships', 'Relations', 'fas fa-directions', 'eRelationships.index', 'index-eRelationship', 'admin/PkgGapp/eRelationships*', 24, 'PkgGapp', 'menu:gapp:pkg-gapp'),
+            self::item('menu:gapp:e-metadata-definitions', 'Définitions Métadonnées', 'fas fa-database', 'eMetadataDefinitions.index', 'index-eMetadataDefinition', 'admin/PkgGapp/eMetadataDefinitions*', 25, 'PkgGapp', 'menu:gapp:pkg-gapp'),
+            self::item('menu:gapp:e-metadata', 'Métadonnées', 'fas fa-th-list', 'eMetadata.index', 'index-eMetadatum', 'admin/PkgGapp/eMetadata*', 26, 'PkgGapp', 'menu:gapp:pkg-gapp'),
+
+            self::item('menu:gapp:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 40, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
+        ];
+    }
+
+    /**
      * Construit le menu complet pour `admin` ou `root` depuis `sys_modules` et les routes index existantes.
      *
      * @return array<int, array<string, mixed>>
@@ -241,6 +267,19 @@ class MenuRegistry
             );
 
             $childOrdre = $ordre + 1;
+            if ($moduleSlug === 'PkgGapp') {
+                $entries[] = self::item(
+                    "menu:{$roleName}:gapp-studio",
+                    'Gapp Studio',
+                    'fas fa-cubes',
+                    'gappStudio.index',
+                    null,
+                    'admin/PkgGapp/studio*',
+                    $childOrdre++,
+                    $moduleSlug,
+                    $groupRef
+                );
+            }
             foreach ($routes as $routeEntry) {
                 $entries[] = self::item(
                     "menu:{$roleName}:" . Str::slug($routeEntry['route_name']),
