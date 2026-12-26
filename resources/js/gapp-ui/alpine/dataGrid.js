@@ -953,11 +953,13 @@ export function dataGrid(config = {}) {
                 : ((this.meta.current_page || 1) - 1) * (this.meta.per_page || 25) + targetIndex + 1;
 
             if (this.urls.reorder && draggedIndex !== -1 && targetIndex !== -1) {
+                const previousItems = [...this.items];
                 const reordered = [...this.items];
                 const [moved] = reordered.splice(draggedIndex, 1);
                 reordered.splice(targetIndex, 0, moved);
                 const orderedKeys = reordered.map((row) => this.getDragKey(row)).filter((v) => v !== null && v !== undefined);
 
+                this.items = reordered;
                 this.dragOrdre.saving = true;
                 try {
                     const res = await HttpClient.post(this.urls.reorder, {
@@ -968,6 +970,7 @@ export function dataGrid(config = {}) {
                     Notifier.success(res.message || 'Ordre mis à jour.');
                     await this.fetchItems(false, { silent: true }).catch(() => {});
                 } catch (error) {
+                    this.items = previousItems;
                     Notifier.error(error.message || 'Impossible de réordonner les éléments.');
                 } finally {
                     this.dragOrdre.saving = false;
@@ -979,9 +982,19 @@ export function dataGrid(config = {}) {
                 return;
             }
 
+            const previousItems = [...this.items];
+            if (draggedIndex !== -1 && targetIndex !== -1) {
+                const reordered = [...this.items];
+                const [moved] = reordered.splice(draggedIndex, 1);
+                reordered.splice(targetIndex, 0, moved);
+                this.items = reordered;
+            }
+
             this.dragOrdre.saving = true;
             try {
                 await this.updateItemAttributes(draggedItem, { ordre: targetOrdre });
+            } catch (_) {
+                this.items = previousItems;
             } finally {
                 this.dragOrdre.saving = false;
             }

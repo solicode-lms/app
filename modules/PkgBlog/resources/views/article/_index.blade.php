@@ -190,30 +190,18 @@
                         @endcanany
 
                         <template x-if="viewTypes.length > 1">
-                            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                                <button type="button"
-                                        class="aui-btn aui-btn-secondary aui-btn-sm"
-                                        @click="open = !open"
-                                        :aria-expanded="open ? 'true' : 'false'"
-                                        title="{{ __('Changer de vue') }}">
-                                    <i :class="(viewTypes.find(v => v.type === viewType)?.icon) || 'fas fa-table'"></i>
-                                    <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
-                                </button>
-                                <div x-show="open"
-                                     x-cloak
-                                     x-transition.opacity.duration.120ms
-                                     class="absolute right-0 z-30 mt-1.5 w-44 overflow-hidden rounded-lg border py-1"
-                                     style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-md);">
-                                    <template x-for="vt in viewTypes" :key="vt.type">
-                                        <button type="button"
-                                                class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
-                                                :style="viewType === vt.type ? { backgroundColor: 'var(--aui-brand-soft)', color: 'var(--aui-brand-soft-text)', fontWeight: '600' } : { color: 'var(--aui-text)' }"
-                                                @click="open = false; setViewType(vt.type)">
-                                            <i :class="vt.icon + ' w-3.5 text-center'"></i>
-                                            <span x-text="vt.label"></span>
-                                        </button>
-                                    </template>
-                                </div>
+                            <div class="aui-segmented" role="group" aria-label="{{ __('Mode d\'affichage') }}">
+                                <template x-for="vt in viewTypes" :key="vt.type">
+                                    <button type="button"
+                                            class="aui-segmented-btn"
+                                            :class="{ 'is-active': viewType === vt.type }"
+                                            :aria-pressed="viewType === vt.type ? 'true' : 'false'"
+                                            :title="vt.label"
+                                            @click="setViewType(vt.type)">
+                                        <i :class="vt.icon"></i>
+                                        <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
+                                    </button>
+                                </template>
                             </div>
                         </template>
                     @endif

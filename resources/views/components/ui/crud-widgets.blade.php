@@ -1,4 +1,11 @@
-<div class="crud-widgets-grid p-4">
+<div class="crud-widgets-grid relative p-4">
+    <div x-show="dragOrdre.saving"
+         x-cloak
+         class="aui-loading-overlay"
+         aria-live="polite">
+        <span class="aui-spinner"></span>
+        <span>{{ __("Enregistrement de l'ordre...") }}</span>
+    </div>
     <template x-if="!loading && items.length === 0">
         <div class="flex flex-col items-center justify-center rounded-lg border border-dashed py-10 text-center"
              style="border-color: var(--aui-border-strong); color: var(--aui-text-muted);">
@@ -34,7 +41,7 @@
                 </template>
 
                 <template x-if="!item.widget_html">
-                    <div class="aui-card flex h-full flex-col overflow-hidden"
+                    <div class="aui-card flex h-full flex-col overflow-hidden transition-shadow duration-150 hover:shadow-sm"
                          :style="{ borderTop: '3px solid ' + widgetCardMeta(item).accentColor }">
                         <div class="flex items-start justify-between gap-2 border-b px-3.5 py-2.5"
                              style="border-color: var(--aui-border);">
@@ -58,8 +65,7 @@
                                 </div>
                             </div>
                             <template x-if="canDragOrdre(item)">
-                                <span class="shrink-0 cursor-grab text-xs"
-                                      style="color: var(--aui-text-muted);"
+                                <span class="aui-drag-handle shrink-0 text-xs"
                                       title="{{ __('Glisser pour réordonner') }}">
                                     <i class="fas fa-grip-vertical"></i>
                                 </span>

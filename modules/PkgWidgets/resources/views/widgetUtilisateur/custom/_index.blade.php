@@ -295,19 +295,17 @@
 
                 {{-- Switcher Vue Widgets / Vue Tableau --}}
                 <template x-if="viewTypes.length > 1">
-                    <div class="inline-flex items-center rounded-lg border p-0.5"
-                         style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);"
-                         role="group">
+                    <div class="aui-segmented" role="group" aria-label="{{ __('Mode d\'affichage') }}">
                         <template x-for="vt in viewTypes" :key="vt.type">
                             <button type="button"
-                                    class="inline-flex h-7 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition"
-                                    :style="viewType === vt.type
-                                        ? 'background-color: var(--aui-brand); color: var(--aui-text-inverse);'
-                                        : 'color: var(--aui-text-secondary);'"
+                                    class="aui-segmented-btn"
+                                    :class="{ 'is-active': viewType === vt.type }"
+                                    :aria-pressed="viewType === vt.type ? 'true' : 'false'"
                                     :title="vt.label"
                                     :aria-label="vt.label"
                                     @click="if (vt.type === 'widgets') selectedIds = []; setViewType(vt.type)">
                                 <i :class="vt.icon"></i>
+                                <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
                             </button>
                         </template>
                     </div>

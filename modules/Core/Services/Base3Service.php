@@ -984,6 +984,11 @@ abstract class Base3Service implements ServiceInterface
                 'label' => __('Vue Tableau'),
                 'icon' => 'fas fa-table',
             ],
+            [
+                'type' => 'widgets',
+                'label' => __('Vue Widgets'),
+                'icon' => 'fas fa-th-large',
+            ],
         ];
     }
 
