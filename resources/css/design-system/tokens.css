@@ -51,10 +51,10 @@
     --aui-status-info-border: #bae6fd;
     --aui-status-info-text: #075985;
 
-    --aui-status-success: #16a34a;
-    --aui-status-success-soft: #f0fdf4;
-    --aui-status-success-border: #bbf7d0;
-    --aui-status-success-text: #166534;
+    --aui-status-success: #059669;
+    --aui-status-success-soft: #ecfdf5;
+    --aui-status-success-border: #a7f3d0;
+    --aui-status-success-text: #065f46;
 
     --aui-status-amber: #d97706;
     --aui-status-amber-soft: #fffbeb;
@@ -166,10 +166,10 @@
     --aui-status-info-border: rgba(56, 189, 248, 0.32);
     --aui-status-info-text: #bae6fd;
 
-    --aui-status-success: #4ade80;
-    --aui-status-success-soft: rgba(74, 222, 128, 0.14);
-    --aui-status-success-border: rgba(74, 222, 128, 0.3);
-    --aui-status-success-text: #bbf7d0;
+    --aui-status-success: #34d399;
+    --aui-status-success-soft: rgba(16, 185, 129, 0.14);
+    --aui-status-success-border: rgba(52, 211, 153, 0.28);
+    --aui-status-success-text: #a7f3d0;
 
     --aui-status-amber: #fbbf24;
     --aui-status-amber-soft: rgba(251, 191, 36, 0.14);
