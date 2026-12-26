@@ -74,15 +74,15 @@ class BaseAnneeFormationController extends CrudController
     protected RealisationTacheService $realisationTacheService;
     protected UserService $userService;
     protected FiliereService $filiereService;
-    protected UniteApprentissageService $uniteApprentissageService;
-    protected SessionFormationService $sessionFormationService;
     protected FormateurService $formateurService;
+    protected SessionFormationService $sessionFormationService;
     protected SysColorService $sysColorService;
     protected PhaseProjetService $phaseProjetService;
     protected PhaseEvaluationService $phaseEvaluationService;
     protected ChapitreService $chapitreService;
     protected MobilisationUaService $mobilisationUaService;
     protected NatureLivrableService $natureLivrableService;
+    protected UniteApprentissageService $uniteApprentissageService;
 
     /**
      * Initialise les services nécessaires à l'entité AnneeFormation et à ses sélecteurs relationnels.
@@ -101,15 +101,15 @@ class BaseAnneeFormationController extends CrudController
         RealisationTacheService $realisationTacheService,
         UserService $userService,
         FiliereService $filiereService,
-        UniteApprentissageService $uniteApprentissageService,
-        SessionFormationService $sessionFormationService,
         FormateurService $formateurService,
+        SessionFormationService $sessionFormationService,
         SysColorService $sysColorService,
         PhaseProjetService $phaseProjetService,
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
         MobilisationUaService $mobilisationUaService,
-        NatureLivrableService $natureLivrableService
+        NatureLivrableService $natureLivrableService,
+        UniteApprentissageService $uniteApprentissageService
     ) {
         parent::__construct();
         $this->service = $anneeFormationService;
@@ -126,15 +126,15 @@ class BaseAnneeFormationController extends CrudController
         $this->realisationTacheService = $realisationTacheService;
         $this->userService = $userService;
         $this->filiereService = $filiereService;
-        $this->uniteApprentissageService = $uniteApprentissageService;
-        $this->sessionFormationService = $sessionFormationService;
         $this->formateurService = $formateurService;
+        $this->sessionFormationService = $sessionFormationService;
         $this->sysColorService = $sysColorService;
         $this->phaseProjetService = $phaseProjetService;
         $this->phaseEvaluationService = $phaseEvaluationService;
         $this->chapitreService = $chapitreService;
         $this->mobilisationUaService = $mobilisationUaService;
         $this->natureLivrableService = $natureLivrableService;
+        $this->uniteApprentissageService = $uniteApprentissageService;
     }
 
     /**
@@ -182,11 +182,9 @@ class BaseAnneeFormationController extends CrudController
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
             'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
             'filieres' => $this->filiereService->all(),
-            'sessionFormationPermissions' => $this->buildEntityPermissions('sessionFormation'),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
-            'sessionFormations' => $this->sessionFormationService->all(),
-            'alignementUaPermissions' => $this->buildEntityPermissions('alignementUa'),
             'formateurs' => $this->formateurService->all(),
+            'groupePermissions' => $this->buildEntityPermissions('groupe'),
+            'sessionFormations' => $this->sessionFormationService->all(),
             'projetPermissions' => $this->buildEntityPermissions('projet'),
             'sysColors' => $this->sysColorService->all(),
             'equipeProjetPermissions' => $this->buildEntityPermissions('equipeProjet'),
@@ -199,8 +197,12 @@ class BaseAnneeFormationController extends CrudController
             'tachePermissions' => $this->buildEntityPermissions('tache'),
             'natureLivrables' => $this->natureLivrableService->all(),
             'livrablePermissions' => $this->buildEntityPermissions('livrable'),
+            'uniteApprentissages' => $this->uniteApprentissageService->all(),
             'mobilisationUaPermissions' => $this->buildEntityPermissions('mobilisationUa'),
             'resourcePermissions' => $this->buildEntityPermissions('resource'),
+            'sessionFormationPermissions' => $this->buildEntityPermissions('sessionFormation'),
+            'alignementUaPermissions' => $this->buildEntityPermissions('alignementUa'),
+            'livrableSessionPermissions' => $this->buildEntityPermissions('livrableSession'),
         ];
     }
 

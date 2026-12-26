@@ -677,5 +677,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "groupes_hasMany_groupe_dashboard_widgets_groupe_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "groupes_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "groupes",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

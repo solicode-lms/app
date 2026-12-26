@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseGroupeSeeder extends Seeder
 {
     public static int $order = 22;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,13 +87,13 @@ class BaseGroupeSeeder extends Seeder
                 }
 
 
-                $groupeData =[
-                        "code" => isset($row["code"]) && $row["code"] !== "" ? $row["code"] : null,
-                        "nom" => isset($row["nom"]) && $row["nom"] !== "" ? $row["nom"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "filiere_id" => $filiere_id,
-                        "annee_formation_id" => $annee_formation_id,
-                    "reference" => $row["reference"] ?? null ,
+                $groupeData = [
+                        'code' => isset($row['code']) && $row['code'] !== '' ? $row['code'] : null,
+                        'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'filiere_id' => $filiere_id,
+                        'annee_formation_id' => $annee_formation_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $groupe = null;
@@ -102,22 +102,22 @@ class BaseGroupeSeeder extends Seeder
                 } else {
                     $groupe = $groupeService->create($groupeData);
                 }
-                if (!empty($row["apprenants"])) {
-                    $apprenantReferences = array_map('trim', explode('|', $row["apprenants"]));
-                    $apprenantIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $apprenantReferences)->pluck('id')->toArray();
+                if ($groupe && !empty($row["apprenants"])) {
+                    $apprenantReferences = array_filter(array_map('trim', explode('|', $row["apprenants"])));
+                    $apprenantIds = \Modules\PkgApprenants\Models\Apprenant::whereIn('reference', $apprenantReferences)->pluck('id')->toArray();
 
                     if (!empty($apprenantIds)) {
                         $groupe->apprenants()->sync($apprenantIds);
-                          $groupe->touch(); // pour lancer Observer
+                        $groupe->touch();
                     }
                 }
-                if (!empty($row["formateurs"])) {
-                    $formateurReferences = array_map('trim', explode('|', $row["formateurs"]));
-                    $formateurIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $formateurReferences)->pluck('id')->toArray();
+                if ($groupe && !empty($row["formateurs"])) {
+                    $formateurReferences = array_filter(array_map('trim', explode('|', $row["formateurs"])));
+                    $formateurIds = \Modules\PkgFormation\Models\Formateur::whereIn('reference', $formateurReferences)->pluck('id')->toArray();
 
                     if (!empty($formateurIds)) {
                         $groupe->formateurs()->sync($formateurIds);
-                          $groupe->touch(); // pour lancer Observer
+                        $groupe->touch();
                     }
                 }
             }
@@ -125,6 +125,7 @@ class BaseGroupeSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseApprenantSeeder extends Seeder
 {
     public static int $order = 23;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -93,26 +93,26 @@ class BaseApprenantSeeder extends Seeder
                 }
 
 
-                $apprenantData =[
-                        "nom" => isset($row["nom"]) && $row["nom"] !== "" ? $row["nom"] : null,
-                        "nom_arab" => isset($row["nom_arab"]) && $row["nom_arab"] !== "" ? $row["nom_arab"] : null,
-                        "prenom" => isset($row["prenom"]) && $row["prenom"] !== "" ? $row["prenom"] : null,
-                        "prenom_arab" => isset($row["prenom_arab"]) && $row["prenom_arab"] !== "" ? $row["prenom_arab"] : null,
-                        "profile_image" => isset($row["profile_image"]) && $row["profile_image"] !== "" ? $row["profile_image"] : null,
-                        "cin" => isset($row["cin"]) && $row["cin"] !== "" ? $row["cin"] : null,
-                        "date_naissance" => isset($row["date_naissance"]) && $row["date_naissance"] !== "" ? $row["date_naissance"] : null,
-                        "sexe" => isset($row["sexe"]) && $row["sexe"] !== "" ? $row["sexe"] : null,
-                        "nationalite_id" => $nationalite_id,
-                        "lieu_naissance" => isset($row["lieu_naissance"]) && $row["lieu_naissance"] !== "" ? $row["lieu_naissance"] : null,
-                        "diplome" => isset($row["diplome"]) && $row["diplome"] !== "" ? $row["diplome"] : null,
-                        "adresse" => isset($row["adresse"]) && $row["adresse"] !== "" ? $row["adresse"] : null,
-                        "niveaux_scolaire_id" => $niveaux_scolaire_id,
-                        "tele_num" => isset($row["tele_num"]) && $row["tele_num"] !== "" ? $row["tele_num"] : null,
-                        "user_id" => $user_id,
-                        "matricule" => isset($row["matricule"]) && $row["matricule"] !== "" ? $row["matricule"] : null,
-                        "date_inscription" => isset($row["date_inscription"]) && $row["date_inscription"] !== "" ? $row["date_inscription"] : null,
-                        "actif" => isset($row["actif"]) && $row["actif"] !== "" ? $row["actif"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $apprenantData = [
+                        'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
+                        'nom_arab' => isset($row['nom_arab']) && $row['nom_arab'] !== '' ? $row['nom_arab'] : null,
+                        'prenom' => isset($row['prenom']) && $row['prenom'] !== '' ? $row['prenom'] : null,
+                        'prenom_arab' => isset($row['prenom_arab']) && $row['prenom_arab'] !== '' ? $row['prenom_arab'] : null,
+                        'profile_image' => isset($row['profile_image']) && $row['profile_image'] !== '' ? $row['profile_image'] : null,
+                        'cin' => isset($row['cin']) && $row['cin'] !== '' ? $row['cin'] : null,
+                        'date_naissance' => isset($row['date_naissance']) && $row['date_naissance'] !== '' ? $row['date_naissance'] : null,
+                        'sexe' => isset($row['sexe']) && $row['sexe'] !== '' ? $row['sexe'] : null,
+                        'nationalite_id' => $nationalite_id,
+                        'lieu_naissance' => isset($row['lieu_naissance']) && $row['lieu_naissance'] !== '' ? $row['lieu_naissance'] : null,
+                        'diplome' => isset($row['diplome']) && $row['diplome'] !== '' ? $row['diplome'] : null,
+                        'adresse' => isset($row['adresse']) && $row['adresse'] !== '' ? $row['adresse'] : null,
+                        'niveaux_scolaire_id' => $niveaux_scolaire_id,
+                        'tele_num' => isset($row['tele_num']) && $row['tele_num'] !== '' ? $row['tele_num'] : null,
+                        'user_id' => $user_id,
+                        'matricule' => isset($row['matricule']) && $row['matricule'] !== '' ? $row['matricule'] : null,
+                        'date_inscription' => isset($row['date_inscription']) && $row['date_inscription'] !== '' ? $row['date_inscription'] : null,
+                        'actif' => isset($row['actif']) && $row['actif'] !== '' ? (bool) $row['actif'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $apprenant = null;
@@ -121,31 +121,31 @@ class BaseApprenantSeeder extends Seeder
                 } else {
                     $apprenant = $apprenantService->create($apprenantData);
                 }
-                if (!empty($row["equipeProjets"])) {
-                    $equipeProjetReferences = array_map('trim', explode('|', $row["equipeProjets"]));
-                    $equipeProjetIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $equipeProjetReferences)->pluck('id')->toArray();
+                if ($apprenant && !empty($row["equipeProjets"])) {
+                    $equipeProjetReferences = array_filter(array_map('trim', explode('|', $row["equipeProjets"])));
+                    $equipeProjetIds = \Modules\PkgCreationProjet\Models\EquipeProjet::whereIn('reference', $equipeProjetReferences)->pluck('id')->toArray();
 
                     if (!empty($equipeProjetIds)) {
                         $apprenant->equipeProjets()->sync($equipeProjetIds);
-                          $apprenant->touch(); // pour lancer Observer
+                        $apprenant->touch();
                     }
                 }
-                if (!empty($row["sousGroupes"])) {
-                    $sousGroupeReferences = array_map('trim', explode('|', $row["sousGroupes"]));
-                    $sousGroupeIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $sousGroupeReferences)->pluck('id')->toArray();
+                if ($apprenant && !empty($row["sousGroupes"])) {
+                    $sousGroupeReferences = array_filter(array_map('trim', explode('|', $row["sousGroupes"])));
+                    $sousGroupeIds = \Modules\PkgApprenants\Models\SousGroupe::whereIn('reference', $sousGroupeReferences)->pluck('id')->toArray();
 
                     if (!empty($sousGroupeIds)) {
                         $apprenant->sousGroupes()->sync($sousGroupeIds);
-                          $apprenant->touch(); // pour lancer Observer
+                        $apprenant->touch();
                     }
                 }
-                if (!empty($row["groupes"])) {
-                    $groupeReferences = array_map('trim', explode('|', $row["groupes"]));
-                    $groupeIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $groupeReferences)->pluck('id')->toArray();
+                if ($apprenant && !empty($row["groupes"])) {
+                    $groupeReferences = array_filter(array_map('trim', explode('|', $row["groupes"])));
+                    $groupeIds = \Modules\PkgApprenants\Models\Groupe::whereIn('reference', $groupeReferences)->pluck('id')->toArray();
 
                     if (!empty($groupeIds)) {
                         $apprenant->groupes()->sync($groupeIds);
-                          $apprenant->touch(); // pour lancer Observer
+                        $apprenant->touch();
                     }
                 }
             }
@@ -153,6 +153,7 @@ class BaseApprenantSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

@@ -202,6 +202,25 @@
                 </div>
             </div>
 
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                @if(view()->exists('PkgFormation::anneeFormation.custom._secondary_actions'))
+                    @php
+                        $secondaryActionsHtml = trim(
+                            view(
+                                'PkgFormation::anneeFormation.custom._secondary_actions',
+                                \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])
+                            )->render()
+                        );
+                    @endphp
+                    @if($secondaryActionsHtml !== '')
+                        <div class="aui-crud-subbar">
+                            {!! $secondaryActionsHtml !!}
+                        </div>
+                    @endif
+                @endif
+            @endif
+
             {{-- Barre de recherche & filtres dynamiques stateless --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
@@ -406,34 +425,38 @@
         'channel' => 'tacheAffectation.realisationTaches',
         'modalIdPrefix' => 'tacheAffectation-realisationTaches',
     ])
-    @include('PkgSessions::sessionFormation._fields', [
-        'channel' => 'anneeFormation.sessionFormations',
-        'modalIdPrefix' => 'anneeFormation-sessionFormations',
+    @include('PkgApprenants::groupe._fields', [
+        'channel' => 'anneeFormation.groupes',
+        'modalIdPrefix' => 'anneeFormation-groupes',
         'lockedFields' => ['annee_formation_id'],
         'editableFields' => [],
         'filieres' => $filieres ?? collect(),
         'anneeFormations' => $anneeFormations ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
     ])
-    @include('PkgSessions::sessionFormation._show', [
-        'channel' => 'anneeFormation.sessionFormations',
-        'modalIdPrefix' => 'anneeFormation-sessionFormations',
+    @include('PkgApprenants::groupe._show', [
+        'channel' => 'anneeFormation.groupes',
+        'modalIdPrefix' => 'anneeFormation-groupes',
     ])
-    @include('PkgSessions::alignementUa._fields', [
-        'channel' => 'sessionFormation.alignementUas',
-        'modalIdPrefix' => 'sessionFormation-alignementUas',
-        'lockedFields' => ['session_formation_id'],
+    @include('PkgRealisationProjets::affectationProjet._fields', [
+        'channel' => 'groupe.affectationProjets',
+        'modalIdPrefix' => 'groupe-affectationProjets',
+        'lockedFields' => ['groupe_id'],
         'editableFields' => [],
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
-        'sessionFormations' => $sessionFormations ?? collect(),
+        'projets' => $projets ?? collect(),
+        'groupes' => $groupes ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'evaluateurs' => $evaluateurs ?? collect(),
     ])
-    @include('PkgSessions::alignementUa._show', [
-        'channel' => 'sessionFormation.alignementUas',
-        'modalIdPrefix' => 'sessionFormation-alignementUas',
+    @include('PkgRealisationProjets::affectationProjet._show', [
+        'channel' => 'groupe.affectationProjets',
+        'modalIdPrefix' => 'groupe-affectationProjets',
     ])
     @include('PkgCreationProjet::projet._fields', [
-        'channel' => 'sessionFormation.projets',
-        'modalIdPrefix' => 'sessionFormation-projets',
-        'lockedFields' => ['session_formation_id'],
+        'channel' => 'groupe.projets',
+        'modalIdPrefix' => 'groupe-projets',
+        'lockedFields' => ['groupe_id'],
         'editableFields' => [],
         'filieres' => $filieres ?? collect(),
         'groupes' => $groupes ?? collect(),
@@ -441,8 +464,8 @@
         'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgCreationProjet::projet._show', [
-        'channel' => 'sessionFormation.projets',
-        'modalIdPrefix' => 'sessionFormation-projets',
+        'channel' => 'groupe.projets',
+        'modalIdPrefix' => 'groupe-projets',
     ])
     @include('PkgRealisationProjets::affectationProjet._fields', [
         'channel' => 'projet.affectationProjets',
@@ -586,6 +609,56 @@
     @include('PkgCreationProjet::resource._show', [
         'channel' => 'projet.resources',
         'modalIdPrefix' => 'projet-resources',
+    ])
+    @include('PkgSessions::sessionFormation._fields', [
+        'channel' => 'anneeFormation.sessionFormations',
+        'modalIdPrefix' => 'anneeFormation-sessionFormations',
+        'lockedFields' => ['annee_formation_id'],
+        'editableFields' => [],
+        'filieres' => $filieres ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+    ])
+    @include('PkgSessions::sessionFormation._show', [
+        'channel' => 'anneeFormation.sessionFormations',
+        'modalIdPrefix' => 'anneeFormation-sessionFormations',
+    ])
+    @include('PkgSessions::alignementUa._fields', [
+        'channel' => 'sessionFormation.alignementUas',
+        'modalIdPrefix' => 'sessionFormation-alignementUas',
+        'lockedFields' => ['session_formation_id'],
+        'editableFields' => [],
+        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+        'sessionFormations' => $sessionFormations ?? collect(),
+    ])
+    @include('PkgSessions::alignementUa._show', [
+        'channel' => 'sessionFormation.alignementUas',
+        'modalIdPrefix' => 'sessionFormation-alignementUas',
+    ])
+    @include('PkgSessions::livrableSession._fields', [
+        'channel' => 'sessionFormation.livrableSessions',
+        'modalIdPrefix' => 'sessionFormation-livrableSessions',
+        'lockedFields' => ['session_formation_id'],
+        'editableFields' => [],
+        'sessionFormations' => $sessionFormations ?? collect(),
+        'natureLivrables' => $natureLivrables ?? collect(),
+    ])
+    @include('PkgSessions::livrableSession._show', [
+        'channel' => 'sessionFormation.livrableSessions',
+        'modalIdPrefix' => 'sessionFormation-livrableSessions',
+    ])
+    @include('PkgCreationProjet::projet._fields', [
+        'channel' => 'sessionFormation.projets',
+        'modalIdPrefix' => 'sessionFormation-projets',
+        'lockedFields' => ['session_formation_id'],
+        'editableFields' => [],
+        'filieres' => $filieres ?? collect(),
+        'groupes' => $groupes ?? collect(),
+        'sessionFormations' => $sessionFormations ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
+    ])
+    @include('PkgCreationProjet::projet._show', [
+        'channel' => 'sessionFormation.projets',
+        'modalIdPrefix' => 'sessionFormation-projets',
     ])
 @endif
 @show

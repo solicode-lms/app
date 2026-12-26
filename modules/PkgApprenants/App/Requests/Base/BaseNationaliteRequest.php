@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -43,11 +43,11 @@ class BaseNationaliteRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => __('validation.required', ['attribute' => __('PkgApprenants::Nationalite.code')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgApprenants::nationalite.code')]),
             'code.max' => __('validation.codeMax'),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgApprenants::Nationalite.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgApprenants::nationalite.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgApprenants::Nationalite.description')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgApprenants::nationalite.description')])
         ];
     }
 

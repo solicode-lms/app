@@ -1,194 +1,298 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'groupe';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'groupe',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgApprenants::groupe.singular'),
+        'urls' => [
+            'show' => route('groupes.show', ['groupe' => ':id']),
+            'destroy' => route('groupes.destroy', ['groupe' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('groupe-show')
-<div id="groupe-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::groupe.code')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemGroupe->code) && $itemGroupe->code !== '')
-        {{ $itemGroupe->code }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgApprenants::groupe.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::groupe.code')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.code || '—'"></strong>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::groupe.nom')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemGroupe->nom) && $itemGroupe->nom !== '')
-        {{ $itemGroupe->nom }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::groupe.nom')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.nom || '—'"></span>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::groupe.description')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemGroupe->description) && $itemGroupe->description !== '')
-                    {!! $itemGroupe->description !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::filiere.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemGroupe->filiere)
-                  {{ $itemGroupe->filiere }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::groupe.description')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.description ? item.description : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemGroupe->anneeFormation)
-                  {{ $itemGroupe->anneeFormation }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgFormation::filiere.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.filiere_code || '—'"></span>
                 </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-affectationProjet') && $itemGroupe->affectationProjets->isNotEmpty())  
-                  || auth()->user()?->can('create-affectationProjet')
-                  || (auth()->user()?->can('edit-affectationProjet')  && $itemGroupe->affectationProjets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgRealisationProjets::affectationProjet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgRealisationProjets::affectationProjet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'groupe.show_' . $itemGroupe->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::apprenant.plural')) }}</small>
-                  <!-- Valeurs many-to-many -->
-                  @if($itemGroupe->apprenants->isNotEmpty())
-                  <div>
-                    @foreach($itemGroupe->apprenants as $apprenant)
-                      <span class="badge badge-info mr-1">
-                        {{ $apprenant }}
-                      </span>
-                    @endforeach
-                  </div>
-                  @else
-                  <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-bordereauxOfficiel') && $itemGroupe->bordereauxOfficiels->isNotEmpty())  
-                  || auth()->user()?->can('create-bordereauxOfficiel')
-                  || (auth()->user()?->can('edit-bordereauxOfficiel')  && $itemGroupe->bordereauxOfficiels->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgTableauBord::bordereauxOfficiel.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgTableauBord::bordereauxOfficiel._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'groupe.show_' . $itemGroupe->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgFormation::formateur.plural')) }}</small>
-                  <!-- Valeurs many-to-many -->
-                  @if($itemGroupe->formateurs->isNotEmpty())
-                  <div>
-                    @foreach($itemGroupe->formateurs as $formateur)
-                      <span class="badge badge-info mr-1">
-                        {{ $formateur }}
-                      </span>
-                    @endforeach
-                  </div>
-                  @else
-                  <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-projet') && $itemGroupe->projets->isNotEmpty())  
-                  || auth()->user()?->can('create-projet')
-                  || (auth()->user()?->can('edit-projet')  && $itemGroupe->projets->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCreationProjet::projet.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCreationProjet::projet._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'groupe.show_' . $itemGroupe->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.anneeFormation_titre || '—'"></span>
+                </div>
 
-            @if(
-                  (auth()->user()?->can('show-sousGroupe') && $itemGroupe->sousGroupes->isNotEmpty())  
-                  || auth()->user()?->can('create-sousGroupe')
-                  || (auth()->user()?->can('edit-sousGroupe')  && $itemGroupe->sousGroupes->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprenants::sousGroupe.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprenants::sousGroupe._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'groupe.show_' . $itemGroupe->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-seancePlanning') && $itemGroupe->seancePlannings->isNotEmpty())  
-                  || auth()->user()?->can('create-seancePlanning')
-                  || (auth()->user()?->can('edit-seancePlanning')  && $itemGroupe->seancePlannings->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgAbsences::seancePlanning.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgAbsences::seancePlanning._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'groupe.show_' . $itemGroupe->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::groupe.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
 
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::apprenant.plural')) }}</span>
+                    <template x-if="(item.apprenants_items || []).length === 0">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                    <div class="flex flex-wrap gap-1.5" x-show="(item.apprenants_items || []).length > 0">
+                        <template x-for="relItem in (item.apprenants_items || [])" :key="relItem.id">
+                            <span class="aui-badge aui-badge-brand" x-text="relItem.nom"></span>
+                        </template>
+                    </div>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgFormation::formateur.plural')) }}</span>
+                    <template x-if="(item.formateurs_items || []).length === 0">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                    <div class="flex flex-wrap gap-1.5" x-show="(item.formateurs_items || []).length > 0">
+                        <template x-for="relItem in (item.formateurs_items || [])" :key="relItem.id">
+                            <span class="aui-badge aui-badge-brand" x-text="relItem.nom"></span>
+                        </template>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.affectationProjets_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.affectationProjets_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgRealisationProjets::affectationProjet.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="affectationProjet in relations.affectationProjets_preview" :key="affectationProjet.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="affectationProjet.id || ('#' + affectationProjet.id)"></strong>
+                                        <template x-for="relLabel in (affectationProjet.evaluateurs || [])" :key="relLabel">
+                                            <span class="aui-badge aui-badge-neutral" x-text="relLabel"></span>
+                                        </template>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="affectationProjet.is_formateur_evaluateur ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="affectationProjet.is_formateur_evaluateur ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgTableauBord::bordereauxOfficiel.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.bordereauxOfficiels_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.bordereauxOfficiels_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgTableauBord::bordereauxOfficiel.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="bordereauxOfficiel in relations.bordereauxOfficiels_preview" :key="bordereauxOfficiel.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="bordereauxOfficiel.id || ('#' + bordereauxOfficiel.id)"></strong>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationProjet::projet.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.projets_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.projets_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgCreationProjet::projet.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="projet in relations.projets_preview" :key="projet.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="projet.titre || ('#' + projet.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="projet.is_auto_insert_chapitres ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="projet.is_auto_insert_chapitres ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::sousGroupe.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.sousGroupes_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.sousGroupes_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgApprenants::sousGroupe.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="sousGroupe in relations.sousGroupes_preview" :key="sousGroupe.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="sousGroupe.nom || ('#' + sousGroupe.id)"></strong>
+                                        <template x-for="relLabel in (sousGroupe.apprenants || [])" :key="relLabel">
+                                            <span class="aui-badge aui-badge-neutral" x-text="relLabel"></span>
+                                        </template>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::groupeDashboardConfig.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.groupeDashboardConfigs_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.groupeDashboardConfigs_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgWidgets::groupeDashboardConfig.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="groupeDashboardConfig in relations.groupeDashboardConfigs_preview" :key="groupeDashboardConfig.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="groupeDashboardConfig.id || ('#' + groupeDashboardConfig.id)"></strong>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::groupeDashboardWidget.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.groupeDashboardWidgets_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.groupeDashboardWidgets_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgWidgets::groupeDashboardWidget.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="groupeDashboardWidget in relations.groupeDashboardWidgets_preview" :key="groupeDashboardWidget.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="groupeDashboardWidget.id || ('#' + groupeDashboardWidget.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="groupeDashboardWidget.is_active ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="groupeDashboardWidget.is_active ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgAbsences::seancePlanning.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.seancePlannings_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.seancePlannings_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgAbsences::seancePlanning.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="seancePlanning in relations.seancePlannings_preview" :key="seancePlanning.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="seancePlanning.id || ('#' + seancePlanning.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="seancePlanning.jour_semaine ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="seancePlanning.jour_semaine ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('groupes.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-groupe')
-          <x-action-button :entity="$itemGroupe" actionName="edit">
-          @can('update', $itemGroupe)
-              <a href="{{ route('groupes.edit', ['groupe' => $itemGroupe->id]) }}" data-id="{{$itemGroupe->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgApprenants::groupe.singular") }} : {{ $itemGroupe }}';
-    window.showUIId = 'groupe-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['groupe-show']);
+        }, $__env, $__env))();
+    }
+@endphp

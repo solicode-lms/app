@@ -1,178 +1,611 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'groupe';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'true' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : false,
-        entity_name: 'groupe',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'groupe.index' }}', 
-        filterFormSelector: '#groupe-crud-filter-form',
-        crudSelector: '#groupe-crud',
-        tableSelector: '#groupe-data-container',
-        formSelector: '#groupeForm',
-        indexUrl: '{{ route('groupes.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('groupes.create') }}',
-        editUrl: '{{ route('groupes.edit',  ['groupe' => ':id']) }}',
-        fieldMetaUrl: '{{ route('groupes.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('groupes.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('groupes.show',  ['groupe' => ':id']) }}',
-        getEntityUrl: '{{ route("groupes.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('groupes.store') }}', 
-        updateAttributesUrl: '{{ route('groupes.updateAttributes') }}', 
-        deleteUrl: '{{ route('groupes.destroy',  ['groupe' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-groupe')),
-        calculationUrl:  '{{ route('groupes.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgApprenants::groupe.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgApprenants::groupe.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $groupe_title }}'
+    $package = __('PkgApprenants::PkgApprenants.name');
+    $titre = __('PkgApprenants::groupe.singular');
+    $groupePermissions = $groupePermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['code', 'filiere_id'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+        ...(!$isMany ? [[
+            'field' => 'filiere_id',
+            'placeholder' => __('PkgFormation::filiere.plural'),
+            'options' => ($filieres ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->code])->all(),
+        ]] : []),
+        ...(!$isMany ? [[
+            'field' => 'annee_formation_id',
+            'placeholder' => __('PkgFormation::anneeFormation.plural'),
+            'options' => ($anneeFormations ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->titre])->all(),
+        ]] : []),
+    ];
+
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
+    $gridConfig = [
+        'entity' => 'groupe',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => !$isMany,
+        'urls' => [
+            'index' => route('groupes.index'),
+            'show' => route('groupes.show', ['groupe' => ':id']),
+            'destroy' => route('groupes.destroy', ['groupe' => ':id']),
+            'bulkDelete' => route('groupes.bulkDelete'),
+            'fieldMeta' => route('groupes.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('groupes.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('groupes.dataCalcul'),
+            'updateAttributes' => route('groupes.updateAttributes'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table'], ['type' => 'widgets', 'label' => __('Vue Widgets'), 'icon' => 'fas fa-th-large']],
+        'viewType' => $defaultViewType,
+        'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
+        'permissions' => $groupePermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($groupe_scope)) {
+        $v1Scope = $scope ?? ($groupe_scope ?? []);
+        $channel = 'groupe-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($groupe_editableFields ?? []);
+        $filieres = $filieres ?? ($groupe_relationData['filieres'] ?? collect());
+        $anneeFormations = $anneeFormations ?? ($groupe_relationData['anneeFormations'] ?? collect());
+        $apprenants = $apprenants ?? ($groupe_relationData['apprenants'] ?? collect());
+        $formateurs = $formateurs ?? ($groupe_relationData['formateurs'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['perPage'] = $groupes_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($groupes_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($groupes_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($groupes_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $groupe_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $groupe_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $groupe_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $groupe_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $groupes_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="groupe-crud" class="crud">
-    @section('groupe-crud-header')
-    @php
-        $package = __("PkgApprenants::PkgApprenants.name");
-       $titre = __("PkgApprenants::groupe.singular");
-    @endphp
-    <x-crud-header 
-        id="groupe-crud-header" icon="fas fa-users"  
-        iconColor="text-info"
-        title="{{ $groupe_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('groupe-crud-table')
-    <section id="groupe-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('groupe-crud-stats-bar')
-                <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
-                        <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$groupes_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
-                        </div>
-                        <div class="col-sm-4">
-                            <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
+@section('groupe-index')
+<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    @if(!$isMany)
+        <x-ui.crud-header
+            id="{{ $channelSlug }}-crud-header"
+            icon="fas fa-users"
+            title="{{ $groupe_title ?? __('PkgApprenants::groupe.plural') }}"
+            :breadcrumbs="[
+                ['label' => $package, 'url' => '#'],
+                ['label' => $titre]
+            ]"
+        />
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'crud-table' }}">
+        <div class="aui-card {{ $isMany ? 'shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
+            {{-- En-tête : Stats + Actions --}}
+            <div class="aui-card-header flex-wrap">
+                <div class="min-w-0 flex-1">
+                    <x-ui.crud-stats />
+                </div>
+
+                <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
+                    @can('create-groupe')
+                        <a href="{{ route('groupes.create') }}"
+                           @click.prevent="openCreate()"
+                           title="{{ __('Core::msg.add') }}"
+                           class="aui-btn aui-btn-primary aui-btn-sm">
+                            <i class="fas fa-plus"></i>
+                            <span>{{ __('Core::msg.add') }}</span>
+                        </a>
+                    @endcan
+
+                    @if(!$isMany)
+                        @canany(['import-groupe', 'export-groupe'])
+                            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                                <button type="button"
+                                        id="{{ $channelSlug }}-exportDropdown"
+                                        class="aui-btn aui-btn-secondary aui-btn-sm"
+                                        @click="open = !open"
+                                        :aria-expanded="open ? 'true' : 'false'"
+                                        title="{{ __('Importer / Exporter') }}">
+                                    <i class="fas fa-download"></i>
+                                    <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
+                                </button>
+                                <div x-show="open"
+                                     x-cloak
+                                     x-transition.opacity.duration.120ms
+                                     class="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-lg border py-1"
+                                     style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-md);">
+                                    @can('export-groupe')
+                                        <a href="{{ route('groupes.export', ['format' => 'xlsx']) }}"
+                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                            <i class="fas fa-file-excel" style="color: var(--aui-status-success-text);"></i>
+                                            <span>{{ __('Exporter') }} (XLSX)</span>
+                                        </a>
+                                        <a href="{{ route('groupes.export', ['format' => 'csv']) }}"
+                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                            <i class="fas fa-file-csv" style="color: var(--aui-brand);"></i>
+                                            <span>{{ __('Exporter') }} (CSV)</span>
+                                        </a>
+                                    @endcan
+                                    @can('import-groupe')
+                                        <form action="{{ route('groupes.import') }}"
+                                              method="post"
+                                              enctype="multipart/form-data"
+                                              id="{{ $channelSlug }}-importForm">
+                                            @csrf
+                                            <label for="{{ $channelSlug }}-uploadImport"
+                                                   class="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                                   style="color: var(--aui-text);">
+                                                <i class="fas fa-file-upload" style="color: var(--aui-brand);"></i>
+                                                <span>{{ __('Importer') }}</span>
+                                            </label>
+                                            <input type="file"
+                                                   id="{{ $channelSlug }}-uploadImport"
+                                                   name="file"
+                                                   class="hidden"
+                                                   onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                        </form>
+                                    @endcan
                                 </div>
-                                <x-crud-actions
-                                    :instanceItem="$groupe_instance"
-                                    :createPermission="'create-groupe'"
-                                    :createRoute="route('groupes.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-groupe'"
-                                    :importRoute="route('groupes.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-groupe'"
-                                    :exportXlsxRoute="route('groupes.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('groupes.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$groupe_viewTypes"
-                                    :viewType="$groupe_viewType"
-                                    :total="$groupes_total"
-                                />
                             </div>
+                        @endcanany
 
-
-                        
-                        </div>
-                    </div>
-                </div>
-                @show
-                @section('groupe-crud-filters')
-                <div class="card-header">
-                    <form id="groupe-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($groupes_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($groupes_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
-                            @endforeach
-                        </x-filter-group>
-                        @section('groupe-crud-search-bar')
-                        <div id="groupe-crud-search-bar"
-                            class="{{ count($groupes_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('groupes_search')"
-                                name="groupes_search"
-                                id="groupes_search"
-                                placeholder="Recherche ..."
-                            />
-                        </div>
-                        @show
-                    </form>
-                </div>
-                @show
-                <div id="groupe-data-container" class="data-container">
-                    @if($groupe_viewType != "widgets")
-                    @include("PkgApprenants::groupe._$groupe_viewType")
+                        <template x-if="viewTypes.length > 1">
+                            <div class="aui-segmented" role="group" aria-label="{{ __('Mode d\'affichage') }}">
+                                <template x-for="vt in viewTypes" :key="vt.type">
+                                    <button type="button"
+                                            class="aui-segmented-btn"
+                                            :class="{ 'is-active': viewType === vt.type }"
+                                            :aria-pressed="viewType === vt.type ? 'true' : 'false'"
+                                            :title="vt.label"
+                                            @click="setViewType(vt.type)">
+                                        <i :class="vt.icon"></i>
+                                        <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
                     @endif
                 </div>
-                @section('groupe-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
-                    <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+            </div>
+
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                @if(view()->exists('PkgApprenants::groupe.custom._secondary_actions'))
+                    @php
+                        $secondaryActionsHtml = trim(
+                            view(
+                                'PkgApprenants::groupe.custom._secondary_actions',
+                                \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])
+                            )->render()
+                        );
+                    @endphp
+                    @if($secondaryActionsHtml !== '')
+                        <div class="aui-crud-subbar">
+                            {!! $secondaryActionsHtml !!}
+                        </div>
+                    @endif
+                @endif
+            @endif
+
+            {{-- Barre de recherche & filtres dynamiques stateless --}}
+            <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
+                    <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'md:col-span-5' : 'md:col-span-4') : 'md:col-span-6 md:col-start-4' }}">
+                        <div class="relative flex items-center">
+                            <span class="pointer-events-none absolute left-2.5 text-xs" style="color: var(--aui-text-muted);">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input
+                                type="text"
+                                x-model="search"
+                                @keydown.enter.prevent="fetchItems()"
+                                @keydown.escape="clearSearch()"
+                                id="{{ $channelSlug }}-search"
+                                class="aui-input aui-input-sm crud-search-input pl-8 pr-8"
+                                placeholder="{{ __('Core::msg.search') }} ..."
+                                autocomplete="off"
+                            >
+                            <button
+                                type="button"
+                                x-show="search && search.length > 0"
+                                x-cloak
+                                @click="clearSearch()"
+                                class="absolute right-2 flex h-5 w-5 items-center justify-center rounded text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                style="color: var(--aui-text-muted);"
+                                title="{{ __('Effacer la recherche') }}"
+                            >
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    @foreach($resolvedFilters as $filter)
+                        @php
+                            $fieldKey = $filter['field'];
+                            $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                            $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                        @endphp
+                        <div class="md:col-span-3">
+                            <select class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                    data-gapp-filter="{{ $fieldKey }}"
+                                    data-placeholder="{{ $placeholder }}"
+                                    @if(!empty($filter['targetDynamicDropdown']))
+                                        data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                        data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                        data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                    @endif>
+                                <option value=""></option>
+                                @foreach(($filter['options'] ?? []) as $opt)
+                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div x-show="viewType === 'table'">
+                @include('PkgApprenants::groupe._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            <div x-show="viewType === 'widgets'" x-cloak>
+                @include('PkgApprenants::groupe._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            {{-- Barre d'actions groupées (sticky au scroll) --}}
+            <div class="crud-bulk-action aui-bulk-bar"
+                 :class="selectedIds.length > 0 ? 'flex' : 'hidden'">
+                <div class="flex items-center gap-2">
+                    <span class="bulk-selected-count-container aui-badge aui-badge-brand aui-tabular font-semibold">
+                        <span class="bulk-selected-count" x-text="selectedIds.length"></span>
+                        <span>{{ __('élément(s) sélectionné(s)') }}</span>
                     </span>
-                    <span>
-                    @can("edit-groupe")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('groupes.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
+                    <button type="button"
+                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                            @click="selectedIds = []"
+                            title="{{ __('Tout désélectionner') }}">
+                        <i class="fas fa-times"></i>
+                        <span>{{ __('Désélectionner') }}</span>
                     </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    @can('edit-groupe')
+                        <button type="button" class="aui-btn aui-btn-primary aui-btn-sm" @click="openBulkEdit()">
+                            <i class="fas fa-edit"></i>
+                            <span>{{ __('Core::msg.edit') }}</span>
+                        </button>
                     @endcan
                     @can('destroy-groupe')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('groupes.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
+                        <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-sm" @click="bulkDelete()">
+                            <i class="fas fa-trash-alt"></i>
+                            <span>{{ __('Core::msg.delete') }}</span>
+                        </button>
                     @endcan
-                    </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="groupe-data-container-out" >
-        @if($groupe_viewType == "widgets")
-        @include("PkgApprenants::groupe._$groupe_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('PkgApprenants::groupe._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'filieres' => $filieres ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgApprenants::groupe._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @include('PkgRealisationProjets::affectationProjet._fields', [
+        'channel' => 'groupe.affectationProjets',
+        'modalIdPrefix' => 'groupe-affectationProjets',
+        'lockedFields' => ['groupe_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+        'groupes' => $groupes ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'evaluateurs' => $evaluateurs ?? collect(),
+    ])
+    @include('PkgRealisationProjets::affectationProjet._show', [
+        'channel' => 'groupe.affectationProjets',
+        'modalIdPrefix' => 'groupe-affectationProjets',
+    ])
+    @include('PkgRealisationProjets::realisationProjet._fields', [
+        'channel' => 'affectationProjet.realisationProjets',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets',
+        'lockedFields' => ['affectation_projet_id'],
+        'editableFields' => [],
+        'affectationProjets' => $affectationProjets ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
+    ])
+    @include('PkgRealisationProjets::realisationProjet._show', [
+        'channel' => 'affectationProjet.realisationProjets',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets',
+    ])
+    @include('PkgRealisationTache::realisationTache._fields', [
+        'channel' => 'realisationProjet.realisationTaches',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches',
+        'lockedFields' => ['realisation_projet_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'tacheAffectations' => $tacheAffectations ?? collect(),
+    ])
+    @include('PkgRealisationTache::realisationTache._show', [
+        'channel' => 'realisationProjet.realisationTaches',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches',
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
+        'channel' => 'realisationTache.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'users' => $users ?? collect(),
+    ])
+    @include('PkgRealisationTache::historiqueRealisationTache._show', [
+        'channel' => 'realisationTache.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+    ])
+    @include('PkgRealisationProjets::livrablesRealisation._fields', [
+        'channel' => 'realisationProjet.livrablesRealisations',
+        'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+        'lockedFields' => ['realisation_projet_id'],
+        'editableFields' => [],
+        'livrables' => $livrables ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+    ])
+    @include('PkgRealisationProjets::livrablesRealisation._show', [
+        'channel' => 'realisationProjet.livrablesRealisations',
+        'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+    ])
+    @include('PkgRealisationTache::tacheAffectation._fields', [
+        'channel' => 'affectationProjet.tacheAffectations',
+        'modalIdPrefix' => 'affectationProjet-tacheAffectations',
+        'lockedFields' => ['affectation_projet_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'affectationProjets' => $affectationProjets ?? collect(),
+    ])
+    @include('PkgRealisationTache::tacheAffectation._show', [
+        'channel' => 'affectationProjet.tacheAffectations',
+        'modalIdPrefix' => 'affectationProjet-tacheAffectations',
+    ])
+    @include('PkgRealisationTache::realisationTache._fields', [
+        'channel' => 'tacheAffectation.realisationTaches',
+        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+        'lockedFields' => ['tache_affectation_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'tacheAffectations' => $tacheAffectations ?? collect(),
+    ])
+    @include('PkgRealisationTache::realisationTache._show', [
+        'channel' => 'tacheAffectation.realisationTaches',
+        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+    ])
+    @include('PkgCreationProjet::projet._fields', [
+        'channel' => 'groupe.projets',
+        'modalIdPrefix' => 'groupe-projets',
+        'lockedFields' => ['groupe_id'],
+        'editableFields' => [],
+        'filieres' => $filieres ?? collect(),
+        'groupes' => $groupes ?? collect(),
+        'sessionFormations' => $sessionFormations ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
+    ])
+    @include('PkgCreationProjet::projet._show', [
+        'channel' => 'groupe.projets',
+        'modalIdPrefix' => 'groupe-projets',
+    ])
+    @include('PkgRealisationProjets::affectationProjet._fields', [
+        'channel' => 'projet.affectationProjets',
+        'modalIdPrefix' => 'projet-affectationProjets',
+        'lockedFields' => ['projet_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+        'groupes' => $groupes ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'evaluateurs' => $evaluateurs ?? collect(),
+    ])
+    @include('PkgRealisationProjets::affectationProjet._show', [
+        'channel' => 'projet.affectationProjets',
+        'modalIdPrefix' => 'projet-affectationProjets',
+    ])
+    @include('PkgCreationProjet::mobilisationUa._fields', [
+        'channel' => 'projet.mobilisationUas',
+        'modalIdPrefix' => 'projet-mobilisationUas',
+        'lockedFields' => ['projet_id'],
+        'editableFields' => [],
+        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+        'projets' => $projets ?? collect(),
+    ])
+    @include('PkgCreationProjet::mobilisationUa._show', [
+        'channel' => 'projet.mobilisationUas',
+        'modalIdPrefix' => 'projet-mobilisationUas',
+    ])
+    @include('PkgCreationTache::tache._fields', [
+        'channel' => 'mobilisationUa.taches',
+        'modalIdPrefix' => 'mobilisationUa-taches',
+        'lockedFields' => ['mobilisation_ua_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+        'equipeProjets' => $equipeProjets ?? collect(),
+        'phaseProjets' => $phaseProjets ?? collect(),
+        'phaseEvaluations' => $phaseEvaluations ?? collect(),
+        'chapitres' => $chapitres ?? collect(),
+        'mobilisationUas' => $mobilisationUas ?? collect(),
+        'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
+        'livrables' => $livrables ?? collect(),
+    ])
+    @include('PkgCreationTache::tache._show', [
+        'channel' => 'mobilisationUa.taches',
+        'modalIdPrefix' => 'mobilisationUa-taches',
+    ])
+    @include('PkgRealisationTache::realisationTache._fields', [
+        'channel' => 'tache.realisationTaches',
+        'modalIdPrefix' => 'tache-realisationTaches',
+        'lockedFields' => ['tache_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'tacheAffectations' => $tacheAffectations ?? collect(),
+    ])
+    @include('PkgRealisationTache::realisationTache._show', [
+        'channel' => 'tache.realisationTaches',
+        'modalIdPrefix' => 'tache-realisationTaches',
+    ])
+    @include('PkgRealisationTache::tacheAffectation._fields', [
+        'channel' => 'tache.tacheAffectations',
+        'modalIdPrefix' => 'tache-tacheAffectations',
+        'lockedFields' => ['tache_id'],
+        'editableFields' => [],
+        'taches' => $taches ?? collect(),
+        'affectationProjets' => $affectationProjets ?? collect(),
+    ])
+    @include('PkgRealisationTache::tacheAffectation._show', [
+        'channel' => 'tache.tacheAffectations',
+        'modalIdPrefix' => 'tache-tacheAffectations',
+    ])
+    @include('PkgCreationProjet::equipeProjet._fields', [
+        'channel' => 'projet.equipeProjets',
+        'modalIdPrefix' => 'projet-equipeProjets',
+        'lockedFields' => ['projet_id'],
+        'editableFields' => [],
+        'sysColors' => $sysColors ?? collect(),
+        'projets' => $projets ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+    ])
+    @include('PkgCreationProjet::equipeProjet._show', [
+        'channel' => 'projet.equipeProjets',
+        'modalIdPrefix' => 'projet-equipeProjets',
+    ])
+    @include('PkgCreationTache::tache._fields', [
+        'channel' => 'equipeProjet.taches',
+        'modalIdPrefix' => 'equipeProjet-taches',
+        'lockedFields' => ['equipe_projet_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+        'equipeProjets' => $equipeProjets ?? collect(),
+        'phaseProjets' => $phaseProjets ?? collect(),
+        'phaseEvaluations' => $phaseEvaluations ?? collect(),
+        'chapitres' => $chapitres ?? collect(),
+        'mobilisationUas' => $mobilisationUas ?? collect(),
+        'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
+        'livrables' => $livrables ?? collect(),
+    ])
+    @include('PkgCreationTache::tache._show', [
+        'channel' => 'equipeProjet.taches',
+        'modalIdPrefix' => 'equipeProjet-taches',
+    ])
+    @include('PkgCreationTache::tache._fields', [
+        'channel' => 'projet.taches',
+        'modalIdPrefix' => 'projet-taches',
+        'lockedFields' => ['projet_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+        'equipeProjets' => $equipeProjets ?? collect(),
+        'phaseProjets' => $phaseProjets ?? collect(),
+        'phaseEvaluations' => $phaseEvaluations ?? collect(),
+        'chapitres' => $chapitres ?? collect(),
+        'mobilisationUas' => $mobilisationUas ?? collect(),
+        'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
+        'livrables' => $livrables ?? collect(),
+    ])
+    @include('PkgCreationTache::tache._show', [
+        'channel' => 'projet.taches',
+        'modalIdPrefix' => 'projet-taches',
+    ])
+    @include('PkgCreationProjet::livrable._fields', [
+        'channel' => 'projet.livrables',
+        'modalIdPrefix' => 'projet-livrables',
+        'lockedFields' => ['projet_id'],
+        'editableFields' => [],
+        'natureLivrables' => $natureLivrables ?? collect(),
+        'projets' => $projets ?? collect(),
+        'taches' => $taches ?? collect(),
+    ])
+    @include('PkgCreationProjet::livrable._show', [
+        'channel' => 'projet.livrables',
+        'modalIdPrefix' => 'projet-livrables',
+    ])
+    @include('PkgCreationProjet::resource._fields', [
+        'channel' => 'projet.resources',
+        'modalIdPrefix' => 'projet-resources',
+        'lockedFields' => ['projet_id'],
+        'editableFields' => [],
+        'projets' => $projets ?? collect(),
+    ])
+    @include('PkgCreationProjet::resource._show', [
+        'channel' => 'projet.resources',
+        'modalIdPrefix' => 'projet-resources',
+    ])
+@endif
+@show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['groupe-index']);
+        }, $__env, $__env))();
+    }
+@endphp

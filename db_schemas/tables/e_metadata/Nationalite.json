@@ -343,5 +343,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "nationalites_hasMany_apprenants_nationalite_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "nationalites_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "nationalites",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

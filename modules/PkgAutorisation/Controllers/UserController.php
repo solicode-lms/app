@@ -10,10 +10,14 @@ use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgApprenants\Services\NationaliteService;
+use Modules\PkgApprenants\Services\NiveauxScolaireService;
+use Modules\PkgApprenants\Services\SousGroupeService;
 use Modules\PkgAutorisation\Controllers\Base\BaseUserController;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
@@ -27,20 +31,28 @@ class UserController extends BaseUserController
     public function __construct(
         UserService $userService,
         RoleService $roleService,
-        SpecialiteService $specialiteService,
+        NationaliteService $nationaliteService,
+        NiveauxScolaireService $niveauxScolaireService,
+        SousGroupeService $sousGroupeService,
         GroupeService $groupeService,
-        SysColorService $sysColorService,
+        SpecialiteService $specialiteService,
+        UniteApprentissageService $uniteApprentissageService,
         FormateurService $formateurService,
+        SysColorService $sysColorService,
         PresenceService $presenceService,
         RealisationTacheService $realisationTacheService
     ) {
         parent::__construct(
             $userService,
             $roleService,
-            $specialiteService,
+            $nationaliteService,
+            $niveauxScolaireService,
+            $sousGroupeService,
             $groupeService,
-            $sysColorService,
+            $specialiteService,
+            $uniteApprentissageService,
             $formateurService,
+            $sysColorService,
             $presenceService,
             $realisationTacheService
         );

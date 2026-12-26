@@ -4,7 +4,7 @@
     "AnneeFormation": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T11:41:34.631Z",
+      "updated_at": "2026-12-26T14:59:25.056Z",
       "generation_mode": "full_crud"
     },
     "Module": {
@@ -16,7 +16,7 @@
     "Filiere": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T11:44:29.858Z",
+      "updated_at": "2026-12-26T14:59:16.323Z",
       "generation_mode": "full_crud"
     },
     "Specialite": {

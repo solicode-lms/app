@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\PkgApprenants\Models\Base;
@@ -19,6 +19,8 @@ use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgTableauBord\Models\BordereauxOfficiel;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgApprenants\Models\SousGroupe;
+use Modules\PkgWidgets\Models\GroupeDashboardConfig;
+use Modules\PkgWidgets\Models\GroupeDashboardWidget;
 use Modules\PkgAbsences\Models\SeancePlanning;
 
 /**
@@ -145,6 +147,24 @@ class BaseGroupe extends BaseModel
     public function sousGroupes(): HasMany
     {
         return $this->hasMany(SousGroupe::class, 'groupe_id', 'id');
+    }
+    /**
+     * Relation HasMany pour Groupes.
+     *
+     * @return HasMany
+     */
+    public function groupeDashboardConfigs(): HasMany
+    {
+        return $this->hasMany(GroupeDashboardConfig::class, 'groupe_id', 'id');
+    }
+    /**
+     * Relation HasMany pour Groupes.
+     *
+     * @return HasMany
+     */
+    public function groupeDashboardWidgets(): HasMany
+    {
+        return $this->hasMany(GroupeDashboardWidget::class, 'groupe_id', 'id');
     }
     /**
      * Relation HasMany pour Groupes.

@@ -1,754 +1,756 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'apprenant';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'apprenant',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgApprenants::apprenant.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgApprenants::apprenant.singular'),
+        'bulkTitlePrefix' => __('PkgApprenants::apprenant.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'apprenant_ids',
+        'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => true,
+        'defaultFields' => [
+            'nom' => '',
+            'nom_arab' => '',
+            'prenom' => '',
+            'prenom_arab' => '',
+            'cin' => '',
+            'date_naissance' => '',
+            'sexe' => '',
+            'nationalite_id' => '',
+            'lieu_naissance' => '',
+            'niveaux_scolaire_id' => '',
+            'tele_num' => '',
+            'user_id' => '',
+            'equipeProjets' => [],
+            'sousGroupes' => [],
+            'matricule' => '',
+            'groupes' => [],
+            'date_inscription' => '',
+            'actif' => false,
+        ],
+        'urls' => [
+            'store' => route('apprenants.store'),
+            'update' => route('apprenants.update', ['apprenant' => ':id']),
+            'show' => route('apprenants.show', ['apprenant' => ':id']),
+            'bulkUpdate' => route('apprenants.bulkUpdate'),
+            'dataCalcul' => route('apprenants.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('apprenant-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="apprenantForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('apprenants.bulkUpdate') : ($itemApprenant->id ? route('apprenants.update', $itemApprenant->id) : route('apprenants.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgApprenants::apprenant.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form space-y-4"
+              @submit.prevent="submit()"
+              novalidate>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
+            </div>
 
-    @if ($itemApprenant->id)
-        <input type="hidden" name="id" value="{{ $itemApprenant->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($apprenant_ids))
-        @foreach ($apprenant_ids as $id)
-            <input type="hidden" name="apprenant_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
 
-    <div class="card-body">
+            <h5 class="border-b pb-1 text-xs font-semibold uppercase tracking-wide" style="border-color: var(--aui-border); color: var(--aui-text-secondary);">
+                {{ __('État Civil') }}
+            </h5>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-3" x-show="canEditField('nom')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="nom"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_nom"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_nom" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.nom')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_nom"
+                        name="nom"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.nom }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('nom')"
+                        :disabled="isLocked('nom')"
+                        placeholder="{{ __('PkgApprenants::apprenant.nom') }}"
+                        x-model="form.nom"
+                        @input="markBulkField('nom')"
+                    >
 
-
-  
-
-  
-    
-
-    
-      <h5 class="debut-groupe-title text-info">{{ __('État Civil') }}</h5>
-      <hr class="debut-groupe-hr">
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="nom" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="nom" 
-              id="bulk_field_nom" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="nom">
-            {{ ucfirst(__('PkgApprenants::apprenant.nom')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="nom"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="nom"
-                placeholder="{{ __('PkgApprenants::apprenant.nom') }}"
-                value="{{ $itemApprenant ? $itemApprenant->nom : old('nom') }}">
-          @error('nom')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="nom_arab" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="nom_arab" 
-              id="bulk_field_nom_arab" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="nom_arab">
-            {{ ucfirst(__('PkgApprenants::apprenant.nom_arab')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="nom_arab"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="nom_arab"
-                placeholder="{{ __('PkgApprenants::apprenant.nom_arab') }}"
-                value="{{ $itemApprenant ? $itemApprenant->nom_arab : old('nom_arab') }}">
-          @error('nom_arab')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="prenom" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="prenom" 
-              id="bulk_field_prenom" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="prenom">
-            {{ ucfirst(__('PkgApprenants::apprenant.prenom')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="prenom"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="prenom"
-                placeholder="{{ __('PkgApprenants::apprenant.prenom') }}"
-                value="{{ $itemApprenant ? $itemApprenant->prenom : old('prenom') }}">
-          @error('prenom')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="prenom_arab" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="prenom_arab" 
-              id="bulk_field_prenom_arab" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="prenom_arab">
-            {{ ucfirst(__('PkgApprenants::apprenant.prenom_arab')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="prenom_arab"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="prenom_arab"
-                placeholder="{{ __('PkgApprenants::apprenant.prenom_arab') }}"
-                value="{{ $itemApprenant ? $itemApprenant->prenom_arab : old('prenom_arab') }}">
-          @error('prenom_arab')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="cin" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="cin" 
-              id="bulk_field_cin" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="cin">
-            {{ ucfirst(__('PkgApprenants::apprenant.cin')) }}
-            
-          </label>
-           <input
-                name="cin"
-                type="input"
-                class="form-control"
-                
-                
-                
-                id="cin"
-                placeholder="{{ __('PkgApprenants::apprenant.cin') }}"
-                value="{{ $itemApprenant ? $itemApprenant->cin : old('cin') }}">
-          @error('cin')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="date_naissance" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_naissance" 
-              id="bulk_field_date_naissance" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_naissance">
-            {{ ucfirst(__('PkgApprenants::apprenant.date_naissance')) }}
-            
-          </label>
-                      <input
-                name="date_naissance"
-                type="text"
-                class="form-control datetimepicker"
-                
-                
-                
-                id="date_naissance"
-                placeholder="{{ __('PkgApprenants::apprenant.date_naissance') }}"
-                value="{{ $itemApprenant ? $itemApprenant->date_naissance : old('date_naissance') }}">
-
-          @error('date_naissance')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="sexe" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="sexe" 
-              id="bulk_field_sexe" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="sexe">
-            {{ ucfirst(__('PkgApprenants::apprenant.sexe')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="sexe"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="sexe"
-                placeholder="{{ __('PkgApprenants::apprenant.sexe') }}"
-                value="{{ $itemApprenant ? $itemApprenant->sexe : old('sexe') }}">
-          @error('sexe')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="nationalite_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="nationalite_id" 
-              id="bulk_field_nationalite_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="nationalite_id">
-            {{ ucfirst(__('PkgApprenants::nationalite.singular')) }}
-            
-          </label>
-                      <select 
-            id="nationalite_id" 
-            
-            
-            
-            name="nationalite_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($nationalites as $nationalite)
-                    <option value="{{ $nationalite->id }}" 
-                        {{ (isset($itemApprenant) && $itemApprenant->nationalite_id == $nationalite->id) || (old('nationalite_id>') == $nationalite->id) ? 'selected' : '' }}>
-                        {{ $nationalite }}
-                    </option>
-                @endforeach
-            </select>
-          @error('nationalite_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="lieu_naissance" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-3">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="lieu_naissance" 
-              id="bulk_field_lieu_naissance" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="lieu_naissance">
-            {{ ucfirst(__('PkgApprenants::apprenant.lieu_naissance')) }}
-            
-          </label>
-           <input
-                name="lieu_naissance"
-                type="input"
-                class="form-control"
-                
-                
-                
-                id="lieu_naissance"
-                placeholder="{{ __('PkgApprenants::apprenant.lieu_naissance') }}"
-                value="{{ $itemApprenant ? $itemApprenant->lieu_naissance : old('lieu_naissance') }}">
-          @error('lieu_naissance')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="niveaux_scolaire_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-9">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="niveaux_scolaire_id" 
-              id="bulk_field_niveaux_scolaire_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="niveaux_scolaire_id">
-            {{ ucfirst(__('PkgApprenants::niveauxScolaire.singular')) }}
-            
-          </label>
-                      <select 
-            id="niveaux_scolaire_id" 
-            
-            
-            
-            name="niveaux_scolaire_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($niveauxScolaires as $niveauxScolaire)
-                    <option value="{{ $niveauxScolaire->id }}" 
-                        {{ (isset($itemApprenant) && $itemApprenant->niveaux_scolaire_id == $niveauxScolaire->id) || (old('niveaux_scolaire_id>') == $niveauxScolaire->id) ? 'selected' : '' }}>
-                        {{ $niveauxScolaire }}
-                    </option>
-                @endforeach
-            </select>
-          @error('niveaux_scolaire_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                    <p class="aui-error" x-show="errors.nom" x-text="errors.nom?.[0]"></p>
+                </div>
 
 
+                <div class="md:col-span-3" x-show="canEditField('nom_arab')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="nom_arab"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_nom_arab"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_nom_arab" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.nom_arab')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_nom_arab"
+                        name="nom_arab"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.nom_arab }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('nom_arab')"
+                        :disabled="isLocked('nom_arab')"
+                        placeholder="{{ __('PkgApprenants::apprenant.nom_arab') }}"
+                        x-model="form.nom_arab"
+                        @input="markBulkField('nom_arab')"
+                    >
+
+                    <p class="aui-error" x-show="errors.nom_arab" x-text="errors.nom_arab?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-3" x-show="canEditField('prenom')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="prenom"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_prenom"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_prenom" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.prenom')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_prenom"
+                        name="prenom"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.prenom }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('prenom')"
+                        :disabled="isLocked('prenom')"
+                        placeholder="{{ __('PkgApprenants::apprenant.prenom') }}"
+                        x-model="form.prenom"
+                        @input="markBulkField('prenom')"
+                    >
+
+                    <p class="aui-error" x-show="errors.prenom" x-text="errors.prenom?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-3" x-show="canEditField('prenom_arab')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="prenom_arab"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_prenom_arab"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_prenom_arab" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.prenom_arab')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_prenom_arab"
+                        name="prenom_arab"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.prenom_arab }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('prenom_arab')"
+                        :disabled="isLocked('prenom_arab')"
+                        placeholder="{{ __('PkgApprenants::apprenant.prenom_arab') }}"
+                        x-model="form.prenom_arab"
+                        @input="markBulkField('prenom_arab')"
+                    >
+
+                    <p class="aui-error" x-show="errors.prenom_arab" x-text="errors.prenom_arab?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-3" x-show="canEditField('cin')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="cin"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_cin"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_cin" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.cin')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_cin"
+                        name="cin"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.cin }"
+                        :readonly="isReadOnly('cin')"
+                        :disabled="isLocked('cin')"
+                        placeholder="{{ __('PkgApprenants::apprenant.cin') }}"
+                        x-model="form.cin"
+                        @input="markBulkField('cin')"
+                    >
+
+                    <p class="aui-error" x-show="errors.cin" x-text="errors.cin?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-3" x-show="canEditField('date_naissance')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="date_naissance"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_date_naissance"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_date_naissance" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.date_naissance')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_date_naissance"
+                        name="date_naissance"
+                        type="text"
+                        class="aui-input datetimepicker"
+                        :class="{ 'aui-input-error': errors.date_naissance }"
+                        :readonly="isReadOnly('date_naissance')"
+                        :disabled="isLocked('date_naissance')"
+                        placeholder="YYYY-MM-DD HH:mm"
+                        x-model="form.date_naissance"
+                        @input="markBulkField('date_naissance')"
+                    >
+
+                    <p class="aui-error" x-show="errors.date_naissance" x-text="errors.date_naissance?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-3" x-show="canEditField('sexe')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="sexe"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_sexe"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_sexe" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.sexe')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_sexe"
+                        name="sexe"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.sexe }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('sexe')"
+                        :disabled="isLocked('sexe')"
+                        placeholder="{{ __('PkgApprenants::apprenant.sexe') }}"
+                        x-model="form.sexe"
+                        @input="markBulkField('sexe')"
+                    >
+
+                    <p class="aui-error" x-show="errors.sexe" x-text="errors.sexe?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-3" x-show="canEditField('nationalite_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('nationalite_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="nationalite_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_nationalite_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_nationalite_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::nationalite.singular')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_nationalite_id"
+                        name="nationalite_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.nationalite_id }"
+                        :disabled="isLocked('nationalite_id') || isReadOnly('nationalite_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($nationalites ?? collect()) as $nationalite)
+                            <option value="{{ $nationalite->id }}">
+                                {{ $nationalite }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.nationalite_id" x-text="errors.nationalite_id?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-3" x-show="canEditField('lieu_naissance')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="lieu_naissance"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_lieu_naissance"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_lieu_naissance" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.lieu_naissance')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_lieu_naissance"
+                        name="lieu_naissance"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.lieu_naissance }"
+                        :readonly="isReadOnly('lieu_naissance')"
+                        :disabled="isLocked('lieu_naissance')"
+                        placeholder="{{ __('PkgApprenants::apprenant.lieu_naissance') }}"
+                        x-model="form.lieu_naissance"
+                        @input="markBulkField('lieu_naissance')"
+                    >
+
+                    <p class="aui-error" x-show="errors.lieu_naissance" x-text="errors.lieu_naissance?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-9" x-show="canEditField('niveaux_scolaire_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('niveaux_scolaire_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="niveaux_scolaire_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_niveaux_scolaire_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_niveaux_scolaire_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::niveauxScolaire.singular')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_niveaux_scolaire_id"
+                        name="niveaux_scolaire_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.niveaux_scolaire_id }"
+                        :disabled="isLocked('niveaux_scolaire_id') || isReadOnly('niveaux_scolaire_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($niveauxScolaires ?? collect()) as $niveauxScolaire)
+                            <option value="{{ $niveauxScolaire->id }}">
+                                {{ $niveauxScolaire }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.niveaux_scolaire_id" x-text="errors.niveaux_scolaire_id?.[0]"></p>
+                </div>
+
+
+
+            </div>
+            <h5 class="border-b pb-1 text-xs font-semibold uppercase tracking-wide" style="border-color: var(--aui-border); color: var(--aui-text-secondary);">
+                {{ __('Informations de Contact') }}
+            </h5>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('tele_num')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="tele_num"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_tele_num"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_tele_num" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.tele_num')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_tele_num"
+                        name="tele_num"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.tele_num }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('tele_num')"
+                        :disabled="isLocked('tele_num')"
+                        placeholder="{{ __('PkgApprenants::apprenant.tele_num') }}"
+                        x-model="form.tele_num"
+                        @input="markBulkField('tele_num')"
+                    >
+
+                    <p class="aui-error" x-show="errors.tele_num" x-text="errors.tele_num?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('user_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('user_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="user_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_user_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_user_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgAutorisation::user.singular')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_user_id"
+                        name="user_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.user_id }"
+                        :disabled="isLocked('user_id') || isReadOnly('user_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($users ?? collect()) as $user)
+                            <option value="{{ $user->id }}">
+                                {{ $user }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.user_id" x-text="errors.user_id?.[0]"></p>
+                </div>
+
+
+
+            </div>
+            <h5 class="border-b pb-1 text-xs font-semibold uppercase tracking-wide" style="border-color: var(--aui-border); color: var(--aui-text-secondary);">
+                {{ __('Informations Académiques') }}
+            </h5>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('matricule')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="matricule"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_matricule"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_matricule" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.matricule')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_matricule"
+                        name="matricule"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.matricule }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('matricule')"
+                        :disabled="isLocked('matricule')"
+                        placeholder="{{ __('PkgApprenants::apprenant.matricule') }}"
+                        x-model="form.matricule"
+                        @input="markBulkField('matricule')"
+                    >
+
+                    <p class="aui-error" x-show="errors.matricule" x-text="errors.matricule?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('groupes')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="groupes"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_groupes"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_groupes" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::groupe.plural')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_groupes"
+                        name="groupes[]"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.groupes }"
+                        :disabled="isLocked('groupes') || isReadOnly('groupes')"
+                        multiple="multiple"
+                    >
+                        @foreach(($groupes ?? collect()) as $groupe)
+                            <option value="{{ $groupe->id }}">
+                                {{ $groupe }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.groupes" x-text="errors.groupes?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('date_inscription')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="date_inscription"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_date_inscription"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_date_inscription" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.date_inscription')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_date_inscription"
+                        name="date_inscription"
+                        type="text"
+                        class="aui-input datetimepicker"
+                        :class="{ 'aui-input-error': errors.date_inscription }"
+                        :readonly="isReadOnly('date_inscription')"
+                        :disabled="isLocked('date_inscription')"
+                        placeholder="YYYY-MM-DD HH:mm"
+                        x-model="form.date_inscription"
+                        @input="markBulkField('date_inscription')"
+                    >
+
+                    <p class="aui-error" x-show="errors.date_inscription" x-text="errors.date_inscription?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('actif')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="actif"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_actif"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_actif" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::apprenant.actif')) }}</span>
+                        </label>
+                    </div>
+                    <label for="{{ $modalIdPrefix }}_actif" class="aui-switch mt-1">
+                        <input
+                            type="checkbox"
+                            class="aui-switch-input"
+                            id="{{ $modalIdPrefix }}_actif"
+                            name="actif"
+                            :disabled="isLocked('actif') || isReadOnly('actif')"
+                            x-model="form.actif"
+                            @change="markBulkField('actif')"
+                        >
+                        <span class="aui-switch-track"></span>
+                        <span class="text-xs font-medium"
+                              style="color: var(--aui-text-secondary);"
+                              x-text="form.actif ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </label>
+
+                    <p class="aui-error" x-show="errors.actif" x-text="errors.actif?.[0]"></p>
+                </div>
+
+
+
+            </div>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('equipeProjets')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="equipeProjets"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_equipeProjets"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_equipeProjets" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgCreationProjet::equipeProjet.plural')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_equipeProjets"
+                        name="equipeProjets[]"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.equipeProjets }"
+                        :disabled="isLocked('equipeProjets') || isReadOnly('equipeProjets')"
+                        multiple="multiple"
+                    >
+                        @foreach(($equipeProjets ?? collect()) as $equipeProjet)
+                            <option value="{{ $equipeProjet->id }}" data-color="{{ $equipeProjet->sysColor?->hex }}">
+                                {{ $equipeProjet }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.equipeProjets" x-text="errors.equipeProjets?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('sousGroupes')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="sousGroupes"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_sousGroupes"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_sousGroupes" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprenants::sousGroupe.plural')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_sousGroupes"
+                        name="sousGroupes[]"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.sousGroupes }"
+                        :disabled="isLocked('sousGroupes') || isReadOnly('sousGroupes')"
+                        multiple="multiple"
+                    >
+                        @foreach(($sousGroupes ?? collect()) as $sousGroupe)
+                            <option value="{{ $sousGroupe->id }}">
+                                {{ $sousGroupe }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.sousGroupes" x-text="errors.sousGroupes?.[0]"></p>
+                </div>
+
+
+
+            </div>
+        </form>
+        </div>
+
+        <div class="aui-modal-footer justify-between">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </div>
     </div>
-  
-    
-
-    
-      <h5 class="debut-groupe-title text-info">{{ __('Informations de Contact') }}</h5>
-      <hr class="debut-groupe-hr">
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="tele_num" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="tele_num" 
-              id="bulk_field_tele_num" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="tele_num">
-            {{ ucfirst(__('PkgApprenants::apprenant.tele_num')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="tele_num"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="tele_num"
-                placeholder="{{ __('PkgApprenants::apprenant.tele_num') }}"
-                value="{{ $itemApprenant ? $itemApprenant->tele_num : old('tele_num') }}">
-          @error('tele_num')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="user_id" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="user_id" 
-              id="bulk_field_user_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="user_id">
-            {{ ucfirst(__('PkgAutorisation::user.singular')) }}
-            
-          </label>
-                      <select 
-            id="user_id" 
-            
-            
-            
-            name="user_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($users as $user)
-                    <option value="{{ $user->id }}" 
-                        {{ (isset($itemApprenant) && $itemApprenant->user_id == $user->id) || (old('user_id>') == $user->id) ? 'selected' : '' }}>
-                        {{ $user }}
-                    </option>
-                @endforeach
-            </select>
-          @error('user_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
-    </div>
-  
-    
-
-    
-      <h5 class="debut-groupe-title text-info">{{ __('Informations Académiques') }}</h5>
-      <hr class="debut-groupe-hr">
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="matricule" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="matricule" 
-              id="bulk_field_matricule" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="matricule">
-            {{ ucfirst(__('PkgApprenants::apprenant.matricule')) }}
-            <span class="text-danger">*</span>
-          </label>
-           <input
-                name="matricule"
-                type="input"
-                class="form-control"
-                required
-                
-                
-                id="matricule"
-                placeholder="{{ __('PkgApprenants::apprenant.matricule') }}"
-                value="{{ $itemApprenant ? $itemApprenant->matricule : old('matricule') }}">
-          @error('matricule')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="groupes" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="groupes" 
-              id="bulk_field_groupes" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="groupes">
-            {{ ucfirst(__('PkgApprenants::groupe.plural')) }}
-            
-          </label>
-                      <select
-                id="groupes"
-                name="groupes[]"
-                class="form-control select2"
-                
-                
-                multiple="multiple">
-               
-                @foreach ($groupes as $groupe)
-                    <option value="{{ $groupe->id }}" 
-                        {{ (isset($itemApprenant) && $itemApprenant->groupes && $itemApprenant->groupes->contains('id', $groupe->id)) || (is_array(old('groupes')) && in_array($groupe->id, old('groupes'))) ? 'selected' : '' }}>
-                        {{ $groupe }}
-                    </option>
-                @endforeach
-            </select>
-          @error('groupes')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="date_inscription" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_inscription" 
-              id="bulk_field_date_inscription" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_inscription">
-            {{ ucfirst(__('PkgApprenants::apprenant.date_inscription')) }}
-            
-          </label>
-                      <input
-                name="date_inscription"
-                type="text"
-                class="form-control datetimepicker"
-                
-                
-                
-                id="date_inscription"
-                placeholder="{{ __('PkgApprenants::apprenant.date_inscription') }}"
-                value="{{ $itemApprenant ? $itemApprenant->date_inscription : old('date_inscription') }}">
-
-          @error('date_inscription')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="actif" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="actif" 
-              id="bulk_field_actif" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="actif">
-            {{ ucfirst(__('PkgApprenants::apprenant.actif')) }}
-            
-          </label>
-                      <input type="hidden" name="actif" value="0">
-            <input
-                name="actif"
-                type="checkbox"
-                class="form-control d-block"
-                
-                
-                
-                id="actif"
-                value="1"
-                {{ old('actif', $itemApprenant ? $itemApprenant->actif : 0) ? 'checked' : '' }}>
-          @error('actif')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
-    </div>
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="equipeProjets" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="equipeProjets" 
-              id="bulk_field_equipeProjets" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="equipeProjets">
-            {{ ucfirst(__('PkgCreationProjet::equipeProjet.plural')) }}
-            
-          </label>
-                      <select
-                id="equipeProjets"
-                name="equipeProjets[]"
-                class="form-control select2"
-                
-                
-                multiple="multiple">
-               
-                @foreach ($equipeProjets as $equipeProjet)
-                    <option value="{{ $equipeProjet->id }}" data-color="{{ $equipeProjet->sysColor?->hex }}" 
-                        {{ (isset($itemApprenant) && $itemApprenant->equipeProjets && $itemApprenant->equipeProjets->contains('id', $equipeProjet->id)) || (is_array(old('equipeProjets')) && in_array($equipeProjet->id, old('equipeProjets'))) ? 'selected' : '' }}>
-                        {{ $equipeProjet }}
-                    </option>
-                @endforeach
-            </select>
-          @error('equipeProjets')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemApprenant" field="sousGroupes" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="sousGroupes" 
-              id="bulk_field_sousGroupes" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="sousGroupes">
-            {{ ucfirst(__('PkgApprenants::sousGroupe.plural')) }}
-            
-          </label>
-                      <select
-                id="sousGroupes"
-                name="sousGroupes[]"
-                class="form-control select2"
-                
-                
-                multiple="multiple">
-               
-                @foreach ($sousGroupes as $sousGroupe)
-                    <option value="{{ $sousGroupe->id }}" 
-                        {{ (isset($itemApprenant) && $itemApprenant->sousGroupes && $itemApprenant->sousGroupes->contains('id', $sousGroupe->id)) || (is_array(old('sousGroupes')) && in_array($sousGroupe->id, old('sousGroupes'))) ? 'selected' : '' }}>
-                        {{ $sousGroupe }}
-                    </option>
-                @endforeach
-            </select>
-          @error('sousGroupes')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-
-    </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('apprenants.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemApprenant->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</x-ui.modal>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgApprenants::apprenant.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgApprenants::apprenant.singular") }} : {{$itemApprenant}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['apprenant-form']);
+        }, $__env, $__env))();
+    }
+@endphp

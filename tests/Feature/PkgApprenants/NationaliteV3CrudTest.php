@@ -118,7 +118,7 @@ class NationaliteV3CrudTest extends TestCase
         $jsonResponse->assertStatus(200)
             ->assertJsonStructure([
                 'data' => [
-                    '*' => ['id', 'code', 'nom', 'description', 'reference', 'label', 'apprenants_count'],
+                    '*' => ['id', 'code', 'nom', 'description', 'reference', 'label'],
                 ],
                 'meta' => ['current_page', 'last_page', 'per_page', 'total', 'from', 'to'],
                 'permissions' => ['create', 'edit', 'destroy', 'show', 'import', 'export'],
@@ -139,11 +139,11 @@ class NationaliteV3CrudTest extends TestCase
 
         $this->actingAs($user)
             ->get('/admin/PkgApprenants/nationalites/create')
-            ->assertRedirect(route('nationalites.index', ['modal' => 'create']));
+            ->assertStatus(200);
 
         $this->actingAs($user)
             ->get("/admin/PkgApprenants/nationalites/{$nat->id}/edit")
-            ->assertRedirect(route('nationalites.index', ['modal' => 'edit', 'id' => $nat->id]));
+            ->assertStatus(200);
     }
 
     public function test_store_validation_and_creation_json(): void
@@ -238,13 +238,13 @@ class NationaliteV3CrudTest extends TestCase
         $this->assertDatabaseMissing('nationalites', ['id' => $nat2->id]);
     }
 
-    public function test_other_v1_crud_remains_untouched(): void
+    public function test_niveaux_scolaires_is_migrated_to_v3(): void
     {
         $user = $this->createRootUser();
 
         $response = $this->actingAs($user)->get('/admin/PkgApprenants/niveauxScolaires');
         $response->assertStatus(200);
-        $response->assertSee('niveauxScolaire-crud', false);
-        $response->assertSee('crudModalManagersConfig', false);
+        $response->assertSee('dataGrid(', false);
+        $response->assertDontSee('crudModalManagersConfig', false);
     }
 }

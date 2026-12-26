@@ -1,0 +1,1 @@
+@extends('PkgApprenants::groupe.index')

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -61,41 +61,41 @@ class BaseApprenantRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nom.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'nom_arab.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.nom_arab')]),
+            'nom_arab.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.nom_arab')]),
             'nom_arab.max' => __('validation.nom_arabMax'),
-            'prenom.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.prenom')]),
+            'prenom.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.prenom')]),
             'prenom.max' => __('validation.prenomMax'),
-            'prenom_arab.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.prenom_arab')]),
+            'prenom_arab.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.prenom_arab')]),
             'prenom_arab.max' => __('validation.prenom_arabMax'),
-            'profile_image.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.profile_image')]),
+            'profile_image.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.profile_image')]),
             'profile_image.max' => __('validation.profile_imageMax'),
-            'cin.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.cin')]),
+            'cin.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.cin')]),
             'cin.max' => __('validation.cinMax'),
-            'date_naissance.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.date_naissance')]),
-            'sexe.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.sexe')]),
+            'date_naissance.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.date_naissance')]),
+            'sexe.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.sexe')]),
             'sexe.max' => __('validation.sexeMax'),
-            'nationalite_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.nationalite_id')]),
-            'lieu_naissance.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.lieu_naissance')]),
+            'nationalite_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.nationalite_id')]),
+            'lieu_naissance.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.lieu_naissance')]),
             'lieu_naissance.max' => __('validation.lieu_naissanceMax'),
-            'diplome.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.diplome')]),
+            'diplome.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.diplome')]),
             'diplome.max' => __('validation.diplomeMax'),
-            'adresse.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.adresse')]),
-            'niveaux_scolaire_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.niveaux_scolaire_id')]),
-            'tele_num.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.tele_num')]),
+            'adresse.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.adresse')]),
+            'niveaux_scolaire_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.niveaux_scolaire_id')]),
+            'tele_num.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.tele_num')]),
             'tele_num.max' => __('validation.tele_numMax'),
-            'user_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.user_id')]),
-            'equipeProjets.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.equipeProjets')]),
-            'equipeProjets.array' => __('validation.array', ['attribute' => __('PkgApprenants::Apprenant.equipeProjets')]),
-            'sousGroupes.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.sousGroupes')]),
-            'sousGroupes.array' => __('validation.array', ['attribute' => __('PkgApprenants::Apprenant.sousGroupes')]),
-            'matricule.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.matricule')]),
+            'user_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.user_id')]),
+            'equipeProjets.required' => __('validation.required', ['attribute' => __('PkgCreationProjet::equipeProjet.plural')]),
+            'equipeProjets.array' => __('validation.array', ['attribute' => __('PkgCreationProjet::equipeProjet.plural')]),
+            'sousGroupes.required' => __('validation.required', ['attribute' => __('PkgApprenants::sousGroupe.plural')]),
+            'sousGroupes.array' => __('validation.array', ['attribute' => __('PkgApprenants::sousGroupe.plural')]),
+            'matricule.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.matricule')]),
             'matricule.max' => __('validation.matriculeMax'),
-            'groupes.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.groupes')]),
-            'groupes.array' => __('validation.array', ['attribute' => __('PkgApprenants::Apprenant.groupes')]),
-            'date_inscription.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.date_inscription')]),
-            'actif.required' => __('validation.required', ['attribute' => __('PkgApprenants::Apprenant.actif')])
+            'groupes.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.plural')]),
+            'groupes.array' => __('validation.array', ['attribute' => __('PkgApprenants::groupe.plural')]),
+            'date_inscription.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.date_inscription')]),
+            'actif.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.actif')])
         ];
     }
 

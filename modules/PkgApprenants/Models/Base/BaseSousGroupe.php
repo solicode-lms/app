@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 namespace Modules\PkgApprenants\Models\Base;
@@ -13,7 +13,6 @@ use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprenants\Models\Apprenant;
-use Modules\PkgRealisationProjets\Models\AffectationProjet;
 
 /**
  * Classe BaseSousGroupe
@@ -79,15 +78,6 @@ class BaseSousGroupe extends BaseModel
         return $this->belongsToMany(Apprenant::class, 'apprenant_sous_groupe');
     }
 
-    /**
-     * Relation HasMany pour SousGroupes.
-     *
-     * @return HasMany
-     */
-    public function affectationProjets(): HasMany
-    {
-        return $this->hasMany(AffectationProjet::class, 'sous_groupe_id', 'id');
-    }
 
 
 

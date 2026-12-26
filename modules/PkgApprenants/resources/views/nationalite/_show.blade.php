@@ -1,78 +1,122 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'nationalite';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'nationalite',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgApprenants::nationalite.singular'),
+        'urls' => [
+            'show' => route('nationalites.show', ['nationalite' => ':id']),
+            'destroy' => route('nationalites.destroy', ['nationalite' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('nationalite-show')
-<div id="nationalite-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::nationalite.code')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemNationalite->code) && $itemNationalite->code !== '')
-        {{ $itemNationalite->code }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgApprenants::nationalite.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::nationalite.code')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.code || '—'"></strong>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::nationalite.nom')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemNationalite->nom) && $itemNationalite->nom !== '')
-        {{ $itemNationalite->nom }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::nationalite.nom')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.nom || '—'"></span>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprenants::nationalite.description')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemNationalite->description) && $itemNationalite->description !== '')
-                    {!! $itemNationalite->description !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-apprenant') && $itemNationalite->apprenants->isNotEmpty())  
-                  || auth()->user()?->can('create-apprenant')
-                  || (auth()->user()?->can('edit-apprenant')  && $itemNationalite->apprenants->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-6 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprenants::apprenant.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprenants::apprenant._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'nationalite.show_' . $itemNationalite->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::nationalite.description')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.description ? item.description : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::nationalite.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
+
 
             </div>
-        </div>
-        <div class="card-footer">
-          <a href="{{ route('nationalites.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-nationalite')
-          <x-action-button :entity="$itemNationalite" actionName="edit">
-          @can('update', $itemNationalite)
-              <a href="{{ route('nationalites.edit', ['nationalite' => $itemNationalite->id]) }}" data-id="{{$itemNationalite->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprenants::apprenant.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.apprenants_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.apprenants_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgApprenants::apprenant.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="apprenant in relations.apprenants_preview" :key="apprenant.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="apprenant.nom || ('#' + apprenant.id)"></strong>
+                                        <template x-for="relLabel in (apprenant.equipeProjets || [])" :key="relLabel">
+                                            <span class="aui-badge aui-badge-neutral" x-text="relLabel"></span>
+                                        </template>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="apprenant.actif ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="apprenant.actif ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgApprenants::nationalite.singular") }} : {{ $itemNationalite }}';
-    window.showUIId = 'nationalite-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['nationalite-show']);
+        }, $__env, $__env))();
+    }
+@endphp

@@ -1,86 +1,87 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgApprenants\App\Imports\Base;
 
-use Modules\PkgApprenants\Models\Apprenant;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Illuminate\Support\Facades\Log;
+use Modules\PkgApprenants\Models\Apprenant;
 
 class BaseApprenantImport implements ToModel, WithHeadingRow
 {
     /**
      * Vérifie si un enregistrement avec la même référence existe.
-     *
-     * @param string $reference Référence unique de l'enregistrement.
-     * @return Apprenant|null
      */
-    private function findExistingRecord($reference): ?Apprenant
+    private function findExistingRecord(?string $reference): ?Apprenant
     {
-        if($reference == null) return null;
+        if ($reference === null || $reference === '') {
+            return null;
+        }
+
         return Apprenant::where('reference', $reference)->first();
     }
 
     /**
-     * TODO : Il faut importer ManyToOne et ManyToMany By reference
-     * Crée ou met à jour un enregistrement à partir des données importées.
+     * Crée ou met à jour un enregistrement à partir d'une ligne importée.
      *
-     * @param array $row Ligne de données importée.
-     * @return Apprenant|null
+     * @param array<string, mixed> $row
      */
-    public function model(array $row)
+    public function model(array $row): ?Apprenant
     {
-        // Convertir en tableau indexé pour gérer les colonnes par position
         $values = array_values($row);
-        $reference = $values[5] ?? null; // La colonne "reference"
-
-
-        // Vérifier si l'enregistrement existe
+        $reference = $values[15] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
-            // Mise à jour de l'enregistrement existant
             $existingRecord->update([
                 'nom' => $values[0] ?? $existingRecord->nom,
-                'noteMin' => $values[1] ?? $existingRecord->noteMin,
-                'noteMax' => $values[2] ?? $existingRecord->noteMax,
-                'formateur_id' => $values[3] ?? $existingRecord->formateur_id,
-                'description' => $values[4] ?? $existingRecord->description,
+                'nom_arab' => $values[1] ?? $existingRecord->nom_arab,
+                'prenom' => $values[2] ?? $existingRecord->prenom,
+                'prenom_arab' => $values[3] ?? $existingRecord->prenom_arab,
+                'profile_image' => $values[4] ?? $existingRecord->profile_image,
+                'cin' => $values[5] ?? $existingRecord->cin,
+                'date_naissance' => $values[6] ?? $existingRecord->date_naissance,
+                'sexe' => $values[7] ?? $existingRecord->sexe,
+                'nationalite_id' => $values[8] ?? $existingRecord->nationalite_id,
+                'lieu_naissance' => $values[9] ?? $existingRecord->lieu_naissance,
+                'diplome' => $values[10] ?? $existingRecord->diplome,
+                'adresse' => $values[11] ?? $existingRecord->adresse,
+                'niveaux_scolaire_id' => $values[12] ?? $existingRecord->niveaux_scolaire_id,
+                'tele_num' => $values[13] ?? $existingRecord->tele_num,
+                'user_id' => $values[14] ?? $existingRecord->user_id,
+                'matricule' => $values[18] ?? $existingRecord->matricule,
+                'date_inscription' => $values[20] ?? $existingRecord->date_inscription,
+                'actif' => $values[21] ?? $existingRecord->actif,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
-            return null; // Retourner null pour éviter la création d'un doublon
+
+            return null;
         }
 
-        // Création d'un nouvel enregistrement
         return new Apprenant([
-             'nom' => $values[0] ?? null,
-             'nom_arab' => $values[1] ?? null,
-             'prenom' => $values[2] ?? null,
-             'prenom_arab' => $values[3] ?? null,
-             'profile_image' => $values[4] ?? null,
-             'cin' => $values[5] ?? null,
-             'date_naissance' => $values[6] ?? null,
-             'sexe' => $values[7] ?? null,
-             'nationalite_id' => $values[8] ?? null,
-             'lieu_naissance' => $values[9] ?? null,
-             'diplome' => $values[10] ?? null,
-             'adresse' => $values[11] ?? null,
-             'niveaux_scolaire_id' => $values[12] ?? null,
-             'tele_num' => $values[13] ?? null,
-             'user_id' => $values[14] ?? null,
-             'reference' => $reference,
-             'equipeProjets' => $values[16] ?? null,
-             'sousGroupes' => $values[17] ?? null,
-             'matricule' => $values[18] ?? null,
-             'groupes' => $values[19] ?? null,
-             'date_inscription' => $values[20] ?? null,
-             'actif' => $values[21] ?? null,
+            'nom' => $values[0] ?? null,
+            'nom_arab' => $values[1] ?? null,
+            'prenom' => $values[2] ?? null,
+            'prenom_arab' => $values[3] ?? null,
+            'profile_image' => $values[4] ?? null,
+            'cin' => $values[5] ?? null,
+            'date_naissance' => $values[6] ?? null,
+            'sexe' => $values[7] ?? null,
+            'nationalite_id' => $values[8] ?? null,
+            'lieu_naissance' => $values[9] ?? null,
+            'diplome' => $values[10] ?? null,
+            'adresse' => $values[11] ?? null,
+            'niveaux_scolaire_id' => $values[12] ?? null,
+            'tele_num' => $values[13] ?? null,
+            'user_id' => $values[14] ?? null,
+            'reference' => $reference,
+            'matricule' => $values[18] ?? null,
+            'date_inscription' => $values[20] ?? null,
+            'actif' => $values[21] ?? null,
         ]);
-
-
     }
 }

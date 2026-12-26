@@ -1,30 +1,29 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgApprenants\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Modules\Core\Services\Base3Service;
 use Modules\PkgApprenants\Models\Apprenant;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
+use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgApprenants\Services\GroupeService;
 
 /**
- * Classe ApprenantService pour gérer la persistance de l'entité Apprenant.
+ * Service de base généré par Gapp pour l'entité Apprenant.
+ *
+ * @gapp-version V3
  */
-class BaseApprenantService extends BaseService
+class BaseApprenantService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour apprenants.
+     * Colonnes recherchables et éditables par défaut pour Apprenant.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'nom',
         'nom_arab',
         'prenom',
@@ -43,429 +42,266 @@ class BaseApprenantService extends BaseService
         'reference',
         'matricule',
         'date_inscription',
-        'actif'
+        'actif',
     ];
 
+    protected array $index_with_relations = ['nationalite', 'niveauxScolaire', 'user', 'equipeProjets', 'sousGroupes', 'groupes'];
+    protected array $manyToManyFields = ['equipeProjets', 'sousGroupes', 'groupes'];
+    protected array $booleanFields = ['actif'];
+    protected array $dateTimeFields = ['date_naissance', 'date_inscription'];
+    protected array $manyToOneMeta = ['nationalite' => 'code', 'niveauxScolaire' => 'code', 'user' => 'name'];
+    protected array $manyToManyMeta = ['equipeProjets' => 'nom', 'sousGroupes' => 'nom', 'groupes' => 'code'];
+    protected string $labelAttribute = 'nom';
 
+    protected array $inlineEditableFields = [
+        'nom',
+        'prenom',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-        
-        ];
-    }
-
-
-    /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
+    protected array $inlineFieldTypes = [
+        'nom' => 'string',
+        'prenom' => 'string',
+    ];
 
     /**
-     * Constructeur de la classe ApprenantService.
+     * Constructeur de BaseApprenantService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new Apprenant());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgApprenants::apprenant.plural');
     }
 
-
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
-     *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
      */
-    public function dataCalcul($data)
+    public function initFieldsFilterable(): void
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $apprenant = $this->find($data['id']);
-            $apprenant->fill($data);
-        } else {
-            $apprenant = $this->createInstance($data);
-        }
-
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($apprenant->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $apprenant->hasManyInputsToUpdate = [
-            ];
-
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($apprenant->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($apprenant->id, $data);
-            }
-        }
-
-        return $apprenant;
-    }
-
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('apprenant');
         $this->fieldsFilterable = [];
-        
-            
-                if (!array_key_exists('groupes', $scopeVariables)) {
 
-                    $groupeService = new \Modules\PkgApprenants\Services\GroupeService();
-                    $groupeIds = $this->getAvailableFilterValues('groupes.id');
-                    $groupes = $groupeService->getByIds($groupeIds);
+        $groupeService = new GroupeService();
+        $groupeIds = $this->getAvailableFilterValues('groupes.id');
+        $groupes = $groupeService->getByIds($groupeIds);
 
-                    $this->fieldsFilterable[] = $this->generateManyToManyFilter(
-                        __("PkgApprenants::groupe.plural"), 
-                        'groupe_id', 
-                        \Modules\PkgApprenants\Models\Groupe::class, 
-                        'code',
-                        $groupes
-                    );
-                }
-            
-            
-                if (!array_key_exists('actif', $scopeVariables)) {
-                    $this->fieldsFilterable[] = [
-                        'field' => 'actif', 
-                        'type'  => 'Boolean', 
-                        'label' => 'actif'
-                    ];
-                }
-            
+        $this->fieldsFilterable[] = $this->generateManyToManyFilter(
+            __('PkgApprenants::groupe.plural'),
+            'groupe_id',
+            Groupe::class,
+            'code',
+            $groupes
+        );
 
-
-
-    }
-
-
-    /**
-     * Crée une nouvelle instance de apprenant.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
-
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getApprenantStats(): array
-    {
-
-        $stats = $this->initStats();
-
-        
-
-        return $stats;
-    }
-
-
-    public function initPassword(int $apprenantId)
-    {
-        $apprenant = $this->find($apprenantId);
-        if (!$apprenant) {
-            return false; 
-        }
-        $value =  $apprenant->save();
-        $this->pushServiceMessage("info","Traitement title", "message : résultat de traitement");
-        return $value;
-    }
-    
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
-        return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
+        $this->fieldsFilterable[] = [
+            'label' => ucfirst(__('PkgApprenants::apprenant.actif')),
+            'field' => 'actif',
+            'type' => 'Boolean',
+            'placeholder' => __('Tous statuts'),
+            'options' => [
+                ['id' => '1', 'label' => __('Oui')],
+                ['id' => '0', 'label' => __('Non')],
             ],
         ];
     }
 
     /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
+     *
+     * @return array<string, mixed>
      */
-    public function getPartialViewName(string $viewType): string
+    public function getRelationsSummary(Apprenant $apprenant, int $limit = 10): array
     {
-        return match ($viewType) {
-            'table' => 'PkgApprenants::apprenant._table',
-            default => 'PkgApprenants::apprenant._table',
-        };
-    }
+        $realisationProjetsCount = $apprenant->realisationProjets()->toBase()->count();
+        $realisationProjetsPreview = $apprenant->realisationProjets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'affectation_projet_id', 'apprenant_id', 'etats_realisation_projet_id', 'cache_date_premiere_soumission', 'progression_validation_cache', 'cache_date_lancement', 'note_cache', 'date_debut', 'cache_nombre_tentatives_prototype', 'date_fin', 'cache_est_valide_prototype_premier_essai', 'cache_date_validation_prototype', 'bareme_cache', 'progression_execution_cache', 'rapport', 'reference'])
+            ->map(static fn ($realisationProjet) => [
+                'id' => $realisationProjet->id,
+                'progression_validation_cache' => $realisationProjet->progression_validation_cache,
+                'note_cache' => $realisationProjet->note_cache,
+                'cache_nombre_tentatives_prototype' => $realisationProjet->cache_nombre_tentatives_prototype,
+                'bareme_cache' => $realisationProjet->bareme_cache,
+                'progression_execution_cache' => $realisationProjet->progression_execution_cache,
+                'rapport' => $realisationProjet->rapport,
+                'reference' => $realisationProjet->reference,
+                'cache_est_valide_prototype_premier_essai' => (bool) $realisationProjet->cache_est_valide_prototype_premier_essai,
+                'cache_date_premiere_soumission' => $realisationProjet->cache_date_premiere_soumission
+                    ? Carbon::parse($realisationProjet->cache_date_premiere_soumission)->format('Y-m-d H:i')
+                    : null,
+                'cache_date_lancement' => $realisationProjet->cache_date_lancement
+                    ? Carbon::parse($realisationProjet->cache_date_lancement)->format('Y-m-d H:i')
+                    : null,
+                'date_debut' => $realisationProjet->date_debut
+                    ? Carbon::parse($realisationProjet->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $realisationProjet->date_fin
+                    ? Carbon::parse($realisationProjet->date_fin)->format('Y-m-d H:i')
+                    : null,
+                'cache_date_validation_prototype' => $realisationProjet->cache_date_validation_prototype
+                    ? Carbon::parse($realisationProjet->cache_date_validation_prototype)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
+        $realisationCompetencesCount = $apprenant->realisationCompetences()->toBase()->count();
+        $realisationCompetencesPreview = $apprenant->realisationCompetences()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'competence_id', 'realisation_module_id', 'apprenant_id', 'progression_cache', 'note_cache', 'etat_realisation_competence_id', 'bareme_cache', 'bareme_non_evalue_cache', 'dernier_update', 'commentaire_formateur', 'date_debut', 'date_fin', 'reference', 'progression_ideal_cache', 'taux_rythme_cache', 'pourcentage_non_valide_cache'])
+            ->map(static fn ($realisationCompetence) => [
+                'id' => $realisationCompetence->id,
+                'progression_cache' => $realisationCompetence->progression_cache,
+                'note_cache' => $realisationCompetence->note_cache,
+                'bareme_cache' => $realisationCompetence->bareme_cache,
+                'bareme_non_evalue_cache' => $realisationCompetence->bareme_non_evalue_cache,
+                'commentaire_formateur' => $realisationCompetence->commentaire_formateur,
+                'reference' => $realisationCompetence->reference,
+                'progression_ideal_cache' => $realisationCompetence->progression_ideal_cache,
+                'taux_rythme_cache' => $realisationCompetence->taux_rythme_cache,
+                'pourcentage_non_valide_cache' => $realisationCompetence->pourcentage_non_valide_cache,
+                'dernier_update' => $realisationCompetence->dernier_update
+                    ? Carbon::parse($realisationCompetence->dernier_update)->format('Y-m-d H:i')
+                    : null,
+                'date_debut' => $realisationCompetence->date_debut
+                    ? Carbon::parse($realisationCompetence->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $realisationCompetence->date_fin
+                    ? Carbon::parse($realisationCompetence->date_fin)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
+        $realisationMicroCompetencesCount = $apprenant->realisationMicroCompetences()->toBase()->count();
+        $realisationMicroCompetencesPreview = $apprenant->realisationMicroCompetences()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'micro_competence_id', 'apprenant_id', 'progression_cache', 'note_cache', 'etat_realisation_micro_competence_id', 'bareme_cache', 'bareme_non_evalue_cache', 'commentaire_formateur', 'date_debut', 'date_fin', 'dernier_update', 'realisation_competence_id', 'reference', 'lien_livrable', 'progression_ideal_cache', 'taux_rythme_cache', 'pourcentage_non_valide_cache'])
+            ->map(static fn ($realisationMicroCompetence) => [
+                'id' => $realisationMicroCompetence->id,
+                'progression_cache' => $realisationMicroCompetence->progression_cache,
+                'note_cache' => $realisationMicroCompetence->note_cache,
+                'bareme_cache' => $realisationMicroCompetence->bareme_cache,
+                'bareme_non_evalue_cache' => $realisationMicroCompetence->bareme_non_evalue_cache,
+                'commentaire_formateur' => $realisationMicroCompetence->commentaire_formateur,
+                'reference' => $realisationMicroCompetence->reference,
+                'lien_livrable' => $realisationMicroCompetence->lien_livrable,
+                'progression_ideal_cache' => $realisationMicroCompetence->progression_ideal_cache,
+                'taux_rythme_cache' => $realisationMicroCompetence->taux_rythme_cache,
+                'pourcentage_non_valide_cache' => $realisationMicroCompetence->pourcentage_non_valide_cache,
+                'date_debut' => $realisationMicroCompetence->date_debut
+                    ? Carbon::parse($realisationMicroCompetence->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $realisationMicroCompetence->date_fin
+                    ? Carbon::parse($realisationMicroCompetence->date_fin)->format('Y-m-d H:i')
+                    : null,
+                'dernier_update' => $realisationMicroCompetence->dernier_update
+                    ? Carbon::parse($realisationMicroCompetence->dernier_update)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('apprenant_view_type', $default_view_type);
-        $apprenant_viewType = $this->viewState->get('apprenant_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('apprenant_view_type') === 'widgets') {
-            $this->viewState->set("scope.apprenant.visible", 1);
-        }else{
-            $this->viewState->remove("scope.apprenant.visible");
-        }
-        
-        // Récupération des données
-        $apprenants_data = $this->paginate($params);
-        $apprenants_stats = $this->getapprenantStats();
-        $apprenants_total = $this->count();
-        $apprenants_filters = $this->getFieldsFilterable();
-        $apprenant_instance = $this->createInstance();
-        $apprenant_viewTypes = $this->getViewTypes();
-        $apprenant_partialViewName = $this->getPartialViewName($apprenant_viewType);
-        $apprenant_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.apprenant.stats', $apprenants_stats);
-    
-        $apprenants_permissions = [
-            'initPassword-apprenant' => Auth::user()->can('initPassword-apprenant'),           
-            
-            'edit-apprenant' => Auth::user()->can('edit-apprenant'),
-            'destroy-apprenant' => Auth::user()->can('destroy-apprenant'),
-            'show-apprenant' => Auth::user()->can('show-apprenant'),
-        ];
+        $presencesCount = $apprenant->presences()->toBase()->count();
+        $presencesPreview = $apprenant->presences()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'seance_formation_id', 'apprenant_id', 'confirme_apprenant_at', 'est_present', 'remarque'])
+            ->map(static fn ($presence) => [
+                'id' => $presence->id,
+                'reference' => $presence->reference,
+                'remarque' => $presence->remarque,
+                'est_present' => (bool) $presence->est_present,
+                'confirme_apprenant_at' => $presence->confirme_apprenant_at
+                    ? Carbon::parse($presence->confirme_apprenant_at)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-        $abilities = ['update', 'delete', 'view'];
-        $apprenants_permissionsByItem = [];
-        $userId = Auth::id();
+        $realisationModulesCount = $apprenant->realisationModules()->toBase()->count();
+        $realisationModulesPreview = $apprenant->realisationModules()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'module_id', 'apprenant_id', 'progression_cache', 'etat_realisation_module_id', 'note_cache', 'bareme_cache', 'dernier_update', 'bareme_non_evalue_cache', 'commentaire_formateur', 'date_debut', 'note_cc_officielle', 'date_fin', 'note_efm_officielle', 'statut_docimologique', 'reference', 'progression_ideal_cache', 'taux_rythme_cache', 'pourcentage_non_valide_cache'])
+            ->map(static fn ($realisationModule) => [
+                'id' => $realisationModule->id,
+                'progression_cache' => $realisationModule->progression_cache,
+                'note_cache' => $realisationModule->note_cache,
+                'bareme_cache' => $realisationModule->bareme_cache,
+                'bareme_non_evalue_cache' => $realisationModule->bareme_non_evalue_cache,
+                'commentaire_formateur' => $realisationModule->commentaire_formateur,
+                'note_cc_officielle' => $realisationModule->note_cc_officielle,
+                'note_efm_officielle' => $realisationModule->note_efm_officielle,
+                'statut_docimologique' => $realisationModule->statut_docimologique,
+                'reference' => $realisationModule->reference,
+                'progression_ideal_cache' => $realisationModule->progression_ideal_cache,
+                'taux_rythme_cache' => $realisationModule->taux_rythme_cache,
+                'pourcentage_non_valide_cache' => $realisationModule->pourcentage_non_valide_cache,
+                'dernier_update' => $realisationModule->dernier_update
+                    ? Carbon::parse($realisationModule->dernier_update)->format('Y-m-d H:i')
+                    : null,
+                'date_debut' => $realisationModule->date_debut
+                    ? Carbon::parse($realisationModule->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $realisationModule->date_fin
+                    ? Carbon::parse($realisationModule->date_fin)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-        foreach ($abilities as $ability) {
-            foreach ($apprenants_data as $item) {
-                $apprenants_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
+        $realisationQcmsCount = $apprenant->realisationQcms()->toBase()->count();
+        $realisationQcmsPreview = $apprenant->realisationQcms()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'reference', 'affectation_qcm_projet_id', 'qcm_id', 'apprenant_id', 'etat_realisation_qcm_id', 'date_debut', 'date_fin', 'date_soumission', 'date_validation', 'note_obtenu', 'statut'])
+            ->map(static fn ($realisationQcm) => [
+                'id' => $realisationQcm->id,
+                'reference' => $realisationQcm->reference,
+                'note_obtenu' => $realisationQcm->note_obtenu,
+                'statut' => $realisationQcm->statut,
+                'date_debut' => $realisationQcm->date_debut
+                    ? Carbon::parse($realisationQcm->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $realisationQcm->date_fin
+                    ? Carbon::parse($realisationQcm->date_fin)->format('Y-m-d H:i')
+                    : null,
+                'date_soumission' => $realisationQcm->date_soumission
+                    ? Carbon::parse($realisationQcm->date_soumission)->format('Y-m-d H:i')
+                    : null,
+                'date_validation' => $realisationQcm->date_validation
+                    ? Carbon::parse($realisationQcm->date_validation)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
 
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('apprenant');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'apprenant_viewTypes',
-            'apprenant_viewType',
-            'apprenants_data',
-            'apprenants_stats',
-            'apprenants_total',
-            'apprenants_filters',
-            'apprenant_instance',
-            'apprenant_title',
-            'contextKey',
-            'apprenants_permissions',
-            'apprenants_permissionsByItem',
-            'scopeVariables'
-        );
-    
         return [
-            'apprenants_data' => $apprenants_data,
-            'apprenants_stats' => $apprenants_stats,
-            'apprenants_total' => $apprenants_total,
-            'apprenants_filters' => $apprenants_filters,
-            'apprenant_instance' => $apprenant_instance,
-            'apprenant_viewType' => $apprenant_viewType,
-            'apprenant_viewTypes' => $apprenant_viewTypes,
-            'apprenant_partialViewName' => $apprenant_partialViewName,
-            'contextKey' => $contextKey,
-            'apprenant_compact_value' => $compact_value,
-            'apprenants_permissions' => $apprenants_permissions,
-            'apprenants_permissionsByItem' => $apprenants_permissionsByItem
+            'realisationProjets_count' => $realisationProjetsCount,
+            'realisationProjets_preview' => $realisationProjetsPreview,
+            'realisationCompetences_count' => $realisationCompetencesCount,
+            'realisationCompetences_preview' => $realisationCompetencesPreview,
+            'realisationMicroCompetences_count' => $realisationMicroCompetencesCount,
+            'realisationMicroCompetences_preview' => $realisationMicroCompetencesPreview,
+            'presences_count' => $presencesCount,
+            'presences_preview' => $presencesPreview,
+            'realisationModules_count' => $realisationModulesCount,
+            'realisationModules_preview' => $realisationModulesPreview,
+            'realisationQcms_count' => $realisationQcmsCount,
+            'realisationQcms_preview' => $realisationQcmsPreview,
         ];
     }
 
-    public function bulkUpdateJob($token, $apprenant_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $apprenant_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($apprenant_ids as $id) {
-            $apprenant = $this->find($id);
-            $this->authorize('update', $apprenant);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
+    public function initPassword(int $apprenantId)
     {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'nom',
-            'prenom',
-            'derniere_activite',
-            'groupes'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(Apprenant $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgApprenants\App\Requests\ApprenantRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
+        $apprenant = $this->find($apprenantId);
+        if (!$apprenant) {
+            return false;
         }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'apprenant',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'nom':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'prenom':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'derniere_activite':
-                return $this->computeFieldMeta($e, $field, $meta, 'date', $validationRules);
-            
-            case 'groupes':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(Apprenant $e, array $changes): Apprenant
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(Apprenant $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'nom':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'prenom':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'derniere_activite':
-                    // Vue custom définie pour ce champ
-                    $html = view('PkgApprenants::apprenant.custom.fields.derniere_activite', [
-                        'entity' => $e
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                case 'groupes':
-                    // fallback string simple
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
+        $value = $apprenant->save();
+        $this->pushServiceMessage('info', 'Traitement', 'Résultat du traitement');
+        return $value;
     }
 }

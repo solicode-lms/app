@@ -11,11 +11,16 @@ use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgApprenants\Services\NationaliteService;
+use Modules\PkgApprenants\Services\NiveauxScolaireService;
+use Modules\PkgApprenants\Services\SousGroupeService;
 use Modules\PkgAutorisation\App\Exports\UserExport;
 use Modules\PkgAutorisation\App\Imports\UserImport;
 use Modules\PkgAutorisation\App\Requests\UserRequest;
 use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgCompetences\Services\UniteApprentissageService;
+use Modules\PkgCreationProjet\Models\EquipeProjet;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
@@ -56,10 +61,14 @@ class BaseUserController extends CrudController
 
     protected UserService $userService;
     protected RoleService $roleService;
-    protected SpecialiteService $specialiteService;
+    protected NationaliteService $nationaliteService;
+    protected NiveauxScolaireService $niveauxScolaireService;
+    protected SousGroupeService $sousGroupeService;
     protected GroupeService $groupeService;
-    protected SysColorService $sysColorService;
+    protected SpecialiteService $specialiteService;
+    protected UniteApprentissageService $uniteApprentissageService;
     protected FormateurService $formateurService;
+    protected SysColorService $sysColorService;
     protected PresenceService $presenceService;
     protected RealisationTacheService $realisationTacheService;
 
@@ -69,10 +78,14 @@ class BaseUserController extends CrudController
     public function __construct(
         UserService $userService,
         RoleService $roleService,
-        SpecialiteService $specialiteService,
+        NationaliteService $nationaliteService,
+        NiveauxScolaireService $niveauxScolaireService,
+        SousGroupeService $sousGroupeService,
         GroupeService $groupeService,
-        SysColorService $sysColorService,
+        SpecialiteService $specialiteService,
+        UniteApprentissageService $uniteApprentissageService,
         FormateurService $formateurService,
+        SysColorService $sysColorService,
         PresenceService $presenceService,
         RealisationTacheService $realisationTacheService
     ) {
@@ -80,10 +93,14 @@ class BaseUserController extends CrudController
         $this->service = $userService;
         $this->userService = $userService;
         $this->roleService = $roleService;
-        $this->specialiteService = $specialiteService;
+        $this->nationaliteService = $nationaliteService;
+        $this->niveauxScolaireService = $niveauxScolaireService;
+        $this->sousGroupeService = $sousGroupeService;
         $this->groupeService = $groupeService;
-        $this->sysColorService = $sysColorService;
+        $this->specialiteService = $specialiteService;
+        $this->uniteApprentissageService = $uniteApprentissageService;
         $this->formateurService = $formateurService;
+        $this->sysColorService = $sysColorService;
         $this->presenceService = $presenceService;
         $this->realisationTacheService = $realisationTacheService;
     }
@@ -113,13 +130,20 @@ class BaseUserController extends CrudController
     {
         return [
             'roles' => $this->roleService->all(),
+            'nationalites' => $this->nationaliteService->all(),
+            'niveauxScolaires' => $this->niveauxScolaireService->all(),
             'users' => $this->userService->all(),
-            'specialites' => $this->specialiteService->all(),
+            'equipeProjets' => EquipeProjet::with('sysColor')->get(),
+            'sousGroupes' => $this->sousGroupeService->all(),
             'groupes' => $this->groupeService->all(),
+            'apprenantPermissions' => $this->buildEntityPermissions('apprenant'),
+            'specialites' => $this->specialiteService->all(),
             'formateurPermissions' => $this->buildEntityPermissions('formateur'),
+            'uniteApprentissages' => $this->uniteApprentissageService->all(),
+            'formateurs' => $this->formateurService->all(),
+            'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
             'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
             'sysColors' => $this->sysColorService->all(),
-            'formateurs' => $this->formateurService->all(),
             'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
             'presences' => $this->presenceService->all(),
             'realisationTaches' => $this->realisationTacheService->all(),

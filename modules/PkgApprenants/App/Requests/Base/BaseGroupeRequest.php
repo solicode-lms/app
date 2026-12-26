@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,17 +47,17 @@ class BaseGroupeRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => __('validation.required', ['attribute' => __('PkgApprenants::Groupe.code')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.code')]),
             'code.max' => __('validation.codeMax'),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgApprenants::Groupe.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgApprenants::Groupe.description')]),
-            'filiere_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::Groupe.filiere_id')]),
-            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::Groupe.annee_formation_id')]),
-            'apprenants.required' => __('validation.required', ['attribute' => __('PkgApprenants::Groupe.apprenants')]),
-            'apprenants.array' => __('validation.array', ['attribute' => __('PkgApprenants::Groupe.apprenants')]),
-            'formateurs.required' => __('validation.required', ['attribute' => __('PkgApprenants::Groupe.formateurs')]),
-            'formateurs.array' => __('validation.array', ['attribute' => __('PkgApprenants::Groupe.formateurs')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.description')]),
+            'filiere_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.filiere_id')]),
+            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.annee_formation_id')]),
+            'apprenants.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.plural')]),
+            'apprenants.array' => __('validation.array', ['attribute' => __('PkgApprenants::apprenant.plural')]),
+            'formateurs.required' => __('validation.required', ['attribute' => __('PkgFormation::formateur.plural')]),
+            'formateurs.array' => __('validation.array', ['attribute' => __('PkgFormation::formateur.plural')])
         ];
     }
 

@@ -13,6 +13,11 @@
         'editHasMany' => true,
         'hasMany' => [
             [
+                'channel' => 'user.apprenants',
+                'foreignKey' => 'user_id',
+                'tab' => 'apprenants',
+            ],
+            [
                 'channel' => 'user.formateurs',
                 'foreignKey' => 'user_id',
                 'tab' => 'formateurs',
@@ -75,6 +80,15 @@
                     @click="activeTab = 'main'">
                 <i class="fas fa-user"></i>
                 <span>{{ __('PkgAutorisation::user.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'apprenants'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'apprenants'">
+                <i class="fas fa-id-card"></i>
+                <span>{{ __('PkgApprenants::apprenant.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -366,6 +380,23 @@
         </form>
         </div>
 
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'apprenants'" x-cloak>
+            @include('PkgApprenants::apprenant._index', [
+                'isMany' => true,
+                'channel' => 'user.apprenants',
+                'modalIdPrefix' => 'user-apprenants',
+                'includeModals' => false,
+                'lockedFields' => ['user_id'],
+                'nationalites' => $nationalites ?? collect(),
+                'niveauxScolaires' => $niveauxScolaires ?? collect(),
+                'users' => $users ?? collect(),
+                'equipeProjets' => $equipeProjets ?? collect(),
+                'sousGroupes' => $sousGroupes ?? collect(),
+                'groupes' => $groupes ?? collect(),
+                'apprenantPermissions' => $apprenantPermissions ?? ($permissions ?? []),
+            ])
+        </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'formateurs'" x-cloak>
             @include('PkgFormation::formateur._index', [

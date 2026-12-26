@@ -1613,5 +1613,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "apprenants_hasMany_presences_apprenant_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "apprenants_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "apprenants",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

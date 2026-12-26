@@ -203,6 +203,25 @@
                 </div>
             </div>
 
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                @if(view()->exists('PkgAutorisation::user.custom._secondary_actions'))
+                    @php
+                        $secondaryActionsHtml = trim(
+                            view(
+                                'PkgAutorisation::user.custom._secondary_actions',
+                                \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])
+                            )->render()
+                        );
+                    @endphp
+                    @if($secondaryActionsHtml !== '')
+                        <div class="aui-crud-subbar">
+                            {!! $secondaryActionsHtml !!}
+                        </div>
+                    @endif
+                @endif
+            @endif
+
             {{-- Barre de recherche & filtres dynamiques stateless --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
@@ -317,6 +336,22 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @include('PkgApprenants::apprenant._fields', [
+        'channel' => 'user.apprenants',
+        'modalIdPrefix' => 'user-apprenants',
+        'lockedFields' => ['user_id'],
+        'editableFields' => [],
+        'nationalites' => $nationalites ?? collect(),
+        'niveauxScolaires' => $niveauxScolaires ?? collect(),
+        'users' => $users ?? collect(),
+        'equipeProjets' => $equipeProjets ?? collect(),
+        'sousGroupes' => $sousGroupes ?? collect(),
+        'groupes' => $groupes ?? collect(),
+    ])
+    @include('PkgApprenants::apprenant._show', [
+        'channel' => 'user.apprenants',
+        'modalIdPrefix' => 'user-apprenants',
+    ])
     @include('PkgFormation::formateur._fields', [
         'channel' => 'user.formateurs',
         'modalIdPrefix' => 'user-formateurs',
@@ -329,6 +364,18 @@
     @include('PkgFormation::formateur._show', [
         'channel' => 'user.formateurs',
         'modalIdPrefix' => 'user-formateurs',
+    ])
+    @include('PkgCompetences::chapitre._fields', [
+        'channel' => 'formateur.chapitres',
+        'modalIdPrefix' => 'formateur-chapitres',
+        'lockedFields' => ['formateur_id'],
+        'editableFields' => [],
+        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
+    ])
+    @include('PkgCompetences::chapitre._show', [
+        'channel' => 'formateur.chapitres',
+        'modalIdPrefix' => 'formateur-chapitres',
     ])
     @include('PkgRealisationTache::etatRealisationTache._fields', [
         'channel' => 'formateur.etatRealisationTaches',

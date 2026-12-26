@@ -3,14 +3,17 @@
 namespace Modules\PkgApprenants\Services;
 
 use Illuminate\Support\Facades\Auth;
+use Modules\Core\Services\Traits\V1CompatibilityTrait;
 use Modules\PkgApprenants\Services\Base\BaseGroupeService;
 
 /**
- * Classe GroupeService pour gérer la persistance de l'entité Groupe.
+ * Service métier Groupe — architecture V3 (Base3Service + V1CompatibilityTrait).
  */
 class GroupeService extends BaseGroupeService
 {
-    protected array $index_with_relations = ['filiere', 'formateurs'];
+    use V1CompatibilityTrait;
+
+    protected array $index_with_relations = ['filiere', 'anneeFormation', 'formateurs'];
 
     /**
      * Filtre les groupes par critère en limitant au périmètre du formateur connecté si applicable.
@@ -38,8 +41,6 @@ class GroupeService extends BaseGroupeService
 
     /**
      * Récupère la liste des groupes ayant au moins une affectation de projet contenant des évaluateurs.
-     *
-     * @return \Illuminate\Database\Eloquent\Collection
      */
     public function getGroupesAvecAffectationProjetEvaluateurs()
     {

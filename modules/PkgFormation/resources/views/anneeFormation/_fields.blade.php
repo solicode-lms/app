@@ -18,6 +18,11 @@
                 'tab' => 'affectationProjets',
             ],
             [
+                'channel' => 'anneeFormation.groupes',
+                'foreignKey' => 'annee_formation_id',
+                'tab' => 'groupes',
+            ],
+            [
                 'channel' => 'anneeFormation.sessionFormations',
                 'foreignKey' => 'annee_formation_id',
                 'tab' => 'sessionFormations',
@@ -80,6 +85,15 @@
                     @click="activeTab = 'affectationProjets'">
                 <i class="fas fa-calendar-check"></i>
                 <span>{{ __('PkgRealisationProjets::affectationProjet.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'groupes'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'groupes'">
+                <i class="fas fa-users"></i>
+                <span>{{ __('PkgApprenants::groupe.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -238,6 +252,21 @@
                 'anneeFormations' => $anneeFormations ?? collect(),
                 'evaluateurs' => $evaluateurs ?? collect(),
                 'affectationProjetPermissions' => $affectationProjetPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'groupes'" x-cloak>
+            @include('PkgApprenants::groupe._index', [
+                'isMany' => true,
+                'channel' => 'anneeFormation.groupes',
+                'modalIdPrefix' => 'anneeFormation-groupes',
+                'includeModals' => false,
+                'lockedFields' => ['annee_formation_id'],
+                'filieres' => $filieres ?? collect(),
+                'anneeFormations' => $anneeFormations ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'formateurs' => $formateurs ?? collect(),
+                'groupePermissions' => $groupePermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
