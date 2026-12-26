@@ -19,8 +19,19 @@
     $expandSaveUrl = (!$isPreview && $widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
         ? route('widgetUtilisateurs.savePreference')
         : '';
+
+    $resolvedTone = $tone ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($bgColor ?? null);
+    $tonePrefix = $resolvedTone === 'brand' ? '--aui-brand' : "--aui-status-{$resolvedTone}";
+    $accentColor = "var({$tonePrefix})";
+    $softBg = "var({$tonePrefix}-soft)";
+    $softText = $resolvedTone === 'brand' ? 'var(--aui-brand-soft-text)' : "var({$tonePrefix}-text)";
+    $resolvedIcon = str_contains((string) $icon, 'fa-') && !str_contains((string) $icon, 'fas ') && !str_contains((string) $icon, 'far ')
+        ? 'fas ' . $icon
+        : $icon;
 @endphp
-<div class="card mb-0 {{ $initialDisplayMode === 'title' ? 'collapsed-card' : '' }}"
+
+<div class="aui-card overflow-hidden"
+     style="border-top: 3px solid {{ $accentColor }};"
      @if($isPreview) data-is-preview="1" @endif
      data-display-mode="{{ $initialDisplayMode }}"
      data-expand-key="{{ $expandStorageKey }}"
@@ -123,103 +134,122 @@
          }
      }"
      x-init="const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
-    <div class="card-header d-flex align-items-center justify-content-between flex-nowrap" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }}; gap: 0.35rem;">
-        <h3 class="card-title mb-0 text-truncate pr-2">
-            <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
-            {{ $title }}
-        </h3>
-        <div class="card-tools d-flex align-items-center ml-auto flex-nowrap pr-4">
+
+    {{-- En-tête doux ActiveUI (Zone Titre + Poignée Drag & Drop) --}}
+    <div class="aui-card-header aui-widget-drag-handle pr-10"
+         data-widget-zone-title="1"
+         style="background-color: {{ $softBg }};">
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
+                  style="background-color: var(--aui-surface); color: {{ $softText }};">
+                <i class="{{ $resolvedIcon }}"></i>
+            </span>
+            <h3 class="truncate text-sm font-semibold" style="color: var(--aui-text);" title="{{ $title }}">
+                {{ $title }}
+            </h3>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1">
             @if($canExpand)
                 <button type="button"
-                        class="btn btn-tool"
-                        style="color: {{ $textColor }};"
+                        class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                         x-show="showActions"
                         :title="expanded ? '{{ __('Réduire la hauteur de la liste') }}' : '{{ __('Déplier toute la liste') }}'"
                         @click.stop="toggleExpand()">
-                    <i class="fas" :class="expanded ? 'fa-angle-double-up' : 'fa-angle-double-down'"></i>
+                    <i class="fas text-[11px]" :class="expanded ? 'fa-angle-double-up' : 'fa-angle-double-down'"></i>
                 </button>
             @endif
             @include('PkgWidgets::widget.types._data_literacy_header')
             @if($widgetId && $expandSaveUrl)
                 <button type="button"
-                        class="btn btn-tool"
-                        style="color: {{ $textColor }};"
+                        class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                         :title="colSpan === 2 ? '{{ __('Passer à 1 colonne') }}' : '{{ __('Passer à 2 colonnes') }}'"
                         @click.stop="toggleColSpan()">
-                    <i class="fas fa-columns"></i>
+                    <i class="fas fa-columns text-[11px]"></i>
                 </button>
             @endif
             @include('PkgWidgets::widget.types._display_mode_controls')
         </div>
     </div>
+
     @include('PkgWidgets::widget.types._etat_notice')
+
     @if($canRenderData)
         <div data-widget-zone-indicators="1" x-show="showIndicators" x-cloak>
             @include('PkgWidgets::widget.types._widget_indicators_zone', ['rowsCount' => $rowsCount])
         </div>
+
         <div data-widget-zone-actions="1" x-show="showActions" x-cloak>
-        @if($hasFilterInput)
-            <div class="px-2 py-1 border-bottom bg-light">
-                <div class="input-group input-group-xs">
-                    <input type="text"
-                           class="form-control form-control-sm"
-                           data-widget-filter-input="1"
-                           x-model="widgetQuery"
-                           placeholder="{{ __('Filtrer dans ce widget...') }}">
-                    <div class="input-group-append" x-show="widgetQuery.length > 0" x-cloak>
-                        <button type="button" class="btn btn-sm btn-default" @click="widgetQuery = ''">
-                            <i class="fas fa-times text-muted"></i>
+            @if($hasFilterInput)
+                <div class="border-b px-3 py-2" style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
+                    <div class="relative">
+                        <i class="fas fa-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" style="color: var(--aui-text-muted);"></i>
+                        <input type="text"
+                               class="aui-input aui-input-sm pl-7 pr-7"
+                               data-widget-filter-input="1"
+                               x-model="widgetQuery"
+                               placeholder="{{ __('Filtrer dans ce widget...') }}">
+                        <button type="button"
+                                x-show="widgetQuery.length > 0"
+                                x-cloak
+                                @click="widgetQuery = ''"
+                                class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] opacity-65 hover:opacity-100"
+                                style="color: var(--aui-text-muted);">
+                            <i class="fas fa-times"></i>
                         </button>
                     </div>
                 </div>
-            </div>
-        @endif
-        <div class="card-body p-0 table-responsive gapp-widget-scroll-body {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
-            <table class="table table-sm table-bordered mb-0">
-                @if(!empty($payload['columns']))
-                    <thead>
-                        <tr>
-                            @foreach($payload['columns'] as $column)
-                                <th>{{ $column }}</th>
-                            @endforeach
-                        </tr>
-                    </thead>
-                @endif
-                <tbody>
-                    @forelse($rowsList as $rowIndex => $row)
-                        @php $rowClass = $payload['row_classes'][$rowIndex] ?? ''; @endphp
-                        <tr @if($rowClass) class="{{ $rowClass }}" @endif
-                            x-show="!widgetQuery || $el.textContent.toLowerCase().includes(widgetQuery.trim().toLowerCase())">
-                            @foreach($row as $cell)
-                                <td>@include('PkgWidgets::widget.types._cell', ['cell' => $cell])</td>
-                            @endforeach
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ max(1, count($payload['columns'] ?? [1])) }}" class="text-center text-muted py-3">
-                                {{ __('Aucune donnée à afficher.') }}
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if(!empty($payload['is_truncated']) || !empty($payload['link']))
-            <div class="card-footer py-2 d-flex justify-content-between align-items-center small">
-                <span class="text-muted">
-                    @if(!empty($payload['is_truncated']))
-                        {{ __('Affichage limité aux :limit premiers sur :total.', ['limit' => $payload['display_limit'] ?? 50, 'total' => $payload['total_items_count'] ?? $rowsCount]) }}
+            @endif
+
+            <div class="aui-widget-scroll overflow-x-auto {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
+                <table class="aui-table">
+                    @if(!empty($payload['columns']))
+                        <thead>
+                            <tr>
+                                @foreach($payload['columns'] as $column)
+                                    <th>{{ $column }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
                     @endif
-                </span>
-                @if(!empty($payload['link']))
-                    <a href="{{ $payload['link'] }}"
-                       class="text-info font-weight-bold ml-auto"
-                       @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
-                        {{ __('Voir tout') }} <i class="fas fa-arrow-circle-right ml-1"></i>
-                    </a>
-                @endif
+                    <tbody>
+                        @forelse($rowsList as $rowIndex => $row)
+                            @php $rowClass = $payload['row_classes'][$rowIndex] ?? ''; @endphp
+                            <tr @if($rowClass) class="{{ $rowClass }}" @endif
+                                x-show="!widgetQuery || $el.textContent.toLowerCase().includes(widgetQuery.trim().toLowerCase())">
+                                @foreach($row as $cell)
+                                    <td>@include('PkgWidgets::widget.types._cell', ['cell' => $cell])</td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ max(1, count($payload['columns'] ?? [1])) }}" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">
+                                    {{ __('Aucune donnée à afficher.') }}
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
-        @endif
+
+            @if(!empty($payload['is_truncated']) || !empty($payload['link']))
+                <div class="aui-card-footer text-xs">
+                    <span style="color: var(--aui-text-muted);">
+                        @if(!empty($payload['is_truncated']))
+                            {{ __('Affichage limité aux :limit premiers sur :total.', ['limit' => $payload['display_limit'] ?? 50, 'total' => $payload['total_items_count'] ?? $rowsCount]) }}
+                        @endif
+                    </span>
+                    @if(!empty($payload['link']))
+                        <a href="{{ $payload['link'] }}"
+                           class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                           style="color: var(--aui-brand);"
+                           @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
+                            <span>{{ __('Voir tout') }}</span>
+                            <i class="fas fa-arrow-right text-[11px]"></i>
+                        </a>
+                    @endif
+                </div>
+            @endif
         </div>
     @endif
 </div>

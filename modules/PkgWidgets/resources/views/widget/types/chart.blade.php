@@ -8,8 +8,19 @@
     $expandSaveUrl = (!$isPreview && $widgetId && \Illuminate\Support\Facades\Route::has('widgetUtilisateurs.savePreference'))
         ? route('widgetUtilisateurs.savePreference')
         : '';
+
+    $resolvedTone = $tone ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($bgColor ?? null);
+    $tonePrefix = $resolvedTone === 'brand' ? '--aui-brand' : "--aui-status-{$resolvedTone}";
+    $accentColor = "var({$tonePrefix})";
+    $softBg = "var({$tonePrefix}-soft)";
+    $softText = $resolvedTone === 'brand' ? 'var(--aui-brand-soft-text)' : "var({$tonePrefix}-text)";
+    $resolvedIcon = str_contains((string) $icon, 'fa-') && !str_contains((string) $icon, 'fas ') && !str_contains((string) $icon, 'far ')
+        ? 'fas ' . $icon
+        : $icon;
 @endphp
-<div class="card mb-0 {{ $initialCollapsed ? 'collapsed-card' : '' }}"
+
+<div class="aui-card overflow-hidden"
+     style="border-top: 3px solid {{ $accentColor }};"
      @if($isPreview) data-is-preview="1" @endif
      data-expand-widget-id="{{ $widgetId ?? '' }}"
      data-expand-save-url="{{ $expandSaveUrl }}"
@@ -49,43 +60,48 @@
              this.saveWidgetParams({ is_collapsed: this.isCollapsed });
          }
      }">
-    <div class="card-header d-flex align-items-center justify-content-between flex-nowrap" style="background-color: {{ $bgColor }}; color: {{ $textColor }}; gap: 0.35rem;">
-        <h3 class="card-title mb-0 text-truncate pr-2">
-            <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
-            {{ $title }}
-        </h3>
-        <div class="card-tools d-flex align-items-center ml-auto flex-nowrap pr-4">
+
+    <div class="aui-card-header aui-widget-drag-handle pr-10" style="background-color: {{ $softBg }};">
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
+                  style="background-color: var(--aui-surface); color: {{ $softText }};">
+                <i class="{{ $resolvedIcon }}"></i>
+            </span>
+            <h3 class="truncate text-sm font-semibold" style="color: var(--aui-text);">{{ $title }}</h3>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
             @include('PkgWidgets::widget.types._data_literacy_header')
             @if($widgetId && $expandSaveUrl)
                 <button type="button"
-                        class="btn btn-tool"
-                        style="color: {{ $textColor }};"
+                        class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                         :title="colSpan === 2 ? '{{ __('Passer à 1 colonne') }}' : '{{ __('Passer à 2 colonnes') }}'"
                         @click.stop="toggleColSpan()">
-                    <i class="fas fa-columns"></i>
+                    <i class="fas fa-columns text-[11px]"></i>
                 </button>
             @endif
-            <button type="button" class="btn btn-tool" style="color: {{ $textColor }};" data-card-widget="collapse" @click="toggleCollapse()">
-                <i class="fas" :class="isCollapsed ? 'fa-plus' : 'fa-minus'"></i>
+            <button type="button" class="aui-btn aui-btn-ghost aui-btn-icon-sm" @click="toggleCollapse()">
+                <i class="fas text-[11px]" :class="isCollapsed ? 'fa-plus' : 'fa-minus'"></i>
             </button>
         </div>
     </div>
+
     @include('PkgWidgets::widget.types._etat_notice')
+
     @if($canRenderData)
-        <div class="card-body">
+        <div class="aui-card-body space-y-2.5" x-show="!isCollapsed" x-cloak>
             @forelse($payload['items'] ?? [] as $bar)
                 @php $pct = max(0, min(100, (int) ($bar['value'] ?? 0))); @endphp
-                <div class="mb-2">
-                    <div class="d-flex justify-content-between small">
-                        <span>{{ $bar['label'] ?? '—' }}</span>
-                        <strong>{{ $bar['value'] ?? 0 }}</strong>
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span style="color: var(--aui-text);">{{ $bar['label'] ?? '—' }}</span>
+                        <strong class="aui-tabular" style="color: var(--aui-text);">{{ $bar['value'] ?? 0 }}</strong>
                     </div>
-                    <div class="progress progress-xs">
-                        <div class="progress-bar bg-info" style="width: {{ $pct }}%"></div>
+                    <div class="aui-progress">
+                        <div class="aui-progress-bar" style="width: {{ $pct }}%; background-color: {{ $accentColor }};"></div>
                     </div>
                 </div>
             @empty
-                <p class="text-muted small mb-0">{{ __('Aucune donnée graphique disponible.') }}</p>
+                <p class="text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune donnée graphique disponible.') }}</p>
             @endforelse
         </div>
     @endif
