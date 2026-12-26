@@ -1,0 +1,13 @@
+/* ============================================================================
+   ActiveUI — Bundle CSS dédié au nouveau Shell & Design System (isolé d'admin.css)
+   Zéro Bootstrap 4, zéro AdminLTE, zéro CDN.
+   ============================================================================ */
+
+@import 'admin-lte/plugins/fontawesome-free/css/all.min.css';
+@import './font-adminlte/fonts.css';
+@import './design-system/tokens.css';
+@import './design-system/components.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

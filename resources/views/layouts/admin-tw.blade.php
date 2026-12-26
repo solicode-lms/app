@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="indigo">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Active LMS') — Active LMS</title>
+
+    {{-- Anti-flash : applique immédiatement le thème sauvegardé avant le premier rendu --}}
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('activeui-theme');
+                if (saved === 'indigo' || saved === 'teal' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    @vite(['resources/css/admin-tw.css', 'resources/js/admin-tw.js'])
+    @stack('styles')
+</head>
+
+<body x-data class="min-h-screen antialiased">
+    <div class="flex min-h-screen" style="background-color: var(--aui-bg); color: var(--aui-text);">
+        {{-- Backdrop mobile sidebar --}}
+        <div x-show="$store.activeUi.mobileSidebarOpen"
+             x-cloak
+             x-transition.opacity.duration.150ms
+             @click="$store.activeUi.mobileSidebarOpen = false"
+             class="fixed inset-0 lg:hidden"
+             style="z-index: calc(var(--aui-z-sidebar) - 1); background-color: var(--aui-backdrop);"></div>
+
+        {{-- Sidebar ActiveUI --}}
+        @include('layouts.tw._sidebar')
+
+        {{-- Colonne principale --}}
+        <div class="flex min-w-0 flex-1 flex-col transition-all duration-200"
+             :class="$store.activeUi.sidebarCollapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-64'">
+            {{-- Topbar ActiveUI --}}
+            @include('layouts.tw._topbar')
+
+            {{-- Bandeau assistance Root (impersonation) --}}
+            @if (session()->has('impersonated_by_id'))
+                <div class="border-b px-4 py-2 text-xs sm:px-6"
+                     style="background-color: var(--aui-status-amber-soft); border-color: var(--aui-status-amber-border); color: var(--aui-status-amber-text);">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-user-secret"></i>
+                            <strong>{{ __('Mode assistance Root actif') }}</strong>
+                            <span>— {{ __('Connecté en tant que :name (par :actor).', [
+                                'name' => auth()->user()?->name ?? '',
+                                'actor' => session('impersonated_by_name', 'Root'),
+                            ]) }}</span>
+                        </div>
+                        <span class="aui-badge aui-badge-amber">{{ __('Session temporaire') }}</span>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Zone de contenu principal --}}
+            <main class="flex-1 px-4 py-5 sm:px-6">
+                @yield('content')
+            </main>
+
+            {{-- Footer discret Active LMS --}}
+            <footer class="border-t px-4 py-3 text-xs sm:px-6"
+                    style="border-color: var(--aui-border); color: var(--aui-text-muted); background-color: var(--aui-surface);">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                        <strong style="color: var(--aui-text-secondary);">Active LMS</strong> · Design System <span class="font-medium" style="color: var(--aui-brand);">ActiveUI</span>
+                    </span>
+                    <span>Version 0.1.0</span>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    {{-- Conteneur de Toasts non bloquants --}}
+    @include('layouts.tw._toasts')
+
+    <script>
+        window.notifications = window.notifications || [];
+        @if (session('info'))
+            window.notifications.push({ type: 'info', message: @json(session('info')) });
+        @endif
+        @if (session('success'))
+            window.notifications.push({ type: 'success', message: @json(session('success')) });
+        @endif
+        @if (session('warning'))
+            window.notifications.push({ type: 'warning', message: @json(session('warning')) });
+        @endif
+        @if (session('error'))
+            window.notifications.push({ type: 'danger', message: @json(session('error')) });
+        @endif
+    </script>
+
+    @stack('scripts')
+</body>
+
+</html>

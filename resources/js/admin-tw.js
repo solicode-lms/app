@@ -1,0 +1,302 @@
+import Alpine from 'alpinejs';
+
+const THEME_STORAGE_KEY = 'activeui-theme';
+const SIDEBAR_STORAGE_KEY = 'activeui-sidebar-collapsed';
+const VALID_THEMES = ['indigo', 'teal', 'dark'];
+
+function resolveInitialTheme() {
+    try {
+        const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (stored && VALID_THEMES.includes(stored)) {
+            return stored;
+        }
+    } catch (_) {
+        // Ignorer les erreurs de stockage privé
+    }
+    return 'indigo';
+}
+
+function resolveInitialSidebarCollapsed() {
+    try {
+        return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+    } catch (_) {
+        return false;
+    }
+}
+
+function normalizeSearchText(value) {
+    return String(value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+window.Alpine = Alpine;
+
+Alpine.store('activeUi', {
+    themes: [
+        { id: 'indigo', label: 'Indigo', swatch: '#4f46e5', icon: 'fas fa-circle' },
+        { id: 'teal', label: 'Teal', swatch: '#0d9488', icon: 'fas fa-circle' },
+        { id: 'dark', label: 'Sombre', swatch: '#0f172a', icon: 'fas fa-moon' },
+    ],
+    theme: resolveInitialTheme(),
+    sidebarCollapsed: resolveInitialSidebarCollapsed(),
+    mobileSidebarOpen: false,
+    modalStack: [],
+    toasts: [],
+    _toastSeq: 0,
+
+    init() {
+        this.applyTheme(this.theme);
+    },
+
+    applyTheme(name) {
+        const safeTheme = VALID_THEMES.includes(name) ? name : 'indigo';
+        this.theme = safeTheme;
+        document.documentElement.setAttribute('data-theme', safeTheme);
+        try {
+            window.localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+        } catch (_) {
+            // Ignorer
+        }
+    },
+
+    setTheme(name) {
+        this.applyTheme(name);
+    },
+
+    toggleSidebar() {
+        this.sidebarCollapsed = !this.sidebarCollapsed;
+        try {
+            window.localStorage.setItem(SIDEBAR_STORAGE_KEY, this.sidebarCollapsed ? '1' : '0');
+        } catch (_) {
+            // Ignorer
+        }
+    },
+
+    toggleMobileSidebar() {
+        this.mobileSidebarOpen = !this.mobileSidebarOpen;
+    },
+
+    openModal(id) {
+        if (!id) return;
+        this.modalStack = this.modalStack.filter((item) => item !== id);
+        this.modalStack.push(id);
+    },
+
+    closeModal(id) {
+        if (!id) return;
+        this.modalStack = this.modalStack.filter((item) => item !== id);
+    },
+
+    closeTopModal() {
+        if (this.modalStack.length === 0) return;
+        this.modalStack = this.modalStack.slice(0, -1);
+    },
+
+    isModalOpen(id) {
+        return this.modalStack.includes(id);
+    },
+
+    isTopModal(id) {
+        return this.modalStack.length > 0 && this.modalStack[this.modalStack.length - 1] === id;
+    },
+
+    modalZIndex(id) {
+        const index = this.modalStack.indexOf(id);
+        return 50 + Math.max(0, index) * 10;
+    },
+
+    notify({ type = 'info', title = '', message = '', duration = 4200 } = {}) {
+        const id = ++this._toastSeq;
+        const normalizedType = type === 'error' ? 'danger' : type;
+        this.toasts.push({ id, type: normalizedType, title, message });
+
+        if (duration > 0) {
+            window.setTimeout(() => this.dismissToast(id), duration);
+        }
+    },
+
+    dismissToast(id) {
+        this.toasts = this.toasts.filter((toast) => toast.id !== id);
+    },
+
+    toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+            document.exitFullscreen?.().catch(() => {});
+        }
+    },
+});
+
+Alpine.data('auiModal', (name) => ({
+    id: name,
+    fullscreen: false,
+
+    get isOpen() {
+        return Alpine.store('activeUi').isModalOpen(this.id);
+    },
+
+    get zIndex() {
+        return Alpine.store('activeUi').modalZIndex(this.id);
+    },
+
+    close() {
+        this.fullscreen = false;
+        Alpine.store('activeUi').closeModal(this.id);
+    },
+
+    onEscape() {
+        if (Alpine.store('activeUi').isTopModal(this.id)) {
+            this.close();
+        }
+    },
+}));
+
+Alpine.data('auiSelect', (config = {}) => ({
+    options: Array.isArray(config.options) ? config.options : [],
+    multiple: Boolean(config.multiple),
+    clearable: config.clearable !== false,
+    disabled: Boolean(config.disabled),
+    placeholder: config.placeholder || 'Choisir une option...',
+    searchPlaceholder: config.searchPlaceholder || 'Filtrer...',
+    emptyText: config.emptyText || 'Aucun résultat',
+    open: false,
+    search: '',
+    highlightedIndex: 0,
+    selected: config.multiple
+        ? (Array.isArray(config.value) ? config.value.map(String) : [])
+        : (config.value !== null && config.value !== undefined && config.value !== '' ? String(config.value) : ''),
+
+    get filteredOptions() {
+        const q = normalizeSearchText(this.search);
+        if (!q) return this.options;
+
+        return this.options.filter((opt) => {
+            const haystack = normalizeSearchText(`${opt.label ?? ''} ${opt.description ?? ''}`);
+            return haystack.includes(q);
+        });
+    },
+
+    get selectedOption() {
+        if (this.multiple) return null;
+        return this.options.find((opt) => String(opt.value) === String(this.selected)) || null;
+    },
+
+    get selectedOptions() {
+        if (!this.multiple) return [];
+        const set = new Set(this.selected.map(String));
+        return this.options.filter((opt) => set.has(String(opt.value)));
+    },
+
+    get hasSelection() {
+        return this.multiple ? this.selected.length > 0 : this.selected !== '';
+    },
+
+    isSelected(val) {
+        const key = String(val);
+        return this.multiple ? this.selected.includes(key) : String(this.selected) === key;
+    },
+
+    toggle() {
+        if (this.disabled) return;
+        this.open ? this.close() : this.openMenu();
+    },
+
+    openMenu() {
+        if (this.disabled) return;
+        this.open = true;
+        this.highlightedIndex = 0;
+        this.$nextTick(() => {
+            this.$refs.searchInput?.focus();
+        });
+    },
+
+    close() {
+        this.open = false;
+        this.search = '';
+        this.highlightedIndex = 0;
+    },
+
+    choose(option) {
+        if (!option || this.disabled) return;
+        const val = String(option.value);
+
+        if (this.multiple) {
+            if (this.selected.includes(val)) {
+                this.selected = this.selected.filter((item) => item !== val);
+            } else {
+                this.selected = [...this.selected, val];
+            }
+            this.$refs.searchInput?.focus();
+        } else {
+            this.selected = val;
+            this.close();
+        }
+
+        this.$dispatch('aui-select-change', { value: this.selected, option });
+    },
+
+    removeTag(val) {
+        if (this.disabled || !this.multiple) return;
+        const key = String(val);
+        this.selected = this.selected.filter((item) => item !== key);
+        this.$dispatch('aui-select-change', { value: this.selected });
+    },
+
+    clear() {
+        if (this.disabled) return;
+        this.selected = this.multiple ? [] : '';
+        this.$dispatch('aui-select-change', { value: this.selected });
+    },
+
+    highlightNext() {
+        if (!this.open) {
+            this.openMenu();
+            return;
+        }
+        const total = this.filteredOptions.length;
+        if (total === 0) return;
+        this.highlightedIndex = (this.highlightedIndex + 1) % total;
+    },
+
+    highlightPrev() {
+        if (!this.open) {
+            this.openMenu();
+            return;
+        }
+        const total = this.filteredOptions.length;
+        if (total === 0) return;
+        this.highlightedIndex = (this.highlightedIndex - 1 + total) % total;
+    },
+
+    selectHighlighted() {
+        const list = this.filteredOptions;
+        if (!this.open || list.length === 0) return;
+        const option = list[this.highlightedIndex] ?? list[0];
+        if (option) this.choose(option);
+    },
+}));
+
+function bootActiveUi() {
+    Alpine.start();
+
+    const store = Alpine.store('activeUi');
+    if (Array.isArray(window.notifications)) {
+        window.notifications.forEach((notification) => {
+            if (!notification?.message) return;
+            store.notify({
+                type: notification.type || 'info',
+                message: notification.message,
+            });
+        });
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootActiveUi);
+} else {
+    bootActiveUi();
+}
