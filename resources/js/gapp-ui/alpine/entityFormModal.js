@@ -138,6 +138,28 @@ export function entityFormModal(config = {}) {
                     this.openBulkEdit(event.detail);
                 }
             });
+
+            window.addEventListener('keydown', (event) => {
+                if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') {
+                    return;
+                }
+                if (!this.isOpen || this.activeTab !== 'main') {
+                    return;
+                }
+                const auiModalName = this.modalEl?.dataset?.auiModalName;
+                if (auiModalName && window.Alpine?.store?.('activeUi')) {
+                    if (!window.Alpine.store('activeUi').isTopModal(auiModalName)) {
+                        return;
+                    }
+                } else if (IziModalAdapter.activeStack.length > 0) {
+                    const topEntry = IziModalAdapter.activeStack[IziModalAdapter.activeStack.length - 1];
+                    if (topEntry?.element && topEntry.element !== this.modalEl) {
+                        return;
+                    }
+                }
+                event.preventDefault();
+                this.submit();
+            });
         },
 
         formRootEl() {

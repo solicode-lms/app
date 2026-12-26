@@ -49,13 +49,14 @@
     name="{{ $modalIdPrefix }}-form"
     :title="__('Core::msg.add') . ' : ' . __('PkgBlog::categorie.singular')"
     size="xl"
+    :flush="true"
 >
-    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
-        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
         <div x-show="mode === 'edit'"
              x-cloak
-             class="mb-4 flex items-center gap-1 border-b"
-             style="border-color: var(--aui-border);">
+             class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
+             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'main'
@@ -76,6 +77,7 @@
             </button>
         </div>
 
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
             <form id="{{ $modalIdPrefix }}-form"
                   class="crud-form custom-form space-y-4"
@@ -161,23 +163,11 @@
                         <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
                     </div>
                 </div>
-
-                <div class="flex items-center justify-end gap-2 border-t pt-4" style="border-color: var(--aui-border);">
-                    <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
-                        <i class="fas fa-times"></i>
-                        <span>{{ __('Core::msg.cancel') }}</span>
-                    </button>
-                    <button type="submit" class="aui-btn aui-btn-primary" :disabled="submitting">
-                        <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
-                        <i class="fas fa-save" x-show="!submitting"></i>
-                        <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
-                    </button>
-                </div>
             </form>
         </div>
 
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'articles'" x-cloak class="space-y-4">
+        <div x-show="mode === 'edit' && activeTab === 'articles'" x-cloak>
             @include('PkgBlog::article._index', [
                 'isMany' => true,
                 'channel' => 'categorie.articles',
@@ -188,13 +178,33 @@
                 'tags' => $tags ?? collect(),
                 'articlePermissions' => $articlePermissions ?? ($permissions ?? []),
             ])
+        </div>
+        </div>
 
-            <div class="flex items-center justify-end border-t pt-4" style="border-color: var(--aui-border);">
+        {{-- Pied fixe adapté à l'onglet actif --}}
+        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
                 <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
                     <i class="fas fa-times"></i>
-                    <span>{{ __('Fermer') }}</span>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
+        </div>
+
+        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab === 'articles'" x-cloak>
+            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                <i class="fas fa-times"></i>
+                <span>{{ __('Fermer') }}</span>
+            </button>
         </div>
     </div>
 </x-ui.modal>

@@ -22,8 +22,10 @@
     name="{{ $modalIdPrefix }}-show"
     :title="__('PkgBlog::article.singular')"
     size="lg"
+    :flush="true"
 >
-    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="space-y-4">
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
@@ -71,8 +73,9 @@
                 </div>
             </div>
         </div>
+        </div>
 
-        <div class="flex items-center justify-between gap-2 border-t pt-4" style="border-color: var(--aui-border);">
+        <div class="aui-modal-footer justify-between">
             <div>
                 <button type="button"
                         class="aui-btn aui-btn-danger-soft"

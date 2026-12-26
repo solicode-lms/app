@@ -6,6 +6,7 @@
     'variant' => 'modal', // modal | drawer
     'size' => 'md', // sm | md | lg | xl
     'fullscreenable' => true,
+    'flush' => false,
 ])
 
 @php
@@ -79,9 +80,15 @@
                         <span>Requête en cours...</span>
                     </div>
 
-                    <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
-                        {{ $slot }}
-                    </div>
+                    @if ($flush)
+                        <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            {{ $slot }}
+                        </div>
+                    @else
+                        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+                            {{ $slot }}
+                        </div>
+                    @endif
 
                     @isset($footer)
                         <div class="flex items-center justify-end gap-2 border-t px-5 py-3"
@@ -134,9 +141,15 @@
                         <span>Requête en cours...</span>
                     </div>
 
-                    <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
-                        {{ $slot }}
-                    </div>
+                    @if ($flush)
+                        <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            {{ $slot }}
+                        </div>
+                    @else
+                        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+                            {{ $slot }}
+                        </div>
+                    @endif
 
                     @isset($footer)
                         <div class="flex items-center justify-end gap-2 border-t px-5 py-3"

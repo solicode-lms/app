@@ -41,8 +41,10 @@
     name="{{ $modalIdPrefix }}-form"
     :title="__('Core::msg.add') . ' : ' . __('PkgBlog::tag.singular')"
     size="lg"
+    :flush="true"
 >
-    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
@@ -160,19 +162,26 @@
                     <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
                 </div>
             </div>
+        </form>
+        </div>
 
-            <div class="flex items-center justify-end gap-2 border-t pt-4" style="border-color: var(--aui-border);">
+        <div class="aui-modal-footer justify-between">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
                 <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
                     <i class="fas fa-times"></i>
                     <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
-                <button type="submit" class="aui-btn aui-btn-primary" :disabled="submitting">
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
                     <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
                     <i class="fas fa-save" x-show="!submitting"></i>
                     <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
-        </form>
+        </div>
     </div>
 </x-ui.modal>
 @show

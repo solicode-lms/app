@@ -1095,6 +1095,18 @@
         box-shadow: var(--aui-shadow-xs);
     }
 
+    /* Pied de modale fixe (boutons Annuler / Enregistrer toujours visibles) */
+    .aui-modal-footer {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        padding: 0.75rem 1.25rem;
+        border-top: 1px solid var(--aui-border);
+        background-color: var(--aui-surface-subtle);
+    }
+
     /* Barre d'actions groupées sticky (reste visible pendant le scroll) */
     .aui-bulk-bar {
         position: sticky;
