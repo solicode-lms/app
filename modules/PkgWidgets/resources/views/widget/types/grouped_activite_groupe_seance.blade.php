@@ -39,6 +39,15 @@
         ? route('widgetUtilisateurs.savePreference')
         : '';
 
+    $resolvedTone = $tone ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($bgColor ?? null);
+    $tonePrefix = $resolvedTone === 'brand' ? '--aui-brand' : "--aui-status-{$resolvedTone}";
+    $accentColor = "var({$tonePrefix})";
+    $softBg = "var({$tonePrefix}-soft)";
+    $softText = $resolvedTone === 'brand' ? 'var(--aui-brand-soft-text)' : "var({$tonePrefix}-text)";
+    $resolvedIcon = str_contains((string) $icon, 'fa-') && !str_contains((string) $icon, 'fas ') && !str_contains((string) $icon, 'far ')
+        ? 'fas ' . $icon
+        : $icon;
+
     $buildTaskKey = static function (string $lvlCode, array $tacheGroup, int $fallbackIdx): string {
         $tacheId = $tacheGroup['tache_id'] ?? ('idx' . $fallbackIdx);
         $projetId = $tacheGroup['projet_id'] ?? 0;
@@ -90,12 +99,19 @@
         }
     }
 
-    $parcoursBadgeColors = [
-        'N1' => '#17a2b8',
-        'N2' => '#6f42c1',
-        'N3' => '#28a745',
-        'AUTRE' => '#6c757d',
-    ];
+    $parcoursBadgeClass = static fn (string $code): string => match ($code) {
+        'N1' => 'aui-badge-info',
+        'N2' => 'aui-badge-brand',
+        'N3' => 'aui-badge-success',
+        default => 'aui-badge-neutral',
+    };
+
+    $parcoursSectionStyle = static fn (string $code): string => match ($code) {
+        'N1' => 'background-color: var(--aui-status-info-soft); color: var(--aui-status-info-text); border-left: 3px solid var(--aui-status-info);',
+        'N2' => 'background-color: var(--aui-brand-soft); color: var(--aui-brand-soft-text); border-left: 3px solid var(--aui-brand);',
+        'N3' => 'background-color: var(--aui-status-success-soft); color: var(--aui-status-success-text); border-left: 3px solid var(--aui-status-success);',
+        default => 'background-color: var(--aui-status-neutral-soft); color: var(--aui-status-neutral-text); border-left: 3px solid var(--aui-status-neutral);',
+    };
 
     $buildApprenantSearch = static function (array $item): string {
         $parts = [
@@ -123,19 +139,21 @@
 
     if ($conformitePct === null) {
         $conformiteLabel = '—';
-        $conformiteBg = '#6c757d';
+        $conformiteBadgeClass = 'aui-badge-neutral';
     } elseif ((int) $conformitePct === 100) {
         $conformiteLabel = '100 % conformes';
-        $conformiteBg = '#28a745';
+        $conformiteBadgeClass = 'aui-badge-success';
     } elseif ((int) $conformitePct >= 75) {
         $conformiteLabel = ((int) $conformitePct) . ' % conformes';
-        $conformiteBg = '#fd7e14';
+        $conformiteBadgeClass = 'aui-badge-warning';
     } else {
         $conformiteLabel = ((int) $conformitePct) . ' % conformes';
-        $conformiteBg = '#dc3545';
+        $conformiteBadgeClass = 'aui-badge-danger';
     }
 @endphp
-<div class="card mb-0 {{ $initialDisplayMode === 'title' ? 'collapsed-card' : '' }}"
+
+<div class="aui-card overflow-hidden"
+     style="border-top: 3px solid {{ $accentColor }};"
      @if($isPreview) data-is-preview="1" @endif
      data-display-mode="{{ $initialDisplayMode }}"
      data-expand-key="{{ $expandStorageKey }}"
@@ -164,12 +182,13 @@
          get activeFilterIsEmpty() {
              return this.activeFilter !== 'all' && Number(this.filterCounts[this.activeFilter] ?? 0) === 0;
          },
-         pillStyle(key, baseStyle) {
+         pillStyle(key) {
              const active = this.activeFilter === key;
              const dimmed = this.activeFilter !== 'all' && !active;
-             return (baseStyle ? baseStyle + '; ' : '')
-                 + (active ? 'box-shadow: 0 0 0 2px #212529; transform: translateY(-1px);' : '')
-                 + (dimmed ? 'opacity: 0.55;' : '');
+             return {
+                 boxShadow: active ? '0 0 0 2px var(--aui-brand)' : '',
+                 opacity: dimmed ? '0.55' : '1',
+             };
          },
          saveUiState() {
              const key = this.$root?.dataset?.uiStateKey;
@@ -336,31 +355,35 @@
          }
      }"
      x-init="restoreUiState(); $watch('widgetQuery', () => saveUiState()); const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
+
     {{-- Zone 1 : Titre --}}
-    <div class="card-header d-flex align-items-center justify-content-between flex-nowrap" data-widget-zone-title="1" style="background-color: {{ $bgColor }}; color: {{ $textColor }}; gap: 0.35rem;">
-        <h3 class="card-title mb-0 text-truncate pr-2">
-            <i class="{{ str_contains($icon, 'fa-') && !str_contains($icon, 'fas ') && !str_contains($icon, 'far ') ? 'fas ' . $icon : $icon }} mr-1"></i>
-            {{ $title }}
-        </h3>
-        <div class="card-tools d-flex align-items-center ml-auto flex-nowrap pr-4">
+    <div class="aui-card-header aui-widget-drag-handle pr-10"
+         data-widget-zone-title="1"
+         style="background-color: {{ $softBg }};">
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
+                  style="background-color: var(--aui-surface); color: {{ $softText }};">
+                <i class="{{ $resolvedIcon }}"></i>
+            </span>
+            <h3 class="truncate text-sm font-semibold" style="color: var(--aui-text);">{{ $title }}</h3>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
             @if($canExpand)
                 <button type="button"
-                        class="btn btn-tool"
-                        style="color: {{ $textColor }};"
+                        class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                         x-show="showActions"
                         :title="expanded ? '{{ __('Réduire la hauteur de la liste') }}' : '{{ __('Déplier toute la liste') }}'"
                         @click.stop="toggleExpand()">
-                    <i class="fas" :class="expanded ? 'fa-angle-double-up' : 'fa-angle-double-down'"></i>
+                    <i class="fas text-[11px]" :class="expanded ? 'fa-angle-double-up' : 'fa-angle-double-down'"></i>
                 </button>
             @endif
             @include('PkgWidgets::widget.types._data_literacy_header')
             @if($widgetId && $expandSaveUrl)
                 <button type="button"
-                        class="btn btn-tool"
-                        style="color: {{ $textColor }};"
+                        class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                         :title="colSpan === 2 ? '{{ __('Passer à 1 colonne') }}' : '{{ __('Passer à 2 colonnes') }}'"
                         @click.stop="toggleColSpan()">
-                    <i class="fas fa-columns"></i>
+                    <i class="fas fa-columns text-[11px]"></i>
                 </button>
             @endif
             @include('PkgWidgets::widget.types._display_mode_controls')
@@ -370,651 +393,652 @@
     @include('PkgWidgets::widget.types._etat_notice')
 
     @if($canRenderData)
-        {{-- Zone 2 : Zone Indicateur --}}
-        <div class="px-2 py-1 bg-light border-bottom d-flex flex-wrap align-items-center"
-             style="gap: 4px;"
+        {{-- Zone 2 : Zone Indicateur (palette douce ActiveUI) --}}
+        <div class="flex flex-wrap items-center gap-1.5 border-b px-3.5 py-2"
+             style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);"
              data-widget-zone-indicators="1"
              data-widget-pilotage-bar="1"
              x-show="showIndicators"
              x-cloak>
-            <span class="badge"
+            <span class="aui-badge {{ $conformiteBadgeClass }} aui-tabular"
                   data-widget-conformite-badge="1"
-                  style="background-color: {{ $conformiteBg }}; color: #ffffff;"
                   title="{{ $conformitePct === null ? __('Conformité non calculable (0 présent)') : __('Part des apprenants présents avec exactement 1 tâche en cours') }}">
                 {{ $conformiteLabel }}
             </span>
-            <span class="badge badge-light border" title="{{ __('Total apprenants sur ce périmètre') }}">{{ __('Total') }} : {{ $totalCount }}</span>
+            <span class="aui-badge aui-badge-neutral aui-tabular" title="{{ __('Total apprenants sur ce périmètre') }}">
+                {{ __('Total') }} : <strong>{{ $totalCount }}</strong>
+            </span>
+
             @if(!$isAdminSummaryMode)
                 <button type="button"
-                        class="btn btn-xs {{ $grandsProblemesCount > 0 ? 'btn-danger' : 'btn-outline-secondary' }}"
-                        :class="{ 'font-weight-bold': activeFilter === 'grands_problemes' }"
-                        :style="pillStyle('grands_problemes', '')"
+                        class="aui-badge cursor-pointer transition {{ $grandsProblemesCount > 0 ? 'aui-badge-danger' : 'aui-badge-neutral' }}"
+                        :style="pillStyle('grands_problemes')"
                         :aria-pressed="activeFilter === 'grands_problemes'"
                         @click="toggleMeasureFilter('grands_problemes', 'grands_problemes', null)">
-                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'grands_problemes'" x-cloak></i>
-                    {{ __('Grands problèmes') }} : <strong>{{ $grandsProblemesCount }}</strong>
+                    <i class="fas fa-check-circle" x-show="activeFilter === 'grands_problemes'" x-cloak></i>
+                    {{ __('Grands problèmes') }} : <strong class="aui-tabular">{{ $grandsProblemesCount }}</strong>
                 </button>
                 <button type="button"
-                        class="btn btn-xs"
-                        :class="{ 'font-weight-bold': activeFilter === 'sans_tache_30min' }"
-                        :style="pillStyle('sans_tache_30min', 'background-color: {{ $sansTache30Count > 0 ? '#fd7e14' : '#e9ecef' }}; color: {{ $sansTache30Count > 0 ? '#ffffff' : '#495057' }}')"
+                        class="aui-badge cursor-pointer transition {{ $sansTache30Count > 0 ? 'aui-badge-warning' : 'aui-badge-neutral' }}"
+                        :style="pillStyle('sans_tache_30min')"
                         :aria-pressed="activeFilter === 'sans_tache_30min'"
                         @click="toggleMeasureFilter('sans_tache_30min', 'sans_tache_30min', null)">
-                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'sans_tache_30min'" x-cloak></i>
-                    {{ __('Sans tâche >= 30 min') }} : <strong>{{ $sansTache30Count }}</strong>
+                    <i class="fas fa-check-circle" x-show="activeFilter === 'sans_tache_30min'" x-cloak></i>
+                    {{ __('Sans tâche >= 30 min') }} : <strong class="aui-tabular">{{ $sansTache30Count }}</strong>
                 </button>
                 <button type="button"
-                        class="btn btn-xs text-white"
-                        :class="{ 'font-weight-bold': activeFilter === 'N1' }"
-                        :style="pillStyle('N1', 'background-color: #17a2b8')"
+                        class="aui-badge aui-badge-info cursor-pointer transition"
+                        :style="pillStyle('N1')"
                         :aria-pressed="activeFilter === 'N1'"
                         @click="toggleMeasureFilter('N1', 'niveau_N1', 'task_N1_')">
-                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'N1'" x-cloak></i>
-                    {{ __('N1 · Imiter (Tuto)') }} : <strong>{{ (int) ($parcoursCounts['N1'] ?? 0) }}</strong>
+                    <i class="fas fa-check-circle" x-show="activeFilter === 'N1'" x-cloak></i>
+                    {{ __('N1 · Imiter (Tuto)') }} : <strong class="aui-tabular">{{ (int) ($parcoursCounts['N1'] ?? 0) }}</strong>
                 </button>
                 <button type="button"
-                        class="btn btn-xs text-white"
-                        :class="{ 'font-weight-bold': activeFilter === 'N2' }"
-                        :style="pillStyle('N2', 'background-color: #6f42c1')"
+                        class="aui-badge aui-badge-brand cursor-pointer transition"
+                        :style="pillStyle('N2')"
                         :aria-pressed="activeFilter === 'N2'"
                         @click="toggleMeasureFilter('N2', 'niveau_N2', 'task_N2_')">
-                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'N2'" x-cloak></i>
-                    {{ __('N2 · Prototype / LC') }} : <strong>{{ (int) ($parcoursCounts['N2'] ?? 0) }}</strong>
+                    <i class="fas fa-check-circle" x-show="activeFilter === 'N2'" x-cloak></i>
+                    {{ __('N2 · Prototype / LC') }} : <strong class="aui-tabular">{{ (int) ($parcoursCounts['N2'] ?? 0) }}</strong>
                 </button>
                 <button type="button"
-                        class="btn btn-xs text-white"
-                        :class="{ 'font-weight-bold': activeFilter === 'N3' }"
-                        :style="pillStyle('N3', 'background-color: #28a745')"
+                        class="aui-badge aui-badge-success cursor-pointer transition"
+                        :style="pillStyle('N3')"
                         :aria-pressed="activeFilter === 'N3'"
                         @click="toggleMeasureFilter('N3', 'niveau_N3', 'task_N3_')">
-                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'N3'" x-cloak></i>
-                    {{ __('N3 · Réalisation') }} : <strong>{{ (int) ($parcoursCounts['N3'] ?? 0) }}</strong>
+                    <i class="fas fa-check-circle" x-show="activeFilter === 'N3'" x-cloak></i>
+                    {{ __('N3 · Réalisation') }} : <strong class="aui-tabular">{{ (int) ($parcoursCounts['N3'] ?? 0) }}</strong>
                 </button>
                 @if((int) ($parcoursCounts['AUTRE'] ?? 0) > 0)
                     <button type="button"
-                            class="btn btn-xs text-white"
-                            :class="{ 'font-weight-bold': activeFilter === 'AUTRE' }"
-                            :style="pillStyle('AUTRE', 'background-color: #6c757d')"
+                            class="aui-badge aui-badge-neutral cursor-pointer transition"
+                            :style="pillStyle('AUTRE')"
                             :aria-pressed="activeFilter === 'AUTRE'"
                             @click="toggleMeasureFilter('AUTRE', 'niveau_AUTRE', 'task_AUTRE_')">
-                        <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'AUTRE'" x-cloak></i>
-                        {{ __('Phase non définie') }} : <strong>{{ (int) $parcoursCounts['AUTRE'] }}</strong>
+                        <i class="fas fa-check-circle" x-show="activeFilter === 'AUTRE'" x-cloak></i>
+                        {{ __('Phase non définie') }} : <strong class="aui-tabular">{{ (int) $parcoursCounts['AUTRE'] }}</strong>
                     </button>
                 @endif
                 <button type="button"
-                        class="btn btn-xs btn-outline-secondary"
-                        :class="{ 'active font-weight-bold': activeFilter === 'transition' }"
-                        :style="pillStyle('transition', '')"
+                        class="aui-badge aui-badge-neutral cursor-pointer transition"
+                        :style="pillStyle('transition')"
                         :aria-pressed="activeFilter === 'transition'"
                         @click="toggleMeasureFilter('transition', 'transition', null)">
-                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'transition'" x-cloak></i>
-                    {{ __('Transition < 30 min') }} : <strong>{{ $transitionCount }}</strong>
+                    <i class="fas fa-check-circle" x-show="activeFilter === 'transition'" x-cloak></i>
+                    {{ __('Transition < 30 min') }} : <strong class="aui-tabular">{{ $transitionCount }}</strong>
                 </button>
                 <button type="button"
-                        class="btn btn-xs btn-outline-dark"
-                        :class="{ 'active font-weight-bold': activeFilter === 'absents' }"
-                        :style="pillStyle('absents', '')"
+                        class="aui-badge aui-badge-neutral cursor-pointer transition"
+                        :style="pillStyle('absents')"
                         :aria-pressed="activeFilter === 'absents'"
                         @click="toggleMeasureFilter('absents', 'absents', null)">
-                    <i class="fas fa-check-circle mr-1" x-show="activeFilter === 'absents'" x-cloak></i>
-                    {{ __('Absents') }} : <strong>{{ $absentsCount }}</strong>
+                    <i class="fas fa-check-circle" x-show="activeFilter === 'absents'" x-cloak></i>
+                    {{ __('Absents') }} : <strong class="aui-tabular">{{ $absentsCount }}</strong>
                 </button>
                 <button type="button"
-                        class="btn btn-xs btn-link text-muted ml-auto p-0 px-1"
+                        class="aui-btn aui-btn-ghost aui-btn-xs ml-auto"
                         x-show="activeFilter !== 'all' && showActions"
                         x-cloak
                         @click="resetFilter()">
-                    <i class="fas fa-times mr-1"></i>{{ __('Tout afficher') }}
+                    <i class="fas fa-times"></i>{{ __('Tout afficher') }}
                 </button>
             @else
-                <span class="badge {{ $grandsProblemesCount > 0 ? 'badge-danger' : 'badge-secondary' }}">{{ __('Grands problèmes') }} : {{ $grandsProblemesCount }}</span>
-                <span class="badge" style="background-color: {{ $sansTache30Count > 0 ? '#fd7e14' : '#e9ecef' }}; color: {{ $sansTache30Count > 0 ? '#ffffff' : '#495057' }}">{{ __('Sans tâche >= 30 min') }} : {{ $sansTache30Count }}</span>
-                <span class="badge" style="background-color: #17a2b8; color: #ffffff;">N1 : {{ (int) ($parcoursCounts['N1'] ?? 0) }}</span>
-                <span class="badge" style="background-color: #6f42c1; color: #ffffff;">N2 : {{ (int) ($parcoursCounts['N2'] ?? 0) }}</span>
-                <span class="badge" style="background-color: #28a745; color: #ffffff;">N3 : {{ (int) ($parcoursCounts['N3'] ?? 0) }}</span>
-                <span class="badge badge-dark">{{ __('Absents') }} : {{ $absentsCount }}</span>
+                <span class="aui-badge {{ $grandsProblemesCount > 0 ? 'aui-badge-danger' : 'aui-badge-neutral' }} aui-tabular">{{ __('Grands problèmes') }} : {{ $grandsProblemesCount }}</span>
+                <span class="aui-badge {{ $sansTache30Count > 0 ? 'aui-badge-warning' : 'aui-badge-neutral' }} aui-tabular">{{ __('Sans tâche >= 30 min') }} : {{ $sansTache30Count }}</span>
+                <span class="aui-badge aui-badge-info aui-tabular">N1 : {{ (int) ($parcoursCounts['N1'] ?? 0) }}</span>
+                <span class="aui-badge aui-badge-brand aui-tabular">N2 : {{ (int) ($parcoursCounts['N2'] ?? 0) }}</span>
+                <span class="aui-badge aui-badge-success aui-tabular">N3 : {{ (int) ($parcoursCounts['N3'] ?? 0) }}</span>
+                <span class="aui-badge aui-badge-neutral aui-tabular">{{ __('Absents') }} : {{ $absentsCount }}</span>
             @endif
         </div>
 
         {{-- Zone 3 : Zone Action --}}
         <div data-widget-zone-actions="1" x-show="showActions" x-cloak>
-
-        @if($hasFilterInput)
-            <div class="px-2 py-1 border-bottom bg-light">
-                <div class="input-group input-group-xs">
-                    <input type="text"
-                           class="form-control form-control-sm"
-                           data-widget-filter-input="1"
-                           x-model="widgetQuery"
-                           placeholder="{{ __('Filtrer par apprenant, tâche ou groupe...') }}">
-                    <div class="input-group-append" x-show="widgetQuery.length > 0" x-cloak>
-                        <button type="button" class="btn btn-sm btn-default" @click="widgetQuery = ''; saveUiState()">
-                            <i class="fas fa-times text-muted"></i>
+            @if($hasFilterInput)
+                <div class="border-b px-3 py-2" style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
+                    <div class="relative">
+                        <i class="fas fa-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" style="color: var(--aui-text-muted);"></i>
+                        <input type="text"
+                               class="aui-input aui-input-sm pl-7 pr-7"
+                               data-widget-filter-input="1"
+                               x-model="widgetQuery"
+                               placeholder="{{ __('Filtrer par apprenant, tâche ou groupe...') }}">
+                        <button type="button"
+                                x-show="widgetQuery.length > 0"
+                                x-cloak
+                                @click="widgetQuery = ''; saveUiState()"
+                                class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] opacity-65 hover:opacity-100"
+                                style="color: var(--aui-text-muted);">
+                            <i class="fas fa-times"></i>
                         </button>
                     </div>
                 </div>
-            </div>
-        @endif
+            @endif
 
-        {{-- Zone 2 : Corps Action --}}
-        <div class="card-body p-0 table-responsive gapp-widget-scroll-body {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
-            @if($isAdminSummaryMode)
-                {{-- Mode Admin sans filtre Groupe ni Projet : synthèse par Groupe --}}
-                <table class="table table-sm table-bordered mb-0" data-admin-summary-table="1">
-                    <thead>
-                        <tr>
-                            <th>{{ __('Groupe & Mesures') }}</th>
-                            <th style="width: 150px;">{{ __('Action') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($parGroupeList as $groupe)
-                            @php
-                                $gPct = $groupe['conformite_pct'] ?? null;
-                                $gPctLabel = $gPct === null ? '—' : (((int) $gPct) . ' % conformes');
-                                $gPctBg = $gPct === null ? '#6c757d' : ((int) $gPct === 100 ? '#28a745' : ((int) $gPct >= 75 ? '#fd7e14' : '#dc3545'));
-                                $gSearch = mb_strtolower((string) ($groupe['groupe_nom'] ?? ''));
-                            @endphp
-                            <tr x-show="matches(@js($gSearch))">
-                                <td>
-                                    <div class="d-flex flex-wrap align-items-center mb-1" style="gap: 4px;">
-                                        <strong class="text-dark">{{ $groupe['groupe_nom'] }}</strong>
-                                        <span class="badge" style="background-color: {{ $gPctBg }}; color: #ffffff;">{{ $gPctLabel }}</span>
-                                        <span class="badge badge-light border">{{ $groupe['total_apprenants'] }} {{ __('apprenant(s)') }}</span>
-                                    </div>
-                                    <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                                        @if((int) ($groupe['grands_problemes_count'] ?? 0) > 0)
-                                            <span class="badge badge-danger">{{ __('Grands problèmes') }} : {{ $groupe['grands_problemes_count'] }}</span>
-                                        @endif
-                                        @if((int) ($groupe['sans_tache_30min_count'] ?? 0) > 0)
-                                            <span class="badge" style="background-color: #fd7e14; color: #ffffff;">{{ __('>= 30 min') }} : {{ $groupe['sans_tache_30min_count'] }}</span>
-                                        @endif
-                                        <span class="badge" style="background-color: #17a2b8; color: #ffffff;">N1 : {{ (int) ($groupe['parcours_counts']['N1'] ?? 0) }}</span>
-                                        <span class="badge" style="background-color: #6f42c1; color: #ffffff;">N2 : {{ (int) ($groupe['parcours_counts']['N2'] ?? 0) }}</span>
-                                        <span class="badge" style="background-color: #28a745; color: #ffffff;">N3 : {{ (int) ($groupe['parcours_counts']['N3'] ?? 0) }}</span>
-                                        @if((int) ($groupe['transition_count'] ?? 0) > 0)
-                                            <span class="badge badge-secondary">{{ __('Transition') }} : {{ $groupe['transition_count'] }}</span>
-                                        @endif
-                                        @if((int) ($groupe['absents_count'] ?? 0) > 0)
-                                            <span class="badge badge-dark">{{ __('Absents') }} : {{ $groupe['absents_count'] }}</span>
-                                        @endif
-                                    </div>
-                                </td>
-                                <td class="align-middle text-nowrap">
-                                    <a href="{{ $groupe['url_ouvrir_groupe'] ?? '#' }}" class="btn btn-xs btn-primary">
-                                        <i class="fas fa-folder-open mr-1"></i>{{ __('Ouvrir ce groupe') }}
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
+            <div class="aui-widget-scroll overflow-x-auto {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
+                @if($isAdminSummaryMode)
+                    <table class="aui-table" data-admin-summary-table="1">
+                        <thead>
                             <tr>
-                                <td colspan="2" class="text-center text-muted py-3">{{ __('Aucun groupe actif.') }}</td>
+                                <th>{{ __('Groupe & Mesures') }}</th>
+                                <th class="w-40 text-right">{{ __('Action') }}</th>
                             </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            @else
-                {{-- Repli Inbox Zero si le filtre sélectionné tombe à 0 après un refresh --}}
-                <div x-show="activeFilterIsEmpty"
-                     x-cloak
-                     data-widget-empty-filter="1"
-                     class="p-3 text-center text-muted small border-bottom">
-                    <div class="mb-2">
-                        <i class="fas fa-check-circle text-success mr-1"></i>
-                        {{ __('Aucun élément pour ce filtre') }}<strong x-text="filterLabels[activeFilter] ? ' (' + filterLabels[activeFilter] + ')' : ''"></strong>.
-                    </div>
-                    <button type="button" class="btn btn-xs btn-outline-primary" @click="resetFilter()">
-                        <i class="fas fa-list mr-1"></i>{{ __('Tout afficher') }}
-                    </button>
-                </div>
-
-                {{-- 1. Grands problèmes --}}
-                @if($grandsProblemesCount > 0)
-                    <div class="border-bottom"
-                         data-section-group="grands_problemes"
-                         x-show="(activeFilter === 'all' || activeFilter === 'grands_problemes') && matches(@js($grandsProblemesSearch))">
-                        <div class="px-2 py-1 d-flex justify-content-between align-items-center text-white"
-                             style="background-color: #dc3545; cursor: pointer;"
-                             @click="toggleSection('grands_problemes')">
-                            <span class="small font-weight-bold">
-                                <i class="fas mr-1" :class="isSectionOpen('grands_problemes', @js($grandsProblemesSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
-                                <i class="fas fa-exclamation-triangle mr-1"></i>{{ __('Grands problèmes') }}
-                            </span>
-                            <span class="badge badge-light">{{ $grandsProblemesCount }}</span>
+                        </thead>
+                        <tbody>
+                            @forelse($parGroupeList as $groupe)
+                                @php
+                                    $gPct = $groupe['conformite_pct'] ?? null;
+                                    $gPctLabel = $gPct === null ? '—' : (((int) $gPct) . ' % conformes');
+                                    $gPctBadge = $gPct === null ? 'aui-badge-neutral' : ((int) $gPct === 100 ? 'aui-badge-success' : ((int) $gPct >= 75 ? 'aui-badge-warning' : 'aui-badge-danger'));
+                                    $gSearch = mb_strtolower((string) ($groupe['groupe_nom'] ?? ''));
+                                @endphp
+                                <tr x-show="matches(@js($gSearch))">
+                                    <td>
+                                        <div class="mb-1 flex flex-wrap items-center gap-1.5">
+                                            <strong style="color: var(--aui-text);">{{ $groupe['groupe_nom'] }}</strong>
+                                            <span class="aui-badge {{ $gPctBadge }} aui-tabular">{{ $gPctLabel }}</span>
+                                            <span class="aui-badge aui-badge-neutral aui-tabular">{{ $groupe['total_apprenants'] }} {{ __('apprenant(s)') }}</span>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-1">
+                                            @if((int) ($groupe['grands_problemes_count'] ?? 0) > 0)
+                                                <span class="aui-badge aui-badge-danger aui-tabular">{{ __('Grands problèmes') }} : {{ $groupe['grands_problemes_count'] }}</span>
+                                            @endif
+                                            @if((int) ($groupe['sans_tache_30min_count'] ?? 0) > 0)
+                                                <span class="aui-badge aui-badge-warning aui-tabular">{{ __('>= 30 min') }} : {{ $groupe['sans_tache_30min_count'] }}</span>
+                                            @endif
+                                            <span class="aui-badge aui-badge-info aui-tabular">N1 : {{ (int) ($groupe['parcours_counts']['N1'] ?? 0) }}</span>
+                                            <span class="aui-badge aui-badge-brand aui-tabular">N2 : {{ (int) ($groupe['parcours_counts']['N2'] ?? 0) }}</span>
+                                            <span class="aui-badge aui-badge-success aui-tabular">N3 : {{ (int) ($groupe['parcours_counts']['N3'] ?? 0) }}</span>
+                                            @if((int) ($groupe['transition_count'] ?? 0) > 0)
+                                                <span class="aui-badge aui-badge-neutral aui-tabular">{{ __('Transition') }} : {{ $groupe['transition_count'] }}</span>
+                                            @endif
+                                            @if((int) ($groupe['absents_count'] ?? 0) > 0)
+                                                <span class="aui-badge aui-badge-neutral aui-tabular">{{ __('Absents') }} : {{ $groupe['absents_count'] }}</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="text-right">
+                                        <a href="{{ $groupe['url_ouvrir_groupe'] ?? '#' }}" class="aui-btn aui-btn-primary aui-btn-xs">
+                                            <i class="fas fa-folder-open"></i>{{ __('Ouvrir ce groupe') }}
+                                        </a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="2" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucun groupe actif.') }}</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                @else
+                    {{-- Repli Inbox Zero --}}
+                    <div x-show="activeFilterIsEmpty"
+                         x-cloak
+                         data-widget-empty-filter="1"
+                         class="border-b px-4 py-4 text-center text-xs"
+                         style="border-color: var(--aui-border); color: var(--aui-text-muted);">
+                        <div class="mb-2">
+                            <i class="fas fa-check-circle mr-1" style="color: var(--aui-status-success);"></i>
+                            {{ __('Aucun élément pour ce filtre') }}<strong x-text="filterLabels[activeFilter] ? ' (' + filterLabels[activeFilter] + ')' : ''"></strong>.
                         </div>
-                        <div x-show="isSectionOpen('grands_problemes', @js($grandsProblemesSearch))" x-cloak>
-                            <table class="table table-sm table-bordered mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>{{ __('Apprenant & État') }}</th>
-                                        <th style="width: 170px;">{{ __('Action') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($grandsProblemes as $item)
-                                        @php $itemSearch = $buildApprenantSearch($item); @endphp
-                                        <tr class="table-danger" x-show="matches(@js($itemSearch))">
-                                            <td>
-                                                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                                                    <strong class="text-dark">{{ $item['apprenant_nom'] }}</strong>
-                                                    @if($isAdmin && !empty($item['groupe_nom']))
-                                                        <span class="badge badge-secondary">{{ $item['groupe_nom'] }}</span>
-                                                    @endif
-                                                    @if(!empty($item['has_remediation']))
-                                                        <span class="badge" style="background-color: #fd7e14; color: #ffffff;">{{ __("Besoin d'aide") }}</span>
+                        <button type="button" class="aui-btn aui-btn-soft aui-btn-xs" @click="resetFilter()">
+                            <i class="fas fa-list"></i>{{ __('Tout afficher') }}
+                        </button>
+                    </div>
+
+                    {{-- 1. Grands problèmes --}}
+                    @if($grandsProblemesCount > 0)
+                        <div class="border-b"
+                             style="border-color: var(--aui-border);"
+                             data-section-group="grands_problemes"
+                             x-show="(activeFilter === 'all' || activeFilter === 'grands_problemes') && matches(@js($grandsProblemesSearch))">
+                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
+                                 style="background-color: var(--aui-status-danger-soft); color: var(--aui-status-danger-text); border-left: 3px solid var(--aui-status-danger);"
+                                 @click="toggleSection('grands_problemes')">
+                                <span class="flex items-center gap-1.5">
+                                    <i class="fas" :class="isSectionOpen('grands_problemes', @js($grandsProblemesSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                                    <i class="fas fa-exclamation-triangle"></i>{{ __('Grands problèmes') }}
+                                </span>
+                                <span class="aui-badge aui-badge-danger aui-tabular">{{ $grandsProblemesCount }}</span>
+                            </div>
+                            <div x-show="isSectionOpen('grands_problemes', @js($grandsProblemesSearch))" x-cloak>
+                                <table class="aui-table">
+                                    <thead>
+                                        <tr>
+                                            <th>{{ __('Apprenant & État') }}</th>
+                                            <th class="w-44 text-right">{{ __('Action') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($grandsProblemes as $item)
+                                            @php $itemSearch = $buildApprenantSearch($item); @endphp
+                                            <tr class="aui-table-row-danger" x-show="matches(@js($itemSearch))">
+                                                <td>
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        <strong style="color: var(--aui-text);">{{ $item['apprenant_nom'] }}</strong>
+                                                        @if($isAdmin && !empty($item['groupe_nom']))
+                                                            <span class="aui-badge aui-badge-neutral">{{ $item['groupe_nom'] }}</span>
+                                                        @endif
+                                                        @if(!empty($item['has_remediation']))
+                                                            <span class="aui-badge aui-badge-warning">{{ __("Besoin d'aide") }}</span>
+                                                        @endif
+                                                        @if((int) ($item['in_progress_count'] ?? 0) > 1)
+                                                            <span class="aui-badge aui-badge-warning">{{ $item['in_progress_count'] }} {{ __('tâches en cours') }}</span>
+                                                        @elseif((int) ($item['in_progress_count'] ?? 0) === 0)
+                                                            <span class="aui-badge aui-badge-danger">{{ __('0 tâche en cours') }}</span>
+                                                            <span class="aui-badge aui-badge-danger">{{ __('Sans tâche : :duree (> 1h)', ['duree' => $item['sans_tache_label'] ?? '< 1min']) }}</span>
+                                                            @if(!empty($item['dernier_statut_nom']))
+                                                                <span class="aui-badge aui-badge-neutral">{{ $item['dernier_statut_nom'] }}</span>
+                                                            @endif
+                                                        @endif
+                                                    </div>
+                                                    @if(!empty($item['remediation_taches']))
+                                                        <div class="mt-1 space-y-0.5 text-xs" style="color: var(--aui-status-danger-text);">
+                                                            @foreach($item['remediation_taches'] as $rem)
+                                                                <div>
+                                                                    <i class="fas fa-life-ring mr-1"></i>{{ $rem['titre'] }}
+                                                                    @if(!empty($rem['etat_code']) && $rem['etat_code'] !== 'BESOIN_AIDE')
+                                                                        <span class="aui-badge aui-badge-info">{{ $rem['etat_nom'] ?? $rem['etat_code'] }}</span>
+                                                                    @endif
+                                                                    @if(!$hasProjectFilter && !empty($rem['projet_titre']) && $rem['projet_titre'] !== '-')
+                                                                        <span style="color: var(--aui-text-muted);">· {{ $rem['projet_titre'] }}</span>
+                                                                    @endif
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
                                                     @endif
                                                     @if((int) ($item['in_progress_count'] ?? 0) > 1)
-                                                        <span class="badge" style="background-color: #fd7e14; color: #ffffff;">{{ $item['in_progress_count'] }} {{ __('tâches en cours') }}</span>
-                                                    @elseif((int) ($item['in_progress_count'] ?? 0) === 0)
-                                                        <span class="badge badge-danger">{{ __('0 tâche en cours') }}</span>
-                                                        <span class="badge badge-danger">{{ __('Sans tâche : :duree (> 1h)', ['duree' => $item['sans_tache_label'] ?? '< 1min']) }}</span>
+                                                        <div class="mt-1 space-y-0.5 text-xs">
+                                                            @foreach($item['in_progress_taches'] as $task)
+                                                                @php $tCode = $task['parcours_code'] ?? 'AUTRE'; @endphp
+                                                                <div class="flex flex-wrap items-center gap-1">
+                                                                    <span class="aui-badge {{ $parcoursBadgeClass($tCode) }}">{{ $tCode }}</span>
+                                                                    <span style="color: var(--aui-text);">{{ $task['titre'] }}</span>
+                                                                    @if(!$hasProjectFilter && !empty($task['projet_titre']) && $task['projet_titre'] !== '-')
+                                                                        <span class="aui-badge aui-badge-neutral">{{ $task['projet_titre'] }}</span>
+                                                                    @endif
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
+                                                    @endif
+                                                </td>
+                                                <td class="text-right">
+                                                    <div class="flex flex-wrap items-center justify-end gap-1">
+                                                        @foreach(($item['remediation_taches'] ?? []) as $rem)
+                                                            @if(!empty($rem['url_marquer_accompagne']) && $rem['url_marquer_accompagne'] !== '#')
+                                                                <button type="button"
+                                                                        class="aui-btn aui-btn-success aui-btn-xs"
+                                                                        data-marquer-accompagne-btn="1"
+                                                                        data-widget-action-url="{{ $rem['url_marquer_accompagne'] }}"
+                                                                        @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
+                                                                        @click.stop.prevent="
+                                                                            const b = $el;
+                                                                            if (b.disabled) return;
+                                                                            b.disabled = true;
+                                                                            fetch(b.dataset.widgetActionUrl || '', {
+                                                                                method: 'POST',
+                                                                                headers: {
+                                                                                    'Accept': 'application/json',
+                                                                                    'Content-Type': 'application/json',
+                                                                                    'X-Requested-With': 'XMLHttpRequest',
+                                                                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                                                                                },
+                                                                                body: '{}'
+                                                                            })
+                                                                            .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
+                                                                            .then(function (d) {
+                                                                                if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
+                                                                                window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                                                                            })
+                                                                            .catch(function (e) {
+                                                                                if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
+                                                                            })
+                                                                            .finally(function () { b.disabled = false; });
+                                                                        ">
+                                                                    <i class="fas fa-check"></i>{{ __('Traité') }}
+                                                                </button>
+                                                            @endif
+                                                        @endforeach
+                                                        <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                            <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
+                                                        </a>
+                                                        @if((int) ($item['in_progress_count'] ?? 0) === 0 && !empty($item['url_toutes_taches']))
+                                                            <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-soft aui-btn-icon-sm" title="{{ __('Toutes ses tâches') }}">
+                                                                <i class="fas fa-list"></i>
+                                                            </a>
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- 2. Sans tâche >= 30 min --}}
+                    @if($sansTache30Count > 0)
+                        <div class="border-b"
+                             style="border-color: var(--aui-border);"
+                             data-section-group="sans_tache_30min"
+                             x-show="(activeFilter === 'all' || activeFilter === 'sans_tache_30min') && matches(@js($sansTache30Search))">
+                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
+                                 style="background-color: var(--aui-status-warning-soft); color: var(--aui-status-warning-text); border-left: 3px solid var(--aui-status-warning);"
+                                 @click="toggleSection('sans_tache_30min')">
+                                <span class="flex items-center gap-1.5">
+                                    <i class="fas" :class="isSectionOpen('sans_tache_30min', @js($sansTache30Search)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                                    <i class="fas fa-hourglass-half"></i>{{ __('Sans tâche >= 30 min') }}
+                                </span>
+                                <span class="aui-badge aui-badge-warning aui-tabular">{{ $sansTache30Count }}</span>
+                            </div>
+                            <div x-show="isSectionOpen('sans_tache_30min', @js($sansTache30Search))" x-cloak>
+                                <table class="aui-table">
+                                    <thead>
+                                        <tr>
+                                            <th>{{ __('Apprenant & État') }}</th>
+                                            <th class="w-44 text-right">{{ __('Action') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($sansTache30 as $item)
+                                            @php $itemSearch = $buildApprenantSearch($item); @endphp
+                                            <tr class="aui-table-row-warning" x-show="matches(@js($itemSearch))">
+                                                <td>
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        <strong style="color: var(--aui-text);">{{ $item['apprenant_nom'] }}</strong>
+                                                        @if($isAdmin && !empty($item['groupe_nom']))
+                                                            <span class="aui-badge aui-badge-neutral">{{ $item['groupe_nom'] }}</span>
+                                                        @endif
+                                                        <span class="aui-badge aui-badge-warning">{{ __('0 tâche en cours') }}</span>
+                                                        <span class="aui-badge aui-badge-warning">{{ __('Sans tâche : :duree', ['duree' => $item['sans_tache_label'] ?? '< 1min']) }}</span>
                                                         @if(!empty($item['dernier_statut_nom']))
-                                                            <span class="badge badge-light border">{{ $item['dernier_statut_nom'] }}</span>
+                                                            <span class="aui-badge aui-badge-neutral">{{ $item['dernier_statut_nom'] }}</span>
                                                         @endif
-                                                    @endif
-                                                </div>
-                                                @if(!empty($item['remediation_taches']))
-                                                    <div class="mt-1 small text-danger">
-                                                        @foreach($item['remediation_taches'] as $rem)
-                                                            <div>
-                                                                <i class="fas fa-life-ring mr-1"></i>{{ $rem['titre'] }}
-                                                                @if(!empty($rem['etat_code']) && $rem['etat_code'] !== 'BESOIN_AIDE')
-                                                                    <span class="badge badge-info">{{ $rem['etat_nom'] ?? $rem['etat_code'] }}</span>
-                                                                @endif
-                                                                @if(!$hasProjectFilter && !empty($rem['projet_titre']) && $rem['projet_titre'] !== '-')
-                                                                    <span class="text-muted">· {{ $rem['projet_titre'] }}</span>
-                                                                @endif
-                                                            </div>
-                                                        @endforeach
                                                     </div>
-                                                @endif
-                                                @if((int) ($item['in_progress_count'] ?? 0) > 1)
-                                                    <div class="mt-1 small">
-                                                        @foreach($item['in_progress_taches'] as $task)
-                                                            @php $tCode = $task['parcours_code'] ?? 'AUTRE'; @endphp
-                                                            <div class="mt-1">
-                                                                <span class="badge" style="background-color: {{ $parcoursBadgeColors[$tCode] ?? '#6c757d' }}; color: #ffffff;">{{ $tCode }}</span>
-                                                                <span class="text-dark">{{ $task['titre'] }}</span>
-                                                                @if(!$hasProjectFilter && !empty($task['projet_titre']) && $task['projet_titre'] !== '-')
-                                                                    <span class="badge badge-light border">{{ $task['projet_titre'] }}</span>
-                                                                @endif
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-                                                @endif
-                                            </td>
-                                            <td class="align-middle text-nowrap">
-                                                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                                                    @foreach(($item['remediation_taches'] ?? []) as $rem)
-                                                        @if(!empty($rem['url_marquer_accompagne']) && $rem['url_marquer_accompagne'] !== '#')
-                                                            <button type="button"
-                                                                    class="btn btn-xs btn-success"
-                                                                    data-marquer-accompagne-btn="1"
-                                                                    data-widget-action-url="{{ $rem['url_marquer_accompagne'] }}"
-                                                                    @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
-                                                                    @click.stop.prevent="
-                                                                        const b = $el;
-                                                                        if (b.disabled) return;
-                                                                        b.disabled = true;
-                                                                        fetch(b.dataset.widgetActionUrl || '', {
-                                                                            method: 'POST',
-                                                                            headers: {
-                                                                                'Accept': 'application/json',
-                                                                                'Content-Type': 'application/json',
-                                                                                'X-Requested-With': 'XMLHttpRequest',
-                                                                                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
-                                                                            },
-                                                                            body: '{}'
-                                                                        })
-                                                                        .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.message || 'Erreur'); return d; })
-                                                                        .then(function (d) {
-                                                                            if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
-                                                                            window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
-                                                                        })
-                                                                        .catch(function (e) {
-                                                                            if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
-                                                                        })
-                                                                        .finally(function () { b.disabled = false; });
-                                                                    ">
-                                                                <i class="fas fa-check mr-1"></i>{{ __('Traité') }}
-                                                            </button>
+                                                </td>
+                                                <td class="text-right">
+                                                    <div class="flex items-center justify-end gap-1">
+                                                        <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                            <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
+                                                        </a>
+                                                        @if(!empty($item['url_toutes_taches']))
+                                                            <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-soft aui-btn-icon-sm" title="{{ __('Toutes ses tâches') }}">
+                                                                <i class="fas fa-list"></i>
+                                                            </a>
                                                         @endif
-                                                    @endforeach
-                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
-                                                        <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
-                                                    </a>
-                                                    @if((int) ($item['in_progress_count'] ?? 0) === 0 && !empty($item['url_toutes_taches']))
-                                                        <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
-                                                            <i class="fas fa-list"></i>
-                                                        </a>
-                                                    @endif
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                    </div>
-                @endif
+                    @endif
 
-                {{-- 2. Sans tâche >= 30 min --}}
-                @if($sansTache30Count > 0)
-                    <div class="border-bottom"
-                         data-section-group="sans_tache_30min"
-                         x-show="(activeFilter === 'all' || activeFilter === 'sans_tache_30min') && matches(@js($sansTache30Search))">
-                        <div class="px-2 py-1 d-flex justify-content-between align-items-center text-white"
-                             style="background-color: #fd7e14; cursor: pointer;"
-                             @click="toggleSection('sans_tache_30min')">
-                            <span class="small font-weight-bold">
-                                <i class="fas mr-1" :class="isSectionOpen('sans_tache_30min', @js($sansTache30Search)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
-                                <i class="fas fa-hourglass-half mr-1"></i>{{ __('Sans tâche >= 30 min') }}
-                            </span>
-                            <span class="badge badge-light">{{ $sansTache30Count }}</span>
-                        </div>
-                        <div x-show="isSectionOpen('sans_tache_30min', @js($sansTache30Search))" x-cloak>
-                            <table class="table table-sm table-bordered mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>{{ __('Apprenant & État') }}</th>
-                                        <th style="width: 170px;">{{ __('Action') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($sansTache30 as $item)
-                                        @php $itemSearch = $buildApprenantSearch($item); @endphp
-                                        <tr class="table-warning" x-show="matches(@js($itemSearch))">
-                                            <td>
-                                                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                                                    <strong class="text-dark">{{ $item['apprenant_nom'] }}</strong>
-                                                    @if($isAdmin && !empty($item['groupe_nom']))
-                                                        <span class="badge badge-secondary">{{ $item['groupe_nom'] }}</span>
-                                                    @endif
-                                                    <span class="badge" style="background-color: #fd7e14; color: #ffffff;">{{ __('0 tâche en cours') }}</span>
-                                                    <span class="badge" style="background-color: #fd7e14; color: #ffffff;">{{ __('Sans tâche : :duree', ['duree' => $item['sans_tache_label'] ?? '< 1min']) }}</span>
-                                                    @if(!empty($item['dernier_statut_nom']))
-                                                        <span class="badge badge-light border">{{ $item['dernier_statut_nom'] }}</span>
-                                                    @endif
-                                                </div>
-                                            </td>
-                                            <td class="align-middle text-nowrap">
-                                                <div class="d-flex align-items-center" style="gap: 4px;">
-                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
-                                                        <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
-                                                    </a>
-                                                    @if(!empty($item['url_toutes_taches']))
-                                                        <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
-                                                            <i class="fas fa-list"></i>
-                                                        </a>
-                                                    @endif
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                @endif
-
-                {{-- 3. En cours par niveau (Parcours-N1 / Parcours-N2 / Parcours-N3 / AUTRE) --}}
-                @foreach($enCoursParNiveau as $niveau)
-                    @php
-                        $lvlCode = $niveau['code'] ?? 'AUTRE';
-                        $lvlSectionKey = 'niveau_' . $lvlCode;
-                        $lvlColor = $niveau['color_bg'] ?? '#6c757d';
-                        $lvlSearchParts = [$lvlCode, (string) ($niveau['label'] ?? '')];
-                        foreach (($niveau['taches'] ?? []) as $tg) {
-                            $lvlSearchParts[] = (string) ($tg['tache_titre'] ?? '');
-                            $lvlSearchParts[] = (string) ($tg['projet_titre'] ?? '');
-                            foreach (($tg['apprenants'] ?? []) as $ap) {
-                                $lvlSearchParts[] = $buildApprenantSearch($ap);
+                    {{-- 3. En cours par niveau (Parcours-N1 / N2 / N3 / AUTRE) --}}
+                    @foreach($enCoursParNiveau as $niveau)
+                        @php
+                            $lvlCode = $niveau['code'] ?? 'AUTRE';
+                            $lvlSectionKey = 'niveau_' . $lvlCode;
+                            $lvlSearchParts = [$lvlCode, (string) ($niveau['label'] ?? '')];
+                            foreach (($niveau['taches'] ?? []) as $tg) {
+                                $lvlSearchParts[] = (string) ($tg['tache_titre'] ?? '');
+                                $lvlSearchParts[] = (string) ($tg['projet_titre'] ?? '');
+                                foreach (($tg['apprenants'] ?? []) as $ap) {
+                                    $lvlSearchParts[] = $buildApprenantSearch($ap);
+                                }
                             }
-                        }
-                        $lvlSearch = mb_strtolower(implode(' ', array_filter($lvlSearchParts)));
-                    @endphp
-                    <div class="border-bottom"
-                         data-section-group="niveau_{{ $lvlCode }}"
-                         x-show="(activeFilter === 'all' || activeFilter === @js($lvlCode)) && matches(@js($lvlSearch))">
-                        <div class="px-2 py-1 d-flex justify-content-between align-items-center text-white"
-                             style="background-color: {{ $lvlColor }}; cursor: pointer;"
-                             @click="toggleSection(@js($lvlSectionKey))">
-                            <span class="small font-weight-bold">
-                                <i class="fas mr-1" :class="isSectionOpen(@js($lvlSectionKey), @js($lvlSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
-                                {{ $niveau['label'] }}
-                            </span>
-                            <span class="badge badge-light">{{ (int) ($niveau['apprenants_count'] ?? 0) }}</span>
-                        </div>
-                        <div x-show="isSectionOpen(@js($lvlSectionKey), @js($lvlSearch))" x-cloak>
-                            @foreach(($niveau['taches'] ?? []) as $tIdx => $tacheGroup)
-                                @php
-                                    $tKey = $buildTaskKey($lvlCode, $tacheGroup, $tIdx);
-                                    $tSearchParts = [
-                                        $lvlCode,
-                                        (string) ($tacheGroup['tache_titre'] ?? ''),
-                                        (string) ($tacheGroup['projet_titre'] ?? ''),
-                                        !empty($tacheGroup['is_live_coding_prototype']) ? 'live coding prototype' : '',
-                                    ];
-                                    foreach (($tacheGroup['apprenants'] ?? []) as $ap) {
-                                        $tSearchParts[] = $buildApprenantSearch($ap);
-                                    }
-                                    $tSearch = mb_strtolower(implode(' ', array_filter($tSearchParts)));
-                                @endphp
-                                <div class="border-top" data-task-subgroup="{{ $tKey }}" x-show="matches(@js($tSearch))">
-                                    <div class="px-2 py-1 bg-light d-flex flex-wrap justify-content-between align-items-center small"
-                                         style="cursor: pointer; gap: 4px;"
-                                         @click="toggleTask(@js($tKey))">
-                                        <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                                            <i class="fas text-muted" :class="isTaskOpen(@js($tKey), @js($tSearch)) ? 'fa-caret-down' : 'fa-caret-right'"></i>
-                                            <span class="badge" style="background-color: {{ $lvlColor }}; color: #ffffff;">{{ $lvlCode }}</span>
-                                            @if(!empty($tacheGroup['is_live_coding_prototype']))
-                                                <span class="badge" style="background-color: #e83e8c; color: #ffffff;">
-                                                    <i class="fas fa-bolt mr-1"></i>{{ __('Live Coding Prototype') }}
-                                                </span>
-                                            @endif
-                                            <strong class="text-dark">{{ $tacheGroup['tache_titre'] }}</strong>
-                                            @if(!$hasProjectFilter && !empty($tacheGroup['projet_titre']) && $tacheGroup['projet_titre'] !== '-')
-                                                <span class="text-muted">· {{ $tacheGroup['projet_titre'] }}</span>
-                                            @endif
-                                        </div>
-                                        <div class="d-flex align-items-center" style="gap: 4px;">
-                                            <span class="badge badge-secondary">{{ (int) ($tacheGroup['apprenants_count'] ?? 0) }} · {{ (int) ($tacheGroup['pct_presents'] ?? 0) }} %</span>
-                                            @if(!empty($tacheGroup['tuto_url']))
-                                                <a href="{{ $tacheGroup['tuto_url'] }}"
+                            $lvlSearch = mb_strtolower(implode(' ', array_filter($lvlSearchParts)));
+                        @endphp
+                        <div class="border-b"
+                             style="border-color: var(--aui-border);"
+                             data-section-group="niveau_{{ $lvlCode }}"
+                             x-show="(activeFilter === 'all' || activeFilter === @js($lvlCode)) && matches(@js($lvlSearch))">
+                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
+                                 style="{{ $parcoursSectionStyle($lvlCode) }}"
+                                 @click="toggleSection(@js($lvlSectionKey))">
+                                <span class="flex items-center gap-1.5">
+                                    <i class="fas" :class="isSectionOpen(@js($lvlSectionKey), @js($lvlSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                                    {{ $niveau['label'] }}
+                                </span>
+                                <span class="aui-badge {{ $parcoursBadgeClass($lvlCode) }} aui-tabular">{{ (int) ($niveau['apprenants_count'] ?? 0) }}</span>
+                            </div>
+                            <div x-show="isSectionOpen(@js($lvlSectionKey), @js($lvlSearch))" x-cloak>
+                                @foreach(($niveau['taches'] ?? []) as $tIdx => $tacheGroup)
+                                    @php
+                                        $tKey = $buildTaskKey($lvlCode, $tacheGroup, $tIdx);
+                                        $tSearchParts = [
+                                            $lvlCode,
+                                            (string) ($tacheGroup['tache_titre'] ?? ''),
+                                            (string) ($tacheGroup['projet_titre'] ?? ''),
+                                            !empty($tacheGroup['is_live_coding_prototype']) ? 'live coding prototype' : '',
+                                        ];
+                                        foreach (($tacheGroup['apprenants'] ?? []) as $ap) {
+                                            $tSearchParts[] = $buildApprenantSearch($ap);
+                                        }
+                                        $tSearch = mb_strtolower(implode(' ', array_filter($tSearchParts)));
+                                    @endphp
+                                    <div class="border-t" style="border-color: var(--aui-border);" data-task-subgroup="{{ $tKey }}" x-show="matches(@js($tSearch))">
+                                        <div class="flex cursor-pointer flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs"
+                                             style="background-color: var(--aui-surface-subtle);"
+                                             @click="toggleTask(@js($tKey))">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                <i class="fas" style="color: var(--aui-text-muted);" :class="isTaskOpen(@js($tKey), @js($tSearch)) ? 'fa-caret-down' : 'fa-caret-right'"></i>
+                                                <span class="aui-badge {{ $parcoursBadgeClass($lvlCode) }}">{{ $lvlCode }}</span>
+                                                @if(!empty($tacheGroup['is_live_coding_prototype']))
+                                                    <span class="aui-badge aui-badge-brand">
+                                                        <i class="fas fa-bolt"></i>{{ __('Live Coding Prototype') }}
+                                                    </span>
+                                                @endif
+                                                <strong style="color: var(--aui-text);">{{ $tacheGroup['tache_titre'] }}</strong>
+                                                @if(!$hasProjectFilter && !empty($tacheGroup['projet_titre']) && $tacheGroup['projet_titre'] !== '-')
+                                                    <span style="color: var(--aui-text-muted);">· {{ $tacheGroup['projet_titre'] }}</span>
+                                                @endif
+                                            </div>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="aui-badge aui-badge-neutral aui-tabular">{{ (int) ($tacheGroup['apprenants_count'] ?? 0) }} · {{ (int) ($tacheGroup['pct_presents'] ?? 0) }} %</span>
+                                                @if(!empty($tacheGroup['tuto_url']))
+                                                    <a href="{{ $tacheGroup['tuto_url'] }}"
+                                                       target="_blank"
+                                                       rel="noopener"
+                                                       class="aui-badge aui-badge-info"
+                                                       title="{{ __('Consulter le tutoriel de la tâche') }}"
+                                                       @click.stop>
+                                                        <i class="fas fa-book-open"></i>{{ __('Tuto') }}
+                                                    </a>
+                                                @endif
+                                                <a href="{{ $tacheGroup['url_liste_groupe'] ?? '#' }}"
                                                    target="_blank"
                                                    rel="noopener"
-                                                   class="badge"
-                                                   style="background-color: #17a2b8; color: #ffffff; text-decoration: none;"
-                                                   title="{{ __('Consulter le tutoriel de la tâche') }}"
+                                                   class="aui-btn aui-btn-soft aui-btn-xs"
+                                                   title="{{ __('Liste groupe pour cette tâche') }}"
                                                    @click.stop>
-                                                    📘 {{ __('Tuto') }}
+                                                    <i class="fas fa-list"></i>{{ __('Liste groupe') }}
                                                 </a>
-                                            @endif
-                                            <a href="{{ $tacheGroup['url_liste_groupe'] ?? '#' }}"
-                                               target="_blank"
-                                               rel="noopener"
-                                               class="btn btn-xs btn-outline-info py-0 px-1"
-                                               title="{{ __('Liste groupe pour cette tâche') }}"
-                                               @click.stop>
-                                                <i class="fas fa-list mr-1"></i>{{ __('Liste groupe') }}
-                                            </a>
+                                            </div>
+                                        </div>
+                                        <div x-show="isTaskOpen(@js($tKey), @js($tSearch))" x-cloak>
+                                            <table class="aui-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>{{ __('Apprenant & État') }}</th>
+                                                        <th class="w-44 text-right">{{ __('Action') }}</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach(($tacheGroup['apprenants'] ?? []) as $item)
+                                                        @php $itemSearch = $buildApprenantSearch($item); @endphp
+                                                        <tr x-show="matches(@js($itemSearch))">
+                                                            <td>
+                                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                                    <strong style="color: var(--aui-text);">{{ $item['apprenant_nom'] }}</strong>
+                                                                    @if($isAdmin && !empty($item['groupe_nom']))
+                                                                        <span class="aui-badge aui-badge-neutral">{{ $item['groupe_nom'] }}</span>
+                                                                    @endif
+                                                                    @php $activeTaskEtat = $item['in_progress_taches'][0]['etat_code'] ?? 'IN_PROGRESS'; @endphp
+                                                                    @if(in_array($activeTaskEtat, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true))
+                                                                        <span class="aui-badge aui-badge-brand">
+                                                                            <i class="fas fa-bolt"></i>{{ $item['in_progress_taches'][0]['etat_nom'] ?? __('Live Coding') }}
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="aui-badge aui-badge-success">{{ __('En cours') }}</span>
+                                                                    @endif
+                                                                </div>
+                                                            </td>
+                                                            <td class="text-right">
+                                                                <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                                    <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
+                                                                </a>
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
                                         </div>
                                     </div>
-                                    <div x-show="isTaskOpen(@js($tKey), @js($tSearch))" x-cloak>
-                                        <table class="table table-sm table-bordered mb-0">
-                                            <thead>
-                                                <tr>
-                                                    <th>{{ __('Apprenant & État') }}</th>
-                                                    <th style="width: 170px;">{{ __('Action') }}</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach(($tacheGroup['apprenants'] ?? []) as $item)
-                                                    @php $itemSearch = $buildApprenantSearch($item); @endphp
-                                                    <tr x-show="matches(@js($itemSearch))">
-                                                        <td>
-                                                            <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                                                                <strong class="text-dark">{{ $item['apprenant_nom'] }}</strong>
-                                                                @if($isAdmin && !empty($item['groupe_nom']))
-                                                                    <span class="badge badge-secondary">{{ $item['groupe_nom'] }}</span>
-                                                                @endif
-                                                                @php $activeTaskEtat = $item['in_progress_taches'][0]['etat_code'] ?? 'IN_PROGRESS'; @endphp
-                                                                @if(in_array($activeTaskEtat, ['IN_LIVE_CODING', 'READY_FOR_LIVE_CODING'], true))
-                                                                    <span class="badge" style="background-color: #6f42c1; color: #ffffff;">
-                                                                        <i class="fas fa-bolt mr-1"></i>{{ $item['in_progress_taches'][0]['etat_nom'] ?? __('Live Coding') }}
-                                                                    </span>
-                                                                @else
-                                                                    <span class="badge" style="background-color: #28a745; color: #ffffff;">{{ __('En cours') }}</span>
-                                                                @endif
-                                                            </div>
-                                                        </td>
-                                                        <td class="align-middle text-nowrap">
-                                                            <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
-                                                                <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+
+                    {{-- 4. Transition (< 30 min) --}}
+                    @if($transitionCount > 0)
+                        <div class="border-b"
+                             style="border-color: var(--aui-border);"
+                             data-section-group="transition"
+                             x-show="(activeFilter === 'all' || activeFilter === 'transition') && matches(@js($transitionSearch))">
+                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
+                                 style="background-color: var(--aui-status-neutral-soft); color: var(--aui-status-neutral-text); border-left: 3px solid var(--aui-status-neutral);"
+                                 @click="toggleSection('transition')">
+                                <span class="flex items-center gap-1.5">
+                                    <i class="fas" :class="isSectionOpen('transition', @js($transitionSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                                    <i class="fas fa-exchange-alt"></i>{{ __('Transition (< 30 min)') }}
+                                </span>
+                                <span class="aui-badge aui-badge-neutral aui-tabular">{{ $transitionCount }}</span>
+                            </div>
+                            <div x-show="isSectionOpen('transition', @js($transitionSearch))" x-cloak>
+                                <table class="aui-table">
+                                    <thead>
+                                        <tr>
+                                            <th>{{ __('Apprenant & État') }}</th>
+                                            <th class="w-44 text-right">{{ __('Action') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($transitionList as $item)
+                                            @php $itemSearch = $buildApprenantSearch($item); @endphp
+                                            <tr x-show="matches(@js($itemSearch))">
+                                                <td>
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        <strong style="color: var(--aui-text);">{{ $item['apprenant_nom'] }}</strong>
+                                                        @if($isAdmin && !empty($item['groupe_nom']))
+                                                            <span class="aui-badge aui-badge-neutral">{{ $item['groupe_nom'] }}</span>
+                                                        @endif
+                                                        <span class="aui-badge aui-badge-neutral">{{ __('0 tâche en cours') }}</span>
+                                                        <span class="aui-badge aui-badge-info">{{ __('Sans tâche : :duree', ['duree' => $item['sans_tache_label'] ?? '< 1min']) }}</span>
+                                                        @if(!empty($item['dernier_statut_nom']))
+                                                            <span class="aui-badge aui-badge-neutral">{{ $item['dernier_statut_nom'] }}</span>
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                                <td class="text-right">
+                                                    <div class="flex items-center justify-end gap-1">
+                                                        <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                            <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
+                                                        </a>
+                                                        @if(!empty($item['url_toutes_taches']))
+                                                            <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-soft aui-btn-icon-sm" title="{{ __('Toutes ses tâches') }}">
+                                                                <i class="fas fa-list"></i>
                                                             </a>
-                                                        </td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            @endforeach
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                    </div>
-                @endforeach
+                    @endif
 
-                {{-- 4. Transition (< 30 min) --}}
-                @if($transitionCount > 0)
-                    <div class="border-bottom"
-                         data-section-group="transition"
-                         x-show="(activeFilter === 'all' || activeFilter === 'transition') && matches(@js($transitionSearch))">
-                        <div class="px-2 py-1 d-flex justify-content-between align-items-center text-white"
-                             style="background-color: #6c757d; cursor: pointer;"
-                             @click="toggleSection('transition')">
-                            <span class="small font-weight-bold">
-                                <i class="fas mr-1" :class="isSectionOpen('transition', @js($transitionSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
-                                <i class="fas fa-exchange-alt mr-1"></i>{{ __('Transition (< 30 min)') }}
-                            </span>
-                            <span class="badge badge-light">{{ $transitionCount }}</span>
-                        </div>
-                        <div x-show="isSectionOpen('transition', @js($transitionSearch))" x-cloak>
-                            <table class="table table-sm table-bordered mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>{{ __('Apprenant & État') }}</th>
-                                        <th style="width: 170px;">{{ __('Action') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($transitionList as $item)
-                                        @php $itemSearch = $buildApprenantSearch($item); @endphp
-                                        <tr x-show="matches(@js($itemSearch))">
-                                            <td>
-                                                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                                                    <strong class="text-dark">{{ $item['apprenant_nom'] }}</strong>
-                                                    @if($isAdmin && !empty($item['groupe_nom']))
-                                                        <span class="badge badge-secondary">{{ $item['groupe_nom'] }}</span>
-                                                    @endif
-                                                    <span class="badge badge-secondary">{{ __('0 tâche en cours') }}</span>
-                                                    <span class="badge" style="background-color: #17a2b8; color: #ffffff;">{{ __('Sans tâche : :duree', ['duree' => $item['sans_tache_label'] ?? '< 1min']) }}</span>
-                                                    @if(!empty($item['dernier_statut_nom']))
-                                                        <span class="badge badge-light border">{{ $item['dernier_statut_nom'] }}</span>
-                                                    @endif
-                                                </div>
-                                            </td>
-                                            <td class="align-middle text-nowrap">
-                                                <div class="d-flex align-items-center" style="gap: 4px;">
-                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
-                                                        <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
-                                                    </a>
-                                                    @if(!empty($item['url_toutes_taches']))
-                                                        <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
-                                                            <i class="fas fa-list"></i>
-                                                        </a>
-                                                    @endif
-                                                </div>
-                                            </td>
+                    {{-- 5. Absents du jour --}}
+                    @if($absentsCount > 0)
+                        <div class="border-b"
+                             style="border-color: var(--aui-border);"
+                             data-section-group="absents"
+                             x-show="(activeFilter === 'all' || activeFilter === 'absents') && matches(@js($absentsSearch))">
+                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
+                                 style="background-color: var(--aui-status-neutral-soft); color: var(--aui-text); border-left: 3px solid var(--aui-text-muted);"
+                                 @click="toggleSection('absents')">
+                                <span class="flex items-center gap-1.5">
+                                    <i class="fas" :class="isSectionOpen('absents', @js($absentsSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                                    <i class="fas fa-user-slash"></i>{{ __('Absents du jour') }}
+                                </span>
+                                <span class="aui-badge aui-badge-neutral aui-tabular">{{ $absentsCount }}</span>
+                            </div>
+                            <div x-show="isSectionOpen('absents', @js($absentsSearch))" x-cloak>
+                                <table class="aui-table">
+                                    <thead>
+                                        <tr>
+                                            <th>{{ __('Apprenant & État') }}</th>
+                                            <th class="w-44 text-right">{{ __('Action') }}</th>
                                         </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                @endif
-
-                {{-- 5. Absents du jour --}}
-                @if($absentsCount > 0)
-                    <div class="border-bottom"
-                         data-section-group="absents"
-                         x-show="(activeFilter === 'all' || activeFilter === 'absents') && matches(@js($absentsSearch))">
-                        <div class="px-2 py-1 d-flex justify-content-between align-items-center text-white"
-                             style="background-color: #343a40; cursor: pointer;"
-                             @click="toggleSection('absents')">
-                            <span class="small font-weight-bold">
-                                <i class="fas mr-1" :class="isSectionOpen('absents', @js($absentsSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
-                                <i class="fas fa-user-slash mr-1"></i>{{ __('Absents du jour') }}
-                            </span>
-                            <span class="badge badge-light">{{ $absentsCount }}</span>
-                        </div>
-                        <div x-show="isSectionOpen('absents', @js($absentsSearch))" x-cloak>
-                            <table class="table table-sm table-bordered mb-0">
-                                <thead>
-                                    <tr>
-                                        <th>{{ __('Apprenant & État') }}</th>
-                                        <th style="width: 170px;">{{ __('Action') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($absentsList as $item)
-                                        @php $itemSearch = $buildApprenantSearch($item); @endphp
-                                        <tr class="table-light" x-show="matches(@js($itemSearch))">
-                                            <td>
-                                                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                                                    <strong class="text-dark">{{ $item['apprenant_nom'] }}</strong>
-                                                    @if($isAdmin && !empty($item['groupe_nom']))
-                                                        <span class="badge badge-secondary">{{ $item['groupe_nom'] }}</span>
-                                                    @endif
-                                                    <span class="badge badge-dark">{{ __('Absent') }}</span>
-                                                    @if((int) ($item['in_progress_count'] ?? 0) === 0)
-                                                        <span class="badge badge-secondary">{{ __('0 tâche en cours') }}</span>
-                                                        <span class="badge badge-light border">{{ __('Sans tâche : :duree', ['duree' => $item['sans_tache_label'] ?? '< 1min']) }}</span>
-                                                    @else
-                                                        <span class="badge badge-info">{{ $item['in_progress_count'] }} {{ __('tâche(s) en cours') }}</span>
-                                                    @endif
-                                                </div>
-                                            </td>
-                                            <td class="align-middle text-nowrap">
-                                                <div class="d-flex align-items-center" style="gap: 4px;">
-                                                    <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
-                                                        <i class="fas fa-tasks mr-1"></i>{{ __('Tâches en cours') }}
-                                                    </a>
-                                                    @if((int) ($item['in_progress_count'] ?? 0) === 0 && !empty($item['url_toutes_taches']))
-                                                        <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info" title="{{ __('Toutes ses tâches') }}">
-                                                            <i class="fas fa-list"></i>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($absentsList as $item)
+                                            @php $itemSearch = $buildApprenantSearch($item); @endphp
+                                            <tr x-show="matches(@js($itemSearch))">
+                                                <td>
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        <strong style="color: var(--aui-text);">{{ $item['apprenant_nom'] }}</strong>
+                                                        @if($isAdmin && !empty($item['groupe_nom']))
+                                                            <span class="aui-badge aui-badge-neutral">{{ $item['groupe_nom'] }}</span>
+                                                        @endif
+                                                        <span class="aui-badge aui-badge-neutral">{{ __('Absent') }}</span>
+                                                        @if((int) ($item['in_progress_count'] ?? 0) === 0)
+                                                            <span class="aui-badge aui-badge-neutral">{{ __('0 tâche en cours') }}</span>
+                                                            <span class="aui-badge aui-badge-neutral">{{ __('Sans tâche : :duree', ['duree' => $item['sans_tache_label'] ?? '< 1min']) }}</span>
+                                                        @else
+                                                            <span class="aui-badge aui-badge-info">{{ $item['in_progress_count'] }} {{ __('tâche(s) en cours') }}</span>
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                                <td class="text-right">
+                                                    <div class="flex items-center justify-end gap-1">
+                                                        <a href="{{ $item['url_taches_en_cours'] ?? '#' }}" target="_blank" rel="noopener" class="aui-btn aui-btn-secondary aui-btn-xs">
+                                                            <i class="fas fa-tasks"></i>{{ __('Tâches en cours') }}
                                                         </a>
-                                                    @endif
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                                                        @if((int) ($item['in_progress_count'] ?? 0) === 0 && !empty($item['url_toutes_taches']))
+                                                            <a href="{{ $item['url_toutes_taches'] }}" target="_blank" rel="noopener" class="aui-btn aui-btn-soft aui-btn-icon-sm" title="{{ __('Toutes ses tâches') }}">
+                                                                <i class="fas fa-list"></i>
+                                                            </a>
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                    </div>
+                    @endif
                 @endif
-            @endif
-        </div>
-
-        @if(!empty($payload['link']))
-            <div class="card-footer py-2 d-flex justify-content-between align-items-center small">
-                <a href="{{ $payload['link'] }}"
-                   class="text-info font-weight-bold ml-auto"
-                   @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
-                    {{ __('Voir tout') }} <i class="fas fa-arrow-circle-right ml-1"></i>
-                </a>
             </div>
-        @endif
+
+            @if(!empty($payload['link']))
+                <div class="aui-card-footer text-xs">
+                    <a href="{{ $payload['link'] }}"
+                       class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                       style="color: var(--aui-brand);"
+                       @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
+                        <span>{{ __('Voir tout') }}</span>
+                        <i class="fas fa-arrow-right text-[11px]"></i>
+                    </a>
+                </div>
+            @endif
         </div>
     @endif
 </div>

@@ -714,8 +714,8 @@ class WidgetIteration3FormateurTest extends TestCase
         $this->assertTrue($pref->getParametre('is_collapsed'));
 
         $rendered = app(\Modules\PkgWidgets\Services\WidgetService::class)->renderWidget($widgetModel, $pref, $ctx['userFormateur1']);
-        $this->assertStringContainsString('col-lg-12', $rendered['col_class']);
-        $this->assertStringContainsString('collapsed-card', $rendered['html']);
+        $this->assertStringContainsString('lg:col-span-2', $rendered['col_class']);
+        $this->assertStringContainsString('data-display-mode="title"', $rendered['html']);
         $this->assertStringNotContainsString('fa-search-plus', $rendered['html']);
 
         // Enregistrement display_mode ('indicators') via save-preference + rejet 422 si invalide

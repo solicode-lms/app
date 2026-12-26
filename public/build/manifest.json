@@ -1,18 +1,18 @@
 {
-  "_module.esm-BsYt07yO.js": {
-    "file": "assets/module.esm-BsYt07yO.js",
-    "name": "module.esm"
+  "_AsideMenu-!~{009}~.js": {
+    "file": "assets/AsideMenu-CksuuEqD.css",
+    "src": "_AsideMenu-!~{009}~.js"
   },
-  "_registerAlpineCrud-!~{009}~.js": {
-    "file": "assets/registerAlpineCrud-CksuuEqD.css",
-    "src": "_registerAlpineCrud-!~{009}~.js"
-  },
-  "_registerAlpineCrud-CYjjZTeS.js": {
-    "file": "assets/registerAlpineCrud-CYjjZTeS.js",
-    "name": "registerAlpineCrud",
+  "_AsideMenu-C8dxxRDF.js": {
+    "file": "assets/AsideMenu-C8dxxRDF.js",
+    "name": "AsideMenu",
     "css": [
-      "assets/registerAlpineCrud-CksuuEqD.css"
+      "assets/AsideMenu-CksuuEqD.css"
     ]
+  },
+  "_registerAlpineCrud-CQ-pbazX.js": {
+    "file": "assets/registerAlpineCrud-CQ-pbazX.js",
+    "name": "registerAlpineCrud"
   },
   "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot": {
     "file": "assets/fa-brands-400-DnkPfk3o.eot",
@@ -91,7 +91,7 @@
     "src": "node_modules/admin-lte/plugins/summernote/font/summernote.woff2"
   },
   "resources/css/admin-tw.css": {
-    "file": "assets/admin-tw-i8NwPu7l.css",
+    "file": "assets/admin-tw-DOZAscbT.css",
     "src": "resources/css/admin-tw.css",
     "isEntry": true
   },
@@ -157,40 +157,40 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-BfqgUimh.css",
+    "file": "assets/public-B2-sqfAZ.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/admin-tw.js": {
-    "file": "assets/admin-tw-DsIIQq4b.js",
+    "file": "assets/admin-tw-BSyBr18I.js",
     "name": "admin-tw",
     "src": "resources/js/admin-tw.js",
     "isEntry": true,
     "imports": [
-      "_module.esm-BsYt07yO.js"
+      "_registerAlpineCrud-CQ-pbazX.js"
     ]
   },
   "resources/js/admin-v3.js": {
-    "file": "assets/admin-v3-dsW--5nh.js",
+    "file": "assets/admin-v3-BmJRkGiT.js",
     "name": "admin-v3",
     "src": "resources/js/admin-v3.js",
     "isEntry": true,
     "imports": [
-      "_module.esm-BsYt07yO.js",
-      "_registerAlpineCrud-CYjjZTeS.js"
+      "_registerAlpineCrud-CQ-pbazX.js",
+      "_AsideMenu-C8dxxRDF.js"
     ],
     "css": [
       "assets/admin-v3-Bp-YLnCF.css"
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-DLL45pxO.js",
+    "file": "assets/admin-ZQivnGmf.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-CYjjZTeS.js",
-      "_module.esm-BsYt07yO.js"
+      "_AsideMenu-C8dxxRDF.js",
+      "_registerAlpineCrud-CQ-pbazX.js"
     ],
     "css": [
       "assets/admin-D4QdVZ-n.css"
