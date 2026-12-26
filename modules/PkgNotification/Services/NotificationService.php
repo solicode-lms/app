@@ -2,84 +2,82 @@
 
 namespace Modules\PkgNotification\Services;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Modules\PkgNotification\Services\Base\BaseNotificationService;
- 
 
 /**
- * Classe NotificationService pour gérer la persistance de l'entité Notification.
+ * Service métier Notification — architecture V3 stateless (`Base3Service`).
+ *
+ * @gapp-version V3
  */
 class NotificationService extends BaseNotificationService
 {
-
-    // Ne pas recherche ou mettre  à jour le champs data
-    protected $fieldsSearchable = [
+    /**
+     * Ne pas rechercher sur la colonne JSON `data`.
+     *
+     * @var array<int, string>
+     */
+    protected array $fieldsSearchable = [
         'user_id',
         'title',
         'message',
         'is_read',
         'type',
-        'sent_at'
+        'sent_at',
     ];
 
-
-    public function prepareDataForIndexView(array $params = []): array{
-
-        $this->viewState->init("filter.notification.is_read", 0);
-        return parent::prepareDataForIndexView( $params);
-    }
-
     /**
-     * Calculs dynamiques sur l'entité Notification
+     * Calculs dynamiques sur l'entité Notification.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
      */
-    public function dataCalcul($data): mixed
+    public function dataCalcul(array $data): array
     {
         $notification = parent::dataCalcul($data);
-        // En cas d'édition ou enrichissement de données
-        if (isset($notification->id)) {
-            $notification->is_read = (bool) $notification->is_read;
+        if (array_key_exists('is_read', $notification)) {
+            $notification['is_read'] = (bool) $notification['is_read'];
         }
 
         return $notification;
     }
 
     /**
-     * Envoie une notification à un utilisateur
-     * data doit contient : lien à visiter pour rendre la notification readed
+     * Expose le lien d'action éventuel (`data_lien`) et la date relative (`sent_at_human`).
+     *
+     * @return array<string, mixed>
+     */
+    public function serializeItem(Model $item): array
+    {
+        $data = parent::serializeItem($item);
+        $rawData = is_array($item->data) ? $item->data : [];
+        $sentAt = $item->sent_at ? Carbon::parse($item->sent_at) : null;
+
+        $data['data_lien'] = !empty($rawData['lien']) && is_string($rawData['lien']) ? $rawData['lien'] : null;
+        $data['sent_at_human'] = $sentAt ? $sentAt->diffForHumans() : null;
+
+        return $data;
+    }
+
+    /**
+     * Envoie une notification à un utilisateur.
      */
     public function sendNotification(int $userId, string $title, string $message, array $data = [], ?string $type = null)
     {
-
-        // Exemple de data
-        // [
-        //     'lien' => route('realisationTaches.index',  ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $realisationTache->id]),
-        //     'realisationTache' => $realisationTache->id
-        // ],
-
-        // data doit contient : lien à visiter pour rendre la notification readed
-        //   'lien' => route('realisationTaches.index',  ['contextKey' => 'realisationTache.index', 'action' => 'edit', 'id' => $realisationTache->id]),
-        
         return $this->create([
             'user_id' => $userId,
             'title' => $title,
             'message' => $message,
             'type' => $type,
-            'data' => empty($data) ? null : $data, // ✅ On passe l'array brut, Laravel gère grâce au cast
+            'data' => empty($data) ? null : $data,
             'sent_at' => now(),
         ]);
     }
 
-
     /**
-     * Envoie une notification liée à un modèle pour rendre les notifications "read" après visite.
-     *
-     * @param string $modelName Nom du modèle sans namespace (ex: "realisationTache")
-     * @param int|string $modelId ID de l'entité concernée
-     * @param int $userId ID de l'utilisateur cible
-     * @param string|null $title Titre de la notification
-     * @param string|null $message Message de la notification
-     * @param string|null $type Type de notification (optionnel)
-     * @return \Illuminate\Database\Eloquent\Model
+     * Envoie une notification liée à un modèle pour ouvrir directement la fiche concernée.
      */
     public function sendNotificationToReadData(
         string $modelName,
@@ -89,19 +87,16 @@ class NotificationService extends BaseNotificationService
         ?string $message = null,
         ?string $type = null
     ) {
-        // Définir un titre par défaut si non fourni
         if (empty($title)) {
-            $title = "Notification liée à " . Str::headline($modelName);
+            $title = 'Notification liée à ' . Str::headline($modelName);
         }
 
-        // Définir un message par défaut si non fourni
         if (empty($message)) {
-            $message = "Une action a été réalisée sur " . Str::lower(Str::headline($modelName)) . ".";
+            $message = 'Une action a été réalisée sur ' . Str::lower(Str::headline($modelName)) . '.';
         }
 
-        // Construire dynamiquement la route d'édition
-        $routeName = Str::camel(Str::plural($modelName)) . '.index'; // Ex: realisationTaches.index
-        $contextKey = Str::camel($modelName) . '.index'; // Ex: realisationTache.index
+        $routeName = Str::camel(Str::plural($modelName)) . '.index';
+        $contextKey = Str::camel($modelName) . '.index';
 
         $data = [
             'lien' => route($routeName, [
@@ -121,12 +116,10 @@ class NotificationService extends BaseNotificationService
         );
     }
 
-
-
     /**
-     * Marquer une notification comme lue
+     * Marque une notification comme lue.
      */
-    public function markAsRead(int $notificationId)
+    public function markAsRead(int $notificationId): void
     {
         $notification = $this->find($notificationId);
         if ($notification && !$notification->is_read) {
@@ -135,7 +128,7 @@ class NotificationService extends BaseNotificationService
     }
 
     /**
-     * Marquer toutes les notifications comme lues pour l'utilisateur courant
+     * Marque toutes les notifications non lues d'un utilisateur comme lues.
      */
     public function markAllAsReadForUser(int $userId): void
     {
@@ -146,7 +139,7 @@ class NotificationService extends BaseNotificationService
     }
 
     /**
-     * Récupérer les notifications non lues pour un utilisateur
+     * Récupère les notifications non lues pour un utilisateur.
      */
     public function getUnreadNotifications(int $userId, int $limit = 10)
     {
@@ -159,7 +152,7 @@ class NotificationService extends BaseNotificationService
     }
 
     /**
-     * Compter les notifications non lues pour un utilisateur
+     * Compte les notifications non lues pour un utilisateur.
      */
     public function countUnreadNotifications(int $userId): int
     {

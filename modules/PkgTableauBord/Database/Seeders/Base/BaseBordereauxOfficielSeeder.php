@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgTableauBord\Services\BordereauxOfficielService;
 
 class BaseBordereauxOfficielSeeder extends Seeder
 {
-    public static int $order = 120;
+    public static int $order = 116;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -97,17 +97,17 @@ class BaseBordereauxOfficielSeeder extends Seeder
                 }
 
 
-                $bordereauxOfficielData =[
-                        "module_id" => $module_id,
-                        "groupe_id" => $groupe_id,
-                        "annee_formation_id" => $annee_formation_id,
-                        "nb_apprenants" => isset($row["nb_apprenants"]) && $row["nb_apprenants"] !== "" ? $row["nb_apprenants"] : null,
-                        "taux_conformite_calcul" => isset($row["taux_conformite_calcul"]) && $row["taux_conformite_calcul"] !== "" ? $row["taux_conformite_calcul"] : null,
-                        "statut" => isset($row["statut"]) && $row["statut"] !== "" ? $row["statut"] : null,
-                        "date_scellement" => isset($row["date_scellement"]) && $row["date_scellement"] !== "" ? $row["date_scellement"] : null,
-                        "hash_signature" => isset($row["hash_signature"]) && $row["hash_signature"] !== "" ? $row["hash_signature"] : null,
-                        "genere_par_user_id" => $genere_par_user_id,
-                    "reference" => $row["reference"] ?? null ,
+                $bordereauxOfficielData = [
+                        'module_id' => $module_id,
+                        'groupe_id' => $groupe_id,
+                        'annee_formation_id' => $annee_formation_id,
+                        'nb_apprenants' => isset($row['nb_apprenants']) && $row['nb_apprenants'] !== '' ? $row['nb_apprenants'] : null,
+                        'taux_conformite_calcul' => isset($row['taux_conformite_calcul']) && $row['taux_conformite_calcul'] !== '' ? $row['taux_conformite_calcul'] : null,
+                        'statut' => isset($row['statut']) && $row['statut'] !== '' ? $row['statut'] : null,
+                        'date_scellement' => isset($row['date_scellement']) && $row['date_scellement'] !== '' ? $row['date_scellement'] : null,
+                        'hash_signature' => isset($row['hash_signature']) && $row['hash_signature'] !== '' ? $row['hash_signature'] : null,
+                        'genere_par_user_id' => $genere_par_user_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $bordereauxOfficiel = null;
@@ -121,6 +121,7 @@ class BaseBordereauxOfficielSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

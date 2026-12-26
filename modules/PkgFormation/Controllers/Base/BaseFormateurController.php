@@ -12,12 +12,12 @@ use Modules\Core\Services\SysColorService;
 use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgFormation\App\Exports\FormateurExport;
 use Modules\PkgFormation\App\Imports\FormateurImport;
 use Modules\PkgFormation\App\Requests\FormateurRequest;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
@@ -58,6 +58,7 @@ class BaseFormateurController extends CrudController
     protected SpecialiteService $specialiteService;
     protected GroupeService $groupeService;
     protected UserService $userService;
+    protected UniteApprentissageService $uniteApprentissageService;
     protected SysColorService $sysColorService;
     protected PresenceService $presenceService;
     protected RealisationTacheService $realisationTacheService;
@@ -70,6 +71,7 @@ class BaseFormateurController extends CrudController
         SpecialiteService $specialiteService,
         GroupeService $groupeService,
         UserService $userService,
+        UniteApprentissageService $uniteApprentissageService,
         SysColorService $sysColorService,
         PresenceService $presenceService,
         RealisationTacheService $realisationTacheService
@@ -80,6 +82,7 @@ class BaseFormateurController extends CrudController
         $this->specialiteService = $specialiteService;
         $this->groupeService = $groupeService;
         $this->userService = $userService;
+        $this->uniteApprentissageService = $uniteApprentissageService;
         $this->sysColorService = $sysColorService;
         $this->presenceService = $presenceService;
         $this->realisationTacheService = $realisationTacheService;
@@ -109,16 +112,16 @@ class BaseFormateurController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'users' => $this->userService->all(),
-            'specialites' => $this->specialiteService->all(),
-            'groupes' => $this->groupeService->all(),
+            'users' => $this->userService->allForSelect(),
+            'specialites' => $this->specialiteService->allForSelect(),
+            'groupes' => $this->groupeService->allForSelect(),
+            'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
+            'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
             'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
-            'sysColors' => $this->sysColorService->all(),
-            'formateurs' => $this->formateurService->all(),
+            'sysColors' => $this->sysColorService->allForSelect(),
             'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
-            'presences' => $this->presenceService->all(),
-            'realisationTaches' => $this->realisationTacheService->all(),
-            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'presences' => $this->presenceService->allForSelect(),
+            'realisationTaches' => $this->realisationTacheService->allForSelect(),
             'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
             'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
         ];

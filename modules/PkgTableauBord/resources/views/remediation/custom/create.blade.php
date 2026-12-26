@@ -1,1 +1,0 @@
-@extends('PkgTableauBord::remediation.create')

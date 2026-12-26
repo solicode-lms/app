@@ -1,1 +1,0 @@
-@extends('PkgTableauBord::logActiviteFormateur._index')

@@ -397,6 +397,19 @@
         'channel' => 'formateur.suiviAccompagnements',
         'modalIdPrefix' => 'formateur-suiviAccompagnements',
     ])
+    @include('PkgTableauBord::bordereauxOfficiel._fields', [
+        'channel' => 'user.bordereauxOfficiels',
+        'modalIdPrefix' => 'user-bordereauxOfficiels',
+        'lockedFields' => ['genere_par_user_id'],
+        'editableFields' => [],
+        'modules' => $modules ?? collect(),
+        'groupes' => $groupes ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+    ])
+    @include('PkgTableauBord::bordereauxOfficiel._show', [
+        'channel' => 'user.bordereauxOfficiels',
+        'modalIdPrefix' => 'user-bordereauxOfficiels',
+    ])
     @include('PkgAutorisation::profile._fields', [
         'channel' => 'user.profiles',
         'modalIdPrefix' => 'user-profiles',
@@ -406,6 +419,16 @@
     @include('PkgAutorisation::profile._show', [
         'channel' => 'user.profiles',
         'modalIdPrefix' => 'user-profiles',
+    ])
+    @include('PkgNotification::notification._fields', [
+        'channel' => 'user.notifications',
+        'modalIdPrefix' => 'user-notifications',
+        'lockedFields' => ['user_id'],
+        'editableFields' => [],
+    ])
+    @include('PkgNotification::notification._show', [
+        'channel' => 'user.notifications',
+        'modalIdPrefix' => 'user-notifications',
     ])
 @endif
 @show

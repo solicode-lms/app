@@ -20,6 +20,8 @@ use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
+use Modules\PkgFormation\Services\AnneeFormationService;
+use Modules\PkgFormation\Services\ModuleService;
 use Modules\PkgFormation\Services\SpecialiteService;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
@@ -66,6 +68,8 @@ class BaseUserController extends CrudController
     protected UniteApprentissageService $uniteApprentissageService;
     protected SysColorService $sysColorService;
     protected RealisationTacheService $realisationTacheService;
+    protected ModuleService $moduleService;
+    protected AnneeFormationService $anneeFormationService;
 
     /**
      * Initialise les services nécessaires à l'entité User et à ses sélecteurs relationnels.
@@ -80,7 +84,9 @@ class BaseUserController extends CrudController
         SpecialiteService $specialiteService,
         UniteApprentissageService $uniteApprentissageService,
         SysColorService $sysColorService,
-        RealisationTacheService $realisationTacheService
+        RealisationTacheService $realisationTacheService,
+        ModuleService $moduleService,
+        AnneeFormationService $anneeFormationService
     ) {
         parent::__construct();
         $this->service = $userService;
@@ -94,6 +100,8 @@ class BaseUserController extends CrudController
         $this->uniteApprentissageService = $uniteApprentissageService;
         $this->sysColorService = $sysColorService;
         $this->realisationTacheService = $realisationTacheService;
+        $this->moduleService = $moduleService;
+        $this->anneeFormationService = $anneeFormationService;
     }
 
     /**
@@ -120,23 +128,27 @@ class BaseUserController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'roles' => $this->roleService->all(),
-            'nationalites' => $this->nationaliteService->all(),
-            'niveauxScolaires' => $this->niveauxScolaireService->all(),
+            'roles' => $this->roleService->allForSelect(),
+            'nationalites' => $this->nationaliteService->allForSelect(),
+            'niveauxScolaires' => $this->niveauxScolaireService->allForSelect(),
             'equipeProjets' => EquipeProjet::with('sysColor')->get(),
-            'sousGroupes' => $this->sousGroupeService->all(),
-            'groupes' => $this->groupeService->all(),
+            'sousGroupes' => $this->sousGroupeService->allForSelect(),
+            'groupes' => $this->groupeService->allForSelect(),
             'apprenantPermissions' => $this->buildEntityPermissions('apprenant'),
-            'specialites' => $this->specialiteService->all(),
+            'specialites' => $this->specialiteService->allForSelect(),
             'formateurPermissions' => $this->buildEntityPermissions('formateur'),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
+            'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
             'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
             'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
-            'sysColors' => $this->sysColorService->all(),
+            'sysColors' => $this->sysColorService->allForSelect(),
             'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
-            'realisationTaches' => $this->realisationTacheService->all(),
+            'realisationTaches' => $this->realisationTacheService->allForSelect(),
             'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
+            'modules' => $this->moduleService->allForSelect(),
+            'anneeFormations' => $this->anneeFormationService->allForSelect(),
+            'bordereauxOfficielPermissions' => $this->buildEntityPermissions('bordereauxOfficiel'),
             'profilePermissions' => $this->buildEntityPermissions('profile'),
+            'notificationPermissions' => $this->buildEntityPermissions('notification'),
         ];
     }
 

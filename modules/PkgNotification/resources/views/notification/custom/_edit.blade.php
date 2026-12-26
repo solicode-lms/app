@@ -1,1 +1,0 @@
-@extends('PkgNotification::notification._edit')

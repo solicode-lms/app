@@ -23,9 +23,19 @@
                 'tab' => 'formateurs',
             ],
             [
+                'channel' => 'user.bordereauxOfficiels',
+                'foreignKey' => 'genere_par_user_id',
+                'tab' => 'bordereauxOfficiels',
+            ],
+            [
                 'channel' => 'user.profiles',
                 'foreignKey' => 'user_id',
                 'tab' => 'profiles',
+            ],
+            [
+                'channel' => 'user.notifications',
+                'foreignKey' => 'user_id',
+                'tab' => 'notifications',
             ],
         ],
         'width' => 1050,
@@ -101,12 +111,30 @@
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'bordereauxOfficiels'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'bordereauxOfficiels'">
+                <i class="fas fa-table"></i>
+                <span>{{ __('PkgTableauBord::bordereauxOfficiel.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'profiles'
                         ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
                         : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
                     @click="activeTab = 'profiles'">
                 <i class="fas fa-table"></i>
                 <span>{{ __('PkgAutorisation::profile.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'notifications'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'notifications'">
+                <i class="fas fa-bell"></i>
+                <span>{{ __('PkgNotification::notification.plural') }}</span>
             </button>
         </div>
 
@@ -412,6 +440,21 @@
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'bordereauxOfficiels'" x-cloak>
+            @include('PkgTableauBord::bordereauxOfficiel._index', [
+                'isMany' => true,
+                'channel' => 'user.bordereauxOfficiels',
+                'modalIdPrefix' => 'user-bordereauxOfficiels',
+                'includeModals' => false,
+                'lockedFields' => ['genere_par_user_id'],
+                'modules' => $modules ?? collect(),
+                'groupes' => $groupes ?? collect(),
+                'anneeFormations' => $anneeFormations ?? collect(),
+                'genereParUsers' => $genereParUsers ?? collect(),
+                'bordereauxOfficielPermissions' => $bordereauxOfficielPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'profiles'" x-cloak>
             @include('PkgAutorisation::profile._index', [
                 'isMany' => true,
@@ -421,6 +464,18 @@
                 'lockedFields' => ['user_id'],
                 'users' => $users ?? collect(),
                 'profilePermissions' => $profilePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'notifications'" x-cloak>
+            @include('PkgNotification::notification._index', [
+                'isMany' => true,
+                'channel' => 'user.notifications',
+                'modalIdPrefix' => 'user-notifications',
+                'includeModals' => false,
+                'lockedFields' => ['user_id'],
+                'users' => $users ?? collect(),
+                'notificationPermissions' => $notificationPermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>

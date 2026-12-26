@@ -6,15 +6,13 @@
 namespace Modules\PkgFormation\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
-use Modules\PkgCompetences\Services\CompetenceService;
-use Modules\PkgCompetences\Services\MicroCompetenceService;
-use Modules\PkgCompetences\Services\PhaseEvaluationService;
-use Modules\PkgCompetences\Services\UniteApprentissageService;
+use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgFormation\App\Exports\ModuleExport;
 use Modules\PkgFormation\App\Imports\ModuleImport;
 use Modules\PkgFormation\App\Requests\ModuleRequest;
+use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FiliereService;
-use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\ModuleService;
 
 /**
@@ -51,11 +49,9 @@ class BaseModuleController extends CrudController
 
     protected ModuleService $moduleService;
     protected FiliereService $filiereService;
-    protected CompetenceService $competenceService;
-    protected MicroCompetenceService $microCompetenceService;
-    protected UniteApprentissageService $uniteApprentissageService;
-    protected FormateurService $formateurService;
-    protected PhaseEvaluationService $phaseEvaluationService;
+    protected GroupeService $groupeService;
+    protected AnneeFormationService $anneeFormationService;
+    protected UserService $userService;
 
     /**
      * Initialise les services nécessaires à l'entité Module et à ses sélecteurs relationnels.
@@ -63,21 +59,17 @@ class BaseModuleController extends CrudController
     public function __construct(
         ModuleService $moduleService,
         FiliereService $filiereService,
-        CompetenceService $competenceService,
-        MicroCompetenceService $microCompetenceService,
-        UniteApprentissageService $uniteApprentissageService,
-        FormateurService $formateurService,
-        PhaseEvaluationService $phaseEvaluationService
+        GroupeService $groupeService,
+        AnneeFormationService $anneeFormationService,
+        UserService $userService
     ) {
         parent::__construct();
         $this->service = $moduleService;
         $this->moduleService = $moduleService;
         $this->filiereService = $filiereService;
-        $this->competenceService = $competenceService;
-        $this->microCompetenceService = $microCompetenceService;
-        $this->uniteApprentissageService = $uniteApprentissageService;
-        $this->formateurService = $formateurService;
-        $this->phaseEvaluationService = $phaseEvaluationService;
+        $this->groupeService = $groupeService;
+        $this->anneeFormationService = $anneeFormationService;
+        $this->userService = $userService;
     }
 
     /**
@@ -104,18 +96,13 @@ class BaseModuleController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'filieres' => $this->filiereService->all(),
-            'modules' => $this->moduleService->all(),
+            'filieres' => $this->filiereService->allForSelect(),
             'competencePermissions' => $this->buildEntityPermissions('competence'),
-            'competences' => $this->competenceService->all(),
             'microCompetencePermissions' => $this->buildEntityPermissions('microCompetence'),
-            'microCompetences' => $this->microCompetenceService->all(),
-            'uniteApprentissagePermissions' => $this->buildEntityPermissions('uniteApprentissage'),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
-            'formateurs' => $this->formateurService->all(),
-            'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
-            'phaseEvaluations' => $this->phaseEvaluationService->all(),
-            'critereEvaluationPermissions' => $this->buildEntityPermissions('critereEvaluation'),
+            'groupes' => $this->groupeService->allForSelect(),
+            'anneeFormations' => $this->anneeFormationService->allForSelect(),
+            'genereParUsers' => $this->userService->allForSelect(),
+            'bordereauxOfficielPermissions' => $this->buildEntityPermissions('bordereauxOfficiel'),
         ];
     }
 

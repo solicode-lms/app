@@ -370,6 +370,19 @@
         'channel' => 'affectationProjet.tacheAffectations',
         'modalIdPrefix' => 'affectationProjet-tacheAffectations',
     ])
+    @include('PkgTableauBord::bordereauxOfficiel._fields', [
+        'channel' => 'anneeFormation.bordereauxOfficiels',
+        'modalIdPrefix' => 'anneeFormation-bordereauxOfficiels',
+        'lockedFields' => ['annee_formation_id'],
+        'editableFields' => [],
+        'modules' => $modules ?? collect(),
+        'groupes' => $groupes ?? collect(),
+        'genereParUsers' => $genereParUsers ?? collect(),
+    ])
+    @include('PkgTableauBord::bordereauxOfficiel._show', [
+        'channel' => 'anneeFormation.bordereauxOfficiels',
+        'modalIdPrefix' => 'anneeFormation-bordereauxOfficiels',
+    ])
     @include('PkgApprenants::groupe._fields', [
         'channel' => 'anneeFormation.groupes',
         'modalIdPrefix' => 'anneeFormation-groupes',
@@ -395,6 +408,19 @@
     @include('PkgRealisationProjets::affectationProjet._show', [
         'channel' => 'groupe.affectationProjets',
         'modalIdPrefix' => 'groupe-affectationProjets',
+    ])
+    @include('PkgTableauBord::bordereauxOfficiel._fields', [
+        'channel' => 'groupe.bordereauxOfficiels',
+        'modalIdPrefix' => 'groupe-bordereauxOfficiels',
+        'lockedFields' => ['groupe_id'],
+        'editableFields' => [],
+        'modules' => $modules ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'genereParUsers' => $genereParUsers ?? collect(),
+    ])
+    @include('PkgTableauBord::bordereauxOfficiel._show', [
+        'channel' => 'groupe.bordereauxOfficiels',
+        'modalIdPrefix' => 'groupe-bordereauxOfficiels',
     ])
     @include('PkgCreationProjet::projet._fields', [
         'channel' => 'groupe.projets',

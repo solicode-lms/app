@@ -346,7 +346,6 @@
         'modalIdPrefix' => 'module-competences',
         'lockedFields' => ['module_id'],
         'editableFields' => [],
-        'modules' => $modules ?? collect(),
     ])
     @include('PkgCompetences::competence._show', [
         'channel' => 'module.competences',
@@ -357,46 +356,23 @@
         'modalIdPrefix' => 'competence-microCompetences',
         'lockedFields' => ['competence_id'],
         'editableFields' => [],
-        'competences' => $competences ?? collect(),
     ])
     @include('PkgCompetences::microCompetence._show', [
         'channel' => 'competence.microCompetences',
         'modalIdPrefix' => 'competence-microCompetences',
     ])
-    @include('PkgCompetences::uniteApprentissage._fields', [
-        'channel' => 'microCompetence.uniteApprentissages',
-        'modalIdPrefix' => 'microCompetence-uniteApprentissages',
-        'lockedFields' => ['micro_competence_id'],
+    @include('PkgTableauBord::bordereauxOfficiel._fields', [
+        'channel' => 'module.bordereauxOfficiels',
+        'modalIdPrefix' => 'module-bordereauxOfficiels',
+        'lockedFields' => ['module_id'],
         'editableFields' => [],
-        'microCompetences' => $microCompetences ?? collect(),
+        'groupes' => $groupes ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'genereParUsers' => $genereParUsers ?? collect(),
     ])
-    @include('PkgCompetences::uniteApprentissage._show', [
-        'channel' => 'microCompetence.uniteApprentissages',
-        'modalIdPrefix' => 'microCompetence-uniteApprentissages',
-    ])
-    @include('PkgCompetences::chapitre._fields', [
-        'channel' => 'uniteApprentissage.chapitres',
-        'modalIdPrefix' => 'uniteApprentissage-chapitres',
-        'lockedFields' => ['unite_apprentissage_id'],
-        'editableFields' => [],
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
-    ])
-    @include('PkgCompetences::chapitre._show', [
-        'channel' => 'uniteApprentissage.chapitres',
-        'modalIdPrefix' => 'uniteApprentissage-chapitres',
-    ])
-    @include('PkgCompetences::critereEvaluation._fields', [
-        'channel' => 'uniteApprentissage.critereEvaluations',
-        'modalIdPrefix' => 'uniteApprentissage-critereEvaluations',
-        'lockedFields' => ['unite_apprentissage_id'],
-        'editableFields' => [],
-        'phaseEvaluations' => $phaseEvaluations ?? collect(),
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
-    ])
-    @include('PkgCompetences::critereEvaluation._show', [
-        'channel' => 'uniteApprentissage.critereEvaluations',
-        'modalIdPrefix' => 'uniteApprentissage-critereEvaluations',
+    @include('PkgTableauBord::bordereauxOfficiel._show', [
+        'channel' => 'module.bordereauxOfficiels',
+        'modalIdPrefix' => 'module-bordereauxOfficiels',
     ])
 @endif
 @show

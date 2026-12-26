@@ -8,6 +8,7 @@ namespace Modules\PkgFormation\Controllers\Base;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\Services\NatureLivrableService;
 use Modules\PkgCreationProjet\Services\ProjetService;
@@ -19,6 +20,7 @@ use Modules\PkgFormation\App\Requests\AnneeFormationRequest;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FiliereService;
 use Modules\PkgFormation\Services\FormateurService;
+use Modules\PkgFormation\Services\ModuleService;
 use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
 use Modules\PkgSessions\Services\SessionFormationService;
 
@@ -54,6 +56,8 @@ class BaseAnneeFormationController extends CrudController
     protected EvaluateurService $evaluateurService;
     protected ApprenantService $apprenantService;
     protected TacheService $tacheService;
+    protected ModuleService $moduleService;
+    protected UserService $userService;
     protected FiliereService $filiereService;
     protected FormateurService $formateurService;
     protected SessionFormationService $sessionFormationService;
@@ -70,6 +74,8 @@ class BaseAnneeFormationController extends CrudController
         EvaluateurService $evaluateurService,
         ApprenantService $apprenantService,
         TacheService $tacheService,
+        ModuleService $moduleService,
+        UserService $userService,
         FiliereService $filiereService,
         FormateurService $formateurService,
         SessionFormationService $sessionFormationService,
@@ -84,6 +90,8 @@ class BaseAnneeFormationController extends CrudController
         $this->evaluateurService = $evaluateurService;
         $this->apprenantService = $apprenantService;
         $this->tacheService = $tacheService;
+        $this->moduleService = $moduleService;
+        $this->userService = $userService;
         $this->filiereService = $filiereService;
         $this->formateurService = $formateurService;
         $this->sessionFormationService = $sessionFormationService;
@@ -115,25 +123,28 @@ class BaseAnneeFormationController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'projets' => $this->projetService->all(),
-            'groupes' => $this->groupeService->all(),
-            'evaluateurs' => $this->evaluateurService->all(),
+            'projets' => $this->projetService->allForSelect(),
+            'groupes' => $this->groupeService->allForSelect(),
+            'evaluateurs' => $this->evaluateurService->allForSelect(),
             'affectationProjetPermissions' => $this->buildEntityPermissions('affectationProjet'),
-            'apprenants' => $this->apprenantService->all(),
+            'apprenants' => $this->apprenantService->allForSelect(),
             'etatsRealisationProjets' => EtatsRealisationProjet::with('sysColor')->orderBy('ordre')->get(),
             'realisationProjetPermissions' => $this->buildEntityPermissions('realisationProjet'),
-            'taches' => $this->tacheService->all(),
+            'taches' => $this->tacheService->allForSelect(),
             'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
-            'filieres' => $this->filiereService->all(),
-            'formateurs' => $this->formateurService->all(),
+            'modules' => $this->moduleService->allForSelect(),
+            'genereParUsers' => $this->userService->allForSelect(),
+            'bordereauxOfficielPermissions' => $this->buildEntityPermissions('bordereauxOfficiel'),
+            'filieres' => $this->filiereService->allForSelect(),
+            'formateurs' => $this->formateurService->allForSelect(),
             'groupePermissions' => $this->buildEntityPermissions('groupe'),
-            'anneeFormations' => $this->anneeFormationService->all(),
-            'sessionFormations' => $this->sessionFormationService->all(),
+            'anneeFormations' => $this->anneeFormationService->allForSelect(),
+            'sessionFormations' => $this->sessionFormationService->allForSelect(),
             'projetPermissions' => $this->buildEntityPermissions('projet'),
             'sessionFormationPermissions' => $this->buildEntityPermissions('sessionFormation'),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
+            'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
             'alignementUaPermissions' => $this->buildEntityPermissions('alignementUa'),
-            'natureLivrables' => $this->natureLivrableService->all(),
+            'natureLivrables' => $this->natureLivrableService->allForSelect(),
             'livrableSessionPermissions' => $this->buildEntityPermissions('livrableSession'),
         ];
     }

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,15 +47,15 @@ class BaseNotificationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required' => __('validation.required', ['attribute' => __('PkgNotification::Notification.title')]),
+            'title.required' => __('validation.required', ['attribute' => __('PkgNotification::notification.title')]),
             'title.max' => __('validation.titleMax'),
-            'type.required' => __('validation.required', ['attribute' => __('PkgNotification::Notification.type')]),
+            'type.required' => __('validation.required', ['attribute' => __('PkgNotification::notification.type')]),
             'type.max' => __('validation.typeMax'),
-            'message.required' => __('validation.required', ['attribute' => __('PkgNotification::Notification.message')]),
-            'sent_at.required' => __('validation.required', ['attribute' => __('PkgNotification::Notification.sent_at')]),
-            'is_read.required' => __('validation.required', ['attribute' => __('PkgNotification::Notification.is_read')]),
-            'user_id.required' => __('validation.required', ['attribute' => __('PkgNotification::Notification.user_id')]),
-            'data.required' => __('validation.required', ['attribute' => __('PkgNotification::Notification.data')])
+            'message.required' => __('validation.required', ['attribute' => __('PkgNotification::notification.message')]),
+            'sent_at.required' => __('validation.required', ['attribute' => __('PkgNotification::notification.sent_at')]),
+            'is_read.required' => __('validation.required', ['attribute' => __('PkgNotification::notification.is_read')]),
+            'user_id.required' => __('validation.required', ['attribute' => __('PkgNotification::notification.user_id')]),
+            'data.required' => __('validation.required', ['attribute' => __('PkgNotification::notification.data')])
         ];
     }
 

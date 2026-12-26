@@ -215,6 +215,25 @@
                 </div>
             </div>
 
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                @if(view()->exists('PkgFormation::formateur.custom._secondary_actions'))
+                    @php
+                        $secondaryActionsHtml = trim(
+                            view(
+                                'PkgFormation::formateur.custom._secondary_actions',
+                                \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])
+                            )->render()
+                        );
+                    @endphp
+                    @if($secondaryActionsHtml !== '')
+                        <div class="aui-crud-subbar">
+                            {!! $secondaryActionsHtml !!}
+                        </div>
+                    @endif
+                @endif
+            @endif
+
             {{-- Barre de recherche & filtres dynamiques stateless --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
@@ -331,6 +350,17 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @include('PkgCompetences::chapitre._fields', [
+        'channel' => 'formateur.chapitres',
+        'modalIdPrefix' => 'formateur-chapitres',
+        'lockedFields' => ['formateur_id'],
+        'editableFields' => [],
+        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+    ])
+    @include('PkgCompetences::chapitre._show', [
+        'channel' => 'formateur.chapitres',
+        'modalIdPrefix' => 'formateur-chapitres',
+    ])
     @include('PkgRealisationTache::etatRealisationTache._fields', [
         'channel' => 'formateur.etatRealisationTaches',
         'modalIdPrefix' => 'formateur-etatRealisationTaches',
@@ -338,7 +368,6 @@
         'editableFields' => [],
         'workflowTaches' => $workflowTaches ?? collect(),
         'sysColors' => $sysColors ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgRealisationTache::etatRealisationTache._show', [
         'channel' => 'formateur.etatRealisationTaches',
@@ -351,7 +380,6 @@
         'editableFields' => [],
         'presences' => $presences ?? collect(),
         'realisationTaches' => $realisationTaches ?? collect(),
-        'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
     ])
     @include('PkgAbsences::presenceTacheAbsence._show', [
         'channel' => 'etatRealisationTache.presenceTacheAbsences',
@@ -363,7 +391,6 @@
         'lockedFields' => ['formateur_id'],
         'editableFields' => [],
         'realisationTaches' => $realisationTaches ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgTableauBord::suiviAccompagnement._show', [
         'channel' => 'formateur.suiviAccompagnements',

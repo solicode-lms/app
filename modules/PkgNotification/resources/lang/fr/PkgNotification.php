@@ -1,7 +1,5 @@
 <?php
-
-
 return [
-    'name' => 'Notifications',
-    'icon' => 'fas fa-bell'
+    'name' => 'PkgNotification',
+    'icon' => 'fa-table'
 ];

@@ -376,7 +376,7 @@ class WidgetIteration2RechercheTest extends TestCase
             'modules/PkgRealisationTache/Services/Traits/RealisationTache/RealisationTacheWidgetRevisionTrait.php',
             'modules/PkgRealisationTache/Services/Traits/RealisationTache/RealisationTacheWidgetFileAttenteTrait.php',
             'modules/PkgTableauBord/Services/Traits/LogActiviteFormateur/LogActiviteFormateurWidgetChargeTrait.php',
-            'modules/PkgTableauBord/Services/Traits/Remediation/RemediationWidgetInterventionTrait.php',
+            'modules/PkgTableauBord/Services/Traits/SuiviAccompagnement/SuiviAccompagnementWidgetInterventionTrait.php',
             'modules/PkgApprentissage/Services/Traits/RealisationMicroCompetence/RealisationMicroCompetenceWidgetCouvertureTrait.php',
             'modules/PkgSessions/Services/Traits/AlignementUa/AlignementUaWidgetPlanificationTrait.php',
         ];

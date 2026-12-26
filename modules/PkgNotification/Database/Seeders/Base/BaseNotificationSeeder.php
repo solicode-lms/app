@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseNotificationSeeder extends Seeder
 {
     public static int $order = 62;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,15 +82,15 @@ class BaseNotificationSeeder extends Seeder
                 }
 
 
-                $notificationData =[
-                        "title" => isset($row["title"]) && $row["title"] !== "" ? $row["title"] : null,
-                        "type" => isset($row["type"]) && $row["type"] !== "" ? $row["type"] : null,
-                        "message" => isset($row["message"]) && $row["message"] !== "" ? $row["message"] : null,
-                        "sent_at" => isset($row["sent_at"]) && $row["sent_at"] !== "" ? $row["sent_at"] : null,
-                        "is_read" => isset($row["is_read"]) && $row["is_read"] !== "" ? $row["is_read"] : null,
-                        "user_id" => $user_id,
-                        "data" => isset($row["data"]) && $row["data"] !== "" ? $row["data"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $notificationData = [
+                        'title' => isset($row['title']) && $row['title'] !== '' ? $row['title'] : null,
+                        'type' => isset($row['type']) && $row['type'] !== '' ? $row['type'] : null,
+                        'message' => isset($row['message']) && $row['message'] !== '' ? $row['message'] : null,
+                        'sent_at' => isset($row['sent_at']) && $row['sent_at'] !== '' ? $row['sent_at'] : null,
+                        'is_read' => isset($row['is_read']) && $row['is_read'] !== '' ? (bool) $row['is_read'] : false,
+                        'user_id' => $user_id,
+                        'data' => isset($row['data']) && $row['data'] !== '' ? $row['data'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $notification = null;
@@ -104,6 +104,7 @@ class BaseNotificationSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

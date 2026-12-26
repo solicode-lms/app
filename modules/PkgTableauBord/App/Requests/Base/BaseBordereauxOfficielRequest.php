@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -49,17 +49,17 @@ class BaseBordereauxOfficielRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'module_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.module_id')]),
-            'groupe_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.groupe_id')]),
-            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.annee_formation_id')]),
-            'nb_apprenants.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.nb_apprenants')]),
-            'taux_conformite_calcul.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.taux_conformite_calcul')]),
-            'statut.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.statut')]),
+            'module_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.module_id')]),
+            'groupe_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.groupe_id')]),
+            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.annee_formation_id')]),
+            'nb_apprenants.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.nb_apprenants')]),
+            'taux_conformite_calcul.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.taux_conformite_calcul')]),
+            'statut.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.statut')]),
             'statut.max' => __('validation.statutMax'),
-            'date_scellement.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.date_scellement')]),
-            'hash_signature.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.hash_signature')]),
+            'date_scellement.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.date_scellement')]),
+            'hash_signature.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.hash_signature')]),
             'hash_signature.max' => __('validation.hash_signatureMax'),
-            'genere_par_user_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::BordereauxOfficiel.genere_par_user_id')])
+            'genere_par_user_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.genere_par_user_id')])
         ];
     }
 

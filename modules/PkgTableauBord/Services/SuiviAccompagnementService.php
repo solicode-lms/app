@@ -12,6 +12,7 @@ use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgTableauBord\Models\SuiviAccompagnement;
 use Modules\PkgTableauBord\Services\Base\BaseSuiviAccompagnementService;
+use Modules\PkgTableauBord\Services\Traits\SuiviAccompagnement\SuiviAccompagnementWidgetInterventionTrait;
 
 /**
  * Service métier SuiviAccompagnement — matrice stricte de droits, synchronisation
@@ -21,6 +22,7 @@ use Modules\PkgTableauBord\Services\Base\BaseSuiviAccompagnementService;
  */
 class SuiviAccompagnementService extends BaseSuiviAccompagnementService
 {
+    use SuiviAccompagnementWidgetInterventionTrait;
     /**
      * Relations chargées en liste pour éviter les requêtes N+1 dans `serializeItem()`.
      *

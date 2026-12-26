@@ -1,183 +1,360 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'notification';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'false' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : false,
-        entity_name: 'notification',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'notification.index' }}', 
-        filterFormSelector: '#notification-crud-filter-form',
-        crudSelector: '#notification-crud',
-        tableSelector: '#notification-data-container',
-        formSelector: '#notificationForm',
-        indexUrl: '{{ route('notifications.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('notifications.create') }}',
-        editUrl: '{{ route('notifications.edit',  ['notification' => ':id']) }}',
-        fieldMetaUrl: '{{ route('notifications.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('notifications.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('notifications.show',  ['notification' => ':id']) }}',
-        getEntityUrl: '{{ route("notifications.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('notifications.store') }}', 
-        updateAttributesUrl: '{{ route('notifications.updateAttributes') }}', 
-        deleteUrl: '{{ route('notifications.destroy',  ['notification' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-notification')),
-        calculationUrl:  '{{ route('notifications.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgNotification::notification.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgNotification::notification.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $notification_title }}'
+    $package = __('PkgNotification::PkgNotification.name');
+    $titre = __('PkgNotification::notification.singular');
+    $notificationPermissions = $notificationPermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['title', 'message', 'sent_at'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+        [
+            'field' => 'is_read',
+            'placeholder' => ucfirst(__('PkgNotification::notification.is_read')),
+            'options' => [
+                ['id' => '1', 'label' => __('Oui')],
+                ['id' => '0', 'label' => __('Non')],
+            ],
+        ],
+        ...(!$isMany ? [[
+            'field' => 'user_id',
+            'placeholder' => __('PkgAutorisation::user.plural'),
+            'options' => ($users ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->name])->all(),
+        ]] : []),
+    ];
+
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
+    $gridConfig = [
+        'entity' => 'notification',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => !$isMany,
+        'urls' => [
+            'index' => route('notifications.index'),
+            'show' => route('notifications.show', ['notification' => ':id']),
+            'destroy' => route('notifications.destroy', ['notification' => ':id']),
+            'bulkDelete' => route('notifications.bulkDelete'),
+            'fieldMeta' => route('notifications.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('notifications.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('notifications.dataCalcul'),
+            'updateAttributes' => route('notifications.updateAttributes'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table'], ['type' => 'widgets', 'label' => __('Vue Widgets'), 'icon' => 'fas fa-th-large']],
+        'viewType' => $defaultViewType,
+        'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
+        'permissions' => $notificationPermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($notification_scope)) {
+        $v1Scope = $scope ?? ($notification_scope ?? []);
+        $channel = 'notification-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($notification_editableFields ?? []);
+        $users = $users ?? ($notification_relationData['users'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['perPage'] = $notifications_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($notifications_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($notifications_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($notifications_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $notification_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $notification_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $notification_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $notification_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $notifications_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="notification-crud" class="crud">
-    @section('notification-crud-header')
-    @php
-        $package = __("PkgNotification::PkgNotification.name");
-       $titre = __("PkgNotification::notification.singular");
-    @endphp
-    <x-crud-header 
-        id="notification-crud-header" icon="fas fa-bell"  
-        iconColor="text-info"
-        title="{{ $notification_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('notification-crud-table')
-    <section id="notification-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('notification-crud-stats-bar')
-                <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
-                        <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$notifications_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
-                        </div>
-                        <div class="col-sm-4">
-                            <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
-                                    @can("index-notification")
-                                    <a href="{{ route('notifications.markAllAsRead') }}" data-toggle="tooltip" title="Tout marquer comme lu" class="btn btn-sm btn-outline-info context-state  mr-2 ">
-                                        <i class="fas fa-check-double"></i>
-                                    </a>
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
+@section('notification-index')
+<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    @if(!$isMany)
+        <x-ui.crud-header
+            id="{{ $channelSlug }}-crud-header"
+            icon="fas fa-bell"
+            title="{{ $notification_title ?? __('PkgNotification::notification.plural') }}"
+            :breadcrumbs="[
+                ['label' => $package, 'url' => '#'],
+                ['label' => $titre]
+            ]"
+        />
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'crud-table' }}">
+        <div class="aui-card {{ $isMany ? 'shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
+            {{-- En-tête : Stats + Actions --}}
+            <div class="aui-card-header flex-wrap">
+                <div class="min-w-0 flex-1">
+                    <x-ui.crud-stats />
+                </div>
+
+                <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
+                    @can('create-notification')
+                        <a href="{{ route('notifications.create') }}"
+                           @click.prevent="openCreate()"
+                           title="{{ __('Core::msg.add') }}"
+                           class="aui-btn aui-btn-primary aui-btn-sm">
+                            <i class="fas fa-plus"></i>
+                            <span>{{ __('Core::msg.add') }}</span>
+                        </a>
+                    @endcan
+
+                    @if(!$isMany)
+                        @canany(['import-notification', 'export-notification'])
+                            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                                <button type="button"
+                                        id="{{ $channelSlug }}-exportDropdown"
+                                        class="aui-btn aui-btn-secondary aui-btn-sm"
+                                        @click="open = !open"
+                                        :aria-expanded="open ? 'true' : 'false'"
+                                        title="{{ __('Importer / Exporter') }}">
+                                    <i class="fas fa-download"></i>
+                                    <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
+                                </button>
+                                <div x-show="open"
+                                     x-cloak
+                                     x-transition.opacity.duration.120ms
+                                     class="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-lg border py-1"
+                                     style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-md);">
+                                    @can('export-notification')
+                                        <a href="{{ route('notifications.export', ['format' => 'xlsx']) }}"
+                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                            <i class="fas fa-file-excel" style="color: var(--aui-status-success-text);"></i>
+                                            <span>{{ __('Exporter') }} (XLSX)</span>
+                                        </a>
+                                        <a href="{{ route('notifications.export', ['format' => 'csv']) }}"
+                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                            <i class="fas fa-file-csv" style="color: var(--aui-brand);"></i>
+                                            <span>{{ __('Exporter') }} (CSV)</span>
+                                        </a>
+                                    @endcan
+                                    @can('import-notification')
+                                        <form action="{{ route('notifications.import') }}"
+                                              method="post"
+                                              enctype="multipart/form-data"
+                                              id="{{ $channelSlug }}-importForm">
+                                            @csrf
+                                            <label for="{{ $channelSlug }}-uploadImport"
+                                                   class="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                                   style="color: var(--aui-text);">
+                                                <i class="fas fa-file-upload" style="color: var(--aui-brand);"></i>
+                                                <span>{{ __('Importer') }}</span>
+                                            </label>
+                                            <input type="file"
+                                                   id="{{ $channelSlug }}-uploadImport"
+                                                   name="file"
+                                                   class="hidden"
+                                                   onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                        </form>
                                     @endcan
                                 </div>
-                                <x-crud-actions
-                                    :instanceItem="$notification_instance"
-                                    :createPermission="'create-notification'"
-                                    :createRoute="route('notifications.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-notification'"
-                                    :importRoute="route('notifications.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-notification'"
-                                    :exportXlsxRoute="route('notifications.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('notifications.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$notification_viewTypes"
-                                    :viewType="$notification_viewType"
-                                    :total="$notifications_total"
-                                />
                             </div>
+                        @endcanany
 
-
-                        
-                        </div>
-                    </div>
-                </div>
-                @show
-                @section('notification-crud-filters')
-                <div class="card-header">
-                    <form id="notification-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($notifications_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($notifications_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
-                            @endforeach
-                        </x-filter-group>
-                        @section('notification-crud-search-bar')
-                        <div id="notification-crud-search-bar"
-                            class="{{ count($notifications_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('notifications_search')"
-                                name="notifications_search"
-                                id="notifications_search"
-                                placeholder="Recherche ..."
-                            />
-                        </div>
-                        @show
-                    </form>
-                </div>
-                @show
-                <div id="notification-data-container" class="data-container">
-                    @if($notification_viewType != "widgets")
-                    @include("PkgNotification::notification._$notification_viewType")
+                        <template x-if="viewTypes.length > 1">
+                            <div class="aui-segmented" role="group" aria-label="{{ __('Mode d\'affichage') }}">
+                                <template x-for="vt in viewTypes" :key="vt.type">
+                                    <button type="button"
+                                            class="aui-segmented-btn"
+                                            :class="{ 'is-active': viewType === vt.type }"
+                                            :aria-pressed="viewType === vt.type ? 'true' : 'false'"
+                                            :title="vt.label"
+                                            @click="setViewType(vt.type)">
+                                        <i :class="vt.icon"></i>
+                                        <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
                     @endif
                 </div>
-                @section('notification-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
-                    <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+            </div>
+
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                <div class="aui-crud-subbar">
+                    <div class="aui-crud-subbar-label">
+                        <i class="fas fa-sliders-h text-[11px]"></i>
+                        <span>{{ __('Actions métier') }}</span>
+                    </div>
+                    <div class="aui-crud-subbar-group">
+                        @can('index-notification')
+                            <a href="{{ route('notifications.markAllAsRead') }}"
+                               title="Tout marquer comme lu"
+                               class="aui-btn aui-btn-soft aui-btn-sm">
+                                <i class="fas fa-check-double"></i>
+                                <span>Tout marquer comme lu</span>
+                            </a>
+                        @endcan
+                        @includeIf('PkgNotification::notification.custom._secondary_actions')
+                    </div>
+                </div>
+            @endif
+
+            {{-- Barre de recherche & filtres dynamiques stateless --}}
+            <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
+                    <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'md:col-span-5' : 'md:col-span-4') : 'md:col-span-6 md:col-start-4' }}">
+                        <div class="relative flex items-center">
+                            <span class="pointer-events-none absolute left-2.5 text-xs" style="color: var(--aui-text-muted);">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input
+                                type="text"
+                                x-model="search"
+                                @keydown.enter.prevent="fetchItems()"
+                                @keydown.escape="clearSearch()"
+                                id="{{ $channelSlug }}-search"
+                                class="aui-input aui-input-sm crud-search-input pl-8 pr-8"
+                                placeholder="{{ __('Core::msg.search') }} ..."
+                                autocomplete="off"
+                            >
+                            <button
+                                type="button"
+                                x-show="search && search.length > 0"
+                                x-cloak
+                                @click="clearSearch()"
+                                class="absolute right-2 flex h-5 w-5 items-center justify-center rounded text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                style="color: var(--aui-text-muted);"
+                                title="{{ __('Effacer la recherche') }}"
+                            >
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    @foreach($resolvedFilters as $filter)
+                        @php
+                            $fieldKey = $filter['field'];
+                            $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                            $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                        @endphp
+                        <div class="md:col-span-3">
+                            <select class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                    data-gapp-filter="{{ $fieldKey }}"
+                                    data-placeholder="{{ $placeholder }}"
+                                    @if(!empty($filter['targetDynamicDropdown']))
+                                        data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                        data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                        data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                    @endif>
+                                <option value=""></option>
+                                @foreach(($filter['options'] ?? []) as $opt)
+                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div x-show="viewType === 'table'">
+                @include('PkgNotification::notification._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            <div x-show="viewType === 'widgets'" x-cloak>
+                @include('PkgNotification::notification._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            {{-- Barre d'actions groupées (sticky au scroll) --}}
+            <div class="crud-bulk-action aui-bulk-bar"
+                 :class="selectedIds.length > 0 ? 'flex' : 'hidden'">
+                <div class="flex items-center gap-2">
+                    <span class="bulk-selected-count-container aui-badge aui-badge-brand aui-tabular font-semibold">
+                        <span class="bulk-selected-count" x-text="selectedIds.length"></span>
+                        <span>{{ __('élément(s) sélectionné(s)') }}</span>
                     </span>
-                    <span>
-                    @can("edit-notification")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('notifications.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
+                    <button type="button"
+                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                            @click="selectedIds = []"
+                            title="{{ __('Tout désélectionner') }}">
+                        <i class="fas fa-times"></i>
+                        <span>{{ __('Désélectionner') }}</span>
                     </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    @can('edit-notification')
+                        <button type="button" class="aui-btn aui-btn-primary aui-btn-sm" @click="openBulkEdit()">
+                            <i class="fas fa-edit"></i>
+                            <span>{{ __('Core::msg.edit') }}</span>
+                        </button>
                     @endcan
                     @can('destroy-notification')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('notifications.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
+                        <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-sm" @click="bulkDelete()">
+                            <i class="fas fa-trash-alt"></i>
+                            <span>{{ __('Core::msg.delete') }}</span>
+                        </button>
                     @endcan
-                    </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="notification-data-container-out" >
-        @if($notification_viewType == "widgets")
-        @include("PkgNotification::notification._$notification_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('PkgNotification::notification._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'users' => $users ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgNotification::notification._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+@endif
+@show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['notification-index']);
+        }, $__env, $__env))();
+    }
+@endphp

@@ -13,6 +13,11 @@
         'editHasMany' => true,
         'hasMany' => [
             [
+                'channel' => 'formateur.chapitres',
+                'foreignKey' => 'formateur_id',
+                'tab' => 'chapitres',
+            ],
+            [
                 'channel' => 'formateur.etatRealisationTaches',
                 'foreignKey' => 'formateur_id',
                 'tab' => 'etatRealisationTaches',
@@ -76,6 +81,15 @@
                     @click="activeTab = 'main'">
                 <i class="fas fa-user-tie"></i>
                 <span>{{ __('PkgFormation::formateur.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'chapitres'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'chapitres'">
+                <i class="fas fa-chalkboard"></i>
+                <span>{{ __('PkgCompetences::chapitre.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -401,6 +415,19 @@
         </form>
         </div>
 
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'chapitres'" x-cloak>
+            @include('PkgCompetences::chapitre._index', [
+                'isMany' => true,
+                'channel' => 'formateur.chapitres',
+                'modalIdPrefix' => 'formateur-chapitres',
+                'includeModals' => false,
+                'lockedFields' => ['formateur_id'],
+                'uniteApprentissages' => $uniteApprentissages ?? collect(),
+                'formateurs' => $formateurs ?? collect(),
+                'chapitrePermissions' => $chapitrePermissions ?? ($permissions ?? []),
+            ])
+        </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'etatRealisationTaches'" x-cloak>
             @include('PkgRealisationTache::etatRealisationTache._index', [

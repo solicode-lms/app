@@ -388,6 +388,19 @@
         'channel' => 'affectationProjet.tacheAffectations',
         'modalIdPrefix' => 'affectationProjet-tacheAffectations',
     ])
+    @include('PkgTableauBord::bordereauxOfficiel._fields', [
+        'channel' => 'groupe.bordereauxOfficiels',
+        'modalIdPrefix' => 'groupe-bordereauxOfficiels',
+        'lockedFields' => ['groupe_id'],
+        'editableFields' => [],
+        'modules' => $modules ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'genereParUsers' => $genereParUsers ?? collect(),
+    ])
+    @include('PkgTableauBord::bordereauxOfficiel._show', [
+        'channel' => 'groupe.bordereauxOfficiels',
+        'modalIdPrefix' => 'groupe-bordereauxOfficiels',
+    ])
     @include('PkgCreationProjet::projet._fields', [
         'channel' => 'groupe.projets',
         'modalIdPrefix' => 'groupe-projets',

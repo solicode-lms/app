@@ -3,7 +3,7 @@
 namespace Modules\PkgWidgets\Widgets\Recherche;
 
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgTableauBord\Services\RemediationService;
+use Modules\PkgTableauBord\Services\SuiviAccompagnementService;
 use Modules\PkgWidgets\Widgets\WidgetFilterContext;
 
 class InterventionRemediationRechercheWidget extends AbstractRechercheWidget
@@ -50,7 +50,7 @@ class InterventionRemediationRechercheWidget extends AbstractRechercheWidget
 
     protected function computeWidgetData(WidgetFilterContext $context, User $user): array
     {
-        $res = app(RemediationService::class)->getWidgetInterventionKpi($this->scopeFromContext($context));
+        $res = app(SuiviAccompagnementService::class)->getWidgetInterventionKpi($this->scopeFromContext($context));
         if (($res['etat'] ?? '') !== 'DISPONIBLE') {
             return $res;
         }

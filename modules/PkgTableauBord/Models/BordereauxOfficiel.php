@@ -6,9 +6,9 @@ use Modules\PkgTableauBord\Models\Base\BaseBordereauxOfficiel;
 
 class BordereauxOfficiel extends BaseBordereauxOfficiel
 {
-    const STATUT_VALIDE = 'VALIDE_SANS_ANOMALIE';
-    const STATUT_DIVERGENCE = 'DIVERGENCE_DETECTEE';
-    const STATUT_EN_COURS = 'EN_COURS';
+    public const STATUT_VALIDE = 'VALIDE_SANS_ANOMALIE';
+    public const STATUT_DIVERGENCE = 'DIVERGENCE_DETECTEE';
+    public const STATUT_EN_COURS = 'EN_COURS';
 
     protected $casts = [
         'date_scellement' => 'datetime',

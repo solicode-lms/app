@@ -15,7 +15,7 @@ use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgSessions\Services\AlignementUaService;
 use Modules\PkgTableauBord\Services\LogActiviteFormateurService;
-use Modules\PkgTableauBord\Services\RemediationService;
+use Modules\PkgTableauBord\Services\SuiviAccompagnementService;
 use Modules\PkgTableauBord\Services\TableauBordService;
 use Modules\PkgWidgets\Widgets\Recherche\AmorcageRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\ChargeLogistiqueRechercheWidget;
@@ -345,7 +345,7 @@ class IndicateurDetailController extends AdminController
     public function intervention(Request $request)
     {
         $ctx = $this->resolveFilterContext($request, 'intervention');
-        $detail = app(RemediationService::class)->getWidgetInterventionDetail(
+        $detail = app(SuiviAccompagnementService::class)->getWidgetInterventionDetail(
             $this->buildServiceFilters($ctx, ['affectation_id' => $request->get('affectation_id')]),
             $ctx['isAnonymized']
         );

@@ -10,7 +10,7 @@ use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Models\RealisationProjet;
 use Modules\PkgRealisationTache\Models\RealisationTache;
-use Modules\PkgTableauBord\Models\Remediation;
+use Modules\PkgTableauBord\Models\SuiviAccompagnement;
 
 trait DashboardIndicateur06Trait
 {
@@ -807,7 +807,7 @@ trait DashboardIndicateur06Trait
     /**
      * Enregistre une intervention d'étayage didactique (Indicateur 06).
      */
-    public function enregistrerRemediation(int $realisationTacheId, int $formateurId, string $type = 'INDIVIDUELLE', ?string $diagnostic = null): ?Remediation
+    public function enregistrerRemediation(int $realisationTacheId, int $formateurId, string $type = 'INDIVIDUELLE', ?string $diagnostic = null): ?SuiviAccompagnement
     {
         $suiviTable = Schema::hasTable('suivi_accompagnements')
             ? 'suivi_accompagnements'
@@ -838,6 +838,6 @@ trait DashboardIndicateur06Trait
 
         $id = DB::table($suiviTable)->insertGetId($payload);
 
-        return Remediation::find($id);
+        return SuiviAccompagnement::find($id);
     }
 }

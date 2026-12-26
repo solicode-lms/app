@@ -1,11 +1,14 @@
 <?php
+
 namespace Modules\PkgTableauBord\Services;
+
 use Modules\PkgTableauBord\Services\Base\BaseBordereauxOfficielService;
 
 /**
- * Classe BordereauxOfficielService pour gérer la persistance de l'entité BordereauxOfficiel.
+ * Service métier BordereauxOfficiel — réservé aux personnalisations et règles du développeur.
+ *
+ * @gapp-version V3
  */
 class BordereauxOfficielService extends BaseBordereauxOfficielService
 {
-
 }

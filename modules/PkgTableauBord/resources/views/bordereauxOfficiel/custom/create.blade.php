@@ -1,1 +1,0 @@
-@extends('PkgTableauBord::bordereauxOfficiel.create')

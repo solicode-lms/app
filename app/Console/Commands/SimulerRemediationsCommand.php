@@ -10,7 +10,7 @@ use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationTache\Models\RealisationTache;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgTableauBord\Models\Remediation;
+use Modules\PkgTableauBord\Models\SuiviAccompagnement;
 use Modules\PkgTableauBord\Services\TableauBordService;
 
 class SimulerRemediationsCommand extends Command
@@ -132,7 +132,7 @@ class SimulerRemediationsCommand extends Command
                 foreach ($rtsEnRemediation as $idx => $rt) {
                     $exists = DB::table('remediations')->where('realisation_tache_id', $rt->id)->exists();
                     if (!$exists) {
-                        $type = ($idx % 2 === 0) ? Remediation::TYPE_TRINOME_SOUTIEN : Remediation::TYPE_INDIVIDUELLE;
+                        $type = ($idx % 2 === 0) ? SuiviAccompagnement::TYPE_TRINOME_SOUTIEN : SuiviAccompagnement::TYPE_INDIVIDUELLE;
                         $tableauBordService->enregistrerRemediation(
                             $rt->id,
                             $formateurId,

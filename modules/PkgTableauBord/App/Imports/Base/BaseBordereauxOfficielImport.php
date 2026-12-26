@@ -1,74 +1,69 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgTableauBord\App\Imports\Base;
 
-use Modules\PkgTableauBord\Models\BordereauxOfficiel;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Illuminate\Support\Facades\Log;
+use Modules\PkgTableauBord\Models\BordereauxOfficiel;
 
 class BaseBordereauxOfficielImport implements ToModel, WithHeadingRow
 {
     /**
      * Vérifie si un enregistrement avec la même référence existe.
-     *
-     * @param string $reference Référence unique de l'enregistrement.
-     * @return BordereauxOfficiel|null
      */
-    private function findExistingRecord($reference): ?BordereauxOfficiel
+    private function findExistingRecord(?string $reference): ?BordereauxOfficiel
     {
-        if($reference == null) return null;
+        if ($reference === null || $reference === '') {
+            return null;
+        }
+
         return BordereauxOfficiel::where('reference', $reference)->first();
     }
 
     /**
-     * TODO : Il faut importer ManyToOne et ManyToMany By reference
-     * Crée ou met à jour un enregistrement à partir des données importées.
+     * Crée ou met à jour un enregistrement à partir d'une ligne importée.
      *
-     * @param array $row Ligne de données importée.
-     * @return BordereauxOfficiel|null
+     * @param array<string, mixed> $row
      */
-    public function model(array $row)
+    public function model(array $row): ?BordereauxOfficiel
     {
-        // Convertir en tableau indexé pour gérer les colonnes par position
         $values = array_values($row);
-        $reference = $values[5] ?? null; // La colonne "reference"
-
-
-        // Vérifier si l'enregistrement existe
+        $reference = $values[0] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
-            // Mise à jour de l'enregistrement existant
             $existingRecord->update([
-                'nom' => $values[0] ?? $existingRecord->nom,
-                'noteMin' => $values[1] ?? $existingRecord->noteMin,
-                'noteMax' => $values[2] ?? $existingRecord->noteMax,
-                'formateur_id' => $values[3] ?? $existingRecord->formateur_id,
-                'description' => $values[4] ?? $existingRecord->description,
+                'module_id' => $values[1] ?? $existingRecord->module_id,
+                'groupe_id' => $values[2] ?? $existingRecord->groupe_id,
+                'annee_formation_id' => $values[3] ?? $existingRecord->annee_formation_id,
+                'nb_apprenants' => $values[4] ?? $existingRecord->nb_apprenants,
+                'taux_conformite_calcul' => $values[5] ?? $existingRecord->taux_conformite_calcul,
+                'statut' => $values[6] ?? $existingRecord->statut,
+                'date_scellement' => $values[7] ?? $existingRecord->date_scellement,
+                'hash_signature' => $values[8] ?? $existingRecord->hash_signature,
+                'genere_par_user_id' => $values[9] ?? $existingRecord->genere_par_user_id,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
-            return null; // Retourner null pour éviter la création d'un doublon
+
+            return null;
         }
 
-        // Création d'un nouvel enregistrement
         return new BordereauxOfficiel([
-             'reference' => $reference,
-             'module_id' => $values[1] ?? null,
-             'groupe_id' => $values[2] ?? null,
-             'annee_formation_id' => $values[3] ?? null,
-             'nb_apprenants' => $values[4] ?? null,
-             'taux_conformite_calcul' => $values[5] ?? null,
-             'statut' => $values[6] ?? null,
-             'date_scellement' => $values[7] ?? null,
-             'hash_signature' => $values[8] ?? null,
-             'genere_par_user_id' => $values[9] ?? null,
+            'reference' => $reference,
+            'module_id' => $values[1] ?? null,
+            'groupe_id' => $values[2] ?? null,
+            'annee_formation_id' => $values[3] ?? null,
+            'nb_apprenants' => $values[4] ?? null,
+            'taux_conformite_calcul' => $values[5] ?? null,
+            'statut' => $values[6] ?? null,
+            'date_scellement' => $values[7] ?? null,
+            'hash_signature' => $values[8] ?? null,
+            'genere_par_user_id' => $values[9] ?? null,
         ]);
-
-
     }
 }

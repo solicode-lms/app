@@ -6,6 +6,18 @@
       "mode": "v3",
       "updated_at": "2026-12-26T11:50:13.097Z",
       "generation_mode": "full_crud"
+    },
+    "BordereauxOfficiel": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T15:26:57.797Z",
+      "generation_mode": "full_crud"
+    },
+    "LogActiviteFormateur": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-26T15:27:06.803Z",
+      "generation_mode": "business_only"
     }
   }
 }

@@ -17,6 +17,11 @@
                 'foreignKey' => 'module_id',
                 'tab' => 'competences',
             ],
+            [
+                'channel' => 'module.bordereauxOfficiels',
+                'foreignKey' => 'module_id',
+                'tab' => 'bordereauxOfficiels',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgFormation::module.singular'),
@@ -78,6 +83,15 @@
                     @click="activeTab = 'competences'">
                 <i class="fas fa-user-graduate"></i>
                 <span>{{ __('PkgCompetences::competence.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'bordereauxOfficiels'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'bordereauxOfficiels'">
+                <i class="fas fa-table"></i>
+                <span>{{ __('PkgTableauBord::bordereauxOfficiel.plural') }}</span>
             </button>
         </div>
 
@@ -329,6 +343,21 @@
                 'lockedFields' => ['module_id'],
                 'modules' => $modules ?? collect(),
                 'competencePermissions' => $competencePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'bordereauxOfficiels'" x-cloak>
+            @include('PkgTableauBord::bordereauxOfficiel._index', [
+                'isMany' => true,
+                'channel' => 'module.bordereauxOfficiels',
+                'modalIdPrefix' => 'module-bordereauxOfficiels',
+                'includeModals' => false,
+                'lockedFields' => ['module_id'],
+                'modules' => $modules ?? collect(),
+                'groupes' => $groupes ?? collect(),
+                'anneeFormations' => $anneeFormations ?? collect(),
+                'genereParUsers' => $genereParUsers ?? collect(),
+                'bordereauxOfficielPermissions' => $bordereauxOfficielPermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>

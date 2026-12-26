@@ -18,6 +18,11 @@
                 'tab' => 'affectationProjets',
             ],
             [
+                'channel' => 'groupe.bordereauxOfficiels',
+                'foreignKey' => 'groupe_id',
+                'tab' => 'bordereauxOfficiels',
+            ],
+            [
                 'channel' => 'groupe.projets',
                 'foreignKey' => 'groupe_id',
                 'tab' => 'projets',
@@ -84,6 +89,15 @@
                     @click="activeTab = 'affectationProjets'">
                 <i class="fas fa-calendar-check"></i>
                 <span>{{ __('PkgRealisationProjets::affectationProjet.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'bordereauxOfficiels'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'bordereauxOfficiels'">
+                <i class="fas fa-table"></i>
+                <span>{{ __('PkgTableauBord::bordereauxOfficiel.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -377,6 +391,21 @@
                 'anneeFormations' => $anneeFormations ?? collect(),
                 'evaluateurs' => $evaluateurs ?? collect(),
                 'affectationProjetPermissions' => $affectationProjetPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'bordereauxOfficiels'" x-cloak>
+            @include('PkgTableauBord::bordereauxOfficiel._index', [
+                'isMany' => true,
+                'channel' => 'groupe.bordereauxOfficiels',
+                'modalIdPrefix' => 'groupe-bordereauxOfficiels',
+                'includeModals' => false,
+                'lockedFields' => ['groupe_id'],
+                'modules' => $modules ?? collect(),
+                'groupes' => $groupes ?? collect(),
+                'anneeFormations' => $anneeFormations ?? collect(),
+                'genereParUsers' => $genereParUsers ?? collect(),
+                'bordereauxOfficielPermissions' => $bordereauxOfficielPermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}

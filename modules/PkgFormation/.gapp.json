@@ -4,13 +4,13 @@
     "AnneeFormation": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T15:10:49.426Z",
+      "updated_at": "2026-12-26T15:27:30.267Z",
       "generation_mode": "full_crud"
     },
     "Module": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T14:42:22.452Z",
+      "updated_at": "2026-12-26T15:27:48.562Z",
       "generation_mode": "full_crud"
     },
     "Filiere": {
@@ -28,7 +28,7 @@
     "Formateur": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T11:49:20.889Z",
+      "updated_at": "2026-12-26T15:27:59.461Z",
       "generation_mode": "full_crud"
     }
   }
