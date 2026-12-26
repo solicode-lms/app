@@ -1,77 +1,74 @@
-@extends('layouts.admin')
+@extends('layouts.login')
+
+@section('title', __('Inscription'))
 
 @section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">{{ __('Register') }}</div>
+<div class="aui-card overflow-hidden">
+    <div class="border-b px-6 py-4" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+        <h1 class="text-base font-semibold" style="color: var(--aui-text);">{{ __('Créer un compte') }}</h1>
+    </div>
 
-                <div class="card-body">
-                    <form method="POST" action="{{ route('register') }}">
-                        @csrf
+    <div class="p-6">
+        <form method="POST" action="{{ route('register') }}" class="space-y-4">
+            @csrf
 
-                        <div class="row mb-3">
-                            <label for="name" class="col-md-4 col-form-label text-md-end">{{ __('Name') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="name" type="text" class="form-control @error('name') is-invalid @enderror" name="name" value="{{ old('name') }}" required autocomplete="name" autofocus>
-
-                                @error('name')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="email" class="col-md-4 col-form-label text-md-end">{{ __('Email Address') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email">
-
-                                @error('email')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="password" class="col-md-4 col-form-label text-md-end">{{ __('Password') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" required autocomplete="new-password">
-
-                                @error('password')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="password-confirm" class="col-md-4 col-form-label text-md-end">{{ __('Confirm Password') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="password-confirm" type="password" class="form-control" name="password_confirmation" required autocomplete="new-password">
-                            </div>
-                        </div>
-
-                        <div class="row mb-0">
-                            <div class="col-md-6 offset-md-4">
-                                <button type="submit" class="btn btn-primary">
-                                    {{ __('Register') }}
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
+            <div>
+                <label for="name" class="aui-label">{{ __('Nom complet') }}</label>
+                <input id="name"
+                       type="text"
+                       class="aui-input @error('name') is-invalid @enderror"
+                       name="name"
+                       value="{{ old('name') }}"
+                       required
+                       autocomplete="name"
+                       autofocus>
+                @error('name')
+                    <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" role="alert"><strong>{{ $message }}</strong></p>
+                @enderror
             </div>
-        </div>
+
+            <div>
+                <label for="email" class="aui-label">{{ __('Adresse e-mail') }}</label>
+                <input id="email"
+                       type="email"
+                       class="aui-input @error('email') is-invalid @enderror"
+                       name="email"
+                       value="{{ old('email') }}"
+                       required
+                       autocomplete="email">
+                @error('email')
+                    <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" role="alert"><strong>{{ $message }}</strong></p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="password" class="aui-label">{{ __('Mot de passe') }}</label>
+                <input id="password"
+                       type="password"
+                       class="aui-input @error('password') is-invalid @enderror"
+                       name="password"
+                       required
+                       autocomplete="new-password">
+                @error('password')
+                    <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" role="alert"><strong>{{ $message }}</strong></p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="password-confirm" class="aui-label">{{ __('Confirmer le mot de passe') }}</label>
+                <input id="password-confirm"
+                       type="password"
+                       class="aui-input"
+                       name="password_confirmation"
+                       required
+                       autocomplete="new-password">
+            </div>
+
+            <button type="submit" class="aui-btn aui-btn-primary w-full justify-center">
+                <i class="fas fa-user-plus"></i>
+                <span>{{ __('S\'inscrire') }}</span>
+            </button>
+        </form>
     </div>
 </div>
 @endsection

@@ -1,24 +1,73 @@
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="indigo">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', __('Connexion')) — Active LMS</title>
 
-    <title>@yield('title', 'Login')</title>
+    {{-- Anti-flash : applique immédiatement le thème ActiveUI sauvegardé --}}
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('activeui-theme');
+                if (saved === 'indigo' || saved === 'teal' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
 
-    <!-- Styles & Scripts -->
-    @vite(['resources/css/admin.css', 'resources/js/admin.js'])
-
-    <!-- Font Awesome (optionnel, si utilisé) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    @vite(['resources/css/admin-tw.css', 'resources/js/admin-tw.js'])
 </head>
 
-<body class="hold-transition login-page">
-    <div class="login-box">
-        @yield('content')
+<body x-data class="min-h-screen antialiased" style="background-color: var(--aui-bg); color: var(--aui-text);">
+    <div class="relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
+        {{-- Sélecteur discret des 3 thèmes ActiveUI --}}
+        <div class="fixed right-4 top-4 z-20 inline-flex items-center rounded-lg border p-0.5"
+             style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-xs);"
+             role="group"
+             aria-label="{{ __('Choisir le thème') }}">
+            <template x-for="item in $store.activeUi.themes" :key="item.id">
+                <button type="button"
+                        @click="$store.activeUi.setTheme(item.id)"
+                        class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition"
+                        :style="$store.activeUi.theme === item.id
+                            ? { backgroundColor: 'var(--aui-brand-soft)', color: 'var(--aui-brand)' }
+                            : { color: 'var(--aui-text-muted)' }"
+                        :title="`Thème ${item.label}`">
+                    <span class="h-2.5 w-2.5 rounded-full border border-black/15"
+                          :style="{ backgroundColor: item.swatch }"></span>
+                    <span class="hidden sm:inline" x-text="item.label"></span>
+                </button>
+            </template>
+        </div>
+
+        {{-- Conteneur principal centré --}}
+        <div class="w-full max-w-md space-y-6">
+            {{-- En-tête de marque Active LMS --}}
+            <div class="text-center">
+                <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl text-base text-white shadow-sm"
+                          style="background-color: var(--aui-brand);">
+                        <i class="fas fa-graduation-cap"></i>
+                    </span>
+                    <span class="text-2xl font-bold tracking-tight" style="color: var(--aui-text);">
+                        <span>Active</span><span style="color: var(--aui-brand);"> LMS</span>
+                    </span>
+                </a>
+            </div>
+
+            {{-- Carte d'authentification --}}
+            @yield('content')
+
+            {{-- Pied discret --}}
+            <p class="text-center text-xs" style="color: var(--aui-text-muted);">
+                Active LMS · Design System <span class="font-medium" style="color: var(--aui-brand);">ActiveUI</span>
+            </p>
+        </div>
     </div>
 </body>
+
 </html>
