@@ -2,74 +2,84 @@
     $summaries = $payload['live_coding_summaries'] ?? [];
 @endphp
 @if(!empty($summaries))
-    <div class="px-3 py-2 bg-light border-bottom">
+    <div class="space-y-3 border-b px-3.5 py-2.5"
+         style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
         @foreach($summaries as $lc)
             @php
                 $isEncadrementActif = ($lc['mode'] ?? 'live_coding_n1') === 'encadrement_actif';
                 $parcoursCode = $lc['parcours_code'] ?? 'N1';
-                $parcoursBg = match ($parcoursCode) {
-                    'N1' => '#17a2b8',
-                    'N2' => '#6f42c1',
-                    'N3' => '#28a745',
-                    default => '#6c757d',
+                $parcoursBadge = match ($parcoursCode) {
+                    'N1' => 'aui-badge-info',
+                    'N2' => 'aui-badge-brand',
+                    'N3' => 'aui-badge-success',
+                    default => 'aui-badge-neutral',
+                };
+                $parcoursBarColor = match ($parcoursCode) {
+                    'N1' => 'var(--aui-status-info)',
+                    'N2' => 'var(--aui-brand)',
+                    'N3' => 'var(--aui-status-success)',
+                    default => 'var(--aui-status-neutral)',
                 };
             @endphp
-            <div class="{{ !$loop->last ? 'mb-2' : '' }}">
-                <div class="d-flex justify-content-between align-items-center small mb-1" style="gap: 0.4rem;">
-                    <strong>
-                        <span class="badge mr-1" style="background-color: {{ $parcoursBg }}; color: #ffffff;">{{ $parcoursCode }}</span>
-                        {{ $lc['tache_titre'] }} ({{ $lc['projet_titre'] }} · {{ $lc['groupe_nom'] }})
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
+                        <span class="aui-badge {{ $parcoursBadge }}">{{ $parcoursCode }}</span>
+                        <span>{{ $lc['tache_titre'] }} ({{ $lc['projet_titre'] }} · {{ $lc['groupe_nom'] }})</span>
                         @if(!empty($lc['tuto_url']))
-                            <a href="{{ $lc['tuto_url'] }}" target="_blank" rel="noopener" class="badge badge-info ml-1">
-                                <i class="fas fa-book-open mr-1"></i>{{ __('Tuto') }}
+                            <a href="{{ $lc['tuto_url'] }}" target="_blank" rel="noopener" class="aui-badge aui-badge-info">
+                                <i class="fas fa-book-open"></i>{{ __('Tuto') }}
                             </a>
                         @endif
-                    </strong>
+                    </div>
                     @if($isEncadrementActif)
-                        <span class="badge badge-secondary">
+                        <span class="aui-badge aui-badge-neutral aui-tabular">
                             {{ $lc['progression'] }}% ({{ $lc['realisees_count'] }}/{{ $lc['actives_count'] }} {{ __('validés/soumis') }})
                         </span>
                     @else
-                        <span class="badge {{ $lc['seuil_atteint'] ? 'badge-success' : 'badge-secondary' }}">
+                        <span class="aui-badge {{ $lc['seuil_atteint'] ? 'aui-badge-success' : 'aui-badge-neutral' }} aui-tabular">
                             {{ $lc['progression'] }}% / {{ $lc['seuil'] }}% ({{ $lc['realisees_count'] }}/{{ $lc['actives_count'] }})
                         </span>
                     @endif
                 </div>
-                <div class="progress progress-xs mb-1">
-                    <div class="progress-bar"
+
+                <div class="aui-progress">
+                    <div class="aui-progress-bar"
                          role="progressbar"
-                         style="width: {{ max(0, min(100, (int) $lc['progression'])) }}%; background-color: {{ $parcoursBg }};"></div>
+                         style="width: {{ max(0, min(100, (int) $lc['progression'])) }}%; background-color: {{ $parcoursBarColor }};"></div>
                 </div>
+
                 @if($isEncadrementActif)
-                    <div class="d-flex flex-wrap align-items-center small" style="gap: 4px;">
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
                         @if((int) ($lc['in_live_coding_count'] ?? 0) > 0)
-                            <span class="badge" style="background-color: #6f42c1; color: #ffffff;">
-                                <i class="fas fa-bolt mr-1"></i>{{ $lc['in_live_coding_count'] }} {{ __('en Live Coding') }}
+                            <span class="aui-badge aui-badge-brand">
+                                <i class="fas fa-bolt"></i>{{ $lc['in_live_coding_count'] }} {{ __('en Live Coding') }}
                             </span>
                         @endif
                         @if((int) ($lc['in_progress_count'] ?? 0) > 0)
-                            <span class="badge badge-primary">{{ $lc['in_progress_count'] }} {{ __('en cours') }}</span>
+                            <span class="aui-badge aui-badge-info">{{ $lc['in_progress_count'] }} {{ __('en cours') }}</span>
                         @endif
                         @if((int) ($lc['paused_count'] ?? 0) > 0)
-                            <span class="badge badge-warning">{{ $lc['paused_count'] }} {{ __('en pause') }}</span>
+                            <span class="aui-badge aui-badge-amber">{{ $lc['paused_count'] }} {{ __('en pause') }}</span>
                         @endif
                     </div>
                 @else
-                    <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.4rem;">
-                        <div class="small {{ $lc['seuil_atteint'] ? 'text-success font-weight-bold' : 'text-muted' }}">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs font-medium"
+                             style="color: {{ $lc['seuil_atteint'] ? 'var(--aui-status-success-text)' : 'var(--aui-text-muted)' }};">
                             @if($lc['seuil_atteint'])
                                 <i class="fas fa-check-circle mr-1"></i>{{ __('Seuil atteint ! Choisissez un apprenant pour lancer le Live Coding tutoriel.') }}
                             @else
                                 <i class="fas fa-hourglass-half mr-1"></i>{{ __('Encore :n apprenant(s) pour atteindre le seuil Live Coding (:s%).', ['n' => $lc['manquants_pour_seuil'] ?? 0, 's' => $lc['seuil']]) }}
                             @endif
                         </div>
+
                         @if(empty($isPreviewMode) && empty($lc['is_running']) && !empty($lc['tache_affectation_id']) && \Illuminate\Support\Facades\Route::has('tacheAffectations.updateSeuilLiveCoding'))
                             @php
                                 $seuilUpdateUrl = route('tacheAffectations.updateSeuilLiveCoding', ['id' => $lc['tache_affectation_id']]);
                                 $progressionCible = (int) ($lc['progression_seuil_cible'] ?? $lc['progression']);
                             @endphp
-                            <div class="d-flex flex-wrap align-items-center"
-                                 style="gap: 4px;"
+                            <div class="flex flex-wrap items-center gap-1.5"
                                  data-seuil-url="{{ $seuilUpdateUrl }}"
                                  x-data="{
                                      seuilVal: {{ (int) $lc['seuil'] }},
@@ -101,34 +111,29 @@
                                          .finally(() => { this.saving = false; });
                                      }
                                  }">
-                                <div class="input-group input-group-xs" style="width: 112px;">
+                                <div class="inline-flex items-center gap-1">
                                     <input type="number"
                                            min="0"
                                            max="100"
-                                           class="form-control form-control-sm py-0 px-1 text-center"
-                                           style="height: 22px; font-size: 0.75rem;"
+                                           class="aui-input aui-input-sm w-16 text-center aui-tabular"
                                            x-model.number="seuilVal"
                                            title="{{ __('Seuil Live Coding (%)') }}"
                                            @keydown.enter.prevent="applySeuil(seuilVal)">
-                                    <div class="input-group-append">
-                                        <button type="button"
-                                                class="btn btn-xs btn-outline-primary py-0 px-2"
-                                                style="height: 22px; font-size: 0.72rem;"
-                                                :disabled="saving"
-                                                title="{{ __('Appliquer ce seuil Live Coding') }}"
-                                                @click.stop.prevent="applySeuil(seuilVal)">
-                                            %
-                                        </button>
-                                    </div>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-soft aui-btn-xs"
+                                            :disabled="saving"
+                                            title="{{ __('Appliquer ce seuil Live Coding') }}"
+                                            @click.stop.prevent="applySeuil(seuilVal)">
+                                        %
+                                    </button>
                                 </div>
                                 @if($progressionCible > 0 && empty($lc['seuil_atteint']))
                                     <button type="button"
-                                            class="btn btn-xs btn-success py-0 px-2"
-                                            style="height: 22px; font-size: 0.72rem;"
+                                            class="aui-btn aui-btn-success aui-btn-xs"
                                             :disabled="saving"
                                             title="{{ __('Ajuster le seuil à :p% et lancer au pourcentage actuel', ['p' => $progressionCible]) }}"
                                             @click.stop.prevent="applySeuil({{ $progressionCible }})">
-                                        <i class="fas fa-bolt mr-1"></i>{{ __('Lancer à :p%', ['p' => $progressionCible]) }}
+                                        <i class="fas fa-bolt"></i>{{ __('Lancer à :p%', ['p' => $progressionCible]) }}
                                     </button>
                                 @endif
                             </div>

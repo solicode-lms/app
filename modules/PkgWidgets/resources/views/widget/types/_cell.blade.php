@@ -1,28 +1,32 @@
 @if(is_array($cell))
     @if(($cell['type'] ?? '') === 'badge')
+        @php
+            $badgeTone = \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($cell['bg'] ?? null);
+        @endphp
         @if(!empty($cell['url']))
             <a href="{{ $cell['url'] }}"
-               class="badge"
-               style="background-color: {{ $cell['bg'] ?? '#6c757d' }}; color: {{ $cell['color'] ?? '#ffffff' }}; text-decoration: none;"
+               class="aui-badge aui-badge-{{ $badgeTone }} transition hover:brightness-95"
                @if(!empty($cell['external'])) target="_blank" rel="noopener" @endif
                @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
                 {{ $cell['value'] ?? '—' }}
             </a>
         @else
-            <span class="badge" style="background-color: {{ $cell['bg'] ?? '#6c757d' }}; color: {{ $cell['color'] ?? '#ffffff' }};">
+            <span class="aui-badge aui-badge-{{ $badgeTone }}">
                 {{ $cell['value'] ?? '—' }}
             </span>
         @endif
     @elseif(($cell['type'] ?? '') === 'progress')
         @php $pct = max(0, min(100, (int) ($cell['value'] ?? 0))); @endphp
-        <div class="progress progress-xs mb-1">
-            <div class="progress-bar bg-success" role="progressbar" style="width: {{ $pct }}%"></div>
+        <div class="flex items-center gap-2">
+            <div class="aui-progress flex-1">
+                <div class="aui-progress-bar" role="progressbar" style="width: {{ $pct }}%; background-color: var(--aui-status-success);"></div>
+            </div>
+            <span class="aui-tabular text-[11px] font-medium" style="color: var(--aui-text-muted);">{{ $pct }}%</span>
         </div>
-        <small class="text-muted">{{ $pct }}%</small>
     @elseif(($cell['type'] ?? '') === 'action')
         @php $isPreview = !empty($isPreviewMode); @endphp
         <button type="button"
-                class="{{ $cell['class'] ?? 'btn btn-xs btn-outline-primary' }}"
+                class="{{ $cell['class'] ?? 'aui-btn aui-btn-xs aui-btn-soft' }}"
                 @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                 data-widget-action-url="{{ $cell['url'] ?? '' }}"
                 data-widget-action-method="{{ strtoupper($cell['method'] ?? 'POST') }}"
@@ -34,7 +38,7 @@
                     const origHtml = b.innerHTML;
                     const row = b.closest('tr');
                     b.disabled = true;
-                    b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>' + (b.dataset.loadingLabel || '{{ __('Traitement...') }}');
+                    b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin&quot;></i> ' + (b.dataset.loadingLabel || '{{ __('Traitement...') }}');
                     if (row) { row.style.opacity = '0.55'; row.style.pointerEvents = 'none'; row.setAttribute('aria-busy', 'true'); }
                     fetch(b.dataset.widgetActionUrl || '', {
                         method: b.dataset.widgetActionMethod || 'POST',
@@ -48,7 +52,7 @@
                     })
                     .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                     .then(function (d) {
-                        b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Actualisation...') }}';
+                        b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin&quot;></i> {{ __('Actualisation...') }}';
                         if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                         window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
                         setTimeout(function () { if (b.isConnected) { b.disabled = false; b.dataset.busy = '0'; b.innerHTML = origHtml; if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); } } }, 6000);
@@ -62,9 +66,9 @@
                     });
                 ">
             @if(!empty($cell['icon']))
-                <i class="{{ $cell['icon'] }} mr-1"></i>
+                <i class="{{ $cell['icon'] }}"></i>
             @endif
-            {{ $cell['label'] ?? __('Action') }}
+            <span>{{ $cell['label'] ?? __('Action') }}</span>
         </button>
     @elseif(($cell['type'] ?? '') === 'action_dropdown')
         @php
@@ -72,9 +76,9 @@
             $primary = $cell['primary'] ?? [];
             $dropdownItems = $cell['items'] ?? [];
         @endphp
-        <div class="btn-group btn-group-xs">
+        <div class="relative inline-flex items-center" x-data="{ openDrop: false }" @click.outside="openDrop = false">
             <button type="button"
-                    class="{{ $primary['class'] ?? 'btn btn-xs btn-success' }}"
+                    class="{{ $primary['class'] ?? 'aui-btn aui-btn-xs aui-btn-success' }} {{ !empty($dropdownItems) ? 'rounded-r-none' : '' }}"
                     @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                     data-widget-action-url="{{ $primary['url'] ?? '' }}"
                     data-widget-action-method="{{ strtoupper($primary['method'] ?? 'POST') }}"
@@ -86,7 +90,7 @@
                         const origHtml = b.innerHTML;
                         const row = b.closest('tr');
                         b.disabled = true;
-                        b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Traitement...') }}';
+                        b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin&quot;></i> {{ __('Traitement...') }}';
                         if (row) { row.style.opacity = '0.55'; row.style.pointerEvents = 'none'; row.setAttribute('aria-busy', 'true'); }
                         fetch(b.dataset.widgetActionUrl || '', {
                             method: b.dataset.widgetActionMethod || 'POST',
@@ -100,7 +104,7 @@
                         })
                         .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
                         .then(function (d) {
-                            b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Actualisation...') }}';
+                            b.innerHTML = '<i class=&quot;fas fa-spinner fa-spin&quot;></i> {{ __('Actualisation...') }}';
                             if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
                             window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
                             setTimeout(function () { if (b.isConnected) { b.disabled = false; b.dataset.busy = '0'; b.innerHTML = origHtml; if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); } } }, 6000);
@@ -114,62 +118,61 @@
                         });
                     ">
                 @if(!empty($primary['icon']))
-                    <i class="{{ $primary['icon'] }} mr-1"></i>
+                    <i class="{{ $primary['icon'] }}"></i>
                 @endif
-                {{ $primary['label'] ?? __('Valider') }}
+                <span>{{ $primary['label'] ?? __('Valider') }}</span>
             </button>
             @if(!empty($dropdownItems))
                 <button type="button"
-                        class="{{ $primary['class'] ?? 'btn btn-xs btn-success' }} dropdown-toggle dropdown-toggle-split"
+                        class="{{ $primary['class'] ?? 'aui-btn aui-btn-xs aui-btn-success' }} rounded-l-none border-l border-white/25 px-1.5"
                         @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
-                        data-toggle="dropdown"
-                        aria-haspopup="true"
-                        aria-expanded="false">
-                    <span class="sr-only">{{ __('Options') }}</span>
+                        @click.stop="openDrop = !openDrop"
+                        :aria-expanded="openDrop"
+                        aria-label="{{ __('Options') }}">
+                    <i class="fas fa-chevron-down text-[9px]"></i>
                 </button>
                 @if(!$isPreview)
-                    <div class="dropdown-menu dropdown-menu-right">
+                    <div x-show="openDrop"
+                         x-cloak
+                         class="absolute right-0 top-full mt-1 w-48 rounded-lg border py-1 text-xs"
+                         style="z-index: calc(var(--aui-z-dropdown) + 15); background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);">
                     @foreach($dropdownItems as $dItem)
-                        <a href="#"
-                           class="dropdown-item small"
-                           data-widget-action-url="{{ $dItem['url'] ?? '' }}"
-                           data-widget-action-method="{{ strtoupper($dItem['method'] ?? 'POST') }}"
-                           data-widget-action-payload="{{ json_encode($dItem['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
-                           @click.stop.prevent="
-                               const a = $el;
-                               const row = a.closest('tr');
-                               const btn = a.closest('.btn-group')?.querySelector('button');
-                               const origBtnHtml = btn ? btn.innerHTML : null;
-                               if (btn) { btn.disabled = true; btn.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Traitement...') }}'; }
-                               if (row) { row.style.opacity = '0.55'; row.style.pointerEvents = 'none'; row.setAttribute('aria-busy', 'true'); }
-                               fetch(a.dataset.widgetActionUrl || '', {
-                                   method: a.dataset.widgetActionMethod || 'POST',
-                                   headers: {
-                                       'Accept': 'application/json',
-                                       'Content-Type': 'application/json',
-                                       'X-Requested-With': 'XMLHttpRequest',
-                                       'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
-                                   },
-                                   body: a.dataset.widgetActionPayload || '{}'
-                               })
-                               .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
-                               .then(function (d) {
-                                   if (btn) { btn.innerHTML = '<i class=&quot;fas fa-spinner fa-spin mr-1&quot;></i>{{ __('Actualisation...') }}'; }
-                                   if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
-                                   window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
-                                   setTimeout(function () { if (row && row.isConnected) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); if (btn && origBtnHtml !== null) { btn.disabled = false; btn.innerHTML = origBtnHtml; } } }, 6000);
-                               })
-                               .catch(function (e) {
-                                   if (btn && origBtnHtml !== null) { btn.disabled = false; btn.innerHTML = origBtnHtml; }
-                                   if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); }
-                                   if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
-                               });
-                           ">
+                        <button type="button"
+                                class="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-[var(--aui-surface-subtle)]"
+                                style="color: var(--aui-text);"
+                                data-widget-action-url="{{ $dItem['url'] ?? '' }}"
+                                data-widget-action-method="{{ strtoupper($dItem['method'] ?? 'POST') }}"
+                                data-widget-action-payload="{{ json_encode($dItem['payload'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+                                @click.stop.prevent="
+                                    openDrop = false;
+                                    const a = $el;
+                                    const row = a.closest('tr');
+                                    if (row) { row.style.opacity = '0.55'; row.style.pointerEvents = 'none'; row.setAttribute('aria-busy', 'true'); }
+                                    fetch(a.dataset.widgetActionUrl || '', {
+                                        method: a.dataset.widgetActionMethod || 'POST',
+                                        headers: {
+                                            'Accept': 'application/json',
+                                            'Content-Type': 'application/json',
+                                            'X-Requested-With': 'XMLHttpRequest',
+                                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || ''
+                                        },
+                                        body: a.dataset.widgetActionPayload || '{}'
+                                    })
+                                    .then(async function (r) { const d = await r.json().catch(function () { return {}; }); if (!r.ok) { const rawErr = d.errors ? Object.values(d.errors).flat()[0] : null; const msg = (d.message && d.message !== 'Certaines données sont invalides.' && d.message !== 'The given data was invalid.') ? d.message : (rawErr || d.message || 'Erreur'); throw new Error(String(msg).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()); } return d; })
+                                    .then(function (d) {
+                                        if (window.GappUI?.Notifier && d.message) window.GappUI.Notifier.success(d.message);
+                                        window.dispatchEvent(new CustomEvent('gapp-widget-refresh'));
+                                    })
+                                    .catch(function (e) {
+                                        if (row) { row.style.opacity = ''; row.style.pointerEvents = ''; row.removeAttribute('aria-busy'); }
+                                        if (window.GappUI?.Notifier) window.GappUI.Notifier.error(e.message || 'Erreur');
+                                    });
+                                ">
                             @if(!empty($dItem['icon']))
-                                <i class="{{ $dItem['icon'] }} mr-1"></i>
+                                <i class="{{ $dItem['icon'] }} w-3.5 text-center"></i>
                             @endif
-                            {{ $dItem['label'] ?? __('Action') }}
-                        </a>
+                            <span class="truncate">{{ $dItem['label'] ?? __('Action') }}</span>
+                        </button>
                     @endforeach
                     </div>
                 @endif
@@ -183,8 +186,7 @@
             $selectOptions = is_array($cell['options'] ?? null) ? $cell['options'] : [];
             $selectPayload = is_array($cell['payload'] ?? null) ? $cell['payload'] : [];
         @endphp
-        <select class="{{ $cell['class'] ?? 'form-control form-control-sm' }}"
-                style="{{ $cell['style'] ?? 'min-width: 170px; max-width: 240px; height: 28px; font-size: 0.78rem;' }}"
+        <select class="aui-select aui-select-sm max-w-[230px]"
                 @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                 @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif
                 data-widget-select-url="{{ $cell['url'] ?? '' }}"
@@ -226,50 +228,51 @@
             @endforeach
         </select>
     @elseif(($cell['type'] ?? '') === 'actions')
-        <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
+        <div class="flex flex-wrap items-center gap-1">
             @foreach(($cell['items'] ?? []) as $subAction)
                 @include('PkgWidgets::widget.types._cell', ['cell' => $subAction])
             @endforeach
         </div>
     @elseif(($cell['type'] ?? '') === 'link')
         <a href="{{ $cell['url'] ?? '#' }}"
-           class="{{ $cell['class'] ?? 'text-primary font-weight-bold' }}"
+           class="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+           style="color: var(--aui-brand);"
            @if(!empty($cell['external'])) target="_blank" rel="noopener" @endif
            @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
             @if(!empty($cell['icon']))
-                <i class="{{ $cell['icon'] }} mr-1"></i>
+                <i class="{{ $cell['icon'] }}"></i>
             @endif
-            {{ $cell['label'] ?? '—' }}
+            <span>{{ $cell['label'] ?? '—' }}</span>
         </a>
     @elseif(($cell['type'] ?? '') === 'stack')
-        <div class="d-flex flex-column" style="gap: 4px;">
+        <div class="flex flex-col gap-1">
             @if(!empty($cell['title']))
-                <div class="{{ $cell['title_class'] ?? 'font-weight-bold text-dark' }}">
+                <div class="font-semibold" style="color: var(--aui-text);">
                     {{ $cell['title'] }}
                 </div>
             @endif
             @if(!empty($cell['badges']) && is_array($cell['badges']))
-                <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
+                <div class="flex flex-wrap items-center gap-1">
                     @foreach($cell['badges'] as $subBadge)
                         @include('PkgWidgets::widget.types._cell', ['cell' => $subBadge])
                     @endforeach
                 </div>
             @endif
             @if(!empty($cell['subtitle']))
-                <div class="{{ $cell['subtitle_class'] ?? 'small text-muted' }}" style="white-space: normal;">
+                <div class="{{ $cell['subtitle_class'] ?? 'text-xs' }} whitespace-normal" style="color: var(--aui-text-muted);">
                     {{ $cell['subtitle'] }}
                 </div>
             @endif
             @if(!empty($cell['sections']) && is_array($cell['sections']))
                 @foreach($cell['sections'] as $sectionIndex => $section)
-                    <div class="{{ $sectionIndex > 0 ? 'mt-1 pt-1 border-top' : '' }}">
+                    <div class="{{ $sectionIndex > 0 ? 'mt-1 border-t pt-1' : '' }}" style="border-color: var(--aui-border);">
                         @if(!empty($section['badge']))
                             <div class="mb-1">
                                 @include('PkgWidgets::widget.types._cell', ['cell' => $section['badge']])
                             </div>
                         @endif
                         @if(!empty($section['text']))
-                            <div class="{{ $section['text_class'] ?? 'small text-dark' }}" style="white-space: normal;">
+                            <div class="whitespace-normal text-xs" style="color: var(--aui-text);">
                                 {{ $section['text'] }}
                             </div>
                         @endif
@@ -277,7 +280,7 @@
                 @endforeach
             @endif
             @if(!empty($cell['meta']))
-                <div class="small text-muted" style="white-space: normal;">
+                <div class="whitespace-normal text-[11px]" style="color: var(--aui-text-muted);">
                     {{ $cell['meta'] }}
                 </div>
             @endif

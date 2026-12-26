@@ -7,9 +7,9 @@
 
 @section('widgetUtilisateur-widgets')
 <div id="{{ $channelSlug }}-widgets-container"
-     class="px-0"
+     class="aui-widget-scaled space-y-4"
      x-data="{ uiScale: {{ (float) ($initialUiScale ?? 1.0) }} }"
-     :style="'--gapp-widget-scale: ' + uiScale"
+     :style="{ '--aui-widget-scale': uiScale, '--gapp-widget-scale': uiScale }"
      @gapp-dashboard-scale-change.window="uiScale = Number($event.detail.uiScale || 1.0)"
      @gapp-widget-col-span.window="
          const target = items.find(i => Number(i.widget_id) === Number($event.detail.widgetId));
@@ -17,8 +17,8 @@
              const isTwo = Number($event.detail.colSpan) === 2;
              target.parametres = { ...(target.parametres || {}), col_span: isTwo ? 2 : 1 };
              target.widget_col_class = target.widget_type === 'card'
-                 ? (isTwo ? 'widget col-lg-6 col-md-12 col-12 mb-3' : 'widget col-lg-3 col-md-6 col-12 mb-3')
-                 : (isTwo ? 'widget col-lg-12 col-12 mb-3' : 'widget col-lg-6 col-12 mb-3');
+                 ? (isTwo ? 'col-span-1 md:col-span-2 lg:col-span-2' : 'col-span-1')
+                 : (isTwo ? 'col-span-1 lg:col-span-2' : 'col-span-1');
 
              if (isTwo) {
                  const isCardGroup = target.widget_type === 'card';
@@ -40,7 +40,7 @@
                          }
                          break;
                      }
-                     const span = Number(g.parametres?.col_span || (String(g.widget_col_class || '').includes('col-lg-12') || (isCardGroup && String(g.widget_col_class || '').includes('col-lg-6')) ? 2 : 1)) === 2 ? 2 : 1;
+                     const span = Number(g.parametres?.col_span || (String(g.widget_col_class || '').includes('lg:col-span-2') ? 2 : 1)) === 2 ? 2 : 1;
                      if (used + span > rowCapacity) {
                          rowStartIdx = idx;
                          used = span;
@@ -62,43 +62,48 @@
              items = [...items].sort((a, b) => (rank.get(Number(a.widget_id)) ?? 9999) - (rank.get(Number(b.widget_id)) ?? 9999));
          }
      ">
+
+    {{-- Bandeau Mode Aperçu Apprenant --}}
     <template x-if="widgetViewConfig?.preview?.active">
-        <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between py-2 px-3 mb-3 shadow-sm"
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-xs"
              role="status"
              data-widget-preview-banner="1"
-             style="gap: 0.5rem;">
-            <div class="d-flex flex-wrap align-items-center" style="gap: 0.4rem;">
-                <i class="fas fa-eye mr-1"></i>
+             style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+            <div class="flex flex-wrap items-center gap-2">
+                <i class="fas fa-eye"></i>
                 <strong>{{ __('Mode Aperçu Apprenant') }} :</strong>
                 <span x-text="widgetViewConfig.preview.label || ''"></span>
                 <template x-if="widgetViewConfig.preview.groupe">
-                    <span class="badge badge-light text-dark border" x-text="widgetViewConfig.preview.groupe"></span>
+                    <span class="aui-badge aui-badge-neutral" x-text="widgetViewConfig.preview.groupe"></span>
                 </template>
-                <span class="small ml-1">— {{ __('Lecture seule (aucune modification des paramètres autorisée)') }}</span>
+                <span class="opacity-85">— {{ __('Lecture seule (aucune modification des paramètres autorisée)') }}</span>
             </div>
             <button type="button"
-                    class="btn btn-sm btn-light border font-weight-bold"
+                    class="aui-btn aui-btn-secondary aui-btn-xs font-semibold"
                     data-widget-exit-preview="1"
                     @click="$dispatch('gapp:exit-apprenant-preview', { channel: '{{ $channel }}' })">
-                <i class="fas fa-sign-out-alt mr-1"></i>{{ __("Quitter l'aperçu") }}
+                <i class="fas fa-sign-out-alt"></i>{{ __("Quitter l'aperçu") }}
             </button>
         </div>
     </template>
 
+    {{-- État vide --}}
     <template x-if="!loading && items.length === 0">
-        <div class="text-center py-5 text-muted">
-            <i class="fas fa-th-large fa-2x d-block mb-2"></i>
-            <p class="mb-2">{{ __('Aucun widget visible pour le moment.') }}</p>
-            <button type="button" class="btn btn-sm btn-outline-info" @click="setViewType('table')">
-                <i class="fas fa-table mr-1"></i>{{ __('Gérer les widgets dans la Vue Tableau') }}
+        <x-ui.empty-state
+            icon="fas fa-th-large"
+            title="{{ __('Aucun widget visible pour le moment.') }}"
+            description="{{ __('Activez ou réorganisez vos widgets depuis la Vue Tableau.') }}">
+            <button type="button" class="aui-btn aui-btn-soft aui-btn-sm" @click="setViewType('table')">
+                <i class="fas fa-table"></i>{{ __('Gérer les widgets dans la Vue Tableau') }}
             </button>
-        </div>
+        </x-ui.empty-state>
     </template>
 
-    <!-- Rangée 1 : Widgets Cartes KPI -->
-    <div class="row widgets_container">
+    {{-- Rangée 1 : Cartes KPI (grille compacte ActiveUI 4 colonnes sur grand écran) --}}
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 widgets_container"
+         x-show="items.some(i => i.widget_type === 'card')">
         <template x-for="item in items.filter(i => i.widget_type === 'card')" :key="'wc-' + (item.widget_id || item.id)">
-            <div :class="[item.widget_col_class || 'widget col-lg-3 col-md-6 col-12 mb-3', dragRowClass(item)]"
+            <div :class="[item.widget_col_class || 'col-span-1', dragRowClass(item)]"
                  data-gapp-drag-item
                  :data-id="item.widget_id || item.id"
                  :draggable="canDragOrdre(item)"
@@ -106,57 +111,58 @@
                  @dragover="dragOverOrdre($event, item)"
                  @drop="dropOrdre($event, item)"
                  @dragend="dragEndOrdre()">
-                <div class="gapp-widget-card-shell position-relative">
+                <div class="aui-widget-shell">
                     <template x-if="permissions.edit && !widgetViewConfig?.preview?.active && !item.is_obligatoire">
                         <button type="button"
-                                class="btn btn-xs btn-light gapp-widget-hide-btn"
+                                class="aui-btn aui-btn-ghost aui-btn-icon-sm aui-widget-hide-btn"
                                 title="{{ __('Masquer ce widget') }}"
                                 @click.stop.prevent="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.savePreference') }}', { widget_id: item.widget_id, visible: false }).then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
                             <i class="fas fa-times"></i>
                         </button>
                     </template>
                     <template x-if="item.is_obligatoire">
-                        <span class="btn btn-xs btn-light gapp-widget-hide-btn text-primary"
-                              style="cursor: default;"
+                        <span class="aui-btn aui-btn-ghost aui-btn-icon-sm aui-widget-hide-btn cursor-default"
+                              style="color: var(--aui-brand);"
                               data-widget-obligatoire-lock="1"
                               title="{{ __('Widget obligatoire (défini par le formateur)') }}">
-                            <i class="fas fa-lock"></i>
+                            <i class="fas fa-lock text-[11px]"></i>
                         </span>
                     </template>
-                    <div x-html="item.widget_html"></div>
+                    <div class="h-full" x-html="item.widget_html"></div>
                 </div>
             </div>
         </template>
     </div>
 
-    <!-- Rangée 2 : Widgets Tableaux, Listes & Graphiques (drag uniquement depuis .card-header) -->
-    <div class="row widgets_container mt-2">
+    {{-- Rangée 2 : Widgets Tableaux, Listes & Graphiques (2 colonnes par défaut, drag par l'en-tête) --}}
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 widgets_container"
+         x-show="items.some(i => i.widget_type !== 'card')">
         <template x-for="item in items.filter(i => i.widget_type !== 'card')" :key="'wt-' + (item.widget_id || item.id)">
-            <div :class="[item.widget_col_class || 'widget col-lg-6 col-12 mb-3', 'gapp-drag-header-only', canDragOrdre(item) ? 'gapp-can-drag' : '', dragRowClass(item)]"
+            <div :class="[item.widget_col_class || 'col-span-1', 'gapp-drag-header-only', canDragOrdre(item) ? 'gapp-can-drag' : '', dragRowClass(item)]"
                  data-gapp-drag-item
                  :data-id="item.widget_id || item.id"
                  draggable="false"
-                 @mousedown="if (canDragOrdre(item) && $event.target.closest('.card-header') && !$event.target.closest('button, a, input, select')) { $el.draggable = true; } else { $el.draggable = false; }"
+                 @mousedown="if (canDragOrdre(item) && $event.target.closest('.aui-widget-drag-handle') && !$event.target.closest('button, a, input, select')) { $el.draggable = true; } else { $el.draggable = false; }"
                  @mouseup="$el.draggable = false"
                  @dragstart="dragStartOrdre($event, item)"
                  @dragover="dragOverOrdre($event, item)"
                  @drop="dropOrdre($event, item)"
                  @dragend="$el.draggable = false; dragEndOrdre()">
-                <div class="gapp-widget-card-shell position-relative">
+                <div class="aui-widget-shell">
                     <template x-if="permissions.edit && !widgetViewConfig?.preview?.active && !item.is_obligatoire">
                         <button type="button"
-                                class="btn btn-xs btn-light gapp-widget-hide-btn"
+                                class="aui-btn aui-btn-ghost aui-btn-icon-sm aui-widget-hide-btn"
                                 title="{{ __('Masquer ce widget') }}"
                                 @click.stop.prevent="window.GappUI.HttpClient.post('{{ route('widgetUtilisateurs.savePreference') }}', { widget_id: item.widget_id, visible: false }).then((res) => { window.GappUI.Notifier.success(res.message); fetchItems(false); }).catch((e) => window.GappUI.Notifier.error(e.message))">
                             <i class="fas fa-times"></i>
                         </button>
                     </template>
                     <template x-if="item.is_obligatoire">
-                        <span class="btn btn-xs btn-light gapp-widget-hide-btn text-primary"
-                              style="cursor: default;"
+                        <span class="aui-btn aui-btn-ghost aui-btn-icon-sm aui-widget-hide-btn cursor-default"
+                              style="color: var(--aui-brand);"
                               data-widget-obligatoire-lock="1"
                               title="{{ __('Widget obligatoire (défini par le formateur)') }}">
-                            <i class="fas fa-lock"></i>
+                            <i class="fas fa-lock text-[11px]"></i>
                         </span>
                     </template>
                     <div x-html="item.widget_html"></div>
