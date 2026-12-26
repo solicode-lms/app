@@ -103,6 +103,10 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
         $permissions = $this->buildEntityPermissions($this->entitySlug);
         $inlineFields = $this->service->getInlineFieldsEditable();
         $editableFields = $this->service->getFieldsEditable();
+        $viewerForPerms = Auth::user();
+        if (!$isPreviewMode && $viewerForPerms instanceof User && $viewerForPerms->can('index-widgetUtilisateur')) {
+            $permissions['edit'] = true;
+        }
         if ($isPreviewMode) {
             $permissions['edit'] = false;
             $permissions['destroy'] = false;
@@ -224,8 +228,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
      */
     public function savePreference(Request $request)
     {
-        $hasStructuralFields = $request->hasAny(['visible', 'ordre', 'titre', 'sous_titre']);
-        $this->authorizeAction($hasStructuralFields ? 'update' : 'index');
+        $this->authorizeAction('index');
         $validated = $request->validate([
             'widget_id' => 'required|integer|exists:widgets,id',
             'visible' => 'nullable|boolean',
@@ -281,7 +284,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
      */
     public function reorderPreferences(Request $request)
     {
-        $this->authorizeAction('update');
+        $this->authorizeAction('index');
         $validated = $request->validate([
             'ordered_keys' => 'required|array|min:1',
             'ordered_keys.*' => 'integer|exists:widgets,id',
@@ -304,7 +307,7 @@ class WidgetUtilisateurController extends BaseWidgetUtilisateurController
      */
     public function resetPreferences(Request $request)
     {
-        $this->authorizeAction('update');
+        $this->authorizeAction('index');
         $deleted = $this->widgetUtilisateurService->resetForUser((int) Auth::id());
         app(UserPackageParametreService::class)->setParametres((int) Auth::id(), 'PkgWidgets', ['ui_scale' => 1.0]);
 

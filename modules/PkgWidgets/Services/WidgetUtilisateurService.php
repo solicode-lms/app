@@ -326,7 +326,8 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             ? WidgetFilterContext::fromRequest($user, $filters)
             : null;
         $permissionsByItem = ['update' => [], 'delete' => [], 'view' => []];
-        $canEditOwn = Auth::user()?->can('edit-widgetUtilisateur') ?? false;
+        $canEditOwn = (Auth::user()?->can('edit-widgetUtilisateur') ?? false)
+            || (Auth::user()?->can('index-widgetUtilisateur') ?? false);
         $canShowOwn = Auth::user()?->can('show-widgetUtilisateur') ?? false;
 
         $serialized = $sliced->map(function (array $entry) use ($viewType, $widgetService, $user, $filterContext, &$permissionsByItem, $canEditOwn, $canShowOwn, $isPreviewMode) {
@@ -336,7 +337,10 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             $overrideModel = $entry['override_model'];
 
             if ($overrideModel) {
-                $permissionsByItem['update'][$overrideModel->id] = $isPreviewMode ? false : Gate::check('update', $overrideModel);
+                $isOwner = (int) $overrideModel->user_id === (int) Auth::id();
+                $permissionsByItem['update'][$overrideModel->id] = $isPreviewMode
+                    ? false
+                    : ($isOwner && $canEditOwn ? true : Gate::check('update', $overrideModel));
                 $permissionsByItem['delete'][$overrideModel->id] = $isPreviewMode ? false : Gate::check('delete', $overrideModel);
                 $permissionsByItem['view'][$overrideModel->id] = Gate::check('view', $overrideModel);
             } else {

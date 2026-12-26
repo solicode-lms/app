@@ -511,11 +511,17 @@
 
     .aui-widget-hide-btn {
         position: absolute;
-        top: 0.45rem;
-        right: 0.45rem;
-        z-index: 15;
-        opacity: 0.45;
-        transition: opacity 140ms ease;
+        top: 0.55rem;
+        right: 0.55rem;
+        z-index: 20;
+        opacity: 0.72;
+        transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+
+    .aui-widget-hide-btn:hover {
+        opacity: 1;
+        background-color: var(--aui-status-danger-soft) !important;
+        color: var(--aui-status-danger-text) !important;
     }
 
     .aui-widget-shell:hover .aui-widget-hide-btn {
@@ -534,7 +540,13 @@
 
     [data-gapp-drag-item][draggable="true"]:not(.gapp-drag-header-only),
     [data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .aui-widget-drag-handle {
-        cursor: move;
+        cursor: grab;
+        user-select: none;
+    }
+
+    [data-gapp-drag-item][draggable="true"]:not(.gapp-drag-header-only):active,
+    [data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .aui-widget-drag-handle:active {
+        cursor: grabbing;
     }
 
     [data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .aui-widget-drag-handle button,
