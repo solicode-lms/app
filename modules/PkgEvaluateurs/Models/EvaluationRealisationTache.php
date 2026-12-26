@@ -1,30 +1,26 @@
 <?php
 
 namespace Modules\PkgEvaluateurs\Models;
+
 use Modules\PkgEvaluateurs\Models\Base\BaseEvaluationRealisationTache;
 
 class EvaluationRealisationTache extends BaseEvaluationRealisationTache
 {
-    // protected $with = [
-    //    'realisationTache',
-    //    'evaluateur',
-    //    'evaluationRealisationProjet'
-    // ];
-
-
-        /**
+    /**
      * Barème max pour la note = note de la tâche liée.
      */
-    public function getMaxNote(): float|null
+    public function getMaxNote(): ?float
     {
         return $this->realisationTache?->tache?->note !== null
-            ? round($this->realisationTache->tache->note, 2)
+            ? round((float) $this->realisationTache->tache->note, 2)
             : null;
     }
 
     public function generateReference(): string
     {
-         return  $this->realisationTache->reference . "-" .  $this->evaluateur->reference;
-    }
+        $rtRef = $this->realisationTache?->reference ?? ('rt-' . ($this->realisation_tache_id ?? 0));
+        $evRef = $this->evaluateur?->reference ?? ('ev-' . ($this->evaluateur_id ?? 0));
 
+        return $rtRef . '-' . $evRef;
+    }
 }

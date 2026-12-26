@@ -2,12 +2,12 @@
 
 return [
     'singular' => 'Évaluation de projet',
-    'plural' => 'Évaluations des Projets',
-    'date_evaluation' => 'Date d\'Évaluation',
+    'plural' => 'Évaluations des projets',
+    'date_evaluation' => 'Date d\'évaluation',
     'remarques' => 'Remarques',
-    'realisation_projet_id' => 'Identifiant Réalisation Projet',
-    'evaluateur_id' => 'Identifiant Évaluateur',
-    'etat_evaluation_projet_id' => 'Identifiant État Évaluation Projet',
+    'realisation_projet_id' => 'Réalisation de projet',
+    'evaluateur_id' => 'Évaluateur',
+    'etat_evaluation_projet_id' => 'État d\'évaluation',
     'nomApprenant' => 'Apprenant',
-    'note' => 'note'
+    'note' => 'Note',
 ];

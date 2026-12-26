@@ -1,7 +1,7 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-evaluateur', 'index-etatEvaluationProjet', 'index-evaluationRealisationProjet'])
+@accessiblePermissions(['index-evaluateur'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
@@ -11,24 +11,6 @@
                    class="nav-link {{ Request::is('admin/PkgEvaluateurs/evaluateurs') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-user-check"></i>
                     <p>{{__('PkgEvaluateurs::evaluateur.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-etatEvaluationProjet')
-            <li class="nav-item" id="menu-etatEvaluationProjets">
-                <a href="{{ route('etatEvaluationProjets.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgEvaluateurs/etatEvaluationProjets') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
-                    <p>{{__('PkgEvaluateurs::etatEvaluationProjet.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-evaluationRealisationProjet')
-            <li class="nav-item" id="menu-evaluationRealisationProjets">
-                <a href="{{ route('evaluationRealisationProjets.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgEvaluateurs/evaluationRealisationProjets') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-check-square"></i>
-                    <p>{{__('PkgEvaluateurs::evaluationRealisationProjet.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -48,22 +30,6 @@
                 <a href="{{ route('evaluateurs.index') }}" class="nav-link {{ Request::is('admin/PkgEvaluateurs/evaluateurs') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-user-check"></i>
                     <p>{{__('PkgEvaluateurs::evaluateur.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-etatEvaluationProjet') 
-            <li class="nav-item" id="menu-etatEvaluationProjets">
-                <a href="{{ route('etatEvaluationProjets.index') }}" class="nav-link {{ Request::is('admin/PkgEvaluateurs/etatEvaluationProjets') ? 'active' : '' }}">
-                    <i class="nav-icon fa-table"></i>
-                    <p>{{__('PkgEvaluateurs::etatEvaluationProjet.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-evaluationRealisationProjet') 
-            <li class="nav-item" id="menu-evaluationRealisationProjets">
-                <a href="{{ route('evaluationRealisationProjets.index') }}" class="nav-link {{ Request::is('admin/PkgEvaluateurs/evaluationRealisationProjets') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-check-square"></i>
-                    <p>{{__('PkgEvaluateurs::evaluationRealisationProjet.plural')}}</p>
                 </a>
             </li>
             @endcan

@@ -362,19 +362,29 @@
         'editableFields' => [],
         'taches' => $taches ?? collect(),
         'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
         'tacheAffectations' => $tacheAffectations ?? collect(),
     ])
     @include('PkgRealisationTache::realisationTache._show', [
         'channel' => 'realisationProjet.realisationTaches',
         'modalIdPrefix' => 'realisationProjet-realisationTaches',
     ])
+    @include('PkgEvaluateurs::evaluationRealisationTache._fields', [
+        'channel' => 'realisationTache.evaluationRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'evaluateurs' => $evaluateurs ?? collect(),
+        'evaluationRealisationProjets' => $evaluationRealisationProjets ?? collect(),
+    ])
+    @include('PkgEvaluateurs::evaluationRealisationTache._show', [
+        'channel' => 'realisationTache.evaluationRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
+    ])
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
         'channel' => 'realisationTache.historiqueRealisationTaches',
         'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
         'users' => $users ?? collect(),
     ])
     @include('PkgRealisationTache::historiqueRealisationTache._show', [
@@ -387,7 +397,6 @@
         'lockedFields' => ['realisation_projet_id'],
         'editableFields' => [],
         'livrables' => $livrables ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
     ])
     @include('PkgRealisationProjets::livrablesRealisation._show', [
         'channel' => 'realisationProjet.livrablesRealisations',

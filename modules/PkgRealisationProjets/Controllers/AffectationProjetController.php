@@ -2,12 +2,14 @@
 
 namespace Modules\PkgRealisationProjets\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgCreationProjet\Models\Projet;
+use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgRealisationProjets\App\Exports\RealisationProjetsPV;
 use Modules\PkgRealisationProjets\Controllers\Base\BaseAffectationProjetController;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
@@ -71,9 +73,18 @@ class AffectationProjetController extends BaseAffectationProjetController
 
         $groupes = $this->groupeService->all();
         $defaultGroupeId = null;
+        $context = null;
+
+        $existingAffectation = !empty($affectationId)
+            ? AffectationProjet::with(['projet.groupe.anneeFormation', 'projet.filiere', 'groupe.anneeFormation', 'anneeFormation'])->find($affectationId)
+            : null;
+
+        if (empty($projetId) && $existingAffectation?->projet_id) {
+            $projetId = $existingAffectation->projet_id;
+        }
 
         if (!empty($projetId)) {
-            $projet = Projet::find($projetId);
+            $projet = Projet::with(['groupe.anneeFormation', 'filiere', 'sessionFormation'])->find($projetId);
             $defaultGroupeId = $projet?->groupe_id ? (int) $projet->groupe_id : null;
 
             if ($projet && $projet->filiere_id) {
@@ -87,10 +98,46 @@ class AffectationProjetController extends BaseAffectationProjetController
             $assignedGroupIds = $assignedQuery->pluck('groupe_id')->filter()->all();
 
             $groupes = $groupes->reject(static fn (Groupe $groupe) => in_array($groupe->id, $assignedGroupIds, true));
+
+            if ($projet) {
+                $resolvedGroupe = $existingAffectation?->groupe ?? $projet->groupe;
+                $resolvedAnnee = $existingAffectation?->anneeFormation
+                    ?? $resolvedGroupe?->anneeFormation
+                    ?? app(AnneeFormationService::class)->getCurrentAnneeFormation();
+
+                $defaultsInstance = $this->affectationProjetService->createInstance([
+                    'projet_id' => $projet->id,
+                    'groupe_id' => $resolvedGroupe?->id,
+                    'annee_formation_id' => $resolvedAnnee?->id,
+                ]);
+
+                $context = [
+                    'projet_id' => (int) $projet->id,
+                    'projet_label' => (string) ($projet->titre ?: $projet),
+                    'filiere_label' => $projet->filiere ? (string) $projet->filiere : null,
+                    'groupe_id' => $resolvedGroupe ? (int) $resolvedGroupe->id : null,
+                    'groupe_label' => $resolvedGroupe ? (string) $resolvedGroupe : null,
+                    'annee_formation_id' => $resolvedAnnee ? (int) $resolvedAnnee->id : null,
+                    'annee_formation_label' => $resolvedAnnee ? (string) $resolvedAnnee : null,
+                    'defaults' => [
+                        'date_debut' => !empty($defaultsInstance->date_debut)
+                            ? Carbon::parse($defaultsInstance->date_debut)->format('Y-m-d H:i')
+                            : '',
+                        'date_fin' => !empty($defaultsInstance->date_fin)
+                            ? Carbon::parse($defaultsInstance->date_fin)->format('Y-m-d H:i')
+                            : '',
+                        'seuil_blocage_minutes' => $defaultsInstance->seuil_blocage_minutes ?? AffectationProjet::getMoyenneSeuilBlocage(),
+                        'seuil_live_coding' => $defaultsInstance->seuil_live_coding ?? 50,
+                        'echelle_note_cible' => $defaultsInstance->echelle_note_cible ?? 40,
+                        'description' => $defaultsInstance->description ?? '',
+                    ],
+                ];
+            }
         }
 
         return response()->json([
             'default_groupe_id' => $defaultGroupeId,
+            'context' => $context,
             'items' => $groupes
                 ->map(static fn (Groupe $groupe) => [
                     'id' => (int) $groupe->id,

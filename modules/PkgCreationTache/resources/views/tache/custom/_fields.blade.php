@@ -11,14 +11,16 @@
 (function() {
     const channelName = @json($channel);
     const prefix = @json($modalIdPrefix);
-    const modalEl = document.getElementById(`${prefix}-form-modal`);
+    const modalId = `${prefix}-form-modal`;
+    const getModalEl = () => document.getElementById(modalId);
     const getCheckboxEl = () => document.getElementById(`${prefix}_is_live_coding_task`);
     const getSeuilInputEl = () => document.getElementById(`${prefix}_seuil_live_coding`);
 
-    if (!modalEl || modalEl.dataset.gappTacheLiveCodingInit === '1') {
+    window.__gappTacheLiveCodingInit = window.__gappTacheLiveCodingInit || {};
+    if (window.__gappTacheLiveCodingInit[modalId]) {
         return;
     }
-    modalEl.dataset.gappTacheLiveCodingInit = '1';
+    window.__gappTacheLiveCodingInit[modalId] = true;
 
     function enhanceSeuilInput() {
         const seuilInputEl = getSeuilInputEl();
@@ -52,7 +54,8 @@
     }
 
     function getAlpineComponent() {
-        const xRoot = modalEl ? modalEl.querySelector('[x-data]') : null;
+        const modalEl = getModalEl();
+        const xRoot = modalEl ? (modalEl.querySelector('[x-data*="entityFormModal"]') || modalEl.querySelector('[x-data]')) : null;
         if (!xRoot) return null;
         if (window.Alpine && typeof window.Alpine.$data === 'function') {
             return window.Alpine.$data(xRoot);
@@ -73,7 +76,7 @@
         seuilGroup.style.display = (isBulk || isLiveCoding) ? '' : 'none';
     }
 
-    modalEl.addEventListener('change', (event) => {
+    document.addEventListener('change', (event) => {
         if (event.target && event.target.id === `${prefix}_is_live_coding_task`) {
             setTimeout(syncSeuilVisibility, 10);
         }

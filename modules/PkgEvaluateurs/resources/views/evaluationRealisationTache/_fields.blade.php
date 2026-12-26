@@ -1,260 +1,277 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'evaluationRealisationTache';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'evaluationRealisationTache',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgEvaluateurs::evaluationRealisationTache.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgEvaluateurs::evaluationRealisationTache.singular'),
+        'bulkTitlePrefix' => __('PkgEvaluateurs::evaluationRealisationTache.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'evaluationRealisationTache_ids',
+        'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => false,
+        'defaultFields' => [
+            'realisation_tache_id' => '',
+            'evaluateur_id' => '',
+            'note' => '',
+            'message' => '',
+            'evaluation_realisation_projet_id' => '',
+        ],
+        'urls' => [
+            'store' => route('evaluationRealisationTaches.store'),
+            'update' => route('evaluationRealisationTaches.update', ['evaluationRealisationTache' => ':id']),
+            'show' => route('evaluationRealisationTaches.show', ['evaluationRealisationTache' => ':id']),
+            'bulkUpdate' => route('evaluationRealisationTaches.bulkUpdate'),
+            'dataCalcul' => route('evaluationRealisationTaches.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('evaluationRealisationTache-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="evaluationRealisationTacheForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('evaluationRealisationTaches.bulkUpdate') : ($itemEvaluationRealisationTache->id ? route('evaluationRealisationTaches.update', $itemEvaluationRealisationTache->id) : route('evaluationRealisationTaches.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgEvaluateurs::evaluationRealisationTache.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form space-y-4"
+              @submit.prevent="submit()"
+              novalidate>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
+            </div>
 
-    @if ($itemEvaluationRealisationTache->id)
-        <input type="hidden" name="id" value="{{ $itemEvaluationRealisationTache->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($evaluationRealisationTache_ids))
-        @foreach ($evaluationRealisationTache_ids as $id)
-            <input type="hidden" name="evaluationRealisationTache_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
 
-    <div class="card-body">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('realisation_tache_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('realisation_tache_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="realisation_tache_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_realisation_tache_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_realisation_tache_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.singular')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_realisation_tache_id"
+                        name="realisation_tache_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.realisation_tache_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('realisation_tache_id') || isReadOnly('realisation_tache_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($realisationTaches ?? collect()) as $realisationTache)
+                            <option value="{{ $realisationTache->id }}">
+                                {{ $realisationTache }}
+                            </option>
+                        @endforeach
+                    </select>
 
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemEvaluationRealisationTache" field="realisation_tache_id" :bulkEdit="$bulkEdit">
-      @php $canEditrealisation_tache_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin')) : (empty($itemEvaluationRealisationTache->id) || Auth::user()->hasAnyRole(explode(',', 'admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditrealisation_tache_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="realisation_tache_id" 
-              id="bulk_field_realisation_tache_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="realisation_tache_id">
-            {{ ucfirst(__('PkgEvaluateurs::evaluationRealisationTache.realisation_tache_id')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="realisation_tache_id" 
-            {{ $canEditrealisation_tache_id ? '' : 'disabled' }}
-            required
-            
-            
-            name="realisation_tache_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($realisationTaches as $realisationTache)
-                    <option value="{{ $realisationTache->id }}" 
-                        {{ (isset($itemEvaluationRealisationTache) && $itemEvaluationRealisationTache->realisation_tache_id == $realisationTache->id) || (old('realisation_tache_id>') == $realisationTache->id) ? 'selected' : '' }}>
-                        {{ $realisationTache }}
-                    </option>
-                @endforeach
-            </select>
-          @error('realisation_tache_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEvaluationRealisationTache" field="evaluateur_id" :bulkEdit="$bulkEdit">
-      @php $canEditevaluateur_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin')) : (empty($itemEvaluationRealisationTache->id) || Auth::user()->hasAnyRole(explode(',', 'admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditevaluateur_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="evaluateur_id" 
-              id="bulk_field_evaluateur_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="evaluateur_id">
-            {{ ucfirst(__('PkgEvaluateurs::evaluateur.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="evaluateur_id" 
-            {{ $canEditevaluateur_id ? '' : 'disabled' }}
-            required
-            
-            
-            name="evaluateur_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($evaluateurs as $evaluateur)
-                    <option value="{{ $evaluateur->id }}" 
-                        {{ (isset($itemEvaluationRealisationTache) && $itemEvaluationRealisationTache->evaluateur_id == $evaluateur->id) || (old('evaluateur_id>') == $evaluateur->id) ? 'selected' : '' }}>
-                        {{ $evaluateur }}
-                    </option>
-                @endforeach
-            </select>
-          @error('evaluateur_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEvaluationRealisationTache" field="note" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="note" 
-              id="bulk_field_note" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="note">
-            {{ ucfirst(__('PkgEvaluateurs::evaluationRealisationTache.note')) }}
-            
-          </label>
-              <input
-        name="note"
-        type="number"
-        class="form-control"
-        
-        
-        
-        id="note"
-        step="0.01"
-        placeholder="{{ __('PkgEvaluateurs::evaluationRealisationTache.note') }}"
-        value="{{ $itemEvaluationRealisationTache ? number_format($itemEvaluationRealisationTache->note, 2, '.', '') : old('note') }}">
-          @error('note')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEvaluationRealisationTache" field="message" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="message" 
-              id="bulk_field_message" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="message">
-            {{ ucfirst(__('PkgEvaluateurs::evaluationRealisationTache.message')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="message"
-                class="form-control richText"
-                
-                
-                
-                id="message">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('message', $itemEvaluationRealisationTache->message ?? '')) !!}
-                </textarea>
-          @error('message')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemEvaluationRealisationTache" field="evaluation_realisation_projet_id" :bulkEdit="$bulkEdit">
-      @php $canEditevaluation_realisation_projet_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin')) : (empty($itemEvaluationRealisationTache->id) || Auth::user()->hasAnyRole(explode(',', 'admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditevaluation_realisation_projet_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="evaluation_realisation_projet_id" 
-              id="bulk_field_evaluation_realisation_projet_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="evaluation_realisation_projet_id">
-            {{ ucfirst(__('PkgEvaluateurs::evaluationRealisationProjet.singular')) }}
-            
-          </label>
-                      <select 
-            id="evaluation_realisation_projet_id" 
-            {{ $canEditevaluation_realisation_projet_id ? '' : 'disabled' }}
-            
-            
-            
-            name="evaluation_realisation_projet_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($evaluationRealisationProjets as $evaluationRealisationProjet)
-                    <option value="{{ $evaluationRealisationProjet->id }}" 
-                        {{ (isset($itemEvaluationRealisationTache) && $itemEvaluationRealisationTache->evaluation_realisation_projet_id == $evaluationRealisationProjet->id) || (old('evaluation_realisation_projet_id>') == $evaluationRealisationProjet->id) ? 'selected' : '' }}>
-                        {{ $evaluationRealisationProjet }}
-                    </option>
-                @endforeach
-            </select>
-          @error('evaluation_realisation_projet_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                    <p class="aui-error" x-show="errors.realisation_tache_id" x-text="errors.realisation_tache_id?.[0]"></p>
+                </div>
 
 
+                <div class="md:col-span-6" x-show="canEditField('evaluateur_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('evaluateur_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="evaluateur_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_evaluateur_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_evaluateur_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgEvaluateurs::evaluateur.singular')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_evaluateur_id"
+                        name="evaluateur_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.evaluateur_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('evaluateur_id') || isReadOnly('evaluateur_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($evaluateurs ?? collect()) as $evaluateur)
+                            <option value="{{ $evaluateur->id }}">
+                                {{ $evaluateur }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.evaluateur_id" x-text="errors.evaluateur_id?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('note')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="note"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_note"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_note" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgEvaluateurs::evaluationRealisationTache.note')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_note"
+                        name="note"
+                        type="number"
+                        step="0.01"
+                        class="aui-input aui-tabular"
+                        :class="{ 'aui-input-error': errors.note }"
+                        :readonly="isReadOnly('note')"
+                        :disabled="isLocked('note')"
+                        placeholder="{{ __('PkgEvaluateurs::evaluationRealisationTache.note') }}"
+                        x-model="form.note"
+                        @input="markBulkField('note')"
+                    >
+
+                    <p class="aui-error" x-show="errors.note" x-text="errors.note?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-12" x-show="canEditField('message')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="message"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_message"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_message" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgEvaluateurs::evaluationRealisationTache.message')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_message"
+                        name="message"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.message }"
+                        :readonly="isReadOnly('message')"
+                        :disabled="isLocked('message')"
+                        x-model="form.message"
+                        @input="markBulkField('message')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.message" x-text="errors.message?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('evaluation_realisation_projet_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('evaluation_realisation_projet_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="evaluation_realisation_projet_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_evaluation_realisation_projet_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_evaluation_realisation_projet_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgEvaluateurs::evaluationRealisationProjet.singular')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_evaluation_realisation_projet_id"
+                        name="evaluation_realisation_projet_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.evaluation_realisation_projet_id }"
+                        :disabled="isLocked('evaluation_realisation_projet_id') || isReadOnly('evaluation_realisation_projet_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($evaluationRealisationProjets ?? collect()) as $evaluationRealisationProjet)
+                            <option value="{{ $evaluationRealisationProjet->id }}">
+                                {{ $evaluationRealisationProjet }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.evaluation_realisation_projet_id" x-text="errors.evaluation_realisation_projet_id?.[0]"></p>
+                </div>
+
+
+
+            </div>
+        </form>
+        </div>
+
+        <div class="aui-modal-footer justify-between">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </div>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('evaluationRealisationTaches.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemEvaluationRealisationTache->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</x-ui.modal>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgEvaluateurs::evaluationRealisationTache.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgEvaluateurs::evaluationRealisationTache.singular") }} : {{$itemEvaluationRealisationTache}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['evaluationRealisationTache-form']);
+        }, $__env, $__env))();
+    }
+@endphp

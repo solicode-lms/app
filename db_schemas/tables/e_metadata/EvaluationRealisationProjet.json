@@ -580,5 +580,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "EvaluationRealisationProjet-bareme_note",
         "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "evaluation_realisation_projets_generationMode",
+        "value_string": "embedded_crud",
+        "e_model_reference": "evaluation_realisation_projets",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

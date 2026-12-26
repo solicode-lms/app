@@ -1,24 +1,28 @@
 <?php
 
-
 namespace Modules\PkgEvaluateurs\Services;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Models\Role;
-use Modules\PkgRealisationTache\Models\RealisationTache;
-use Modules\PkgRealisationProjets\Models\AffectationProjet;
-use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgEvaluateurs\Models\EtatEvaluationProjet;
+use Modules\PkgEvaluateurs\Models\Evaluateur;
 use Modules\PkgEvaluateurs\Models\EvaluationRealisationProjet;
 use Modules\PkgEvaluateurs\Services\Base\BaseEvaluationRealisationProjetService;
+use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationProjets\Services\AffectationProjetService;
+use Modules\PkgRealisationTache\Models\RealisationTache;
 
 /**
- * Classe EvaluationRealisationProjetService pour gérer la persistance de l'entité EvaluationRealisationProjet.
+ * Service métier EvaluationRealisationProjet — architecture V3 stateless (`Base3Service`).
+ *
+ * @gapp-version V3
  */
 class EvaluationRealisationProjetService extends BaseEvaluationRealisationProjetService
 {
@@ -27,213 +31,174 @@ class EvaluationRealisationProjetService extends BaseEvaluationRealisationProjet
         'realisationProjet.apprenant',
         'realisationProjet.affectationProjet',
         'evaluateur',
-        'etatEvaluationProjet',
+        'etatEvaluationProjet.sysColor',
     ];
 
-    public function initFieldsFilterable()
+    /**
+     * Initialise les filtres V3 stateless sans ViewState ni SessionState.
+     */
+    public function initFieldsFilterable(): void
     {
-
-
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('evaluationRealisationProjet');
         $this->fieldsFilterable = [];
-        $sessionState = $this->sessionState;
+        $user = Auth::user();
+        $isAdmin = (bool) ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole([Role::ADMIN_ROLE, 'root']));
+        $isEvaluateur = (bool) ($user && method_exists($user, 'hasRole') && $user->hasRole(Role::EVALUATEUR_ROLE));
+        $evaluateurId = ($user && $isEvaluateur)
+            ? Evaluateur::where('user_id', $user->id)->value('id')
+            : null;
 
-
-
-
-        // Groupe 
-        if (Auth::user()->hasRole(Role::ADMIN_ROLE) || !Auth::user()->hasAnyRole(Role::EVALUATEUR_ROLE) || !empty($this->viewState->get("filter.evaluationRealisationProjet.RealisationProjet.AffectationProjet.Groupe_id"))) {
-            // Affichage de l'état de solicode
-            $groupeService = new GroupeService();
-            $groupes = $groupeService->getGroupesAvecAffectationProjetEvaluateurs();
+        if ($isAdmin || !$isEvaluateur) {
+            $groupes = app(GroupeService::class)->getGroupesAvecAffectationProjetEvaluateurs();
             $this->fieldsFilterable[] = $this->generateRelationFilter(
-                __("PkgApprenants::Groupe.plural"),
+                __('PkgApprenants::groupe.plural'),
                 'RealisationProjet.AffectationProjet.Groupe_id',
                 Groupe::class,
-                "code",
-                "id",
+                'code',
+                'id',
                 $groupes,
                 "[name='RealisationProjet.Affectation_projet_id']",
-                route('affectationProjets.getDataHasEvaluateurs'),
-                "groupe_id"
+                Route::has('affectationProjets.getDataHasEvaluateurs') ? route('affectationProjets.getDataHasEvaluateurs') : null,
+                'groupe_id'
             );
         }
 
-        // AffectationProjet
-        $affectationProjetService = new AffectationProjetService();
-        $affectationProjets = match (true) {
-            Auth::user()->hasRole(Role::EVALUATEUR_ROLE) => $affectationProjetService->getAffectationProjetsByEvaluateurId($sessionState->get("evaluateur_id")),
-            default => $affectationProjetService->getAffectationProjetsAvecEvaluateurs(),
-        };
+        $affectationProjetService = app(AffectationProjetService::class);
+        $affectationProjets = (!$isAdmin && $isEvaluateur && $evaluateurId)
+            ? $affectationProjetService->getAffectationProjetsByEvaluateurId($evaluateurId)
+            : $affectationProjetService->getAffectationProjetsAvecEvaluateurs();
+
         $this->fieldsFilterable[] = $this->generateRelationFilter(
-            __("PkgRealisationProjets::affectationProjet.plural"),
+            __('PkgRealisationProjets::affectationProjet.plural'),
             'RealisationProjet.Affectation_projet_id',
             AffectationProjet::class,
-            "id",
-            "id",
-            $affectationProjets,
-            "[name='RealisationProjet.Apprenant_id'],[name='etat_realisation_tache_id']",
-            route('apprenants.getData') . "," . route('etatRealisationTaches.getData'),
-            "groupes.affectationProjets.id,formateur.projets.affectationProjets.id"
+            'id',
+            'id',
+            $affectationProjets
         );
 
-
-        // Apprenant
-        $apprenants = match (true) {
-            Auth::user()->hasRole(Role::EVALUATEUR_ROLE) => (new ApprenantService())->getApprenantsHasEvaluationRealisationProjetByEvaluateur($this->sessionState->get("evaluateur_id")),
-            default => Apprenant::all(),
-        };
+        $apprenants = (!$isAdmin && $isEvaluateur && $evaluateurId)
+            ? app(ApprenantService::class)->getApprenantsHasEvaluationRealisationProjetByEvaluateur($evaluateurId)
+            : Apprenant::orderBy('nom')->orderBy('prenom')->get();
 
         $this->fieldsFilterable[] = $this->generateRelationFilter(
-            __("PkgApprenants::apprenant.plural"),
+            __('PkgApprenants::apprenant.plural'),
             'RealisationProjet.Apprenant_id',
-            \Modules\PkgApprenants\Models\Apprenant::class,
-            "id",
-            "id",
+            Apprenant::class,
+            'id',
+            'id',
             $apprenants
         );
 
+        if (!$this->shouldScopeByOwnership()) {
+            $evaluateurIds = $this->getAvailableFilterValues('evaluateur_id');
+            $evaluateurs = app(EvaluateurService::class)->getByIds($evaluateurIds);
 
-
-        // // --- ETAT REALISATION TACHE : choix selon AffectationProjet, Formateur ou Apprenant ---
-        // $affectationProjetId = $this->viewState->get(
-        //     'filter.realisationTache.RealisationProjet.Affectation_projet_id'
-        // );
-
-        // $affectationProjetId = AffectationProjet::find($affectationProjetId) ? $affectationProjetId : null;
-
-        // $etatService = new EtatRealisationTacheService();
-
-        // if (!empty($affectationProjetId)) {
-        //     // Cas 1 : AffectationProjet sélectionnée
-        //     $affectationProjet = (new AffectationProjetService())->find($affectationProjetId);
-        //     // Afficher les états de formateur pour ce projet
-        //     $etats = $affectationProjet->projet->formateur->etatRealisationTaches;
-        // }
-        // // elseif (Auth::user()->hasRole(Role::FORMATEUR_ROLE)) {
-        // //     // Cas 2 : Formateur sans projet sélectionné
-        // //     // Afficher les états génériques du formateur
-        // //     $etats = $etatService->getEtatRealisationTacheByFormateurId(
-        // //        $this->sessionState->get("formateur_id")
-        // //     );
-        // // }
-        // else {
-        //     // Cas 3 : Apprenant ou autre rôle
-        //     // Aucun état formateur -> liste vide pour masquer le filtre
-        //    $etats =  collect();
-        // }
-
-        // // Génération du filtre ManyToOne pour l'état de réalisation de tâche
-        // $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-        //     __('PkgRealisationTache::etatRealisationTache.plural'),
-        //     'etat_realisation_tache_id',
-        //     EtatRealisationTache::class,
-        //     'nom',
-        //     $etats
-        // );
-
-        // // Affiche  WorkflowTache
-        // // Afficher si le filtre est selectionné
-        // // ou si le l'affectation de projet n'est pas selectionné et que l'acteur n'est pas formateur
-        // // dans ce cas il faut afficher WorkflowTache
-        // // --- WORKFLOW TACHE (état SoliCode) ---
-        // $workflowFilterCode = $this->viewState->get(
-        //     'filter.realisationTache.etatRealisationTache.WorkflowTache.Code'
-        // );
-
-
-        // $workflowService = new WorkflowTacheService();
-        // $workflows = $workflowService->all();
-
-        // // Génération du filtre Relation pour WorkflowTache
-        // $this->fieldsFilterable[] = $this->generateRelationFilter(
-        //         __('PkgRealisationTache::workflowTache.plural'),
-        //         'etatRealisationTache.WorkflowTache.Code',
-        //         \Modules\PkgRealisationTache\Models\WorkflowTache::class,
-        //         'code',
-        //         'code',
-        //         $workflows
-        // );
-
-
-
-
-
-        // // Tâches
-        // $tacheService = new TacheService();
-        // $taches = match (true) {
-        //     Auth::user()->hasRole(Role::FORMATEUR_ROLE) => $tacheService->getTacheByFormateurId($sessionState->get("formateur_id")),
-        //     Auth::user()->hasRole(Role::APPRENANT_ROLE) => $tacheService->getTacheByApprenantId($sessionState->get("apprenant_id")),
-        //     default => Tache::all(),
-        // };
-        // $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-        //     __("PkgCreationTache::tache.plural"),
-        //     'tache_id',
-        //     \Modules\PkgCreationTache\Models\Tache::class,
-        //     'titre',
-        //     $taches
-        // );
-
-        if (!array_key_exists('evaluateur_id', $scopeVariables)) {
-            $this->fieldsFilterable[] = $this->generateManyToOneFilter(__("PkgEvaluateurs::evaluateur.plural"), 'evaluateur_id', \Modules\PkgEvaluateurs\Models\Evaluateur::class, 'nom');
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgEvaluateurs::evaluateur.plural'),
+                'evaluateur_id',
+                Evaluateur::class,
+                'nom',
+                $evaluateurs
+            );
         }
 
-        if (!array_key_exists('etat_evaluation_projet_id', $scopeVariables)) {
-            $this->fieldsFilterable[] = $this->generateManyToOneFilter(__("PkgEvaluateurs::etatEvaluationProjet.plural"), 'etat_evaluation_projet_id', \Modules\PkgEvaluateurs\Models\EtatEvaluationProjet::class, 'code');
-        }
+        $etatIds = $this->getAvailableFilterValues('etat_evaluation_projet_id');
+        $etats = app(EtatEvaluationProjetService::class)->getByIds($etatIds);
 
-
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgEvaluateurs::etatEvaluationProjet.plural'),
+            'etat_evaluation_projet_id',
+            EtatEvaluationProjet::class,
+            'code',
+            $etats
+        );
     }
 
     /**
-     * Synchronise les enregistrements dans la table `evaluation_realisation_projets`
-     * afin qu’il y ait exactement une ligne par (realisation_projet_id, evaluateur_id)
-     * pour tous les évaluateurs actuellement affectés à ce projet, sur toutes les réalisations du projet.
+     * Sérialise les attributs dynamiques (`nomApprenant`, `note`, `bareme_note`) et la moyenne du projet.
      *
-     * @param  \Modules\PkgRealisationTache\Models\AffectationProjet  $affectationProjet
-     * @return void
+     * @return array<string, mixed>
      */
-    public function SyncEvaluationRealisationProjet($affectationProjet)
+    public function serializeItem(Model $item): array
     {
-        // 1) Récupérer la liste des évaluateurs (leurs IDs) affectés à ce projet
+        $item->loadMissing([
+            'realisationProjet.apprenant',
+            'realisationProjet.affectationProjet',
+            'evaluateur',
+            'etatEvaluationProjet.sysColor',
+        ]);
+
+        $data = parent::serializeItem($item);
+
+        $rp = $item->realisationProjet;
+        $apprenant = $rp?->apprenant;
+        $nomApprenant = $item->nomApprenant;
+        if (empty($nomApprenant) && $apprenant) {
+            $nomApprenant = trim(($apprenant->nom ?? '') . ' ' . ($apprenant->prenom ?? ''));
+        }
+
+        $note = $item->note !== null ? (float) $item->note : null;
+        $baremeNote = $item->bareme_note !== null ? (float) $item->bareme_note : null;
+
+        $projetNote = $rp?->note_cache !== null
+            ? (float) $rp->note_cache
+            : ($rp?->note !== null ? (float) $rp->note : null);
+        $projetBareme = $rp?->bareme_cache !== null
+            ? (float) $rp->bareme_cache
+            : ($rp?->bareme_note !== null ? (float) $rp->bareme_note : null);
+
+        return array_merge($data, [
+            'realisationProjet_label' => $rp ? trim((string) $rp) : null,
+            'evaluateur_label' => $item->evaluateur ? trim((string) $item->evaluateur) : null,
+            'nomApprenant' => $nomApprenant ?: '—',
+            'note' => $note !== null ? round($note, 2) : null,
+            'note_fmt' => $note !== null ? number_format($note, 2, '.', '') : null,
+            'bareme_note' => $baremeNote !== null ? round($baremeNote, 2) : null,
+            'bareme_note_fmt' => $baremeNote !== null ? number_format($baremeNote, 2, '.', '') : null,
+            'projet_note_moyenne_fmt' => $projetNote !== null ? number_format($projetNote, 2, '.', '') : null,
+            'projet_bareme_note_fmt' => $projetBareme !== null ? number_format($projetBareme, 2, '.', '') : null,
+        ]);
+    }
+
+    /**
+     * Synchronise les enregistrements `evaluation_realisation_projets` pour tous les évaluateurs
+     * actuellement affectés à l'affectation de projet.
+     *
+     * @param  AffectationProjet  $affectationProjet
+     */
+    public function SyncEvaluationRealisationProjet($affectationProjet): void
+    {
         $evaluateursAssignes = $affectationProjet
             ->evaluateurs()
-            ->pluck('id')
+            ->pluck('evaluateurs.id')
+            ->map(static fn ($id) => (int) $id)
             ->toArray();
 
-        // 2) Déterminer l'état initial (le plus petit ordre)
         $defaultEtat = EtatEvaluationProjet::orderBy('ordre')->first();
-        $defaultEtatId = $defaultEtat ? $defaultEtat->id : null;
+        $defaultEtatId = $defaultEtat?->id;
 
-        // 3) Pour chaque RealisationProjet lié à cette AffectationProjet
-        $realisationProjets = $affectationProjet->realisationProjets; // relation hasMany
+        $realisationProjets = $affectationProjet->realisationProjets;
         foreach ($realisationProjets as $realisationProjet) {
             $realisationProjetId = $realisationProjet->id;
 
-            // 4) Récupérer tous les enregistrements existants d’EvaluationRealisationProjet
             $existingRecords = EvaluationRealisationProjet::query()
                 ->where('realisation_projet_id', $realisationProjetId)
                 ->get(['id', 'evaluateur_id'])
                 ->keyBy('evaluateur_id');
 
-            // 5) Synchroniser pour cette réalisation
             DB::transaction(function () use ($realisationProjetId, $evaluateursAssignes, $existingRecords, $defaultEtatId) {
-                // 5.a) Ajouter les évaluateurs manquants
                 foreach ($evaluateursAssignes as $evalId) {
                     if (!isset($existingRecords[$evalId])) {
-
                         $this->create([
                             'realisation_projet_id' => $realisationProjetId,
                             'evaluateur_id' => $evalId,
                             'etat_evaluation_projet_id' => $defaultEtatId,
-                            'date_evaluation' => now()
+                            'date_evaluation' => now(),
                         ]);
                     }
                 }
 
-                // 5.b) Supprimer les évaluateurs retirés
-                $evaluateursExistants = $existingRecords->keys()->toArray();
+                $evaluateursExistants = $existingRecords->keys()->map(static fn ($id) => (int) $id)->toArray();
                 $toDelete = array_diff($evaluateursExistants, $evaluateursAssignes);
                 if (!empty($toDelete)) {
                     EvaluationRealisationProjet::query()
@@ -245,21 +210,23 @@ class EvaluationRealisationProjetService extends BaseEvaluationRealisationProjet
         }
     }
 
-
-    public function afterCreateRules($evaluationRealisationProjet, $id)
+    /**
+     * Crée automatiquement les `EvaluationRealisationTache` associées aux tâches notées du projet.
+     */
+    public function afterCreateRules($evaluationRealisationProjet, $id = null): void
     {
-        // 1) Récupérer toutes les RealisationTache liées au même projet avec leurs relations tache chargées
         $realisationTaches = RealisationTache::with('tache')
             ->where('realisation_projet_id', $evaluationRealisationProjet->realisation_projet_id)
             ->get();
 
-        // 2) Pour chaque RealisationTache, créer un EvaluationRealisationTache avec note = null si la tâche n'a pas de projet d'origine note
+        $evaluationTacheService = app(EvaluationRealisationTacheService::class);
+
         foreach ($realisationTaches as $tache) {
             if ($tache->tache && !empty($tache->tache->projet_origine_note_id)) {
                 continue;
             }
 
-            (new EvaluationRealisationTacheService)->create([
+            $evaluationTacheService->create([
                 'evaluation_realisation_projet_id' => $evaluationRealisationProjet->id,
                 'realisation_tache_id' => $tache->id,
                 'evaluateur_id' => $evaluationRealisationProjet->evaluateur_id,
@@ -268,9 +235,4 @@ class EvaluationRealisationProjetService extends BaseEvaluationRealisationProjet
             ]);
         }
     }
-
-
-
-
-
 }

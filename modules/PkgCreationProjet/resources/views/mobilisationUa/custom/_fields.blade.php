@@ -40,23 +40,25 @@
     const modalId = @json($modalIdPrefix . '-form-modal');
     const uaId = @json($modalIdPrefix . '_unite_apprentissage_id');
     const projetId = @json($modalIdPrefix . '_projet_id');
-    const modalEl = document.getElementById(modalId);
+    const getModalEl = () => document.getElementById(modalId);
     const getUaEl = () => document.getElementById(uaId);
     const getProjetEl = () => document.getElementById(projetId);
     const uaByProjetUrl = @json(route('mobilisationUas.uniteApprentissagesByProjet'));
     const initialUaDefaults = @json($initialUaDefaults);
     const scopedEditableFields = @json($scopedEditableFields);
 
-    if (!modalEl || modalEl.dataset.gappMobilisationUaInit === '1') {
+    window.__gappMobilisationUaInit = window.__gappMobilisationUaInit || {};
+    if (window.__gappMobilisationUaInit[modalId]) {
         return;
     }
-    modalEl.dataset.gappMobilisationUaInit = '1';
+    window.__gappMobilisationUaInit[modalId] = true;
 
     let lastLoadedProjetKey = undefined;
     let pendingRequestId = 0;
 
     function getAlpineComponent() {
-        const xRoot = modalEl ? modalEl.querySelector('[x-data]') : null;
+        const modalEl = getModalEl();
+        const xRoot = modalEl ? (modalEl.querySelector('[x-data*="entityFormModal"]') || modalEl.querySelector('[x-data]')) : null;
         if (!xRoot) return null;
         if (window.Alpine && typeof window.Alpine.$data === 'function') {
             return window.Alpine.$data(xRoot);
@@ -181,7 +183,7 @@
         return detail.channel ? detail.channel === channelName : detail.entity === 'mobilisationUa';
     }
 
-    modalEl.addEventListener('change', (event) => {
+    document.addEventListener('change', (event) => {
         if (event.target && event.target.id === projetId) {
             if (event.target.dataset.gappSyncing === '1') {
                 return;

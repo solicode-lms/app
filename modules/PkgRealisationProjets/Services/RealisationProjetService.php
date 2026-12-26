@@ -83,6 +83,12 @@ class RealisationProjetService extends BaseRealisationProjetService
             });
         }
 
+        if ($user->hasRole(Role::EVALUATEUR_ROLE)) {
+            return $query->whereHas('evaluationRealisationProjets.evaluateur', function (Builder $q) use ($user) {
+                $q->where('user_id', $user->id);
+            });
+        }
+
         if ($user->hasRole(Role::APPRENANT_ROLE)) {
             $apprenant = Apprenant::where('user_id', $user->id)->first();
             if ($apprenant && $apprenant->groupes()->exists()) {

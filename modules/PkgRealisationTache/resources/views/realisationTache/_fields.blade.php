@@ -13,6 +13,11 @@
         'editHasMany' => true,
         'hasMany' => [
             [
+                'channel' => 'realisationTache.evaluationRealisationTaches',
+                'foreignKey' => 'realisation_tache_id',
+                'tab' => 'evaluationRealisationTaches',
+            ],
+            [
                 'channel' => 'realisationTache.historiqueRealisationTaches',
                 'foreignKey' => 'realisation_tache_id',
                 'tab' => 'historiqueRealisationTaches',
@@ -70,6 +75,15 @@
                     @click="activeTab = 'main'">
                 <i class="fas fa-laptop-code"></i>
                 <span>{{ __('PkgRealisationTache::realisationTache.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'evaluationRealisationTaches'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'evaluationRealisationTaches'">
+                <i class="fas fa-clipboard-list"></i>
+                <span>{{ __('PkgEvaluateurs::evaluationRealisationTache.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -368,6 +382,20 @@
         </form>
         </div>
 
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'evaluationRealisationTaches'" x-cloak>
+            @include('PkgEvaluateurs::evaluationRealisationTache._index', [
+                'isMany' => true,
+                'channel' => 'realisationTache.evaluationRealisationTaches',
+                'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
+                'includeModals' => false,
+                'lockedFields' => ['realisation_tache_id'],
+                'realisationTaches' => $realisationTaches ?? collect(),
+                'evaluateurs' => $evaluateurs ?? collect(),
+                'evaluationRealisationProjets' => $evaluationRealisationProjets ?? collect(),
+                'evaluationRealisationTachePermissions' => $evaluationRealisationTachePermissions ?? ($permissions ?? []),
+            ])
+        </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'historiqueRealisationTaches'" x-cloak>
             @include('PkgRealisationTache::historiqueRealisationTache._index', [

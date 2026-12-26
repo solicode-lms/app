@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,19 +47,19 @@ class BaseEvaluateurRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nom.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::Evaluateur.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluateur.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'prenom.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::Evaluateur.prenom')]),
+            'prenom.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluateur.prenom')]),
             'prenom.max' => __('validation.prenomMax'),
-            'email.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::Evaluateur.email')]),
+            'email.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluateur.email')]),
             'email.max' => __('validation.emailMax'),
-            'organism.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::Evaluateur.organism')]),
+            'organism.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluateur.organism')]),
             'organism.max' => __('validation.organismMax'),
-            'telephone.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::Evaluateur.telephone')]),
+            'telephone.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluateur.telephone')]),
             'telephone.max' => __('validation.telephoneMax'),
-            'user_id.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::Evaluateur.user_id')]),
-            'affectationProjets.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::Evaluateur.affectationProjets')]),
-            'affectationProjets.array' => __('validation.array', ['attribute' => __('PkgEvaluateurs::Evaluateur.affectationProjets')])
+            'user_id.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluateur.user_id')]),
+            'affectationProjets.required' => __('validation.required', ['attribute' => __('PkgRealisationProjets::affectationProjet.plural')]),
+            'affectationProjets.array' => __('validation.array', ['attribute' => __('PkgRealisationProjets::affectationProjet.plural')])
         ];
     }
 

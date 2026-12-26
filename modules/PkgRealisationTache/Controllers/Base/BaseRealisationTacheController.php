@@ -8,6 +8,8 @@ namespace Modules\PkgRealisationTache\Controllers\Base;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCreationTache\Services\TacheService;
+use Modules\PkgEvaluateurs\Services\EvaluateurService;
+use Modules\PkgEvaluateurs\Services\EvaluationRealisationProjetService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\App\Exports\RealisationTacheExport;
 use Modules\PkgRealisationTache\App\Imports\RealisationTacheImport;
@@ -55,6 +57,8 @@ class BaseRealisationTacheController extends CrudController
     protected EtatRealisationTacheService $etatRealisationTacheService;
     protected RealisationProjetService $realisationProjetService;
     protected TacheAffectationService $tacheAffectationService;
+    protected EvaluateurService $evaluateurService;
+    protected EvaluationRealisationProjetService $evaluationRealisationProjetService;
     protected UserService $userService;
 
     /**
@@ -66,6 +70,8 @@ class BaseRealisationTacheController extends CrudController
         EtatRealisationTacheService $etatRealisationTacheService,
         RealisationProjetService $realisationProjetService,
         TacheAffectationService $tacheAffectationService,
+        EvaluateurService $evaluateurService,
+        EvaluationRealisationProjetService $evaluationRealisationProjetService,
         UserService $userService
     ) {
         parent::__construct();
@@ -75,6 +81,8 @@ class BaseRealisationTacheController extends CrudController
         $this->etatRealisationTacheService = $etatRealisationTacheService;
         $this->realisationProjetService = $realisationProjetService;
         $this->tacheAffectationService = $tacheAffectationService;
+        $this->evaluateurService = $evaluateurService;
+        $this->evaluationRealisationProjetService = $evaluationRealisationProjetService;
         $this->userService = $userService;
     }
 
@@ -102,12 +110,14 @@ class BaseRealisationTacheController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'taches' => $this->tacheService->all(),
+            'taches' => $this->tacheService->allForSelect(),
             'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'realisationProjets' => $this->realisationProjetService->all(),
-            'tacheAffectations' => $this->tacheAffectationService->all(),
-            'realisationTaches' => $this->realisationTacheService->all(),
-            'users' => $this->userService->all(),
+            'realisationProjets' => $this->realisationProjetService->allForSelect(),
+            'tacheAffectations' => $this->tacheAffectationService->allForSelect(),
+            'evaluateurs' => $this->evaluateurService->allForSelect(),
+            'evaluationRealisationProjets' => $this->evaluationRealisationProjetService->allForSelect(),
+            'evaluationRealisationTachePermissions' => $this->buildEntityPermissions('evaluationRealisationTache'),
+            'users' => $this->userService->allForSelect(),
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
         ];
     }

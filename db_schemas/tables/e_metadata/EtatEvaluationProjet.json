@@ -452,5 +452,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "etat_evaluation_projets_hasMany_evaluation_realisation_projets_etat_evaluation_projet_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "etat_evaluation_projets_generationMode",
+        "value_string": "business_only",
+        "e_model_reference": "etat_evaluation_projets",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

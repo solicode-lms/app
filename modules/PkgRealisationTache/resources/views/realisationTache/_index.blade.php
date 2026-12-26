@@ -363,12 +363,23 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @include('PkgEvaluateurs::evaluationRealisationTache._fields', [
+        'channel' => 'realisationTache.evaluationRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'evaluateurs' => $evaluateurs ?? collect(),
+        'evaluationRealisationProjets' => $evaluationRealisationProjets ?? collect(),
+    ])
+    @include('PkgEvaluateurs::evaluationRealisationTache._show', [
+        'channel' => 'realisationTache.evaluationRealisationTaches',
+        'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
+    ])
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
         'channel' => 'realisationTache.historiqueRealisationTaches',
         'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
         'users' => $users ?? collect(),
     ])
     @include('PkgRealisationTache::historiqueRealisationTache._show', [

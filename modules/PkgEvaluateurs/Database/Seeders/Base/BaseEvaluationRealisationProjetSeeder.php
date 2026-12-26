@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseEvaluationRealisationProjetSeeder extends Seeder
 {
     public static int $order = 69;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -92,13 +92,13 @@ class BaseEvaluationRealisationProjetSeeder extends Seeder
                 }
 
 
-                $evaluationRealisationProjetData =[
-                        "realisation_projet_id" => $realisation_projet_id,
-                        "evaluateur_id" => $evaluateur_id,
-                        "date_evaluation" => isset($row["date_evaluation"]) && $row["date_evaluation"] !== "" ? $row["date_evaluation"] : null,
-                        "etat_evaluation_projet_id" => $etat_evaluation_projet_id,
-                        "remarques" => isset($row["remarques"]) && $row["remarques"] !== "" ? $row["remarques"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $evaluationRealisationProjetData = [
+                        'realisation_projet_id' => $realisation_projet_id,
+                        'evaluateur_id' => $evaluateur_id,
+                        'date_evaluation' => isset($row['date_evaluation']) && $row['date_evaluation'] !== '' ? $row['date_evaluation'] : null,
+                        'etat_evaluation_projet_id' => $etat_evaluation_projet_id,
+                        'remarques' => isset($row['remarques']) && $row['remarques'] !== '' ? $row['remarques'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $evaluationRealisationProjet = null;
@@ -112,6 +112,7 @@ class BaseEvaluationRealisationProjetSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

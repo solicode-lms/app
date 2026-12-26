@@ -1,45 +1,38 @@
 <?php
 
-
 namespace Modules\PkgEvaluateurs\Services;
 
+use Illuminate\Support\Facades\Hash;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgEvaluateurs\Services\Base\BaseEvaluateurService;
 
 /**
- * Classe EvaluateurService pour gérer la persistance de l'entité Evaluateur.
+ * Service métier Evaluateur — architecture V3 stateless (`Base3Service`).
+ *
+ * @gapp-version V3
  */
 class EvaluateurService extends BaseEvaluateurService
 {
-   
-
-
-
-
-
- /**
-     * Crée un évaluateur et initialise ses dépendances.
+    /**
+     * Crée un évaluateur et provisionne son compte utilisateur (`evaluateur`) si `user_id` est vide.
      *
-     * @param array $data
+     * @param  array<string, mixed>|object  $data
      * @return mixed
      */
-    public function create($data)
+    public function create(array|object $data)
     {
         $evaluateur = parent::create($data);
 
-     
-        // Création d'un utilisateur pour l’évaluateur si non existant
-        if (is_null($evaluateur->user_id)) {
-            $userService = new UserService();
+        if ($evaluateur && is_null($evaluateur->user_id)) {
+            $userService = app(UserService::class);
             $userData = [
-                'name' => strtoupper($evaluateur->nom) . " " . ucfirst($evaluateur->prenom),
-                'email' => $evaluateur->email ,
-                'password' => bcrypt("12345678"), // Hash du mot de passe pour sécurité
+                'name' => trim(strtoupper((string) $evaluateur->nom) . ' ' . ucfirst((string) $evaluateur->prenom)),
+                'email' => $evaluateur->email,
+                'password' => Hash::make('12345678'),
             ];
 
             $user = $userService->create($userData);
-
             if ($user) {
                 $user->assignRole(Role::EVALUATEUR_ROLE);
                 $evaluateur->user_id = $user->id;
@@ -50,20 +43,16 @@ class EvaluateurService extends BaseEvaluateurService
         return $evaluateur;
     }
 
-
-    public function initPassword(int $evaluateurId)
+    /**
+     * Réinitialise le mot de passe du compte utilisateur rattaché à l'évaluateur.
+     */
+    public function initPassword(int $evaluateurId): bool
     {
         $evaluateur = $this->find($evaluateurId);
-        if (!$evaluateur) {
-            return false; 
+        if (!$evaluateur || !$evaluateur->user) {
+            return false;
         }
-        $userService = new UserService();
-        $value = $userService->initPassword($evaluateur->user->id);
-        
-        // $this->pushServiceMessage("info","Traitement title", "message : résultat de traitement");
-        return $value;
-    }
 
-     
-   
+        return (bool) app(UserService::class)->initPassword((int) $evaluateur->user->id);
+    }
 }

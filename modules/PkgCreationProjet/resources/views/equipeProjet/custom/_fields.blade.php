@@ -10,22 +10,32 @@
 <script>
 (function() {
     const channelName = @json($channel);
-    const modalEl = document.getElementById(@json($modalIdPrefix . '-form-modal'));
-    const apprenantsEl = document.getElementById(@json($modalIdPrefix . '_apprenants'));
-    const projetEl = document.getElementById(@json($modalIdPrefix . '_projet_id'));
+    const modalId = @json($modalIdPrefix . '-form-modal');
+    const apprenantsId = @json($modalIdPrefix . '_apprenants');
+    const projetId = @json($modalIdPrefix . '_projet_id');
+    const alertId = @json($modalIdPrefix . '_regle_gestion_taches_equipe_alert');
     const apprenantsByProjetUrl = @json(route('equipeProjets.apprenantsByProjet'));
 
-    if (!apprenantsEl || apprenantsEl.dataset.gappEquipeInit === '1') {
+    window.__gappEquipeInit = window.__gappEquipeInit || {};
+    if (window.__gappEquipeInit[modalId]) {
         return;
     }
-    apprenantsEl.dataset.gappEquipeInit = '1';
+    window.__gappEquipeInit[modalId] = true;
 
-    // Injecter l'alerte sous le sélecteur apprenants sans modifier la vue verrouillée _fields.blade.php
-    let alertEl = null;
-    const fieldContainer = apprenantsEl.closest('[x-show]') || apprenantsEl.parentElement;
-    if (fieldContainer) {
+    const getModalEl = () => document.getElementById(modalId);
+    const getApprenantsEl = () => document.getElementById(apprenantsId);
+    const getProjetEl = () => document.getElementById(projetId);
+
+    function ensureAlertEl() {
+        let alertEl = document.getElementById(alertId);
+        if (alertEl) return alertEl;
+        const apprenantsEl = getApprenantsEl();
+        if (!apprenantsEl) return null;
+        const fieldContainer = apprenantsEl.closest('[x-show]') || apprenantsEl.parentElement;
+        if (!fieldContainer) return null;
+
         alertEl = document.createElement('div');
-        alertEl.id = @json($modalIdPrefix . '_regle_gestion_taches_equipe_alert');
+        alertEl.id = alertId;
         alertEl.className = 'mt-2 hidden rounded-lg border px-3 py-2 text-xs regle-gestion-taches-equipe-alert';
         alertEl.style.backgroundColor = 'var(--aui-status-warning-soft)';
         alertEl.style.borderColor = 'var(--aui-status-warning-border)';
@@ -50,6 +60,7 @@
         } else {
             fieldContainer.appendChild(alertEl);
         }
+        return alertEl;
     }
 
     let initialMembers = [];
@@ -58,7 +69,8 @@
     let pendingRequestId = 0;
 
     function getAlpineComponent() {
-        const xRoot = modalEl ? modalEl.querySelector('[x-data]') : null;
+        const modalEl = getModalEl();
+        const xRoot = modalEl ? (modalEl.querySelector('[x-data*="entityFormModal"]') || modalEl.querySelector('[x-data]')) : null;
         if (!xRoot) return null;
         if (window.Alpine && typeof window.Alpine.$data === 'function') {
             return window.Alpine.$data(xRoot);
@@ -67,12 +79,15 @@
     }
 
     function getSelectedApprenantValues() {
+        const apprenantsEl = getApprenantsEl();
+        if (!apprenantsEl) return [];
         return Array.from(apprenantsEl.selectedOptions || [])
             .map((opt) => String(opt.value))
             .filter(Boolean);
     }
 
     function updateAlertVisibility(currentValues) {
+        const alertEl = ensureAlertEl();
         if (!alertEl) return;
         const currentVals = (currentValues || []).map(String);
         const hasRemovedMember = initialMembers.some((id) => !currentVals.includes(id));
@@ -80,6 +95,8 @@
     }
 
     function applyApprenantOptions(items, desiredValues) {
+        const apprenantsEl = getApprenantsEl();
+        if (!apprenantsEl) return;
         const normalizedItems = (items || []).map((item) => ({
             id: String(item.id ?? ''),
             label: String(item.label ?? item.id ?? ''),
@@ -115,12 +132,13 @@
         updateAlertVisibility(selectedStrings);
     }
 
-    async function refreshApprenantsByProjet(projetId, desiredValues = null, force = false) {
+    async function refreshApprenantsByProjet(projetIdVal, desiredValues = null, force = false) {
+        const projetEl = getProjetEl();
         if (!projetEl || projetEl.disabled) {
             return;
         }
 
-        const projetKey = projetId ? String(projetId) : '';
+        const projetKey = projetIdVal ? String(projetIdVal) : '';
         if (!force && lastLoadedProjetKey === projetKey) {
             return;
         }
@@ -160,46 +178,41 @@
         return detail.channel ? detail.channel === channelName : detail.entity === 'equipeProjet';
     }
 
-    apprenantsEl.addEventListener('change', () => {
-        if (apprenantsEl.dataset.gappSyncing === '1') {
-            return;
-        }
-        const vals = getSelectedApprenantValues();
-        if (waitingInitialMembers) {
-            initialMembers = vals;
-            waitingInitialMembers = false;
-        }
-        updateAlertVisibility(vals);
-    });
-
-    if (projetEl) {
-        projetEl.addEventListener('change', () => {
-            if (projetEl.dataset.gappSyncing === '1') {
-                return;
+    document.addEventListener('change', (event) => {
+        if (event.target?.id === apprenantsId) {
+            if (event.target.dataset.gappSyncing === '1') return;
+            const vals = getSelectedApprenantValues();
+            if (waitingInitialMembers) {
+                initialMembers = vals;
+                waitingInitialMembers = false;
             }
-            refreshApprenantsByProjet(projetEl.value, getSelectedApprenantValues(), true);
-        });
-    }
+            updateAlertVisibility(vals);
+        } else if (event.target?.id === projetId) {
+            if (event.target.dataset.gappSyncing === '1') return;
+            refreshApprenantsByProjet(event.target.value, getSelectedApprenantValues(), true);
+        }
+    });
 
     window.addEventListener('gapp:open-create', (event) => {
         if (!matchesChannel(event.detail)) return;
         waitingInitialMembers = false;
         initialMembers = [];
-        updateAlertVisibility([]);
-
         setTimeout(() => {
+            ensureAlertEl();
+            updateAlertVisibility([]);
+            const projetEl = getProjetEl();
             if (projetEl && !projetEl.disabled) {
                 const alpine = getAlpineComponent();
                 refreshApprenantsByProjet(alpine?.form?.projet_id ?? projetEl.value, alpine?.form?.apprenants ?? [], false);
             }
-        }, 0);
+        }, 30);
     });
 
     window.addEventListener('gapp:open-bulk-edit', (event) => {
         if (!matchesChannel(event.detail)) return;
         waitingInitialMembers = false;
         initialMembers = [];
-        updateAlertVisibility([]);
+        setTimeout(() => updateAlertVisibility([]), 30);
     });
 
     window.addEventListener('gapp:open-edit', (event) => {
@@ -208,17 +221,21 @@
         if (item && Array.isArray(item.apprenants)) {
             waitingInitialMembers = false;
             initialMembers = item.apprenants.map(String);
-            updateAlertVisibility(initialMembers);
-
             setTimeout(() => {
+                ensureAlertEl();
+                updateAlertVisibility(initialMembers);
+                const projetEl = getProjetEl();
                 if (projetEl && !projetEl.disabled) {
                     refreshApprenantsByProjet(item.projet_id ?? projetEl.value, initialMembers, false);
                 }
-            }, 0);
+            }, 30);
         } else {
             waitingInitialMembers = true;
             initialMembers = [];
-            updateAlertVisibility([]);
+            setTimeout(() => {
+                ensureAlertEl();
+                updateAlertVisibility([]);
+            }, 30);
         }
     });
 })();

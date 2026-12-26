@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseEvaluationRealisationTacheSeeder extends Seeder
 {
     public static int $order = 64;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -92,13 +92,13 @@ class BaseEvaluationRealisationTacheSeeder extends Seeder
                 }
 
 
-                $evaluationRealisationTacheData =[
-                        "realisation_tache_id" => $realisation_tache_id,
-                        "evaluateur_id" => $evaluateur_id,
-                        "note" => isset($row["note"]) && $row["note"] !== "" ? $row["note"] : null,
-                        "message" => isset($row["message"]) && $row["message"] !== "" ? $row["message"] : null,
-                        "evaluation_realisation_projet_id" => $evaluation_realisation_projet_id,
-                    "reference" => $row["reference"] ?? null ,
+                $evaluationRealisationTacheData = [
+                        'realisation_tache_id' => $realisation_tache_id,
+                        'evaluateur_id' => $evaluateur_id,
+                        'note' => isset($row['note']) && $row['note'] !== '' ? $row['note'] : null,
+                        'message' => isset($row['message']) && $row['message'] !== '' ? $row['message'] : null,
+                        'evaluation_realisation_projet_id' => $evaluation_realisation_projet_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $evaluationRealisationTache = null;
@@ -112,6 +112,7 @@ class BaseEvaluationRealisationTacheSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

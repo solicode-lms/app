@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseEvaluateurSeeder extends Seeder
 {
     public static int $order = 63;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -83,14 +83,14 @@ class BaseEvaluateurSeeder extends Seeder
                 }
 
 
-                $evaluateurData =[
-                        "nom" => isset($row["nom"]) && $row["nom"] !== "" ? $row["nom"] : null,
-                        "prenom" => isset($row["prenom"]) && $row["prenom"] !== "" ? $row["prenom"] : null,
-                        "email" => isset($row["email"]) && $row["email"] !== "" ? $row["email"] : null,
-                        "organism" => isset($row["organism"]) && $row["organism"] !== "" ? $row["organism"] : null,
-                        "telephone" => isset($row["telephone"]) && $row["telephone"] !== "" ? $row["telephone"] : null,
-                        "user_id" => $user_id,
-                    "reference" => $row["reference"] ?? null ,
+                $evaluateurData = [
+                        'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
+                        'prenom' => isset($row['prenom']) && $row['prenom'] !== '' ? $row['prenom'] : null,
+                        'email' => isset($row['email']) && $row['email'] !== '' ? $row['email'] : null,
+                        'organism' => isset($row['organism']) && $row['organism'] !== '' ? $row['organism'] : null,
+                        'telephone' => isset($row['telephone']) && $row['telephone'] !== '' ? $row['telephone'] : null,
+                        'user_id' => $user_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $evaluateur = null;
@@ -99,13 +99,13 @@ class BaseEvaluateurSeeder extends Seeder
                 } else {
                     $evaluateur = $evaluateurService->create($evaluateurData);
                 }
-                if (!empty($row["affectationProjets"])) {
-                    $affectationProjetReferences = array_map('trim', explode('|', $row["affectationProjets"]));
-                    $affectationProjetIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $affectationProjetReferences)->pluck('id')->toArray();
+                if ($evaluateur && !empty($row["affectationProjets"])) {
+                    $affectationProjetReferences = array_filter(array_map('trim', explode('|', $row["affectationProjets"])));
+                    $affectationProjetIds = \Modules\PkgRealisationProjets\Models\AffectationProjet::whereIn('reference', $affectationProjetReferences)->pluck('id')->toArray();
 
                     if (!empty($affectationProjetIds)) {
                         $evaluateur->affectationProjets()->sync($affectationProjetIds);
-                          $evaluateur->touch(); // pour lancer Observer
+                        $evaluateur->touch();
                     }
                 }
             }
@@ -113,6 +113,7 @@ class BaseEvaluateurSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

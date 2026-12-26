@@ -2,124 +2,183 @@
 
 namespace Modules\PkgEvaluateurs\Services;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 use Modules\PkgEvaluateurs\Models\EtatEvaluationProjet;
 use Modules\PkgEvaluateurs\Services\Base\BaseEvaluationRealisationTacheService;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
- * Classe EvaluationRealisationTacheService pour gérer la persistance de l'entité EvaluationRealisationTache.
+ * Service métier EvaluationRealisationTache — architecture V3 stateless (`Base3Service`).
+ *
+ * @gapp-version V3
  */
 class EvaluationRealisationTacheService extends BaseEvaluationRealisationTacheService
 {
     protected array $index_with_relations = [
         'evaluateur',
-        'realisationTache', // relation directe avec realisation_taches
-        'realisationTache.tache.livrables', // pour avoir dateFin, note, ordre, etc.
-        'realisationTache.realisationProjet', // pour accéder au projet et apprenant
-        'realisationTache.realisationProjet.apprenant', // pour CONCAT nom + prénom
-        'realisationTache.realisationProjet.apprenant.groupes', // pour récupérer le groupe
-        'realisationTache.realisationProjet.apprenant.groupes.filiere', // pour nom_filiere
+        'evaluationRealisationProjet',
+        'realisationTache.tache.livrables.natureLivrable',
+        'realisationTache.realisationProjet.apprenant',
         'realisationTache.livrablesRealisations.livrable.taches',
+        'realisationTache.livrablesRealisations.livrable.natureLivrable',
     ];
 
     /**
-     * Règles métier appliquées avant la mise à jour de l'évaluation de réalisation de tâche.
+     * Sérialise la tâche, les livrables réalisés/manquants et le barème sans N+1 pour l'UI ActiveUI.
      *
-     * @param  array  $data  Données soumises pour la modification.
-     * @param  int  $id  Identifiant de l'entité.
-     * @return void
-     *
-     * @throws ValidationException
+     * @return array<string, mixed>
      */
-    // public function beforeUpdateRules(array &$data, $id)
-    // {
-    //     if (isset($data['note']) && $data['note'] !== null) {
-    //         $evaluationRealisationTache = $this->find($id);
-    //         if ($evaluationRealisationTache) {
-    //             // S'assurer que les relations sont chargées pour calculer le barème max
-    //             $evaluationRealisationTache->loadMissing('realisationTache.tache');
+    public function serializeItem(Model $item): array
+    {
+        $item->loadMissing([
+            'evaluateur',
+            'realisationTache.tache.livrables.natureLivrable',
+            'realisationTache.livrablesRealisations.livrable.taches',
+            'realisationTache.livrablesRealisations.livrable.natureLivrable',
+        ]);
 
-    //             $maxNote = $evaluationRealisationTache->getMaxNote();
-    //             if ($maxNote !== null && $data['note'] > $maxNote) {
-    //                 throw ValidationException::withMessages([
-    //                     'note' => __('La note ne doit pas dépasser le barème de la tâche (max : :max).', ['max' => $maxNote]),
-    //                 ]);
-    //             }
-    //         }
-    //     }
-    // }
+        $data = parent::serializeItem($item);
+        $user = Auth::user();
+        $isFormateur = (bool) ($user && method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['formateur', 'admin', 'root']));
+
+        $rt = $item->realisationTache;
+        $tache = $rt?->tache;
+        $bareme = $tache?->note !== null ? round((float) $tache->note, 2) : null;
+
+        $livrablesAttendus = $tache?->livrables ?? collect();
+        $realises = ($rt?->livrablesRealisations ?? collect())
+            ->filter(static fn ($r) => $r->livrable?->taches?->pluck('id')->contains($rt?->tache_id));
+        $livrablesRealisesIds = $realises->pluck('livrable_id')->all();
+
+        $livrablesRealises = [];
+        foreach ($realises as $realisation) {
+            $liv = $realisation->livrable;
+            $formateurOnly = (bool) ($liv?->is_affichable_seulement_par_formateur ?? false);
+            $titreLiv = (string) ($liv?->titre ?? '—');
+            $titreReal = (string) ($realisation->titre ?? '');
+            $norm1 = Str::lower(preg_replace('/[^a-z0-9]/i', '', Str::ascii($titreLiv)));
+            $norm2 = Str::lower(preg_replace('/[^a-z0-9]/i', '', Str::ascii($titreReal)));
+
+            $livrablesRealises[] = [
+                'id' => (int) $realisation->id,
+                'titre' => $titreLiv,
+                'sous_titre' => ($norm1 !== $norm2 && $titreReal !== '') ? $titreReal : null,
+                'lien' => (!$formateurOnly || $isFormateur) ? $realisation->lien : null,
+                'icon' => $this->resolveLivrableIcon((string) ($liv?->natureLivrable?->nom ?? '')),
+            ];
+        }
+
+        $livrablesManquants = [];
+        foreach ($livrablesAttendus as $livrable) {
+            if (in_array($livrable->id, $livrablesRealisesIds, true)) {
+                continue;
+            }
+            $formateurOnly = (bool) ($livrable->is_affichable_seulement_par_formateur ?? false);
+            if ($formateurOnly && !$isFormateur) {
+                continue;
+            }
+            $livrablesManquants[] = [
+                'id' => (int) $livrable->id,
+                'titre' => (string) $livrable->titre,
+                'icon' => $this->resolveLivrableIcon((string) ($livrable->natureLivrable?->nom ?? '')),
+            ];
+        }
+
+        return array_merge($data, [
+            'tache_titre' => $tache ? (string) $tache : null,
+            'tache_description' => $tache?->description ? trim(strip_tags((string) $tache->description)) : null,
+            'evaluateur_label' => $item->evaluateur ? (string) $item->evaluateur : null,
+            'max_note' => $bareme,
+            'note_fmt' => $item->note !== null ? number_format((float) $item->note, 2, '.', '') : '—',
+            'bareme_fmt' => $bareme !== null ? number_format($bareme, 2, '.', '') : null,
+            'livrables_realises' => $livrablesRealises,
+            'livrables_manquants' => $livrablesManquants,
+        ]);
+    }
 
     /**
-     * Met à jour la note de la réalisation de tâche et l'état de la réalisation du projet
-     * après la modification d'une évaluation de tâche.
-     *
-     * @param  \App\Models\EvaluationRealisationTache  $evaluationRealisationTache
-     * @return void
+     * Met à jour la moyenne sur `RealisationTache` et recalcule l'état d'`EvaluationRealisationProjet`.
      */
-    public function afterUpdateRules($evaluationRealisationTache)
+    public function afterUpdateRules($evaluationRealisationTache): void
     {
         DB::transaction(function () use ($evaluationRealisationTache) {
+            $realisationTacheService = app(RealisationTacheService::class);
+            $evaluationRealisationProjetService = app(EvaluationRealisationProjetService::class);
 
-            $realisationTacheService = new RealisationTacheService;
-            $evaluationRealisationProjetService = new EvaluationRealisationProjetService;
-            // Charger toutes les relations nécessaires d’un seul coup
             $evaluationRealisationTache->loadMissing([
                 'realisationTache.evaluationRealisationTaches',
                 'evaluationRealisationProjet.evaluationRealisationTaches',
             ]);
 
             $realisationTache = $evaluationRealisationTache->realisationTache;
+            if ($realisationTache) {
+                $averageNote = $realisationTache->evaluationRealisationTaches->avg('note');
+                $realisationTacheService->update($realisationTache, [
+                    'note' => $averageNote,
+                ]);
+            }
 
-            // Calcul de la moyenne des notes des évaluations liées à la tâche
-            $averageNote = $realisationTache->evaluationRealisationTaches->avg('note');
-
-            // Mise à jour directe de la note de la tâche
-
-            $realisationTacheService->update($realisationTache, [
-                'note' => $averageNote,
-            ]);
-
-            // Récupération du projet via les relations chargées
             $evaluationRealisationProjet = $evaluationRealisationTache->evaluationRealisationProjet;
+            if ($evaluationRealisationProjet) {
+                $evaluationRealisationTaches = $evaluationRealisationProjet->evaluationRealisationTaches;
+                $allNotesNull = $evaluationRealisationTaches->every(static fn ($t) => is_null($t->note));
+                $allEvaluated = $evaluationRealisationTaches->every(static fn ($t) => !is_null($t->note));
+                $newEtatCode = $allNotesNull ? 'A_FAIRE' : ($allEvaluated ? 'TERMINEE' : 'EN_VALIDATION');
 
-            // Récupération des évaluations liées au projet
-            $evaluationRealisationTaches = $evaluationRealisationProjet->evaluationRealisationTaches;
-
-            // Vérifications des états
-            $allNotesNull = $evaluationRealisationTaches->every(fn ($t) => is_null($t->note));
-            $allEvaluated = $evaluationRealisationTaches->every(fn ($t) => ! is_null($t->note));
-
-            // Détermination du nouvel état
-            $newEtatCode = $allNotesNull ? 'A_FAIRE' : ($allEvaluated ? 'TERMINEE' : 'EN_VALIDATION');
-
-            // Mise à jour de l’état du projet
-            $evaluationRealisationProjetService->update($evaluationRealisationProjet, [
-                'etat_evaluation_projet_id' => $this->getEtatEvaluationProjetByCode($newEtatCode)->id,
-            ]);
+                $etat = $this->getEtatEvaluationProjetByCode($newEtatCode);
+                if ($etat) {
+                    $evaluationRealisationProjetService->update($evaluationRealisationProjet, [
+                        'etat_evaluation_projet_id' => $etat->id,
+                    ]);
+                }
+            }
         });
     }
 
     /**
-     * Méthode utilitaire pour éviter de refaire la requête à chaque fois
+     * Résout un état d'évaluation de projet par code (avec cache statique).
      */
-    protected function getEtatEvaluationProjetByCode(string $code)
+    protected function getEtatEvaluationProjetByCode(string $code): ?EtatEvaluationProjet
     {
         static $cache = [];
 
-        return $cache[$code] ??= EtatEvaluationProjet::where('code', $code)->firstOrFail();
+        if (!array_key_exists($code, $cache)) {
+            $cache[$code] = EtatEvaluationProjet::where('code', $code)->first();
+        }
+
+        return $cache[$code];
     }
 
+    /**
+     * Trie par défaut les évaluations de tâches selon l'ordre pédagogique de la tâche.
+     */
     public function defaultSort($query)
     {
-        $model = $query->getModel();
-        $table = $model->getTable();
+        $table = $query->getModel()->getTable();
 
         return $query
             ->select("{$table}.*")
-            ->join('realisation_taches as rt', 'rt.id', '=', "{$table}.realisation_tache_id")
-            ->join('taches as t', 't.id', '=', 'rt.tache_id')
-            ->orderBy('t.ordre', 'asc');
+            ->leftJoin('realisation_taches as rt', 'rt.id', '=', "{$table}.realisation_tache_id")
+            ->leftJoin('taches as t', 't.id', '=', 'rt.tache_id')
+            ->orderBy('t.ordre', 'asc')
+            ->orderBy("{$table}.id", 'asc');
+    }
+
+    protected function resolveLivrableIcon(string $type): string
+    {
+        return match (Str::lower(trim($type))) {
+            'code' => 'fas fa-code',
+            'rapport' => 'fas fa-file-alt',
+            'présentation', 'presentation' => 'fas fa-chalkboard',
+            'documentation' => 'fas fa-book',
+            'prototype' => 'fas fa-cube',
+            'vidéo', 'video' => 'fas fa-video',
+            'diagramme' => 'fas fa-project-diagram',
+            'test' => 'fas fa-vial',
+            default => 'fas fa-file',
+        };
     }
 }

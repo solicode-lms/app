@@ -162,10 +162,8 @@ class MenuRegistry
     {
         return [
             self::item('menu:evaluateur:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
-            self::item('menu:evaluateur:eval-projets', 'Évaluations Projets', 'fas fa-check-square', 'evaluationRealisationProjets.index', 'index-evaluationRealisationProjet', 'admin/PkgEvaluateurs/evaluationRealisationProjets*', 20, 'PkgEvaluateurs'),
-            self::item('menu:evaluateur:eval-taches', 'Évaluations Tâches', 'fas fa-clipboard-check', 'evaluationRealisationTaches.index', 'index-evaluationRealisationTache', 'admin/PkgEvaluateurs/evaluationRealisationTaches*', 30, 'PkgEvaluateurs'),
-            self::item('menu:evaluateur:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 40, 'PkgRealisationProjets'),
-            self::item('menu:evaluateur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 50, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
+            self::item('menu:evaluateur:realisations-projets', 'Réalisations Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 20, 'PkgRealisationProjets'),
+            self::item('menu:evaluateur:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 30, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
     }
 

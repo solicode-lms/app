@@ -1,0 +1,29 @@
+{
+  "module": "PkgEvaluateurs",
+  "models": {
+    "EtatEvaluationProjet": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-26T16:32:34.058Z",
+      "generation_mode": "business_only"
+    },
+    "EvaluationRealisationTache": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T16:32:42.667Z",
+      "generation_mode": "embedded_crud"
+    },
+    "EvaluationRealisationProjet": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T16:33:01.716Z",
+      "generation_mode": "embedded_crud"
+    },
+    "Evaluateur": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T16:33:10.723Z",
+      "generation_mode": "full_crud"
+    }
+  }
+}

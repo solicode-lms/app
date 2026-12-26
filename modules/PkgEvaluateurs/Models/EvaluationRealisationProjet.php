@@ -1,19 +1,16 @@
 <?php
 
-
 namespace Modules\PkgEvaluateurs\Models;
+
 use Modules\PkgEvaluateurs\Models\Base\BaseEvaluationRealisationProjet;
 
 class EvaluationRealisationProjet extends BaseEvaluationRealisationProjet
 {
-    //  protected $with = [
-    //    'realisationProjet',
-    //    'evaluateur',
-    //    'etatEvaluationProjet'
-    // ];
-
     public function generateReference(): string
     {
-         return  $this->realisationProjet->reference . "-" .  $this->evaluateur->reference;
+        $rpRef = $this->realisationProjet?->reference ?? ('RP-' . ($this->realisation_projet_id ?? '0'));
+        $evalRef = $this->evaluateur?->reference ?? ('EVAL-' . ($this->evaluateur_id ?? '0'));
+
+        return $rpRef . '-' . $evalRef;
     }
 }

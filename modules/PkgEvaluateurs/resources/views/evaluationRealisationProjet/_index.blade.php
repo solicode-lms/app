@@ -1,178 +1,378 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
+@php
+    $isMany = $isMany ?? false;
+    $channel = $channel ?? 'evaluationRealisationProjet';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $includeModals = $includeModals ?? (!$isMany);
+    $lockedFields = $lockedFields ?? [];
 
-<script>
-    window.crudModalManagersConfig = window.crudModalManagersConfig || [];
-    window.crudModalManagersConfig.push({
-        edit_has_many: {{ !isset($edit_has_many)? 'false' :  ($edit_has_many ? "true": "false") }},
-        afterCreateAction: '{{ !isset($afterCreateAction)? '' :  $afterCreateAction }}',
-        isMany: {{ isset($isMany) && $isMany ? 'true' : 'false' }},
-        data_calcul : {{ isset($data_calcul) && $data_calcul ? 'true' : 'false' }},
-        parent_manager_id: {!! isset($parent_manager_id) ? "'$parent_manager_id'" : 'null' !!},
-        editOnFullScreen : true,
-        entity_name: 'evaluationRealisationProjet',
-        contextKey: '{{ isset($contextKey) ? $contextKey : 'evaluationRealisationProjet.index' }}', 
-        filterFormSelector: '#evaluationRealisationProjet-crud-filter-form',
-        crudSelector: '#evaluationRealisationProjet-crud',
-        tableSelector: '#evaluationRealisationProjet-data-container',
-        formSelector: '#evaluationRealisationProjetForm',
-        indexUrl: '{{ route('evaluationRealisationProjets.index') }}', 
-        getUserNotificationsUrl: '{{route('notifications.getUserNotifications')}}',
-        createUrl: '{{ route('evaluationRealisationProjets.create') }}',
-        editUrl: '{{ route('evaluationRealisationProjets.edit',  ['evaluationRealisationProjet' => ':id']) }}',
-        fieldMetaUrl: '{{ route('evaluationRealisationProjets.field.meta',  ['id' => ':id', 'field' => ':field']) }}',
-        patchInlineUrl: '{{ route('evaluationRealisationProjets.patchInline',  ['id' => ':id']) }}',
-        showUrl: '{{ route('evaluationRealisationProjets.show',  ['evaluationRealisationProjet' => ':id']) }}',
-        getEntityUrl: '{{ route("evaluationRealisationProjets.getById", ["id" => ":id"]) }}',
-        storeUrl: '{{ route('evaluationRealisationProjets.store') }}', 
-        updateAttributesUrl: '{{ route('evaluationRealisationProjets.updateAttributes') }}', 
-        deleteUrl: '{{ route('evaluationRealisationProjets.destroy',  ['evaluationRealisationProjet' => ':id']) }}', 
-        canEdit: @json(Auth::user()->can('edit-evaluationRealisationProjet')),
-        calculationUrl:  '{{ route('evaluationRealisationProjets.dataCalcul') }}', 
-        csrfToken: '{{ csrf_token() }}', // Jeton CSRF pour Laravel
-        create_title: '{{__("Core::msg.add") . " : " . __("PkgEvaluateurs::evaluationRealisationProjet.singular") }}',
-        edit_title: '{{__("Core::msg.edit") . " : " . __("PkgEvaluateurs::evaluationRealisationProjet.singular") }}',
-    });
-</script>
-<script>
-    if(!{{ isset($isMany) && $isMany ? 'true' : 'false' }}){
-        window.modalTitle = '{{ $evaluationRealisationProjet_title }}'
+    $package = __('PkgEvaluateurs::PkgEvaluateurs.name');
+    $titre = __('PkgEvaluateurs::evaluationRealisationProjet.singular');
+    $evaluationRealisationProjetPermissions = $evaluationRealisationProjetPermissions ?? ($permissions ?? []);
+    $resolvedInlineFields = $inlineFields ?? ['realisation_projet_id', 'evaluateur_id', 'etat_evaluation_projet_id'];
+    $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
+
+    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+        [
+            'field' => 'realisation_projet_id',
+            'placeholder' => __('PkgRealisationProjets::realisationProjet.plural'),
+            'options' => ($realisationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+        ],
+        ...(!$isMany ? [[
+            'field' => 'evaluateur_id',
+            'placeholder' => __('PkgEvaluateurs::evaluateur.plural'),
+            'options' => ($evaluateurs ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->nom])->all(),
+        ]] : []),
+        ...(!$isMany ? [[
+            'field' => 'etat_evaluation_projet_id',
+            'placeholder' => __('PkgEvaluateurs::etatEvaluationProjet.plural'),
+            'options' => ($etatEvaluationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->code, 'color' => $item->sysColor?->hex])->all(),
+        ]] : []),
+    ];
+
+    $resolvedInitialFilters = $isMany
+        ? []
+        : collect($resolvedFilters)
+            ->pluck('field')
+            ->filter()
+            ->mapWithKeys(fn ($field) => [$field => ''])
+            ->all();
+
+    $gridConfig = [
+        'entity' => 'evaluationRealisationProjet',
+        'channel' => $channel,
+        'isMany' => $isMany,
+        'syncUrl' => !$isMany,
+        'syncFiltersInUrl' => !$isMany,
+        'urls' => [
+            'index' => route('evaluationRealisationProjets.index'),
+            'show' => route('evaluationRealisationProjets.show', ['evaluationRealisationProjet' => ':id']),
+            'destroy' => route('evaluationRealisationProjets.destroy', ['evaluationRealisationProjet' => ':id']),
+            'bulkDelete' => route('evaluationRealisationProjets.bulkDelete'),
+            'fieldMeta' => route('evaluationRealisationProjets.field.meta', ['id' => ':id', 'field' => ':field']),
+            'patchInline' => route('evaluationRealisationProjets.patchInline', ['id' => ':id']),
+            'dataCalcul' => route('evaluationRealisationProjets.dataCalcul'),
+            'updateAttributes' => route('evaluationRealisationProjets.updateAttributes'),
+            'notifications' => route('notifications.getUserNotifications'),
+        ],
+        'defaultSort' => 'updated_at',
+        'defaultDir' => 'desc',
+        'perPage' => $isMany ? 10 : ($initialMeta['per_page'] ?? 25),
+        'initialData' => $isMany ? [] : ($initialData ?? []),
+        'initialMeta' => $isMany
+            ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
+            : ($initialMeta ?? []),
+        'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
+        'maxVisibleStats' => 4,
+        'inlineFields' => $resolvedInlineFields,
+        'editableFields' => $editableFields ?? [],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table'], ['type' => 'widgets', 'label' => __('Vue Widgets'), 'icon' => 'fas fa-th-large']],
+        'viewType' => $defaultViewType,
+        'initialFilters' => $resolvedInitialFilters,
+        'ownedDefaults' => $ownedDefaults ?? [],
+        'lockedFields' => $lockedFields,
+        'permissions' => $evaluationRealisationProjetPermissions,
+        'initialPermissionsByItem' => $isMany
+            ? ['update' => [], 'delete' => [], 'view' => []]
+            : ($permissionsByItem ?? ['update' => [], 'delete' => [], 'view' => []]),
+    ];
+@endphp
+
+{{-- [START] Compatibilité V1 -> V3 : bloc autonome à supprimer après migration complète de V1 vers V3 --}}
+@php
+    if (!empty($contextKey) || isset($evaluationRealisationProjet_scope)) {
+        $v1Scope = $scope ?? ($evaluationRealisationProjet_scope ?? []);
+        $channel = 'evaluationRealisationProjet-' . \Illuminate\Support\Str::slug(str_replace(['.', '_'], '-', $contextKey ?? 'v1'), '-');
+        $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+        $modalIdPrefix = $channelSlug;
+        $lockedFields = !empty($lockedFields) ? $lockedFields : array_keys($v1Scope);
+        if (!empty($v1Scope)) {
+            $includeModals = true;
+        }
+        $editableFields = $editableFields ?? ($evaluationRealisationProjet_editableFields ?? []);
+        $realisationProjets = $realisationProjets ?? ($evaluationRealisationProjet_relationData['realisationProjets'] ?? collect());
+        $evaluateurs = $evaluateurs ?? ($evaluationRealisationProjet_relationData['evaluateurs'] ?? collect());
+        $etatEvaluationProjets = $etatEvaluationProjets ?? ($evaluationRealisationProjet_relationData['etatEvaluationProjets'] ?? collect());
+
+        $gridConfig['channel'] = $channel;
+        $gridConfig['scope'] = $v1Scope;
+        $gridConfig['lockedFields'] = $lockedFields;
+        $gridConfig['perPage'] = $evaluationRealisationProjets_initialMeta['per_page'] ?? $gridConfig['perPage'];
+        $gridConfig['initialData'] = !empty($v1Scope) ? ($evaluationRealisationProjets_initialData ?? []) : $gridConfig['initialData'];
+        $gridConfig['initialMeta'] = !empty($v1Scope) ? ($evaluationRealisationProjets_initialMeta ?? $gridConfig['initialMeta']) : $gridConfig['initialMeta'];
+        $gridConfig['initialStats'] = !empty($v1Scope) ? ($evaluationRealisationProjets_stats ?? []) : $gridConfig['initialStats'];
+        $gridConfig['inlineFields'] = $evaluationRealisationProjet_inlineFields ?? $gridConfig['inlineFields'];
+        $gridConfig['editableFields'] = $editableFields;
+        $gridConfig['viewTypes'] = $evaluationRealisationProjet_viewTypes ?? $gridConfig['viewTypes'];
+        $gridConfig['viewType'] = $evaluationRealisationProjet_viewType ?? $gridConfig['viewType'];
+        $gridConfig['permissions'] = $evaluationRealisationProjet_permissions ?? $gridConfig['permissions'];
+        $gridConfig['initialPermissionsByItem'] = $evaluationRealisationProjets_permissionsByItem ?? $gridConfig['initialPermissionsByItem'];
     }
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState = @json($viewState);
-</script>
-<div id="evaluationRealisationProjet-crud" class="crud">
-    @section('evaluationRealisationProjet-crud-header')
-    @php
-        $package = __("PkgEvaluateurs::PkgEvaluateurs.name");
-       $titre = __("PkgEvaluateurs::evaluationRealisationProjet.singular");
-    @endphp
-    <x-crud-header 
-        id="evaluationRealisationProjet-crud-header" icon="fas fa-check-square"  
-        iconColor="text-info"
-        title="{{ $evaluationRealisationProjet_title }}"
-        :breadcrumbs="[
-            ['label' => $package, 'url' => '#'],
-            ['label' => $titre]
-        ]"
-    />
-    @show
-    @section('evaluationRealisationProjet-crud-table')
-    <section id="evaluationRealisationProjet-crud-table" class="content crud-table">
-        <div class="container-fluid">
-            <div class="card card-outline card-info " id="card_crud">
-                @section('evaluationRealisationProjet-crud-stats-bar')
-                <div class="card-header">
-                    <div class="row">
-                        <!-- Statistiques et Actions -->
-                        <div class="col-sm-8">
-                            <x-crud-stats-summary
-                                icon="fas fa-chart-bar text-info"
-                                :stats="$evaluationRealisationProjets_stats"
-                            />
-                            <x-crud-context-badges :scopeVariables="$scopeVariables ?? []" />
-                        </div>
-                        <div class="col-sm-4">
-                            <div class="d-flex align-items-center justify-content-end">
-                        
-                                <div class="actions d-flex align-items-center crud-action">
+@endphp
+{{-- [END] Compatibilité V1 -> V3 --}}
+
+@section('evaluationRealisationProjet-index')
+<div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
+    @if(!$isMany)
+        <x-ui.crud-header
+            id="{{ $channelSlug }}-crud-header"
+            icon="fas fa-check-square"
+            title="{{ $evaluationRealisationProjet_title ?? __('PkgEvaluateurs::evaluationRealisationProjet.plural') }}"
+            :breadcrumbs="[
+                ['label' => $package, 'url' => '#'],
+                ['label' => $titre]
+            ]"
+        />
+    @endif
+
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'crud-table' }}">
+        <div class="aui-card {{ $isMany ? 'shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
+            {{-- En-tête : Stats + Actions --}}
+            <div class="aui-card-header flex-wrap">
+                <div class="min-w-0 flex-1">
+                    <x-ui.crud-stats />
+                </div>
+
+                <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
+                    @can('create-evaluationRealisationProjet')
+                        <a href="{{ route('evaluationRealisationProjets.create') }}"
+                           @click.prevent="openCreate()"
+                           title="{{ __('Core::msg.add') }}"
+                           class="aui-btn aui-btn-primary aui-btn-sm">
+                            <i class="fas fa-plus"></i>
+                            <span>{{ __('Core::msg.add') }}</span>
+                        </a>
+                    @endcan
+
+                    @if(!$isMany)
+                        @canany(['import-evaluationRealisationProjet', 'export-evaluationRealisationProjet'])
+                            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                                <button type="button"
+                                        id="{{ $channelSlug }}-exportDropdown"
+                                        class="aui-btn aui-btn-secondary aui-btn-sm"
+                                        @click="open = !open"
+                                        :aria-expanded="open ? 'true' : 'false'"
+                                        title="{{ __('Importer / Exporter') }}">
+                                    <i class="fas fa-download"></i>
+                                    <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
+                                </button>
+                                <div x-show="open"
+                                     x-cloak
+                                     x-transition.opacity.duration.120ms
+                                     class="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-lg border py-1"
+                                     style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-md);">
+                                    @can('export-evaluationRealisationProjet')
+                                        <a href="{{ route('evaluationRealisationProjets.export', ['format' => 'xlsx']) }}"
+                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                            <i class="fas fa-file-excel" style="color: var(--aui-status-success-text);"></i>
+                                            <span>{{ __('Exporter') }} (XLSX)</span>
+                                        </a>
+                                        <a href="{{ route('evaluationRealisationProjets.export', ['format' => 'csv']) }}"
+                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                            <i class="fas fa-file-csv" style="color: var(--aui-brand);"></i>
+                                            <span>{{ __('Exporter') }} (CSV)</span>
+                                        </a>
+                                    @endcan
+                                    @can('import-evaluationRealisationProjet')
+                                        <form action="{{ route('evaluationRealisationProjets.import') }}"
+                                              method="post"
+                                              enctype="multipart/form-data"
+                                              id="{{ $channelSlug }}-importForm">
+                                            @csrf
+                                            <label for="{{ $channelSlug }}-uploadImport"
+                                                   class="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                                   style="color: var(--aui-text);">
+                                                <i class="fas fa-file-upload" style="color: var(--aui-brand);"></i>
+                                                <span>{{ __('Importer') }}</span>
+                                            </label>
+                                            <input type="file"
+                                                   id="{{ $channelSlug }}-uploadImport"
+                                                   name="file"
+                                                   class="hidden"
+                                                   onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                        </form>
+                                    @endcan
                                 </div>
-                                <x-crud-actions
-                                    :instanceItem="$evaluationRealisationProjet_instance"
-                                    :createPermission="'create-evaluationRealisationProjet'"
-                                    :createRoute="route('evaluationRealisationProjets.create')"
-                                    :createText="__('Ajouter')"
-                                    :importPermission="'import-evaluationRealisationProjet'"
-                                    :importRoute="route('evaluationRealisationProjets.import')"
-                                    :importText="__('Importer')"
-                                    :exportPermission="'export-evaluationRealisationProjet'"
-                                    :exportXlsxRoute="route('evaluationRealisationProjets.export', ['format' => 'xlsx'])"
-                                    :exportCsvRoute="route('evaluationRealisationProjets.export', ['format' => 'csv']) "
-                                    :exportText="__('Exporter')"
-                                    :viewTypes="$evaluationRealisationProjet_viewTypes"
-                                    :viewType="$evaluationRealisationProjet_viewType"
-                                    :total="$evaluationRealisationProjets_total"
-                                />
                             </div>
+                        @endcanany
 
-
-                        
-                        </div>
-                    </div>
-                </div>
-                @show
-                @section('evaluationRealisationProjet-crud-filters')
-                <div class="card-header">
-                    <form id="evaluationRealisationProjet-crud-filter-form" method="GET" class="row">
-                        <x-filter-group count="{{count($evaluationRealisationProjets_filters ?? [])}}">
-                            <!-- Filtres spécifiques -->
-                            @foreach ($evaluationRealisationProjets_filters as $filter)
-                                <x-filter-field 
-                                    :label="$filter['label']" 
-                                    :type="$filter['type']" 
-                                    :field="$filter['field']" 
-                                    :options="$filter['options'] ?? []"
-                                    :placeholder="ucfirst(str_replace('_', ' ', $filter['field']))" 
-                                    :targetDynamicDropdown="isset($filter['targetDynamicDropdown']) ? $filter['targetDynamicDropdown'] : null"
-                                    :targetDynamicDropdownApiUrl="isset($filter['targetDynamicDropdownApiUrl']) ? $filter['targetDynamicDropdownApiUrl'] : null" 
-                                    :targetDynamicDropdownFilter="isset($filter['targetDynamicDropdownFilter']) ? $filter['targetDynamicDropdownFilter'] : null" />
-                            @endforeach
-                        </x-filter-group>
-                        @section('evaluationRealisationProjet-crud-search-bar')
-                        <div id="evaluationRealisationProjet-crud-search-bar"
-                            class="{{ count($evaluationRealisationProjets_filters) > 0 ? 'col-md-2' : 'col-md-6 mx-auto' }} text-md-right text-left">
-                            <x-search-bar
-                                :search="request('evaluationRealisationProjets_search')"
-                                name="evaluationRealisationProjets_search"
-                                id="evaluationRealisationProjets_search"
-                                placeholder="Recherche ..."
-                            />
-                        </div>
-                        @show
-                    </form>
-                </div>
-                @show
-                <div id="evaluationRealisationProjet-data-container" class="data-container">
-                    @if($evaluationRealisationProjet_viewType != "widgets")
-                    @include("PkgEvaluateurs::evaluationRealisationProjet._$evaluationRealisationProjet_viewType")
+                        <template x-if="viewTypes.length > 1">
+                            <div class="aui-segmented" role="group" aria-label="{{ __('Mode d\'affichage') }}">
+                                <template x-for="vt in viewTypes" :key="vt.type">
+                                    <button type="button"
+                                            class="aui-segmented-btn"
+                                            :class="{ 'is-active': viewType === vt.type }"
+                                            :aria-pressed="viewType === vt.type ? 'true' : 'false'"
+                                            :title="vt.label"
+                                            @click="setViewType(vt.type)">
+                                        <i :class="vt.icon"></i>
+                                        <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
                     @endif
                 </div>
-                @section('evaluationRealisationProjet-crud-bulk-actions')
-                <div class="crud-bulk-action d-none align-items-center justify-content-between">
-                    <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count">0</span> {{ __('élément(s) sélectionné(s)') }}</strong>
+            </div>
+
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                @if(view()->exists('PkgEvaluateurs::evaluationRealisationProjet.custom._secondary_actions'))
+                    @php
+                        $secondaryActionsHtml = trim(
+                            view(
+                                'PkgEvaluateurs::evaluationRealisationProjet.custom._secondary_actions',
+                                \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])
+                            )->render()
+                        );
+                    @endphp
+                    @if($secondaryActionsHtml !== '')
+                        <div class="aui-crud-subbar">
+                            {!! $secondaryActionsHtml !!}
+                        </div>
+                    @endif
+                @endif
+            @endif
+
+            {{-- Barre de recherche & filtres dynamiques stateless --}}
+            <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
+                    <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'md:col-span-5' : 'md:col-span-4') : 'md:col-span-6 md:col-start-4' }}">
+                        <div class="relative flex items-center">
+                            <span class="pointer-events-none absolute left-2.5 text-xs" style="color: var(--aui-text-muted);">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input
+                                type="text"
+                                x-model="search"
+                                @keydown.enter.prevent="fetchItems()"
+                                @keydown.escape="clearSearch()"
+                                id="{{ $channelSlug }}-search"
+                                class="aui-input aui-input-sm crud-search-input pl-8 pr-8"
+                                placeholder="{{ __('Core::msg.search') }} ..."
+                                autocomplete="off"
+                            >
+                            <button
+                                type="button"
+                                x-show="search && search.length > 0"
+                                x-cloak
+                                @click="clearSearch()"
+                                class="absolute right-2 flex h-5 w-5 items-center justify-center rounded text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                style="color: var(--aui-text-muted);"
+                                title="{{ __('Effacer la recherche') }}"
+                            >
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    @foreach($resolvedFilters as $filter)
+                        @php
+                            $fieldKey = $filter['field'];
+                            $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                            $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                        @endphp
+                        <div class="md:col-span-3">
+                            <select class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                    data-gapp-filter="{{ $fieldKey }}"
+                                    data-placeholder="{{ $placeholder }}"
+                                    @if(!empty($filter['targetDynamicDropdown']))
+                                        data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                        data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                        data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                    @endif>
+                                <option value=""></option>
+                                @foreach(($filter['options'] ?? []) as $opt)
+                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div x-show="viewType === 'table'">
+                @include('PkgEvaluateurs::evaluationRealisationProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            <div x-show="viewType === 'widgets'" x-cloak>
+                @include('PkgEvaluateurs::evaluationRealisationProjet._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            {{-- Barre d'actions groupées (sticky au scroll) --}}
+            <div class="crud-bulk-action aui-bulk-bar"
+                 :class="selectedIds.length > 0 ? 'flex' : 'hidden'">
+                <div class="flex items-center gap-2">
+                    <span class="bulk-selected-count-container aui-badge aui-badge-brand aui-tabular font-semibold">
+                        <span class="bulk-selected-count" x-text="selectedIds.length"></span>
+                        <span>{{ __('élément(s) sélectionné(s)') }}</span>
                     </span>
-                    <span>
-                    @can("edit-evaluationRealisationProjet")
-                    <button 
-                        class="btn btn-sm btn-info bulkActionButton" 
-                        data-action-type="modal"
-                        data-url="{{ route('evaluationRealisationProjets.bulkEdit') }}" 
-                        data-method="GET">
-                        <i class="fas fa-edit"></i> {{ __('Modifier') }}
+                    <button type="button"
+                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                            @click="selectedIds = []"
+                            title="{{ __('Tout désélectionner') }}">
+                        <i class="fas fa-times"></i>
+                        <span>{{ __('Désélectionner') }}</span>
                     </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    @can('edit-evaluationRealisationProjet')
+                        <button type="button" class="aui-btn aui-btn-primary aui-btn-sm" @click="openBulkEdit()">
+                            <i class="fas fa-edit"></i>
+                            <span>{{ __('Core::msg.edit') }}</span>
+                        </button>
                     @endcan
                     @can('destroy-evaluationRealisationProjet')
-                    <button 
-                    class="btn btn-sm btn-outline-danger bulkActionButton" 
-                    data-url="{{ route('evaluationRealisationProjets.bulkDelete') }}" 
-                    data-method="POST" 
-                    data-action-type="ajax"
-                    data-confirm="Confirmez-vous la suppression des éléments sélectionnés ?">
-                    <i class="fas fa-trash-alt"></i> {{ __('Supprimer') }}
-                    </button>
+                        <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-sm" @click="bulkDelete()">
+                            <i class="fas fa-trash-alt"></i>
+                            <span>{{ __('Core::msg.delete') }}</span>
+                        </button>
                     @endcan
-                    </span>
                 </div>
-                @show
             </div>
         </div>
     </section>
-     <section id="evaluationRealisationProjet-data-container-out" >
-        @if($evaluationRealisationProjet_viewType == "widgets")
-        @include("PkgEvaluateurs::evaluationRealisationProjet._$evaluationRealisationProjet_viewType")
-        @endif
-    </section>
-    @show
 </div>
+
+@if($includeModals)
+    @include('PkgEvaluateurs::evaluationRealisationProjet._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'evaluateurs' => $evaluateurs ?? collect(),
+        'etatEvaluationProjets' => $etatEvaluationProjets ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgEvaluateurs::evaluationRealisationProjet._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @include('PkgEvaluateurs::evaluationRealisationTache._fields', [
+        'channel' => 'evaluationRealisationProjet.evaluationRealisationTaches',
+        'modalIdPrefix' => 'evaluationRealisationProjet-evaluationRealisationTaches',
+        'lockedFields' => ['evaluation_realisation_projet_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'evaluateurs' => $evaluateurs ?? collect(),
+    ])
+    @include('PkgEvaluateurs::evaluationRealisationTache._show', [
+        'channel' => 'evaluationRealisationProjet.evaluationRealisationTaches',
+        'modalIdPrefix' => 'evaluationRealisationProjet-evaluationRealisationTaches',
+    ])
+@endif
+@show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['evaluationRealisationProjet-index']);
+        }, $__env, $__env))();
+    }
+@endphp

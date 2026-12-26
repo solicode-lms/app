@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,11 +45,11 @@ class BaseEvaluationRealisationTacheRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::EvaluationRealisationTache.realisation_tache_id')]),
-            'evaluateur_id.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::EvaluationRealisationTache.evaluateur_id')]),
-            'note.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::EvaluationRealisationTache.note')]),
-            'message.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::EvaluationRealisationTache.message')]),
-            'evaluation_realisation_projet_id.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::EvaluationRealisationTache.evaluation_realisation_projet_id')])
+            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluationRealisationTache.realisation_tache_id')]),
+            'evaluateur_id.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluationRealisationTache.evaluateur_id')]),
+            'note.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluationRealisationTache.note')]),
+            'message.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluationRealisationTache.message')]),
+            'evaluation_realisation_projet_id.required' => __('validation.required', ['attribute' => __('PkgEvaluateurs::evaluationRealisationTache.evaluation_realisation_projet_id')])
         ];
     }
 

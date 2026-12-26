@@ -549,5 +549,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "evaluateurs_hasMany_evaluation_realisation_projets_evaluateur_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "evaluateurs_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "evaluateurs",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

@@ -101,10 +101,19 @@ trait AffectationProjetCrudTrait
      */
     public function beforeCreateRules(array &$data)
     {
-        if (empty($data['groupe_id']) && !empty($data['projet_id'])) {
-            $projetGroupeId = \Modules\PkgCreationProjet\Models\Projet::where('id', $data['projet_id'])->value('groupe_id');
-            if ($projetGroupeId) {
-                $data['groupe_id'] = (int) $projetGroupeId;
+        $projet = !empty($data['projet_id'])
+            ? \Modules\PkgCreationProjet\Models\Projet::with('groupe')->find($data['projet_id'])
+            : null;
+
+        if (empty($data['groupe_id']) && $projet?->groupe_id) {
+            $data['groupe_id'] = (int) $projet->groupe_id;
+        }
+
+        if (empty($data['annee_formation_id'])) {
+            $resolvedAnneeId = $projet?->groupe?->annee_formation_id
+                ?: app(\Modules\PkgFormation\Services\AnneeFormationService::class)->getCurrentAnneeFormation()?->id;
+            if ($resolvedAnneeId) {
+                $data['annee_formation_id'] = (int) $resolvedAnneeId;
             }
         }
 
@@ -114,7 +123,6 @@ trait AffectationProjetCrudTrait
         }
 
         // Vérification de la correspondance des filières
-        $projet = \Modules\PkgCreationProjet\Models\Projet::find($data['projet_id']);
         $groupe = \Modules\PkgApprenants\Models\Groupe::find($data['groupe_id']);
         
         if ($projet && $groupe && $projet->filiere_id !== $groupe->filiere_id) {

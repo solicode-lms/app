@@ -10,6 +10,8 @@ use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationTache\Services\TacheService;
+use Modules\PkgEvaluateurs\Services\EvaluateurService;
+use Modules\PkgEvaluateurs\Services\EvaluationRealisationProjetService;
 use Modules\PkgRealisationProjets\App\Exports\RealisationProjetExport;
 use Modules\PkgRealisationProjets\App\Imports\RealisationProjetImport;
 use Modules\PkgRealisationProjets\App\Requests\RealisationProjetRequest;
@@ -18,7 +20,6 @@ use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationProjets\Services\EtatsRealisationProjetService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
 
 /**
@@ -61,7 +62,8 @@ class BaseRealisationProjetController extends CrudController
     protected EtatsRealisationProjetService $etatsRealisationProjetService;
     protected TacheService $tacheService;
     protected TacheAffectationService $tacheAffectationService;
-    protected RealisationTacheService $realisationTacheService;
+    protected EvaluateurService $evaluateurService;
+    protected EvaluationRealisationProjetService $evaluationRealisationProjetService;
     protected UserService $userService;
     protected LivrableService $livrableService;
 
@@ -75,7 +77,8 @@ class BaseRealisationProjetController extends CrudController
         EtatsRealisationProjetService $etatsRealisationProjetService,
         TacheService $tacheService,
         TacheAffectationService $tacheAffectationService,
-        RealisationTacheService $realisationTacheService,
+        EvaluateurService $evaluateurService,
+        EvaluationRealisationProjetService $evaluationRealisationProjetService,
         UserService $userService,
         LivrableService $livrableService
     ) {
@@ -87,7 +90,8 @@ class BaseRealisationProjetController extends CrudController
         $this->etatsRealisationProjetService = $etatsRealisationProjetService;
         $this->tacheService = $tacheService;
         $this->tacheAffectationService = $tacheAffectationService;
-        $this->realisationTacheService = $realisationTacheService;
+        $this->evaluateurService = $evaluateurService;
+        $this->evaluationRealisationProjetService = $evaluationRealisationProjetService;
         $this->userService = $userService;
         $this->livrableService = $livrableService;
     }
@@ -116,18 +120,19 @@ class BaseRealisationProjetController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'affectationProjets' => $this->affectationProjetService->all(),
-            'apprenants' => $this->apprenantService->all(),
+            'affectationProjets' => $this->affectationProjetService->allForSelect(),
+            'apprenants' => $this->apprenantService->allForSelect(),
             'etatsRealisationProjets' => EtatsRealisationProjet::with('sysColor')->orderBy('ordre')->get(),
-            'taches' => $this->tacheService->all(),
+            'taches' => $this->tacheService->allForSelect(),
             'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'realisationProjets' => $this->realisationProjetService->all(),
-            'tacheAffectations' => $this->tacheAffectationService->all(),
+            'tacheAffectations' => $this->tacheAffectationService->allForSelect(),
             'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
-            'realisationTaches' => $this->realisationTacheService->all(),
-            'users' => $this->userService->all(),
+            'evaluateurs' => $this->evaluateurService->allForSelect(),
+            'evaluationRealisationProjets' => $this->evaluationRealisationProjetService->allForSelect(),
+            'evaluationRealisationTachePermissions' => $this->buildEntityPermissions('evaluationRealisationTache'),
+            'users' => $this->userService->allForSelect(),
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
-            'livrables' => $this->livrableService->all(),
+            'livrables' => $this->livrableService->allForSelect(),
             'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
         ];
     }
