@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Modules\Core\Services\ActiveAnneeFormationService;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgAutorisation\Models\Role;
 
@@ -54,6 +55,7 @@ trait ApprenantServiceWidgets
             });
         }
 
+        $this->applyActiveAnneeScopeOnApprenantWidgets($query);
         $this->applyWidgetScopeFilters($query, $scopeFilters);
 
         return $query;
@@ -105,6 +107,7 @@ trait ApprenantServiceWidgets
             });
         }
 
+        $this->applyActiveAnneeScopeOnApprenantWidgets($query);
         $this->applyWidgetScopeFilters($query, $scopeFilters);
 
         // return $query->get();
@@ -159,6 +162,7 @@ trait ApprenantServiceWidgets
             });
         }
 
+        $this->applyActiveAnneeScopeOnApprenantWidgets($query);
         $this->applyWidgetScopeFilters($query, $scopeFilters);
 
         // return $query->get();
@@ -215,6 +219,8 @@ trait ApprenantServiceWidgets
             });
         }
 
+        $this->applyActiveAnneeScopeOnApprenantWidgets($query);
+
         // return $query->get();
 
         return $query;
@@ -270,6 +276,8 @@ trait ApprenantServiceWidgets
             });
         }
 
+        $this->applyActiveAnneeScopeOnApprenantWidgets($query);
+
         // return $query->get();
 
         return $query;
@@ -303,6 +311,16 @@ trait ApprenantServiceWidgets
                 'duree' => $duree,
             ];
         })->toArray(); // <-- Conversion finale en tableau associatif
+    }
+
+    private function applyActiveAnneeScopeOnApprenantWidgets(Builder $query): void
+    {
+        $activeAnneeId = ActiveAnneeFormationService::resolveActiveId();
+        if ($activeAnneeId !== null) {
+            $query->whereHas('groupes', function (Builder $q) use ($activeAnneeId): void {
+                $q->where('groupes.annee_formation_id', $activeAnneeId);
+            });
+        }
     }
 
     /**

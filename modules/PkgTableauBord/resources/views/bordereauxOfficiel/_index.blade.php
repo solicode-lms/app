@@ -11,7 +11,7 @@
     $package = __('PkgTableauBord::PkgTableauBord.name');
     $titre = __('PkgTableauBord::bordereauxOfficiel.singular');
     $bordereauxOfficielPermissions = $bordereauxOfficielPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['module_id', 'groupe_id', 'annee_formation_id', 'statut', 'genere_par_user_id'];
+    $resolvedInlineFields = $inlineFields ?? ['module_id', 'groupe_id', 'statut', 'genere_par_user_id'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
@@ -24,11 +24,6 @@
             'field' => 'groupe_id',
             'placeholder' => __('PkgApprenants::groupe.plural'),
             'options' => ($groupes ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->code])->all(),
-        ]] : []),
-        ...(!$isMany ? [[
-            'field' => 'annee_formation_id',
-            'placeholder' => __('PkgFormation::anneeFormation.plural'),
-            'options' => ($anneeFormations ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->titre])->all(),
         ]] : []),
         ...(!$isMany ? [[
             'field' => 'genere_par_user_id',
@@ -100,7 +95,6 @@
         $editableFields = $editableFields ?? ($bordereauxOfficiel_editableFields ?? []);
         $modules = $modules ?? ($bordereauxOfficiel_relationData['modules'] ?? collect());
         $groupes = $groupes ?? ($bordereauxOfficiel_relationData['groupes'] ?? collect());
-        $anneeFormations = $anneeFormations ?? ($bordereauxOfficiel_relationData['anneeFormations'] ?? collect());
         $genereParUsers = $genereParUsers ?? ($bordereauxOfficiel_relationData['genereParUsers'] ?? collect());
 
         $gridConfig['channel'] = $channel;
@@ -352,7 +346,6 @@
         'lockedFields' => $lockedFields,
         'modules' => $modules ?? collect(),
         'groupes' => $groupes ?? collect(),
-        'anneeFormations' => $anneeFormations ?? collect(),
         'genereParUsers' => $genereParUsers ?? collect(),
         'editableFields' => $editableFields ?? [],
     ])

@@ -683,5 +683,23 @@
         "value_string": "full_crud",
         "e_model_reference": "groupes",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "groupes_systemContextScope",
+        "value_json": [
+            {
+                "key": "annee_formation",
+                "column": "annee_formation_id",
+                "resolver": "Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId",
+                "autoFilter": true,
+                "hideInForm": true,
+                "relationPath": null,
+                "hideInFilters": true,
+                "immutableOnUpdate": true,
+                "autoAssignOnCreate": true
+            }
+        ],
+        "e_model_reference": "groupes",
+        "e_metadata_definition_reference": "systemContextScope"
     }
 ]

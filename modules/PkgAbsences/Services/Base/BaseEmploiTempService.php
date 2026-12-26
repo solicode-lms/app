@@ -7,9 +7,7 @@ namespace Modules\PkgAbsences\Services\Base;
 
 use Modules\Core\Services\Base3Service;
 use Modules\PkgAbsences\Models\EmploiTemp;
-use Modules\PkgFormation\Models\AnneeFormation;
 use Modules\PkgFormation\Models\Formateur;
-use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FormateurService;
 
 /**
@@ -47,7 +45,6 @@ class BaseEmploiTempService extends Base3Service
         'date_debut',
         'date_fin',
         'formateur_id',
-        'annee_formation_id',
         'est_actif',
     ];
 
@@ -56,7 +53,6 @@ class BaseEmploiTempService extends Base3Service
         'date_debut' => 'date',
         'date_fin' => 'date',
         'formateur_id' => 'select',
-        'annee_formation_id' => 'select',
         'est_actif' => 'boolean',
     ];
 
@@ -89,18 +85,6 @@ class BaseEmploiTempService extends Base3Service
                 $formateurs
             );
         }
-
-        $anneeFormationService = new AnneeFormationService();
-        $anneeFormationIds = $this->getAvailableFilterValues('annee_formation_id');
-        $anneeFormations = $anneeFormationService->getByIds($anneeFormationIds);
-
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgFormation::anneeFormation.plural'),
-            'annee_formation_id',
-            AnneeFormation::class,
-            'titre',
-            $anneeFormations
-        );
     }
 
     /**

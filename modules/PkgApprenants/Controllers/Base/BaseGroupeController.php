@@ -29,6 +29,7 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FiliereService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\ModuleService;
+use Modules\PkgQcm\Services\QcmService;
 use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
 use Modules\PkgSessions\Services\SessionFormationService;
 
@@ -49,14 +50,13 @@ class BaseGroupeController extends CrudController
     protected string $singularTranslationKey = 'PkgApprenants::groupe.singular';
     protected string $pluralTranslationKey = 'PkgApprenants::groupe.plural';
 
-    protected array $filterableFields = ['filiere_id', 'annee_formation_id'];
-    protected array $nullableFields = ['nom', 'description', 'filiere_id', 'annee_formation_id'];
+    protected array $filterableFields = ['filiere_id'];
+    protected array $nullableFields = ['nom', 'description', 'filiere_id'];
     protected array $defaultFormValues = [
         'code' => '',
         'nom' => '',
         'description' => '',
         'filiere_id' => '',
-        'annee_formation_id' => '',
         'apprenants' => [],
         'formateurs' => [],
     ];
@@ -71,6 +71,7 @@ class BaseGroupeController extends CrudController
     protected FormateurService $formateurService;
     protected ProjetService $projetService;
     protected EvaluateurService $evaluateurService;
+    protected QcmService $qcmService;
     protected TacheService $tacheService;
     protected ModuleService $moduleService;
     protected UserService $userService;
@@ -96,6 +97,7 @@ class BaseGroupeController extends CrudController
         FormateurService $formateurService,
         ProjetService $projetService,
         EvaluateurService $evaluateurService,
+        QcmService $qcmService,
         TacheService $tacheService,
         ModuleService $moduleService,
         UserService $userService,
@@ -119,6 +121,7 @@ class BaseGroupeController extends CrudController
         $this->formateurService = $formateurService;
         $this->projetService = $projetService;
         $this->evaluateurService = $evaluateurService;
+        $this->qcmService = $qcmService;
         $this->tacheService = $tacheService;
         $this->moduleService = $moduleService;
         $this->userService = $userService;
@@ -165,6 +168,8 @@ class BaseGroupeController extends CrudController
             'projets' => $this->projetService->allForSelect(),
             'evaluateurs' => $this->evaluateurService->allForSelect(),
             'affectationProjetPermissions' => $this->buildEntityPermissions('affectationProjet'),
+            'qcms' => $this->qcmService->allForSelect(),
+            'affectationQcmProjetPermissions' => $this->buildEntityPermissions('affectationQcmProjet'),
             'etatsRealisationProjets' => EtatsRealisationProjet::with('sysColor')->orderBy('ordre')->get(),
             'realisationProjetPermissions' => $this->buildEntityPermissions('realisationProjet'),
             'taches' => $this->tacheService->allForSelect(),

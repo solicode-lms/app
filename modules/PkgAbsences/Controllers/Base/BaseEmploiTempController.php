@@ -31,15 +31,14 @@ class BaseEmploiTempController extends CrudController
     protected string $singularTranslationKey = 'PkgAbsences::emploiTemp.singular';
     protected string $pluralTranslationKey = 'PkgAbsences::emploiTemp.plural';
 
-    protected array $filterableFields = ['formateur_id', 'annee_formation_id'];
-    protected array $nullableFields = ['annee_formation_id', 'remarque'];
+    protected array $filterableFields = ['formateur_id'];
+    protected array $nullableFields = ['remarque'];
     protected array $booleanFields = ['est_actif', 'gestion_automatique_absence'];
     protected array $defaultFormValues = [
         'titre' => '',
         'date_debut' => '',
         'date_fin' => '',
         'formateur_id' => '',
-        'annee_formation_id' => '',
         'remarque' => '',
         'est_actif' => false,
         'gestion_automatique_absence' => false,

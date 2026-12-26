@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
+use Modules\Core\Services\ActiveAnneeFormationService;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgFormation\Services\AnneeFormationService;
@@ -103,6 +104,7 @@ class AffectationProjetController extends BaseAffectationProjetController
                 $resolvedGroupe = $existingAffectation?->groupe ?? $projet->groupe;
                 $resolvedAnnee = $existingAffectation?->anneeFormation
                     ?? $resolvedGroupe?->anneeFormation
+                    ?? app(ActiveAnneeFormationService::class)->getActiveAnneeFormation()
                     ?? app(AnneeFormationService::class)->getCurrentAnneeFormation();
 
                 $defaultsInstance = $this->affectationProjetService->createInstance([

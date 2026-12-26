@@ -77,8 +77,7 @@ class BaseSessionFormationRequest extends FormRequest
             'remarques.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.remarques')]),
             'date_debut.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.date_debut')]),
             'date_fin.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.date_fin')]),
-            'jour_feries_vacances.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.jour_feries_vacances')]),
-            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.annee_formation_id')])
+            'jour_feries_vacances.required' => __('validation.required', ['attribute' => __('PkgSessions::sessionFormation.jour_feries_vacances')])
         ];
     }
 

@@ -11,5 +11,11 @@ use Modules\Core\App\Traits\HasDynamicAttributes;
 class BaseModel extends Model
 {
     use HasReference, BaseModelTrait, HasDynamicAttributes;
-    
+
+    /**
+     * Scopes système contextuels déclarés (ou générés par Gapp3) sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [];
 }

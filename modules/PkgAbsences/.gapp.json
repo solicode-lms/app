@@ -10,25 +10,25 @@
     "Presence": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T16:50:33.067Z",
+      "updated_at": "2026-12-26T20:24:06.667Z",
       "generation_mode": "full_crud"
     },
     "SeanceFormation": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T16:52:41.323Z",
+      "updated_at": "2026-12-26T20:23:57.147Z",
       "generation_mode": "full_crud"
     },
     "SeancePlanning": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T16:54:35.964Z",
+      "updated_at": "2026-12-26T20:23:48.335Z",
       "generation_mode": "full_crud"
     },
     "EmploiTemp": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T16:54:46.967Z",
+      "updated_at": "2026-12-26T20:23:04.384Z",
       "generation_mode": "full_crud"
     }
   }

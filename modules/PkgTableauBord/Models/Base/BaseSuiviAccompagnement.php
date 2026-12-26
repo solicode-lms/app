@@ -48,6 +48,25 @@ class BaseSuiviAccompagnement extends BaseModel
     protected $fillable = [
         'realisation_tache_id', 'type_remediation', 'formateur_id', 'est_traite', 'diagnostic', 'traite_le', 'constat_accompagnement', 'est_resolu', 'reference'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => 'realisationTache.realisationProjet.affectationProjet',
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => false,
+            'immutableOnUpdate' => false,
+            'hideInFilters' => false,
+            'hideInForm' => false,
+        ]
+    ];
     public $manyToOne = [
         'realisationTache' => [
             'model' => "Modules\\PkgRealisationTache\\Models\\RealisationTache",

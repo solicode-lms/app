@@ -49,6 +49,25 @@ class BasePresence extends BaseModel
     protected $fillable = [
         'reference', 'seance_formation_id', 'apprenant_id', 'confirme_apprenant_at', 'est_present', 'remarque'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => 'seanceFormation.seancePlanning.emploiTemps',
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => false,
+            'immutableOnUpdate' => false,
+            'hideInFilters' => false,
+            'hideInForm' => false,
+        ]
+    ];
     public $manyToOne = [
         'seanceFormation' => [
             'model' => "Modules\\PkgAbsences\\Models\\SeanceFormation",

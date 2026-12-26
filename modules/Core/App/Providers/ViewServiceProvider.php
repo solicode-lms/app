@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
+use Modules\Core\Services\ActiveAnneeFormationService;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\TopMenuShortcutService;
@@ -33,11 +34,15 @@ class ViewServiceProvider extends ServiceProvider
         });
 
         View::composer('layouts.tw._topbar', function ($view): void {
-            if ($view->offsetExists('topbarTopMenuItems')) {
-                return;
+            if (!$view->offsetExists('topbarTopMenuItems')) {
+                $view->with('topbarTopMenuItems', $this->resolveTopbarTopMenuItems());
             }
 
-            $view->with('topbarTopMenuItems', $this->resolveTopbarTopMenuItems());
+            if (!$view->offsetExists('topbarAnneesFormation')) {
+                $activeAnneeService = app(ActiveAnneeFormationService::class);
+                $view->with('topbarAnneesFormation', $activeAnneeService->getAvailableAnnees());
+                $view->with('topbarActiveAnneeFormation', $activeAnneeService->getActiveAnneeFormation());
+            }
         });
     }
 
@@ -73,10 +78,19 @@ class ViewServiceProvider extends ServiceProvider
         $activeRoleService = app(ActiveRoleService::class);
         $activeRole = $user instanceof User ? $activeRoleService->getActiveRole($user) : null;
         $isMultiRole = $user instanceof User ? $activeRoleService->isMultiRole($user) : false;
+        $activeYear = null;
+        if ($user instanceof User) {
+            try {
+                $activeYear = app(ActiveAnneeFormationService::class)->getActiveAnneeFormation($user);
+            } catch (\Throwable $e) {
+                $activeYear = null;
+            }
+        }
 
         $cacheKey = ($user?->getAuthIdentifier() ?? 'guest')
             . '|' . (string) Session::getId()
-            . '|' . ($activeRole ?? 'all');
+            . '|' . ($activeRole ?? 'all')
+            . '|' . ($activeYear?->id ?? 'none');
 
         if ($this->uiContextCache['key'] === $cacheKey && $this->uiContextCache['data'] !== null) {
             return $this->uiContextCache['data'];
@@ -85,18 +99,9 @@ class ViewServiceProvider extends ServiceProvider
         $anneeFormation = Session::get('user_annee_formation');
         $anneeFormationId = Session::get('annee_formation_id');
 
-        if ($user && ($anneeFormation === null || $anneeFormationId === null)) {
-            try {
-                if (Schema::hasTable('annee_formations')) {
-                    $currentYear = (new AnneeFormationService())->getCurrentAnneeFormation();
-                    $anneeFormation = $currentYear->reference;
-                    $anneeFormationId = $currentYear->id;
-                    Session::put('user_annee_formation', $anneeFormation);
-                    Session::put('annee_formation_id', $anneeFormationId);
-                }
-            } catch (\Throwable $e) {
-                $anneeFormation = $anneeFormation ?? '';
-            }
+        if ($activeYear !== null) {
+            $anneeFormation = (string) ($activeYear->reference ?: $activeYear->titre ?: '');
+            $anneeFormationId = (int) $activeYear->id;
         }
 
         if ($user) {

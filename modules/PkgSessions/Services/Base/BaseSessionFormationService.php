@@ -6,9 +6,7 @@
 namespace Modules\PkgSessions\Services\Base;
 
 use Modules\Core\Services\Base3Service;
-use Modules\PkgFormation\Models\AnneeFormation;
 use Modules\PkgFormation\Models\Filiere;
-use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FiliereService;
 use Modules\PkgSessions\Models\SessionFormation;
 
@@ -88,18 +86,6 @@ class BaseSessionFormationService extends Base3Service
             Filiere::class,
             'code',
             $filieres
-        );
-
-        $anneeFormationService = new AnneeFormationService();
-        $anneeFormationIds = $this->getAvailableFilterValues('annee_formation_id');
-        $anneeFormations = $anneeFormationService->getByIds($anneeFormationIds);
-
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgFormation::anneeFormation.plural'),
-            'annee_formation_id',
-            AnneeFormation::class,
-            'titre',
-            $anneeFormations
         );
     }
 

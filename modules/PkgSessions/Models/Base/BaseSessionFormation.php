@@ -50,6 +50,25 @@ class BaseSessionFormation extends BaseModel
     protected $fillable = [
         'ordre', 'titre', 'code', 'thematique', 'filiere_id', 'objectifs_pedagogique', 'titre_prototype', 'description_prototype', 'contraintes_prototype', 'titre_projet', 'description_projet', 'contraintes_projet', 'remarques', 'date_debut', 'date_fin', 'jour_feries_vacances', 'reference', 'annee_formation_id'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => null,
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => true,
+            'immutableOnUpdate' => true,
+            'hideInFilters' => true,
+            'hideInForm' => true,
+        ]
+    ];
     public $manyToOne = [
         'filiere' => [
             'model' => "Modules\\PkgFormation\\Models\\Filiere",

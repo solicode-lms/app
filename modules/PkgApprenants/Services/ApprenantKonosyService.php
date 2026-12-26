@@ -3,6 +3,8 @@
 namespace Modules\PkgApprenants\Services;
 
 use Carbon\Carbon;
+use Modules\Core\Services\ActiveAnneeFormationService;
+use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Services\Base\BaseApprenantKonosyService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Services\UserService;
@@ -30,46 +32,51 @@ class ApprenantKonosyService extends BaseApprenantKonosyService
 
     public function updateOrCreateDataFromApprenantKonosys($apprenantKonosy): void
     {
-        $codeDiplome = (string) $apprenantKonosy->CodeDiplome;
-        $codeFiliere = substr($codeDiplome, 0, 3);
-        $codeGroupe = $codeDiplome;
-        $nationaliteCode = $apprenantKonosy->Nationalite;
-        $niveauScolaireCode = $apprenantKonosy->NiveauScolaire;
+        ActiveAnneeFormationService::withoutSystemContextScope(function () use ($apprenantKonosy): void {
+            $codeDiplome = (string) $apprenantKonosy->CodeDiplome;
+            $codeFiliere = substr($codeDiplome, 0, 3);
+            $codeGroupe = $codeDiplome;
+            $nationaliteCode = $apprenantKonosy->Nationalite;
+            $niveauScolaireCode = $apprenantKonosy->NiveauScolaire;
 
-        $dateInscription = Carbon::parse(str_replace('/', '-', (string) $apprenantKonosy->DateInscription));
-        $anneeFormation = (new AnneeFormationService())->getOrCreateFromDateInscription($dateInscription);
+            $dateInscription = Carbon::parse(str_replace('/', '-', (string) $apprenantKonosy->DateInscription));
+            $anneeFormation = (new AnneeFormationService())->getOrCreateFromDateInscription($dateInscription);
 
-        $filiere = (new FiliereService())->updateOrCreate(['code' => $codeFiliere], ['code' => $codeFiliere]);
+            $filiere = (new FiliereService())->updateOrCreate(['code' => $codeFiliere], ['code' => $codeFiliere]);
 
-        $groupe = (new GroupeService())->updateOrCreate(
-            ['code' => $codeGroupe],
-            [
-                'code' => $codeGroupe,
-                'filiere_id' => $filiere->id,
-                'annee_formation_id' => $anneeFormation->id,
-            ]
-        );
+            $groupe = (new GroupeService())->updateOrCreate(
+                [
+                    'code' => $codeGroupe,
+                    'annee_formation_id' => $anneeFormation->id,
+                ],
+                [
+                    'code' => $codeGroupe,
+                    'filiere_id' => $filiere->id,
+                    'annee_formation_id' => $anneeFormation->id,
+                ]
+            );
 
-        $nationalite = (new NationaliteService())->updateOrCreate(['code' => $nationaliteCode], ['code' => $nationaliteCode]);
-        $niveauScolaire = (new NiveauxScolaireService())->updateOrCreate(['code' => $niveauScolaireCode], ['code' => $niveauScolaireCode]);
+            $nationalite = (new NationaliteService())->updateOrCreate(['code' => $nationaliteCode], ['code' => $nationaliteCode]);
+            $niveauScolaire = (new NiveauxScolaireService())->updateOrCreate(['code' => $niveauScolaireCode], ['code' => $niveauScolaireCode]);
 
-        $userData = [
-            'name' => ucfirst(strtolower((string) $apprenantKonosy->Nom)) . '.' . ucfirst(strtolower((string) $apprenantKonosy->Prenom)),
-            'email' => strtolower((string) $apprenantKonosy->MatriculeEtudiant) . '@ofppt-edu.ma',
-            'password' => bcrypt('12345678'),
-        ];
+            $userData = [
+                'name' => ucfirst(strtolower((string) $apprenantKonosy->Nom)) . '.' . ucfirst(strtolower((string) $apprenantKonosy->Prenom)),
+                'email' => strtolower((string) $apprenantKonosy->MatriculeEtudiant) . '@ofppt-edu.ma',
+                'password' => bcrypt('12345678'),
+            ];
 
-        $user = (new UserService())->updateOrCreate(
-            ['email' => $userData['email']],
-            $userData
-        );
-        $user->assignRole(Role::APPRENANT_ROLE);
+            $user = (new UserService())->updateOrCreate(
+                ['email' => $userData['email']],
+                $userData
+            );
+            $user->assignRole(Role::APPRENANT_ROLE);
 
-        $apprenantService = new ApprenantService();
+            $apprenantService = new ApprenantService();
+            $existing = Apprenant::withoutGlobalScope('inactif')
+                ->where('matricule', $apprenantKonosy->MatriculeEtudiant)
+                ->first();
 
-        $apprenantService->updateOrCreate(
-            ['matricule' => $apprenantKonosy->MatriculeEtudiant],
-            [
+            $apprenantValues = [
                 'nom' => $apprenantKonosy->Nom,
                 'prenom' => $apprenantKonosy->Prenom,
                 'prenom_arab' => $apprenantKonosy->Nom_Arabe,
@@ -87,8 +94,17 @@ class ApprenantKonosyService extends BaseApprenantKonosyService
                 'nationalite_id' => $nationalite->id,
                 'niveaux_scolaire_id' => $niveauScolaire->id,
                 'user_id' => $user->id,
-                'groupes' => [$groupe->id],
-            ]
-        );
+            ];
+
+            if ($existing instanceof Apprenant) {
+                $apprenant = $apprenantService->update($existing->id, $apprenantValues);
+            } else {
+                $apprenant = $apprenantService->create($apprenantValues);
+            }
+
+            if ($apprenant instanceof Apprenant) {
+                $apprenant->groupes()->syncWithoutDetaching([$groupe->id]);
+            }
+        });
     }
 }

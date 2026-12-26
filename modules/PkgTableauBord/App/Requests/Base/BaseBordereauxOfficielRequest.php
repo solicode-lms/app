@@ -51,7 +51,6 @@ class BaseBordereauxOfficielRequest extends FormRequest
         return [
             'module_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.module_id')]),
             'groupe_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.groupe_id')]),
-            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.annee_formation_id')]),
             'nb_apprenants.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.nb_apprenants')]),
             'taux_conformite_calcul.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.taux_conformite_calcul')]),
             'statut.required' => __('validation.required', ['attribute' => __('PkgTableauBord::bordereauxOfficiel.statut')]),

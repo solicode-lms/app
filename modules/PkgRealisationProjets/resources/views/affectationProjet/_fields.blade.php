@@ -42,7 +42,6 @@
         'defaultFields' => [
             'projet_id' => '',
             'groupe_id' => '',
-            'annee_formation_id' => '',
             'date_debut' => '',
             'date_fin' => '',
             'seuil_blocage_minutes' => '',
@@ -196,6 +195,9 @@
                         class="aui-select select2"
                         :class="{ 'aui-input-error': errors.groupe_id }"
                         :required="mode !== 'bulk'"
+                        data-scope-edit-source-field="projet_id"
+                        data-scope-edit-api-url="{{ route('groupes.getData') }}"
+                        data-scope-edit-filter="projet_id"
                         :disabled="isLocked('groupe_id') || isReadOnly('groupe_id')"
                     >
                         <option value="">{{ __('Sélectionnez une option') }}</option>
@@ -207,43 +209,6 @@
                     </select>
 
                     <p class="aui-error" x-show="errors.groupe_id" x-text="errors.groupe_id?.[0]"></p>
-                </div>
-
-
-                <div class="md:col-span-3" x-show="canEditField('annee_formation_id')">
-                    <div class="mb-1 flex items-center gap-2">
-                        <input
-                            x-show="mode === 'bulk' && !isLocked('annee_formation_id')"
-                            x-cloak
-                            type="checkbox"
-                            class="aui-checkbox"
-                            value="annee_formation_id"
-                            x-model="bulkFields"
-                            id="{{ $modalIdPrefix }}_bulk_field_annee_formation_id"
-                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                        >
-                        <label for="{{ $modalIdPrefix }}_annee_formation_id" class="aui-label mb-0">
-                            <span>{{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}</span>
-                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                    </div>
-                    <select
-                        id="{{ $modalIdPrefix }}_annee_formation_id"
-                        name="annee_formation_id"
-                        class="aui-select select2"
-                        :class="{ 'aui-input-error': errors.annee_formation_id }"
-                        :required="mode !== 'bulk'"
-                        :disabled="isLocked('annee_formation_id') || isReadOnly('annee_formation_id')"
-                    >
-                        <option value="">{{ __('Sélectionnez une option') }}</option>
-                        @foreach(($anneeFormations ?? collect()) as $anneeFormation)
-                            <option value="{{ $anneeFormation->id }}">
-                                {{ $anneeFormation }}
-                            </option>
-                        @endforeach
-                    </select>
-
-                    <p class="aui-error" x-show="errors.annee_formation_id" x-text="errors.annee_formation_id?.[0]"></p>
                 </div>
 
 

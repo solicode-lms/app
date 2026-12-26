@@ -53,7 +53,6 @@ class BaseGroupeRequest extends FormRequest
             'nom.max' => __('validation.nomMax'),
             'description.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.description')]),
             'filiere_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.filiere_id')]),
-            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgApprenants::groupe.annee_formation_id')]),
             'apprenants.required' => __('validation.required', ['attribute' => __('PkgApprenants::apprenant.plural')]),
             'apprenants.array' => __('validation.array', ['attribute' => __('PkgApprenants::apprenant.plural')]),
             'formateurs.required' => __('validation.required', ['attribute' => __('PkgFormation::formateur.plural')]),

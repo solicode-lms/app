@@ -1744,5 +1744,23 @@
         "example_value": "embedded_crud",
         "created_at": null,
         "updated_at": null
+    },
+    {
+        "id": 98,
+        "reference": "systemContextScope",
+        "name": "systemContextScope",
+        "title_fr": "Portée contextuelle système (Menu Top)",
+        "type": "Json",
+        "scope": "model",
+        "supported_v3": true,
+        "default_value": null,
+        "groupe": "general",
+        "ui_tab": "identity",
+        "ui_subgroup": "generation_menu",
+        "description": "Déclare les scopes contextuels globaux (ex. annee_formation_id) filtrés, pré-remplis et masqués automatiquement par Gapp V3.",
+        "aide_saisie": "Tableau JSON de scopes contextuels (key, column, relationPath, resolver, autoFilter, autoAssignOnCreate, immutableOnUpdate, hideInFilters, hideInForm).",
+        "example_value": "[\n    {\n        \"key\": \"annee_formation\",\n        \"column\": \"annee_formation_id\",\n        \"relationPath\": null,\n        \"resolver\": \"Modules\\\\Core\\\\Services\\\\ActiveAnneeFormationService::resolveActiveId\",\n        \"autoFilter\": true,\n        \"autoAssignOnCreate\": true,\n        \"immutableOnUpdate\": true,\n        \"hideInFilters\": true,\n        \"hideInForm\": true\n    }\n]",
+        "created_at": null,
+        "updated_at": null
     }
 ]

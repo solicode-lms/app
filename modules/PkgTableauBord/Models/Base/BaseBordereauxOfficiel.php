@@ -51,6 +51,25 @@ class BaseBordereauxOfficiel extends BaseModel
     protected $fillable = [
         'reference', 'module_id', 'groupe_id', 'annee_formation_id', 'nb_apprenants', 'taux_conformite_calcul', 'statut', 'date_scellement', 'hash_signature', 'genere_par_user_id'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => null,
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => true,
+            'immutableOnUpdate' => true,
+            'hideInFilters' => true,
+            'hideInForm' => true,
+        ]
+    ];
     public $manyToOne = [
         'module' => [
             'model' => "Modules\\PkgFormation\\Models\\Module",

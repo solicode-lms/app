@@ -1619,5 +1619,23 @@
         "value_string": "full_crud",
         "e_model_reference": "apprenants",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "apprenants_systemContextScope",
+        "value_json": [
+            {
+                "key": "annee_formation",
+                "column": "annee_formation_id",
+                "resolver": "Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId",
+                "autoFilter": true,
+                "hideInForm": false,
+                "relationPath": "groupes",
+                "hideInFilters": false,
+                "immutableOnUpdate": false,
+                "autoAssignOnCreate": false
+            }
+        ],
+        "e_model_reference": "apprenants",
+        "e_metadata_definition_reference": "systemContextScope"
     }
 ]

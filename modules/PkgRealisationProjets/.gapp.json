@@ -10,13 +10,13 @@
     "RealisationProjet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T16:36:58.828Z",
+      "updated_at": "2026-12-26T20:28:06.507Z",
       "generation_mode": "full_crud"
     },
     "AffectationProjet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T18:04:01.690Z",
+      "updated_at": "2026-12-26T20:22:47.455Z",
       "generation_mode": "full_crud"
     },
     "EtatsRealisationProjet": {

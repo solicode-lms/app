@@ -230,6 +230,9 @@
                         class="aui-select select2 select2Color"
                         :class="{ 'aui-input-error': errors.etat_realisation_tache_id }"
                         :required="mode !== 'bulk'"
+                        data-scope-edit-source-field="tache_id"
+                        data-scope-edit-api-url="{{ route('etatRealisationTaches.getData') }}"
+                        data-scope-edit-filter="tache_id"
                         :disabled="isLocked('etat_realisation_tache_id') || isReadOnly('etat_realisation_tache_id')"
                     >
                         <option value="">{{ __('Sélectionnez une option') }}</option>

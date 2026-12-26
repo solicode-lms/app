@@ -116,6 +116,51 @@
             </form>
         @endif
 
+        {{-- Sélecteur Année de Formation Active --}}
+        @if (isset($topbarAnneesFormation) && $topbarAnneesFormation->isNotEmpty() && app('router')->has('core.active-annee-formation.switch'))
+            @php
+                $activeAnneeLabel = $topbarActiveAnneeFormation?->reference ?: ($topbarActiveAnneeFormation?->titre ?: 'Année');
+            @endphp
+            <x-ui.dropdown align="right" width="w-48" data-aui-annee-selector>
+                <x-slot name="trigger">
+                    <button type="button"
+                            class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
+                            style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text);"
+                            title="Année de formation active : {{ $activeAnneeLabel }}"
+                            aria-label="Changer l'année de formation active ({{ $activeAnneeLabel }})">
+                        <i class="fas fa-calendar-alt text-[11px]" style="color: var(--aui-brand);"></i>
+                        <span>{{ $activeAnneeLabel }}</span>
+                        <i class="fas fa-chevron-down text-[10px]" style="color: var(--aui-text-muted);"></i>
+                    </button>
+                </x-slot>
+
+                <div class="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide"
+                     style="color: var(--aui-text-muted);">
+                    Année de formation
+                </div>
+                @foreach ($topbarAnneesFormation as $anneeItem)
+                    @php
+                        $isCurrentAnnee = $topbarActiveAnneeFormation && (int) $topbarActiveAnneeFormation->id === (int) $anneeItem->id;
+                        $anneeItemLabel = $anneeItem->reference ?: ($anneeItem->titre ?: ('#' . $anneeItem->id));
+                    @endphp
+                    <form method="POST" action="{{ route('core.active-annee-formation.switch') }}">
+                        @csrf
+                        <input type="hidden" name="annee_formation_id" value="{{ $anneeItem->id }}">
+                        <button type="submit"
+                                class="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs transition-colors"
+                                style="{{ $isCurrentAnnee
+                                    ? 'background-color: var(--aui-brand-soft); color: var(--aui-brand-soft-text); font-weight: 600;'
+                                    : 'color: var(--aui-text);' }}">
+                            <span>{{ $anneeItemLabel }}</span>
+                            @if ($isCurrentAnnee)
+                                <i class="fas fa-check text-[10px]" style="color: var(--aui-brand);"></i>
+                            @endif
+                        </button>
+                    </form>
+                @endforeach
+            </x-ui.dropdown>
+        @endif
+
         {{-- Sélecteur 3 Thèmes ActiveUI (Indigo / Teal / Sombre) --}}
         <div class="inline-flex items-center rounded-lg border p-0.5"
              style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);"

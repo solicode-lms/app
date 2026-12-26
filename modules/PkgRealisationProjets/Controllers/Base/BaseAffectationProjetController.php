@@ -43,13 +43,12 @@ class BaseAffectationProjetController extends CrudController
     protected string $singularTranslationKey = 'PkgRealisationProjets::affectationProjet.singular';
     protected string $pluralTranslationKey = 'PkgRealisationProjets::affectationProjet.plural';
 
-    protected array $filterableFields = ['projet_id', 'groupe_id', 'annee_formation_id'];
+    protected array $filterableFields = ['projet_id', 'groupe_id'];
     protected array $nullableFields = ['date_fin', 'echelle_note_cible', 'description'];
     protected array $booleanFields = ['is_formateur_evaluateur'];
     protected array $defaultFormValues = [
         'projet_id' => '',
         'groupe_id' => '',
-        'annee_formation_id' => '',
         'date_debut' => '',
         'date_fin' => '',
         'seuil_blocage_minutes' => '',

@@ -89,8 +89,8 @@ class BaseSuiviAccompagnementController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'realisationTaches' => $this->realisationTacheService->all(),
-            'formateurs' => $this->formateurService->all(),
+            'realisationTaches' => $this->realisationTacheService->allForSelect(),
+            'formateurs' => $this->formateurService->allForSelect(),
         ];
     }
 }

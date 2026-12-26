@@ -42,6 +42,10 @@ trait CrudReadTrait
                 ? $this->applyOwnershipScope($this->model->newQuery())
                 : $this->model->newQuery();
 
+            if (method_exists($this, 'applySystemContextScope')) {
+                $this->applySystemContextScope($query);
+            }
+
             return $this->defaultSort($query)
                 ->limit($limit)
                 ->get();

@@ -54,6 +54,25 @@ class BaseAffectationProjet extends BaseModel
     protected $fillable = [
         'projet_id', 'groupe_id', 'cache_date_lancement', 'annee_formation_id', 'date_debut', 'date_fin_live_coding_collectif', 'date_fin', 'seuil_blocage_minutes', 'seuil_live_coding', 'is_formateur_evaluateur', 'reference', 'echelle_note_cible', 'description'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => null,
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => true,
+            'immutableOnUpdate' => true,
+            'hideInFilters' => true,
+            'hideInForm' => true,
+        ]
+    ];
     public $manyToMany = [
         'Evaluateur' => ['relation' => 'evaluateurs' , "foreign_key" => "evaluateur_id" ]
     ];

@@ -32,12 +32,11 @@ class BaseBordereauxOfficielController extends CrudController
     protected string $singularTranslationKey = 'PkgTableauBord::bordereauxOfficiel.singular';
     protected string $pluralTranslationKey = 'PkgTableauBord::bordereauxOfficiel.plural';
 
-    protected array $filterableFields = ['module_id', 'groupe_id', 'annee_formation_id', 'genere_par_user_id'];
-    protected array $nullableFields = ['annee_formation_id', 'date_scellement', 'hash_signature', 'genere_par_user_id'];
+    protected array $filterableFields = ['module_id', 'groupe_id', 'genere_par_user_id'];
+    protected array $nullableFields = ['date_scellement', 'hash_signature', 'genere_par_user_id'];
     protected array $defaultFormValues = [
         'module_id' => '',
         'groupe_id' => '',
-        'annee_formation_id' => '',
         'nb_apprenants' => '',
         'taux_conformite_calcul' => '',
         'statut' => '',

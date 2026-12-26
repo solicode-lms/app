@@ -448,5 +448,23 @@
         "value_string": "full_crud",
         "e_model_reference": "presences",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "presences_systemContextScope",
+        "value_json": [
+            {
+                "key": "annee_formation",
+                "column": "annee_formation_id",
+                "resolver": "Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId",
+                "autoFilter": true,
+                "hideInForm": false,
+                "relationPath": "seanceFormation.seancePlanning.emploiTemps",
+                "hideInFilters": false,
+                "immutableOnUpdate": false,
+                "autoAssignOnCreate": false
+            }
+        ],
+        "e_model_reference": "presences",
+        "e_metadata_definition_reference": "systemContextScope"
     }
 ]

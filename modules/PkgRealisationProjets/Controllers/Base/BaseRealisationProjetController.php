@@ -7,11 +7,15 @@ namespace Modules\PkgRealisationProjets\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\PkgApprenants\Services\ApprenantService;
+use Modules\PkgApprentissage\Models\EtatRealisationChapitre;
+use Modules\PkgApprentissage\Services\RealisationUaService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationTache\Services\TacheService;
 use Modules\PkgEvaluateurs\Services\EvaluateurService;
 use Modules\PkgEvaluateurs\Services\EvaluationRealisationProjetService;
+use Modules\PkgQcm\Services\ReponseQcmService;
 use Modules\PkgRealisationProjets\App\Exports\RealisationProjetExport;
 use Modules\PkgRealisationProjets\App\Imports\RealisationProjetImport;
 use Modules\PkgRealisationProjets\App\Requests\RealisationProjetRequest;
@@ -65,6 +69,9 @@ class BaseRealisationProjetController extends CrudController
     protected EvaluateurService $evaluateurService;
     protected EvaluationRealisationProjetService $evaluationRealisationProjetService;
     protected UserService $userService;
+    protected ChapitreService $chapitreService;
+    protected RealisationUaService $realisationUaService;
+    protected ReponseQcmService $reponseQcmService;
     protected LivrableService $livrableService;
 
     /**
@@ -80,6 +87,9 @@ class BaseRealisationProjetController extends CrudController
         EvaluateurService $evaluateurService,
         EvaluationRealisationProjetService $evaluationRealisationProjetService,
         UserService $userService,
+        ChapitreService $chapitreService,
+        RealisationUaService $realisationUaService,
+        ReponseQcmService $reponseQcmService,
         LivrableService $livrableService
     ) {
         parent::__construct();
@@ -93,6 +103,9 @@ class BaseRealisationProjetController extends CrudController
         $this->evaluateurService = $evaluateurService;
         $this->evaluationRealisationProjetService = $evaluationRealisationProjetService;
         $this->userService = $userService;
+        $this->chapitreService = $chapitreService;
+        $this->realisationUaService = $realisationUaService;
+        $this->reponseQcmService = $reponseQcmService;
         $this->livrableService = $livrableService;
     }
 
@@ -132,6 +145,13 @@ class BaseRealisationProjetController extends CrudController
             'evaluationRealisationTachePermissions' => $this->buildEntityPermissions('evaluationRealisationTache'),
             'users' => $this->userService->allForSelect(),
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
+            'chapitres' => $this->chapitreService->allForSelect(),
+            'etatRealisationChapitres' => EtatRealisationChapitre::with('sysColor')->orderBy('ordre')->get(),
+            'realisationUas' => $this->realisationUaService->allForSelect(),
+            'realisationChapitrePermissions' => $this->buildEntityPermissions('realisationChapitre'),
+            'realisationUaProjetPermissions' => $this->buildEntityPermissions('realisationUaProjet'),
+            'reponseQcms' => $this->reponseQcmService->allForSelect(),
+            'realisationUaPrototypePermissions' => $this->buildEntityPermissions('realisationUaPrototype'),
             'livrables' => $this->livrableService->allForSelect(),
             'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
         ];

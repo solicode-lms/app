@@ -53,6 +53,25 @@ class BaseRealisationProjet extends BaseModel
     protected $fillable = [
         'affectation_projet_id', 'apprenant_id', 'etats_realisation_projet_id', 'cache_date_premiere_soumission', 'progression_validation_cache', 'cache_date_lancement', 'note_cache', 'date_debut', 'cache_nombre_tentatives_prototype', 'date_fin', 'cache_est_valide_prototype_premier_essai', 'cache_date_validation_prototype', 'bareme_cache', 'progression_execution_cache', 'rapport', 'reference'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => 'affectationProjet',
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => false,
+            'immutableOnUpdate' => false,
+            'hideInFilters' => false,
+            'hideInForm' => false,
+        ]
+    ];
     public $manyToOne = [
         'affectationProjet' => [
             'model' => "Modules\\PkgRealisationProjets\\Models\\AffectationProjet",

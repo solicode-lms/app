@@ -90,7 +90,6 @@
         $editableFields = $editableFields ?? ($affectationProjet_editableFields ?? []);
         $projets = $projets ?? ($affectationProjet_relationData['projets'] ?? collect());
         $groupes = $groupes ?? ($affectationProjet_relationData['groupes'] ?? collect());
-        $anneeFormations = $anneeFormations ?? ($affectationProjet_relationData['anneeFormations'] ?? collect());
         $evaluateurs = $evaluateurs ?? ($affectationProjet_relationData['evaluateurs'] ?? collect());
 
         $gridConfig['channel'] = $channel;
@@ -342,7 +341,6 @@
         'lockedFields' => $lockedFields,
         'projets' => $projets ?? collect(),
         'groupes' => $groupes ?? collect(),
-        'anneeFormations' => $anneeFormations ?? collect(),
         'evaluateurs' => $evaluateurs ?? collect(),
         'editableFields' => $editableFields ?? [],
     ])

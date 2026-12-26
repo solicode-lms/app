@@ -11,7 +11,7 @@
     $package = __('PkgAbsences::PkgAbsences.name');
     $titre = __('PkgAbsences::emploiTemp.singular');
     $emploiTempPermissions = $emploiTempPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['titre', 'date_debut', 'date_fin', 'formateur_id', 'annee_formation_id', 'est_actif'];
+    $resolvedInlineFields = $inlineFields ?? ['titre', 'date_debut', 'date_fin', 'formateur_id', 'est_actif'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
@@ -19,11 +19,6 @@
             'field' => 'formateur_id',
             'placeholder' => __('PkgFormation::formateur.plural'),
             'options' => ($formateurs ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->nom])->all(),
-        ]] : []),
-        ...(!$isMany ? [[
-            'field' => 'annee_formation_id',
-            'placeholder' => __('PkgFormation::anneeFormation.plural'),
-            'options' => ($anneeFormations ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->titre])->all(),
         ]] : []),
     ];
 
@@ -89,7 +84,6 @@
         }
         $editableFields = $editableFields ?? ($emploiTemp_editableFields ?? []);
         $formateurs = $formateurs ?? ($emploiTemp_relationData['formateurs'] ?? collect());
-        $anneeFormations = $anneeFormations ?? ($emploiTemp_relationData['anneeFormations'] ?? collect());
 
         $gridConfig['channel'] = $channel;
         $gridConfig['scope'] = $v1Scope;
@@ -339,7 +333,6 @@
         'modalIdPrefix' => $modalIdPrefix,
         'lockedFields' => $lockedFields,
         'formateurs' => $formateurs ?? collect(),
-        'anneeFormations' => $anneeFormations ?? collect(),
         'editableFields' => $editableFields ?? [],
     ])
     @include('PkgAbsences::emploiTemp._show', [

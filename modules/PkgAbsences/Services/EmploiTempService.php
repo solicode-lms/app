@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\EmploiTemp;
+use Modules\Core\Services\ActiveAnneeFormationService;
 use Modules\PkgAbsences\Services\Base\BaseEmploiTempService;
 use Modules\PkgAbsences\Services\Traits\EmploiTemp\EmploiTempActionsTrait;
 use Modules\PkgAbsences\Services\Traits\EmploiTemp\EmploiTempFilterTrait;
@@ -84,7 +85,8 @@ class EmploiTempService extends BaseEmploiTempService
             }
 
             if (empty($result['annee_formation_id'])) {
-                $result['annee_formation_id'] = app(AnneeFormationService::class)->getCurrentAnneeFormation()->id;
+                $result['annee_formation_id'] = ActiveAnneeFormationService::resolveActiveId()
+                    ?? app(AnneeFormationService::class)->getCurrentAnneeFormation()?->id;
             }
             if (empty($result['date_debut'])) {
                 $result['date_debut'] = $now->toDateString();

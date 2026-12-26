@@ -5,6 +5,7 @@ namespace Modules\PkgRealisationTache\Services;
 use Illuminate\Database\Eloquent\Model;
 use Modules\PkgApprentissage\Models\RealisationCompetence;
 use Modules\PkgCreationTache\Models\Tache;
+use Modules\Core\Services\ActiveAnneeFormationService;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
@@ -142,9 +143,9 @@ class TacheAffectationService extends BaseTacheAffectationService
             return;
         }
 
-        $anneeDebut = (new AnneeFormationService())
-            ->getCurrentAnneeFormation()
-            ?->date_debut ?? now()->startOfYear();
+        $anneeDebut = app(ActiveAnneeFormationService::class)->getActiveAnneeFormation()?->date_debut
+            ?? (new AnneeFormationService())->getCurrentAnneeFormation()?->date_debut
+            ?? now()->startOfYear();
 
         $apprenantSelectionne = $tachesEligibles->sortBy(function ($tache) use ($anneeDebut) {
             $apprenantId = $tache->realisationProjet->apprenant_id;

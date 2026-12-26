@@ -93,6 +93,25 @@ class BaseRealisationTache extends BaseModel
     protected $fillable = [
         'tache_id', 'etat_realisation_tache_id', 'realisation_projet_id', 'dateDebut', 'dateFin', 'remarque_evaluateur', 'note', 'is_live_coding', 'cache_nombre_revisions', 'cache_date_entree_file', 'remarques_formateur', 'cache_date_debut_live_coding', 'remarques_apprenant', 'cache_delai_attente_minutes', 'cache_session_live_coding_id', 'tache_affectation_id', 'reference'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => 'realisationProjet.affectationProjet',
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => false,
+            'immutableOnUpdate' => false,
+            'hideInFilters' => false,
+            'hideInForm' => false,
+        ]
+    ];
     public $manyToOne = [
         'tache' => [
             'model' => "Modules\\PkgCreationTache\\Models\\Tache",

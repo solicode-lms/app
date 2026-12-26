@@ -25,11 +25,6 @@ use Modules\PkgEvaluateurs\Services\EvaluateurService;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FiliereService;
 use Modules\PkgFormation\Services\FormateurService;
-use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
-use Modules\PkgRealisationProjets\Services\AffectationProjetService;
-use Modules\PkgRealisationProjets\Services\RealisationProjetService;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgSessions\App\Exports\SessionFormationExport;
 use Modules\PkgSessions\App\Imports\SessionFormationImport;
 use Modules\PkgSessions\App\Requests\SessionFormationRequest;
@@ -52,8 +47,8 @@ class BaseSessionFormationController extends CrudController
     protected string $singularTranslationKey = 'PkgSessions::sessionFormation.singular';
     protected string $pluralTranslationKey = 'PkgSessions::sessionFormation.plural';
 
-    protected array $filterableFields = ['filiere_id', 'annee_formation_id'];
-    protected array $nullableFields = ['code', 'thematique', 'filiere_id', 'contraintes_prototype', 'contraintes_projet', 'remarques', 'date_debut', 'date_fin', 'jour_feries_vacances', 'annee_formation_id'];
+    protected array $filterableFields = ['filiere_id'];
+    protected array $nullableFields = ['code', 'thematique', 'filiere_id', 'contraintes_prototype', 'contraintes_projet', 'remarques', 'date_debut', 'date_fin', 'jour_feries_vacances'];
     protected array $defaultFormValues = [
         'ordre' => '',
         'titre' => '',
@@ -71,7 +66,6 @@ class BaseSessionFormationController extends CrudController
         'date_debut' => '',
         'date_fin' => '',
         'jour_feries_vacances' => '',
-        'annee_formation_id' => '',
     ];
 
     protected ?string $exportClass = SessionFormationExport::class;
@@ -84,19 +78,16 @@ class BaseSessionFormationController extends CrudController
     protected NatureLivrableService $natureLivrableService;
     protected GroupeService $groupeService;
     protected FormateurService $formateurService;
-    protected ProjetService $projetService;
     protected EvaluateurService $evaluateurService;
-    protected AffectationProjetService $affectationProjetService;
-    protected ApprenantService $apprenantService;
-    protected LivrableService $livrableService;
-    protected RealisationProjetService $realisationProjetService;
-    protected TacheService $tacheService;
-    protected TacheAffectationService $tacheAffectationService;
     protected SysColorService $sysColorService;
+    protected ApprenantService $apprenantService;
+    protected TacheService $tacheService;
     protected PhaseProjetService $phaseProjetService;
     protected PhaseEvaluationService $phaseEvaluationService;
     protected ChapitreService $chapitreService;
     protected MobilisationUaService $mobilisationUaService;
+    protected ProjetService $projetService;
+    protected LivrableService $livrableService;
 
     /**
      * Initialise les services nécessaires à l'entité SessionFormation et à ses sélecteurs relationnels.
@@ -109,19 +100,16 @@ class BaseSessionFormationController extends CrudController
         NatureLivrableService $natureLivrableService,
         GroupeService $groupeService,
         FormateurService $formateurService,
-        ProjetService $projetService,
         EvaluateurService $evaluateurService,
-        AffectationProjetService $affectationProjetService,
-        ApprenantService $apprenantService,
-        LivrableService $livrableService,
-        RealisationProjetService $realisationProjetService,
-        TacheService $tacheService,
-        TacheAffectationService $tacheAffectationService,
         SysColorService $sysColorService,
+        ApprenantService $apprenantService,
+        TacheService $tacheService,
         PhaseProjetService $phaseProjetService,
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
-        MobilisationUaService $mobilisationUaService
+        MobilisationUaService $mobilisationUaService,
+        ProjetService $projetService,
+        LivrableService $livrableService
     ) {
         parent::__construct();
         $this->service = $sessionFormationService;
@@ -132,19 +120,16 @@ class BaseSessionFormationController extends CrudController
         $this->natureLivrableService = $natureLivrableService;
         $this->groupeService = $groupeService;
         $this->formateurService = $formateurService;
-        $this->projetService = $projetService;
         $this->evaluateurService = $evaluateurService;
-        $this->affectationProjetService = $affectationProjetService;
-        $this->apprenantService = $apprenantService;
-        $this->livrableService = $livrableService;
-        $this->realisationProjetService = $realisationProjetService;
-        $this->tacheService = $tacheService;
-        $this->tacheAffectationService = $tacheAffectationService;
         $this->sysColorService = $sysColorService;
+        $this->apprenantService = $apprenantService;
+        $this->tacheService = $tacheService;
         $this->phaseProjetService = $phaseProjetService;
         $this->phaseEvaluationService = $phaseEvaluationService;
         $this->chapitreService = $chapitreService;
         $this->mobilisationUaService = $mobilisationUaService;
+        $this->projetService = $projetService;
+        $this->livrableService = $livrableService;
     }
 
     /**
@@ -171,43 +156,32 @@ class BaseSessionFormationController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'filieres' => $this->filiereService->all(),
-            'anneeFormations' => $this->anneeFormationService->all(),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
-            'sessionFormations' => $this->sessionFormationService->all(),
+            'filieres' => $this->filiereService->allForSelect(),
+            'anneeFormations' => $this->anneeFormationService->allForSelect(),
+            'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
             'alignementUaPermissions' => $this->buildEntityPermissions('alignementUa'),
-            'natureLivrables' => $this->natureLivrableService->all(),
+            'natureLivrables' => $this->natureLivrableService->allForSelect(),
             'livrableSessionPermissions' => $this->buildEntityPermissions('livrableSession'),
-            'groupes' => $this->groupeService->all(),
-            'formateurs' => $this->formateurService->all(),
+            'groupes' => $this->groupeService->allForSelect(),
+            'formateurs' => $this->formateurService->allForSelect(),
             'projetPermissions' => $this->buildEntityPermissions('projet'),
-            'projets' => $this->projetService->all(),
-            'evaluateurs' => $this->evaluateurService->all(),
+            'evaluateurs' => $this->evaluateurService->allForSelect(),
             'affectationProjetPermissions' => $this->buildEntityPermissions('affectationProjet'),
-            'affectationProjets' => $this->affectationProjetService->all(),
-            'apprenants' => $this->apprenantService->all(),
-            'etatsRealisationProjets' => EtatsRealisationProjet::with('sysColor')->orderBy('ordre')->get(),
-            'realisationProjetPermissions' => $this->buildEntityPermissions('realisationProjet'),
-            'livrables' => $this->livrableService->all(),
-            'realisationProjets' => $this->realisationProjetService->all(),
-            'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
-            'taches' => $this->tacheService->all(),
-            'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'tacheAffectations' => $this->tacheAffectationService->all(),
-            'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
-            'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
-            'sysColors' => $this->sysColorService->all(),
+            'sysColors' => $this->sysColorService->allForSelect(),
+            'apprenants' => $this->apprenantService->allForSelect(),
             'equipeProjetPermissions' => $this->buildEntityPermissions('equipeProjet'),
-            'equipeProjets' => EquipeProjet::with('sysColor')->get(),
-            'phaseProjets' => $this->phaseProjetService->all(),
-            'phaseEvaluations' => $this->phaseEvaluationService->all(),
-            'chapitres' => $this->chapitreService->all(),
-            'mobilisationUas' => $this->mobilisationUaService->all(),
-            'projetOrigineNotes' => $this->projetService->all(),
-            'tachePermissions' => $this->buildEntityPermissions('tache'),
+            'taches' => $this->tacheService->allForSelect(),
             'livrablePermissions' => $this->buildEntityPermissions('livrable'),
             'mobilisationUaPermissions' => $this->buildEntityPermissions('mobilisationUa'),
             'resourcePermissions' => $this->buildEntityPermissions('resource'),
+            'equipeProjets' => EquipeProjet::with('sysColor')->get(),
+            'phaseProjets' => $this->phaseProjetService->allForSelect(),
+            'phaseEvaluations' => $this->phaseEvaluationService->allForSelect(),
+            'chapitres' => $this->chapitreService->allForSelect(),
+            'mobilisationUas' => $this->mobilisationUaService->allForSelect(),
+            'projetOrigineNotes' => $this->projetService->allForSelect(),
+            'livrables' => $this->livrableService->allForSelect(),
+            'tachePermissions' => $this->buildEntityPermissions('tache'),
         ];
     }
 

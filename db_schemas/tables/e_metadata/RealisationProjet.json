@@ -1151,5 +1151,23 @@
         "value_string": "full_crud",
         "e_model_reference": "realisation_projets",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "realisation_projets_systemContextScope",
+        "value_json": [
+            {
+                "key": "annee_formation",
+                "column": "annee_formation_id",
+                "resolver": "Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId",
+                "autoFilter": true,
+                "hideInForm": false,
+                "relationPath": "affectationProjet",
+                "hideInFilters": false,
+                "immutableOnUpdate": false,
+                "autoAssignOnCreate": false
+            }
+        ],
+        "e_model_reference": "realisation_projets",
+        "e_metadata_definition_reference": "systemContextScope"
     }
 ]

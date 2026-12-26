@@ -46,7 +46,9 @@ use Modules\Core\Services\Traits\StatsTrait;
 abstract class Base3Service implements ServiceInterface
 {
     use ClassResolverTrait;
-    use CrudCreateTrait;
+    use CrudCreateTrait {
+        create as protected crudCreate;
+    }
     use CrudDeleteTrait;
     use CrudEditTrait;
     use CrudReadTrait;
@@ -225,8 +227,10 @@ abstract class Base3Service implements ServiceInterface
             }
         }
 
-        if (empty($data['annee_formation_id']) && ($currentAnneeId = $this->resolveCurrentAnneeFormationId())) {
-            $item->annee_formation_id = $currentAnneeId;
+        foreach ($this->getSystemContextDefaults() as $field => $value) {
+            if (empty($data[$field])) {
+                $item->{$field} = $value;
+            }
         }
 
         return $item;
@@ -238,7 +242,9 @@ abstract class Base3Service implements ServiceInterface
     public function getData(string $filter, $value)
     {
         return $this->model::withScope(function () use ($filter, $value) {
-            $query = $this->defaultSort($this->applyOwnershipScope($this->model->newQuery()));
+            $query = $this->defaultSort(
+                $this->applySystemContextScope($this->applyOwnershipScope($this->model->newQuery()))
+            );
             $this->filter($query, $this->model, [$filter => $value]);
 
             return $query->get();
@@ -251,7 +257,9 @@ abstract class Base3Service implements ServiceInterface
     public function all(array $columns = ['*']): Collection
     {
         return $this->model->withScope(
-            fn () => $this->defaultSort($this->applyOwnershipScope($this->model->newQuery()))->get($columns)
+            fn () => $this->defaultSort(
+                $this->applySystemContextScope($this->applyOwnershipScope($this->model->newQuery()))
+            )->get($columns)
         );
     }
 
@@ -261,7 +269,7 @@ abstract class Base3Service implements ServiceInterface
     public function count(): int
     {
         return $this->model->withScope(
-            fn () => $this->applyOwnershipScope($this->model->newQuery())->count()
+            fn () => $this->applySystemContextScope($this->applyOwnershipScope($this->model->newQuery()))->count()
         );
     }
 
@@ -273,7 +281,7 @@ abstract class Base3Service implements ServiceInterface
     public function getAvailableFilterValues(string $relationPath): array
     {
         return $this->model->withScope(function () use ($relationPath) {
-            $query = $this->applyOwnershipScope($this->model->newQuery())->toBase();
+            $query = $this->applySystemContextScope($this->applyOwnershipScope($this->model->newQuery()))->toBase();
             $column = $this->applyDynamicJoins($query, $relationPath);
             $query->select($column);
 
@@ -375,9 +383,9 @@ abstract class Base3Service implements ServiceInterface
             }
         }
 
-        if ($currentAnneeId = $this->resolveCurrentAnneeFormationId()) {
-            $defaults['annee_formation_id'] = $currentAnneeId;
-            $lockedFields[] = 'annee_formation_id';
+        foreach ($this->getSystemContextDefaults() as $field => $value) {
+            $defaults[$field] = $value;
+            $lockedFields[] = $field;
         }
 
         return [
@@ -387,30 +395,195 @@ abstract class Base3Service implements ServiceInterface
     }
 
     /**
-     * Résout l'identifiant de l'année de formation en cours si le modèle porte `annee_formation_id`.
+     * Retourne la liste des scopes système contextuels applicables au modèle.
+     *
+     * Si `$model->systemContextScopes` est vide mais que la table (hors `annee_formations`)
+     * possède `annee_formation_id` dans `$fillable`, applique un scope implicite de transition.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    protected function resolveCurrentAnneeFormationId(): ?int
+    public function getSystemContextScopes(): array
     {
+        if (property_exists($this->model, 'systemContextScopes')
+            && is_array($this->model->systemContextScopes)
+            && !empty($this->model->systemContextScopes)
+        ) {
+            return $this->model->systemContextScopes;
+        }
+
         $table = $this->model->getTable();
-        if ($table === 'annee_formations' || !in_array('annee_formation_id', $this->model->getFillable(), true)) {
+        if ($table !== 'annee_formations' && in_array('annee_formation_id', $this->model->getFillable(), true)) {
+            return [[
+                'key' => 'annee_formation',
+                'column' => 'annee_formation_id',
+                'relationPath' => null,
+                'resolver' => ActiveAnneeFormationService::class . '::resolveActiveId',
+                'autoFilter' => true,
+                'autoAssignOnCreate' => true,
+                'immutableOnUpdate' => true,
+                'hideInFilters' => true,
+                'hideInForm' => true,
+            ]];
+        }
+
+        return [];
+    }
+
+    /**
+     * Résout la valeur courante d'un scope système contextuel.
+     *
+     * @param array<string, mixed> $scope
+     */
+    protected function resolveSystemContextValue(array $scope): mixed
+    {
+        if (ActiveAnneeFormationService::isScopeSuspended()) {
             return null;
         }
 
-        if (!class_exists(\Modules\PkgFormation\Services\AnneeFormationService::class)) {
+        $resolver = $scope['resolver'] ?? null;
+        if ($resolver === null) {
             return null;
         }
 
         try {
-            if (!\Illuminate\Support\Facades\Schema::hasTable('annee_formations')) {
+            if (is_string($resolver) && str_contains($resolver, '::')) {
+                [$class, $method] = explode('::', $resolver, 2);
+                if (class_exists($class) && method_exists($class, $method)) {
+                    return $class::$method();
+                }
+
                 return null;
             }
 
-            return (int) app(\Modules\PkgFormation\Services\AnneeFormationService::class)
-                ->getCurrentAnneeFormation()
-                ->getKey();
+            if (is_callable($resolver)) {
+                return $resolver();
+            }
         } catch (\Throwable $e) {
             return null;
         }
+
+        return null;
+    }
+
+    /**
+     * Applique les filtres de contexte système sur une requête Eloquent.
+     */
+    public function applySystemContextScope(Builder $query): Builder
+    {
+        if (ActiveAnneeFormationService::isScopeSuspended()) {
+            return $query;
+        }
+
+        foreach ($this->getSystemContextScopes() as $scope) {
+            if (empty($scope['autoFilter'])) {
+                continue;
+            }
+
+            $column = (string) ($scope['column'] ?? '');
+            if ($column === '') {
+                continue;
+            }
+
+            $value = $this->resolveSystemContextValue($scope);
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $relationPath = trim((string) ($scope['relationPath'] ?? ''));
+            if ($relationPath === '') {
+                $table = $query->getModel()->getTable();
+                $query->where("{$table}.{$column}", $value);
+                continue;
+            }
+
+            $query->whereHas($relationPath, function (Builder $relationQuery) use ($column, $value): void {
+                $relationTable = $relationQuery->getModel()->getTable();
+                $relationQuery->where("{$relationTable}.{$column}", $value);
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Retourne les valeurs par défaut issues des scopes système directs (`autoAssignOnCreate`).
+     *
+     * @return array<string, mixed>
+     */
+    public function getSystemContextDefaults(): array
+    {
+        $defaults = [];
+
+        foreach ($this->getSystemContextScopes() as $scope) {
+            if (!empty($scope['relationPath']) || empty($scope['autoAssignOnCreate'])) {
+                continue;
+            }
+
+            $column = (string) ($scope['column'] ?? '');
+            if ($column === '') {
+                continue;
+            }
+
+            $value = $this->resolveSystemContextValue($scope);
+            if ($value !== null && $value !== '') {
+                $defaults[$column] = $value;
+            }
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * Force les valeurs de contexte système lors de la création (`autoAssignOnCreate`).
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    protected function enforceSystemContextOnCreate(array $data): array
+    {
+        if (ActiveAnneeFormationService::isScopeSuspended()) {
+            return $data;
+        }
+
+        foreach ($this->getSystemContextDefaults() as $column => $value) {
+            $data[$column] = $value;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Empêche la modification côté client des colonnes protégées (`immutableOnUpdate`).
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    protected function enforceSystemContextOnUpdate(array $data, ?Model $model = null): array
+    {
+        if (ActiveAnneeFormationService::isScopeSuspended()) {
+            return $data;
+        }
+
+        foreach ($this->getSystemContextScopes() as $scope) {
+            if (!empty($scope['relationPath']) || empty($scope['immutableOnUpdate'])) {
+                continue;
+            }
+
+            $column = (string) ($scope['column'] ?? '');
+            if ($column !== '' && array_key_exists($column, $data)) {
+                unset($data[$column]);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * Résout l'identifiant de l'année de formation active (conservé pour compatibilité).
+     */
+    protected function resolveCurrentAnneeFormationId(): ?int
+    {
+        return $this->getSystemContextDefaults()['annee_formation_id'] ?? null;
     }
 
     /**
@@ -741,8 +914,17 @@ abstract class Base3Service implements ServiceInterface
         }
     }
 
+    public function create(array $data)
+    {
+        $data = $this->enforceSystemContextOnCreate($data);
+
+        return $this->crudCreate($data);
+    }
+
     public function update($idOrItem, array $data)
     {
+        $entity = is_object($idOrItem) ? $idOrItem : null;
+        $data = $this->enforceSystemContextOnUpdate($data, $entity);
         $this->assertImmutableOnEditFields($idOrItem, $data);
 
         return $this->crudUpdate($idOrItem, $data);
@@ -750,6 +932,8 @@ abstract class Base3Service implements ServiceInterface
 
     public function updateOnlyExistanteAttribute($idOrItem, array $data)
     {
+        $entity = is_object($idOrItem) ? $idOrItem : null;
+        $data = $this->enforceSystemContextOnUpdate($data, $entity);
         $this->assertImmutableOnEditFields($idOrItem, $data);
 
         return $this->crudUpdateOnlyExistanteAttribute($idOrItem, $data);
@@ -1135,6 +1319,8 @@ abstract class Base3Service implements ServiceInterface
                     }
                 }
 
+                $data = $this->enforceSystemContextOnUpdate($data, $entity);
+
                 if (!empty($data)) {
                     $this->updateOnlyExistanteAttribute($id, $data);
                 }
@@ -1230,6 +1416,7 @@ abstract class Base3Service implements ServiceInterface
             $signature = [
                 'count' => (int) ($row->aggregate_count ?? 0),
                 'max_updated_at' => (string) ($row->max_updated_at ?? ''),
+                'active_annee_id' => ActiveAnneeFormationService::resolveActiveId(),
                 'params' => [
                     'search' => (string) ($params['search'] ?? ''),
                     'sort' => (string) ($params['sort'] ?? ''),

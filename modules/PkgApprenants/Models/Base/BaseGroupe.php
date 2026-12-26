@@ -56,6 +56,25 @@ class BaseGroupe extends BaseModel
     protected $fillable = [
         'code', 'nom', 'description', 'filiere_id', 'annee_formation_id', 'reference'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => null,
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => true,
+            'immutableOnUpdate' => true,
+            'hideInFilters' => true,
+            'hideInForm' => true,
+        ]
+    ];
     public $manyToMany = [
         'Apprenant' => ['relation' => 'apprenants' , "foreign_key" => "apprenant_id" ],
         'Formateur' => ['relation' => 'formateurs' , "foreign_key" => "formateur_id" ]

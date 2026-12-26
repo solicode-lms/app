@@ -10,9 +10,7 @@ use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgAutorisation\Services\UserService;
-use Modules\PkgFormation\Models\AnneeFormation;
 use Modules\PkgFormation\Models\Module;
-use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\ModuleService;
 use Modules\PkgTableauBord\Models\BordereauxOfficiel;
 
@@ -49,7 +47,6 @@ class BaseBordereauxOfficielService extends Base3Service
     protected array $inlineEditableFields = [
         'module_id',
         'groupe_id',
-        'annee_formation_id',
         'statut',
         'genere_par_user_id',
     ];
@@ -57,7 +54,6 @@ class BaseBordereauxOfficielService extends Base3Service
     protected array $inlineFieldTypes = [
         'module_id' => 'select',
         'groupe_id' => 'select',
-        'annee_formation_id' => 'select',
         'statut' => 'string',
         'genere_par_user_id' => 'select',
     ];
@@ -100,18 +96,6 @@ class BaseBordereauxOfficielService extends Base3Service
             Groupe::class,
             'code',
             $groupes
-        );
-
-        $anneeFormationService = new AnneeFormationService();
-        $anneeFormationIds = $this->getAvailableFilterValues('annee_formation_id');
-        $anneeFormations = $anneeFormationService->getByIds($anneeFormationIds);
-
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgFormation::anneeFormation.plural'),
-            'annee_formation_id',
-            AnneeFormation::class,
-            'titre',
-            $anneeFormations
         );
 
         $userService = new UserService();

@@ -3,6 +3,7 @@
 namespace Modules\PkgRealisationProjets\App\Requests;
 
 use Modules\PkgCreationProjet\Models\Projet;
+use Modules\Core\Services\ActiveAnneeFormationService;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgRealisationProjets\App\Requests\Base\BaseAffectationProjetRequest;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
@@ -38,6 +39,7 @@ class AffectationProjetRequest extends BaseAffectationProjetRequest
         if (empty($this->input('annee_formation_id'))) {
             $resolvedAnneeId = $existing?->annee_formation_id
                 ?: $projet?->groupe?->annee_formation_id
+                ?: ActiveAnneeFormationService::resolveActiveId()
                 ?: app(AnneeFormationService::class)->getCurrentAnneeFormation()?->id;
             if ($resolvedAnneeId) {
                 $merge['annee_formation_id'] = (int) $resolvedAnneeId;

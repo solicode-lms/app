@@ -801,5 +801,23 @@
         "value_string": "full_crud",
         "e_model_reference": "suivi_accompagnements",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "suivi_accompagnements_systemContextScope",
+        "value_json": [
+            {
+                "key": "annee_formation",
+                "column": "annee_formation_id",
+                "resolver": "Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId",
+                "autoFilter": true,
+                "hideInForm": false,
+                "relationPath": "realisationTache.realisationProjet.affectationProjet",
+                "hideInFilters": false,
+                "immutableOnUpdate": false,
+                "autoAssignOnCreate": false
+            }
+        ],
+        "e_model_reference": "suivi_accompagnements",
+        "e_metadata_definition_reference": "systemContextScope"
     }
 ]

@@ -244,35 +244,9 @@
                         @endif
 
                         @if(!$isMany)
-                        <td
-                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'annee_formation_id') }"
-                            data-gapp-inline-field="annee_formation_id"
-                            :data-id="item.id"
-                            @dblclick="startInlineEdit(item, 'annee_formation_id')">
-                            <template x-if="isInlineEditing(item.id, 'annee_formation_id')">
-                                <div class="flex items-center gap-1">
-                                    <select class="aui-select aui-select-sm flex-1"
-                                            :data-gapp-inline-input="item.id + '-annee_formation_id'"
-                                            x-model="inlineEdit.value"
-                                            :disabled="inlineEdit.saving"
-                                            @change="commitInlineEdit()"
-                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
-                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
-                                        </template>
-                                    </select>
-                                    <button type="button"
-                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
-                                            @click="cancelInlineEdit()"
-                                            :disabled="inlineEdit.saving">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </div>
-                            </template>
-                            <template x-if="!isInlineEditing(item.id, 'annee_formation_id')">
+                        <td>
                                 <span class="aui-badge aui-badge-neutral" x-show="item.anneeFormation_titre" x-text="item.anneeFormation_titre"></span>
                                 <span x-show="!item.anneeFormation_titre" style="color: var(--aui-text-muted);">—</span>
-                            </template>
                         </td>
                         @endif
 

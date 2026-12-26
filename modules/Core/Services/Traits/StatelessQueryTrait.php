@@ -40,6 +40,9 @@ trait StatelessQueryTrait
             if (method_exists($this, 'applyOwnershipScope')) {
                 $this->applyOwnershipScope($query);
             }
+            if (method_exists($this, 'applySystemContextScope')) {
+                $this->applySystemContextScope($query);
+            }
             $table = $this->model->getTable();
 
             // 1) Recherche globale sur les champs déclarés searchables

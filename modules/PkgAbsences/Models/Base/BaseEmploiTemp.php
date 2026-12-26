@@ -49,6 +49,25 @@ class BaseEmploiTemp extends BaseModel
     protected $fillable = [
         'reference', 'titre', 'date_debut', 'date_fin', 'formateur_id', 'annee_formation_id', 'remarque', 'est_actif', 'gestion_automatique_absence'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => null,
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => true,
+            'immutableOnUpdate' => true,
+            'hideInFilters' => true,
+            'hideInForm' => true,
+        ]
+    ];
     public $manyToOne = [
         'formateur' => [
             'model' => "Modules\\PkgFormation\\Models\\Formateur",

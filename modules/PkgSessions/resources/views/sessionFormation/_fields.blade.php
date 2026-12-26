@@ -56,7 +56,6 @@
             'date_debut' => '',
             'date_fin' => '',
             'jour_feries_vacances' => '',
-            'annee_formation_id' => '',
         ],
         'urls' => [
             'store' => route('sessionFormations.store'),
@@ -701,41 +700,6 @@
                     ></textarea>
 
                     <p class="aui-error" x-show="errors.jour_feries_vacances" x-text="errors.jour_feries_vacances?.[0]"></p>
-                </div>
-
-
-                <div class="md:col-span-6" x-show="canEditField('annee_formation_id')">
-                    <div class="mb-1 flex items-center gap-2">
-                        <input
-                            x-show="mode === 'bulk' && !isLocked('annee_formation_id')"
-                            x-cloak
-                            type="checkbox"
-                            class="aui-checkbox"
-                            value="annee_formation_id"
-                            x-model="bulkFields"
-                            id="{{ $modalIdPrefix }}_bulk_field_annee_formation_id"
-                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                        >
-                        <label for="{{ $modalIdPrefix }}_annee_formation_id" class="aui-label mb-0">
-                            <span>{{ ucfirst(__('PkgFormation::anneeFormation.singular')) }}</span>
-                        </label>
-                    </div>
-                    <select
-                        id="{{ $modalIdPrefix }}_annee_formation_id"
-                        name="annee_formation_id"
-                        class="aui-select select2"
-                        :class="{ 'aui-input-error': errors.annee_formation_id }"
-                        :disabled="isLocked('annee_formation_id') || isReadOnly('annee_formation_id')"
-                    >
-                        <option value="">{{ __('Sélectionnez une option') }}</option>
-                        @foreach(($anneeFormations ?? collect()) as $anneeFormation)
-                            <option value="{{ $anneeFormation->id }}">
-                                {{ $anneeFormation }}
-                            </option>
-                        @endforeach
-                    </select>
-
-                    <p class="aui-error" x-show="errors.annee_formation_id" x-text="errors.annee_formation_id?.[0]"></p>
                 </div>
 
 

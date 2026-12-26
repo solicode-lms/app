@@ -54,7 +54,9 @@ class BaseApprenant extends BaseModel
         JOIN apprenant_groupe ag ON a.id = ag.apprenant_id
         JOIN groupes g ON ag.groupe_id = g.id
         JOIN filieres f ON g.filiere_id = f.id
-        WHERE a.id = apprenants.id";
+        WHERE a.id = apprenants.id
+        ORDER BY g.annee_formation_id DESC, g.id DESC
+        LIMIT 1";
         static::addDynamicAttribute('nom_filiere', $sql);
         // Colonne dynamique : duree_sans_terminer_tache
         $sql = "SELECT TIMESTAMPDIFF(HOUR, MAX(rt.updated_at), NOW())
@@ -91,6 +93,25 @@ class BaseApprenant extends BaseModel
      */
     protected $fillable = [
         'nom', 'nom_arab', 'prenom', 'prenom_arab', 'profile_image', 'cin', 'date_naissance', 'sexe', 'nationalite_id', 'lieu_naissance', 'diplome', 'adresse', 'niveaux_scolaire_id', 'tele_num', 'user_id', 'reference', 'matricule', 'date_inscription', 'actif'
+    ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => 'groupes',
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => false,
+            'immutableOnUpdate' => false,
+            'hideInFilters' => false,
+            'hideInForm' => false,
+        ]
     ];
     public $manyToMany = [
         'EquipeProjet' => ['relation' => 'equipeProjets' , "foreign_key" => "equipe_projet_id" ],

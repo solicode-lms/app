@@ -20,11 +20,6 @@
             'placeholder' => __('PkgFormation::filiere.plural'),
             'options' => ($filieres ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->code])->all(),
         ]] : []),
-        ...(!$isMany ? [[
-            'field' => 'annee_formation_id',
-            'placeholder' => __('PkgFormation::anneeFormation.plural'),
-            'options' => ($anneeFormations ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->titre])->all(),
-        ]] : []),
     ];
 
     $resolvedInitialFilters = $isMany
@@ -89,7 +84,6 @@
         }
         $editableFields = $editableFields ?? ($groupe_editableFields ?? []);
         $filieres = $filieres ?? ($groupe_relationData['filieres'] ?? collect());
-        $anneeFormations = $anneeFormations ?? ($groupe_relationData['anneeFormations'] ?? collect());
         $apprenants = $apprenants ?? ($groupe_relationData['apprenants'] ?? collect());
         $formateurs = $formateurs ?? ($groupe_relationData['formateurs'] ?? collect());
 
@@ -341,7 +335,6 @@
         'modalIdPrefix' => $modalIdPrefix,
         'lockedFields' => $lockedFields,
         'filieres' => $filieres ?? collect(),
-        'anneeFormations' => $anneeFormations ?? collect(),
         'apprenants' => $apprenants ?? collect(),
         'formateurs' => $formateurs ?? collect(),
         'editableFields' => $editableFields ?? [],
@@ -376,6 +369,17 @@
     @include('PkgRealisationProjets::realisationProjet._show', [
         'channel' => 'affectationProjet.realisationProjets',
         'modalIdPrefix' => 'affectationProjet-realisationProjets',
+    ])
+    @include('PkgQcm::affectationQcmProjet._fields', [
+        'channel' => 'affectationProjet.affectationQcmProjets',
+        'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
+        'lockedFields' => ['affectation_projet_id'],
+        'editableFields' => [],
+        'qcms' => $qcms ?? collect(),
+    ])
+    @include('PkgQcm::affectationQcmProjet._show', [
+        'channel' => 'affectationProjet.affectationQcmProjets',
+        'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
     ])
     @include('PkgRealisationTache::tacheAffectation._fields', [
         'channel' => 'affectationProjet.tacheAffectations',

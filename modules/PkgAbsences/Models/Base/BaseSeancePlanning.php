@@ -48,6 +48,25 @@ class BaseSeancePlanning extends BaseModel
     protected $fillable = [
         'reference', 'emploi_temps_id', 'groupe_id', 'jour_semaine', 'code_seance', 'est_confirmee', 'remarque'
     ];
+
+    /**
+     * Scopes de contexte système appliqués automatiquement sur le modèle.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    public array $systemContextScopes = [
+        [
+            'key' => 'annee_formation',
+            'column' => 'annee_formation_id',
+            'relationPath' => 'emploiTemps',
+            'resolver' => 'Modules\\Core\\Services\\ActiveAnneeFormationService::resolveActiveId',
+            'autoFilter' => true,
+            'autoAssignOnCreate' => false,
+            'immutableOnUpdate' => false,
+            'hideInFilters' => false,
+            'hideInForm' => false,
+        ]
+    ];
     public $manyToOne = [
         'emploiTemps' => [
             'model' => "Modules\\PkgAbsences\\Models\\EmploiTemp",
