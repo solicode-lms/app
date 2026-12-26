@@ -175,11 +175,33 @@ class PkgQcmV3Test extends TestCase
             'saise_automatique_note_qcm' => false,
         ]);
 
-        // 1. Prompt IA + comptage + import JSON
+        // 1. Prompt IA en modale (index AffectationQcmProjet + Edit QCM + promptData JSON + import JSON + questions modal endpoint)
+        $indexAffHtml = $this->actingAs($root)
+            ->get(route('affectationQcmProjets.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('pkgqcm-open-ia-prompt', $indexAffHtml);
+        $this->assertStringContainsString('ia-prompt-modal', $indexAffHtml);
+        $this->assertStringContainsString('ia-questions-preview', $indexAffHtml);
+
+        $indexQcmHtml = $this->actingAs($root)
+            ->get(route('qcms.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('pkgqcm-open-ia-prompt', $indexQcmHtml);
+        $this->assertStringContainsString('ia-prompt-modal', $indexQcmHtml);
+
         $this->actingAs($root)
             ->get(route('affectationQcmProjets.prompt', ['id' => $affectationQcmProjet->id]))
             ->assertOk()
             ->assertSee('iaPromptWorkspace', false);
+
+        $this->actingAs($root)
+            ->getJson(route('affectationQcmProjets.promptData', ['id' => $affectationQcmProjet->id]))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('affectation.id', $affectationQcmProjet->id)
+            ->assertJsonStructure(['affectation', 'uas', 'counts', 'total_questions', 'questions_by_ua', 'urls']);
 
         $this->actingAs($root)
             ->getJson(route('affectationQcmProjets.getQuestionsCount', ['id' => $affectationQcmProjet->id]))
@@ -194,7 +216,7 @@ class PkgQcmV3Test extends TestCase
             ],
         ]);
 
-        $this->actingAs($root)
+        $importRes = $this->actingAs($root)
             ->postJson(route('affectationQcmProjets.importIaProcess', ['id' => $affectationQcmProjet->id]), [
                 'json_payload' => $jsonPayload,
             ])
@@ -203,6 +225,17 @@ class PkgQcmV3Test extends TestCase
                 'success' => true,
                 'count' => 1,
             ]);
+        $this->assertNotEmpty($importRes->json('created_question_ids'));
+        $this->assertSame(1, $importRes->json('total_questions'));
+
+        // Consultation en modale des questions déjà posées par JSON
+        $questionsRes = $this->actingAs($root)
+            ->getJson(route('affectationQcmProjets.questions', ['id' => $affectationQcmProjet->id]))
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertCount(1, $questionsRes->json('questions'));
+        $this->assertSame('Combien font 2 + 2 ?', $questionsRes->json('questions.0.enonce'));
+        $this->assertCount(4, $questionsRes->json('questions.0.proposition_reponses'));
 
         $question = Question::where('qcm_id', $qcm->id)->first();
         $this->assertNotNull($question);
@@ -750,7 +783,9 @@ class PkgQcmV3Test extends TestCase
         $this->assertSame("@extends('PkgQcm::realisationQcm._table')", $customTableContent);
 
         $affCustomTableContent = trim(file_get_contents($affCustomTablePath) ?: '');
-        $this->assertSame("@extends('PkgQcm::affectationQcmProjet._table')", $affCustomTableContent);
+        $this->assertStringStartsWith("@extends('PkgQcm::affectationQcmProjet._table')", $affCustomTableContent);
+        $this->assertStringContainsString("@section('affectationQcmProjet-actions-secondary')", $affCustomTableContent);
+        $this->assertStringContainsString('pkgqcm-open-ia-prompt', $affCustomTableContent);
 
         $notePartialContent = file_get_contents($notePartialPath) ?: '';
         $this->assertStringContainsString('auto_note_details', $notePartialContent);
@@ -772,14 +807,17 @@ class PkgQcmV3Test extends TestCase
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString('Générer un prompt IA', $affHtml);
-        $this->assertStringContainsString('/affectationQcmProjets/', $affHtml);
-        $this->assertStringContainsString('/prompt', $affHtml);
+        $this->assertStringContainsString('pkgqcm-open-ia-prompt', $affHtml);
+        $this->assertStringContainsString('ia-prompt-modal', $affHtml);
+        $this->assertStringContainsString('ia-questions-preview', $affHtml);
+        $this->assertStringContainsString('/prompt-data', $affHtml);
 
         $qcmHtml = $this->actingAs($root)
             ->get(route('qcms.index'))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString('Générer un prompt IA', $qcmHtml);
+        $this->assertStringContainsString('pkgqcm-open-ia-prompt', $qcmHtml);
 
         $questionCustomPath = base_path('modules/PkgQcm/resources/views/question/custom/_table.blade.php');
         $this->assertSame("@extends('PkgQcm::question._table')", trim(file_get_contents($questionCustomPath) ?: ''));

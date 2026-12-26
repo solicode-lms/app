@@ -649,13 +649,24 @@ class GappStudioTest extends TestCase
             $this->assertSame('replaces_parent', $fileRes['audit_meta']['execution_status'] ?? null);
         }
 
-        // 4. Question : custom/_table.blade.php (sous-section -table-tbody sans @parent -> partiel parent)
-        $question = EModel::where('name', 'Question')->first();
-        if ($question) {
-            $qAudit = $analyzer->inspectModel($question);
-            $qTable = $qAudit['file_audit_meta']['resources/views/question/custom/_table.blade.php'] ?? null;
-            $this->assertNotNull($qTable);
-            $this->assertSame('partial_parent', $qTable['execution_status']);
+        // 4. Tache : custom/_table.blade.php (sous-section -table-tbody sans @parent -> partiel parent)
+        $tache = EModel::where('name', 'Tache')->first();
+        if ($tache) {
+            $tAudit = $analyzer->inspectModel($tache);
+            $tTable = $tAudit['file_audit_meta']['resources/views/tache/custom/_table.blade.php'] ?? null;
+            $this->assertNotNull($tTable);
+            $this->assertSame('partial_parent', $tTable['execution_status']);
+        }
+
+        // 4b. AffectationQcmProjet : custom/_table.blade.php (hook -actions-secondary -> garde parent)
+        $affQcm = EModel::where('name', 'AffectationQcmProjet')->first();
+        if ($affQcm) {
+            $aqAudit = $analyzer->inspectModel($affQcm);
+            $aqTable = $aqAudit['file_audit_meta']['resources/views/affectationQcmProjet/custom/_table.blade.php'] ?? null;
+            $this->assertNotNull($aqTable);
+            $this->assertSame('executed_with_parent', $aqTable['execution_status']);
+            $this->assertSame('keeps_parent', $aqTable['parent_behavior']);
+            $this->assertTrue($aqTable['gapp_changes_executed']);
         }
 
         // 5. EModelService : étend serializeItem / getIndexStats / filter avec parent::

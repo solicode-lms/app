@@ -3,6 +3,7 @@ import { normalizeNotificationText } from './gapp-ui/core/Notifier';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
 import { registerPkgGapp } from './pkg-gapp/registerPkgGapp';
 import { permissionsMatrix } from './pkg-autorisation/permissionsMatrix';
+import { iaPromptWorkspace } from './pkg-qcm/iaPromptModal';
 
 const THEME_STORAGE_KEY = 'activeui-theme';
 const SIDEBAR_STORAGE_KEY = 'activeui-sidebar-collapsed';
@@ -552,6 +553,7 @@ Alpine.data('auiSelect', (config = {}) => ({
 registerAlpineCrud(Alpine);
 registerPkgGapp(Alpine);
 Alpine.data('permissionsMatrix', permissionsMatrix);
+Alpine.data('iaPromptWorkspace', iaPromptWorkspace);
 
 function bootActiveUi() {
     Alpine.start();
