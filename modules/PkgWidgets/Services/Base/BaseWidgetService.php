@@ -97,6 +97,19 @@ class BaseWidgetService extends Base3Service
      */
     public function getRelationsSummary(Widget $widget, int $limit = 10): array
     {
+        $groupeDashboardWidgetsCount = $widget->groupeDashboardWidgets()->toBase()->count();
+        $groupeDashboardWidgetsPreview = $widget->groupeDashboardWidgets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'groupe_id', 'widget_id', 'is_active', 'is_obligatoire', 'updated_by_user_id'])
+            ->map(static fn ($groupeDashboardWidget) => [
+                'id' => $groupeDashboardWidget->id,
+                'is_active' => (bool) $groupeDashboardWidget->is_active,
+                'is_obligatoire' => (bool) $groupeDashboardWidget->is_obligatoire,
+            ])
+            ->values()
+            ->all();
+
         $widgetUtilisateursCount = $widget->widgetUtilisateurs()->toBase()->count();
         $widgetUtilisateursPreview = $widget->widgetUtilisateurs()
             ->latest('id')
@@ -115,6 +128,8 @@ class BaseWidgetService extends Base3Service
             ->all();
 
         return [
+            'groupeDashboardWidgets_count' => $groupeDashboardWidgetsCount,
+            'groupeDashboardWidgets_preview' => $groupeDashboardWidgetsPreview,
             'widgetUtilisateurs_count' => $widgetUtilisateursCount,
             'widgetUtilisateurs_preview' => $widgetUtilisateursPreview,
         ];

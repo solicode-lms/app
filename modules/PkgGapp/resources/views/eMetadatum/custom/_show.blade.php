@@ -23,7 +23,13 @@
     window.__gappMetadataGuides = window.__gappMetadataGuides || @json($metadataGuides);
 </script>
 @endonce
-<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgGapp::eMetadatum.singular')"
+    size="lg"
+    :flush="true"
+>
     <div id="{{ $modalIdPrefix }}-crud-show"
          x-data="{
             ...entityDetailModal(@js($detailModalConfig)),
@@ -33,85 +39,82 @@
                 return id ? (this.metadataGuides[String(id)] || null) : null;
             }
          }"
-         x-cloak>
-        <div class="px-1 pt-1 pb-2">
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.reference')) }}</small>
-                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
+         x-cloak
+         class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="rounded-lg border p-3 md:col-span-6" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eMetadatum.reference')) }}</div>
+                    <span class="aui-badge aui-badge-neutral font-mono" x-text="item.reference || '—'"></span>
+                </div>
+
+                <div class="rounded-lg border p-3 md:col-span-6" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eMetadataDefinition.singular')) }}</div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <strong class="text-sm font-semibold" style="color: var(--aui-text);" x-text="item.eMetadataDefinition_name || '—'"></strong>
+                        <span class="aui-badge aui-badge-brand" x-show="item.definition_type" x-text="item.definition_type"></span>
+                        <span class="aui-badge" :class="item.supported_v3 ? 'aui-badge-success' : 'aui-badge-warning'" x-text="item.supported_v3 ? '{{ __('Natif V3') }}' : '{{ __('Non câblé V3') }}'"></span>
                     </div>
                 </div>
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadataDefinition.singular')) }}</small>
-                        <div class="d-flex flex-wrap align-items-center" style="gap: 4px;">
-                            <strong x-text="item.eMetadataDefinition_name || '—'"></strong>
-                            <span class="badge badge-info" x-show="item.definition_type" x-text="item.definition_type"></span>
-                            <span class="badge" :class="item.supported_v3 ? 'badge-success' : 'badge-warning'" x-text="item.supported_v3 ? '{{ __('Natif V3') }}' : '{{ __('Non câblé V3') }}'"></span>
-                        </div>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-6" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.singular')) }}</div>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.eModel_name || '—'"></span>
                 </div>
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.singular')) }}</small>
-                        <span x-text="item.eModel_name || '—'"></span>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-6" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eDataField.singular')) }}</div>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.eDataField_name || '—'"></span>
                 </div>
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.singular')) }}</small>
-                        <span x-text="item.eDataField_name || '—'"></span>
-                    </div>
-                </div>
-
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgGapp::eMetadatum.value_preview')) }}</small>
-                        <template x-if="String(item.definition_type).toLowerCase() === 'json'">
-                            <pre class="bg-light border rounded p-2 mb-0 small" style="max-height: 220px; overflow: auto;" x-text="item.value_json || '—'"></pre>
-                        </template>
-                        <template x-if="String(item.definition_type).toLowerCase() !== 'json'">
-                            <div class="font-weight-bold" x-text="item.value_preview ?? item.value_resolved ?? '—'"></div>
-                        </template>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-12" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                    <div class="mb-1.5 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eMetadatum.value_preview')) }}</div>
+                    <template x-if="String(item.definition_type).toLowerCase() === 'json'">
+                        <pre class="max-h-56 overflow-auto rounded-md border p-2.5 text-xs font-mono"
+                             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text);"
+                             x-text="item.value_json || '—'"></pre>
+                    </template>
+                    <template x-if="String(item.definition_type).toLowerCase() !== 'json'">
+                        <div class="text-sm font-semibold" style="color: var(--aui-text);" x-text="item.value_preview ?? item.value_resolved ?? '—'"></div>
+                    </template>
                 </div>
 
                 <template x-if="currentGuide">
-                    <div class="col-12 px-2 mb-2">
-                        <div class="card card-outline card-info mb-0">
-                            <div class="card-body py-2 px-3 small">
-                                <div class="font-weight-bold text-info mb-1">
-                                    <i class="fas fa-book-open mr-1"></i>{{ __('PkgGapp::eMetadatum.guide_metadata') }}
-                                </div>
-                                <p class="mb-1" x-show="currentGuide.description" x-text="currentGuide.description"></p>
-                                <p class="mb-1 text-muted" x-show="currentGuide.aide_saisie" x-text="currentGuide.aide_saisie"></p>
-                                <pre class="bg-light border rounded p-2 mb-0 small" x-show="currentGuide.example_value" x-text="currentGuide.example_value"></pre>
-                            </div>
+                    <div class="rounded-lg border p-3 text-xs space-y-1.5 md:col-span-12"
+                         style="border-color: var(--aui-brand); background-color: var(--aui-surface-subtle);">
+                        <div class="flex items-center gap-1.5 font-semibold" style="color: var(--aui-brand);">
+                            <i class="fas fa-book-open"></i>
+                            <span>{{ __('PkgGapp::eMetadatum.guide_metadata') }}</span>
                         </div>
+                        <p style="color: var(--aui-text);" x-show="currentGuide.description" x-text="currentGuide.description"></p>
+                        <p style="color: var(--aui-text-secondary);" x-show="currentGuide.aide_saisie" x-text="currentGuide.aide_saisie"></p>
+                        <pre class="overflow-auto rounded-md border p-2 text-xs font-mono"
+                             style="border-color: var(--aui-border); background-color: var(--aui-surface); color: var(--aui-text);"
+                             x-show="currentGuide.example_value"
+                             x-text="currentGuide.example_value"></pre>
                     </div>
                 </template>
             </div>
         </div>
 
-        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+        <div class="aui-modal-footer justify-between">
             <div>
-                <button type="button" class="btn btn-outline-danger" x-show="permissionsByItem.delete" @click="deleteCurrent()">
-                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                <button type="button" class="aui-btn aui-btn-danger-soft" x-show="permissionsByItem.delete" @click="deleteCurrent()">
+                    <i class="fas fa-trash"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
                 </button>
             </div>
-            <div>
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
-                <button type="button" class="btn btn-info ml-2" x-show="permissionsByItem.update" @click="editCurrent()">
-                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                <button type="button" class="aui-btn aui-btn-primary" x-show="permissionsByItem.update" @click="editCurrent()">
+                    <i class="fas fa-pen-square"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @endsection

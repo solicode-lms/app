@@ -20,6 +20,8 @@ use Modules\PkgWidgets\Services\WidgetService;
  */
 class BaseWidgetController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'widget';
     protected string $viewPrefix = 'PkgWidgets::widget';
     protected string $routePrefix = 'widgets';

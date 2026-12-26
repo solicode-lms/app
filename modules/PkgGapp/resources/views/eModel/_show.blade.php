@@ -17,207 +17,195 @@
 @endphp
 
 @section('eModel-show')
-<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
-    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
-        <div class="px-1 pt-1 pb-2">
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.reference')) }}</small>
-                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
-                    </div>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgGapp::eModel.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.name')) }}</small>
-                        <strong x-text="item.name || '—'"></strong>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.name')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.name || '—'"></strong>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.table_name')) }}</small>
-                        <span x-text="item.table_name || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.table_name')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.table_name || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.icon')) }}</small>
-                        <i :class="item.icon"></i>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.icon')) }}</span>
+                    <i :class="item.icon" style="color: var(--aui-brand);"></i>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.is_pivot_table')) }}</small>
-                        <span class="badge"
-                              :class="item.is_pivot_table ? 'badge-success' : 'badge-secondary'"
-                              x-text="item.is_pivot_table ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.is_pivot_table')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.is_pivot_table ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.is_pivot_table ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgGapp::eModel.description')) }}</small>
-                        <div class="richtext-preview" x-html="item.description ? item.description : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.description')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.description ? item.description : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::ePackage.singular')) }}</small>
-                        <span x-text="item.ePackage_name || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::ePackage.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.ePackage_name || '—'"></span>
                 </div>
 
 
             </div>
 
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.eDataFields_count ?? 0"></span>
-                    </div>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eDataField.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.eDataFields_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.eDataFields_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgGapp::eDataField.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="eDataField in relations.eDataFields_preview" :key="eDataField.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="eDataField.name || ('#' + eDataField.id)"></strong>
-                                        </div>
-                                        <span class="badge"
-                                              :class="eDataField.db_primaryKey ? 'badge-success' : 'badge-secondary'"
-                                              x-text="eDataField.db_primaryKey ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgGapp::eDataField.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="eDataField in relations.eDataFields_preview" :key="eDataField.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="eDataField.name || ('#' + eDataField.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="eDataField.db_primaryKey ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="eDataField.db_primaryKey ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.eMetadata_count ?? 0"></span>
-                    </div>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eMetadatum.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.eMetadata_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.eMetadata_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgGapp::eMetadatum.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="eMetadatum in relations.eMetadata_preview" :key="eMetadatum.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="eMetadatum.id || ('#' + eMetadatum.id)"></strong>
-                                        </div>
-                                        <span class="badge"
-                                              :class="eMetadatum.value_boolean ? 'badge-success' : 'badge-secondary'"
-                                              x-text="eMetadatum.value_boolean ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgGapp::eMetadatum.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="eMetadatum in relations.eMetadata_preview" :key="eMetadatum.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="eMetadatum.id || ('#' + eMetadatum.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="eMetadatum.value_boolean ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="eMetadatum.value_boolean ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eRelationship.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.sourceERelationships_count ?? 0"></span>
-                    </div>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eRelationship.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.sourceERelationships_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.sourceERelationships_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgGapp::eRelationship.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="eRelationship in relations.sourceERelationships_preview" :key="eRelationship.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="eRelationship.name || ('#' + eRelationship.id)"></strong>
-                                        </div>
-                                        <span class="badge"
-                                              :class="eRelationship.cascade_on_delete ? 'badge-success' : 'badge-secondary'"
-                                              x-text="eRelationship.cascade_on_delete ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgGapp::eRelationship.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="eRelationship in relations.sourceERelationships_preview" :key="eRelationship.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="eRelationship.name || ('#' + eRelationship.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="eRelationship.cascade_on_delete ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="eRelationship.cascade_on_delete ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eRelationship.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.targetERelationships_count ?? 0"></span>
-                    </div>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eRelationship.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.targetERelationships_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.targetERelationships_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgGapp::eRelationship.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="eRelationship in relations.targetERelationships_preview" :key="eRelationship.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="eRelationship.name || ('#' + eRelationship.id)"></strong>
-                                        </div>
-                                        <span class="badge"
-                                              :class="eRelationship.cascade_on_delete ? 'badge-success' : 'badge-secondary'"
-                                              x-text="eRelationship.cascade_on_delete ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgGapp::eRelationship.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="eRelationship in relations.targetERelationships_preview" :key="eRelationship.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="eRelationship.name || ('#' + eRelationship.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="eRelationship.cascade_on_delete ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="eRelationship.cascade_on_delete ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
             </div>
         </div>
 
-        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+        <div class="aui-modal-footer justify-between">
             <div>
                 <button type="button"
-                        class="btn btn-outline-danger"
+                        class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"
                         @click="deleteCurrent()">
-                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
                 </button>
             </div>
-            <div>
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
                 <button type="button"
-                        class="btn btn-info ml-2"
+                        class="aui-btn aui-btn-primary"
                         x-show="permissionsByItem.update"
                         @click="editCurrent()">
-                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['eModel-show']);
+        }, $__env, $__env))();
+    }
+@endphp

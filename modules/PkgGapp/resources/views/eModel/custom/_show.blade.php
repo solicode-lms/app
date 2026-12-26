@@ -17,111 +17,104 @@
 @endphp
 
 @section('eModel-show')
-<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
-    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
-        <div class="px-1 pt-1 pb-2">
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.reference')) }}</small>
-                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
-                    </div>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgGapp::eModel.singular')"
+    size="xl"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="rounded-lg border p-3 md:col-span-4" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.reference')) }}</div>
+                    <span class="aui-badge aui-badge-neutral font-mono" x-text="item.reference || '—'"></span>
                 </div>
 
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.name')) }}</small>
-                        <strong x-text="item.name || '—'"></strong>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-4" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.name')) }}</div>
+                    <strong class="text-sm font-semibold" style="color: var(--aui-text);" x-text="item.name || '—'"></strong>
                 </div>
 
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.table_name')) }}</small>
-                        <span x-text="item.table_name || '—'"></span>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-4" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.table_name')) }}</div>
+                    <span class="font-mono text-xs" style="color: var(--aui-text);" x-text="item.table_name || '—'"></span>
                 </div>
 
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::ePackage.singular')) }}</small>
-                        <span x-text="item.ePackage_name || '—'"></span>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-4" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::ePackage.singular')) }}</div>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.ePackage_name || '—'"></span>
                 </div>
 
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.gapp_version')) }}</small>
-                        <span class="badge"
-                              :class="item.gapp_mode === 'V3' ? 'badge-success' : (item.gapp_mode === 'V1' ? 'badge-warning' : 'badge-secondary')"
-                              x-text="item.gapp_mode === 'V3' ? ('V3' + (item.gapp_version ? ' · ' + item.gapp_version : '')) : (item.gapp_mode || 'NONE')"></span>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-4" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.gapp_version')) }}</div>
+                    <span class="aui-badge"
+                          :class="item.gapp_mode === 'V3' ? 'aui-badge-success' : (item.gapp_mode === 'V1' ? 'aui-badge-warning' : 'aui-badge-neutral')"
+                          x-text="item.gapp_mode === 'V3' ? ('V3' + (item.gapp_version ? ' · ' + item.gapp_version : '')) : (item.gapp_mode || 'NONE')"></span>
                 </div>
 
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eModel.is_pivot_table')) }}</small>
-                        <span class="badge" :class="item.is_pivot_table ? 'badge-success' : 'badge-secondary'" x-text="item.is_pivot_table ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-4" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.is_pivot_table')) }}</div>
+                    <span class="aui-badge" :class="item.is_pivot_table ? 'aui-badge-success' : 'aui-badge-neutral'" x-text="item.is_pivot_table ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
                 </div>
 
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgGapp::eModel.description')) }}</small>
-                        <div class="richtext-preview" x-html="item.description ? item.description : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
+                <div class="rounded-lg border p-3 md:col-span-12" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eModel.description')) }}</div>
+                    <div class="richtext-preview text-sm" style="color: var(--aui-text);" x-html="item.description ? item.description : '<span>—</span>'"></div>
                 </div>
             </div>
 
-            <div class="card card-outline card-info mb-3 mx-2">
-                <div class="card-header py-2 px-3">
-                    <strong class="small text-info">
-                        <i class="fas fa-sliders-h mr-1"></i>{{ __('Analyse Gapp & Personnalisations') }}
+            <div class="aui-card">
+                <div class="aui-card-header">
+                    <strong class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-brand);">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>{{ __('Analyse Gapp & Personnalisations') }}</span>
                     </strong>
                 </div>
-                <div class="card-body py-2 px-3 small">
-                    <div class="row">
-                        <div class="col-12 col-md-4 mb-2">
-                            <div class="font-weight-bold mb-1">
-                                {{ __('PkgGapp::eModel.affichage_custom') }}
-                                <span class="badge badge-info ml-1" x-text="item.affichage_count ?? 0"></span>
+                <div class="aui-card-body p-4 text-xs">
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
+                                <span>{{ __('PkgGapp::eModel.affichage_custom') }}</span>
+                                <span class="aui-badge aui-badge-brand aui-tabular" x-text="item.affichage_count ?? 0"></span>
                             </div>
                             <template x-if="(item.affichage_files || []).length === 0">
-                                <span class="text-muted">{{ __('Natif (aucune vue personnalisée)') }}</span>
+                                <span style="color: var(--aui-text-muted);">{{ __('Natif (aucune vue personnalisée)') }}</span>
                             </template>
-                            <ul class="list-unstyled mb-0" x-show="(item.affichage_files || []).length > 0">
+                            <ul class="space-y-1" x-show="(item.affichage_files || []).length > 0">
                                 <template x-for="file in (item.affichage_files || [])" :key="file">
-                                    <li><code x-text="file"></code></li>
+                                    <li><code class="text-[11px] font-mono" style="color: var(--aui-text-secondary);" x-text="file"></code></li>
                                 </template>
                             </ul>
                         </div>
 
-                        <div class="col-12 col-md-4 mb-2">
-                            <div class="font-weight-bold mb-1">
-                                {{ __('PkgGapp::eModel.traitement_custom') }}
-                                <span class="badge badge-primary ml-1" x-text="item.traitement_count ?? 0"></span>
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
+                                <span>{{ __('PkgGapp::eModel.traitement_custom') }}</span>
+                                <span class="aui-badge aui-badge-info aui-tabular" x-text="item.traitement_count ?? 0"></span>
                             </div>
                             <template x-if="(item.traitement_files || []).length === 0">
-                                <span class="text-muted">{{ __('Natif (aucun traitement personnalisé)') }}</span>
+                                <span style="color: var(--aui-text-muted);">{{ __('Natif (aucun traitement personnalisé)') }}</span>
                             </template>
-                            <ul class="list-unstyled mb-0" x-show="(item.traitement_files || []).length > 0">
+                            <ul class="space-y-1" x-show="(item.traitement_files || []).length > 0">
                                 <template x-for="file in (item.traitement_files || [])" :key="file">
-                                    <li><code x-text="file"></code></li>
+                                    <li><code class="text-[11px] font-mono" style="color: var(--aui-text-secondary);" x-text="file"></code></li>
                                 </template>
                             </ul>
                         </div>
 
-                        <div class="col-12 col-md-4 mb-2">
-                            <div class="font-weight-bold mb-1">
-                                {{ __('Verrous Base retirés') }}
-                                <span class="badge ml-1" :class="(item.unlocked_base_files || []).length > 0 ? 'badge-danger' : 'badge-success'" x-text="(item.unlocked_base_files || []).length"></span>
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
+                                <span>{{ __('Verrous Base retirés') }}</span>
+                                <span class="aui-badge aui-tabular" :class="(item.unlocked_base_files || []).length > 0 ? 'aui-badge-danger' : 'aui-badge-success'" x-text="(item.unlocked_base_files || []).length"></span>
                             </div>
                             <template x-if="(item.unlocked_base_files || []).length === 0">
-                                <span class="text-success">{{ __('Tous les verrous Base sont intacts') }}</span>
+                                <span style="color: var(--aui-status-success-text);">{{ __('Tous les verrous Base sont intacts') }}</span>
                             </template>
-                            <ul class="list-unstyled mb-0" x-show="(item.unlocked_base_files || []).length > 0">
+                            <ul class="space-y-1" x-show="(item.unlocked_base_files || []).length > 0">
                                 <template x-for="file in (item.unlocked_base_files || [])" :key="file">
-                                    <li><code class="text-danger" x-text="file"></code></li>
+                                    <li><code class="text-[11px] font-mono" style="color: var(--aui-status-danger-text);" x-text="file"></code></li>
                                 </template>
                             </ul>
                         </div>
@@ -129,49 +122,44 @@
                 </div>
             </div>
 
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-3 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eDataField.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.eDataFields_count ?? 0"></span>
-                    </div>
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eDataField.plural')) }}</div>
+                    <span class="aui-badge aui-badge-brand aui-tabular" x-text="relations.eDataFields_count ?? 0"></span>
                 </div>
-                <div class="show_group col-12 col-md-3 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eMetadatum.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.eMetadata_count ?? 0"></span>
-                    </div>
+                <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eMetadatum.plural')) }}</div>
+                    <span class="aui-badge aui-badge-brand aui-tabular" x-text="relations.eMetadata_count ?? 0"></span>
                 </div>
-                <div class="show_group col-12 col-md-3 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eRelationship.plural')) }} (Source)</small>
-                        <span class="badge badge-info" x-text="relations.sourceERelationships_count ?? 0"></span>
-                    </div>
+                <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eRelationship.plural')) }} (Source)</div>
+                    <span class="aui-badge aui-badge-brand aui-tabular" x-text="relations.sourceERelationships_count ?? 0"></span>
                 </div>
-                <div class="show_group col-12 col-md-3 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgGapp::eRelationship.plural')) }} (Cible)</small>
-                        <span class="badge badge-info" x-text="relations.targetERelationships_count ?? 0"></span>
-                    </div>
+                <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-xs font-medium" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgGapp::eRelationship.plural')) }} (Cible)</div>
+                    <span class="aui-badge aui-badge-brand aui-tabular" x-text="relations.targetERelationships_count ?? 0"></span>
                 </div>
             </div>
         </div>
 
-        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+        <div class="aui-modal-footer justify-between">
             <div>
-                <button type="button" class="btn btn-outline-danger" x-show="permissionsByItem.delete" @click="deleteCurrent()">
-                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                <button type="button" class="aui-btn aui-btn-danger-soft" x-show="permissionsByItem.delete" @click="deleteCurrent()">
+                    <i class="fas fa-trash"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
                 </button>
             </div>
-            <div>
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
-                <button type="button" class="btn btn-info ml-2" x-show="permissionsByItem.update" @click="editCurrent()">
-                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                <button type="button" class="aui-btn aui-btn-primary" x-show="permissionsByItem.update" @click="editCurrent()">
+                    <i class="fas fa-pen-square"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @endsection

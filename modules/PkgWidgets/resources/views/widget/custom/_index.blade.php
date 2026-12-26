@@ -11,6 +11,20 @@
             const syncingLabel = @json(__('Initialisation...'));
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
+            function notify(type, message) {
+                if (!message) return;
+                if (window.GappUI?.Notifier && typeof window.GappUI.Notifier[type] === 'function') {
+                    window.GappUI.Notifier[type](message);
+                    return;
+                }
+                const store = window.Alpine?.store?.('activeUi');
+                if (store && typeof store.notify === 'function') {
+                    store.notify({ type: type === 'error' ? 'danger' : type, message });
+                } else if (type === 'error') {
+                    window.alert(message);
+                }
+            }
+
             function injectWidgetSyncButton() {
                 const container = document.querySelector('#widget-card-crud .crud-action');
                 if (!container || container.querySelector('[data-widget-sync-btn]')) {
@@ -20,11 +34,11 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.setAttribute('data-widget-sync-btn', '1');
-                btn.className = 'btn btn-sm btn-outline-success mr-2';
+                btn.className = 'aui-btn aui-btn-soft aui-btn-sm';
                 btn.title = buttonLabel;
 
                 const icon = document.createElement('i');
-                icon.className = 'fas fa-sync-alt mr-1';
+                icon.className = 'fas fa-sync-alt';
                 const textEl = document.createElement('span');
                 textEl.textContent = buttonLabel;
                 btn.appendChild(icon);
@@ -50,16 +64,12 @@
                         if (!res.ok) {
                             throw new Error(data.message || 'Erreur lors de la synchronisation');
                         }
-                        if (window.toastr && data.message) {
-                            window.toastr.success(data.message);
+                        if (data.message) {
+                            notify('success', data.message);
                         }
                         window.location.reload();
                     } catch (err) {
-                        if (window.toastr) {
-                            window.toastr.error(err?.message || 'Erreur lors de la synchronisation');
-                        } else {
-                            alert(err?.message || 'Erreur lors de la synchronisation');
-                        }
+                        notify('error', err?.message || 'Erreur lors de la synchronisation');
                     } finally {
                         btn.disabled = false;
                         textEl.textContent = buttonLabel;

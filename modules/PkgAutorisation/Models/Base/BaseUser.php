@@ -21,6 +21,8 @@ use Modules\PkgRealisationTache\Models\HistoriqueRealisationTache;
 use Modules\PkgNotification\Models\Notification;
 use Modules\Core\Models\UserModelFilter;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
+use Modules\PkgWidgets\Models\GroupeDashboardConfig;
+use Modules\PkgWidgets\Models\GroupeDashboardWidget;
 use Modules\Core\Models\UserPackageParametre;
 
 /**
@@ -142,6 +144,24 @@ class BaseUser extends BaseModel
     public function widgetUtilisateurs(): HasMany
     {
         return $this->hasMany(WidgetUtilisateur::class, 'user_id', 'id');
+    }
+    /**
+     * Relation HasMany pour Users.
+     *
+     * @return HasMany
+     */
+    public function updatedByGroupeDashboardConfigs(): HasMany
+    {
+        return $this->hasMany(GroupeDashboardConfig::class, 'updated_by_user_id', 'id');
+    }
+    /**
+     * Relation HasMany pour Users.
+     *
+     * @return HasMany
+     */
+    public function updatedByGroupeDashboardWidgets(): HasMany
+    {
+        return $this->hasMany(GroupeDashboardWidget::class, 'updated_by_user_id', 'id');
     }
     /**
      * Relation HasMany pour Users.

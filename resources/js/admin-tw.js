@@ -1,5 +1,7 @@
 import Alpine from 'alpinejs';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
+import { registerPkgGapp } from './pkg-gapp/registerPkgGapp';
+import { permissionsMatrix } from './pkg-autorisation/permissionsMatrix';
 
 const THEME_STORAGE_KEY = 'activeui-theme';
 const SIDEBAR_STORAGE_KEY = 'activeui-sidebar-collapsed';
@@ -356,8 +358,10 @@ Alpine.data('auiSelect', (config = {}) => ({
     },
 }));
 
-// Enregistre dataGrid, Alpine.store('context') et window.GappUI sans jQuery
+// Enregistre dataGrid, Alpine.store('context'), PkgGapp Studio et permissionsMatrix sans jQuery
 registerAlpineCrud(Alpine);
+registerPkgGapp(Alpine);
+Alpine.data('permissionsMatrix', permissionsMatrix);
 
 function bootActiveUi() {
     Alpine.start();

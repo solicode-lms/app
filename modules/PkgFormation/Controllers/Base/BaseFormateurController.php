@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
+use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgFormation\App\Exports\FormateurExport;
@@ -16,7 +17,9 @@ use Modules\PkgFormation\App\Imports\FormateurImport;
 use Modules\PkgFormation\App\Requests\FormateurRequest;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité Formateur.
@@ -25,6 +28,8 @@ use Modules\PkgRealisationTache\Models\WorkflowTache;
  */
 class BaseFormateurController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'formateur';
     protected string $viewPrefix = 'PkgFormation::formateur';
     protected string $routePrefix = 'formateurs';
@@ -54,6 +59,8 @@ class BaseFormateurController extends CrudController
     protected GroupeService $groupeService;
     protected UserService $userService;
     protected SysColorService $sysColorService;
+    protected PresenceService $presenceService;
+    protected RealisationTacheService $realisationTacheService;
 
     /**
      * Initialise les services nécessaires à l'entité Formateur et à ses sélecteurs relationnels.
@@ -63,7 +70,9 @@ class BaseFormateurController extends CrudController
         SpecialiteService $specialiteService,
         GroupeService $groupeService,
         UserService $userService,
-        SysColorService $sysColorService
+        SysColorService $sysColorService,
+        PresenceService $presenceService,
+        RealisationTacheService $realisationTacheService
     ) {
         parent::__construct();
         $this->service = $formateurService;
@@ -72,6 +81,8 @@ class BaseFormateurController extends CrudController
         $this->groupeService = $groupeService;
         $this->userService = $userService;
         $this->sysColorService = $sysColorService;
+        $this->presenceService = $presenceService;
+        $this->realisationTacheService = $realisationTacheService;
     }
 
     /**
@@ -105,6 +116,11 @@ class BaseFormateurController extends CrudController
             'sysColors' => $this->sysColorService->all(),
             'formateurs' => $this->formateurService->all(),
             'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
+            'presences' => $this->presenceService->all(),
+            'realisationTaches' => $this->realisationTacheService->all(),
+            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
+            'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
         ];
     }
 

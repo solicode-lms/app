@@ -44,203 +44,236 @@
 @endphp
 
 @section('user-form')
-<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
-    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
-        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
-        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'main' }"
-                   @click.prevent="activeTab = 'main'">
-                    <i class="fas fa-user mr-1"></i> {{ __('PkgAutorisation::user.singular') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'formateurs' }"
-                   @click.prevent="activeTab = 'formateurs'">
-                    <i class="fas fa-user-tie mr-1"></i> {{ __('PkgFormation::formateur.plural') }}
-                </a>
-            </li>
-        </ul>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgAutorisation::user.singular')"
+    size="xl"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        {{-- Onglets fixes dès que l'entité existe (mode Édition) --}}
+        <div class="shrink-0 border-b px-5"
+             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
+             x-show="mode === 'edit'"
+             x-cloak>
+            <div class="aui-tabs border-b-0">
+                <button type="button"
+                        class="aui-tab"
+                        :class="{ 'is-active': activeTab === 'main' }"
+                        @click="activeTab = 'main'">
+                    <i class="fas fa-user"></i>
+                    <span>{{ __('PkgAutorisation::user.singular') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-tab"
+                        :class="{ 'is-active': activeTab === 'formateurs' }"
+                        @click="activeTab = 'formateurs'">
+                    <i class="fas fa-user-tie"></i>
+                    <span>{{ __('PkgFormation::formateur.plural') }}</span>
+                </button>
+            </div>
+        </div>
 
-        <div x-show="activeTab === 'main'">
-            <form id="{{ $modalIdPrefix }}-form"
-                  class="crud-form custom-form"
-                  @submit.prevent="submit()"
-                  novalidate>
-                <div class="px-1 pt-1 pb-2">
-                    <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
-
-                    <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
-                        <i class="fas fa-info-circle text-info mr-1"></i>
-                        {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+            <div x-show="activeTab === 'main'">
+                <form id="{{ $modalIdPrefix }}-form"
+                      class="crud-form custom-form space-y-4"
+                      @submit.prevent="submit()"
+                      novalidate>
+                    <div x-show="generalError"
+                         x-cloak
+                         class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                         style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                        <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                        <span x-text="generalError"></span>
                     </div>
 
-                    <div class="row">
-                        <div class="form-group col-12 col-md-6" x-show="canEditField('name')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                    <div x-show="mode === 'bulk'"
+                         x-cloak
+                         class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                         style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                        <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                        <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                        <div class="md:col-span-6" x-show="canEditField('name')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="name"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_name"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_name" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::user.name')) }}</span>
+                                    <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_name">
-                                {{ ucfirst(__('PkgAutorisation::user.name')) }}
-                                <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                            </label>
                             <input
                                 id="{{ $modalIdPrefix }}_name"
                                 name="name"
                                 type="text"
-                                class="form-control"
-                                :class="{ 'is-invalid': errors.name }"
+                                class="aui-input"
+                                :class="{ 'aui-input-error': errors.name }"
                                 :required="mode !== 'bulk'"
                                 placeholder="{{ __('PkgAutorisation::user.name') }}"
                                 x-model="form.name"
                                 @input="markBulkField('name')"
                             >
-                            <div class="invalid-feedback d-block" x-show="errors.name" x-text="errors.name?.[0]"></div>
+                            <p class="aui-error" x-show="errors.name" x-text="errors.name?.[0]"></p>
                         </div>
 
-                        <div class="form-group col-12 col-md-6" x-show="canEditField('email')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                        <div class="md:col-span-6" x-show="canEditField('email')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="email"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_email"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_email" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::user.email')) }}</span>
+                                    <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_email">
-                                {{ ucfirst(__('PkgAutorisation::user.email')) }}
-                                <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                            </label>
                             <input
                                 id="{{ $modalIdPrefix }}_email"
                                 name="email"
                                 type="email"
-                                class="form-control"
-                                :class="{ 'is-invalid': errors.email }"
+                                class="aui-input"
+                                :class="{ 'aui-input-error': errors.email }"
                                 :required="mode !== 'bulk'"
                                 placeholder="{{ __('PkgAutorisation::user.email') }}"
                                 x-model="form.email"
                                 @input="markBulkField('email')"
                             >
-                            <div class="invalid-feedback d-block" x-show="errors.email" x-text="errors.email?.[0]"></div>
+                            <p class="aui-error" x-show="errors.email" x-text="errors.email?.[0]"></p>
                         </div>
 
-                        <div class="form-group col-12 col-md-6" x-show="canEditField('email_verified_at')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                        <div class="md:col-span-6" x-show="canEditField('email_verified_at')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="email_verified_at"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_email_verified_at"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_email_verified_at" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::user.email_verified_at')) }}</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_email_verified_at">
-                                {{ ucfirst(__('PkgAutorisation::user.email_verified_at')) }}
-                            </label>
                             <input
                                 id="{{ $modalIdPrefix }}_email_verified_at"
                                 name="email_verified_at"
                                 type="text"
-                                class="form-control datetimepicker"
-                                :class="{ 'is-invalid': errors.email_verified_at }"
+                                class="aui-input datetimepicker"
+                                :class="{ 'aui-input-error': errors.email_verified_at }"
                                 placeholder="YYYY-MM-DD HH:mm"
                                 x-model="form.email_verified_at"
                                 @input="markBulkField('email_verified_at')"
                             >
-                            <div class="invalid-feedback d-block" x-show="errors.email_verified_at" x-text="errors.email_verified_at?.[0]"></div>
+                            <p class="aui-error" x-show="errors.email_verified_at" x-text="errors.email_verified_at?.[0]"></p>
                         </div>
 
-                        <div class="form-group col-12 col-md-6" x-show="canEditField('password')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                        <div class="md:col-span-6" x-show="canEditField('password')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="password"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_password"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_password" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::user.password')) }}</span>
+                                    <span style="color: var(--aui-status-danger);" x-show="mode === 'create'">*</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_password">
-                                {{ ucfirst(__('PkgAutorisation::user.password')) }}
-                                <span class="text-danger" x-show="mode === 'create'">*</span>
-                            </label>
                             <input
                                 id="{{ $modalIdPrefix }}_password"
                                 name="password"
                                 type="password"
                                 autocomplete="new-password"
-                                class="form-control"
-                                :class="{ 'is-invalid': errors.password }"
+                                class="aui-input"
+                                :class="{ 'aui-input-error': errors.password }"
                                 :required="mode === 'create'"
                                 :placeholder="mode === 'edit' ? '{{ __('Laisser vide pour conserver le mot de passe actuel') }}' : '{{ __('PkgAutorisation::user.password') }}'"
                                 x-model="form.password"
                                 @input="markBulkField('password')"
                             >
-                            <div class="invalid-feedback d-block" x-show="errors.password" x-text="errors.password?.[0]"></div>
+                            <p class="aui-error" x-show="errors.password" x-text="errors.password?.[0]"></p>
                         </div>
 
-                        <div class="form-group col-12 col-md-6" x-show="canEditField('must_change_password')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                        <div class="md:col-span-6" x-show="canEditField('must_change_password')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="must_change_password"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_must_change_password"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_must_change_password" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::user.must_change_password')) }}</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_must_change_password">
-                                {{ ucfirst(__('PkgAutorisation::user.must_change_password')) }}
-                            </label>
-                            <div class="custom-control custom-switch mt-2">
+                            <label for="{{ $modalIdPrefix }}_must_change_password" class="aui-switch mt-1">
                                 <input
                                     type="checkbox"
-                                    class="custom-control-input"
+                                    class="aui-switch-input"
                                     id="{{ $modalIdPrefix }}_must_change_password"
                                     name="must_change_password"
                                     x-model="form.must_change_password"
                                     @change="markBulkField('must_change_password')"
                                 >
-                                <label class="custom-control-label" for="{{ $modalIdPrefix }}_must_change_password" x-text="form.must_change_password ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></label>
-                            </div>
-                            <div class="invalid-feedback d-block" x-show="errors.must_change_password" x-text="errors.must_change_password?.[0]"></div>
+                                <span class="aui-switch-track"></span>
+                                <span class="text-xs font-medium"
+                                      style="color: var(--aui-text-secondary);"
+                                      x-text="form.must_change_password ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                            </label>
+                            <p class="aui-error" x-show="errors.must_change_password" x-text="errors.must_change_password?.[0]"></p>
                         </div>
 
-                        <div class="form-group col-12 col-md-6" x-show="canEditField('roles')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                        <div class="md:col-span-6" x-show="canEditField('roles')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="roles"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_roles"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_roles" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::role.plural')) }}</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_roles">
-                                {{ ucfirst(__('PkgAutorisation::role.plural')) }}
-                            </label>
                             <select
                                 id="{{ $modalIdPrefix }}_roles"
                                 name="roles[]"
-                                class="form-control select2"
+                                class="aui-select select2"
                                 multiple="multiple"
                             >
                                 @foreach(($roles ?? collect()) as $role)
@@ -249,44 +282,59 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <div class="invalid-feedback d-block" x-show="errors.roles" x-text="errors.roles?.[0]"></div>
+                            <p class="aui-error" x-show="errors.roles" x-text="errors.roles?.[0]"></p>
                         </div>
                     </div>
-                </div>
+                </form>
+            </div>
 
-                <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                    <button type="button" class="btn btn-default" @click="close()" :disabled="submitting">
-                        <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
-                    </button>
-                    <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
-                        <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
-                        <i class="fas fa-save mr-1" x-show="!submitting"></i>
-                        <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
-                    </button>
-                </div>
-            </form>
+            {{-- Onglet secondaire : Sous-CRUD Formateur V3 (hors <form> pour HTML valide) --}}
+            <div x-show="mode === 'edit' && activeTab === 'formateurs'" x-cloak>
+                @include('PkgFormation::formateur._index', [
+                    'isMany' => true,
+                    'channel' => 'user.formateurs',
+                    'modalIdPrefix' => 'user-formateurs',
+                    'includeModals' => false,
+                    'lockedFields' => ['user_id'],
+                    'users' => $users ?? collect(),
+                    'specialites' => $specialites ?? collect(),
+                    'groupes' => $groupes ?? collect(),
+                    'formateurPermissions' => $formateurPermissions ?? ($permissions ?? []),
+                ])
+            </div>
         </div>
 
-        {{-- Onglet secondaire : Sous-CRUD Formateur V3 (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'formateurs'" x-cloak>
-            @include('PkgFormation::formateur._index', [
-                'isMany' => true,
-                'channel' => 'user.formateurs',
-                'modalIdPrefix' => 'user-formateurs',
-                'includeModals' => false,
-                'lockedFields' => ['user_id'],
-                'users' => $users ?? collect(),
-                'specialites' => $specialites ?? collect(),
-                'groupes' => $groupes ?? collect(),
-                'formateurPermissions' => $formateurPermissions ?? ($permissions ?? []),
-            ])
-
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
         </div>
+
+        <div class="aui-modal-footer justify-end" x-show="mode === 'edit' && activeTab === 'formateurs'" x-cloak>
+            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                <i class="fas fa-times"></i>
+                <span>{{ __('Fermer') }}</span>
+            </button>
+        </div>
     </div>
-</div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['user-form']);
+        }, $__env, $__env))();
+    }
+@endphp

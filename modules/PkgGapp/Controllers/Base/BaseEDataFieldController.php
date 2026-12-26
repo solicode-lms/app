@@ -21,6 +21,8 @@ use Modules\PkgGapp\Services\ERelationshipService;
  */
 class BaseEDataFieldController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'eDataField';
     protected string $viewPrefix = 'PkgGapp::eDataField';
     protected string $routePrefix = 'eDataFields';

@@ -10,6 +10,8 @@ use Modules\Core\Models\SysModule;
 use Modules\Core\Services\Base3Service;
 use Modules\Core\Services\MenuItemService;
 use Modules\Core\Services\SysModuleService;
+use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgAutorisation\Services\RoleService;
 
 /**
  * Service de base généré par Gapp pour l'entité MenuItem.
@@ -92,6 +94,18 @@ class BaseMenuItemService extends Base3Service
             MenuItem::class,
             'label',
             $menuItems
+        );
+
+        $roleService = new RoleService();
+        $roleIds = $this->getAvailableFilterValues('role_id');
+        $roles = $roleService->getByIds($roleIds);
+
+        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+            __('PkgAutorisation::role.plural'),
+            'role_id',
+            Role::class,
+            'name',
+            $roles
         );
 
         $this->fieldsFilterable[] = [

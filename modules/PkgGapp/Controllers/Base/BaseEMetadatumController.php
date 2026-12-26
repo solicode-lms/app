@@ -21,6 +21,8 @@ use Modules\PkgGapp\Services\EModelService;
  */
 class BaseEMetadatumController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'eMetadatum';
     protected string $viewPrefix = 'PkgGapp::eMetadatum';
     protected string $routePrefix = 'eMetadata';

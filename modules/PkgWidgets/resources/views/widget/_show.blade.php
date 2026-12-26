@@ -17,195 +17,200 @@
 @endphp
 
 @section('widget-show')
-<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
-    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
-        <div class="px-1 pt-1 pb-2">
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-2 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.ordre')) }}</small>
-                        <strong x-text="item.ordre ?? '—'"></strong>
-                    </div>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgWidgets::widget.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-2 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.ordre')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.ordre ?? '—'"></strong>
                 </div>
 
 
-                <div class="show_group col-12 col-md-3 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.icon')) }}</small>
-                        <i :class="item.icon"></i>
-                    </div>
+                <div class="md:col-span-3 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.icon')) }}</span>
+                    <i :class="item.icon" style="color: var(--aui-brand);"></i>
                 </div>
 
 
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.name')) }}</small>
-                        <strong x-text="item.name || '—'"></strong>
-                    </div>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.name')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.name || '—'"></strong>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.label')) }}</small>
-                        <span x-text="item.label || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.label')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.label || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgWidgets::widget.definition_metier')) }}</small>
-                        <div class="richtext-preview" x-html="item.definition_metier ? item.definition_metier : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.definition_metier')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.definition_metier ? item.definition_metier : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.type')) }}</small>
-                        <span x-text="item.type || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.type')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.type || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.formule_label')) }}</small>
-                        <span x-text="item.formule_label || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.formule_label')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.formule_label || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.section')) }}</small>
-                        <span x-text="item.section || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.section')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.section || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.is_default_visible')) }}</small>
-                        <span class="badge"
-                              :class="item.is_default_visible ? 'badge-success' : 'badge-secondary'"
-                              x-text="item.is_default_visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.is_default_visible')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.is_default_visible ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.is_default_visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.color')) }}</small>
-                        <span x-text="item.color || '—'"></span>
-                    </div>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.color')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.color || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.is_active')) }}</small>
-                        <span class="badge"
-                              :class="item.is_active ? 'badge-success' : 'badge-secondary'"
-                              x-text="item.is_active ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.is_active')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.is_active ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.is_active ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-3 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('Core::sysColor.singular')) }}</small>
-                        <template x-if="item.sysColor_name">
-                            <span class="badge"
-                                  :style="'background-color: ' + (item.sysColor_hex || '#6c757d') + '; color: #fff;'"
-                                  x-text="item.sysColor_name"></span>
-                        </template>
-                        <template x-if="!item.sysColor_name">
-                            <span class="text-muted">—</span>
-                        </template>
-                    </div>
+                <div class="md:col-span-3 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('Core::sysColor.singular')) }}</span>
+                    <template x-if="item.sysColor_name">
+                        <span class="aui-badge"
+                              :style="{ backgroundColor: item.sysColor_hex || 'var(--aui-status-neutral)', color: 'var(--aui-text-inverse)' }"
+                              x-text="item.sysColor_name"></span>
+                    </template>
+                    <template x-if="!item.sysColor_name">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgAutorisation::role.plural')) }}</small>
-                        <template x-if="(item.roles_items || []).length === 0">
-                            <span class="text-muted">—</span>
-                        </template>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgAutorisation::role.plural')) }}</span>
+                    <template x-if="(item.roles_items || []).length === 0">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                    <div class="flex flex-wrap gap-1.5" x-show="(item.roles_items || []).length > 0">
                         <template x-for="relItem in (item.roles_items || [])" :key="relItem.id">
-                            <span class="badge badge-info mr-1" x-text="relItem.name"></span>
+                            <span class="aui-badge aui-badge-brand" x-text="relItem.name"></span>
                         </template>
                     </div>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.reference')) }}</small>
-                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
                 </div>
 
 
             </div>
 
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.widgetUtilisateurs_count ?? 0"></span>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::groupeDashboardWidget.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.groupeDashboardWidgets_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.groupeDashboardWidgets_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgWidgets::groupeDashboardWidget.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="groupeDashboardWidget in relations.groupeDashboardWidgets_preview" :key="groupeDashboardWidget.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="groupeDashboardWidget.id || ('#' + groupeDashboardWidget.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="groupeDashboardWidget.is_active ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="groupeDashboardWidget.is_active ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.widgetUtilisateurs_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.widgetUtilisateurs_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgWidgets::widgetUtilisateur.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="widgetUtilisateur in relations.widgetUtilisateurs_preview" :key="widgetUtilisateur.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="widgetUtilisateur.titre || ('#' + widgetUtilisateur.id)"></strong>
-                                        </div>
-                                        <span class="badge"
-                                              :class="widgetUtilisateur.visible ? 'badge-success' : 'badge-secondary'"
-                                              x-text="widgetUtilisateur.visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgWidgets::widgetUtilisateur.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="widgetUtilisateur in relations.widgetUtilisateurs_preview" :key="widgetUtilisateur.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="widgetUtilisateur.titre || ('#' + widgetUtilisateur.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="widgetUtilisateur.visible ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="widgetUtilisateur.visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
             </div>
         </div>
 
-        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+        <div class="aui-modal-footer justify-between">
             <div>
                 <button type="button"
-                        class="btn btn-outline-danger"
+                        class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"
                         @click="deleteCurrent()">
-                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
                 </button>
             </div>
-            <div>
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
                 <button type="button"
-                        class="btn btn-info ml-2"
+                        class="aui-btn aui-btn-primary"
                         x-show="permissionsByItem.update"
                         @click="editCurrent()">
-                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

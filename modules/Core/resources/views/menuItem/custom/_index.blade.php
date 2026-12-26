@@ -71,10 +71,14 @@
             ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
             : ($initialMeta ?? []),
         'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
         'maxVisibleStats' => 4,
         'inlineFields' => $resolvedInlineFields,
         'editableFields' => $editableFields ?? [],
-        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
+        'viewTypes' => $viewTypes ?? [
+            ['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table'],
+            ['type' => 'widgets', 'label' => __('Vue Widgets'), 'icon' => 'fas fa-th-large'],
+        ],
         'viewType' => $defaultViewType,
         'initialFilters' => $resolvedInitialFilters,
         'ownedDefaults' => $ownedDefaults ?? [],
@@ -88,10 +92,9 @@
 
 <div id="{{ $channelSlug }}-crud" class="crud" x-data='dataGrid(@json($gridConfig))'>
     @if(!$isMany)
-        <x-crud-header
+        <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
             icon="fas fa-bars"
-            iconColor="text-info"
             title="{{ $menuItem_title ?? __('Core::menuItem.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],
@@ -100,143 +103,170 @@
         />
     @endif
 
-    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'content crud-table' }}">
-        <div class="{{ $isMany ? '' : 'container-fluid' }}">
-            <div class="card card-outline card-info {{ $isMany ? 'mb-0 shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
-                <div class="card-header">
-                    <div class="row align-items-center">
-                        <div class="col-sm-6">
-                            <x-crud-stats-v3 />
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'crud-table' }}">
+        <div class="aui-card {{ $isMany ? 'shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
+            {{-- En-tête : Stats + Actions métier par rôle --}}
+            <div class="aui-card-header flex-wrap gap-3">
+                <div class="min-w-0 flex-1">
+                    <x-ui.crud-stats />
+                </div>
+
+                <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
+                    @if(!$isMany && (auth()->user()?->can('create-menuItem') || auth()->user()?->can('edit-menuItem')))
+                        <div class="flex flex-wrap items-center gap-1.5 rounded-lg border p-1"
+                             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                            <select id="select-action-role-id"
+                                    class="aui-select aui-select-sm w-auto min-w-[150px]"
+                                    aria-label="{{ __('PkgAutorisation::role.singular') }}">
+                                <option value="" data-explicit="1">{{ __('Tous les rôles') }}</option>
+                                @foreach(($roles ?? collect()) as $role)
+                                    <option value="{{ $role->id }}"
+                                            data-explicit="{{ in_array($role->name, $explicitRoleNames ?? [], true) ? '1' : '0' }}">
+                                        {{ $role->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+
+                            @can('create-menuItem')
+                                <button type="button"
+                                        id="btn-update-role-menus"
+                                        class="aui-btn aui-btn-soft aui-btn-sm"
+                                        title="{{ __('Mettre à jour la liste des écrans autorisés sans effacer vos choix') }}">
+                                    <i class="fas fa-sync-alt"></i>
+                                    <span>{{ __('Mettre à jour les écrans') }}</span>
+                                </button>
+                            @endcan
+                            @can('edit-menuItem')
+                                <button type="button"
+                                        id="btn-reset-menu-for-role"
+                                        class="aui-btn aui-btn-secondary aui-btn-sm"
+                                        title="{{ __('Annuler vos personnalisations et rétablir le menu prévu par défaut') }}">
+                                    <i class="fas fa-undo-alt" style="color: var(--aui-status-warning-text);"></i>
+                                    <span>{{ __("Rétablir le menu d'origine") }}</span>
+                                </button>
+                            @endcan
                         </div>
+                    @endif
 
-                        <div class="col-sm-6">
-                            <div class="d-flex flex-wrap align-items-center justify-content-end crud-action" style="gap: 6px;">
-                                @if(!$isMany && (auth()->user()?->can('create-menuItem') || auth()->user()?->can('edit-menuItem')))
-                                    <div class="input-group input-group-sm" style="width: auto;">
-                                        <select id="select-action-role-id"
-                                                class="form-control form-control-sm"
-                                                aria-label="{{ __('PkgAutorisation::role.singular') }}">
-                                            <option value="" data-explicit="1">{{ __('Tous les rôles') }}</option>
-                                            @foreach(($roles ?? collect()) as $role)
-                                                <option value="{{ $role->id }}"
-                                                        data-explicit="{{ in_array($role->name, $explicitRoleNames ?? [], true) ? '1' : '0' }}">
-                                                    {{ $role->name }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        <div class="input-group-append">
-                                            @can('create-menuItem')
-                                                <button type="button"
-                                                        id="btn-update-role-menus"
-                                                        class="btn btn-sm btn-outline-primary"
-                                                        title="{{ __('Mettre à jour la liste des écrans autorisés sans effacer vos choix') }}">
-                                                    <i class="fas fa-sync-alt mr-1"></i>{{ __('Mettre à jour les écrans') }}
-                                                </button>
-                                            @endcan
-                                            @can('edit-menuItem')
-                                                <button type="button"
-                                                        id="btn-reset-menu-for-role"
-                                                        class="btn btn-sm btn-outline-warning"
-                                                        title="{{ __('Annuler vos personnalisations et rétablir le menu prévu par défaut') }}">
-                                                    <i class="fas fa-undo-alt mr-1"></i>{{ __("Rétablir le menu d'origine") }}
-                                                </button>
-                                            @endcan
-                                        </div>
-                                    </div>
-                                @endif
+                    @can('create-menuItem')
+                        <a href="{{ route('menuItems.create') }}"
+                           @click.prevent="openCreate()"
+                           title="{{ __('Core::msg.add') }}"
+                           class="aui-btn aui-btn-primary aui-btn-sm">
+                            <i class="fas fa-plus"></i>
+                            <span>{{ __('Core::msg.add') }}</span>
+                        </a>
+                    @endcan
 
-                                @can('create-menuItem')
-                                    <a href="{{ route('menuItems.create') }}"
-                                       @click.prevent="openCreate()"
-                                       data-toggle="tooltip"
-                                       title="{{ __('Core::msg.add') }}"
-                                       class="btn btn-sm btn-outline-info">
-                                        <i class="fas fa-plus"></i>
-                                        @if($isMany)
-                                            <span class="ml-1">{{ __('Core::msg.add') }}</span>
-                                        @endif
-                                    </a>
-                                @endcan
+                    @if(!$isMany)
+                        <template x-if="viewTypes.length > 1">
+                            <div class="aui-segmented" role="group" aria-label="{{ __('Mode d\'affichage') }}">
+                                <template x-for="vt in viewTypes" :key="vt.type">
+                                    <button type="button"
+                                            class="aui-segmented-btn"
+                                            :class="{ 'is-active': viewType === vt.type }"
+                                            :aria-pressed="viewType === vt.type ? 'true' : 'false'"
+                                            :title="vt.label"
+                                            @click="setViewType(vt.type)">
+                                        <i :class="vt.icon"></i>
+                                        <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
+                                    </button>
+                                </template>
                             </div>
+                        </template>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Barre de recherche & filtres dynamiques stateless --}}
+            <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
+                    <div class="md:col-span-4">
+                        <div class="relative flex items-center">
+                            <span class="pointer-events-none absolute left-2.5 text-xs" style="color: var(--aui-text-muted);">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input
+                                type="text"
+                                x-model="search"
+                                @keydown.enter.prevent="fetchItems()"
+                                @keydown.escape="clearSearch()"
+                                id="{{ $channelSlug }}-search"
+                                class="aui-input aui-input-sm crud-search-input pl-8 pr-8"
+                                placeholder="{{ __('Core::msg.search') }} ..."
+                                autocomplete="off"
+                            >
+                            <button
+                                type="button"
+                                x-show="search && search.length > 0"
+                                x-cloak
+                                @click="clearSearch()"
+                                class="absolute right-2 flex h-5 w-5 items-center justify-center rounded text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                style="color: var(--aui-text-muted);"
+                                title="{{ __('Effacer la recherche') }}"
+                            >
+                                <i class="fas fa-times"></i>
+                            </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- Barre de recherche & filtres dynamiques stateless -->
-                <div class="card-header">
-                    <div class="row align-items-center">
-                        <div class="col-md-4 mb-2 mb-md-0">
-                            <div class="input-group input-group-sm p-0">
-                                <input
-                                    type="text"
-                                    x-model="search"
-                                    @keydown.enter.prevent="fetchItems()"
-                                    @keydown.escape="clearSearch()"
-                                    id="{{ $channelSlug }}-search"
-                                    class="form-control crud-search-input"
-                                    placeholder="{{ __('Core::msg.search') }} ..."
-                                    autocomplete="off"
-                                >
-                                <div class="input-group-append">
-                                    <button
-                                        type="button"
-                                        x-show="search && search.length > 0"
-                                        x-cloak
-                                        @click="clearSearch()"
-                                        class="btn btn-default"
-                                        title="{{ __('Effacer la recherche') }}"
-                                    >
-                                        <i class="fas fa-times text-muted"></i>
-                                    </button>
-                                    <button type="button" @click="fetchItems()" class="btn btn-default" title="{{ __('Core::msg.search') }}">
-                                        <i class="fas fa-search"></i>
-                                    </button>
-                                </div>
-                            </div>
+                    @foreach($resolvedFilters as $filter)
+                        @php
+                            $fieldKey = $filter['field'];
+                            $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                            $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                        @endphp
+                        <div class="md:col-span-2">
+                            <select class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                    data-gapp-filter="{{ $fieldKey }}"
+                                    data-placeholder="{{ $placeholder }}">
+                                <option value=""></option>
+                                @foreach(($filter['options'] ?? []) as $opt)
+                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                @endforeach
+                            </select>
                         </div>
-
-                        @foreach($resolvedFilters as $filter)
-                            @php
-                                $fieldKey = $filter['field'];
-                                $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
-                                $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
-                            @endphp
-                            <div class="col-md-2 mb-2 mb-md-0">
-                                <select class="form-control form-control-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
-                                        data-gapp-filter="{{ $fieldKey }}"
-                                        data-placeholder="{{ $placeholder }}">
-                                    <option value=""></option>
-                                    @foreach(($filter['options'] ?? []) as $opt)
-                                        <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && (string) request()->query($fieldKey, '') === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endforeach
-                    </div>
+                    @endforeach
                 </div>
+            </div>
 
-                <div x-show="viewType === 'table'">
-                    @include('Core::menuItem._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            <div x-show="viewType === 'table'">
+                @include('Core::menuItem._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            <div x-show="viewType === 'widgets'" x-cloak>
+                @include('Core::menuItem._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            {{-- Barre d'actions groupées (sticky au scroll) --}}
+            <div class="crud-bulk-action aui-bulk-bar"
+                 :class="selectedIds.length > 0 ? 'flex' : 'hidden'">
+                <div class="flex items-center gap-2">
+                    <span class="bulk-selected-count-container aui-badge aui-badge-brand aui-tabular font-semibold">
+                        <span class="bulk-selected-count" x-text="selectedIds.length"></span>
+                        <span>{{ __('élément(s) sélectionné(s)') }}</span>
+                    </span>
+                    <button type="button"
+                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                            @click="selectedIds = []"
+                            title="{{ __('Tout désélectionner') }}">
+                        <i class="fas fa-times"></i>
+                        <span>{{ __('Désélectionner') }}</span>
+                    </button>
                 </div>
-
-                <!-- Barre d'actions groupées -->
-                <div class="crud-bulk-action align-items-center justify-content-between"
-                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
-                    <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
-                    </span>
-                    <span>
-                        @can('edit-menuItem')
-                            <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
-                                <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
-                            </button>
-                        @endcan
-                        @can('destroy-menuItem')
-                            <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
-                                <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
-                            </button>
-                        @endcan
-                    </span>
+                <div class="flex items-center gap-2">
+                    @can('edit-menuItem')
+                        <button type="button" class="aui-btn aui-btn-primary aui-btn-sm" @click="openBulkEdit()">
+                            <i class="fas fa-edit"></i>
+                            <span>{{ __('Core::msg.edit') }}</span>
+                        </button>
+                    @endcan
+                    @can('destroy-menuItem')
+                        <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-sm" @click="bulkDelete()">
+                            <i class="fas fa-trash-alt"></i>
+                            <span>{{ __('Core::msg.delete') }}</span>
+                        </button>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -257,6 +287,19 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+    @include('Core::menuItem._fields', [
+        'channel' => 'menuItem.menuItems',
+        'modalIdPrefix' => 'menuItem-menuItems',
+        'lockedFields' => ['parent_id'],
+        'editableFields' => [],
+        'parents' => $parents ?? collect(),
+        'roles' => $roles ?? collect(),
+        'sysModules' => $sysModules ?? collect(),
+    ])
+    @include('Core::menuItem._show', [
+        'channel' => 'menuItem.menuItems',
+        'modalIdPrefix' => 'menuItem-menuItems',
+    ])
 @endif
 
 @if(!$isMany && (auth()->user()?->can('create-menuItem') || auth()->user()?->can('edit-menuItem')))
@@ -267,6 +310,24 @@
             const syncUrl = @json(route('menuItems.syncFromCode'), JSON_UNESCAPED_SLASHES);
             const generateUrl = @json(route('menuItems.generateForRole'), JSON_UNESCAPED_SLASHES);
             const resetUrl = @json(route('menuItems.resetForRole'), JSON_UNESCAPED_SLASHES);
+
+            function notify(type, message) {
+                if (!message) return;
+                if (window.GappUI?.Notifier && typeof window.GappUI.Notifier[type] === 'function') {
+                    window.GappUI.Notifier[type](message);
+                    return;
+                }
+                const store = window.Alpine?.store?.('activeUi');
+                if (store && typeof store.notify === 'function') {
+                    store.notify({ type: type === 'error' ? 'danger' : type, message });
+                    return;
+                }
+                if (window.toastr && typeof window.toastr[type] === 'function') {
+                    window.toastr[type](message);
+                } else if (type === 'error') {
+                    window.alert(message);
+                }
+            }
 
             async function postAction(url, body, btn) {
                 if (btn) btn.disabled = true;
@@ -285,8 +346,8 @@
                     if (!res.ok) {
                         throw new Error(data.message || 'Erreur lors de l’opération');
                     }
-                    if (window.toastr && data.message) {
-                        window.toastr.success(data.message);
+                    if (data.message) {
+                        notify('success', data.message);
                     }
                     window.dispatchEvent(new CustomEvent('gapp:saved', {
                         detail: {
@@ -296,11 +357,7 @@
                         },
                     }));
                 } catch (err) {
-                    if (window.toastr) {
-                        window.toastr.error(err?.message || 'Erreur lors de l’opération');
-                    } else {
-                        alert(err?.message || 'Erreur lors de l’opération');
-                    }
+                    notify('error', err?.message || 'Erreur lors de l’opération');
                 } finally {
                     if (btn) btn.disabled = false;
                 }
@@ -341,16 +398,12 @@
                     resetBtn.addEventListener('click', () => {
                         const roleId = roleSelect.value;
                         if (!roleId) {
-                            if (window.toastr) {
-                                window.toastr.warning(@json(__('Veuillez sélectionner un rôle.')));
-                            }
+                            notify('warning', @json(__('Veuillez sélectionner un rôle.')));
                             return;
                         }
                         const selectedOption = roleSelect.options[roleSelect.selectedIndex];
                         if (selectedOption?.dataset?.explicit !== '1') {
-                            if (window.toastr) {
-                                window.toastr.warning(@json(__("Ce rôle ne dispose pas d'un menu prévu par défaut.")));
-                            }
+                            notify('warning', @json(__("Ce rôle ne dispose pas d'un menu prévu par défaut.")));
                             return;
                         }
                         if (!window.confirm(@json(__('Annuler vos modifications personnelles sur ce rôle et rétablir le menu prévu par défaut ?')))) {

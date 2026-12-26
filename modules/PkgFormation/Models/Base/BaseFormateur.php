@@ -21,7 +21,7 @@ use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgTableauBord\Models\LogActiviteFormateur;
 use Modules\PkgQcm\Models\Qcm;
-use Modules\PkgTableauBord\Models\Remediation;
+use Modules\PkgTableauBord\Models\SuiviAccompagnement;
 
 /**
  * Classe BaseFormateur
@@ -165,9 +165,9 @@ class BaseFormateur extends BaseModel
      *
      * @return HasMany
      */
-    public function remediations(): HasMany
+    public function suiviAccompagnements(): HasMany
     {
-        return $this->hasMany(Remediation::class, 'formateur_id', 'id');
+        return $this->hasMany(SuiviAccompagnement::class, 'formateur_id', 'id');
     }
 
 

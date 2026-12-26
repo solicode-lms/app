@@ -2,9 +2,10 @@
   "module": "PkgAutorisation",
   "models": {
     "User": {
-      "version": "0.3.0",
+      "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T12:10:03.946Z"
+      "updated_at": "2026-12-26T11:49:47.753Z",
+      "generation_mode": "full_crud"
     },
     "Permission": {
       "version": "0.5.0",
@@ -15,13 +16,13 @@
     "Role": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T15:12:45.322Z",
+      "updated_at": "2026-12-26T11:49:38.514Z",
       "generation_mode": "full_crud"
     },
     "Profile": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T15:12:53.238Z",
+      "updated_at": "2026-12-26T11:49:29.600Z",
       "generation_mode": "full_crud"
     }
   }

@@ -44,63 +44,83 @@
 @endphp
 
 @section('role-form')
-<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
-    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
-        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
-        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'main' }"
-                   @click.prevent="activeTab = 'main'">
-                    <i class="fas fa-id-badge mr-1"></i> {{ __('PkgAutorisation::role.singular') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'menuItems' }"
-                   @click.prevent="activeTab = 'menuItems'">
-                    <i class="fas fa-table mr-1"></i> {{ __('Core::menuItem.plural') }}
-                </a>
-            </li>
-        </ul>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgAutorisation::role.singular')"
+    size="xl"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        {{-- Onglets fixes dès que l'entité existe (mode Édition) --}}
+        <div class="shrink-0 border-b px-5"
+             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
+             x-show="mode === 'edit'"
+             x-cloak>
+            <div class="aui-tabs border-b-0">
+                <button type="button"
+                        class="aui-tab"
+                        :class="{ 'is-active': activeTab === 'main' }"
+                        @click="activeTab = 'main'">
+                    <i class="fas fa-id-badge"></i>
+                    <span>{{ __('PkgAutorisation::role.singular') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-tab"
+                        :class="{ 'is-active': activeTab === 'menuItems' }"
+                        @click="activeTab = 'menuItems'">
+                    <i class="fas fa-bars"></i>
+                    <span>{{ __('Core::menuItem.plural') }}</span>
+                </button>
+            </div>
+        </div>
 
-        <div x-show="activeTab === 'main'">
-            <form id="{{ $modalIdPrefix }}-form"
-                  class="crud-form custom-form"
-                  @submit.prevent="submit()"
-                  novalidate>
-                <div class="px-1 pt-1 pb-2">
-                    <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
-
-                    <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
-                        <i class="fas fa-info-circle text-info mr-1"></i>
-                        {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+            <div x-show="activeTab === 'main'">
+                <form id="{{ $modalIdPrefix }}-form"
+                      class="crud-form custom-form space-y-4"
+                      @submit.prevent="submit()"
+                      novalidate>
+                    <div x-show="generalError"
+                         x-cloak
+                         class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                         style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                        <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                        <span x-text="generalError"></span>
                     </div>
 
-                    <div class="row">
-                        <div class="form-group col-12 col-md-6" x-show="canEditField('name')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                    <div x-show="mode === 'bulk'"
+                         x-cloak
+                         class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                         style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                        <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                        <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                        <div class="md:col-span-6" x-show="canEditField('name')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="name"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_name"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_name" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::role.name')) }}</span>
+                                    <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_name">
-                                {{ ucfirst(__('PkgAutorisation::role.name')) }}
-                                <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                            </label>
                             <input
                                 id="{{ $modalIdPrefix }}_name"
                                 name="name"
                                 type="text"
-                                class="form-control"
-                                :class="{ 'is-invalid': errors.name, 'bg-light': isReadOnly('name') }"
+                                class="aui-input"
+                                :class="{ 'aui-input-error': errors.name }"
                                 :required="mode !== 'bulk'"
                                 :readonly="isReadOnly('name')"
                                 :disabled="isLocked('name')"
@@ -108,30 +128,32 @@
                                 x-model="form.name"
                                 @input="markBulkField('name')"
                             >
-                            <div class="invalid-feedback d-block" x-show="errors.name" x-text="errors.name?.[0]"></div>
+                            <p class="aui-error" x-show="errors.name" x-text="errors.name?.[0]"></p>
                         </div>
 
-                        <div class="form-group col-12 col-md-6" x-show="canEditField('guard_name')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                        <div class="md:col-span-6" x-show="canEditField('guard_name')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="guard_name"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_guard_name"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_guard_name" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::role.guard_name')) }}</span>
+                                    <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_guard_name">
-                                {{ ucfirst(__('PkgAutorisation::role.guard_name')) }}
-                                <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                            </label>
                             <input
                                 id="{{ $modalIdPrefix }}_guard_name"
                                 name="guard_name"
                                 type="text"
-                                class="form-control"
-                                :class="{ 'is-invalid': errors.guard_name, 'bg-light': isReadOnly('guard_name') }"
+                                class="aui-input"
+                                :class="{ 'aui-input-error': errors.guard_name }"
                                 :required="mode !== 'bulk'"
                                 :readonly="isReadOnly('guard_name')"
                                 :disabled="isLocked('guard_name')"
@@ -139,28 +161,30 @@
                                 x-model="form.guard_name"
                                 @input="markBulkField('guard_name')"
                             >
-                            <div class="invalid-feedback d-block" x-show="errors.guard_name" x-text="errors.guard_name?.[0]"></div>
+                            <p class="aui-error" x-show="errors.guard_name" x-text="errors.guard_name?.[0]"></p>
                         </div>
 
-                        <div class="form-group col-12" x-show="canEditField('users')">
-                            <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                        <div class="md:col-span-12" x-show="canEditField('users')">
+                            <div class="mb-1 flex items-center gap-2">
                                 <input
+                                    x-show="mode === 'bulk'"
+                                    x-cloak
                                     type="checkbox"
-                                    class="check-input"
+                                    class="aui-checkbox"
                                     value="users"
                                     x-model="bulkFields"
                                     id="{{ $modalIdPrefix }}_bulk_field_users"
                                     title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                                 >
+                                <label for="{{ $modalIdPrefix }}_users" class="aui-label mb-0">
+                                    <span>{{ ucfirst(__('PkgAutorisation::user.plural')) }}</span>
+                                </label>
                             </div>
-                            <label for="{{ $modalIdPrefix }}_users">
-                                {{ ucfirst(__('PkgAutorisation::user.plural')) }}
-                            </label>
                             <select
                                 id="{{ $modalIdPrefix }}_users"
                                 name="users[]"
-                                class="form-control select2"
-                                :class="{ 'is-invalid': errors.users, 'bg-light': isReadOnly('users') }"
+                                class="aui-select select2"
+                                :class="{ 'aui-input-error': errors.users }"
                                 :disabled="isLocked('users') || isReadOnly('users')"
                                 multiple="multiple"
                             >
@@ -170,30 +194,31 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <div class="invalid-feedback d-block" x-show="errors.users" x-text="errors.users?.[0]"></div>
+                            <p class="aui-error" x-show="errors.users" x-text="errors.users?.[0]"></p>
                         </div>
 
-                        <div class="form-group col-12" x-show="canEditField('features') && mode !== 'bulk'">
-                            <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between py-2 px-3 mb-2"
+                        <div class="md:col-span-12 space-y-2.5" x-show="canEditField('features') && mode !== 'bulk'">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-xs"
+                                 style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
                                  x-show="mode === 'edit' && entityId"
                                  x-cloak>
-                                <span class="small text-muted">
-                                    <i class="fas fa-shield-alt text-info mr-1"></i>
-                                    {{ __('Droits partiels, lecture seule ou permissions atomiques') }}
+                                <span class="flex items-center gap-2" style="color: var(--aui-text-secondary);">
+                                    <i class="fas fa-shield-alt" style="color: var(--aui-brand);"></i>
+                                    <span>{{ __('Droits partiels, lecture seule ou permissions atomiques') }}</span>
                                 </span>
                                 <a :href="'{{ route('roles.permissionsMatrix') }}?role_id=' + entityId"
-                                   class="btn btn-xs btn-outline-info ml-2 text-nowrap">
-                                    <i class="fas fa-external-link-alt mr-1"></i>
-                                    {{ __('Ouvrir dans la matrice avancée par acteur') }}
+                                   class="aui-btn aui-btn-soft aui-btn-xs whitespace-nowrap">
+                                    <i class="fas fa-external-link-alt"></i>
+                                    <span>{{ __('Ouvrir dans la matrice avancée par acteur') }}</span>
                                 </a>
                             </div>
 
-                            <label class="d-block mb-2">
+                            <label class="aui-label">
                                 {{ ucfirst(__('Core::feature.plural')) }}
                             </label>
 
                             <div id="{{ $modalIdPrefix }}-features-list"
-                                 class="features-list"
+                                 class="features-list space-y-2"
                                  x-data="{
                                      openModuleIds: [],
                                      toggleModule(id) {
@@ -241,51 +266,54 @@
                                             ->all();
                                     @endphp
                                     @continue(empty($moduleFeatureIds))
-                                    <div class="card card-outline card-light border mb-2">
-                                        <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between"
-                                             style="cursor: pointer;"
+                                    <div class="overflow-hidden rounded-lg border"
+                                         style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                                        <div class="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-[var(--aui-surface-hover)]"
                                              @click="toggleModule({{ $sysModule->id }})">
-                                            <div class="d-flex align-items-center">
-                                                <i class="fas mr-2 text-muted"
+                                            <div class="flex items-center gap-2">
+                                                <i class="fas text-xs"
+                                                   style="color: var(--aui-text-muted);"
                                                    :class="isModuleOpen({{ $sysModule->id }}) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
-                                                <strong>{{ $sysModule->name }}</strong>
-                                                <span class="badge badge-info ml-2"
+                                                <strong class="text-sm font-semibold" style="color: var(--aui-text);">{{ $sysModule->name }}</strong>
+                                                <span class="aui-badge aui-badge-brand aui-tabular"
                                                       x-text="moduleSelectedCount(@json($moduleFeatureIds)) + ' / {{ count($moduleFeatureIds) }}'"></span>
                                             </div>
                                             <button type="button"
-                                                    class="btn btn-xs btn-outline-info"
+                                                    class="aui-btn aui-btn-soft aui-btn-xs"
                                                     @click.stop="toggleModuleFeatures(@json($moduleFeatureIds))">
                                                 <span x-text="isModuleChecked(@json($moduleFeatureIds)) ? '{{ __('Tout décocher') }}' : '{{ __('Tout cocher') }}'"></span>
                                             </button>
                                         </div>
 
-                                        <div class="card-body py-2 px-3"
+                                        <div class="space-y-3 border-t px-3.5 py-3"
+                                             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
                                              x-show="isModuleOpen({{ $sysModule->id }})"
                                              x-cloak>
                                             @foreach($sysModule->featureDomains as $featureDomain)
                                                 @continue($featureDomain->features->isEmpty())
-                                                <div class="mb-3">
-                                                    <h6 class="font-weight-bold text-secondary mb-2">{{ $featureDomain->name }}</h6>
-                                                    <div class="row">
+                                                <div class="space-y-2">
+                                                    <h6 class="text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-secondary);">
+                                                        {{ $featureDomain->name }}
+                                                    </h6>
+                                                    <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
                                                         @foreach($featureDomain->features as $feature)
-                                                            <div class="col-12 col-md-6 mb-1">
-                                                                <div class="custom-control custom-checkbox">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        class="custom-control-input"
-                                                                        id="{{ $modalIdPrefix }}_feature_{{ $feature->id }}"
-                                                                        value="{{ $feature->id }}"
-                                                                        x-model.number="form.features"
-                                                                    >
-                                                                    <label class="custom-control-label font-weight-normal"
-                                                                           for="{{ $modalIdPrefix }}_feature_{{ $feature->id }}">
-                                                                        {{ $feature->name }}
-                                                                        @if($feature->description)
-                                                                            <small class="text-muted">({{ $feature->description }})</small>
-                                                                        @endif
-                                                                    </label>
-                                                                </div>
-                                                            </div>
+                                                            <label for="{{ $modalIdPrefix }}_feature_{{ $feature->id }}"
+                                                                   class="flex cursor-pointer items-start gap-2 rounded-md border px-2.5 py-1.5 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                                                   style="border-color: var(--aui-border); background-color: var(--aui-surface); color: var(--aui-text);">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    class="aui-checkbox mt-0.5 shrink-0"
+                                                                    id="{{ $modalIdPrefix }}_feature_{{ $feature->id }}"
+                                                                    value="{{ $feature->id }}"
+                                                                    x-model.number="form.features"
+                                                                >
+                                                                <span class="min-w-0">
+                                                                    <span class="font-medium">{{ $feature->name }}</span>
+                                                                    @if($feature->description)
+                                                                        <span class="block text-[11px]" style="color: var(--aui-text-muted);">{{ $feature->description }}</span>
+                                                                    @endif
+                                                                </span>
+                                                            </label>
                                                         @endforeach
                                                     </div>
                                                 </div>
@@ -295,46 +323,54 @@
                                 @endforeach
                             </div>
 
-                            <div class="invalid-feedback d-block" x-show="errors.features" x-text="errors.features?.[0]"></div>
+                            <p class="aui-error" x-show="errors.features" x-text="errors.features?.[0]"></p>
                         </div>
                     </div>
-                </div>
+                </form>
+            </div>
 
-                <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                    <button type="button" class="btn btn-default" @click="close()">
-                        <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
-                    </button>
-                    <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
-                        <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
-                        <i class="fas fa-save mr-1" x-show="!submitting"></i>
-                        <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
-                    </button>
-                </div>
-            </form>
+            {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+            <div x-show="mode === 'edit' && activeTab === 'menuItems'" x-cloak>
+                @include('Core::menuItem._index', [
+                    'isMany' => true,
+                    'channel' => 'role.menuItems',
+                    'modalIdPrefix' => 'role-menuItems',
+                    'includeModals' => false,
+                    'lockedFields' => ['role_id'],
+                    'parents' => $parents ?? collect(),
+                    'roles' => $roles ?? collect(),
+                    'sysModules' => $sysModules ?? collect(),
+                    'menuItemPermissions' => $menuItemPermissions ?? ($permissions ?? []),
+                ])
+            </div>
         </div>
 
-        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'menuItems'" x-cloak>
-            @include('Core::menuItem._index', [
-                'isMany' => true,
-                'channel' => 'role.menuItems',
-                'modalIdPrefix' => 'role-menuItems',
-                'includeModals' => false,
-                'lockedFields' => ['role_id'],
-                'parents' => $parents ?? collect(),
-                'roles' => $roles ?? collect(),
-                'sysModules' => $sysModules ?? collect(),
-                'menuItemPermissions' => $menuItemPermissions ?? ($permissions ?? []),
-            ])
-
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
         </div>
+
+        <div class="aui-modal-footer justify-end" x-show="mode === 'edit' && activeTab === 'menuItems'" x-cloak>
+            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                <i class="fas fa-times"></i>
+                <span>{{ __('Fermer') }}</span>
+            </button>
+        </div>
     </div>
-</div>
+</x-ui.modal>
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

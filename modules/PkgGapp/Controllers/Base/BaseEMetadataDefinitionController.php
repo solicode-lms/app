@@ -20,6 +20,8 @@ use Modules\PkgGapp\Services\EModelService;
  */
 class BaseEMetadataDefinitionController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'eMetadataDefinition';
     protected string $viewPrefix = 'PkgGapp::eMetadataDefinition';
     protected string $routePrefix = 'eMetadataDefinitions';

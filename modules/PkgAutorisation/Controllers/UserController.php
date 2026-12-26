@@ -7,12 +7,16 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Services\ActiveRoleService;
+use Modules\Core\Services\SysColorService;
+use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Controllers\Base\BaseUserController;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
  * Contrôleur applicatif User — gère l'initialisation du mot de passe
@@ -24,9 +28,22 @@ class UserController extends BaseUserController
         UserService $userService,
         RoleService $roleService,
         SpecialiteService $specialiteService,
-        GroupeService $groupeService
+        GroupeService $groupeService,
+        SysColorService $sysColorService,
+        FormateurService $formateurService,
+        PresenceService $presenceService,
+        RealisationTacheService $realisationTacheService
     ) {
-        parent::__construct($userService, $roleService, $specialiteService, $groupeService);
+        parent::__construct(
+            $userService,
+            $roleService,
+            $specialiteService,
+            $groupeService,
+            $sysColorService,
+            $formateurService,
+            $presenceService,
+            $realisationTacheService
+        );
 
         // La consommation d'un lien temporaire est publique (sans session préalable)
         foreach ($this->middleware as &$entry) {

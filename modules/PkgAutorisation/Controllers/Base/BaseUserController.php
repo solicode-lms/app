@@ -8,13 +8,19 @@ namespace Modules\PkgAutorisation\Controllers\Base;
 use Illuminate\Http\Request;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\Core\Services\SysColorService;
+use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\App\Exports\UserExport;
 use Modules\PkgAutorisation\App\Imports\UserImport;
 use Modules\PkgAutorisation\App\Requests\UserRequest;
 use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Models\WorkflowTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité User.
@@ -23,6 +29,8 @@ use Modules\PkgFormation\Services\SpecialiteService;
  */
 class BaseUserController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'user';
     protected string $viewPrefix = 'PkgAutorisation::user';
     protected string $routePrefix = 'users';
@@ -50,6 +58,10 @@ class BaseUserController extends CrudController
     protected RoleService $roleService;
     protected SpecialiteService $specialiteService;
     protected GroupeService $groupeService;
+    protected SysColorService $sysColorService;
+    protected FormateurService $formateurService;
+    protected PresenceService $presenceService;
+    protected RealisationTacheService $realisationTacheService;
 
     /**
      * Initialise les services nécessaires à l'entité User et à ses sélecteurs relationnels.
@@ -58,7 +70,11 @@ class BaseUserController extends CrudController
         UserService $userService,
         RoleService $roleService,
         SpecialiteService $specialiteService,
-        GroupeService $groupeService
+        GroupeService $groupeService,
+        SysColorService $sysColorService,
+        FormateurService $formateurService,
+        PresenceService $presenceService,
+        RealisationTacheService $realisationTacheService
     ) {
         parent::__construct();
         $this->service = $userService;
@@ -66,6 +82,10 @@ class BaseUserController extends CrudController
         $this->roleService = $roleService;
         $this->specialiteService = $specialiteService;
         $this->groupeService = $groupeService;
+        $this->sysColorService = $sysColorService;
+        $this->formateurService = $formateurService;
+        $this->presenceService = $presenceService;
+        $this->realisationTacheService = $realisationTacheService;
     }
 
     /**
@@ -97,7 +117,16 @@ class BaseUserController extends CrudController
             'specialites' => $this->specialiteService->all(),
             'groupes' => $this->groupeService->all(),
             'formateurPermissions' => $this->buildEntityPermissions('formateur'),
-            'userPackageParametrePermissions' => $this->buildEntityPermissions('userPackageParametre'),
+            'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
+            'sysColors' => $this->sysColorService->all(),
+            'formateurs' => $this->formateurService->all(),
+            'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
+            'presences' => $this->presenceService->all(),
+            'realisationTaches' => $this->realisationTacheService->all(),
+            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
+            'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
+            'profilePermissions' => $this->buildEntityPermissions('profile'),
         ];
     }
 

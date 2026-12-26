@@ -143,7 +143,7 @@ class BaseFormateurService extends Base3Service
         $chapitresPreview = $formateur->chapitres()
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'ordre', 'code', 'nom', 'unite_apprentissage_id', 'duree_en_heure', 'isOfficiel', 'lien', 'description', 'etape', 'formateur_id', 'reference', 'is_imitation_ua'])
+            ->get(['id', 'ordre', 'code', 'nom', 'unite_apprentissage_id', 'duree_en_heure', 'isOfficiel', 'lien', 'description', 'etape', 'type_chapitre', 'formateur_id', 'reference', 'is_imitation_ua'])
             ->map(static fn ($chapitre) => [
                 'id' => $chapitre->id,
                 'ordre' => $chapitre->ordre,
@@ -153,6 +153,7 @@ class BaseFormateurService extends Base3Service
                 'lien' => $chapitre->lien,
                 'description' => $chapitre->description,
                 'etape' => $chapitre->etape,
+                'type_chapitre' => $chapitre->type_chapitre,
                 'reference' => $chapitre->reference,
                 'isOfficiel' => (bool) $chapitre->isOfficiel,
                 'is_imitation_ua' => (bool) $chapitre->is_imitation_ua,
@@ -269,17 +270,22 @@ class BaseFormateurService extends Base3Service
             ->values()
             ->all();
 
-        $remediationsCount = $formateur->remediations()->toBase()->count();
-        $remediationsPreview = $formateur->remediations()
+        $suiviAccompagnementsCount = $formateur->suiviAccompagnements()->toBase()->count();
+        $suiviAccompagnementsPreview = $formateur->suiviAccompagnements()
             ->latest('id')
             ->take($limit)
-            ->get(['id', 'realisation_tache_id', 'formateur_id', 'type_remediation', 'diagnostic', 'est_resolu', 'reference'])
-            ->map(static fn ($remediation) => [
-                'id' => $remediation->id,
-                'type_remediation' => $remediation->type_remediation,
-                'diagnostic' => $remediation->diagnostic,
-                'reference' => $remediation->reference,
-                'est_resolu' => (bool) $remediation->est_resolu,
+            ->get(['id', 'realisation_tache_id', 'type_remediation', 'formateur_id', 'est_traite', 'diagnostic', 'traite_le', 'constat_accompagnement', 'est_resolu', 'reference'])
+            ->map(static fn ($suiviAccompagnement) => [
+                'id' => $suiviAccompagnement->id,
+                'type_remediation' => $suiviAccompagnement->type_remediation,
+                'diagnostic' => $suiviAccompagnement->diagnostic,
+                'constat_accompagnement' => $suiviAccompagnement->constat_accompagnement,
+                'reference' => $suiviAccompagnement->reference,
+                'est_traite' => (bool) $suiviAccompagnement->est_traite,
+                'est_resolu' => (bool) $suiviAccompagnement->est_resolu,
+                'traite_le' => $suiviAccompagnement->traite_le
+                    ? Carbon::parse($suiviAccompagnement->traite_le)->format('Y-m-d H:i')
+                    : null,
             ])
             ->values()
             ->all();
@@ -299,8 +305,8 @@ class BaseFormateurService extends Base3Service
             'logActiviteFormateurs_preview' => $logActiviteFormateursPreview,
             'qcms_count' => $qcmsCount,
             'qcms_preview' => $qcmsPreview,
-            'remediations_count' => $remediationsCount,
-            'remediations_preview' => $remediationsPreview,
+            'suiviAccompagnements_count' => $suiviAccompagnementsCount,
+            'suiviAccompagnements_preview' => $suiviAccompagnementsPreview,
         ];
     }
 

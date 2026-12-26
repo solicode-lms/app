@@ -13,6 +13,7 @@ use App\Traits\HasDynamicContext;
 use Modules\Core\Models\BaseModel;
 use Modules\Core\Models\SysColor;
 use Modules\PkgAutorisation\Models\Role;
+use Modules\PkgWidgets\Models\GroupeDashboardWidget;
 use Modules\PkgWidgets\Models\WidgetUtilisateur;
 
 /**
@@ -85,6 +86,15 @@ class BaseWidget extends BaseModel
         return $this->belongsToMany(Role::class, 'role_widget');
     }
 
+    /**
+     * Relation HasMany pour Widgets.
+     *
+     * @return HasMany
+     */
+    public function groupeDashboardWidgets(): HasMany
+    {
+        return $this->hasMany(GroupeDashboardWidget::class, 'widget_id', 'id');
+    }
     /**
      * Relation HasMany pour Widgets.
      *

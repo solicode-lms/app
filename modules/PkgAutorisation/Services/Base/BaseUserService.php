@@ -246,6 +246,30 @@ class BaseUserService extends Base3Service
             ->values()
             ->all();
 
+        $updatedByGroupeDashboardConfigsCount = $user->updatedByGroupeDashboardConfigs()->toBase()->count();
+        $updatedByGroupeDashboardConfigsPreview = $user->updatedByGroupeDashboardConfigs()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'groupe_id', 'projet_actif_id', 'updated_by_user_id'])
+            ->map(static fn ($groupeDashboardConfig) => [
+                'id' => $groupeDashboardConfig->id,
+            ])
+            ->values()
+            ->all();
+
+        $updatedByGroupeDashboardWidgetsCount = $user->updatedByGroupeDashboardWidgets()->toBase()->count();
+        $updatedByGroupeDashboardWidgetsPreview = $user->updatedByGroupeDashboardWidgets()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'groupe_id', 'widget_id', 'is_active', 'is_obligatoire', 'updated_by_user_id'])
+            ->map(static fn ($groupeDashboardWidget) => [
+                'id' => $groupeDashboardWidget->id,
+                'is_active' => (bool) $groupeDashboardWidget->is_active,
+                'is_obligatoire' => (bool) $groupeDashboardWidget->is_obligatoire,
+            ])
+            ->values()
+            ->all();
+
         $userPackageParametresCount = $user->userPackageParametres()->toBase()->count();
         $userPackageParametresPreview = $user->userPackageParametres()
             ->latest('id')
@@ -278,6 +302,10 @@ class BaseUserService extends Base3Service
             'userModelFilters_preview' => $userModelFiltersPreview,
             'widgetUtilisateurs_count' => $widgetUtilisateursCount,
             'widgetUtilisateurs_preview' => $widgetUtilisateursPreview,
+            'updatedByGroupeDashboardConfigs_count' => $updatedByGroupeDashboardConfigsCount,
+            'updatedByGroupeDashboardConfigs_preview' => $updatedByGroupeDashboardConfigsPreview,
+            'updatedByGroupeDashboardWidgets_count' => $updatedByGroupeDashboardWidgetsCount,
+            'updatedByGroupeDashboardWidgets_preview' => $updatedByGroupeDashboardWidgetsPreview,
             'userPackageParametres_count' => $userPackageParametresCount,
             'userPackageParametres_preview' => $userPackageParametresPreview,
         ];
