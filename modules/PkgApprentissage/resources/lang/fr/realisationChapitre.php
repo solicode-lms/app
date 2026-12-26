@@ -1,16 +1,14 @@
 <?php
-
-
 return [
-    'singular' => 'Réalisation Chapitre',
-    'plural' => 'Réalisation des Chapitres',
-    'date_debut' => 'Date de début',
-    'date_fin' => 'Date de fin',
-    'commentaire_formateur' => 'Commentaire du formateur',
-    'realisation_ua_id' => 'Réalisation UA',
-    'realisation_tache_id' => 'Réalisation de tâche',
-    'chapitre_id' => 'Chapitre',
-    'etat_realisation_chapitre_id' => 'Niveau',
-    "apprenant" => "Apprenant",
-    'dernier_update' => 'Dernière mise à jour'
+    'singular' => 'RealisationChapitre',
+    'plural' => 'RealisationChapitres',
+    'chapitre_id' => 'chapitre_id',
+    'etat_realisation_chapitre_id' => 'etat_realisation_chapitre_id',
+    'date_debut' => 'date_debut',
+    'date_fin' => 'date_fin',
+    'dernier_update' => 'dernier_update',
+    'realisation_ua_id' => 'realisation_ua_id',
+    'realisation_tache_id' => 'realisation_tache_id',
+    'commentaire_formateur' => 'commentaire_formateur',
+    'reference' => 'reference',
 ];

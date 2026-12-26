@@ -19,6 +19,9 @@
                 guides: [],
                 selectedSlug: '',
                 fullpageUrl: '{{ route('core.guides.index') }}',
+                init() {
+                    window.openSoliLmsGuide = (slug = null, anchor = null, extraContext = null) => this.loadGuide(slug, anchor, extraContext);
+                },
                 async loadGuide(slug = null, anchor = null, extraContext = null) {
                     this.loading = true;
                     this.error = '';
@@ -80,8 +83,7 @@
                         this.loading = false;
                     }
                 }
-            }"
-            x-init="window.openSoliLmsGuide = (slug = null, anchor = null, extraContext = null) => loadGuide(slug, anchor, extraContext)">
+            }">
 
             <x-ui.modal name="aui-guide-modal" title="{{ __('Guide Utilisateur') }}" size="xl">
                 <div class="space-y-4">

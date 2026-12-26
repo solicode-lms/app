@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseRealisationUaPrototypeSeeder extends Seeder
 {
     public static int $order = 85;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,17 +87,17 @@ class BaseRealisationUaPrototypeSeeder extends Seeder
                 }
 
 
-                $realisationUaPrototypeData =[
-                        "realisation_tache_id" => $realisation_tache_id,
-                        "realisation_ua_id" => $realisation_ua_id,
-                        "bareme" => isset($row["bareme"]) && $row["bareme"] !== "" ? $row["bareme"] : null,
-                        "note" => isset($row["note"]) && $row["note"] !== "" ? $row["note"] : null,
-                        "remarque_formateur" => isset($row["remarque_formateur"]) && $row["remarque_formateur"] !== "" ? $row["remarque_formateur"] : null,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                        "note_qcm" => isset($row["note_qcm"]) && $row["note_qcm"] !== "" ? $row["note_qcm"] : null,
-                        "barem_qcm" => isset($row["barem_qcm"]) && $row["barem_qcm"] !== "" ? $row["barem_qcm"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $realisationUaPrototypeData = [
+                        'realisation_tache_id' => $realisation_tache_id,
+                        'realisation_ua_id' => $realisation_ua_id,
+                        'bareme' => isset($row['bareme']) && $row['bareme'] !== '' ? $row['bareme'] : null,
+                        'note' => isset($row['note']) && $row['note'] !== '' ? $row['note'] : null,
+                        'remarque_formateur' => isset($row['remarque_formateur']) && $row['remarque_formateur'] !== '' ? $row['remarque_formateur'] : null,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                        'note_qcm' => isset($row['note_qcm']) && $row['note_qcm'] !== '' ? $row['note_qcm'] : null,
+                        'barem_qcm' => isset($row['barem_qcm']) && $row['barem_qcm'] !== '' ? $row['barem_qcm'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $realisationUaPrototype = null;
@@ -106,13 +106,13 @@ class BaseRealisationUaPrototypeSeeder extends Seeder
                 } else {
                     $realisationUaPrototype = $realisationUaPrototypeService->create($realisationUaPrototypeData);
                 }
-                if (!empty($row["reponseQcms"])) {
-                    $reponseQcmReferences = array_map('trim', explode('|', $row["reponseQcms"]));
-                    $reponseQcmIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $reponseQcmReferences)->pluck('id')->toArray();
+                if ($realisationUaPrototype && !empty($row["reponseQcms"])) {
+                    $reponseQcmReferences = array_filter(array_map('trim', explode('|', $row["reponseQcms"])));
+                    $reponseQcmIds = \Modules\PkgQcm\Models\ReponseQcm::whereIn('reference', $reponseQcmReferences)->pluck('id')->toArray();
 
                     if (!empty($reponseQcmIds)) {
                         $realisationUaPrototype->reponseQcms()->sync($reponseQcmIds);
-                          $realisationUaPrototype->touch(); // pour lancer Observer
+                        $realisationUaPrototype->touch();
                     }
                 }
             }
@@ -120,6 +120,7 @@ class BaseRealisationUaPrototypeSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

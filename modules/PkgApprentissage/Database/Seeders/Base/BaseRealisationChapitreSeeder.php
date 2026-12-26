@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseRealisationChapitreSeeder extends Seeder
 {
     public static int $order = 84;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -97,16 +97,16 @@ class BaseRealisationChapitreSeeder extends Seeder
                 }
 
 
-                $realisationChapitreData =[
-                        "chapitre_id" => $chapitre_id,
-                        "etat_realisation_chapitre_id" => $etat_realisation_chapitre_id,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                        "dernier_update" => isset($row["dernier_update"]) && $row["dernier_update"] !== "" ? $row["dernier_update"] : null,
-                        "realisation_ua_id" => $realisation_ua_id,
-                        "realisation_tache_id" => $realisation_tache_id,
-                        "commentaire_formateur" => isset($row["commentaire_formateur"]) && $row["commentaire_formateur"] !== "" ? $row["commentaire_formateur"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $realisationChapitreData = [
+                        'chapitre_id' => $chapitre_id,
+                        'etat_realisation_chapitre_id' => $etat_realisation_chapitre_id,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                        'dernier_update' => isset($row['dernier_update']) && $row['dernier_update'] !== '' ? $row['dernier_update'] : null,
+                        'realisation_ua_id' => $realisation_ua_id,
+                        'realisation_tache_id' => $realisation_tache_id,
+                        'commentaire_formateur' => isset($row['commentaire_formateur']) && $row['commentaire_formateur'] !== '' ? $row['commentaire_formateur'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $realisationChapitre = null;
@@ -120,6 +120,7 @@ class BaseRealisationChapitreSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

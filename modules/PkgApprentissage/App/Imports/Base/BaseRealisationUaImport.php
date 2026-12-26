@@ -1,81 +1,83 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgApprentissage\App\Imports\Base;
 
-use Modules\PkgApprentissage\Models\RealisationUa;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Illuminate\Support\Facades\Log;
+use Modules\PkgApprentissage\Models\RealisationUa;
 
 class BaseRealisationUaImport implements ToModel, WithHeadingRow
 {
     /**
      * Vérifie si un enregistrement avec la même référence existe.
-     *
-     * @param string $reference Référence unique de l'enregistrement.
-     * @return RealisationUa|null
      */
-    private function findExistingRecord($reference): ?RealisationUa
+    private function findExistingRecord(?string $reference): ?RealisationUa
     {
-        if($reference == null) return null;
+        if ($reference === null || $reference === '') {
+            return null;
+        }
+
         return RealisationUa::where('reference', $reference)->first();
     }
 
     /**
-     * TODO : Il faut importer ManyToOne et ManyToMany By reference
-     * Crée ou met à jour un enregistrement à partir des données importées.
+     * Crée ou met à jour un enregistrement à partir d'une ligne importée.
      *
-     * @param array $row Ligne de données importée.
-     * @return RealisationUa|null
+     * @param array<string, mixed> $row
      */
-    public function model(array $row)
+    public function model(array $row): ?RealisationUa
     {
-        // Convertir en tableau indexé pour gérer les colonnes par position
         $values = array_values($row);
-        $reference = $values[5] ?? null; // La colonne "reference"
-
-
-        // Vérifier si l'enregistrement existe
+        $reference = $values[13] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
-            // Mise à jour de l'enregistrement existant
             $existingRecord->update([
-                'nom' => $values[0] ?? $existingRecord->nom,
-                'noteMin' => $values[1] ?? $existingRecord->noteMin,
-                'noteMax' => $values[2] ?? $existingRecord->noteMax,
-                'formateur_id' => $values[3] ?? $existingRecord->formateur_id,
-                'description' => $values[4] ?? $existingRecord->description,
+                'unite_apprentissage_id' => $values[0] ?? $existingRecord->unite_apprentissage_id,
+                'realisation_micro_competence_id' => $values[1] ?? $existingRecord->realisation_micro_competence_id,
+                'etat_realisation_ua_id' => $values[2] ?? $existingRecord->etat_realisation_ua_id,
+                'progression_cache' => $values[3] ?? $existingRecord->progression_cache,
+                'note_cache' => $values[4] ?? $existingRecord->note_cache,
+                'bareme_cache' => $values[5] ?? $existingRecord->bareme_cache,
+                'bareme_non_evalue_cache' => $values[6] ?? $existingRecord->bareme_non_evalue_cache,
+                'note_cc_cache' => $values[7] ?? $existingRecord->note_cc_cache,
+                'date_debut' => $values[8] ?? $existingRecord->date_debut,
+                'bareme_cc_cache' => $values[9] ?? $existingRecord->bareme_cc_cache,
+                'date_fin' => $values[10] ?? $existingRecord->date_fin,
+                'dernier_update' => $values[11] ?? $existingRecord->dernier_update,
+                'commentaire_formateur' => $values[12] ?? $existingRecord->commentaire_formateur,
+                'progression_ideal_cache' => $values[14] ?? $existingRecord->progression_ideal_cache,
+                'pourcentage_non_valide_cache' => $values[15] ?? $existingRecord->pourcentage_non_valide_cache,
+                'taux_rythme_cache' => $values[16] ?? $existingRecord->taux_rythme_cache,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
-            return null; // Retourner null pour éviter la création d'un doublon
+
+            return null;
         }
 
-        // Création d'un nouvel enregistrement
         return new RealisationUa([
-             'unite_apprentissage_id' => $values[0] ?? null,
-             'realisation_micro_competence_id' => $values[1] ?? null,
-             'etat_realisation_ua_id' => $values[2] ?? null,
-             'progression_cache' => $values[3] ?? null,
-             'note_cache' => $values[4] ?? null,
-             'bareme_cache' => $values[5] ?? null,
-             'bareme_non_evalue_cache' => $values[6] ?? null,
-             'note_cc_cache' => $values[7] ?? null,
-             'date_debut' => $values[8] ?? null,
-             'bareme_cc_cache' => $values[9] ?? null,
-             'date_fin' => $values[10] ?? null,
-             'dernier_update' => $values[11] ?? null,
-             'commentaire_formateur' => $values[12] ?? null,
-             'reference' => $reference,
-             'progression_ideal_cache' => $values[14] ?? null,
-             'pourcentage_non_valide_cache' => $values[15] ?? null,
-             'taux_rythme_cache' => $values[16] ?? null,
+            'unite_apprentissage_id' => $values[0] ?? null,
+            'realisation_micro_competence_id' => $values[1] ?? null,
+            'etat_realisation_ua_id' => $values[2] ?? null,
+            'progression_cache' => $values[3] ?? null,
+            'note_cache' => $values[4] ?? null,
+            'bareme_cache' => $values[5] ?? null,
+            'bareme_non_evalue_cache' => $values[6] ?? null,
+            'note_cc_cache' => $values[7] ?? null,
+            'date_debut' => $values[8] ?? null,
+            'bareme_cc_cache' => $values[9] ?? null,
+            'date_fin' => $values[10] ?? null,
+            'dernier_update' => $values[11] ?? null,
+            'commentaire_formateur' => $values[12] ?? null,
+            'reference' => $reference,
+            'progression_ideal_cache' => $values[14] ?? null,
+            'pourcentage_non_valide_cache' => $values[15] ?? null,
+            'taux_rythme_cache' => $values[16] ?? null,
         ]);
-
-
     }
 }

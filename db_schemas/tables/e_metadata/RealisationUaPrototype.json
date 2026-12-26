@@ -742,5 +742,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "RealisationUaPrototype_barem_qcm",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "realisation_ua_prototypes_generationMode",
+        "value_string": "embedded_crud",
+        "e_model_reference": "realisation_ua_prototypes",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

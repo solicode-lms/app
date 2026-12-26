@@ -1,1 +1,0 @@
-@extends('PkgApprentissage::realisationUaPrototype._edit')

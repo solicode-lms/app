@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -48,14 +48,14 @@ class BaseRealisationChapitreRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'chapitre_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationChapitre.chapitre_id')]),
-            'etat_realisation_chapitre_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationChapitre.etat_realisation_chapitre_id')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationChapitre.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationChapitre.date_fin')]),
-            'dernier_update.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationChapitre.dernier_update')]),
-            'realisation_ua_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationChapitre.realisation_ua_id')]),
-            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationChapitre.realisation_tache_id')]),
-            'commentaire_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationChapitre.commentaire_formateur')])
+            'chapitre_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationChapitre.chapitre_id')]),
+            'etat_realisation_chapitre_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationChapitre.etat_realisation_chapitre_id')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationChapitre.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationChapitre.date_fin')]),
+            'dernier_update.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationChapitre.dernier_update')]),
+            'realisation_ua_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationChapitre.realisation_ua_id')]),
+            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationChapitre.realisation_tache_id')]),
+            'commentaire_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationChapitre.commentaire_formateur')])
         ];
     }
 

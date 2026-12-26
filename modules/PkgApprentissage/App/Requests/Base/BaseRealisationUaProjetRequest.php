@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,13 +47,13 @@ class BaseRealisationUaProjetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaProjet.realisation_tache_id')]),
-            'realisation_ua_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaProjet.realisation_ua_id')]),
-            'note.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaProjet.note')]),
-            'bareme.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaProjet.bareme')]),
-            'remarque_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaProjet.remarque_formateur')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaProjet.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaProjet.date_fin')])
+            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaProjet.realisation_tache_id')]),
+            'realisation_ua_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaProjet.realisation_ua_id')]),
+            'note.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaProjet.note')]),
+            'bareme.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaProjet.bareme')]),
+            'remarque_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaProjet.remarque_formateur')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaProjet.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaProjet.date_fin')])
         ];
     }
 

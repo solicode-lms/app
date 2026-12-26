@@ -136,6 +136,22 @@
             </template>
         </div>
 
+        {{-- Journal des erreurs de la session (affiché uniquement si >= 1 erreur) --}}
+        <button type="button"
+                x-show="$store.activeUi.errorHistory.length > 0"
+                x-cloak
+                @click="$store.activeUi.openErrorHistory()"
+                data-aui-error-history-trigger
+                class="aui-btn aui-btn-danger-soft aui-btn-sm aui-tooltip"
+                aria-label="{{ __('Journal des erreurs') }}"
+                data-aui-tooltip="{{ __('Journal des erreurs') }}">
+            <i class="fas fa-exclamation-circle"></i>
+            <span class="hidden sm:inline">{{ __('Erreurs') }}</span>
+            <span x-show="$store.activeUi.unreadErrorCount > 0"
+                  x-text="$store.activeUi.unreadErrorCount"
+                  class="aui-badge aui-badge-danger aui-tabular px-1.5 py-0 text-[10px]"></span>
+        </button>
+
         {{-- Guide utilisateur --}}
         @auth
             @php

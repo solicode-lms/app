@@ -70,14 +70,15 @@ export class Notifier {
         Notifier.toast('warning', message);
     }
 
-    static error(message = "Une erreur s'est produite.") {
+    static error(message = "Une erreur s'est produite.", details = '') {
         const activeUi = typeof window !== 'undefined' ? window.Alpine?.store?.('activeUi') : null;
         if (activeUi && typeof activeUi.notify === 'function') {
             activeUi.notify({
                 type: 'danger',
                 title: 'Erreur',
                 message,
-                duration: 6000,
+                details,
+                duration: 8000,
             });
             return;
         }

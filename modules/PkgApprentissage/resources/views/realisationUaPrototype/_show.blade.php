@@ -1,105 +1,121 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'realisationUaPrototype';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'realisationUaPrototype',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgApprentissage::realisationUaPrototype.singular'),
+        'urls' => [
+            'show' => route('realisationUaPrototypes.show', ['realisationUaPrototype' => ':id']),
+            'destroy' => route('realisationUaPrototypes.destroy', ['realisationUaPrototype' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('realisationUaPrototype-show')
-<div id="realisationUaPrototype-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.realisation_tache_id')) }}</small>
-@include('PkgApprentissage::realisationUaPrototype.custom.fields.realisationTache',['entity' => $itemRealisationUaPrototype])
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgApprentissage::realisationUaPrototype.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.realisationTache_id || '—'"></span>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note')) }}</small>
-@include('PkgApprentissage::realisationUaPrototype.custom.fields.note',['entity' => $itemRealisationUaPrototype])
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_debut')) }}</small>
-                  <span>
-                    @if ($itemRealisationUaPrototype->date_debut)
-                    {{ \Carbon\Carbon::parse($itemRealisationUaPrototype->date_debut)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_fin')) }}</small>
-                  <span>
-                    @if ($itemRealisationUaPrototype->date_fin)
-                    {{ \Carbon\Carbon::parse($itemRealisationUaPrototype->date_fin)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note_qcm')) }}</small>
-                  <span>
-                  @if(! is_null($itemRealisationUaPrototype->note_qcm))
-                  {{ number_format($itemRealisationUaPrototype->note_qcm, 2, '.', '') }}
-                  @else
-                  —
-                  @endif
-                  </span>
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::reponseQcm.plural')) }}</small>
-                  <!-- Valeurs many-to-many -->
-                  @if($itemRealisationUaPrototype->reponseQcms->isNotEmpty())
-                  <div>
-                    @foreach($itemRealisationUaPrototype->reponseQcms as $reponseQcm)
-                      <span class="badge badge-info mr-1">
-                        {{ $reponseQcm }}
-                      </span>
-                    @endforeach
-                  </div>
-                  @else
-                  <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.barem_qcm')) }}</small>
-                  <span>
-                  @if(! is_null($itemRealisationUaPrototype->barem_qcm))
-                  {{ number_format($itemRealisationUaPrototype->barem_qcm, 2, '.', '') }}
-                  @else
-                  —
-                  @endif
-                  </span>
-                </div>
-            </div>
-            </div>
-        </div>
-        <div class="card-footer">
-          <a href="{{ route('realisationUaPrototypes.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-realisationUaPrototype')
-          <x-action-button :entity="$itemRealisationUaPrototype" actionName="edit">
-          @can('update', $itemRealisationUaPrototype)
-              <a href="{{ route('realisationUaPrototypes.edit', ['realisationUaPrototype' => $itemRealisationUaPrototype->id]) }}" data-id="{{$itemRealisationUaPrototype->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.note ?? '—'"></strong>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_debut')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.date_debut || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_fin')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.date_fin || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note_qcm')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.note_qcm ?? '—'"></strong>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::reponseQcm.plural')) }}</span>
+                    <template x-if="(item.reponseQcms_items || []).length === 0">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                    <div class="flex flex-wrap gap-1.5" x-show="(item.reponseQcms_items || []).length > 0">
+                        <template x-for="relItem in (item.reponseQcms_items || [])" :key="relItem.id">
+                            <span class="aui-badge aui-badge-brand" x-text="relItem.id"></span>
+                        </template>
+                    </div>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.barem_qcm')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.barem_qcm ?? '—'"></strong>
+                </div>
+
+
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgApprentissage::realisationUaPrototype.singular") }} : {{ $itemRealisationUaPrototype }}';
-    window.showUIId = 'realisationUaPrototype-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['realisationUaPrototype-show']);
+        }, $__env, $__env))();
+    }
+@endphp

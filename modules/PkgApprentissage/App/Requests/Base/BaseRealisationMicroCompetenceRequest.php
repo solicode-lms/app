@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -56,23 +56,23 @@ class BaseRealisationMicroCompetenceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'micro_competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.micro_competence_id')]),
-            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.apprenant_id')]),
-            'progression_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.progression_cache')]),
-            'note_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.note_cache')]),
-            'etat_realisation_micro_competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.etat_realisation_micro_competence_id')]),
-            'bareme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.bareme_cache')]),
-            'bareme_non_evalue_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.bareme_non_evalue_cache')]),
-            'commentaire_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.commentaire_formateur')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.date_fin')]),
-            'dernier_update.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.dernier_update')]),
-            'realisation_competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.realisation_competence_id')]),
-            'lien_livrable.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.lien_livrable')]),
+            'micro_competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.micro_competence_id')]),
+            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.apprenant_id')]),
+            'progression_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.progression_cache')]),
+            'note_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.note_cache')]),
+            'etat_realisation_micro_competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.etat_realisation_micro_competence_id')]),
+            'bareme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.bareme_cache')]),
+            'bareme_non_evalue_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.bareme_non_evalue_cache')]),
+            'commentaire_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.commentaire_formateur')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.date_fin')]),
+            'dernier_update.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.dernier_update')]),
+            'realisation_competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.realisation_competence_id')]),
+            'lien_livrable.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.lien_livrable')]),
             'lien_livrable.max' => __('validation.lien_livrableMax'),
-            'progression_ideal_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.progression_ideal_cache')]),
-            'taux_rythme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.taux_rythme_cache')]),
-            'pourcentage_non_valide_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationMicroCompetence.pourcentage_non_valide_cache')])
+            'progression_ideal_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.progression_ideal_cache')]),
+            'taux_rythme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.taux_rythme_cache')]),
+            'pourcentage_non_valide_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationMicroCompetence.pourcentage_non_valide_cache')])
         ];
     }
 

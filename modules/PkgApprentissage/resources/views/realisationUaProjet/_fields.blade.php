@@ -1,217 +1,241 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'realisationUaProjet';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'realisationUaProjet',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgApprentissage::realisationUaProjet.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgApprentissage::realisationUaProjet.singular'),
+        'bulkTitlePrefix' => __('PkgApprentissage::realisationUaProjet.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'realisationUaProjet_ids',
+        'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => true,
+        'defaultFields' => [
+            'realisation_tache_id' => '',
+            'realisation_ua_id' => '',
+            'note' => '',
+            'remarque_formateur' => '',
+        ],
+        'urls' => [
+            'store' => route('realisationUaProjets.store'),
+            'update' => route('realisationUaProjets.update', ['realisationUaProjet' => ':id']),
+            'show' => route('realisationUaProjets.show', ['realisationUaProjet' => ':id']),
+            'bulkUpdate' => route('realisationUaProjets.bulkUpdate'),
+            'dataCalcul' => route('realisationUaProjets.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('realisationUaProjet-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="realisationUaProjetForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('realisationUaProjets.bulkUpdate') : ($itemRealisationUaProjet->id ? route('realisationUaProjets.update', $itemRealisationUaProjet->id) : route('realisationUaProjets.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgApprentissage::realisationUaProjet.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form space-y-4"
+              @submit.prevent="submit()"
+              novalidate>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
+            </div>
 
-    @if ($itemRealisationUaProjet->id)
-        <input type="hidden" name="id" value="{{ $itemRealisationUaProjet->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($realisationUaProjet_ids))
-        @foreach ($realisationUaProjet_ids as $id)
-            <input type="hidden" name="realisationUaProjet_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
 
-    <div class="card-body">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('realisation_tache_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('realisation_tache_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="realisation_tache_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_realisation_tache_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_realisation_tache_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.singular')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_realisation_tache_id"
+                        name="realisation_tache_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.realisation_tache_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('realisation_tache_id') || isReadOnly('realisation_tache_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($realisationTaches ?? collect()) as $realisationTache)
+                            <option value="{{ $realisationTache->id }}">
+                                {{ $realisationTache }}
+                            </option>
+                        @endforeach
+                    </select>
 
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaProjet" field="realisation_tache_id" :bulkEdit="$bulkEdit">
-      @php $canEditrealisation_tache_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'root')) : (empty($itemRealisationUaProjet->id) || Auth::user()->hasAnyRole(explode(',', 'root')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditrealisation_tache_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="realisation_tache_id" 
-              id="bulk_field_realisation_tache_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="realisation_tache_id">
-            {{ ucfirst(__('PkgApprentissage::realisationUaProjet.realisation_tache_id')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="realisation_tache_id" 
-            {{ $canEditrealisation_tache_id ? '' : 'disabled' }}
-            required
-            
-            
-            name="realisation_tache_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($realisationTaches as $realisationTache)
-                    <option value="{{ $realisationTache->id }}" 
-                        {{ (isset($itemRealisationUaProjet) && $itemRealisationUaProjet->realisation_tache_id == $realisationTache->id) || (old('realisation_tache_id>') == $realisationTache->id) ? 'selected' : '' }}>
-                        {{ $realisationTache }}
-                    </option>
-                @endforeach
-            </select>
-          @error('realisation_tache_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaProjet" field="realisation_ua_id" :bulkEdit="$bulkEdit">
-      @php $canEditrealisation_ua_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'root')) : (empty($itemRealisationUaProjet->id) || Auth::user()->hasAnyRole(explode(',', 'root')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditrealisation_ua_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="realisation_ua_id" 
-              id="bulk_field_realisation_ua_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="realisation_ua_id">
-            {{ ucfirst(__('PkgApprentissage::realisationUa.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="realisation_ua_id" 
-            {{ $canEditrealisation_ua_id ? '' : 'disabled' }}
-            required
-            
-            
-            name="realisation_ua_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($realisationUas as $realisationUa)
-                    <option value="{{ $realisationUa->id }}" 
-                        {{ (isset($itemRealisationUaProjet) && $itemRealisationUaProjet->realisation_ua_id == $realisationUa->id) || (old('realisation_ua_id>') == $realisationUa->id) ? 'selected' : '' }}>
-                        {{ $realisationUa }}
-                    </option>
-                @endforeach
-            </select>
-          @error('realisation_ua_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaProjet" field="note" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="note" 
-              id="bulk_field_note" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="note">
-            {{ ucfirst(__('PkgApprentissage::realisationUaProjet.note')) }}
-            
-          </label>
-              <input
-        name="note"
-        type="number"
-        class="form-control"
-        
-        
-        
-        id="note"
-        step="0.01"
-        placeholder="{{ __('PkgApprentissage::realisationUaProjet.note') }}"
-        value="{{ $itemRealisationUaProjet ? number_format($itemRealisationUaProjet->note, 2, '.', '') : old('note') }}">
-          @error('note')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaProjet" field="remarque_formateur" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="remarque_formateur" 
-              id="bulk_field_remarque_formateur" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="remarque_formateur">
-            {{ ucfirst(__('PkgApprentissage::realisationUaProjet.remarque_formateur')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="remarque_formateur"
-                class="form-control richText"
-                
-                
-                
-                id="remarque_formateur">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('remarque_formateur', $itemRealisationUaProjet->remarque_formateur ?? '')) !!}
-                </textarea>
-          @error('remarque_formateur')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                    <p class="aui-error" x-show="errors.realisation_tache_id" x-text="errors.realisation_tache_id?.[0]"></p>
+                </div>
 
 
+                <div class="md:col-span-6" x-show="canEditField('realisation_ua_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('realisation_ua_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="realisation_ua_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_realisation_ua_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_realisation_ua_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUa.singular')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_realisation_ua_id"
+                        name="realisation_ua_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.realisation_ua_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('realisation_ua_id') || isReadOnly('realisation_ua_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($realisationUas ?? collect()) as $realisationUa)
+                            <option value="{{ $realisationUa->id }}">
+                                {{ $realisationUa }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.realisation_ua_id" x-text="errors.realisation_ua_id?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('note')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="note"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_note"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_note" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaProjet.note')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_note"
+                        name="note"
+                        type="number"
+                        step="0.01"
+                        class="aui-input aui-tabular"
+                        :class="{ 'aui-input-error': errors.note }"
+                        :readonly="isReadOnly('note')"
+                        :disabled="isLocked('note')"
+                        placeholder="{{ __('PkgApprentissage::realisationUaProjet.note') }}"
+                        x-model="form.note"
+                        @input="markBulkField('note')"
+                    >
+
+                    <p class="aui-error" x-show="errors.note" x-text="errors.note?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-12" x-show="canEditField('remarque_formateur')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="remarque_formateur"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_remarque_formateur"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_remarque_formateur" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaProjet.remarque_formateur')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_remarque_formateur"
+                        name="remarque_formateur"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.remarque_formateur }"
+                        :readonly="isReadOnly('remarque_formateur')"
+                        :disabled="isLocked('remarque_formateur')"
+                        x-model="form.remarque_formateur"
+                        @input="markBulkField('remarque_formateur')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.remarque_formateur" x-text="errors.remarque_formateur?.[0]"></p>
+                </div>
+
+
+
+            </div>
+        </form>
+        </div>
+
+        <div class="aui-modal-footer justify-between">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </div>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('realisationUaProjets.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemRealisationUaProjet->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</x-ui.modal>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgApprentissage::realisationUaProjet.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgApprentissage::realisationUaProjet.singular") }} : {{$itemRealisationUaProjet}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['realisationUaProjet-form']);
+        }, $__env, $__env))();
+    }
+@endphp

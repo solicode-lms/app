@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseRealisationUaProjetSeeder extends Seeder
 {
     public static int $order = 86;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,15 +87,15 @@ class BaseRealisationUaProjetSeeder extends Seeder
                 }
 
 
-                $realisationUaProjetData =[
-                        "realisation_tache_id" => $realisation_tache_id,
-                        "realisation_ua_id" => $realisation_ua_id,
-                        "note" => isset($row["note"]) && $row["note"] !== "" ? $row["note"] : null,
-                        "bareme" => isset($row["bareme"]) && $row["bareme"] !== "" ? $row["bareme"] : null,
-                        "remarque_formateur" => isset($row["remarque_formateur"]) && $row["remarque_formateur"] !== "" ? $row["remarque_formateur"] : null,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $realisationUaProjetData = [
+                        'realisation_tache_id' => $realisation_tache_id,
+                        'realisation_ua_id' => $realisation_ua_id,
+                        'note' => isset($row['note']) && $row['note'] !== '' ? $row['note'] : null,
+                        'bareme' => isset($row['bareme']) && $row['bareme'] !== '' ? $row['bareme'] : null,
+                        'remarque_formateur' => isset($row['remarque_formateur']) && $row['remarque_formateur'] !== '' ? $row['remarque_formateur'] : null,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $realisationUaProjet = null;
@@ -109,6 +109,7 @@ class BaseRealisationUaProjetSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

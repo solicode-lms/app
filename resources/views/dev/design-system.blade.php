@@ -494,6 +494,21 @@
                             <button type="button" @click="$store.activeUi.notify({ type: 'success', title: 'Succès', message: 'Tâche marquée comme validée.' })" class="aui-btn aui-btn-soft aui-btn-sm">Toast Succès</button>
                             <button type="button" @click="$store.activeUi.notify({ type: 'warning', title: 'Attention', message: 'Conflit ETag détecté sur cette ligne.' })" class="aui-btn aui-btn-secondary aui-btn-sm">Toast Alerte</button>
                             <button type="button" @click="$store.activeUi.notify({ type: 'danger', title: 'Erreur', message: 'Impossible de supprimer un élément lié.' })" class="aui-btn aui-btn-danger-soft aui-btn-sm">Toast Erreur</button>
+                            <button type="button"
+                                    @click="$store.activeUi.notify({
+                                        type: 'danger',
+                                        title: 'Erreur métier détaillée',
+                                        message: 'Impossible de synchroniser les réalisations de la session Prototype Laravel V3 : 3 apprenants possèdent déjà des évaluations verrouillées sur l\'unité d\'apprentissage UA-02. Veuillez déverrouiller les évaluations concernées ou lancer une mise à jour partielle avant de recommencer.',
+                                        details: 'HTTP 422 · Endpoint POST /admin/PkgSessions/sessionFormations/42/sync\nBlException: LockedEvaluationsException (apprenant_ids: [14, 19, 27])'
+                                    })"
+                                    class="aui-btn aui-btn-danger-soft aui-btn-sm">
+                                <i class="fas fa-exclamation-triangle"></i> Tester toast erreur long + journal
+                            </button>
+                            <button type="button"
+                                    @click="$store.activeUi.openErrorHistory()"
+                                    class="aui-btn aui-btn-secondary aui-btn-sm">
+                                <i class="fas fa-history"></i> Ouvrir le journal
+                            </button>
                         </div>
                     </div>
 

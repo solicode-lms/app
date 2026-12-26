@@ -38,7 +38,7 @@
                     style="color: var(--aui-brand);"
                     data-widget-guide-anchor-btn="1"
                     data-guide-anchor="{{ $cleanGuideAnchor }}"
-                    onclick="if (typeof window.openSoliLmsGuide === 'function') { window.openSoliLmsGuide('', @json($cleanGuideAnchor)); }">
+                    onclick="if (typeof window.openSoliLmsGuide === 'function') { window.openSoliLmsGuide('', @js($cleanGuideAnchor)); }">
                 #{{ $cleanGuideAnchor }}
             </button>
         </div>

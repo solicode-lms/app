@@ -1,125 +1,152 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'realisationMicroCompetence';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'realisationMicroCompetence',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgApprentissage::realisationMicroCompetence.singular'),
+        'urls' => [
+            'show' => route('realisationMicroCompetences.show', ['realisationMicroCompetence' => ':id']),
+            'destroy' => route('realisationMicroCompetences.destroy', ['realisationMicroCompetence' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('realisationMicroCompetence-show')
-<div id="realisationMicroCompetence-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::microCompetence.singular')) }}</small>
-@include('PkgApprentissage::realisationMicroCompetence.custom.fields.microCompetence',['entity' => $itemRealisationMicroCompetence])
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgApprentissage::realisationMicroCompetence.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::microCompetence.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.microCompetence_titre || '—'"></span>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.progression_cache')) }}</small>
-@include('PkgApprentissage::realisationMicroCompetence.custom.fields.progression_cache',['entity' => $itemRealisationMicroCompetence])
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.note_cache')) }}</small>
-@include('PkgApprentissage::realisationMicroCompetence.custom.fields.note_cache',['entity' => $itemRealisationMicroCompetence])
-                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-realisationUa') && $itemRealisationMicroCompetence->realisationUas->isNotEmpty())  
-                  || auth()->user()?->can('create-realisationUa')
-                  || (auth()->user()?->can('edit-realisationUa')  && $itemRealisationMicroCompetence->realisationUas->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgApprentissage::realisationUa.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgApprentissage::realisationUa._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'realisationMicroCompetence.show_' . $itemRealisationMicroCompetence->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.bareme_non_evalue_cache')) }}</small>
-                  <span>
-                  @if(! is_null($itemRealisationMicroCompetence->bareme_non_evalue_cache))
-                  {{ number_format($itemRealisationMicroCompetence->bareme_non_evalue_cache, 2, '.', '') }}
-                  @else
-                  —
-                  @endif
-                  </span>
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.date_debut')) }}</small>
-                  <span>
-                    @if ($itemRealisationMicroCompetence->date_debut)
-                    {{ \Carbon\Carbon::parse($itemRealisationMicroCompetence->date_debut)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.dernier_update')) }}</small>
-                  <span>
-                    @if ($itemRealisationMicroCompetence->dernier_update)
-                    {{ \Carbon\Carbon::parse($itemRealisationMicroCompetence->dernier_update)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.lien_livrable')) }}</small>
-    {{-- Lien cliquable --}}
-    @if(!is_null($itemRealisationMicroCompetence->lien_livrable) && $itemRealisationMicroCompetence->lien_livrable !== '')
-        <a href="{{ $itemRealisationMicroCompetence->lien_livrable }}" target="_blank">
-            <i class="fas fa-link mr-1"></i>
-            {{ $itemRealisationMicroCompetence->lien_livrable }}
-        </a>
-    @else
-        <span class="text-muted">—</span>
-    @endif
 
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.progression_cache')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.progression_cache ?? '—'"></strong>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.pourcentage_non_valide_cache')) }}</small>
-                  <span>
-                  @if(! is_null($itemRealisationMicroCompetence->pourcentage_non_valide_cache))
-                  {{ number_format($itemRealisationMicroCompetence->pourcentage_non_valide_cache, 2, '.', '') }}
-                  @else
-                  —
-                  @endif
-                  </span>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.note_cache')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.note_cache ?? '—'"></strong>
                 </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.bareme_non_evalue_cache')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.bareme_non_evalue_cache ?? '—'"></strong>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.date_debut')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.date_debut || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.dernier_update')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.dernier_update || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.lien_livrable')) }}</span>
+                    <template x-if="item.lien_livrable">
+                        <a :href="item.lien_livrable" target="_blank" class="aui-btn aui-btn-soft aui-btn-xs">
+                            <i class="fas fa-external-link-alt"></i>
+                            <span>{{ __('Ouvrir le lien') }}</span>
+                        </a>
+                    </template>
+                    <template x-if="!item.lien_livrable">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationMicroCompetence.pourcentage_non_valide_cache')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.pourcentage_non_valide_cache ?? '—'"></strong>
+                </div>
+
+
             </div>
+
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgApprentissage::realisationUa.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.realisationUas_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.realisationUas_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgApprentissage::realisationUa.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="realisationUa in relations.realisationUas_preview" :key="realisationUa.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="realisationUa.id || ('#' + realisationUa.id)"></strong>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('realisationMicroCompetences.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-realisationMicroCompetence')
-          <x-action-button :entity="$itemRealisationMicroCompetence" actionName="edit">
-          @can('update', $itemRealisationMicroCompetence)
-              <a href="{{ route('realisationMicroCompetences.edit', ['realisationMicroCompetence' => $itemRealisationMicroCompetence->id]) }}" data-id="{{$itemRealisationMicroCompetence->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgApprentissage::realisationMicroCompetence.singular") }} : {{ $itemRealisationMicroCompetence }}';
-    window.showUIId = 'realisationMicroCompetence-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['realisationMicroCompetence-show']);
+        }, $__env, $__env))();
+    }
+@endphp

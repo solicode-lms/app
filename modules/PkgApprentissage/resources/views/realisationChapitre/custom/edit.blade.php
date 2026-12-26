@@ -1,1 +1,0 @@
-@extends('PkgApprentissage::realisationChapitre.edit')

@@ -1,446 +1,452 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'realisationUaPrototype';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $formModalConfig = [
+        'entity' => 'realisationUaPrototype',
+        'channel' => $channel,
+        'afterCreateAction' => 'close',
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgApprentissage::realisationUaPrototype.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgApprentissage::realisationUaPrototype.singular'),
+        'bulkTitlePrefix' => __('PkgApprentissage::realisationUaPrototype.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'realisationUaPrototype_ids',
+        'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => true,
+        'defaultFields' => [
+            'realisation_tache_id' => '',
+            'realisation_ua_id' => '',
+            'bareme' => '',
+            'note' => '',
+            'remarque_formateur' => '',
+            'date_debut' => '',
+            'date_fin' => '',
+            'note_qcm' => '',
+            'reponseQcms' => [],
+            'barem_qcm' => '',
+        ],
+        'urls' => [
+            'store' => route('realisationUaPrototypes.store'),
+            'update' => route('realisationUaPrototypes.update', ['realisationUaPrototype' => ':id']),
+            'show' => route('realisationUaPrototypes.show', ['realisationUaPrototype' => ':id']),
+            'bulkUpdate' => route('realisationUaPrototypes.bulkUpdate'),
+            'dataCalcul' => route('realisationUaPrototypes.dataCalcul'),
+        ],
+    ];
+@endphp
 
 @section('realisationUaPrototype-form')
-<form 
-    class="crud-form custom-form context-state container" 
-    id="realisationUaPrototypeForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('realisationUaPrototypes.bulkUpdate') : ($itemRealisationUaPrototype->id ? route('realisationUaPrototypes.update', $itemRealisationUaPrototype->id) : route('realisationUaPrototypes.store')) }}"
-    method="POST"
-    novalidate > 
-    
-    @csrf
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgApprentissage::realisationUaPrototype.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form space-y-4"
+              @submit.prevent="submit()"
+              novalidate>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
+            </div>
 
-    @if ($itemRealisationUaPrototype->id)
-        <input type="hidden" name="id" value="{{ $itemRealisationUaPrototype->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($realisationUaPrototype_ids))
-        @foreach ($realisationUaPrototype_ids as $id)
-            <input type="hidden" name="realisationUaPrototype_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
 
-    <div class="card-body">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-12" x-show="canEditField('realisation_tache_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('realisation_tache_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="realisation_tache_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_realisation_tache_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_realisation_tache_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.singular')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_realisation_tache_id"
+                        name="realisation_tache_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.realisation_tache_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('realisation_tache_id') || isReadOnly('realisation_tache_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($realisationTaches ?? collect()) as $realisationTache)
+                            <option value="{{ $realisationTache->id }}">
+                                {{ $realisationTache }}
+                            </option>
+                        @endforeach
+                    </select>
 
-
-  
-
-  
-    
-
-    
-    <div class="row">
-        <x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="realisation_tache_id" :bulkEdit="$bulkEdit">
-      @php $canEditrealisation_tache_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin')) : (empty($itemRealisationUaPrototype->id) || Auth::user()->hasAnyRole(explode(',', 'admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditrealisation_tache_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="realisation_tache_id" 
-              id="bulk_field_realisation_tache_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="realisation_tache_id">
-            {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.realisation_tache_id')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="realisation_tache_id" 
-            {{ $canEditrealisation_tache_id ? '' : 'disabled' }}
-            required
-            
-            
-            name="realisation_tache_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($realisationTaches as $realisationTache)
-                    <option value="{{ $realisationTache->id }}" 
-                        {{ (isset($itemRealisationUaPrototype) && $itemRealisationUaPrototype->realisation_tache_id == $realisationTache->id) || (old('realisation_tache_id>') == $realisationTache->id) ? 'selected' : '' }}>
-                        {{ $realisationTache }}
-                    </option>
-                @endforeach
-            </select>
-          @error('realisation_tache_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="realisation_ua_id" :bulkEdit="$bulkEdit">
-      @php $canEditrealisation_ua_id = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin')) : (empty($itemRealisationUaPrototype->id) || Auth::user()->hasAnyRole(explode(',', 'admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditrealisation_ua_id ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="realisation_ua_id" 
-              id="bulk_field_realisation_ua_id" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="realisation_ua_id">
-            {{ ucfirst(__('PkgApprentissage::realisationUa.singular')) }}
-            <span class="text-danger">*</span>
-          </label>
-                      <select 
-            id="realisation_ua_id" 
-            {{ $canEditrealisation_ua_id ? '' : 'disabled' }}
-            required
-            
-            
-            name="realisation_ua_id" 
-            class="form-control select2">
-             <option value="">Sélectionnez une option</option>
-                @foreach ($realisationUas as $realisationUa)
-                    <option value="{{ $realisationUa->id }}" 
-                        {{ (isset($itemRealisationUaPrototype) && $itemRealisationUaPrototype->realisation_ua_id == $realisationUa->id) || (old('realisation_ua_id>') == $realisationUa->id) ? 'selected' : '' }}>
-                        {{ $realisationUa }}
-                    </option>
-                @endforeach
-            </select>
-          @error('realisation_ua_id')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="bareme" :bulkEdit="$bulkEdit">
-      @php $canEditbareme = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin')) : (empty($itemRealisationUaPrototype->id) || Auth::user()->hasAnyRole(explode(',', 'admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditbareme ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="bareme" 
-              id="bulk_field_bareme" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="bareme">
-            {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.bareme')) }}
-            <span class="text-danger">*</span>
-          </label>
-              <input
-        name="bareme"
-        type="number"
-        class="form-control"
-        required
-        
-        
-        id="bareme"
-        {{ $canEditbareme ? '' : 'disabled' }}
-        step="0.01"
-        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.bareme') }}"
-        value="{{ $itemRealisationUaPrototype ? number_format($itemRealisationUaPrototype->bareme, 2, '.', '') : old('bareme') }}">
-          @error('bareme')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="note" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="note" 
-              id="bulk_field_note" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="note">
-            {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note')) }}
-            
-          </label>
-              <input
-        name="note"
-        type="number"
-        class="form-control"
-        
-        
-        
-        id="note"
-        step="0.01"
-        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.note') }}"
-        value="{{ $itemRealisationUaPrototype ? number_format($itemRealisationUaPrototype->note, 2, '.', '') : old('note') }}">
-          @error('note')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="remarque_formateur" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-12">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="remarque_formateur" 
-              id="bulk_field_remarque_formateur" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="remarque_formateur">
-            {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.remarque_formateur')) }}
-            
-          </label>
-                      <textarea rows="" cols=""
-                name="remarque_formateur"
-                class="form-control richText"
-                
-                
-                
-                id="remarque_formateur">
-                {!! \App\Helpers\TextHelper::sanitizeTextarea(old('remarque_formateur', $itemRealisationUaPrototype->remarque_formateur ?? '')) !!}
-                </textarea>
-          @error('remarque_formateur')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="date_debut" :bulkEdit="$bulkEdit">
-      @php $canEditdate_debut = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin')) : (empty($itemRealisationUaPrototype->id) || Auth::user()->hasAnyRole(explode(',', 'admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditdate_debut ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_debut" 
-              id="bulk_field_date_debut" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_debut">
-            {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_debut')) }}
-            
-          </label>
-                      <input
-                name="date_debut"
-                type="text"
-                class="form-control datetimepicker"
-                
-                
-                
-                id="date_debut"
-                {{ $canEditdate_debut ? '' : 'disabled' }}
-                placeholder="{{ __('PkgApprentissage::realisationUaPrototype.date_debut') }}"
-                value="{{ $itemRealisationUaPrototype ? $itemRealisationUaPrototype->date_debut : old('date_debut') }}">
-
-          @error('date_debut')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="date_fin" :bulkEdit="$bulkEdit">
-      @php $canEditdate_fin = $bulkEdit ? Auth::user()->hasAnyRole(explode(',', 'admin')) : (empty($itemRealisationUaPrototype->id) || Auth::user()->hasAnyRole(explode(',', 'admin')) ); @endphp
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-                {{ $canEditdate_fin ? '' : 'disabled' }}
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="date_fin" 
-              id="bulk_field_date_fin" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="date_fin">
-            {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_fin')) }}
-            
-          </label>
-                      <input
-                name="date_fin"
-                type="text"
-                class="form-control datetimepicker"
-                
-                
-                
-                id="date_fin"
-                {{ $canEditdate_fin ? '' : 'disabled' }}
-                placeholder="{{ __('PkgApprentissage::realisationUaPrototype.date_fin') }}"
-                value="{{ $itemRealisationUaPrototype ? $itemRealisationUaPrototype->date_fin : old('date_fin') }}">
-
-          @error('date_fin')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="note_qcm" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="note_qcm" 
-              id="bulk_field_note_qcm" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="note_qcm">
-            {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note_qcm')) }}
-            
-          </label>
-              <input
-        name="note_qcm"
-        type="number"
-        class="form-control"
-        
-        
-        
-        id="note_qcm"
-        step="0.01"
-        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.note_qcm') }}"
-        value="{{ $itemRealisationUaPrototype ? number_format($itemRealisationUaPrototype->note_qcm, 2, '.', '') : old('note_qcm') }}">
-          @error('note_qcm')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="reponseQcms" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="reponseQcms" 
-              id="bulk_field_reponseQcms" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="reponseQcms">
-            {{ ucfirst(__('PkgQcm::reponseQcm.plural')) }}
-            
-          </label>
-                      <select
-                id="reponseQcms"
-                name="reponseQcms[]"
-                class="form-control select2"
-                
-                
-                multiple="multiple">
-               
-                @foreach ($reponseQcms as $reponseQcm)
-                    <option value="{{ $reponseQcm->id }}" 
-                        {{ (isset($itemRealisationUaPrototype) && $itemRealisationUaPrototype->reponseQcms && $itemRealisationUaPrototype->reponseQcms->contains('id', $reponseQcm->id)) || (is_array(old('reponseQcms')) && in_array($reponseQcm->id, old('reponseQcms'))) ? 'selected' : '' }}>
-                        {{ $reponseQcm }}
-                    </option>
-                @endforeach
-            </select>
-          @error('reponseQcms')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
-
-<x-form-field :defined_vars="get_defined_vars()" :entity="$itemRealisationUaPrototype" field="barem_qcm" :bulkEdit="$bulkEdit">
-
-      <div class="form-group col-12 col-md-6">
-          @if ($bulkEdit)
-          <div class="bulk-check">
-              <input 
-              type="checkbox" 
-              class="check-input" 
-              name="fields_modifiables[]" 
-              value="barem_qcm" 
-              id="bulk_field_barem_qcm" 
-              title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-          </div>
-          @endif
-          <label for="barem_qcm">
-            {{ ucfirst(__('PkgApprentissage::realisationUaPrototype.barem_qcm')) }}
-            
-          </label>
-              <input
-        name="barem_qcm"
-        type="number"
-        class="form-control"
-        
-        
-        
-        id="barem_qcm"
-        step="0.01"
-        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.barem_qcm') }}"
-        value="{{ $itemRealisationUaPrototype ? number_format($itemRealisationUaPrototype->barem_qcm, 2, '.', '') : old('barem_qcm') }}">
-          @error('barem_qcm')
-            <div class="text-danger">{{ $message }}</div>
-          @enderror
-      </div>
-  
-</x-form-field>
+                    <p class="aui-error" x-show="errors.realisation_tache_id" x-text="errors.realisation_tache_id?.[0]"></p>
+                </div>
 
 
+                <div class="md:col-span-6" x-show="canEditField('realisation_ua_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('realisation_ua_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="realisation_ua_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_realisation_ua_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_realisation_ua_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUa.singular')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_realisation_ua_id"
+                        name="realisation_ua_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.realisation_ua_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('realisation_ua_id') || isReadOnly('realisation_ua_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($realisationUas ?? collect()) as $realisationUa)
+                            <option value="{{ $realisationUa->id }}">
+                                {{ $realisationUa }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.realisation_ua_id" x-text="errors.realisation_ua_id?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('bareme')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="bareme"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_bareme"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_bareme" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.bareme')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_bareme"
+                        name="bareme"
+                        type="number"
+                        step="0.01"
+                        class="aui-input aui-tabular"
+                        :class="{ 'aui-input-error': errors.bareme }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('bareme')"
+                        :disabled="isLocked('bareme')"
+                        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.bareme') }}"
+                        x-model="form.bareme"
+                        @input="markBulkField('bareme')"
+                    >
+
+                    <p class="aui-error" x-show="errors.bareme" x-text="errors.bareme?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('note')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="note"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_note"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_note" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_note"
+                        name="note"
+                        type="number"
+                        step="0.01"
+                        class="aui-input aui-tabular"
+                        :class="{ 'aui-input-error': errors.note }"
+                        :readonly="isReadOnly('note')"
+                        :disabled="isLocked('note')"
+                        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.note') }}"
+                        x-model="form.note"
+                        @input="markBulkField('note')"
+                    >
+
+                    <p class="aui-error" x-show="errors.note" x-text="errors.note?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-12" x-show="canEditField('remarque_formateur')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="remarque_formateur"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_remarque_formateur"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_remarque_formateur" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.remarque_formateur')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_remarque_formateur"
+                        name="remarque_formateur"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.remarque_formateur }"
+                        :readonly="isReadOnly('remarque_formateur')"
+                        :disabled="isLocked('remarque_formateur')"
+                        x-model="form.remarque_formateur"
+                        @input="markBulkField('remarque_formateur')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.remarque_formateur" x-text="errors.remarque_formateur?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('date_debut')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="date_debut"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_date_debut"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_date_debut" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_debut')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_date_debut"
+                        name="date_debut"
+                        type="text"
+                        class="aui-input datetimepicker"
+                        :class="{ 'aui-input-error': errors.date_debut }"
+                        :readonly="isReadOnly('date_debut')"
+                        :disabled="isLocked('date_debut')"
+                        placeholder="YYYY-MM-DD HH:mm"
+                        x-model="form.date_debut"
+                        @input="markBulkField('date_debut')"
+                    >
+
+                    <p class="aui-error" x-show="errors.date_debut" x-text="errors.date_debut?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('date_fin')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="date_fin"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_date_fin"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_date_fin" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.date_fin')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_date_fin"
+                        name="date_fin"
+                        type="text"
+                        class="aui-input datetimepicker"
+                        :class="{ 'aui-input-error': errors.date_fin }"
+                        :readonly="isReadOnly('date_fin')"
+                        :disabled="isLocked('date_fin')"
+                        placeholder="YYYY-MM-DD HH:mm"
+                        x-model="form.date_fin"
+                        @input="markBulkField('date_fin')"
+                    >
+
+                    <p class="aui-error" x-show="errors.date_fin" x-text="errors.date_fin?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('note_qcm')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="note_qcm"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_note_qcm"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_note_qcm" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.note_qcm')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_note_qcm"
+                        name="note_qcm"
+                        type="number"
+                        step="0.01"
+                        class="aui-input aui-tabular"
+                        :class="{ 'aui-input-error': errors.note_qcm }"
+                        :readonly="isReadOnly('note_qcm')"
+                        :disabled="isLocked('note_qcm')"
+                        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.note_qcm') }}"
+                        x-model="form.note_qcm"
+                        @input="markBulkField('note_qcm')"
+                    >
+
+                    <p class="aui-error" x-show="errors.note_qcm" x-text="errors.note_qcm?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('reponseQcms')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="reponseQcms"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_reponseQcms"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_reponseQcms" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgQcm::reponseQcm.plural')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_reponseQcms"
+                        name="reponseQcms[]"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.reponseQcms }"
+                        :disabled="isLocked('reponseQcms') || isReadOnly('reponseQcms')"
+                        multiple="multiple"
+                    >
+                        @foreach(($reponseQcms ?? collect()) as $reponseQcm)
+                            <option value="{{ $reponseQcm->id }}">
+                                {{ $reponseQcm }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.reponseQcms" x-text="errors.reponseQcms?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('barem_qcm')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="barem_qcm"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_barem_qcm"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_barem_qcm" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgApprentissage::realisationUaPrototype.barem_qcm')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_barem_qcm"
+                        name="barem_qcm"
+                        type="number"
+                        step="0.01"
+                        class="aui-input aui-tabular"
+                        :class="{ 'aui-input-error': errors.barem_qcm }"
+                        :readonly="isReadOnly('barem_qcm')"
+                        :disabled="isLocked('barem_qcm')"
+                        placeholder="{{ __('PkgApprentissage::realisationUaPrototype.barem_qcm') }}"
+                        x-model="form.barem_qcm"
+                        @input="markBulkField('barem_qcm')"
+                    >
+
+                    <p class="aui-error" x-show="errors.barem_qcm" x-text="errors.barem_qcm?.[0]"></p>
+                </div>
+
+
+
+            </div>
+        </form>
+        </div>
+
+        <div class="aui-modal-footer justify-between">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </div>
     </div>
-  
-
-
-    </div>
-
-    <div class="card-footer">
-        <a href="{{ route('realisationUaPrototypes.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemRealisationUaPrototype->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
+</x-ui.modal>
 @show
-
-
-<script>
-
-</script>
-<script>
-    
-    @if ($bulkEdit)
-        window.modalTitle = '{{__("PkgApprentissage::realisationUaPrototype.singular") }} : {{__("Core::msg.edition_en_masse") }}'
-    @else
-        window.modalTitle = '{{__("PkgApprentissage::realisationUaPrototype.singular") }} : {{$itemRealisationUaPrototype}}'
-    @endif
-     window.contextState = @json($contextState);
-     window.sessionState = @json($sessionState);
-     window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['realisationUaPrototype-form']);
+        }, $__env, $__env))();
+    }
+@endphp

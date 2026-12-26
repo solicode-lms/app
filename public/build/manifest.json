@@ -1,6 +1,6 @@
 {
-  "_registerAlpineCrud-C5QYE1Iz.js": {
-    "file": "assets/registerAlpineCrud-C5QYE1Iz.js",
+  "_registerAlpineCrud-Cp14RSY2.js": {
+    "file": "assets/registerAlpineCrud-Cp14RSY2.js",
     "name": "registerAlpineCrud"
   },
   "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot": {
@@ -80,7 +80,7 @@
     "src": "node_modules/admin-lte/plugins/summernote/font/summernote.woff2"
   },
   "resources/css/admin-tw.css": {
-    "file": "assets/admin-tw-Bhb04kz0.css",
+    "file": "assets/admin-tw-B4sTTL-q.css",
     "src": "resources/css/admin-tw.css",
     "isEntry": true
   },
@@ -146,26 +146,26 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-RVTLJ9Q3.css",
+    "file": "assets/public-Bqwl1VV2.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/admin-tw.js": {
-    "file": "assets/admin-tw-B3T7WVye.js",
+    "file": "assets/admin-tw-Ta9fJaqi.js",
     "name": "admin-tw",
     "src": "resources/js/admin-tw.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-C5QYE1Iz.js"
+      "_registerAlpineCrud-Cp14RSY2.js"
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-BT5_z6Ea.js",
+    "file": "assets/admin-BtXwbmLE.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-C5QYE1Iz.js"
+      "_registerAlpineCrud-Cp14RSY2.js"
     ],
     "css": [
       "assets/admin-C9kWgRmX.css"

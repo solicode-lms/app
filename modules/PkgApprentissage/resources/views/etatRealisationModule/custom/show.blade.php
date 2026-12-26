@@ -1,1 +1,0 @@
-@extends('PkgApprentissage::etatRealisationModule.show')

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseRealisationMicroCompetenceSeeder extends Seeder
 {
     public static int $order = 82;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -97,24 +97,24 @@ class BaseRealisationMicroCompetenceSeeder extends Seeder
                 }
 
 
-                $realisationMicroCompetenceData =[
-                        "micro_competence_id" => $micro_competence_id,
-                        "apprenant_id" => $apprenant_id,
-                        "progression_cache" => isset($row["progression_cache"]) && $row["progression_cache"] !== "" ? $row["progression_cache"] : null,
-                        "note_cache" => isset($row["note_cache"]) && $row["note_cache"] !== "" ? $row["note_cache"] : null,
-                        "etat_realisation_micro_competence_id" => $etat_realisation_micro_competence_id,
-                        "bareme_cache" => isset($row["bareme_cache"]) && $row["bareme_cache"] !== "" ? $row["bareme_cache"] : null,
-                        "bareme_non_evalue_cache" => isset($row["bareme_non_evalue_cache"]) && $row["bareme_non_evalue_cache"] !== "" ? $row["bareme_non_evalue_cache"] : null,
-                        "commentaire_formateur" => isset($row["commentaire_formateur"]) && $row["commentaire_formateur"] !== "" ? $row["commentaire_formateur"] : null,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                        "dernier_update" => isset($row["dernier_update"]) && $row["dernier_update"] !== "" ? $row["dernier_update"] : null,
-                        "realisation_competence_id" => $realisation_competence_id,
-                        "lien_livrable" => isset($row["lien_livrable"]) && $row["lien_livrable"] !== "" ? $row["lien_livrable"] : null,
-                        "progression_ideal_cache" => isset($row["progression_ideal_cache"]) && $row["progression_ideal_cache"] !== "" ? $row["progression_ideal_cache"] : null,
-                        "taux_rythme_cache" => isset($row["taux_rythme_cache"]) && $row["taux_rythme_cache"] !== "" ? $row["taux_rythme_cache"] : null,
-                        "pourcentage_non_valide_cache" => isset($row["pourcentage_non_valide_cache"]) && $row["pourcentage_non_valide_cache"] !== "" ? $row["pourcentage_non_valide_cache"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $realisationMicroCompetenceData = [
+                        'micro_competence_id' => $micro_competence_id,
+                        'apprenant_id' => $apprenant_id,
+                        'progression_cache' => isset($row['progression_cache']) && $row['progression_cache'] !== '' ? $row['progression_cache'] : null,
+                        'note_cache' => isset($row['note_cache']) && $row['note_cache'] !== '' ? $row['note_cache'] : null,
+                        'etat_realisation_micro_competence_id' => $etat_realisation_micro_competence_id,
+                        'bareme_cache' => isset($row['bareme_cache']) && $row['bareme_cache'] !== '' ? $row['bareme_cache'] : null,
+                        'bareme_non_evalue_cache' => isset($row['bareme_non_evalue_cache']) && $row['bareme_non_evalue_cache'] !== '' ? $row['bareme_non_evalue_cache'] : null,
+                        'commentaire_formateur' => isset($row['commentaire_formateur']) && $row['commentaire_formateur'] !== '' ? $row['commentaire_formateur'] : null,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                        'dernier_update' => isset($row['dernier_update']) && $row['dernier_update'] !== '' ? $row['dernier_update'] : null,
+                        'realisation_competence_id' => $realisation_competence_id,
+                        'lien_livrable' => isset($row['lien_livrable']) && $row['lien_livrable'] !== '' ? $row['lien_livrable'] : null,
+                        'progression_ideal_cache' => isset($row['progression_ideal_cache']) && $row['progression_ideal_cache'] !== '' ? $row['progression_ideal_cache'] : null,
+                        'taux_rythme_cache' => isset($row['taux_rythme_cache']) && $row['taux_rythme_cache'] !== '' ? $row['taux_rythme_cache'] : null,
+                        'pourcentage_non_valide_cache' => isset($row['pourcentage_non_valide_cache']) && $row['pourcentage_non_valide_cache'] !== '' ? $row['pourcentage_non_valide_cache'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $realisationMicroCompetence = null;
@@ -128,6 +128,7 @@ class BaseRealisationMicroCompetenceSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

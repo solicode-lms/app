@@ -1090,5 +1090,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "RealisationModule_statut_docimologique",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "realisation_modules_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "realisation_modules",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

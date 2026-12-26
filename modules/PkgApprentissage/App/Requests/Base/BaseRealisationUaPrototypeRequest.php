@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -50,17 +50,17 @@ class BaseRealisationUaPrototypeRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.realisation_tache_id')]),
-            'realisation_ua_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.realisation_ua_id')]),
-            'bareme.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.bareme')]),
-            'note.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.note')]),
-            'remarque_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.remarque_formateur')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.date_fin')]),
-            'note_qcm.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.note_qcm')]),
-            'reponseQcms.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.reponseQcms')]),
-            'reponseQcms.array' => __('validation.array', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.reponseQcms')]),
-            'barem_qcm.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationUaPrototype.barem_qcm')])
+            'realisation_tache_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.realisation_tache_id')]),
+            'realisation_ua_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.realisation_ua_id')]),
+            'bareme.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.bareme')]),
+            'note.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.note')]),
+            'remarque_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.remarque_formateur')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.date_fin')]),
+            'note_qcm.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.note_qcm')]),
+            'reponseQcms.required' => __('validation.required', ['attribute' => __('PkgQcm::reponseQcm.plural')]),
+            'reponseQcms.array' => __('validation.array', ['attribute' => __('PkgQcm::reponseQcm.plural')]),
+            'barem_qcm.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.barem_qcm')])
         ];
     }
 

@@ -5,6 +5,11 @@ import { permissionsMatrix } from './pkg-autorisation/permissionsMatrix';
 
 const THEME_STORAGE_KEY = 'activeui-theme';
 const SIDEBAR_STORAGE_KEY = 'activeui-sidebar-collapsed';
+const ERROR_HISTORY_STORAGE_KEY = 'activeui-error-history';
+const MAX_ERROR_HISTORY_ITEMS = 25;
+const DEFAULT_TOAST_DURATION_MS = 4200;
+const DEFAULT_DANGER_TOAST_DURATION_MS = 8000;
+const RESUME_TOAST_MIN_MS = 2500;
 const VALID_THEMES = ['indigo', 'teal', 'dark'];
 
 function resolveInitialTheme() {
@@ -24,6 +29,31 @@ function resolveInitialSidebarCollapsed() {
         return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
     } catch (_) {
         return false;
+    }
+}
+
+function loadErrorHistory() {
+    try {
+        const raw = window.sessionStorage.getItem(ERROR_HISTORY_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+            .filter((item) => item && typeof item === 'object' && item.message)
+            .slice(0, MAX_ERROR_HISTORY_ITEMS);
+    } catch (_) {
+        return [];
+    }
+}
+
+function saveErrorHistory(items) {
+    try {
+        window.sessionStorage.setItem(
+            ERROR_HISTORY_STORAGE_KEY,
+            JSON.stringify((Array.isArray(items) ? items : []).slice(0, MAX_ERROR_HISTORY_ITEMS))
+        );
+    } catch (_) {
+        // Ignorer les erreurs de stockage privé
     }
 }
 
@@ -49,7 +79,12 @@ Alpine.store('activeUi', {
     modalStack: [],
     modalMeta: {},
     toasts: [],
+    errorHistory: loadErrorHistory(),
     _toastSeq: 0,
+
+    get unreadErrorCount() {
+        return this.errorHistory.filter((item) => Boolean(item.unread)).length;
+    },
 
     init() {
         this.applyTheme(this.theme);
@@ -139,18 +174,172 @@ Alpine.store('activeUi', {
         return 50 + Math.max(0, index) * 10;
     },
 
-    notify({ type = 'info', title = '', message = '', duration = 4200 } = {}) {
+    notify({ type = 'info', title = '', message = '', details = '', duration } = {}) {
         const id = ++this._toastSeq;
         const normalizedType = type === 'error' ? 'danger' : type;
-        this.toasts.push({ id, type: normalizedType, title, message });
+        const resolvedTitle = title || (normalizedType === 'danger' ? 'Erreur' : '');
+        const resolvedDuration = duration === undefined
+            ? (normalizedType === 'danger' ? DEFAULT_DANGER_TOAST_DURATION_MS : DEFAULT_TOAST_DURATION_MS)
+            : Number(duration);
+        const safeMessage = String(message ?? '');
+        const safeDetails = String(details ?? '');
 
-        if (duration > 0) {
-            window.setTimeout(() => this.dismissToast(id), duration);
+        const toast = {
+            id,
+            type: normalizedType,
+            title: resolvedTitle,
+            message: safeMessage,
+            details: safeDetails,
+            duration: resolvedDuration,
+            remainingMs: resolvedDuration,
+            startedAt: null,
+            timerId: null,
+            hovered: false,
+            pinned: false,
+        };
+
+        this.toasts.push(toast);
+
+        if (normalizedType === 'danger') {
+            const historyEntry = {
+                id: `err-${Date.now()}-${id}`,
+                type: 'danger',
+                title: resolvedTitle || 'Erreur',
+                message: safeMessage,
+                details: safeDetails,
+                url: typeof window !== 'undefined' ? window.location.pathname : '',
+                timestamp: new Date().toLocaleTimeString('fr-FR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                }),
+                unread: true,
+            };
+            this.errorHistory = [historyEntry, ...this.errorHistory].slice(0, MAX_ERROR_HISTORY_ITEMS);
+            saveErrorHistory(this.errorHistory);
+        }
+
+        this._scheduleToastTimer(toast);
+    },
+
+    _scheduleToastTimer(toast, delayMs = null) {
+        if (!toast) return;
+        if (toast.timerId !== null) {
+            window.clearTimeout(toast.timerId);
+            toast.timerId = null;
+        }
+
+        const ms = delayMs !== null ? Number(delayMs) : Number(toast.remainingMs);
+        if (toast.pinned || toast.hovered || !(ms > 0)) {
+            toast.startedAt = null;
+            return;
+        }
+
+        toast.remainingMs = ms;
+        toast.startedAt = Date.now();
+        toast.timerId = window.setTimeout(() => this.dismissToast(toast.id), ms);
+    },
+
+    pauseToast(id) {
+        const toast = this.toasts.find((item) => item.id === id);
+        if (!toast) return;
+
+        if (toast.timerId !== null) {
+            window.clearTimeout(toast.timerId);
+            toast.timerId = null;
+            if (toast.startedAt !== null) {
+                const elapsed = Date.now() - toast.startedAt;
+                toast.remainingMs = Math.max(0, toast.remainingMs - elapsed);
+            }
+            toast.startedAt = null;
+        }
+        toast.hovered = true;
+    },
+
+    resumeToast(id) {
+        const toast = this.toasts.find((item) => item.id === id);
+        if (!toast) return;
+
+        toast.hovered = false;
+        if (toast.pinned || !(toast.duration > 0)) {
+            return;
+        }
+
+        const nextDelay = Math.max(toast.remainingMs || 0, RESUME_TOAST_MIN_MS);
+        this._scheduleToastTimer(toast, nextDelay);
+    },
+
+    togglePinToast(id) {
+        const toast = this.toasts.find((item) => item.id === id);
+        if (!toast) return;
+
+        toast.pinned = !toast.pinned;
+        if (toast.pinned) {
+            if (toast.timerId !== null) {
+                window.clearTimeout(toast.timerId);
+                toast.timerId = null;
+                if (toast.startedAt !== null) {
+                    const elapsed = Date.now() - toast.startedAt;
+                    toast.remainingMs = Math.max(0, toast.remainingMs - elapsed);
+                }
+                toast.startedAt = null;
+            }
+            return;
+        }
+
+        if (!toast.hovered && toast.duration > 0) {
+            const nextDelay = Math.max(toast.remainingMs || 0, RESUME_TOAST_MIN_MS);
+            this._scheduleToastTimer(toast, nextDelay);
         }
     },
 
     dismissToast(id) {
-        this.toasts = this.toasts.filter((toast) => toast.id !== id);
+        const toast = this.toasts.find((item) => item.id === id);
+        if (toast && toast.timerId !== null) {
+            window.clearTimeout(toast.timerId);
+            toast.timerId = null;
+        }
+        this.toasts = this.toasts.filter((item) => item.id !== id);
+    },
+
+    openErrorHistory() {
+        this.errorHistory = this.errorHistory.map((item) => ({ ...item, unread: false }));
+        saveErrorHistory(this.errorHistory);
+        this.openModal('activeui-error-history');
+    },
+
+    removeErrorHistoryItem(id) {
+        this.errorHistory = this.errorHistory.filter((item) => item.id !== id);
+        saveErrorHistory(this.errorHistory);
+    },
+
+    clearErrorHistory() {
+        this.errorHistory = [];
+        saveErrorHistory(this.errorHistory);
+    },
+
+    copyText(text) {
+        const content = String(text ?? '');
+        if (!content || typeof navigator === 'undefined') return Promise.resolve(false);
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            return navigator.clipboard.writeText(content).then(() => true).catch(() => false);
+        }
+
+        try {
+            const textarea = document.createElement('textarea');
+            textarea.value = content;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(textarea);
+            return Promise.resolve(Boolean(ok));
+        } catch (_) {
+            return Promise.resolve(false);
+        }
     },
 
     toggleFullscreen() {
@@ -370,9 +559,15 @@ function bootActiveUi() {
     if (Array.isArray(window.notifications)) {
         window.notifications.forEach((notification) => {
             if (!notification?.message) return;
+            const normalizedType = notification.type === 'error' ? 'danger' : (notification.type || 'info');
             store.notify({
-                type: notification.type || 'info',
+                type: normalizedType,
+                title: notification.title || (normalizedType === 'danger' ? 'Erreur' : ''),
                 message: notification.message,
+                details: notification.details || '',
+                duration: notification.duration !== undefined
+                    ? notification.duration
+                    : (normalizedType === 'danger' ? DEFAULT_DANGER_TOAST_DURATION_MS : DEFAULT_TOAST_DURATION_MS),
             });
         });
     }

@@ -96,6 +96,9 @@
     {{-- Conteneur de Toasts non bloquants --}}
     @include('layouts.tw._toasts')
 
+    {{-- Journal consultable des erreurs de session --}}
+    @include('layouts.tw._error_history_drawer')
+
     {{-- Modale Guide utilisateur ActiveUI --}}
     @include('layouts.tw._guide_modal')
 

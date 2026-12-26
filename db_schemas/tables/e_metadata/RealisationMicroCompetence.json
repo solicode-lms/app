@@ -1188,5 +1188,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "RealisationMicroCompetence_bareme_non_evalue_cache",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "realisation_micro_competences_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "realisation_micro_competences",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

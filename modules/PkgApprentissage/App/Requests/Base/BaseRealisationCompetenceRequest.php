@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -55,21 +55,21 @@ class BaseRealisationCompetenceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.competence_id')]),
-            'realisation_module_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.realisation_module_id')]),
-            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.apprenant_id')]),
-            'progression_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.progression_cache')]),
-            'note_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.note_cache')]),
-            'etat_realisation_competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.etat_realisation_competence_id')]),
-            'bareme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.bareme_cache')]),
-            'bareme_non_evalue_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.bareme_non_evalue_cache')]),
-            'dernier_update.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.dernier_update')]),
-            'commentaire_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.commentaire_formateur')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.date_fin')]),
-            'progression_ideal_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.progression_ideal_cache')]),
-            'taux_rythme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.taux_rythme_cache')]),
-            'pourcentage_non_valide_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationCompetence.pourcentage_non_valide_cache')])
+            'competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.competence_id')]),
+            'realisation_module_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.realisation_module_id')]),
+            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.apprenant_id')]),
+            'progression_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.progression_cache')]),
+            'note_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.note_cache')]),
+            'etat_realisation_competence_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.etat_realisation_competence_id')]),
+            'bareme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.bareme_cache')]),
+            'bareme_non_evalue_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.bareme_non_evalue_cache')]),
+            'dernier_update.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.dernier_update')]),
+            'commentaire_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.commentaire_formateur')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.date_fin')]),
+            'progression_ideal_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.progression_ideal_cache')]),
+            'taux_rythme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.taux_rythme_cache')]),
+            'pourcentage_non_valide_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationCompetence.pourcentage_non_valide_cache')])
         ];
     }
 
