@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,12 +24,12 @@ class BaseCompetenceSeeder extends Seeder
 {
     public static int $order = 18;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,13 +82,13 @@ class BaseCompetenceSeeder extends Seeder
                 }
 
 
-                $competenceData =[
-                        "code" => isset($row["code"]) && $row["code"] !== "" ? $row["code"] : null,
-                        "mini_code" => isset($row["mini_code"]) && $row["mini_code"] !== "" ? $row["mini_code"] : null,
-                        "nom" => isset($row["nom"]) && $row["nom"] !== "" ? $row["nom"] : null,
-                        "module_id" => $module_id,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $competenceData = [
+                        'code' => isset($row['code']) && $row['code'] !== '' ? $row['code'] : null,
+                        'mini_code' => isset($row['mini_code']) && $row['mini_code'] !== '' ? $row['mini_code'] : null,
+                        'nom' => isset($row['nom']) && $row['nom'] !== '' ? $row['nom'] : null,
+                        'module_id' => $module_id,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $competence = null;
@@ -102,6 +102,7 @@ class BaseCompetenceSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

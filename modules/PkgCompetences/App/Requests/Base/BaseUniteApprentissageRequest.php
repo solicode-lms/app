@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -31,6 +31,7 @@ class BaseUniteApprentissageRequest extends FormRequest
         return [
             'ordre' => 'required|integer',
             'code' => 'nullable|string|max:255',
+            'type_ua' => 'required|string|max:255',
             'nom' => 'required|string|max:255',
             'micro_competence_id' => 'required',
             'lien' => 'nullable|string|max:255|url',
@@ -46,15 +47,17 @@ class BaseUniteApprentissageRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgCompetences::UniteApprentissage.ordre')]),
-            'code.required' => __('validation.required', ['attribute' => __('PkgCompetences::UniteApprentissage.code')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgCompetences::uniteApprentissage.ordre')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgCompetences::uniteApprentissage.code')]),
             'code.max' => __('validation.codeMax'),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgCompetences::UniteApprentissage.nom')]),
+            'type_ua.required' => __('validation.required', ['attribute' => __('PkgCompetences::uniteApprentissage.type_ua')]),
+            'type_ua.max' => __('validation.type_uaMax'),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgCompetences::uniteApprentissage.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'micro_competence_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::UniteApprentissage.micro_competence_id')]),
-            'lien.required' => __('validation.required', ['attribute' => __('PkgCompetences::UniteApprentissage.lien')]),
+            'micro_competence_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::uniteApprentissage.micro_competence_id')]),
+            'lien.required' => __('validation.required', ['attribute' => __('PkgCompetences::uniteApprentissage.lien')]),
             'lien.max' => __('validation.lienMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCompetences::UniteApprentissage.description')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgCompetences::uniteApprentissage.description')])
         ];
     }
 

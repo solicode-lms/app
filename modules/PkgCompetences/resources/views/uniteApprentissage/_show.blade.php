@@ -1,135 +1,190 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'uniteApprentissage';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'uniteApprentissage',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgCompetences::uniteApprentissage.singular'),
+        'urls' => [
+            'show' => route('uniteApprentissages.show', ['uniteApprentissage' => ':id']),
+            'destroy' => route('uniteApprentissages.destroy', ['uniteApprentissage' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('uniteApprentissage-show')
-<div id="uniteApprentissage-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::uniteApprentissage.code')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemUniteApprentissage->code) && $itemUniteApprentissage->code !== '')
-        {{ $itemUniteApprentissage->code }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgCompetences::uniteApprentissage.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::uniteApprentissage.code')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.code || '—'"></strong>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::uniteApprentissage.type_ua')) }}</small>
-                  @php $typeUaEnum = \Modules\PkgCompetences\App\Enums\TypeUaEnum::tryFrom((string) $itemUniteApprentissage->type_ua); @endphp
-                  @if($typeUaEnum)
-                      <span class="badge {{ $typeUaEnum->badgeClass() }}">{{ $typeUaEnum->label() }} ({{ $typeUaEnum->value }})</span>
-                  @else
-                      <span class="text-muted">{{ $itemUniteApprentissage->type_ua ?? '—' }}</span>
-                  @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::uniteApprentissage.nom')) }}</small>
-@include('PkgCompetences::uniteApprentissage.custom.fields.nom',['entity' => $itemUniteApprentissage])
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::microCompetence.singular')) }}</small>
-@include('PkgCompetences::uniteApprentissage.custom.fields.microCompetence',['entity' => $itemUniteApprentissage])
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::uniteApprentissage.lien')) }}</small>
-    {{-- Lien cliquable --}}
-    @if(!is_null($itemUniteApprentissage->lien) && $itemUniteApprentissage->lien !== '')
-        <a href="{{ $itemUniteApprentissage->lien }}" target="_blank">
-            <i class="fas fa-link mr-1"></i>
-            {{ $itemUniteApprentissage->lien }}
-        </a>
-    @else
-        <span class="text-muted">—</span>
-    @endif
 
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::uniteApprentissage.type_ua')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.type_ua || '—'"></span>
                 </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-chapitre') && $itemUniteApprentissage->chapitres->isNotEmpty())  
-                  || auth()->user()?->can('create-chapitre')
-                  || (auth()->user()?->can('edit-chapitre')  && $itemUniteApprentissage->chapitres->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCompetences::chapitre.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCompetences::chapitre._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'uniteApprentissage.show_' . $itemUniteApprentissage->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            @if(
-                  (auth()->user()?->can('show-critereEvaluation') && $itemUniteApprentissage->critereEvaluations->isNotEmpty())  
-                  || auth()->user()?->can('create-critereEvaluation')
-                  || (auth()->user()?->can('edit-critereEvaluation')  && $itemUniteApprentissage->critereEvaluations->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCompetences::critereEvaluation.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCompetences::critereEvaluation._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'uniteApprentissage.show_' . $itemUniteApprentissage->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::uniteApprentissage.description')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemUniteApprentissage->description) && $itemUniteApprentissage->description !== '')
-                    {!! $itemUniteApprentissage->description !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-question') && $itemUniteApprentissage->questions->isNotEmpty())  
-                  || auth()->user()?->can('create-question')
-                  || (auth()->user()?->can('edit-question')  && $itemUniteApprentissage->questions->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgQcm::question.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgQcm::question._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'uniteApprentissage.show_' . $itemUniteApprentissage->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::uniteApprentissage.nom')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.nom || '—'"></span>
+                </div>
 
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::microCompetence.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.microCompetence_titre || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::uniteApprentissage.lien')) }}</span>
+                    <template x-if="item.lien">
+                        <a :href="item.lien" target="_blank" class="aui-btn aui-btn-soft aui-btn-xs">
+                            <i class="fas fa-external-link-alt"></i>
+                            <span>{{ __('Ouvrir le lien') }}</span>
+                        </a>
+                    </template>
+                    <template x-if="!item.lien">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::uniteApprentissage.description')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.description ? item.description : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::uniteApprentissage.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
+
+
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::chapitre.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.chapitres_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.chapitres_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgCompetences::chapitre.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="chapitre in relations.chapitres_preview" :key="chapitre.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="chapitre.code || ('#' + chapitre.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="chapitre.isOfficiel ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="chapitre.isOfficiel ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::critereEvaluation.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.critereEvaluations_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.critereEvaluations_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgCompetences::critereEvaluation.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="critereEvaluation in relations.critereEvaluations_preview" :key="critereEvaluation.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="critereEvaluation.intitule || ('#' + critereEvaluation.id)"></strong>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::question.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.questions_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.questions_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgQcm::question.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="question in relations.questions_preview" :key="question.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="question.type || ('#' + question.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="question.is_actif ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="question.is_actif ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('uniteApprentissages.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-uniteApprentissage')
-          <x-action-button :entity="$itemUniteApprentissage" actionName="edit">
-          @can('update', $itemUniteApprentissage)
-              <a href="{{ route('uniteApprentissages.edit', ['uniteApprentissage' => $itemUniteApprentissage->id]) }}" data-id="{{$itemUniteApprentissage->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgCompetences::uniteApprentissage.singular") }} : {{ $itemUniteApprentissage }}';
-    window.showUIId = 'uniteApprentissage-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['uniteApprentissage-show']);
+        }, $__env, $__env))();
+    }
+@endphp

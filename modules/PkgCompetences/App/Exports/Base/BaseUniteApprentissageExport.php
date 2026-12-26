@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -34,6 +34,7 @@ class BaseUniteApprentissageExport implements FromCollection, WithHeadings, Shou
             return [
                 'ordre' => 'ordre',
                 'code' => 'code',
+                'type_ua' => 'type_ua',
                 'nom' => 'nom',
                 'micro_competence_reference' => 'micro_competence_reference',
                 'lien' => 'lien',
@@ -44,6 +45,7 @@ class BaseUniteApprentissageExport implements FromCollection, WithHeadings, Shou
             return [
                 'ordre' => __('PkgCompetences::uniteApprentissage.ordre'),
                 'code' => __('PkgCompetences::uniteApprentissage.code'),
+                'type_ua' => __('PkgCompetences::uniteApprentissage.type_ua'),
                 'nom' => __('PkgCompetences::uniteApprentissage.nom'),
                 'micro_competence_reference' => __('PkgCompetences::microCompetence.singular'),
                 'lien' => __('PkgCompetences::uniteApprentissage.lien'),
@@ -62,6 +64,7 @@ class BaseUniteApprentissageExport implements FromCollection, WithHeadings, Shou
             return [
                 'ordre' => (string) $uniteApprentissage->ordre,
                 'code' => $uniteApprentissage->code,
+                'type_ua' => $uniteApprentissage->type_ua,
                 'nom' => $uniteApprentissage->nom,
                 'micro_competence_reference' => $uniteApprentissage->microCompetence?->reference,
                 'lien' => $uniteApprentissage->lien,

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -41,6 +41,7 @@ class BaseChapitreExport implements FromCollection, WithHeadings, ShouldAutoSize
                 'lien' => 'lien',
                 'description' => 'description',
                 'etape' => 'etape',
+                'type_chapitre' => 'type_chapitre',
                 'formateur_reference' => 'formateur_reference',
                 'reference' => 'reference',
                 'is_imitation_ua' => 'is_imitation_ua',
@@ -56,6 +57,7 @@ class BaseChapitreExport implements FromCollection, WithHeadings, ShouldAutoSize
                 'lien' => __('PkgCompetences::chapitre.lien'),
                 'description' => __('PkgCompetences::chapitre.description'),
                 'etape' => __('PkgCompetences::chapitre.etape'),
+                'type_chapitre' => __('PkgCompetences::chapitre.type_chapitre'),
                 'formateur_reference' => __('PkgFormation::formateur.singular'),
                 'reference' => __('Core::msg.reference'),
                 'is_imitation_ua' => __('PkgCompetences::chapitre.is_imitation_ua'),
@@ -79,6 +81,7 @@ class BaseChapitreExport implements FromCollection, WithHeadings, ShouldAutoSize
                 'lien' => $chapitre->lien,
                 'description' => $chapitre->description,
                 'etape' => (string) $chapitre->etape,
+                'type_chapitre' => $chapitre->type_chapitre,
                 'formateur_reference' => $chapitre->formateur?->reference,
                 'reference' => $chapitre->reference,
                 'is_imitation_ua' => $chapitre->is_imitation_ua ? '1' : '0',

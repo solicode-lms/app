@@ -1,84 +1,104 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'critereEvaluation';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'critereEvaluation',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgCompetences::critereEvaluation.singular'),
+        'urls' => [
+            'show' => route('critereEvaluations.show', ['critereEvaluation' => ':id']),
+            'destroy' => route('critereEvaluations.destroy', ['critereEvaluation' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('critereEvaluation-show')
-<div id="critereEvaluation-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::critereEvaluation.ordre')) }}</small>
-                  <span>
-                    @if(! is_null($itemCritereEvaluation->ordre))
-                      {{ $itemCritereEvaluation->ordre }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::critereEvaluation.intitule')) }}</small>
-@include('PkgCompetences::critereEvaluation.custom.fields.intitule',['entity' => $itemCritereEvaluation])
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgCompetences::critereEvaluation.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::critereEvaluation.ordre')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.ordre ?? '—'"></strong>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::critereEvaluation.bareme')) }}</small>
-                  <span>
-                  @if(! is_null($itemCritereEvaluation->bareme))
-                  {{ number_format($itemCritereEvaluation->bareme, 2, '.', '') }}
-                  @else
-                  —
-                  @endif
-                  </span>
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::phaseEvaluation.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemCritereEvaluation->phaseEvaluation)
-                  {{ $itemCritereEvaluation->phaseEvaluation }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
-                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCompetences::uniteApprentissage.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemCritereEvaluation->uniteApprentissage)
-                  {{ $itemCritereEvaluation->uniteApprentissage }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::critereEvaluation.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
                 </div>
-            </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::critereEvaluation.intitule')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.intitule ? item.intitule : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::critereEvaluation.bareme')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.bareme ?? '—'"></strong>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::phaseEvaluation.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.phaseEvaluation_code || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCompetences::uniteApprentissage.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.uniteApprentissage_code || '—'"></span>
+                </div>
+
+
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('critereEvaluations.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-critereEvaluation')
-          <x-action-button :entity="$itemCritereEvaluation" actionName="edit">
-          @can('update', $itemCritereEvaluation)
-              <a href="{{ route('critereEvaluations.edit', ['critereEvaluation' => $itemCritereEvaluation->id]) }}" data-id="{{$itemCritereEvaluation->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgCompetences::critereEvaluation.singular") }} : {{ $itemCritereEvaluation }}';
-    window.showUIId = 'critereEvaluation-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['critereEvaluation-show']);
+        }, $__env, $__env))();
+    }
+@endphp

@@ -862,5 +862,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "Chapitre_type_chapitre",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "chapitres_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "chapitres",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

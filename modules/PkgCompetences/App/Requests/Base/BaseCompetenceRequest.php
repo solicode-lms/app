@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,14 +45,14 @@ class BaseCompetenceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => __('validation.required', ['attribute' => __('PkgCompetences::Competence.code')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgCompetences::competence.code')]),
             'code.max' => __('validation.codeMax'),
-            'mini_code.required' => __('validation.required', ['attribute' => __('PkgCompetences::Competence.mini_code')]),
+            'mini_code.required' => __('validation.required', ['attribute' => __('PkgCompetences::competence.mini_code')]),
             'mini_code.max' => __('validation.mini_codeMax'),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgCompetences::Competence.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgCompetences::competence.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'module_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::Competence.module_id')]),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCompetences::Competence.description')])
+            'module_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::competence.module_id')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgCompetences::competence.description')])
         ];
     }
 

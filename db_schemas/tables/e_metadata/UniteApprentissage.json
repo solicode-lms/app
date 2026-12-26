@@ -763,5 +763,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "UniteApprentissage_type_ua",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "unite_apprentissages_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "unite_apprentissages",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

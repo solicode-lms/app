@@ -545,5 +545,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "competences_hasMany_realisation_competences_competence_id",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "competences_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "competences",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

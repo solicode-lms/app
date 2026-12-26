@@ -1,0 +1,41 @@
+{
+  "module": "PkgCompetences",
+  "models": {
+    "PhaseEvaluation": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-26T14:41:00.719Z",
+      "generation_mode": "business_only"
+    },
+    "CritereEvaluation": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T14:41:40.036Z",
+      "generation_mode": "embedded_crud"
+    },
+    "Chapitre": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T14:41:48.654Z",
+      "generation_mode": "full_crud"
+    },
+    "UniteApprentissage": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T14:47:00.322Z",
+      "generation_mode": "full_crud"
+    },
+    "MicroCompetence": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T14:44:39.757Z",
+      "generation_mode": "full_crud"
+    },
+    "Competence": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T14:42:13.717Z",
+      "generation_mode": "full_crud"
+    }
+  }
+}

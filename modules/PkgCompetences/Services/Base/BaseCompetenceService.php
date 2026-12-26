@@ -1,471 +1,182 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
 namespace Modules\PkgCompetences\Services\Base;
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
-use Modules\Core\App\Manager\JobManager;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\Core\Services\Base3Service;
 use Modules\PkgCompetences\Models\Competence;
-use Modules\Core\Services\BaseService;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\App\Helpers\ValidationRuleConverter;
+use Modules\PkgFormation\Models\Filiere;
+use Modules\PkgFormation\Services\FiliereService;
 
 /**
- * Classe CompetenceService pour gérer la persistance de l'entité Competence.
+ * Service de base généré par Gapp pour l'entité Competence.
+ *
+ * @gapp-version V3
  */
-class BaseCompetenceService extends BaseService
+class BaseCompetenceService extends Base3Service
 {
     /**
-     * Les champs de recherche disponibles pour competences.
+     * Colonnes recherchables et éditables par défaut pour Competence.
      *
-     * @var array
+     * @var array<int, string>
      */
-    protected $fieldsSearchable = [
+    protected array $fieldsSearchable = [
         'code',
         'mini_code',
         'nom',
         'module_id',
         'description',
-        'reference'
+        'reference',
     ];
 
+    protected array $index_with_relations = ['module'];
+    protected array $manyToOneMeta = ['module' => 'code'];
+    protected string $labelAttribute = 'code';
 
+    protected array $inlineEditableFields = [
+        'code',
+        'mini_code',
+        'nom',
+        'module_id',
+    ];
 
-    public function editableFieldsByRoles(): array
-    {
-        return [
-        
-        ];
-    }
-
-
-    /**
-     * Renvoie les champs de recherche disponibles.
-     *
-     * @return array
-     */
-    public function getFieldsSearchable(): array
-    {
-        return $this->fieldsSearchable;
-    }
+    protected array $inlineFieldTypes = [
+        'code' => 'string',
+        'mini_code' => 'string',
+        'nom' => 'string',
+        'module_id' => 'select',
+    ];
 
     /**
-     * Constructeur de la classe CompetenceService.
+     * Constructeur de BaseCompetenceService (mode stateless sans ViewStateService).
      */
     public function __construct()
     {
         parent::__construct(new Competence());
-        $this->fieldsFilterable = [];
         $this->title = __('PkgCompetences::competence.plural');
     }
 
+    /**
+     * Initialise les définitions de filtres relationnels via FilterTrait (stateless V3).
+     */
+    public function initFieldsFilterable(): void
+    {
+        $this->fieldsFilterable = [];
+
+        $filiereService = new FiliereService();
+        $filiereIds = $this->getAvailableFilterValues('Module.Filiere_id');
+        $filieres = $filiereService->getByIds($filiereIds);
+
+        $this->fieldsFilterable[] = $this->generateRelationFilter(
+            __('PkgFormation::filiere.plural'),
+            'Module.Filiere_id',
+            Filiere::class,
+            'id',
+            'id',
+            $filieres
+        );
+    }
 
     /**
-     * Applique les calculs dynamiques sur les champs marqués avec l’attribut `data-calcule`
-     * pendant l’édition ou la création d’une entité.
+     * Retourne le total global et la répartition par relation pour le DataGrid V3.
      *
-     * Cette méthode est utilisée dans les formulaires dynamiques pour recalculer certains champs
-     * (ex : note, barème, état, progression...) en fonction des valeurs saisies ou modifiées.
-     *
-     * Elle est déclenchée automatiquement lorsqu’un champ du formulaire possède l’attribut `data-calcule`.
-     *
-     * @param mixed $data Données en cours d’édition (array ou modèle hydraté sans persistance).
-     * @return mixed L’entité enrichie avec les champs recalculés.
+     * @return array<int, array<string, mixed>>
      */
-    public function dataCalcul($data)
+    public function getIndexStats(): array
     {
-        // 🧾 Chargement ou initialisation de l'entité
-        if (!empty($data['id'])) {
-            $competence = $this->find($data['id']);
-            $competence->fill($data);
-        } else {
-            $competence = $this->createInstance($data);
-        }
+        $stats = parent::getIndexStats();
 
-        // 🛠️ Traitement spécifique en mode édition
-        if (!empty($competence->id)) {
-            // 🔄 Déclaration des composants hasMany à mettre à jour
-            $competence->hasManyInputsToUpdate = [
-            ];
+        $countsByFiliere = $this->applyOwnershipScope($this->model->newQuery())
+            ->reorder()
+            ->select('module_id', DB::raw('COUNT(*) as aggregate'))
+            ->whereNotNull('module_id')
+            ->groupBy('module_id')
+            ->pluck('aggregate', 'module_id');
 
-            // 💡 Mise à jour temporaire des attributs pour affichage (sans sauvegarde en base)
-            if (!empty($competence->hasManyInputsToUpdate)) {
-                $this->updateOnlyExistanteAttribute($competence->id, $data);
+        if ($countsByFiliere->isNotEmpty()) {
+            $filieres = Filiere::query()
+                ->whereIn('id', $countsByFiliere->keys())
+                ->orderBy('code')
+                ->get(['id', 'code']);
+
+            foreach ($filieres as $filiere) {
+                $stats[] = [
+                    'icon' => 'fas fa-chart-pie',
+                    'label' => $filiere->code,
+                    'code' => 'filiere_' . $filiere->id,
+                    'value' => (int) ($countsByFiliere[$filiere->id] ?? 0),
+                    'filterField' => 'module_id',
+                    'filterValue' => (string) $filiere->id,
+                ];
             }
         }
-
-        return $competence;
-    }
-
-    public function initFieldsFilterable()
-    {
-        // Initialiser les filtres configurables dynamiquement
-        $scopeVariables = $this->viewState->getScopeVariables('competence');
-        $this->fieldsFilterable = [];
-        
-            
-                $filiereService = new \Modules\PkgFormation\Services\FiliereService();
-                $filiereIds = $this->getAvailableFilterValues('Module.Filiere_id');
-                $filieres = $filiereService->getByIds($filiereIds);
-
-                $this->fieldsFilterable[] = $this->generateRelationFilter(
-                    __("PkgFormation::filiere.plural"),
-                    'Module.Filiere_id', 
-                    \Modules\PkgFormation\Models\Filiere::class,
-                    "id", 
-                    "id",
-                    $filieres
-                );
-            
-
-
-
-    }
-
-
-    /**
-     * Crée une nouvelle instance de competence.
-     *
-     * @param array $data Données pour la création.
-     * @return mixed
-     */
-    public function create(array|object $data)
-    {
-        return parent::create($data);
-    }
-
-    /**
-    * Obtenir les statistiques par Relation
-    *
-    * @return array
-    */
-    public function getCompetenceStats(): array
-    {
-
-        $stats = $this->initStats();
-
-        // Ajouter les statistiques du propriétaire
-        //$contexteState = $this->getContextState();
-        // if ($contexteState !== null) {
-        //     $stats[] = $contexteState;
-        // }
-        
-            $relationStatFiliere = parent::getStatsByRelation(
-                \Modules\PkgFormation\Models\Filiere::class,
-                'modules.competences',
-                'code'
-            );
-            $stats = array_merge($stats, $relationStatFiliere);
 
         return $stats;
     }
 
-    public function getContextState()
+    /**
+     * Retourne un résumé sécurisé des relations HasMany pour la modale Détail V3.
+     *
+     * @return array<string, mixed>
+     */
+    public function getRelationsSummary(Competence $competence, int $limit = 10): array
     {
-        $value = $this->viewState->generateTitleFromVariables();
+        $microCompetencesCount = $competence->microCompetences()->toBase()->count();
+        $microCompetencesPreview = $competence->microCompetences()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'ordre', 'code', 'titre', 'sous_titre', 'competence_id', 'lien', 'description', 'reference'])
+            ->map(static fn ($microCompetence) => [
+                'id' => $microCompetence->id,
+                'ordre' => $microCompetence->ordre,
+                'code' => $microCompetence->code,
+                'titre' => $microCompetence->titre,
+                'sous_titre' => $microCompetence->sous_titre,
+                'lien' => $microCompetence->lien,
+                'description' => $microCompetence->description,
+                'reference' => $microCompetence->reference,
+            ])
+            ->values()
+            ->all();
+
+        $realisationCompetencesCount = $competence->realisationCompetences()->toBase()->count();
+        $realisationCompetencesPreview = $competence->realisationCompetences()
+            ->latest('id')
+            ->take($limit)
+            ->get(['id', 'competence_id', 'realisation_module_id', 'apprenant_id', 'progression_cache', 'note_cache', 'etat_realisation_competence_id', 'bareme_cache', 'bareme_non_evalue_cache', 'dernier_update', 'commentaire_formateur', 'date_debut', 'date_fin', 'reference', 'progression_ideal_cache', 'taux_rythme_cache', 'pourcentage_non_valide_cache'])
+            ->map(static fn ($realisationCompetence) => [
+                'id' => $realisationCompetence->id,
+                'progression_cache' => $realisationCompetence->progression_cache,
+                'note_cache' => $realisationCompetence->note_cache,
+                'bareme_cache' => $realisationCompetence->bareme_cache,
+                'bareme_non_evalue_cache' => $realisationCompetence->bareme_non_evalue_cache,
+                'commentaire_formateur' => $realisationCompetence->commentaire_formateur,
+                'reference' => $realisationCompetence->reference,
+                'progression_ideal_cache' => $realisationCompetence->progression_ideal_cache,
+                'taux_rythme_cache' => $realisationCompetence->taux_rythme_cache,
+                'pourcentage_non_valide_cache' => $realisationCompetence->pourcentage_non_valide_cache,
+                'dernier_update' => $realisationCompetence->dernier_update
+                    ? Carbon::parse($realisationCompetence->dernier_update)->format('Y-m-d H:i')
+                    : null,
+                'date_debut' => $realisationCompetence->date_debut
+                    ? Carbon::parse($realisationCompetence->date_debut)->format('Y-m-d H:i')
+                    : null,
+                'date_fin' => $realisationCompetence->date_fin
+                    ? Carbon::parse($realisationCompetence->date_fin)->format('Y-m-d H:i')
+                    : null,
+            ])
+            ->values()
+            ->all();
+
         return [
-                "icon" => "fas fa-filter",
-                "label" => "Filtre",
-                "value" =>  $value
+            'microCompetences_count' => $microCompetencesCount,
+            'microCompetences_preview' => $microCompetencesPreview,
+            'realisationCompetences_count' => $realisationCompetencesCount,
+            'realisationCompetences_preview' => $realisationCompetencesPreview,
         ];
-    }
-
-
-
-    /**
-     * Retourne les types de vues disponibles pour l'index (ex: table, widgets...)
-     */
-    public function getViewTypes(): array
-    {
-        return [
-            [
-                'type'  => 'table',
-                'label' => 'Vue Tableau',
-                'icon'  => 'fa-table',
-            ],
-        ];
-    }
-
-    /**
-     * Retourne le nom de la vue partielle selon le type de vue sélectionné
-     */
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgCompetences::competence._table',
-            default => 'PkgCompetences::competence._table',
-        };
-    }
-
-
-
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        // Définir le type de vue par défaut
-        $default_view_type = 'table';
-        $this->viewState->setIfEmpty('competence_view_type', $default_view_type);
-        $competence_viewType = $this->viewState->get('competence_view_type', $default_view_type);
-    
-        // Si viewType = widgets, appliquer filtre visible = 1
-        if ($this->viewState->get('competence_view_type') === 'widgets') {
-            $this->viewState->set("scope.competence.visible", 1);
-        }else{
-            $this->viewState->remove("scope.competence.visible");
-        }
-        
-        // Récupération des données
-        $competences_data = $this->paginate($params);
-        $competences_stats = $this->getcompetenceStats();
-        $competences_total = $this->count();
-        $competences_filters = $this->getFieldsFilterable();
-        $competence_instance = $this->createInstance();
-        $competence_viewTypes = $this->getViewTypes();
-        $competence_partialViewName = $this->getPartialViewName($competence_viewType);
-        $competence_title = $this->title;
-        $contextKey = $this->viewState->getContextKey();
-        // Enregistrer les stats dans le ViewState
-        $this->viewState->set('stats.competence.stats', $competences_stats);
-    
-        $competences_permissions = [
-
-            'edit-competence' => Auth::user()->can('edit-competence'),
-            'destroy-competence' => Auth::user()->can('destroy-competence'),
-            'show-competence' => Auth::user()->can('show-competence'),
-        ];
-
-        $abilities = ['update', 'delete', 'view'];
-        $competences_permissionsByItem = [];
-        $userId = Auth::id();
-
-        foreach ($abilities as $ability) {
-            foreach ($competences_data as $item) {
-                $competences_permissionsByItem[$ability][$item->id] = Gate::check($ability, $item);
-            }
-        }
-
-        $scopeVariables = $this->viewState->getScopeVariablesTitles('competence');
-
-        // Préparer les variables à injecter dans compact()
-        $compact_value = compact(
-            'competence_viewTypes',
-            'competence_viewType',
-            'competences_data',
-            'competences_stats',
-            'competences_total',
-            'competences_filters',
-            'competence_instance',
-            'competence_title',
-            'contextKey',
-            'competences_permissions',
-            'competences_permissionsByItem',
-            'scopeVariables'
-        );
-    
-        return [
-            'competences_data' => $competences_data,
-            'competences_stats' => $competences_stats,
-            'competences_total' => $competences_total,
-            'competences_filters' => $competences_filters,
-            'competence_instance' => $competence_instance,
-            'competence_viewType' => $competence_viewType,
-            'competence_viewTypes' => $competence_viewTypes,
-            'competence_partialViewName' => $competence_partialViewName,
-            'contextKey' => $contextKey,
-            'competence_compact_value' => $compact_value,
-            'competences_permissions' => $competences_permissions,
-            'competences_permissionsByItem' => $competences_permissionsByItem
-        ];
-    }
-
-    public function bulkUpdateJob($token, $competence_ids, $champsCoches, $valeursChamps){
-         
-       
-        $total = count( $competence_ids); 
-        $jobManager = new JobManager($token,$total);
-     
-
-        foreach ($competence_ids as $id) {
-            $competence = $this->find($id);
-            $this->authorize('update', $competence);
-    
-            $allFields = $this->getFieldsEditable();
-            $data = collect($allFields)
-                ->filter(fn($field) => in_array($field, $champsCoches))
-                ->mapWithKeys(fn($field) => [$field => $valeursChamps[$field]])
-                ->toArray();
-    
-            if (!empty($data)) {
-                $this->updateOnlyExistanteAttribute($id, $data);
-            }
-
-            $jobManager->tick();
-            
-        }
-
-        return "done";
-    }
-
-    /**
-    * Liste des champs autorisés à l’édition inline
-    */
-    public function getInlineFieldsEditable(): array
-    {
-        // Champs considérés comme inline
-        $inlineFields = [
-            'code',
-            'mini_code',
-            'nom',
-            'module_id'
-        ];
-
-        // Récupération des champs autorisés par rôle via getFieldsEditable()
-        return array_values(array_intersect(
-            $inlineFields,
-            $this->getFieldsEditable()
-        ));
-    }
-
-
-    /**
-     * Construit les métadonnées d’un champ (type, options, validation…)
-     */
-    public function buildFieldMeta(Competence $e, string $field): array
-    {
-
-
-        // 🔹 Récupérer toutes les règles définies dans le FormRequest
-        $rules = (new \Modules\PkgCompetences\App\Requests\CompetenceRequest())->rules();
-        $validationRules = $rules[$field] ?? [];
-        if (is_string($validationRules)) {
-            $validationRules = explode('|', $validationRules);
-        }
-
-        $htmlAttrs = ValidationRuleConverter::toHtmlAttributes($validationRules, $e->toArray());
-
-        $meta = [
-            'entity'         => 'competence',
-            'id'             => $e->id,
-            'field'          => $field,
-            'writable'       => in_array($field, $this->getInlineFieldsEditable()),
-            'etag'           => $this->etag($e),
-            'schema_version' => 'v1',
-            'html_attrs'     => $htmlAttrs,
-            'validation'     => $validationRules
-        ];
-
-       switch ($field) {
-            case 'code':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'mini_code':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'nom':
-                return $this->computeFieldMeta($e, $field, $meta, 'string');
-            case 'module_id':
-                 $values = (new \Modules\PkgFormation\Services\ModuleService())
-                    ->getAllForSelect($e->module)
-                    ->map(fn($entity) => [
-                        'value' => (int) $entity->id,
-                        'label' => (string) $entity,
-                    ])
-                    ->toArray();
-
-                return $this->computeFieldMeta($e, $field, $meta, 'select', [
-                    'required' => true,
-                    'options'  => [
-                        'source' => 'static',
-                        'values' => $values,
-                    ],
-                ]);
-            default:
-                abort(404, "Champ $field non pris en charge pour l’édition inline.");
-        }
-    }
-
-    /**
-     * Applique un PATCH inline (validation + sauvegarde)
-     */
-    public function applyInlinePatch(Competence $e, array $changes): Competence
-    {
-        $allowed = $this->getInlineFieldsEditable();
-        $filtered = Arr::only($changes, $allowed);
-
-        if (empty($filtered)) {
-            abort(422, 'Aucun champ autorisé.');
-        }
-
-        $rules = [];
-        foreach ($filtered as $field => $value) {
-            $meta = $this->buildFieldMeta($e, $field);
-            $rules[$field] = $meta['validation'] ?? ['nullable'];
-        }
-        
-        $e->fill($filtered);
-        Validator::make($e->toArray(), $rules)->validate();
-        $e = $this->updateOnlyExistanteAttribute($e->id, $filtered);
-
-        return $e;
-    }
-
-    /**
-     * Formatte les valeurs pour l’affichage inline
-     */
-    public function formatDisplayValues(Competence $e, array $fields): array
-    {
-        $out = [];
-
-        foreach ($fields as $field) {
-            switch ($field) {
-                case 'code':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'mini_code':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'nom':
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => ''
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-                case 'module_id':
-                    $html = view('Core::fields_by_type.manytoone', [
-                        'entity' => $e,
-                        'column' => $field,
-                        'nature' => '',
-                        'relationName' => 'module'
-                    ])->render();
-                    $out[$field] = ['html' => $html];
-                    break;
-
-
-
-
-                default:
-                    // fallback générique si champ non pris en charge
-                    $html = view('Core::fields_by_type.string', [
-                        'entity' => $e,
-                        'column' => $field,
-                    ])->render();
-
-                    $out[$field] = ['html' => $html];
-            }
-        }
-        return $out;
     }
 }

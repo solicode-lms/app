@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -38,6 +38,7 @@ class BaseChapitreRequest extends FormRequest
             'lien' => 'required|string|max:255|url',
             'description' => 'nullable|string',
             'etape' => 'nullable|integer',
+            'type_chapitre' => 'required|string|max:255',
             'formateur_id' => 'nullable',
             'is_imitation_ua' => 'nullable|boolean'
         ];
@@ -51,20 +52,22 @@ class BaseChapitreRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.ordre')]),
-            'code.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.code')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.ordre')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.code')]),
             'code.max' => __('validation.codeMax'),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.nom')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.unite_apprentissage_id')]),
-            'duree_en_heure.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.duree_en_heure')]),
-            'isOfficiel.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.isOfficiel')]),
-            'lien.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.lien')]),
+            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.unite_apprentissage_id')]),
+            'duree_en_heure.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.duree_en_heure')]),
+            'isOfficiel.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.isOfficiel')]),
+            'lien.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.lien')]),
             'lien.max' => __('validation.lienMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.description')]),
-            'etape.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.etape')]),
-            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.formateur_id')]),
-            'is_imitation_ua.required' => __('validation.required', ['attribute' => __('PkgCompetences::Chapitre.is_imitation_ua')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.description')]),
+            'etape.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.etape')]),
+            'type_chapitre.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.type_chapitre')]),
+            'type_chapitre.max' => __('validation.type_chapitreMax'),
+            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.formateur_id')]),
+            'is_imitation_ua.required' => __('validation.required', ['attribute' => __('PkgCompetences::chapitre.is_imitation_ua')])
         ];
     }
 

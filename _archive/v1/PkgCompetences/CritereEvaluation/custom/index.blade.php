@@ -1,0 +1,1 @@
+@extends('PkgCompetences::critereEvaluation.index')

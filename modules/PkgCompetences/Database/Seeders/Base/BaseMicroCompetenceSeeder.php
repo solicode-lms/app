@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -24,17 +24,16 @@ class BaseMicroCompetenceSeeder extends Seeder
 {
     public static int $order = 74;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
-            'startFormation' => ['startFormation'],
-            
+
         ];
 
     public function run(): void
@@ -83,15 +82,15 @@ class BaseMicroCompetenceSeeder extends Seeder
                 }
 
 
-                $microCompetenceData =[
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "code" => isset($row["code"]) && $row["code"] !== "" ? $row["code"] : null,
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "sous_titre" => isset($row["sous_titre"]) && $row["sous_titre"] !== "" ? $row["sous_titre"] : null,
-                        "competence_id" => $competence_id,
-                        "lien" => isset($row["lien"]) && $row["lien"] !== "" ? $row["lien"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $microCompetenceData = [
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'code' => isset($row['code']) && $row['code'] !== '' ? $row['code'] : null,
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'sous_titre' => isset($row['sous_titre']) && $row['sous_titre'] !== '' ? $row['sous_titre'] : null,
+                        'competence_id' => $competence_id,
+                        'lien' => isset($row['lien']) && $row['lien'] !== '' ? $row['lien'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $microCompetence = null;
@@ -105,6 +104,7 @@ class BaseMicroCompetenceSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

@@ -208,6 +208,25 @@
                 </div>
             </div>
 
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                @if(view()->exists('PkgFormation::module.custom._secondary_actions'))
+                    @php
+                        $secondaryActionsHtml = trim(
+                            view(
+                                'PkgFormation::module.custom._secondary_actions',
+                                \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])
+                            )->render()
+                        );
+                    @endphp
+                    @if($secondaryActionsHtml !== '')
+                        <div class="aui-crud-subbar">
+                            {!! $secondaryActionsHtml !!}
+                        </div>
+                    @endif
+                @endif
+            @endif
+
             {{-- Barre de recherche & filtres dynamiques stateless --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
@@ -319,6 +338,65 @@
     @include('PkgFormation::module._show', [
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
+    ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @include('PkgCompetences::competence._fields', [
+        'channel' => 'module.competences',
+        'modalIdPrefix' => 'module-competences',
+        'lockedFields' => ['module_id'],
+        'editableFields' => [],
+        'modules' => $modules ?? collect(),
+    ])
+    @include('PkgCompetences::competence._show', [
+        'channel' => 'module.competences',
+        'modalIdPrefix' => 'module-competences',
+    ])
+    @include('PkgCompetences::microCompetence._fields', [
+        'channel' => 'competence.microCompetences',
+        'modalIdPrefix' => 'competence-microCompetences',
+        'lockedFields' => ['competence_id'],
+        'editableFields' => [],
+        'competences' => $competences ?? collect(),
+    ])
+    @include('PkgCompetences::microCompetence._show', [
+        'channel' => 'competence.microCompetences',
+        'modalIdPrefix' => 'competence-microCompetences',
+    ])
+    @include('PkgCompetences::uniteApprentissage._fields', [
+        'channel' => 'microCompetence.uniteApprentissages',
+        'modalIdPrefix' => 'microCompetence-uniteApprentissages',
+        'lockedFields' => ['micro_competence_id'],
+        'editableFields' => [],
+        'microCompetences' => $microCompetences ?? collect(),
+    ])
+    @include('PkgCompetences::uniteApprentissage._show', [
+        'channel' => 'microCompetence.uniteApprentissages',
+        'modalIdPrefix' => 'microCompetence-uniteApprentissages',
+    ])
+    @include('PkgCompetences::chapitre._fields', [
+        'channel' => 'uniteApprentissage.chapitres',
+        'modalIdPrefix' => 'uniteApprentissage-chapitres',
+        'lockedFields' => ['unite_apprentissage_id'],
+        'editableFields' => [],
+        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+        'formateurs' => $formateurs ?? collect(),
+    ])
+    @include('PkgCompetences::chapitre._show', [
+        'channel' => 'uniteApprentissage.chapitres',
+        'modalIdPrefix' => 'uniteApprentissage-chapitres',
+    ])
+    @include('PkgCompetences::critereEvaluation._fields', [
+        'channel' => 'uniteApprentissage.critereEvaluations',
+        'modalIdPrefix' => 'uniteApprentissage-critereEvaluations',
+        'lockedFields' => ['unite_apprentissage_id'],
+        'editableFields' => [],
+        'phaseEvaluations' => $phaseEvaluations ?? collect(),
+        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+    ])
+    @include('PkgCompetences::critereEvaluation._show', [
+        'channel' => 'uniteApprentissage.critereEvaluations',
+        'modalIdPrefix' => 'uniteApprentissage-critereEvaluations',
     ])
 @endif
 @show

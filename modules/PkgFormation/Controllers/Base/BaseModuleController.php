@@ -6,10 +6,15 @@
 namespace Modules\PkgFormation\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgCompetences\Services\CompetenceService;
+use Modules\PkgCompetences\Services\MicroCompetenceService;
+use Modules\PkgCompetences\Services\PhaseEvaluationService;
+use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgFormation\App\Exports\ModuleExport;
 use Modules\PkgFormation\App\Imports\ModuleImport;
 use Modules\PkgFormation\App\Requests\ModuleRequest;
 use Modules\PkgFormation\Services\FiliereService;
+use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\ModuleService;
 
 /**
@@ -46,18 +51,33 @@ class BaseModuleController extends CrudController
 
     protected ModuleService $moduleService;
     protected FiliereService $filiereService;
+    protected CompetenceService $competenceService;
+    protected MicroCompetenceService $microCompetenceService;
+    protected UniteApprentissageService $uniteApprentissageService;
+    protected FormateurService $formateurService;
+    protected PhaseEvaluationService $phaseEvaluationService;
 
     /**
      * Initialise les services nécessaires à l'entité Module et à ses sélecteurs relationnels.
      */
     public function __construct(
         ModuleService $moduleService,
-        FiliereService $filiereService
+        FiliereService $filiereService,
+        CompetenceService $competenceService,
+        MicroCompetenceService $microCompetenceService,
+        UniteApprentissageService $uniteApprentissageService,
+        FormateurService $formateurService,
+        PhaseEvaluationService $phaseEvaluationService
     ) {
         parent::__construct();
         $this->service = $moduleService;
         $this->moduleService = $moduleService;
         $this->filiereService = $filiereService;
+        $this->competenceService = $competenceService;
+        $this->microCompetenceService = $microCompetenceService;
+        $this->uniteApprentissageService = $uniteApprentissageService;
+        $this->formateurService = $formateurService;
+        $this->phaseEvaluationService = $phaseEvaluationService;
     }
 
     /**
@@ -85,6 +105,17 @@ class BaseModuleController extends CrudController
     {
         return [
             'filieres' => $this->filiereService->all(),
+            'modules' => $this->moduleService->all(),
+            'competencePermissions' => $this->buildEntityPermissions('competence'),
+            'competences' => $this->competenceService->all(),
+            'microCompetencePermissions' => $this->buildEntityPermissions('microCompetence'),
+            'microCompetences' => $this->microCompetenceService->all(),
+            'uniteApprentissagePermissions' => $this->buildEntityPermissions('uniteApprentissage'),
+            'uniteApprentissages' => $this->uniteApprentissageService->all(),
+            'formateurs' => $this->formateurService->all(),
+            'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
+            'phaseEvaluations' => $this->phaseEvaluationService->all(),
+            'critereEvaluationPermissions' => $this->buildEntityPermissions('critereEvaluation'),
         ];
     }
 

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -47,17 +47,17 @@ class BaseMicroCompetenceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgCompetences::MicroCompetence.ordre')]),
-            'code.required' => __('validation.required', ['attribute' => __('PkgCompetences::MicroCompetence.code')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgCompetences::microCompetence.ordre')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgCompetences::microCompetence.code')]),
             'code.max' => __('validation.codeMax'),
-            'titre.required' => __('validation.required', ['attribute' => __('PkgCompetences::MicroCompetence.titre')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgCompetences::microCompetence.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'sous_titre.required' => __('validation.required', ['attribute' => __('PkgCompetences::MicroCompetence.sous_titre')]),
+            'sous_titre.required' => __('validation.required', ['attribute' => __('PkgCompetences::microCompetence.sous_titre')]),
             'sous_titre.max' => __('validation.sous_titreMax'),
-            'competence_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::MicroCompetence.competence_id')]),
-            'lien.required' => __('validation.required', ['attribute' => __('PkgCompetences::MicroCompetence.lien')]),
+            'competence_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::microCompetence.competence_id')]),
+            'lien.required' => __('validation.required', ['attribute' => __('PkgCompetences::microCompetence.lien')]),
             'lien.max' => __('validation.lienMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCompetences::MicroCompetence.description')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgCompetences::microCompetence.description')])
         ];
     }
 

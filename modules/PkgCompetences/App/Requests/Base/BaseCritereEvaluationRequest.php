@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,11 +45,11 @@ class BaseCritereEvaluationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgCompetences::CritereEvaluation.ordre')]),
-            'intitule.required' => __('validation.required', ['attribute' => __('PkgCompetences::CritereEvaluation.intitule')]),
-            'bareme.required' => __('validation.required', ['attribute' => __('PkgCompetences::CritereEvaluation.bareme')]),
-            'phase_evaluation_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::CritereEvaluation.phase_evaluation_id')]),
-            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::CritereEvaluation.unite_apprentissage_id')])
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgCompetences::critereEvaluation.ordre')]),
+            'intitule.required' => __('validation.required', ['attribute' => __('PkgCompetences::critereEvaluation.intitule')]),
+            'bareme.required' => __('validation.required', ['attribute' => __('PkgCompetences::critereEvaluation.bareme')]),
+            'phase_evaluation_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::critereEvaluation.phase_evaluation_id')]),
+            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgCompetences::critereEvaluation.unite_apprentissage_id')])
         ];
     }
 
