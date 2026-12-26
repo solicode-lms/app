@@ -22,7 +22,7 @@ class JsonResponseHelper
     
         // Concaténer les messages de service au message principal
         if (!empty($service_messages)) {
-            $message .= ' </br> ' . implode(' </br> ', array_map(function ($msg) {
+            $message .= "\n" . implode("\n", array_map(function ($msg) {
                 return "{$msg['title']}: {$msg['message']}";
             }, $service_messages));
         }

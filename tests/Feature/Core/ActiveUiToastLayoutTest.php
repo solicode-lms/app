@@ -8,8 +8,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Modules\Core\App\Exceptions\BlException;
+use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCreationProjet\Models\Projet;
+use Modules\PkgCreationProjet\Services\ProjetService;
 use Tests\TestCase;
 
 class ActiveUiToastLayoutTest extends TestCase
@@ -138,11 +142,58 @@ class ActiveUiToastLayoutTest extends TestCase
 
         $this->assertStringContainsString("static error(message = \"Une erreur s'est produite.\", details = '')", $notifierJs);
         $this->assertStringContainsString('duration: 8000', $notifierJs);
+        $this->assertStringContainsString('export function normalizeNotificationText(value)', $notifierJs);
+        $this->assertStringContainsString('normalizeNotificationText(message)', $notifierJs);
+        $this->assertStringContainsString('normalizeNotificationText', $adminTwJs);
 
         $this->assertStringContainsString('.aui-toast {', $componentsCss);
         $this->assertStringContainsString('.aui-toast--expanded {', $componentsCss);
 
         $toastCssSegment = substr($componentsCss, (int) strpos($componentsCss, '.aui-toast {'));
         $this->assertSame(0, preg_match('/#[0-9a-fA-F]{3,8}\b/', $toastCssSegment));
+    }
+
+    public function test_backend_exceptions_and_json_response_helper_use_newlines_without_invalid_br_tags(): void
+    {
+        $paths = [
+            base_path('modules/PkgCreationProjet/Services/Traits/Projet/ProjetCrudTrait.php'),
+            base_path('modules/PkgRealisationProjets/Services/Traits/AffectationProjet/AffectationProjetCrudTrait.php'),
+            base_path('modules/PkgCreationProjet/Services/EquipeProjetService.php'),
+            base_path('modules/Core/App/Helpers/JsonResponseHelper.php'),
+            base_path('modules/PkgRealisationTache/Services/Traits/RealisationTache/RealisationTacheCrudTrait.php'),
+        ];
+
+        foreach ($paths as $path) {
+            $source = file_get_contents($path);
+            $this->assertNotFalse($source);
+            $this->assertStringNotContainsString('</br>', $source, "Balise </br> détectée dans {$path}");
+        }
+
+        session()->flash('service_messages', [
+            ['type' => 'info', 'title' => 'Info', 'message' => 'Détail 1'],
+        ]);
+        $json = JsonResponseHelper::success('Opération OK')->getData(true);
+        $this->assertStringContainsString("Opération OK\nInfo: Détail 1", $json['message']);
+        $this->assertStringNotContainsString('</br>', $json['message']);
+
+        $projetMock = new class extends Projet {
+            public function affectationProjets(): \Illuminate\Database\Eloquent\Relations\HasMany
+            {
+                return new class($this->newQuery(), $this, 'projet_id', 'id') extends \Illuminate\Database\Eloquent\Relations\HasMany {
+                    public function count($columns = '*'): int
+                    {
+                        return 2;
+                    }
+                };
+            }
+        };
+
+        try {
+            app(ProjetService::class)->beforeDeleteRules($projetMock);
+            $this->fail('Une BlException était attendue.');
+        } catch (BlException $e) {
+            $this->assertStringNotContainsString('</br>', $e->getMessage());
+            $this->assertStringContainsString("\n", $e->getMessage());
+        }
     }
 }

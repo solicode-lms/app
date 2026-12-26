@@ -1,6 +1,52 @@
 import Swal from 'sweetalert2';
 
 /**
+ * Normalise un message (pouvant contenir du HTML léger type `</br>`, `<br>`, `<p>`, `<ul>/<li>`)
+ * en texte brut multi-lignes sûr (XSS-safe pour `x-text` + `whitespace-pre-line`).
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function normalizeNotificationText(value) {
+    if (value === null || value === undefined) {
+        return '';
+    }
+
+    const raw = String(value);
+    if (raw === '') {
+        return '';
+    }
+
+    const withBreaks = raw
+        .replace(/\r\n?/g, '\n')
+        .replace(/<\s*\/?\s*br\s*\/?\s*>/gi, '\n')
+        .replace(/<\s*li[^>]*>/gi, '\n• ')
+        .replace(/<\s*\/\s*li\s*>/gi, '\n')
+        .replace(/<\s*\/\s*(p|div|h[1-6]|ul|ol)\s*>/gi, '\n')
+        .replace(/<\s*(p|div|ul|ol)[^>]*>/gi, '\n');
+
+    let plain = withBreaks;
+    if (typeof DOMParser !== 'undefined') {
+        try {
+            const doc = new DOMParser().parseFromString(withBreaks, 'text/html');
+            plain = doc.body?.textContent ?? withBreaks;
+        } catch (_) {
+            plain = withBreaks.replace(/<[^>]*>/g, '');
+        }
+    } else {
+        plain = withBreaks.replace(/<[^>]*>/g, '');
+    }
+
+    return plain
+        .replace(/\r\n?/g, '\n')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n[ \t]+/g, '\n')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+}
+
+/**
  * Service centralisé de notifications toast et de confirmation UX pour gapp-ui.
  */
 export class Notifier {
@@ -37,11 +83,12 @@ export class Notifier {
      * @param {string} message
      */
     static toast(icon, message) {
+        const cleanMessage = normalizeNotificationText(message);
         const activeUi = typeof window !== 'undefined' ? window.Alpine?.store?.('activeUi') : null;
         if (activeUi && typeof activeUi.notify === 'function') {
             activeUi.notify({
                 type: icon === 'error' ? 'danger' : icon,
-                message,
+                message: cleanMessage,
             });
             return;
         }
@@ -50,7 +97,7 @@ export class Notifier {
             toast: true,
             position: 'top-end',
             icon,
-            title: message,
+            title: cleanMessage,
             showConfirmButton: false,
             timer: 3200,
             timerProgressBar: true,
@@ -71,13 +118,15 @@ export class Notifier {
     }
 
     static error(message = "Une erreur s'est produite.", details = '') {
+        const cleanMessage = normalizeNotificationText(message);
+        const cleanDetails = normalizeNotificationText(details);
         const activeUi = typeof window !== 'undefined' ? window.Alpine?.store?.('activeUi') : null;
         if (activeUi && typeof activeUi.notify === 'function') {
             activeUi.notify({
                 type: 'danger',
                 title: 'Erreur',
-                message,
-                details,
+                message: cleanMessage,
+                details: cleanDetails,
                 duration: 8000,
             });
             return;
@@ -86,7 +135,7 @@ export class Notifier {
         Swal.fire({
             icon: 'error',
             title: 'Erreur',
-            text: message,
+            text: cleanMessage,
             confirmButtonText: 'OK',
             confirmButtonColor: '#17a2b8',
             didOpen: (popup) => Notifier.elevateSwalContainer(popup),

@@ -131,8 +131,8 @@ class EquipeProjetService extends BaseEquipeProjetService
                         if (!empty($erreursBloquantes)) {
                             $detailsMsg = implode(' ; ', $erreursBloquantes);
                             throw new BlException(
-                                "Impossible d'enregistrer : vous ne pouvez pas retirer d'apprenant ayant des réalisations de tâches qui ne sont pas à l'état « À faire » (TODO).</br>" .
-                                "Tâches concernées : {$detailsMsg}.</br>" .
+                                "Impossible d'enregistrer : vous ne pouvez pas retirer d'apprenant ayant des réalisations de tâches qui ne sont pas à l'état « À faire » (TODO).\n" .
+                                "Tâches concernées : {$detailsMsg}.\n" .
                                 "Veuillez d'abord remettre l'état de ces réalisations de tâches à « À faire » (TODO) avant de pouvoir retirer l'apprenant de l'équipe."
                             );
                         }

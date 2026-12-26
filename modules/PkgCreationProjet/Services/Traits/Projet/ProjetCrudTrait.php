@@ -170,7 +170,7 @@ trait ProjetCrudTrait
         $affectations = $projet->affectationProjets()->count();
 
         if ($affectations > 0) {
-            throw new BlException("Impossible de supprimer ce projet : </br> il est encore affecté à un ou plusieurs groupes. </br> Supprimez d'abord les affectations avant de supprimer le projet.");
+            throw new BlException("Impossible de supprimer ce projet :\nil est encore affecté à un ou plusieurs groupes.\nSupprimez d'abord les affectations avant de supprimer le projet.");
         }
     }
 

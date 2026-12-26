@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { normalizeNotificationText } from './gapp-ui/core/Notifier';
 import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
 import { registerPkgGapp } from './pkg-gapp/registerPkgGapp';
 import { permissionsMatrix } from './pkg-autorisation/permissionsMatrix';
@@ -181,8 +182,8 @@ Alpine.store('activeUi', {
         const resolvedDuration = duration === undefined
             ? (normalizedType === 'danger' ? DEFAULT_DANGER_TOAST_DURATION_MS : DEFAULT_TOAST_DURATION_MS)
             : Number(duration);
-        const safeMessage = String(message ?? '');
-        const safeDetails = String(details ?? '');
+        const safeMessage = normalizeNotificationText(message);
+        const safeDetails = normalizeNotificationText(details);
 
         const toast = {
             id,

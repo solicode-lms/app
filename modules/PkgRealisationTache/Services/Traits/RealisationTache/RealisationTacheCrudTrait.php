@@ -122,10 +122,10 @@ trait RealisationTacheCrudTrait
 
             if ($livrablesManquantsTache->isNotEmpty() && in_array($etatCode, $etatsInterdits)) {
                 $listeManquants = $livrablesManquantsTache
-                    ->map(fn($titre) => "<li>" . e($titre) . "</li>")
-                    ->join('');
+                    ->map(fn($titre) => "• " . $titre)
+                    ->join("\n");
 
-                $message = "<p>Impossible de passer à l’état « {$etat->nom} », </br> les livrables suivants sont requis mais non déposés :</p><ul>{$listeManquants}</ul>";
+                $message = "Impossible de passer à l’état « {$etat->nom} »,\nles livrables suivants sont requis mais non déposés :\n{$listeManquants}";
 
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     'etat_realisation_tache_id' => $message

@@ -252,7 +252,7 @@ trait AffectationProjetCrudTrait
         });
 
         if ($hasNonTodo) {
-            throw new BlException("Impossible de supprimer cette affectation : </br> au moins une réalisation de projet a un état différent de 'À faire'. </br> Veuillez réinitialiser tous les états à 'À faire' avant de procéder à la suppression.");
+            throw new BlException("Impossible de supprimer cette affectation :\nau moins une réalisation de projet a un état différent de 'À faire'.\nVeuillez réinitialiser tous les états à 'À faire' avant de procéder à la suppression.");
         }
     }
 }
