@@ -120,7 +120,7 @@ class LiveCodingTutorielWidget extends AbstractWidget
                         'type' => 'action',
                         'label' => __('Valider Live Coding'),
                         'icon' => 'fas fa-check-double',
-                        'class' => 'aui-btn aui-btn-xs aui-btn-success',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                         'url' => route('realisationTaches.validerLiveCodingTutoriel', ['id' => $item['selected_realisation_tache_id']]),
                     ]
                     : [

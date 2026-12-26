@@ -193,7 +193,7 @@ class RemediationBlocageWidget extends AbstractWidget
                     'type' => 'action',
                     'label' => __('Traité'),
                     'icon' => 'fas fa-check',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-success',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                     'url' => route('realisationTaches.marquerAccompagne', ['id' => $item['realisation_tache_id']]),
                 ];
             }

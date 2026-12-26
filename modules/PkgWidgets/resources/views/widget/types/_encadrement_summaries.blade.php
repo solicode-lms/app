@@ -129,7 +129,7 @@
                                 </div>
                                 @if($progressionCible > 0 && empty($lc['seuil_atteint']))
                                     <button type="button"
-                                            class="aui-btn aui-btn-success aui-btn-xs"
+                                            class="aui-btn aui-btn-success-soft aui-btn-xs"
                                             :disabled="saving"
                                             title="{{ __('Ajuster le seuil à :p% et lancer au pourcentage actuel', ['p' => $progressionCible]) }}"
                                             @click.stop.prevent="applySeuil({{ $progressionCible }})">

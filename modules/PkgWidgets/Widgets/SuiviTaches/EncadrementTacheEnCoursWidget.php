@@ -205,7 +205,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                         'type' => 'action',
                         'label' => !empty($lcItem['is_running']) ? __('Valider Live Coding') : __('Lancer Live Coding'),
                         'icon' => 'fas fa-check-double',
-                        'class' => 'aui-btn aui-btn-xs aui-btn-success',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                         'url' => route('realisationTaches.validerLiveCodingTutoriel', ['id' => $appRow['realisation_tache_id']]),
                     ];
                 }

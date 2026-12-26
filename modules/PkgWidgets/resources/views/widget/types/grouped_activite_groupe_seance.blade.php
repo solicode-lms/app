@@ -669,7 +669,7 @@
                                                         @foreach(($item['remediation_taches'] ?? []) as $rem)
                                                             @if(!empty($rem['url_marquer_accompagne']) && $rem['url_marquer_accompagne'] !== '#')
                                                                 <button type="button"
-                                                                        class="aui-btn aui-btn-success aui-btn-xs"
+                                                                        class="aui-btn aui-btn-success-soft aui-btn-xs"
                                                                         data-marquer-accompagne-btn="1"
                                                                         data-widget-action-url="{{ $rem['url_marquer_accompagne'] }}"
                                                                         @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
