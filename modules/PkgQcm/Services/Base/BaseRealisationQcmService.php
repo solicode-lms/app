@@ -50,6 +50,7 @@ class BaseRealisationQcmService extends Base3Service
     protected array $readOnlyFields = ['date_debut'];
 
     protected array $inlineEditableFields = [
+        'affectation_qcm_projet_id',
         'qcm_id',
         'apprenant_id',
         'etat_realisation_qcm_id',
@@ -57,6 +58,7 @@ class BaseRealisationQcmService extends Base3Service
     ];
 
     protected array $inlineFieldTypes = [
+        'affectation_qcm_projet_id' => 'select',
         'qcm_id' => 'select',
         'apprenant_id' => 'select',
         'etat_realisation_qcm_id' => 'select',

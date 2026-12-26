@@ -11,14 +11,14 @@
     $package = __('PkgQcm::PkgQcm.name');
     $titre = __('PkgQcm::realisationQcm.singular');
     $realisationQcmPermissions = $realisationQcmPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['qcm_id', 'apprenant_id', 'etat_realisation_qcm_id', 'note_obtenu'];
+    $resolvedInlineFields = $inlineFields ?? ['affectation_qcm_projet_id', 'qcm_id', 'apprenant_id', 'etat_realisation_qcm_id', 'note_obtenu'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'affectation_qcm_projet_id',
             'placeholder' => __('PkgQcm::affectationQcmProjet.plural'),
-            'options' => ($affectationQcmProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($affectationQcmProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
         ...(!$isMany ? [[
             'field' => 'qcm_id',
@@ -303,7 +303,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgQcm::realisationQcm._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgQcm::realisationQcm._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

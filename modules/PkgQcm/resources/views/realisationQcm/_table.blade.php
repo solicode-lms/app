@@ -3,6 +3,20 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationQcm';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 3;
+    if (!in_array('affectation_qcm_projet_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('qcm_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('apprenant_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('etat_realisation_qcm_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('realisationQcm-table')
@@ -22,7 +36,16 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('affectation_qcm_projet_id', $lockedFields ?? [], true))
+                    <th :class="sortClass('affectation_qcm_projet_id')" @click="toggleSort('affectation_qcm_projet_id')">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgQcm::affectationQcmProjet.singular')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'affectation_qcm_projet_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
+                    </th>
+                    @endif
+                    @if(!in_array('qcm_id', $lockedFields ?? [], true))
                     <th :class="sortClass('qcm_id')" @click="toggleSort('qcm_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgQcm::qcm.singular')) }}</span>
@@ -31,7 +54,7 @@
                         </span>
                     </th>
                     @endif
-                    @if(!$isMany)
+                    @if(!in_array('apprenant_id', $lockedFields ?? [], true))
                     <th :class="sortClass('apprenant_id')" @click="toggleSort('apprenant_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgApprenants::apprenant.singular')) }}</span>
@@ -40,7 +63,7 @@
                         </span>
                     </th>
                     @endif
-                    @if(!$isMany)
+                    @if(!in_array('etat_realisation_qcm_id', $lockedFields ?? [], true))
                     <th :class="sortClass('etat_realisation_qcm_id')" @click="toggleSort('etat_realisation_qcm_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgQcm::etatRealisationQcm.singular')) }}</span>
@@ -63,7 +86,7 @@
                 @section('realisationQcm-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 3 : 6 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -91,7 +114,40 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('affectation_qcm_projet_id', $lockedFields ?? [], true))
+                        <td
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'affectation_qcm_projet_id') }"
+                            data-gapp-inline-field="affectation_qcm_projet_id"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'affectation_qcm_projet_id')">
+                            <template x-if="isInlineEditing(item.id, 'affectation_qcm_projet_id')">
+                                <div class="flex items-center gap-1">
+                                    <select class="aui-select aui-select-sm flex-1"
+                                            :data-gapp-inline-input="item.id + '-affectation_qcm_projet_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'affectation_qcm_projet_id')">
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.affectationQcmProjet_toString || item.affectationQcmProjet_id)" x-text="item.affectationQcmProjet_toString || item.affectationQcmProjet_id"></span>
+                                <span x-show="!(item.affectationQcmProjet_toString || item.affectationQcmProjet_id)" style="color: var(--aui-text-muted);">—</span>
+                            </template>
+                        </td>
+                        @endif
+
+                        @if(!in_array('qcm_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'qcm_id') }"
                             data-gapp-inline-field="qcm_id"
@@ -124,7 +180,7 @@
                         </td>
                         @endif
 
-                        @if(!$isMany)
+                        @if(!in_array('apprenant_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'apprenant_id') }"
                             data-gapp-inline-field="apprenant_id"
@@ -157,7 +213,7 @@
                         </td>
                         @endif
 
-                        @if(!$isMany)
+                        @if(!in_array('etat_realisation_qcm_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'etat_realisation_qcm_id') }"
                             data-gapp-inline-field="etat_realisation_qcm_id"
