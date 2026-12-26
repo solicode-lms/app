@@ -12,7 +12,6 @@ use Modules\PkgApprenants\App\Imports\GroupeImport;
 use Modules\PkgApprenants\App\Requests\GroupeRequest;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
-use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
@@ -28,11 +27,6 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FiliereService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
-use Modules\PkgRealisationProjets\Services\AffectationProjetService;
-use Modules\PkgRealisationProjets\Services\RealisationProjetService;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Services\RealisationTacheService;
-use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgSessions\Services\SessionFormationService;
 
 /**
@@ -74,21 +68,16 @@ class BaseGroupeController extends CrudController
     protected FormateurService $formateurService;
     protected ProjetService $projetService;
     protected EvaluateurService $evaluateurService;
-    protected AffectationProjetService $affectationProjetService;
-    protected LivrableService $livrableService;
-    protected RealisationProjetService $realisationProjetService;
     protected TacheService $tacheService;
-    protected TacheAffectationService $tacheAffectationService;
-    protected RealisationTacheService $realisationTacheService;
-    protected UserService $userService;
     protected SessionFormationService $sessionFormationService;
     protected SysColorService $sysColorService;
+    protected NatureLivrableService $natureLivrableService;
+    protected UniteApprentissageService $uniteApprentissageService;
     protected PhaseProjetService $phaseProjetService;
     protected PhaseEvaluationService $phaseEvaluationService;
     protected ChapitreService $chapitreService;
     protected MobilisationUaService $mobilisationUaService;
-    protected NatureLivrableService $natureLivrableService;
-    protected UniteApprentissageService $uniteApprentissageService;
+    protected LivrableService $livrableService;
 
     /**
      * Initialise les services nécessaires à l'entité Groupe et à ses sélecteurs relationnels.
@@ -101,21 +90,16 @@ class BaseGroupeController extends CrudController
         FormateurService $formateurService,
         ProjetService $projetService,
         EvaluateurService $evaluateurService,
-        AffectationProjetService $affectationProjetService,
-        LivrableService $livrableService,
-        RealisationProjetService $realisationProjetService,
         TacheService $tacheService,
-        TacheAffectationService $tacheAffectationService,
-        RealisationTacheService $realisationTacheService,
-        UserService $userService,
         SessionFormationService $sessionFormationService,
         SysColorService $sysColorService,
+        NatureLivrableService $natureLivrableService,
+        UniteApprentissageService $uniteApprentissageService,
         PhaseProjetService $phaseProjetService,
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
         MobilisationUaService $mobilisationUaService,
-        NatureLivrableService $natureLivrableService,
-        UniteApprentissageService $uniteApprentissageService
+        LivrableService $livrableService
     ) {
         parent::__construct();
         $this->service = $groupeService;
@@ -126,21 +110,16 @@ class BaseGroupeController extends CrudController
         $this->formateurService = $formateurService;
         $this->projetService = $projetService;
         $this->evaluateurService = $evaluateurService;
-        $this->affectationProjetService = $affectationProjetService;
-        $this->livrableService = $livrableService;
-        $this->realisationProjetService = $realisationProjetService;
         $this->tacheService = $tacheService;
-        $this->tacheAffectationService = $tacheAffectationService;
-        $this->realisationTacheService = $realisationTacheService;
-        $this->userService = $userService;
         $this->sessionFormationService = $sessionFormationService;
         $this->sysColorService = $sysColorService;
+        $this->natureLivrableService = $natureLivrableService;
+        $this->uniteApprentissageService = $uniteApprentissageService;
         $this->phaseProjetService = $phaseProjetService;
         $this->phaseEvaluationService = $phaseEvaluationService;
         $this->chapitreService = $chapitreService;
         $this->mobilisationUaService = $mobilisationUaService;
-        $this->natureLivrableService = $natureLivrableService;
-        $this->uniteApprentissageService = $uniteApprentissageService;
+        $this->livrableService = $livrableService;
     }
 
     /**
@@ -172,39 +151,30 @@ class BaseGroupeController extends CrudController
             'apprenants' => $this->apprenantService->all(),
             'formateurs' => $this->formateurService->all(),
             'projets' => $this->projetService->all(),
-            'groupes' => $this->groupeService->all(),
             'evaluateurs' => $this->evaluateurService->all(),
             'affectationProjetPermissions' => $this->buildEntityPermissions('affectationProjet'),
-            'affectationProjets' => $this->affectationProjetService->all(),
             'etatsRealisationProjets' => EtatsRealisationProjet::with('sysColor')->orderBy('ordre')->get(),
             'realisationProjetPermissions' => $this->buildEntityPermissions('realisationProjet'),
-            'livrables' => $this->livrableService->all(),
-            'realisationProjets' => $this->realisationProjetService->all(),
-            'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
             'taches' => $this->tacheService->all(),
-            'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'tacheAffectations' => $this->tacheAffectationService->all(),
-            'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
-            'realisationTaches' => $this->realisationTacheService->all(),
-            'users' => $this->userService->all(),
-            'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
             'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
             'sessionFormations' => $this->sessionFormationService->all(),
             'projetPermissions' => $this->buildEntityPermissions('projet'),
+            'groupes' => $this->groupeService->all(),
             'sysColors' => $this->sysColorService->all(),
             'equipeProjetPermissions' => $this->buildEntityPermissions('equipeProjet'),
+            'natureLivrables' => $this->natureLivrableService->all(),
+            'livrablePermissions' => $this->buildEntityPermissions('livrable'),
+            'uniteApprentissages' => $this->uniteApprentissageService->all(),
+            'mobilisationUaPermissions' => $this->buildEntityPermissions('mobilisationUa'),
+            'resourcePermissions' => $this->buildEntityPermissions('resource'),
             'equipeProjets' => EquipeProjet::with('sysColor')->get(),
             'phaseProjets' => $this->phaseProjetService->all(),
             'phaseEvaluations' => $this->phaseEvaluationService->all(),
             'chapitres' => $this->chapitreService->all(),
             'mobilisationUas' => $this->mobilisationUaService->all(),
             'projetOrigineNotes' => $this->projetService->all(),
+            'livrables' => $this->livrableService->all(),
             'tachePermissions' => $this->buildEntityPermissions('tache'),
-            'natureLivrables' => $this->natureLivrableService->all(),
-            'livrablePermissions' => $this->buildEntityPermissions('livrable'),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
-            'mobilisationUaPermissions' => $this->buildEntityPermissions('mobilisationUa'),
-            'resourcePermissions' => $this->buildEntityPermissions('resource'),
         ];
     }
 

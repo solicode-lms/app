@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
-use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgApprenants\Services\NationaliteService;
 use Modules\PkgApprenants\Services\NiveauxScolaireService;
@@ -21,9 +20,7 @@ use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
-use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
@@ -67,9 +64,7 @@ class BaseUserController extends CrudController
     protected GroupeService $groupeService;
     protected SpecialiteService $specialiteService;
     protected UniteApprentissageService $uniteApprentissageService;
-    protected FormateurService $formateurService;
     protected SysColorService $sysColorService;
-    protected PresenceService $presenceService;
     protected RealisationTacheService $realisationTacheService;
 
     /**
@@ -84,9 +79,7 @@ class BaseUserController extends CrudController
         GroupeService $groupeService,
         SpecialiteService $specialiteService,
         UniteApprentissageService $uniteApprentissageService,
-        FormateurService $formateurService,
         SysColorService $sysColorService,
-        PresenceService $presenceService,
         RealisationTacheService $realisationTacheService
     ) {
         parent::__construct();
@@ -99,9 +92,7 @@ class BaseUserController extends CrudController
         $this->groupeService = $groupeService;
         $this->specialiteService = $specialiteService;
         $this->uniteApprentissageService = $uniteApprentissageService;
-        $this->formateurService = $formateurService;
         $this->sysColorService = $sysColorService;
-        $this->presenceService = $presenceService;
         $this->realisationTacheService = $realisationTacheService;
     }
 
@@ -132,7 +123,6 @@ class BaseUserController extends CrudController
             'roles' => $this->roleService->all(),
             'nationalites' => $this->nationaliteService->all(),
             'niveauxScolaires' => $this->niveauxScolaireService->all(),
-            'users' => $this->userService->all(),
             'equipeProjets' => EquipeProjet::with('sysColor')->get(),
             'sousGroupes' => $this->sousGroupeService->all(),
             'groupes' => $this->groupeService->all(),
@@ -140,15 +130,11 @@ class BaseUserController extends CrudController
             'specialites' => $this->specialiteService->all(),
             'formateurPermissions' => $this->buildEntityPermissions('formateur'),
             'uniteApprentissages' => $this->uniteApprentissageService->all(),
-            'formateurs' => $this->formateurService->all(),
             'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
             'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
             'sysColors' => $this->sysColorService->all(),
             'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
-            'presences' => $this->presenceService->all(),
             'realisationTaches' => $this->realisationTacheService->all(),
-            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
             'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
             'profilePermissions' => $this->buildEntityPermissions('profile'),
         ];

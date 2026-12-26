@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Log;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Services\ActiveRoleService;
 use Modules\Core\Services\SysColorService;
-use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgApprenants\Services\NationaliteService;
 use Modules\PkgApprenants\Services\NiveauxScolaireService;
@@ -18,7 +17,6 @@ use Modules\PkgAutorisation\Models\User;
 use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
-use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
@@ -37,9 +35,7 @@ class UserController extends BaseUserController
         GroupeService $groupeService,
         SpecialiteService $specialiteService,
         UniteApprentissageService $uniteApprentissageService,
-        FormateurService $formateurService,
         SysColorService $sysColorService,
-        PresenceService $presenceService,
         RealisationTacheService $realisationTacheService
     ) {
         parent::__construct(
@@ -51,9 +47,7 @@ class UserController extends BaseUserController
             $groupeService,
             $specialiteService,
             $uniteApprentissageService,
-            $formateurService,
             $sysColorService,
-            $presenceService,
             $realisationTacheService
         );
 

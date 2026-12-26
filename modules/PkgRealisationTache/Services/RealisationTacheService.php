@@ -69,6 +69,31 @@ class RealisationTacheService extends BaseRealisationTacheService
 
     protected int $maxPaginationLimit = 100;
 
+    /**
+     * Garde-fou mémoire (table > 15 000 lignes avec $with lourd) :
+     * retourne une collection légère bornée pour les listes déroulantes <select> de indexViewData().
+     */
+    public function allForSelect(int $limit = 100): Collection
+    {
+        return $this->model->withScope(function () use ($limit) {
+            return $this->model::query()
+                ->setEagerLoads([])
+                ->with([
+                    'tache:id,titre',
+                    'realisationProjet:id,apprenant_id',
+                    'realisationProjet.apprenant:id,nom,prenom',
+                ])
+                ->latest('id')
+                ->limit($limit)
+                ->get(['id', 'tache_id', 'realisation_projet_id', 'etat_realisation_tache_id', 'reference']);
+        });
+    }
+
+    public function all(array $columns = ['*']): Collection
+    {
+        return $this->allForSelect(100);
+    }
+
     protected array $index_with_relations = [
         'tache.livrables.natureLivrable',
         'tache.phaseEvaluation',

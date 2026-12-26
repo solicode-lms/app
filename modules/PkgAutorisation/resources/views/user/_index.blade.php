@@ -343,7 +343,6 @@
         'editableFields' => [],
         'nationalites' => $nationalites ?? collect(),
         'niveauxScolaires' => $niveauxScolaires ?? collect(),
-        'users' => $users ?? collect(),
         'equipeProjets' => $equipeProjets ?? collect(),
         'sousGroupes' => $sousGroupes ?? collect(),
         'groupes' => $groupes ?? collect(),
@@ -357,7 +356,6 @@
         'modalIdPrefix' => 'user-formateurs',
         'lockedFields' => ['user_id'],
         'editableFields' => [],
-        'users' => $users ?? collect(),
         'specialites' => $specialites ?? collect(),
         'groupes' => $groupes ?? collect(),
     ])
@@ -371,7 +369,6 @@
         'lockedFields' => ['formateur_id'],
         'editableFields' => [],
         'uniteApprentissages' => $uniteApprentissages ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgCompetences::chapitre._show', [
         'channel' => 'formateur.chapitres',
@@ -384,24 +381,10 @@
         'editableFields' => [],
         'workflowTaches' => $workflowTaches ?? collect(),
         'sysColors' => $sysColors ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgRealisationTache::etatRealisationTache._show', [
         'channel' => 'formateur.etatRealisationTaches',
         'modalIdPrefix' => 'formateur-etatRealisationTaches',
-    ])
-    @include('PkgAbsences::presenceTacheAbsence._fields', [
-        'channel' => 'etatRealisationTache.presenceTacheAbsences',
-        'modalIdPrefix' => 'etatRealisationTache-presenceTacheAbsences',
-        'lockedFields' => ['ancien_etat_realisation_tache_id'],
-        'editableFields' => [],
-        'presences' => $presences ?? collect(),
-        'realisationTaches' => $realisationTaches ?? collect(),
-        'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
-    ])
-    @include('PkgAbsences::presenceTacheAbsence._show', [
-        'channel' => 'etatRealisationTache.presenceTacheAbsences',
-        'modalIdPrefix' => 'etatRealisationTache-presenceTacheAbsences',
     ])
     @include('PkgTableauBord::suiviAccompagnement._fields', [
         'channel' => 'formateur.suiviAccompagnements',
@@ -409,7 +392,6 @@
         'lockedFields' => ['formateur_id'],
         'editableFields' => [],
         'realisationTaches' => $realisationTaches ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgTableauBord::suiviAccompagnement._show', [
         'channel' => 'formateur.suiviAccompagnements',
@@ -420,7 +402,6 @@
         'modalIdPrefix' => 'user-profiles',
         'lockedFields' => ['user_id'],
         'editableFields' => [],
-        'users' => $users ?? collect(),
     ])
     @include('PkgAutorisation::profile._show', [
         'channel' => 'user.profiles',

@@ -31,6 +31,19 @@ trait CrudReadTrait
         return $this->model->withScope(fn() => $this->model::all());
     }
 
+    /**
+     * Retourne une collection bornée pour les listes déroulantes (<select>) de indexViewData()
+     * afin d'éviter la saturation mémoire sur les tables opérationnelles volumineuses.
+     */
+    public function allForSelect(int $limit = 1000): Collection
+    {
+        return $this->model->withScope(function () use ($limit) {
+            return $this->defaultSort($this->model::query())
+                ->limit($limit)
+                ->get();
+        });
+    }
+
 
     public function count(): int
     {
