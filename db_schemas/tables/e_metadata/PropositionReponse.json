@@ -428,5 +428,18 @@
         "value_string": "embedded_crud",
         "e_model_reference": "proposition_reponses",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "proposition_reponses_ownedByUser",
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "scope",
+                "userModelName": "Formateur",
+                "ownerRelationPath": "question.qcm.formateur.user"
+            }
+        ],
+        "e_model_reference": "proposition_reponses",
+        "e_metadata_definition_reference": "ownedByUser"
     }
 ]

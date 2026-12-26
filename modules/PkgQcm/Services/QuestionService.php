@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgCompetences\Models\UniteApprentissage;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgQcm\Models\Enums\QuestionTypeEnum;
@@ -71,6 +72,25 @@ class QuestionService extends BaseQuestionService
     {
         if (empty($data['ordre']) && !empty($data['qcm_id'])) {
             $data['ordre'] = (int) Question::where('qcm_id', $data['qcm_id'])->max('ordre') + 1;
+        }
+    }
+
+    /**
+     * Interdit la suppression d'une question déjà répondue par des apprenants.
+     *
+     * @param mixed $entity
+     * @throws BlException
+     */
+    protected function beforeDeleteRules($entity, ?int $id = null): void
+    {
+        if (!$entity) {
+            return;
+        }
+
+        if ($entity->reponseQcms()->exists()) {
+            throw new BlException(
+                __('Impossible de supprimer cette question car des apprenants y ont déjà répondu. Désactivez-la (« Actif = Non ») à la place.')
+            );
         }
     }
 

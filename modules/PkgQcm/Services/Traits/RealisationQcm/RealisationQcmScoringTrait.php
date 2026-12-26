@@ -122,7 +122,11 @@ trait RealisationQcmScoringTrait
             $targetEtatId = (int) ($data['etat_realisation_qcm_id'] ?? $item->etat_realisation_qcm_id);
 
             if ($this->isEtatValideOuSoumis($targetEtatId)) {
-                $data['note_obtenu'] = $this->calculerNoteTotaleQcm($item);
+                if ($item->qcm && $item->qcm->questions()->exists()) {
+                    $data['note_obtenu'] = $this->calculerNoteTotaleQcm($item);
+                } elseif (!array_key_exists('note_obtenu', $data)) {
+                    $data['note_obtenu'] = $item->note_obtenu;
+                }
             } elseif (isset($data['etat_realisation_qcm_id'])) {
                 $data['note_obtenu'] = null;
             }

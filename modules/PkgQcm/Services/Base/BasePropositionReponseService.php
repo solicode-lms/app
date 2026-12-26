@@ -63,16 +63,18 @@ class BasePropositionReponseService extends Base3Service
     {
         $this->fieldsFilterable = [];
 
-        $questionService = new QuestionService();
-        $questionIds = $this->getAvailableFilterValues('question_id');
-        $questions = $questionService->getByIds($questionIds);
+        if (!$this->shouldScopeByOwnership()) {
+            $questionService = new QuestionService();
+            $questionIds = $this->getAvailableFilterValues('question_id');
+            $questions = $questionService->getByIds($questionIds);
 
-        $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-            __('PkgQcm::question.plural'),
-            'question_id',
-            Question::class,
-            'type',
-            $questions
-        );
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgQcm::question.plural'),
+                'question_id',
+                Question::class,
+                'type',
+                $questions
+            );
+        }
     }
 }

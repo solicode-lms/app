@@ -107,11 +107,17 @@ trait RealisationQcmPassationTrait
 
     /**
      * Démarre le chronomètre de passation sans déclencher l'Observer asynchrone.
+     *
+     * @throws BlException
      */
     public function demarrerQcm($realisationQcm): void
     {
         if (!empty($realisationQcm->date_debut)) {
             return;
+        }
+
+        if (!$realisationQcm->qcm || !$realisationQcm->qcm->questions()->where('is_actif', true)->exists()) {
+            throw new BlException(__('Ce QCM ne contient aucune question active pour le moment.'));
         }
 
         $dataToUpdate = ['date_debut' => now()];

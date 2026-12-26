@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Menus\MenuRegistry;
 use Modules\Core\Services\Base3Service;
@@ -393,6 +394,183 @@ class PkgQcmV3Test extends TestCase
                 );
                 $this->assertNotEmpty($serializedHist['affectation_label']);
             }
+        }
+    }
+
+    public function test_qcm_integrity_guards_preserve_historical_notes_and_block_cascade_deletes(): void
+    {
+        if (!Schema::hasTable('qcms') || !Schema::hasTable('questions') || !Schema::hasTable('reponse_qcms')) {
+            $this->markTestSkipped('Tables PkgQcm absentes.');
+        }
+
+        $root = $this->createUserWithRole('root');
+        $formateurUserA = $this->createUserWithRole(Role::FORMATEUR_ROLE);
+        $formateurUserB = $this->createUserWithRole(Role::FORMATEUR_ROLE);
+        $formateurUserA->givePermissionTo(['index-propositionReponse', 'destroy-question']);
+        $formateurUserB->givePermissionTo(['index-propositionReponse', 'destroy-question']);
+
+        $suffix = Str::upper(Str::random(6));
+        $formateurA = Formateur::create([
+            'nom' => 'IntegA',
+            'prenom' => 'Test',
+            'matricule' => 'MAT-IA-' . $suffix,
+            'user_id' => $formateurUserA->id,
+            'reference' => 'FRM-IA-' . $suffix,
+        ]);
+        $formateurB = Formateur::create([
+            'nom' => 'IntegB',
+            'prenom' => 'Test',
+            'matricule' => 'MAT-IB-' . $suffix,
+            'user_id' => $formateurUserB->id,
+            'reference' => 'FRM-IB-' . $suffix,
+        ]);
+
+        $qcmVide = Qcm::create([
+            'reference' => 'QCM-VIDE-' . $suffix,
+            'titre' => 'QCM Vide ' . $suffix,
+            'is_publie' => false,
+            'formateur_id' => $formateurA->id,
+        ]);
+
+        // 1. Impossible de publier un QCM sans question active
+        try {
+            $this->actingAs($formateurUserA);
+            app(QcmService::class)->update($qcmVide->id, ['is_publie' => true]);
+            $this->fail('Publication d un QCM vide doit lever BlException');
+        } catch (BlException $e) {
+            $this->assertStringContainsString('aucune question active', $e->getMessage());
+        }
+
+        // 2. Conservation de la note historique quand QCM sans question passe à VALIDE
+        $affectationProjet = AffectationProjet::first();
+        $apprenant = Apprenant::first();
+        if ($affectationProjet && $apprenant) {
+            $affVide = AffectationQcmProjet::create([
+                'reference' => 'AQP-V-' . $suffix,
+                'qcm_id' => $qcmVide->id,
+                'affectation_projet_id' => $affectationProjet->id,
+                'date_affectation' => now()->subMinute(),
+            ]);
+            $etatSoumis = EtatRealisationQcm::where('reference', 'SOUMIS')->first();
+            $etatValide = EtatRealisationQcm::where('reference', 'VALIDE')->first();
+
+            $realHist = RealisationQcm::create([
+                'reference' => 'RQ-H-' . $suffix,
+                'affectation_qcm_projet_id' => $affVide->id,
+                'qcm_id' => $qcmVide->id,
+                'apprenant_id' => $apprenant->id,
+                'etat_realisation_qcm_id' => $etatSoumis?->id,
+                'note_obtenu' => 35,
+            ]);
+
+            // 2a. demarrerQcm bloqué si 0 question active
+            $realNeuve = RealisationQcm::create([
+                'reference' => 'RQ-N-' . $suffix,
+                'affectation_qcm_projet_id' => $affVide->id,
+                'qcm_id' => $qcmVide->id,
+                'apprenant_id' => $apprenant->id,
+            ]);
+            try {
+                app(RealisationQcmService::class)->demarrerQcm($realNeuve);
+                $this->fail('demarrerQcm sur QCM sans question doit lever BlException');
+            } catch (BlException $e) {
+                $this->assertStringContainsString('aucune question active', $e->getMessage());
+            }
+
+            // 2b. Validation préserve note_obtenu = 35 au lieu d'écraser par 0
+            if ($etatValide) {
+                $this->actingAs($root);
+                app(RealisationQcmService::class)->update($realHist->id, [
+                    'etat_realisation_qcm_id' => $etatValide->id,
+                ]);
+                $this->assertSame(35.0, (float) $realHist->fresh()->note_obtenu);
+            }
+        }
+
+        // 3. Question / Proposition / QCM avec réponses : suppression bloquée + PropositionReponse cloisonnée
+        $qcmActif = Qcm::create([
+            'reference' => 'QCM-ACT-' . $suffix,
+            'titre' => 'QCM Actif ' . $suffix,
+            'is_publie' => true,
+            'formateur_id' => $formateurA->id,
+        ]);
+        $qcmAutre = Qcm::create([
+            'reference' => 'QCM-AUT-' . $suffix,
+            'titre' => 'QCM Autre ' . $suffix,
+            'is_publie' => true,
+            'formateur_id' => $formateurB->id,
+        ]);
+
+        $questionA = Question::create([
+            'reference' => 'QST-IA-' . $suffix,
+            'ordre' => 1,
+            'enonce' => 'Question verrouillée A',
+            'type' => QuestionTypeEnum::CHOIX_UNIQUE,
+            'is_actif' => true,
+            'bareme' => 2,
+            'qcm_id' => $qcmActif->id,
+        ]);
+        $propA = $questionA->propositionReponses()->create([
+            'libelle' => 'Prop A',
+            'is_correcte' => true,
+        ]);
+
+        $questionB = Question::create([
+            'reference' => 'QST-IB-' . $suffix,
+            'ordre' => 1,
+            'enonce' => 'Question B cloisonnée',
+            'type' => QuestionTypeEnum::CHOIX_UNIQUE,
+            'is_actif' => true,
+            'bareme' => 1,
+            'qcm_id' => $qcmAutre->id,
+        ]);
+        $propB = $questionB->propositionReponses()->create([
+            'libelle' => 'Prop B',
+            'is_correcte' => true,
+        ]);
+
+        // Formateur A ne voit que propA et pas propB
+        $propIdsA = collect($this->actingAs($formateurUserA)->getJson(route('propositionReponses.index'))->assertOk()->json('data'))
+            ->pluck('id')
+            ->all();
+        $this->assertContains($propA->id, $propIdsA);
+        $this->assertNotContains($propB->id, $propIdsA);
+
+        if ($affectationProjet && $apprenant) {
+            $affActif = AffectationQcmProjet::create([
+                'reference' => 'AQP-ACT-' . $suffix,
+                'qcm_id' => $qcmActif->id,
+                'affectation_projet_id' => $affectationProjet->id,
+                'date_affectation' => now()->subMinute(),
+            ]);
+            $realAvecRep = RealisationQcm::create([
+                'reference' => 'RQ-REP-' . $suffix,
+                'affectation_qcm_projet_id' => $affActif->id,
+                'qcm_id' => $qcmActif->id,
+                'apprenant_id' => $apprenant->id,
+                'date_debut' => now(),
+            ]);
+
+            $realService = app(RealisationQcmService::class);
+            $realService->sauvegarderReponses($realAvecRep, [$questionA->id => [$propA->id]]);
+
+            $this->actingAs($root);
+            foreach ([
+                [QuestionService::class, $questionA->id],
+                [PropositionReponseService::class, $propA->id],
+                [QcmService::class, $qcmActif->id],
+            ] as [$svcClass, $targetId]) {
+                try {
+                    app($svcClass)->destroy($targetId);
+                    $this->fail("{$svcClass}::destroy doit lever BlException quand des réponses existent");
+                } catch (BlException) {
+                    $this->assertTrue(true);
+                }
+            }
+
+            // initQcm continue de fonctionner normalement
+            $realService->initQcm($realAvecRep->id);
+            $this->assertCount(0, $realAvecRep->fresh()->reponseQcms);
         }
     }
 
