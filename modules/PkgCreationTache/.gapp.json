@@ -6,6 +6,12 @@
       "mode": "v3",
       "updated_at": "2026-12-26T12:22:13.002Z",
       "generation_mode": "full_crud"
+    },
+    "PhaseProjet": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T14:32:13.672Z",
+      "generation_mode": "full_crud"
     }
   }
 }

@@ -81,6 +81,7 @@ class BaseSessionFormationController extends CrudController
     protected FiliereService $filiereService;
     protected AnneeFormationService $anneeFormationService;
     protected UniteApprentissageService $uniteApprentissageService;
+    protected NatureLivrableService $natureLivrableService;
     protected GroupeService $groupeService;
     protected FormateurService $formateurService;
     protected ProjetService $projetService;
@@ -96,7 +97,6 @@ class BaseSessionFormationController extends CrudController
     protected PhaseEvaluationService $phaseEvaluationService;
     protected ChapitreService $chapitreService;
     protected MobilisationUaService $mobilisationUaService;
-    protected NatureLivrableService $natureLivrableService;
 
     /**
      * Initialise les services nécessaires à l'entité SessionFormation et à ses sélecteurs relationnels.
@@ -106,6 +106,7 @@ class BaseSessionFormationController extends CrudController
         FiliereService $filiereService,
         AnneeFormationService $anneeFormationService,
         UniteApprentissageService $uniteApprentissageService,
+        NatureLivrableService $natureLivrableService,
         GroupeService $groupeService,
         FormateurService $formateurService,
         ProjetService $projetService,
@@ -120,8 +121,7 @@ class BaseSessionFormationController extends CrudController
         PhaseProjetService $phaseProjetService,
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
-        MobilisationUaService $mobilisationUaService,
-        NatureLivrableService $natureLivrableService
+        MobilisationUaService $mobilisationUaService
     ) {
         parent::__construct();
         $this->service = $sessionFormationService;
@@ -129,6 +129,7 @@ class BaseSessionFormationController extends CrudController
         $this->filiereService = $filiereService;
         $this->anneeFormationService = $anneeFormationService;
         $this->uniteApprentissageService = $uniteApprentissageService;
+        $this->natureLivrableService = $natureLivrableService;
         $this->groupeService = $groupeService;
         $this->formateurService = $formateurService;
         $this->projetService = $projetService;
@@ -144,7 +145,6 @@ class BaseSessionFormationController extends CrudController
         $this->phaseEvaluationService = $phaseEvaluationService;
         $this->chapitreService = $chapitreService;
         $this->mobilisationUaService = $mobilisationUaService;
-        $this->natureLivrableService = $natureLivrableService;
     }
 
     /**
@@ -176,6 +176,8 @@ class BaseSessionFormationController extends CrudController
             'uniteApprentissages' => $this->uniteApprentissageService->all(),
             'sessionFormations' => $this->sessionFormationService->all(),
             'alignementUaPermissions' => $this->buildEntityPermissions('alignementUa'),
+            'natureLivrables' => $this->natureLivrableService->all(),
+            'livrableSessionPermissions' => $this->buildEntityPermissions('livrableSession'),
             'groupes' => $this->groupeService->all(),
             'formateurs' => $this->formateurService->all(),
             'projetPermissions' => $this->buildEntityPermissions('projet'),
@@ -203,7 +205,6 @@ class BaseSessionFormationController extends CrudController
             'mobilisationUas' => $this->mobilisationUaService->all(),
             'projetOrigineNotes' => $this->projetService->all(),
             'tachePermissions' => $this->buildEntityPermissions('tache'),
-            'natureLivrables' => $this->natureLivrableService->all(),
             'livrablePermissions' => $this->buildEntityPermissions('livrable'),
             'mobilisationUaPermissions' => $this->buildEntityPermissions('mobilisationUa'),
             'resourcePermissions' => $this->buildEntityPermissions('resource'),

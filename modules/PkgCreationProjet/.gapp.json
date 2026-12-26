@@ -30,6 +30,12 @@
       "mode": "v3",
       "updated_at": "2026-12-26T12:21:54.057Z",
       "generation_mode": "full_crud"
+    },
+    "NatureLivrable": {
+      "version": "0.5.0",
+      "mode": "business_only",
+      "updated_at": "2026-12-26T14:33:16.629Z",
+      "generation_mode": "business_only"
     }
   }
 }

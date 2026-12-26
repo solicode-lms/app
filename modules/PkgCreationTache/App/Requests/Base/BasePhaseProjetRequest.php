@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -44,11 +44,11 @@ class BasePhaseProjetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgCreationTache::PhaseProjet.ordre')]),
-            'nom.required' => __('validation.required', ['attribute' => __('PkgCreationTache::PhaseProjet.nom')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgCreationTache::phaseProjet.ordre')]),
+            'nom.required' => __('validation.required', ['attribute' => __('PkgCreationTache::phaseProjet.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgCreationTache::PhaseProjet.description')]),
-            'code.required' => __('validation.required', ['attribute' => __('PkgCreationTache::PhaseProjet.code')]),
+            'description.required' => __('validation.required', ['attribute' => __('PkgCreationTache::phaseProjet.description')]),
+            'code.required' => __('validation.required', ['attribute' => __('PkgCreationTache::phaseProjet.code')]),
             'code.max' => __('validation.codeMax')
         ];
     }

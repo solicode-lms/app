@@ -1,1 +1,0 @@
-@extends('PkgCreationProjet::natureLivrable._fields')

@@ -1,6 +1,5 @@
 <?php
 
-
 return [
     'singular' => 'Phase du projet',
     'plural' => 'Phases des projets',
@@ -8,4 +7,5 @@ return [
     'nom' => 'Nom',
     'description' => 'Description',
     'code' => 'Code',
+    'reference' => 'Référence',
 ];

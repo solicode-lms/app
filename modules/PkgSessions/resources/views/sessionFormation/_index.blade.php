@@ -362,6 +362,18 @@
         'channel' => 'sessionFormation.alignementUas',
         'modalIdPrefix' => 'sessionFormation-alignementUas',
     ])
+    @include('PkgSessions::livrableSession._fields', [
+        'channel' => 'sessionFormation.livrableSessions',
+        'modalIdPrefix' => 'sessionFormation-livrableSessions',
+        'lockedFields' => ['session_formation_id'],
+        'editableFields' => [],
+        'sessionFormations' => $sessionFormations ?? collect(),
+        'natureLivrables' => $natureLivrables ?? collect(),
+    ])
+    @include('PkgSessions::livrableSession._show', [
+        'channel' => 'sessionFormation.livrableSessions',
+        'modalIdPrefix' => 'sessionFormation-livrableSessions',
+    ])
     @include('PkgCreationProjet::projet._fields', [
         'channel' => 'sessionFormation.projets',
         'modalIdPrefix' => 'sessionFormation-projets',

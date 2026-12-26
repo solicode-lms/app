@@ -85,7 +85,7 @@
                     style="border-color: var(--aui-border); color: var(--aui-text-muted); background-color: var(--aui-surface);">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span>
-                        <strong style="color: var(--aui-text-secondary);">Active LMS</strong> · Design System <span class="font-medium" style="color: var(--aui-brand);">ActiveUI</span>
+                        <strong style="color: var(--aui-text-secondary);">Active LMS</strong>
                     </span>
                     <span>Version 0.1.0</span>
                 </div>

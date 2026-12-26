@@ -402,5 +402,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "PhaseProjet_code",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "phase_projets_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "phase_projets",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

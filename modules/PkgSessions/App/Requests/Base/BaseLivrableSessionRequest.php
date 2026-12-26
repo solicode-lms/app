@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,12 +45,12 @@ class BaseLivrableSessionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgSessions::LivrableSession.ordre')]),
-            'titre.required' => __('validation.required', ['attribute' => __('PkgSessions::LivrableSession.titre')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgSessions::livrableSession.ordre')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgSessions::livrableSession.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgSessions::LivrableSession.description')]),
-            'session_formation_id.required' => __('validation.required', ['attribute' => __('PkgSessions::LivrableSession.session_formation_id')]),
-            'nature_livrable_id.required' => __('validation.required', ['attribute' => __('PkgSessions::LivrableSession.nature_livrable_id')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgSessions::livrableSession.description')]),
+            'session_formation_id.required' => __('validation.required', ['attribute' => __('PkgSessions::livrableSession.session_formation_id')]),
+            'nature_livrable_id.required' => __('validation.required', ['attribute' => __('PkgSessions::livrableSession.nature_livrable_id')])
         ];
     }
 

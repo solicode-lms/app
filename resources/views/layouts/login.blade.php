@@ -64,7 +64,7 @@
 
             {{-- Pied discret --}}
             <p class="text-center text-xs" style="color: var(--aui-text-muted);">
-                Active LMS · Design System <span class="font-medium" style="color: var(--aui-brand);">ActiveUI</span>
+                Active LMS
             </p>
         </div>
     </div>

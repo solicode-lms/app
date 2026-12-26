@@ -1,89 +1,128 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'phaseProjet';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'phaseProjet',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgCreationTache::phaseProjet.singular'),
+        'urls' => [
+            'show' => route('phaseProjets.show', ['phaseProjet' => ':id']),
+            'destroy' => route('phaseProjets.destroy', ['phaseProjet' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('phaseProjet-show')
-<div id="phaseProjet-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::phaseProjet.ordre')) }}</small>
-                  <span>
-                    @if(! is_null($itemPhaseProjet->ordre))
-                      {{ $itemPhaseProjet->ordre }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::phaseProjet.nom')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemPhaseProjet->nom) && $itemPhaseProjet->nom !== '')
-        {{ $itemPhaseProjet->nom }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgCreationTache::phaseProjet.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::phaseProjet.ordre')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.ordre ?? '—'"></strong>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::phaseProjet.description')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemPhaseProjet->description) && $itemPhaseProjet->description !== '')
-                    {!! $itemPhaseProjet->description !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::phaseProjet.code')) }}</small>
-    {{-- Affichage texte par défaut --}}
-    @if(!is_null($itemPhaseProjet->code) && $itemPhaseProjet->code !== '')
-        {{ $itemPhaseProjet->code }}
-    @else
-        <span class="text-muted">—</span>
-    @endif
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::phaseProjet.nom')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.nom || '—'"></strong>
                 </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-tache') && $itemPhaseProjet->taches->isNotEmpty())  
-                  || auth()->user()?->can('create-tache')
-                  || (auth()->user()?->can('edit-tache')  && $itemPhaseProjet->taches->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgCreationTache::tache.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgCreationTache::tache._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'phaseProjet.show_' . $itemPhaseProjet->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::phaseProjet.description')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.description ? item.description : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::phaseProjet.code')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.code || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::phaseProjet.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
+
 
             </div>
-        </div>
-        <div class="card-footer">
-          <a href="{{ route('phaseProjets.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-phaseProjet')
-          <x-action-button :entity="$itemPhaseProjet" actionName="edit">
-          @can('update', $itemPhaseProjet)
-              <a href="{{ route('phaseProjets.edit', ['phaseProjet' => $itemPhaseProjet->id]) }}" data-id="{{$itemPhaseProjet->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::tache.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.taches_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.taches_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgCreationTache::tache.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="tache in relations.taches_preview" :key="tache.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="tache.titre || ('#' + tache.id)"></strong>
+                                        <template x-for="relLabel in (tache.livrables || [])" :key="relLabel">
+                                            <span class="aui-badge aui-badge-neutral" x-text="relLabel"></span>
+                                        </template>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="tache.is_live_coding_task ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="tache.is_live_coding_task ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgCreationTache::phaseProjet.singular") }} : {{ $itemPhaseProjet }}';
-    window.showUIId = 'phaseProjet-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['phaseProjet-show']);
+        }, $__env, $__env))();
+    }
+@endphp

@@ -186,7 +186,7 @@
     },
     {
         "reference": "affectation_projet_evaluateur_generationMode",
-        "value_string": "full_crud",
+        "value_string": "none",
         "e_model_reference": "affectation_projet_evaluateur",
         "e_metadata_definition_reference": "generationMode"
     },
@@ -242,6 +242,42 @@
         "reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy_displayInForm",
         "value_boolean": 1,
         "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_egwm_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_egwm",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_egwm_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_egwm",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_egwm_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_egwm",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_hcmn_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_hcmn",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_hcmn_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_hcmn",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_hcmn_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_hcmn",
         "e_metadata_definition_reference": "displayInForm"
     }
 ]

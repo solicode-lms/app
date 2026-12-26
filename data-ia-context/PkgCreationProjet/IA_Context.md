@@ -1,17 +1,17 @@
 # Contexte IA : `PkgCreationProjet`
 
 ## 1. Mission & Périmètre
-Cœur de l'ingénierie pédagogique des projets : création et clonage des projets (`Projet`, **V3**), natures de livrables (`NatureLivrable`, V1), livrables attendus (`Livrable`, V3), ressources (`Resource`, V3), mobilisation d'unités d'apprentissage (`MobilisationUa`, V3) et équipes (`EquipeProjet`, V3).
+Cœur de l'ingénierie pédagogique des projets : création et clonage des projets (`Projet`, **V3**), natures de livrables (`NatureLivrable`, **`business_only` V3**), livrables attendus (`Livrable`, **V3**), ressources (`Resource`, **V3**), mobilisation d'unités d'apprentissage (`MobilisationUa`, **V3**) et équipes (`EquipeProjet`, **V3**). Package **`100 % V3`**.
 
 ## 2. Entités & Liens Inter-Packages
 - **`Projet`** (`projets`, **V3**) : Projet conçu par un formateur (`PkgFormation::Filiere`, `Formateur`, `PkgApprenants::Groupe`, `PkgSessions::SessionFormation`, `PkgCreationTache::Tache` V3, `PkgRealisationProjets::AffectationProjet` V3).
-- **`Livrable`** (`livrables`, V3) & **`NatureLivrable`** (`nature_livrables`, V1) : Dépôts attendus (`Tache` via `livrable_tache`, `PkgRealisationProjets::LivrablesRealisation`).
+- **`Livrable`** (`livrables`, **V3**) & **`NatureLivrable`** (`nature_livrables`, **`business_only` V3**, sans CRUD HTTP/UI) : Dépôts attendus (`Tache` via `livrable_tache`, `PkgRealisationProjets::LivrablesRealisation`).
 - **`Resource`** (`resources`, V3) : Supports didactiques rattachés à un `Projet`.
 - **`MobilisationUa`** (`mobilisation_uas`, V3) : Alignement d'une `PkgCompetences::UniteApprentissage` sur un `Projet` et génération des tâches N1/N2/N3 (`Tache`).
 - **`EquipeProjet`** (`equipe_projets`, V3) : Équipes d'apprenants (`PkgApprenants::Apprenant` via `apprenant_equipe_projet`, `Core::SysColor`, `Tache`).
 
 ## 3. Cadres & Mécanismes Réutilisables
-- **Cadres :** [cadre-gapp-service](../cadres/gapp-service/cadre-gapp-service.md), [cadre-gapp-crud-v1](../cadres/gapp-crud-v1/cadre-gapp-crud-v1.md) (`NatureLivrable`) et [cadre-gapp-crud-v3](../cadres/gapp-crud-v3/cadre-gapp-crud-v3.md) (`Projet`, `Resource`, `Livrable`, `MobilisationUa`, `EquipeProjet` via `Base3Service`, `CrudController`, `gapp-ui` et `V1CompatibilityTrait`).
+- **Cadres :** [cadre-gapp-service](../cadres/gapp-service/cadre-gapp-service.md) et [cadre-gapp-crud-v3](../cadres/gapp-crud-v3/cadre-gapp-crud-v3.md) (`100 % V3 ActiveUI` : `Projet`, `Resource`, `Livrable`, `MobilisationUa`, `EquipeProjet` en `full_crud` ; `NatureLivrable` en `business_only`).
 - **Services réutilisables :**
   - `ProjetService` (`ProjetCrudTrait`, `ProjetActionsTrait`, `ProjetCalculTrait`, `ProjetRelationsTrait`) : clonage stateless complet d'un projet (`clonerProjet`), initialisation des tâches par phase et mobilisations UA, livrables par défaut, `dataCalcul(array $data): array` depuis `session_formation_id`, `serializeItem()` enrichi pour la carte projet, et verrouillage de `filiere_id`/`groupe_id`/`session_formation_id` en édition (`BlException`).
   - `LivrableService` & `ResourceService` (`Base3Service`) : mise à jour du timestamp du `Projet` parent (`touch()`) à la création, modification et suppression.

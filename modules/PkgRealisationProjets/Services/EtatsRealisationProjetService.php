@@ -89,6 +89,6 @@ class EtatsRealisationProjetService extends BaseEtatsRealisationProjetService
      */
     public function getByCode(string $code, array $columns = ['*'])
     {
-        return $this->allQuery()->where('code', $code)->first($columns);
+        return EtatsRealisationProjet::query()->where('code', $code)->first($columns);
     }
 }

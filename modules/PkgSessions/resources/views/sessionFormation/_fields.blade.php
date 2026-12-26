@@ -18,6 +18,11 @@
                 'tab' => 'alignementUas',
             ],
             [
+                'channel' => 'sessionFormation.livrableSessions',
+                'foreignKey' => 'session_formation_id',
+                'tab' => 'livrableSessions',
+            ],
+            [
                 'channel' => 'sessionFormation.projets',
                 'foreignKey' => 'session_formation_id',
                 'tab' => 'projets',
@@ -94,6 +99,15 @@
                     @click="activeTab = 'alignementUas'">
                 <i class="fas fa-road"></i>
                 <span>{{ __('PkgSessions::alignementUa.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'livrableSessions'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'livrableSessions'">
+                <i class="fas fa-folder"></i>
+                <span>{{ __('PkgSessions::livrableSession.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -741,6 +755,19 @@
                 'uniteApprentissages' => $uniteApprentissages ?? collect(),
                 'sessionFormations' => $sessionFormations ?? collect(),
                 'alignementUaPermissions' => $alignementUaPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'livrableSessions'" x-cloak>
+            @include('PkgSessions::livrableSession._index', [
+                'isMany' => true,
+                'channel' => 'sessionFormation.livrableSessions',
+                'modalIdPrefix' => 'sessionFormation-livrableSessions',
+                'includeModals' => false,
+                'lockedFields' => ['session_formation_id'],
+                'sessionFormations' => $sessionFormations ?? collect(),
+                'natureLivrables' => $natureLivrables ?? collect(),
+                'livrableSessionPermissions' => $livrableSessionPermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}

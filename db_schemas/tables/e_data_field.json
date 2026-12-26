@@ -17441,5 +17441,31 @@
         "db_unique": 0,
         "calculable": 0,
         "description": ""
+    },
+    {
+        "id": 1333,
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_egwm",
+        "name": "studio_custom_col_egwm",
+        "column_name": "studio_custom_col_egwm",
+        "data_type": "String",
+        "field_order": 8,
+        "db_nullable": 1,
+        "db_primaryKey": 0,
+        "db_unique": 0,
+        "calculable": 0,
+        "description": ""
+    },
+    {
+        "id": 1334,
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_hcmn",
+        "name": "studio_custom_col_hcmn",
+        "column_name": "studio_custom_col_hcmn",
+        "data_type": "String",
+        "field_order": 9,
+        "db_nullable": 1,
+        "db_primaryKey": 0,
+        "db_unique": 0,
+        "calculable": 0,
+        "description": ""
     }
 ]

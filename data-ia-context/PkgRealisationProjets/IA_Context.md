@@ -7,7 +7,7 @@ Gère le déploiement opérationnel des projets auprès des groupes (`Affectatio
 - **`AffectationProjet`** (`affectation_projets`, **V3**) : Attribution d'un projet à un `Groupe` pour une année (`groupe_id` `NOT NULL`, `sous_groupe_id` supprimé par `T-013` ; ➔ `PkgCreationProjet::Projet`, `PkgApprenants::Groupe`, `PkgFormation::AnneeFormation`, onglet `EditHasMany` `RealisationProjet` V3 actif).
 - **`RealisationProjet`** (`realisation_projets`, **V3**) : Avancement, progression et notes cachées d'un apprenant (Scope Global `apprenant_actif`, `Base3Service`, `CrudController`, `V1CompatibilityTrait` pour `Apprenant::_show` V1, onglet `EditHasMany` `LivrablesRealisation` V3 actif ; `RealisationTache` V1 hors périmètre accessible par lien filtré).
 - **`LivrablesRealisation`** (`livrables_realisations`, **V3**) : Livrables soumis par l'apprenant (`Base3Service`, `CrudController`, `V1CompatibilityTrait`, lien + raccourci `github.dev`, scoping `apprenant`/`formateur`).
-- **`EtatsRealisationProjet`** (V1) : États globaux d'avancement des réalisations de projet.
+- **`EtatsRealisationProjet`** (**`business_only` V3**, sans CRUD HTTP/UI) : États globaux d'avancement des réalisations de projet (`EtatsRealisationProjetService::getByCode`, `getByFormateur`). Package **`100 % V3`** (fichiers orphelins `Validation` et `WorkflowProjet` supprimés).
 
 ## 3. Cadre Suivi & Mécanismes Réutilisables
 - **Cadres :** [gapp-service](../cadres/gapp-service/cadre-gapp-service.md) + [cadre-gapp-v3](../cadres/gapp-v3/cadre-gapp-v3.md) (`AffectationProjet`, `RealisationProjet` et `LivrablesRealisation` en `Base3Service` / `CrudController` avec `V1CompatibilityTrait` ; Observers `AffectationProjetObserver` et `RealisationProjetObserver` ➔ `JobManager`).
