@@ -25,54 +25,62 @@
     :flush="true"
 >
     <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
-        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
-                <strong class="text-sm" style="color: var(--aui-text);" x-text="item.titre || '—'"></strong>
-            </div>
-
-            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.est_publie')) }}</span>
-                <span class="aui-badge aui-badge-dot"
-                      :class="item.est_publie ? 'aui-badge-success' : 'aui-badge-neutral'"
-                      x-text="item.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-            </div>
-
-            <div class="rounded-lg border p-3 md:col-span-2" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.contenu')) }}</span>
-                <div class="text-sm leading-relaxed"
-                     style="color: var(--aui-text);"
-                     x-html="item.contenu ? item.contenu : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
-            </div>
-
-            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.date_publication')) }}</span>
-                <span class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.date_publication || '—'"></span>
-            </div>
-
-            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::categorie.singular')) }}</span>
-                <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.categorie_nom || '—'"></span>
-            </div>
-
-            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.reference')) }}</span>
-                <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
-            </div>
-
-            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::tag.plural')) }}</span>
-                <template x-if="(item.tags_items || []).length === 0">
-                    <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
-                </template>
-                <div class="flex flex-wrap gap-1.5" x-show="(item.tags_items || []).length > 0">
-                    <template x-for="relItem in (item.tags_items || [])" :key="relItem.id">
-                        <span class="aui-badge aui-badge-brand" x-text="relItem.nom"></span>
-                    </template>
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.titre')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.titre || '—'"></strong>
                 </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.contenu')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.contenu ? item.contenu : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.est_publie')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.est_publie ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.date_publication')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.date_publication || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::categorie.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.categorie_nom || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::tag.plural')) }}</span>
+                    <template x-if="(item.tags_items || []).length === 0">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                    <div class="flex flex-wrap gap-1.5" x-show="(item.tags_items || []).length > 0">
+                        <template x-for="relItem in (item.tags_items || [])" :key="relItem.id">
+                            <span class="aui-badge aui-badge-brand" x-text="relItem.nom"></span>
+                        </template>
+                    </div>
+                </div>
+
+
             </div>
-        </div>
         </div>
 
         <div class="aui-modal-footer justify-between">

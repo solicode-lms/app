@@ -36,7 +36,7 @@
                 @section('tag-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="3" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $isMany ? 3 : 3 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -95,7 +95,7 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'nom')">
-                                <span class="aui-badge aui-badge-brand" x-text="item.nom || '—'"></span>
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.nom || '—'"></span>
                             </template>
                         </td>
 

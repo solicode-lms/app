@@ -163,7 +163,8 @@
                         </td>
 
                         @if(!$isMany)
-                        <td :class="{ 'aui-editable-cell': canInlineEdit(item, 'categorie_id') }"
+                        <td
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'categorie_id') }"
                             data-gapp-inline-field="categorie_id"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'categorie_id')">

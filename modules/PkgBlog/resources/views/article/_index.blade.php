@@ -55,10 +55,11 @@
             ? ['current_page' => 1, 'last_page' => 1, 'per_page' => 10, 'total' => 0, 'from' => 0, 'to' => 0]
             : ($initialMeta ?? []),
         'initialStats' => $isMany ? [] : ($initialStats ?? []),
+        'initialHiddenWidgets' => $isMany ? [] : ($hiddenWidgets ?? []),
         'maxVisibleStats' => 4,
         'inlineFields' => $resolvedInlineFields,
         'editableFields' => $editableFields ?? [],
-        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table']],
+        'viewTypes' => $viewTypes ?? [['type' => 'table', 'label' => __('Vue Tableau'), 'icon' => 'fas fa-table'], ['type' => 'widgets', 'label' => __('Vue Widgets'), 'icon' => 'fas fa-th-large']],
         'viewType' => $defaultViewType,
         'initialFilters' => $resolvedInitialFilters,
         'ownedDefaults' => $ownedDefaults ?? [],
@@ -107,7 +108,7 @@
     @if(!$isMany)
         <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
-            icon="fas fa-newspaper"
+            icon="fas fa-table"
             title="{{ $article_title ?? __('PkgBlog::article.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],

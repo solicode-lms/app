@@ -68,9 +68,8 @@
                 <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {{-- Titre --}}
-                <div x-show="canEditField('titre')">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('titre')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
                             x-show="mode === 'bulk'"
@@ -100,11 +99,81 @@
                         x-model="form.titre"
                         @input="markBulkField('titre')"
                     >
+
                     <p class="aui-error" x-show="errors.titre" x-text="errors.titre?.[0]"></p>
                 </div>
 
-                {{-- Date de publication --}}
-                <div x-show="canEditField('date_publication')">
+
+                <div class="md:col-span-12" x-show="canEditField('contenu')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="contenu"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_contenu"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_contenu" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgBlog::article.contenu')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_contenu"
+                        name="contenu"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.contenu }"
+                        :readonly="isReadOnly('contenu')"
+                        :disabled="isLocked('contenu')"
+                        x-model="form.contenu"
+                        @input="markBulkField('contenu')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.contenu" x-text="errors.contenu?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('est_publie')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="est_publie"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_est_publie"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_est_publie" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgBlog::article.est_publie')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <label for="{{ $modalIdPrefix }}_est_publie" class="aui-switch mt-1">
+                        <input
+                            type="checkbox"
+                            class="aui-switch-input"
+                            id="{{ $modalIdPrefix }}_est_publie"
+                            name="est_publie"
+                            :disabled="isLocked('est_publie') || isReadOnly('est_publie')"
+                            x-model="form.est_publie"
+                            @change="markBulkField('est_publie')"
+                        >
+                        <span class="aui-switch-track"></span>
+                        <span class="text-xs font-medium"
+                              style="color: var(--aui-text-secondary);"
+                              x-text="form.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </label>
+
+                    <p class="aui-error" x-show="errors.est_publie" x-text="errors.est_publie?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('date_publication')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
                             x-show="mode === 'bulk'"
@@ -132,42 +201,12 @@
                         x-model="form.date_publication"
                         @input="markBulkField('date_publication')"
                     >
+
                     <p class="aui-error" x-show="errors.date_publication" x-text="errors.date_publication?.[0]"></p>
                 </div>
 
-                {{-- Contenu (éditeur riche natif ActiveUI) --}}
-                <div class="md:col-span-2" x-show="canEditField('contenu')">
-                    <div class="mb-1 flex items-center gap-2">
-                        <input
-                            x-show="mode === 'bulk'"
-                            x-cloak
-                            type="checkbox"
-                            class="aui-checkbox"
-                            value="contenu"
-                            x-model="bulkFields"
-                            id="{{ $modalIdPrefix }}_bulk_field_contenu"
-                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                        >
-                        <label for="{{ $modalIdPrefix }}_contenu" class="aui-label mb-0">
-                            <span>{{ ucfirst(__('PkgBlog::article.contenu')) }}</span>
-                        </label>
-                    </div>
-                    <textarea
-                        id="{{ $modalIdPrefix }}_contenu"
-                        name="contenu"
-                        rows="4"
-                        class="aui-textarea richText"
-                        :class="{ 'aui-input-error': errors.contenu }"
-                        :readonly="isReadOnly('contenu')"
-                        :disabled="isLocked('contenu')"
-                        x-model="form.contenu"
-                        @input="markBulkField('contenu')"
-                    ></textarea>
-                    <p class="aui-error" x-show="errors.contenu" x-text="errors.contenu?.[0]"></p>
-                </div>
 
-                {{-- Catégorie --}}
-                <div x-show="canEditField('categorie_id')">
+                <div class="md:col-span-6" x-show="canEditField('categorie_id')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
                             x-show="mode === 'bulk' && !isLocked('categorie_id')"
@@ -199,11 +238,12 @@
                             </option>
                         @endforeach
                     </select>
+
                     <p class="aui-error" x-show="errors.categorie_id" x-text="errors.categorie_id?.[0]"></p>
                 </div>
 
-                {{-- Tags (multiple) --}}
-                <div x-show="canEditField('tags')">
+
+                <div class="md:col-span-6" x-show="canEditField('tags')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
                             x-show="mode === 'bulk'"
@@ -233,44 +273,12 @@
                             </option>
                         @endforeach
                     </select>
+
                     <p class="aui-error" x-show="errors.tags" x-text="errors.tags?.[0]"></p>
                 </div>
 
-                {{-- Est publié (Switch ActiveUI) --}}
-                <div x-show="canEditField('est_publie')">
-                    <div class="mb-1 flex items-center gap-2">
-                        <input
-                            x-show="mode === 'bulk'"
-                            x-cloak
-                            type="checkbox"
-                            class="aui-checkbox"
-                            value="est_publie"
-                            x-model="bulkFields"
-                            id="{{ $modalIdPrefix }}_bulk_field_est_publie"
-                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                        >
-                        <span class="aui-label mb-0">
-                            <span>{{ ucfirst(__('PkgBlog::article.est_publie')) }}</span>
-                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
-                        </span>
-                    </div>
-                    <label for="{{ $modalIdPrefix }}_est_publie" class="aui-switch mt-1">
-                        <input
-                            type="checkbox"
-                            class="aui-switch-input"
-                            id="{{ $modalIdPrefix }}_est_publie"
-                            name="est_publie"
-                            :disabled="isLocked('est_publie') || isReadOnly('est_publie')"
-                            x-model="form.est_publie"
-                            @change="markBulkField('est_publie')"
-                        >
-                        <span class="aui-switch-track"></span>
-                        <span class="text-xs font-medium"
-                              style="color: var(--aui-text-secondary);"
-                              x-text="form.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </label>
-                    <p class="aui-error" x-show="errors.est_publie" x-text="errors.est_publie?.[0]"></p>
-                </div>
+
+
             </div>
         </form>
         </div>

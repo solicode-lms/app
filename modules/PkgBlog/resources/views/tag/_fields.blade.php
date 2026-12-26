@@ -65,8 +65,8 @@
                 <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
             </div>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div x-show="canEditField('nom')">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('nom')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
                             x-show="mode === 'bulk'"
@@ -96,10 +96,44 @@
                         x-model="form.nom"
                         @input="markBulkField('nom')"
                     >
+
                     <p class="aui-error" x-show="errors.nom" x-text="errors.nom?.[0]"></p>
                 </div>
 
-                <div x-show="canEditField('articles')">
+
+                <div class="md:col-span-12" x-show="canEditField('description')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="description"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_description"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_description" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgBlog::tag.description')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_description"
+                        name="description"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.description }"
+                        :readonly="isReadOnly('description')"
+                        :disabled="isLocked('description')"
+                        x-model="form.description"
+                        @input="markBulkField('description')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('articles')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
                             x-show="mode === 'bulk'"
@@ -129,38 +163,12 @@
                             </option>
                         @endforeach
                     </select>
+
                     <p class="aui-error" x-show="errors.articles" x-text="errors.articles?.[0]"></p>
                 </div>
 
-                <div class="md:col-span-2" x-show="canEditField('description')">
-                    <div class="mb-1 flex items-center gap-2">
-                        <input
-                            x-show="mode === 'bulk'"
-                            x-cloak
-                            type="checkbox"
-                            class="aui-checkbox"
-                            value="description"
-                            x-model="bulkFields"
-                            id="{{ $modalIdPrefix }}_bulk_field_description"
-                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                        >
-                        <label for="{{ $modalIdPrefix }}_description" class="aui-label mb-0">
-                            <span>{{ ucfirst(__('PkgBlog::tag.description')) }}</span>
-                        </label>
-                    </div>
-                    <textarea
-                        id="{{ $modalIdPrefix }}_description"
-                        name="description"
-                        rows="4"
-                        class="aui-textarea richText"
-                        :class="{ 'aui-input-error': errors.description }"
-                        :readonly="isReadOnly('description')"
-                        :disabled="isLocked('description')"
-                        x-model="form.description"
-                        @input="markBulkField('description')"
-                    ></textarea>
-                    <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
-                </div>
+
+
             </div>
         </form>
         </div>

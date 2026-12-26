@@ -63,7 +63,7 @@
                         ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
                         : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
                     @click="activeTab = 'main'">
-                <i class="fas fa-folder-open"></i>
+                <i class="fas fa-table"></i>
                 <span>{{ __('PkgBlog::categorie.singular') }}</span>
             </button>
             <button type="button"
@@ -72,98 +72,104 @@
                         ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
                         : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
                     @click="activeTab = 'articles'">
-                <i class="fas fa-newspaper"></i>
+                <i class="fas fa-table"></i>
                 <span>{{ __('PkgBlog::article.plural') }}</span>
             </button>
         </div>
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
-            <form id="{{ $modalIdPrefix }}-form"
-                  class="crud-form custom-form space-y-4"
-                  @submit.prevent="submit()"
-                  novalidate>
-                <div x-show="generalError"
-                     x-cloak
-                     class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
-                     style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
-                    <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
-                    <span x-text="generalError"></span>
-                </div>
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form space-y-4"
+              @submit.prevent="submit()"
+              novalidate>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
+            </div>
 
-                <div x-show="mode === 'bulk'"
-                     x-cloak
-                     class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
-                     style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
-                    <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
-                    <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
-                </div>
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
 
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div x-show="canEditField('nom')">
-                        <div class="mb-1 flex items-center gap-2">
-                            <input
-                                x-show="mode === 'bulk'"
-                                x-cloak
-                                type="checkbox"
-                                class="aui-checkbox"
-                                value="nom"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_nom"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                            <label for="{{ $modalIdPrefix }}_nom" class="aui-label mb-0">
-                                <span>{{ ucfirst(__('PkgBlog::categorie.nom')) }}</span>
-                                <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
-                            </label>
-                        </div>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('nom')">
+                    <div class="mb-1 flex items-center gap-2">
                         <input
-                            id="{{ $modalIdPrefix }}_nom"
-                            name="nom"
-                            type="text"
-                            class="aui-input"
-                            :class="{ 'aui-input-error': errors.nom }"
-                            :required="mode !== 'bulk'"
-                            :readonly="isReadOnly('nom')"
-                            :disabled="isLocked('nom')"
-                            placeholder="{{ __('PkgBlog::categorie.nom') }}"
-                            x-model="form.nom"
-                            @input="markBulkField('nom')"
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="nom"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_nom"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                         >
-                        <p class="aui-error" x-show="errors.nom" x-text="errors.nom?.[0]"></p>
+                        <label for="{{ $modalIdPrefix }}_nom" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgBlog::categorie.nom')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
                     </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_nom"
+                        name="nom"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.nom }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('nom')"
+                        :disabled="isLocked('nom')"
+                        placeholder="{{ __('PkgBlog::categorie.nom') }}"
+                        x-model="form.nom"
+                        @input="markBulkField('nom')"
+                    >
 
-                    <div class="md:col-span-2" x-show="canEditField('description')">
-                        <div class="mb-1 flex items-center gap-2">
-                            <input
-                                x-show="mode === 'bulk'"
-                                x-cloak
-                                type="checkbox"
-                                class="aui-checkbox"
-                                value="description"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_description"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                            <label for="{{ $modalIdPrefix }}_description" class="aui-label mb-0">
-                                <span>{{ ucfirst(__('PkgBlog::categorie.description')) }}</span>
-                            </label>
-                        </div>
-                        <textarea
-                            id="{{ $modalIdPrefix }}_description"
-                            name="description"
-                            rows="4"
-                            class="aui-textarea richText"
-                            :class="{ 'aui-input-error': errors.description }"
-                            :readonly="isReadOnly('description')"
-                            :disabled="isLocked('description')"
-                            x-model="form.description"
-                            @input="markBulkField('description')"
-                        ></textarea>
-                        <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
-                    </div>
+                    <p class="aui-error" x-show="errors.nom" x-text="errors.nom?.[0]"></p>
                 </div>
-            </form>
+
+
+                <div class="md:col-span-12" x-show="canEditField('description')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="description"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_description"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_description" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgBlog::categorie.description')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_description"
+                        name="description"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.description }"
+                        :readonly="isReadOnly('description')"
+                        :disabled="isLocked('description')"
+                        x-model="form.description"
+                        @input="markBulkField('description')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
+                </div>
+
+
+
+            </div>
+        </form>
         </div>
 
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
@@ -181,7 +187,6 @@
         </div>
         </div>
 
-        {{-- Pied fixe adapté à l'onglet actif --}}
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
             <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
                 <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
@@ -200,7 +205,7 @@
             </div>
         </div>
 
-        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab === 'articles'" x-cloak>
+        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab !== 'main'" x-cloak>
             <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
                 <i class="fas fa-times"></i>
                 <span>{{ __('Fermer') }}</span>
