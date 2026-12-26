@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCompetences\App\Enums\TypeChapitreEnum;
@@ -1024,6 +1025,24 @@ class RealisationTacheService extends BaseRealisationTacheService
                 'realisation_projet_id' => $item->realisation_projet_id,
             ])
             : null;
+
+        $activeRoleService = app(ActiveRoleService::class);
+        $isApprenantOnly = $user instanceof User
+            && $activeRoleService->hasActiveUiRole($user, Role::APPRENANT_ROLE)
+            && !$activeRoleService->hasActiveUiRole($user, [
+                Role::FORMATEUR_ROLE,
+                Role::ADMIN_FORMATEUR_ROLE,
+                Role::ADMIN_ROLE,
+                'root',
+                Role::EVALUATEUR_ROLE,
+            ]);
+        $isOwnerApprenant = $user instanceof User && (int) ($apprenant?->user_id) === (int) $user->id;
+        $hasLivrableMutatePerm = $user instanceof User && (
+            $activeRoleService->uiCan($user, 'create-livrablesRealisation')
+            || $activeRoleService->uiCan($user, 'edit-livrablesRealisation')
+        );
+        $data['can_manage_livrables'] = $isApprenantOnly && $isOwnerApprenant && $hasLivrableMutatePerm;
+
         $data['projet_show_url'] = ($projetId && Route::has('projets.index'))
             ? route('projets.index', ['modal' => 'show', 'id' => $projetId])
             : null;

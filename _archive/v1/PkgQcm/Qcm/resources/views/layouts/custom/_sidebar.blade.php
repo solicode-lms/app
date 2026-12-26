@@ -1,0 +1,1 @@
+@extends('PkgQcm::layouts._sidebar')

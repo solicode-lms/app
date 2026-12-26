@@ -357,7 +357,6 @@
         'modalIdPrefix' => 'affectationProjet-realisationProjets',
         'lockedFields' => ['affectation_projet_id'],
         'editableFields' => [],
-        'affectationProjets' => $affectationProjets ?? collect(),
         'apprenants' => $apprenants ?? collect(),
         'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
     ])
@@ -372,24 +371,11 @@
         'editableFields' => [],
         'taches' => $taches ?? collect(),
         'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
         'tacheAffectations' => $tacheAffectations ?? collect(),
     ])
     @include('PkgRealisationTache::realisationTache._show', [
         'channel' => 'realisationProjet.realisationTaches',
         'modalIdPrefix' => 'realisationProjet-realisationTaches',
-    ])
-    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
-        'lockedFields' => ['realisation_tache_id'],
-        'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
-        'users' => $users ?? collect(),
-    ])
-    @include('PkgRealisationTache::historiqueRealisationTache._show', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
     ])
     @include('PkgRealisationProjets::livrablesRealisation._fields', [
         'channel' => 'realisationProjet.livrablesRealisations',
@@ -397,11 +383,34 @@
         'lockedFields' => ['realisation_projet_id'],
         'editableFields' => [],
         'livrables' => $livrables ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
     ])
     @include('PkgRealisationProjets::livrablesRealisation._show', [
         'channel' => 'realisationProjet.livrablesRealisations',
         'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+    ])
+    @include('PkgQcm::affectationQcmProjet._fields', [
+        'channel' => 'affectationProjet.affectationQcmProjets',
+        'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
+        'lockedFields' => ['affectation_projet_id'],
+        'editableFields' => [],
+        'qcms' => $qcms ?? collect(),
+    ])
+    @include('PkgQcm::affectationQcmProjet._show', [
+        'channel' => 'affectationProjet.affectationQcmProjets',
+        'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
+    ])
+    @include('PkgQcm::realisationQcm._fields', [
+        'channel' => 'affectationQcmProjet.realisationQcms',
+        'modalIdPrefix' => 'affectationQcmProjet-realisationQcms',
+        'lockedFields' => ['affectation_qcm_projet_id'],
+        'editableFields' => [],
+        'qcms' => $qcms ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationQcms' => $etatRealisationQcms ?? collect(),
+    ])
+    @include('PkgQcm::realisationQcm._show', [
+        'channel' => 'affectationQcmProjet.realisationQcms',
+        'modalIdPrefix' => 'affectationQcmProjet-realisationQcms',
     ])
     @include('PkgRealisationTache::tacheAffectation._fields', [
         'channel' => 'affectationProjet.tacheAffectations',
@@ -409,7 +418,6 @@
         'lockedFields' => ['affectation_projet_id'],
         'editableFields' => [],
         'taches' => $taches ?? collect(),
-        'affectationProjets' => $affectationProjets ?? collect(),
     ])
     @include('PkgRealisationTache::tacheAffectation._show', [
         'channel' => 'affectationProjet.tacheAffectations',
@@ -423,7 +431,6 @@
         'taches' => $taches ?? collect(),
         'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
         'realisationProjets' => $realisationProjets ?? collect(),
-        'tacheAffectations' => $tacheAffectations ?? collect(),
     ])
     @include('PkgRealisationTache::realisationTache._show', [
         'channel' => 'tacheAffectation.realisationTaches',

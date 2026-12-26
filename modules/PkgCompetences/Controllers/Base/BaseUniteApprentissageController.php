@@ -6,6 +6,7 @@
 namespace Modules\PkgCompetences\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgApprentissage\Services\RealisationUaPrototypeService;
 use Modules\PkgCompetences\App\Exports\UniteApprentissageExport;
 use Modules\PkgCompetences\App\Imports\UniteApprentissageImport;
 use Modules\PkgCompetences\App\Requests\UniteApprentissageRequest;
@@ -13,6 +14,10 @@ use Modules\PkgCompetences\Services\MicroCompetenceService;
 use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgFormation\Services\FormateurService;
+use Modules\PkgQcm\Services\PropositionReponseService;
+use Modules\PkgQcm\Services\QcmService;
+use Modules\PkgQcm\Services\RealisationQcmService;
+use Modules\PkgQcm\Services\ReponseQcmService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité UniteApprentissage.
@@ -50,6 +55,11 @@ class BaseUniteApprentissageController extends CrudController
     protected MicroCompetenceService $microCompetenceService;
     protected FormateurService $formateurService;
     protected PhaseEvaluationService $phaseEvaluationService;
+    protected QcmService $qcmService;
+    protected ReponseQcmService $reponseQcmService;
+    protected RealisationQcmService $realisationQcmService;
+    protected PropositionReponseService $propositionReponseService;
+    protected RealisationUaPrototypeService $realisationUaPrototypeService;
 
     /**
      * Initialise les services nécessaires à l'entité UniteApprentissage et à ses sélecteurs relationnels.
@@ -58,7 +68,12 @@ class BaseUniteApprentissageController extends CrudController
         UniteApprentissageService $uniteApprentissageService,
         MicroCompetenceService $microCompetenceService,
         FormateurService $formateurService,
-        PhaseEvaluationService $phaseEvaluationService
+        PhaseEvaluationService $phaseEvaluationService,
+        QcmService $qcmService,
+        ReponseQcmService $reponseQcmService,
+        RealisationQcmService $realisationQcmService,
+        PropositionReponseService $propositionReponseService,
+        RealisationUaPrototypeService $realisationUaPrototypeService
     ) {
         parent::__construct();
         $this->service = $uniteApprentissageService;
@@ -66,6 +81,11 @@ class BaseUniteApprentissageController extends CrudController
         $this->microCompetenceService = $microCompetenceService;
         $this->formateurService = $formateurService;
         $this->phaseEvaluationService = $phaseEvaluationService;
+        $this->qcmService = $qcmService;
+        $this->reponseQcmService = $reponseQcmService;
+        $this->realisationQcmService = $realisationQcmService;
+        $this->propositionReponseService = $propositionReponseService;
+        $this->realisationUaPrototypeService = $realisationUaPrototypeService;
     }
 
     /**
@@ -92,12 +112,19 @@ class BaseUniteApprentissageController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'microCompetences' => $this->microCompetenceService->all(),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
-            'formateurs' => $this->formateurService->all(),
+            'microCompetences' => $this->microCompetenceService->allForSelect(),
+            'formateurs' => $this->formateurService->allForSelect(),
             'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
-            'phaseEvaluations' => $this->phaseEvaluationService->all(),
+            'phaseEvaluations' => $this->phaseEvaluationService->allForSelect(),
             'critereEvaluationPermissions' => $this->buildEntityPermissions('critereEvaluation'),
+            'qcms' => $this->qcmService->allForSelect(),
+            'questionPermissions' => $this->buildEntityPermissions('question'),
+            'reponseQcms' => $this->reponseQcmService->allForSelect(),
+            'propositionReponsePermissions' => $this->buildEntityPermissions('propositionReponse'),
+            'realisationQcms' => $this->realisationQcmService->allForSelect(),
+            'propositionReponses' => $this->propositionReponseService->allForSelect(),
+            'realisationUaPrototypes' => $this->realisationUaPrototypeService->allForSelect(),
+            'reponseQcmPermissions' => $this->buildEntityPermissions('reponseQcm'),
         ];
     }
 

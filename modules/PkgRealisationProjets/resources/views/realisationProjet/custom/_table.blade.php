@@ -38,7 +38,18 @@
         <td class="min-w-[220px] max-w-[340px] whitespace-normal">
             <article class="space-y-1.5 rounded-lg border p-2.5" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <header>
-                    <h2 class="text-sm font-semibold leading-snug" style="color: var(--aui-text);" x-text="item.affectation_label || '—'"></h2>
+                    <h2 class="text-sm font-semibold leading-snug" style="color: var(--aui-text);">
+                        <template x-if="permissions.voirRealisationTaches && item.realisation_taches_url">
+                            <a :href="item.realisation_taches_url"
+                               class="hover:underline"
+                               style="color: var(--aui-brand);"
+                               title="{{ __('Voir les tâches de réalisation') }}"
+                               x-text="item.affectation_label || '—'"></a>
+                        </template>
+                        <template x-if="!(permissions.voirRealisationTaches && item.realisation_taches_url)">
+                            <span x-text="item.affectation_label || '—'"></span>
+                        </template>
+                    </h2>
                 </header>
                 <div x-show="item.deadline_human || item.deadline">
                     <span class="aui-badge aui-badge-neutral aui-tabular">
@@ -170,11 +181,21 @@
         <td class="text-right crud-actions-cell">
             <div class="crud-actions-wrapper flex items-center justify-end gap-1.5">
                 <div class="actions-secondary-group flex items-center gap-1">
+                    <template x-if="item.can_manage_livrables">
+                        <button type="button"
+                                @click.prevent="window.dispatchEvent(new CustomEvent('realisation-projet:open-livrables', { detail: { channel: channel, item: item } }))"
+                                title="{{ __('Gérer les livrables') }}"
+                                class="aui-btn aui-btn-soft aui-btn-sm btn-action-secondary">
+                            <i class="fas fa-file-code"></i>
+                            <span class="hidden sm:inline">{{ __('Livrables') }}</span>
+                        </button>
+                    </template>
                     <template x-if="permissions.voirRealisationTaches && item.realisation_taches_url">
                         <a :href="item.realisation_taches_url"
-                           title="Voir les tâches de réalisation"
-                           class="aui-btn aui-btn-ghost aui-btn-icon-sm btn-action-secondary">
+                           title="{{ __('Voir les tâches de réalisation') }}"
+                           class="aui-btn aui-btn-ghost aui-btn-sm btn-action-secondary">
                             <i class="fas fa-tasks"></i>
+                            <span class="hidden sm:inline">{{ __('Tâches') }}</span>
                         </a>
                     </template>
                 </div>

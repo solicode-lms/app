@@ -8,6 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgAutorisation\Models\Role;
@@ -254,6 +255,25 @@ class RealisationProjetService extends BaseRealisationProjetService
         ];
         $data['livrables_realises'] = $livrablesRealises;
         $data['livrables_manquants'] = $livrablesManquants;
+        $user = Auth::user();
+        $activeRoleService = app(ActiveRoleService::class);
+        $canIndexLivrables = $user instanceof User
+            && $activeRoleService->uiCan($user, 'index-livrablesRealisation');
+        $canMutateLivrables = $user instanceof User && (
+            $activeRoleService->uiCan($user, 'create-livrablesRealisation')
+            || $activeRoleService->uiCan($user, 'edit-livrablesRealisation')
+        );
+        $isPrivilegedLivrablesManager = $user instanceof User
+            && $activeRoleService->hasActiveUiRole($user, [
+                Role::FORMATEUR_ROLE,
+                Role::ADMIN_FORMATEUR_ROLE,
+                Role::ADMIN_ROLE,
+                'root',
+            ]);
+        $isOwnerApprenant = $user instanceof User
+            && (int) ($item->apprenant?->user_id) === (int) $user->id;
+        $data['can_manage_livrables'] = $canIndexLivrables
+            && ($isPrivilegedLivrablesManager || ($isOwnerApprenant && $canMutateLivrables));
         $data['realisation_taches_url'] = Route::has('realisationTaches.index')
             ? route('realisationTaches.index') . '?filters[realisation_projet_id]=' . $item->id
             : null;

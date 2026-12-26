@@ -3,6 +3,8 @@
 namespace Modules\PkgRealisationProjets\Controllers;
 
 use Illuminate\Support\Facades\Auth;
+use Modules\Core\Services\ActiveRoleService;
+use Modules\PkgAutorisation\Models\User;
 use Modules\PkgRealisationProjets\Controllers\Base\BaseRealisationProjetController;
 
 /**
@@ -13,7 +15,7 @@ use Modules\PkgRealisationProjets\Controllers\Base\BaseRealisationProjetControll
 class RealisationProjetController extends BaseRealisationProjetController
 {
     /**
-     * Expose la permission d'accès vers `RealisationTache` (restée en V1 hors périmètre).
+     * Expose les permissions d'accès vers `RealisationTache` et `LivrablesRealisation`.
      *
      * @return array<string, bool>
      */
@@ -21,7 +23,14 @@ class RealisationProjetController extends BaseRealisationProjetController
     {
         $permissions = parent::buildEntityPermissions($entitySlug);
         $user = Auth::user();
-        $permissions['voirRealisationTaches'] = (bool) ($user && $user->can('index-realisationTache'));
+        $activeRoleService = app(ActiveRoleService::class);
+
+        $permissions['voirRealisationTaches'] = $user instanceof User
+            && $activeRoleService->uiCan($user, 'index-realisationTache')
+            && $user->can('index-realisationTache');
+        $permissions['manageLivrables'] = $user instanceof User
+            && $activeRoleService->uiCan($user, 'index-livrablesRealisation')
+            && $user->can('index-livrablesRealisation');
 
         return $permissions;
     }

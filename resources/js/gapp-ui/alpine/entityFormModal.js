@@ -612,7 +612,9 @@ export function entityFormModal(config = {}) {
                 this.editableFields = [...detail.editableFields];
             }
             this.resetValidation();
-            this.resetForm({ ...this.restoreLocalDefaults(), ...(detail.defaults || {}) });
+            this.restoreAllDynamicDropdownInitialOptions();
+            const explicitDefaults = detail.defaults && typeof detail.defaults === 'object' ? detail.defaults : {};
+            this.resetForm({ ...this.restoreLocalDefaults(), ...explicitDefaults });
 
             this.$nextTick(() => {
                 this.initializeCreateDynamicDropdowns();
@@ -630,7 +632,11 @@ export function entityFormModal(config = {}) {
             this._bulkReady = false;
             this.isOpen = true;
             this.mode = 'edit';
-            this.activeTab = 'main';
+            const requestedTab = detail.tab && this.editHasMany
+                && this.hasMany.some((child) => (child.tab || child.channel?.split('.').pop()) === detail.tab)
+                ? detail.tab
+                : 'main';
+            this.activeTab = requestedTab;
             this.entityId = detail.item?.id || detail.id;
             this.bulkIds = [];
             this.bulkFields = [];

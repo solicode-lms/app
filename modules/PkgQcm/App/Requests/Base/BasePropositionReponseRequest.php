@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,12 +45,12 @@ class BasePropositionReponseRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgQcm::PropositionReponse.ordre')]),
-            'libelle.required' => __('validation.required', ['attribute' => __('PkgQcm::PropositionReponse.libelle')]),
-            'is_correcte.required' => __('validation.required', ['attribute' => __('PkgQcm::PropositionReponse.is_correcte')]),
-            'question_id.required' => __('validation.required', ['attribute' => __('PkgQcm::PropositionReponse.question_id')]),
-            'reponseQcms.required' => __('validation.required', ['attribute' => __('PkgQcm::PropositionReponse.reponseQcms')]),
-            'reponseQcms.array' => __('validation.array', ['attribute' => __('PkgQcm::PropositionReponse.reponseQcms')])
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgQcm::propositionReponse.ordre')]),
+            'libelle.required' => __('validation.required', ['attribute' => __('PkgQcm::propositionReponse.libelle')]),
+            'is_correcte.required' => __('validation.required', ['attribute' => __('PkgQcm::propositionReponse.is_correcte')]),
+            'question_id.required' => __('validation.required', ['attribute' => __('PkgQcm::propositionReponse.question_id')]),
+            'reponseQcms.required' => __('validation.required', ['attribute' => __('PkgQcm::reponseQcm.plural')]),
+            'reponseQcms.array' => __('validation.array', ['attribute' => __('PkgQcm::reponseQcm.plural')])
         ];
     }
 

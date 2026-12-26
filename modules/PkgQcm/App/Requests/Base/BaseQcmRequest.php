@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -46,13 +46,13 @@ class BaseQcmRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'titre.required' => __('validation.required', ['attribute' => __('PkgQcm::Qcm.titre')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgQcm::qcm.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgQcm::Qcm.description')]),
-            'duree_minutes.required' => __('validation.required', ['attribute' => __('PkgQcm::Qcm.duree_minutes')]),
-            'is_duree_limitee.required' => __('validation.required', ['attribute' => __('PkgQcm::Qcm.is_duree_limitee')]),
-            'is_publie.required' => __('validation.required', ['attribute' => __('PkgQcm::Qcm.is_publie')]),
-            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgQcm::Qcm.formateur_id')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgQcm::qcm.description')]),
+            'duree_minutes.required' => __('validation.required', ['attribute' => __('PkgQcm::qcm.duree_minutes')]),
+            'is_duree_limitee.required' => __('validation.required', ['attribute' => __('PkgQcm::qcm.is_duree_limitee')]),
+            'is_publie.required' => __('validation.required', ['attribute' => __('PkgQcm::qcm.is_publie')]),
+            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgQcm::qcm.formateur_id')])
         ];
     }
 

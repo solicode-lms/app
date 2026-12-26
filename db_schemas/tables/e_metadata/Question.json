@@ -538,8 +538,7 @@
     },
     {
         "reference": "questions_hasMany_proposition_reponses_question_id_editHasMany",
-        "value_boolean": 0,
-        "value_float": 0,
+        "value_boolean": 1,
         "e_data_field_reference": "questions_hasMany_proposition_reponses_question_id",
         "e_metadata_definition_reference": "editHasMany"
     },
@@ -612,5 +611,11 @@
         "value_float": 0,
         "e_data_field_reference": "Question_enonce",
         "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "questions_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "questions",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

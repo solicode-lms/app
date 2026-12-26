@@ -28,6 +28,11 @@
                 'tab' => 'emploiTemps',
             ],
             [
+                'channel' => 'formateur.qcms',
+                'foreignKey' => 'formateur_id',
+                'tab' => 'qcms',
+            ],
+            [
                 'channel' => 'formateur.suiviAccompagnements',
                 'foreignKey' => 'formateur_id',
                 'tab' => 'suiviAccompagnements',
@@ -113,6 +118,15 @@
                     @click="activeTab = 'emploiTemps'">
                 <i class="fas fa-calendar-alt"></i>
                 <span>{{ __('PkgAbsences::emploiTemp.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'qcms'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'qcms'">
+                <i class="fas fa-file-alt"></i>
+                <span>{{ __('PkgQcm::qcm.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -467,6 +481,18 @@
                 'formateurs' => $formateurs ?? collect(),
                 'anneeFormations' => $anneeFormations ?? collect(),
                 'emploiTempPermissions' => $emploiTempPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'qcms'" x-cloak>
+            @include('PkgQcm::qcm._index', [
+                'isMany' => true,
+                'channel' => 'formateur.qcms',
+                'modalIdPrefix' => 'formateur-qcms',
+                'includeModals' => false,
+                'lockedFields' => ['formateur_id'],
+                'formateurs' => $formateurs ?? collect(),
+                'qcmPermissions' => $qcmPermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}

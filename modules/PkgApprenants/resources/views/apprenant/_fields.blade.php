@@ -32,6 +32,11 @@
                 'foreignKey' => 'apprenant_id',
                 'tab' => 'realisationModules',
             ],
+            [
+                'channel' => 'apprenant.realisationQcms',
+                'foreignKey' => 'apprenant_id',
+                'tab' => 'realisationQcms',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgApprenants::apprenant.singular'),
@@ -132,6 +137,15 @@
                     @click="activeTab = 'realisationModules'">
                 <i class="fas fa-medal"></i>
                 <span>{{ __('PkgApprentissage::realisationModule.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationQcms'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationQcms'">
+                <i class="fas fa-flask"></i>
+                <span>{{ __('PkgQcm::realisationQcm.plural') }}</span>
             </button>
         </div>
 
@@ -859,6 +873,21 @@
                 'apprenants' => $apprenants ?? collect(),
                 'etatRealisationModules' => $etatRealisationModules ?? collect(),
                 'realisationModulePermissions' => $realisationModulePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationQcms'" x-cloak>
+            @include('PkgQcm::realisationQcm._index', [
+                'isMany' => true,
+                'channel' => 'apprenant.realisationQcms',
+                'modalIdPrefix' => 'apprenant-realisationQcms',
+                'includeModals' => false,
+                'lockedFields' => ['apprenant_id'],
+                'affectationQcmProjets' => $affectationQcmProjets ?? collect(),
+                'qcms' => $qcms ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'etatRealisationQcms' => $etatRealisationQcms ?? collect(),
+                'realisationQcmPermissions' => $realisationQcmPermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>

@@ -22,6 +22,11 @@
                 'foreignKey' => 'unite_apprentissage_id',
                 'tab' => 'critereEvaluations',
             ],
+            [
+                'channel' => 'uniteApprentissage.questions',
+                'foreignKey' => 'unite_apprentissage_id',
+                'tab' => 'questions',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCompetences::uniteApprentissage.singular'),
@@ -93,6 +98,15 @@
                     @click="activeTab = 'critereEvaluations'">
                 <i class="fas fa-check-circle"></i>
                 <span>{{ __('PkgCompetences::critereEvaluation.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'questions'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'questions'">
+                <i class="fas fa-question"></i>
+                <span>{{ __('PkgQcm::question.plural') }}</span>
             </button>
         </div>
 
@@ -388,6 +402,19 @@
                 'phaseEvaluations' => $phaseEvaluations ?? collect(),
                 'uniteApprentissages' => $uniteApprentissages ?? collect(),
                 'critereEvaluationPermissions' => $critereEvaluationPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'questions'" x-cloak>
+            @include('PkgQcm::question._index', [
+                'isMany' => true,
+                'channel' => 'uniteApprentissage.questions',
+                'modalIdPrefix' => 'uniteApprentissage-questions',
+                'includeModals' => false,
+                'lockedFields' => ['unite_apprentissage_id'],
+                'qcms' => $qcms ?? collect(),
+                'uniteApprentissages' => $uniteApprentissages ?? collect(),
+                'questionPermissions' => $questionPermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>

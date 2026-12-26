@@ -356,7 +356,6 @@
         'modalIdPrefix' => 'uniteApprentissage-chapitres',
         'lockedFields' => ['unite_apprentissage_id'],
         'editableFields' => [],
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
         'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgCompetences::chapitre._show', [
@@ -369,11 +368,45 @@
         'lockedFields' => ['unite_apprentissage_id'],
         'editableFields' => [],
         'phaseEvaluations' => $phaseEvaluations ?? collect(),
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
     ])
     @include('PkgCompetences::critereEvaluation._show', [
         'channel' => 'uniteApprentissage.critereEvaluations',
         'modalIdPrefix' => 'uniteApprentissage-critereEvaluations',
+    ])
+    @include('PkgQcm::question._fields', [
+        'channel' => 'uniteApprentissage.questions',
+        'modalIdPrefix' => 'uniteApprentissage-questions',
+        'lockedFields' => ['unite_apprentissage_id'],
+        'editableFields' => [],
+        'qcms' => $qcms ?? collect(),
+    ])
+    @include('PkgQcm::question._show', [
+        'channel' => 'uniteApprentissage.questions',
+        'modalIdPrefix' => 'uniteApprentissage-questions',
+    ])
+    @include('PkgQcm::propositionReponse._fields', [
+        'channel' => 'question.propositionReponses',
+        'modalIdPrefix' => 'question-propositionReponses',
+        'lockedFields' => ['question_id'],
+        'editableFields' => [],
+        'reponseQcms' => $reponseQcms ?? collect(),
+    ])
+    @include('PkgQcm::propositionReponse._show', [
+        'channel' => 'question.propositionReponses',
+        'modalIdPrefix' => 'question-propositionReponses',
+    ])
+    @include('PkgQcm::reponseQcm._fields', [
+        'channel' => 'question.reponseQcms',
+        'modalIdPrefix' => 'question-reponseQcms',
+        'lockedFields' => ['question_id'],
+        'editableFields' => [],
+        'realisationQcms' => $realisationQcms ?? collect(),
+        'propositionReponses' => $propositionReponses ?? collect(),
+        'realisationUaPrototypes' => $realisationUaPrototypes ?? collect(),
+    ])
+    @include('PkgQcm::reponseQcm._show', [
+        'channel' => 'question.reponseQcms',
+        'modalIdPrefix' => 'question-reponseQcms',
     ])
 @endif
 @show

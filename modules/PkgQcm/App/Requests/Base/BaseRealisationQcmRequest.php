@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -50,16 +50,16 @@ class BaseRealisationQcmRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'affectation_qcm_projet_id.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.affectation_qcm_projet_id')]),
-            'qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.qcm_id')]),
-            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.apprenant_id')]),
-            'etat_realisation_qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.etat_realisation_qcm_id')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.date_fin')]),
-            'date_soumission.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.date_soumission')]),
-            'date_validation.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.date_validation')]),
-            'note_obtenu.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.note_obtenu')]),
-            'statut.required' => __('validation.required', ['attribute' => __('PkgQcm::RealisationQcm.statut')]),
+            'affectation_qcm_projet_id.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.affectation_qcm_projet_id')]),
+            'qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.qcm_id')]),
+            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.apprenant_id')]),
+            'etat_realisation_qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.etat_realisation_qcm_id')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.date_fin')]),
+            'date_soumission.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.date_soumission')]),
+            'date_validation.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.date_validation')]),
+            'note_obtenu.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.note_obtenu')]),
+            'statut.required' => __('validation.required', ['attribute' => __('PkgQcm::realisationQcm.statut')]),
             'statut.max' => __('validation.statutMax')
         ];
     }

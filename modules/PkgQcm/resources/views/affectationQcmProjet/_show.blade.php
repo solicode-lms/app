@@ -1,90 +1,122 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'affectationQcmProjet';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'affectationQcmProjet',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgQcm::affectationQcmProjet.singular'),
+        'urls' => [
+            'show' => route('affectationQcmProjets.show', ['affectationQcmProjet' => ':id']),
+            'destroy' => route('affectationQcmProjets.destroy', ['affectationQcmProjet' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('affectationQcmProjet-show')
-<div id="affectationQcmProjet-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::qcm.singular')) }}</small>
-
-                {{-- Affichage texte classique --}}
-                @if($itemAffectationQcmProjet->qcm)
-                  {{ $itemAffectationQcmProjet->qcm }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgQcm::affectationQcmProjet.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::affectationQcmProjet.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.singular')) }}</small>
 
-                {{-- Affichage texte classique --}}
-                @if($itemAffectationQcmProjet->affectationProjet)
-                  {{ $itemAffectationQcmProjet->affectationProjet }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::qcm.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.qcm_titre || '—'"></span>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::affectationQcmProjet.date_affectation')) }}</small>
-                  <span>
-                    @if ($itemAffectationQcmProjet->date_affectation)
-                    {{ \Carbon\Carbon::parse($itemAffectationQcmProjet->date_affectation)->isoFormat('LLL') }}
-                    @else
-                    —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::affectationQcmProjet.saise_automatique_note_qcm')) }}</small>
-                  @if($itemAffectationQcmProjet->saise_automatique_note_qcm)
-                  <span class="badge badge-success">{{ __('Oui') }}</span>
-                  @else
-                  <span class="badge badge-secondary">{{ __('Non') }}</span>
-                  @endif                </div>
-            </div>
-            @if(
-                  (auth()->user()?->can('show-realisationQcm') && $itemAffectationQcmProjet->realisationQcms->isNotEmpty())  
-                  || auth()->user()?->can('create-realisationQcm')
-                  || (auth()->user()?->can('edit-realisationQcm')  && $itemAffectationQcmProjet->realisationQcms->isNotEmpty() )
-                  )
-            <div class="col-12 col-md-12 mb-3 px-2 show-has-many">
-                  <div class="border rounded p-2 h-100 " >
-                  <small class="text-muted d-block">  {{ ucfirst(__('PkgQcm::realisationQcm.plural')) }}</small>
-                  <div class="pt-2">
-                        @include('PkgQcm::realisationQcm._index',['isMany' => true, "edit_has_many" => false,"contextKey" => 'affectationQcmProjet.show_' . $itemAffectationQcmProjet->id])
-                  </div>
-                  </div>
-            </div>
-            @endif
 
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationProjets::affectationProjet.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.affectationProjet_id || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::affectationQcmProjet.date_affectation')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.date_affectation || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::affectationQcmProjet.saise_automatique_note_qcm')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.saise_automatique_note_qcm ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.saise_automatique_note_qcm ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                </div>
+
+
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::realisationQcm.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.realisationQcms_count ?? 0"></span>
+                </div>
+
+                <template x-if="(relations.realisationQcms_preview || []).length > 0">
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgQcm::realisationQcm.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="realisationQcm in relations.realisationQcms_preview" :key="realisationQcm.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="realisationQcm.id || ('#' + realisationQcm.id)"></strong>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
             </div>
         </div>
-        <div class="card-footer">
-          <a href="{{ route('affectationQcmProjets.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-affectationQcmProjet')
-          <x-action-button :entity="$itemAffectationQcmProjet" actionName="edit">
-          @can('update', $itemAffectationQcmProjet)
-              <a href="{{ route('affectationQcmProjets.edit', ['affectationQcmProjet' => $itemAffectationQcmProjet->id]) }}" data-id="{{$itemAffectationQcmProjet->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgQcm::affectationQcmProjet.singular") }} : {{ $itemAffectationQcmProjet }}';
-    window.showUIId = 'affectationQcmProjet-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['affectationQcmProjet-show']);
+        }, $__env, $__env))();
+    }
+@endphp

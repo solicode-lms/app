@@ -1,17 +1,20 @@
 <?php
+
 namespace Modules\PkgQcm\Services;
+
 use Modules\PkgQcm\Services\Base\BaseQcmService;
 
 /**
- * Classe QcmService pour gérer la persistance de l'entité Qcm.
+ * Service métier Qcm — architecture V3 stateless (`Base3Service`).
+ *
+ * @gapp-version V3
  */
 class QcmService extends BaseQcmService
 {
     /**
-     * Surcharge de la création d'instance pour injecter des valeurs par défaut
-     * avant l'envoi vers le formulaire de création (Create).
+     * Injecte les valeurs par défaut avant l'ouverture du formulaire de création.
      *
-     * @param array $data
+     * @param array<string, mixed> $data
      * @return \Modules\PkgQcm\Models\Qcm
      */
     public function createInstance(array $data = [])
@@ -19,7 +22,7 @@ class QcmService extends BaseQcmService
         if (!isset($data['is_publie'])) {
             $data['is_publie'] = true;
         }
-        
+
         return parent::createInstance($data);
     }
 }

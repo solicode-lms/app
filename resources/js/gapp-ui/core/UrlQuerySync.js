@@ -32,6 +32,7 @@ export class UrlQuerySync {
             view_type: params.get('view_type') || defaults.view_type || '',
             modal: params.get('modal') || params.get('action') || null,
             modalId: params.get('id') || null,
+            tab: params.get('tab') || null,
             filters,
         };
     }
@@ -49,6 +50,7 @@ export class UrlQuerySync {
         params.delete('modal');
         params.delete('action');
         params.delete('id');
+        params.delete('tab');
 
         const syncParam = (key, value, defaultValue = '') => {
             if (value === null || value === undefined || value === '' || String(value) === String(defaultValue)) {

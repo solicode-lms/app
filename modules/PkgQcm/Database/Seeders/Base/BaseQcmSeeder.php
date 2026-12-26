@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgQcm\Services\QcmService;
 
 class BaseQcmSeeder extends Seeder
 {
-    public static int $order = 103;
+    public static int $order = 99;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,14 +82,14 @@ class BaseQcmSeeder extends Seeder
                 }
 
 
-                $qcmData =[
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "description" => isset($row["description"]) && $row["description"] !== "" ? $row["description"] : null,
-                        "duree_minutes" => isset($row["duree_minutes"]) && $row["duree_minutes"] !== "" ? $row["duree_minutes"] : null,
-                        "is_duree_limitee" => isset($row["is_duree_limitee"]) && $row["is_duree_limitee"] !== "" ? $row["is_duree_limitee"] : null,
-                        "is_publie" => isset($row["is_publie"]) && $row["is_publie"] !== "" ? $row["is_publie"] : null,
-                        "formateur_id" => $formateur_id,
-                    "reference" => $row["reference"] ?? null ,
+                $qcmData = [
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'description' => isset($row['description']) && $row['description'] !== '' ? $row['description'] : null,
+                        'duree_minutes' => isset($row['duree_minutes']) && $row['duree_minutes'] !== '' ? $row['duree_minutes'] : null,
+                        'is_duree_limitee' => isset($row['is_duree_limitee']) && $row['is_duree_limitee'] !== '' ? (bool) $row['is_duree_limitee'] : false,
+                        'is_publie' => isset($row['is_publie']) && $row['is_publie'] !== '' ? (bool) $row['is_publie'] : false,
+                        'formateur_id' => $formateur_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $qcm = null;
@@ -103,6 +103,7 @@ class BaseQcmSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

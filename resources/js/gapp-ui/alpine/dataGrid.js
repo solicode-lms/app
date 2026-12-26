@@ -495,6 +495,7 @@ export function dataGrid(config = {}) {
                         entity: this.entity,
                         channel: this.channel,
                         id: urlState.modalId,
+                        tab: urlState.tab || null,
                         editableFields: this.editableFields,
                     },
                 }));

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,13 +45,13 @@ class BaseReponseQcmRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'realisation_qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::ReponseQcm.realisation_qcm_id')]),
-            'question_id.required' => __('validation.required', ['attribute' => __('PkgQcm::ReponseQcm.question_id')]),
-            'date_reponse.required' => __('validation.required', ['attribute' => __('PkgQcm::ReponseQcm.date_reponse')]),
-            'propositionReponses.required' => __('validation.required', ['attribute' => __('PkgQcm::ReponseQcm.propositionReponses')]),
-            'propositionReponses.array' => __('validation.array', ['attribute' => __('PkgQcm::ReponseQcm.propositionReponses')]),
-            'realisationUaPrototypes.required' => __('validation.required', ['attribute' => __('PkgQcm::ReponseQcm.realisationUaPrototypes')]),
-            'realisationUaPrototypes.array' => __('validation.array', ['attribute' => __('PkgQcm::ReponseQcm.realisationUaPrototypes')])
+            'realisation_qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::reponseQcm.realisation_qcm_id')]),
+            'question_id.required' => __('validation.required', ['attribute' => __('PkgQcm::reponseQcm.question_id')]),
+            'date_reponse.required' => __('validation.required', ['attribute' => __('PkgQcm::reponseQcm.date_reponse')]),
+            'propositionReponses.required' => __('validation.required', ['attribute' => __('PkgQcm::propositionReponse.plural')]),
+            'propositionReponses.array' => __('validation.array', ['attribute' => __('PkgQcm::propositionReponse.plural')]),
+            'realisationUaPrototypes.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationUaPrototype.plural')]),
+            'realisationUaPrototypes.array' => __('validation.array', ['attribute' => __('PkgApprentissage::realisationUaPrototype.plural')])
         ];
     }
 

@@ -386,11 +386,13 @@
 
                         <td class="crud-actions-cell text-right align-top">
                             <div class="inline-flex items-center justify-end gap-1">
-                                <template x-if="(item.livrables_visibles || []).length > 0 || item.livrables_url">
+                                <template x-if="item.can_manage_livrables && (item.livrables_visibles || []).length > 0">
                                     <button type="button"
                                             @click.prevent="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: channel, item: item } }))"
-                                            class="aui-btn aui-btn-ghost aui-btn-icon-sm hidden md:inline-flex"
-                                            title="{{ __('Livrables') }}">
+                                            class="aui-btn aui-btn-icon-sm inline-flex"
+                                            :class="(item.livrables_manquants_count || 0) > 0 ? 'aui-btn-soft' : 'aui-btn-ghost'"
+                                            :title="(item.livrables_manquants_count || 0) > 0 ? '{{ __('Déposer les livrables') }}' : '{{ __('Afficher les livrables') }}'"
+                                            :aria-label="(item.livrables_manquants_count || 0) > 0 ? '{{ __('Déposer les livrables') }}' : '{{ __('Afficher les livrables') }}'">
                                         <i class="fas fa-file-alt"></i>
                                     </button>
                                 </template>

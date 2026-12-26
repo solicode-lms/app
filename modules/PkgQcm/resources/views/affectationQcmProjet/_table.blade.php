@@ -1,107 +1,259 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'affectationQcmProjet';
+@endphp
 
 @section('affectationQcmProjet-table')
-<div class="card-body p-0 crud-card-body" id="affectationQcmProjets-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $affectationQcmProjets_permissions['edit-affectationQcmProjet'] || $affectationQcmProjets_permissions['destroy-affectationQcmProjet'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="41" field="qcm_id" modelname="affectationQcmProjet" label="{!!ucfirst(__('PkgQcm::qcm.singular'))!!}" />
-                <x-sortable-column :sortable="true" width="41" field="affectation_projet_id" modelname="affectationQcmProjet" label="{!!ucfirst(__('PkgRealisationProjets::affectationProjet.singular'))!!}" />
-                <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('affectationQcmProjet-table-tbody')
-            @foreach ($affectationQcmProjets_data as $affectationQcmProjet)
-                @php
-                    $isEditable = $affectationQcmProjets_permissions['edit-affectationQcmProjet'] && $affectationQcmProjets_permissionsByItem['update'][$affectationQcmProjet->id];
-                @endphp
-                <tr id="affectationQcmProjet-row-{{$affectationQcmProjet->id}}" data-id="{{$affectationQcmProjet->id}}">
-                    <x-checkbox-row :item="$affectationQcmProjet" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 41%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$affectationQcmProjet->id}}" data-field="qcm_id">
-                        {{  $affectationQcmProjet->qcm }}
-
-                    </td>
-                    <td style="max-width: 41%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$affectationQcmProjet->id}}" data-field="affectation_projet_id">
-                        {{  $affectationQcmProjet->affectationProjet }}
-
-                    </td>
-                    <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
-                        <div class="crud-actions-wrapper">
-                        <div class="actions-secondary-group">
-                        @if($affectationQcmProjets_permissions['edit-affectationQcmProjet'])
-                        <x-action-button :entity="$affectationQcmProjet" actionName="promptIA">
-                            <a
-                                data-toggle="tooltip"
-                                title="Générer un prompt IA"
-                                href="{{ route('affectationQcmProjets.prompt', [
-                                        'id' => $affectationQcmProjet->id,
-                                        'showIndex' => true,
-                                ]) }}"
-                                class="btn btn-default btn-sm  showIndex btn-action-secondary"
-                                data-id="{{ $affectationQcmProjet->id }}">
-                                <i class="fas fa-robot"></i>
-                            </a>
-                        </x-action-button>
-                        @endif
-
-                        </div>
-
-                        <div class="actions-main-group">
-                        @if($affectationQcmProjets_permissions['edit-affectationQcmProjet'])
-                        <x-action-button :entity="$affectationQcmProjet" actionName="edit">
-                        @if($affectationQcmProjets_permissionsByItem['update'][$affectationQcmProjet->id])
-                            <a href="{{ route('affectationQcmProjets.edit', ['affectationQcmProjet' => $affectationQcmProjet->id]) }}" data-id="{{$affectationQcmProjet->id}}" class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($affectationQcmProjets_permissions['show-affectationQcmProjet'])
-                        <x-action-button :entity="$affectationQcmProjet" actionName="show">
-                        @if($affectationQcmProjets_permissionsByItem['view'][$affectationQcmProjet->id])
-                            <a href="{{ route('affectationQcmProjets.show', ['affectationQcmProjet' => $affectationQcmProjet->id]) }}" data-id="{{$affectationQcmProjet->id}}" class="btn btn-default btn-sm context-state showEntity btn-action-main">
-                                <i class="fas fa-info-circle"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-
-                        <x-action-button :entity="$affectationQcmProjet" actionName="delete">
-                        @if($affectationQcmProjets_permissions['destroy-affectationQcmProjet'])
-                        @if($affectationQcmProjets_permissionsByItem['delete'][$affectationQcmProjet->id])
-                            <form class="context-state" action="{{ route('affectationQcmProjets.destroy',['affectationQcmProjet' => $affectationQcmProjet->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$affectationQcmProjet->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                        </div>
-                        </div>
-                    </td>
+<div id="{{ $channelSlug }}-data-container" class="data-container relative">
+    <div class="crud-card-body overflow-x-auto" id="{{ $channelSlug }}-crud-card-body">
+        <table class="aui-table">
+            <thead>
+                <tr>
+                    <th class="w-10 text-center">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="aui-checkbox check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    @if(!$isMany)
+                    <th :class="sortClass('qcm_id')" @click="toggleSort('qcm_id')">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgQcm::qcm.singular')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'qcm_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
+                    </th>
+                    @endif
+                    @if(!$isMany)
+                    <th :class="sortClass('affectation_projet_id')" @click="toggleSort('affectation_projet_id')">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgRealisationProjets::affectationProjet.singular')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'affectation_projet_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
+                    </th>
+                    @endif
+                    <th class="text-right crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @section('affectationQcmProjet-table-tbody')
+                <template x-if="!loading && items.length === 0">
+                    <tr>
+                        <td colspan="{{ $isMany ? 2 : 4 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                            <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
+                            <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
+                            <template x-if="hasActiveFilters">
+                                <div class="mt-3">
+                                    <button type="button" class="aui-btn aui-btn-soft aui-btn-xs" @click="resetFilters()">
+                                        <i class="fas fa-undo"></i>
+                                        <span>{{ __('Réinitialiser les filtres') }}</span>
+                                    </button>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template x-for="item in items" :key="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                        <td class="text-center">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input
+                                    type="checkbox"
+                                    class="aui-checkbox row-checkbox"
+                                    :value="item.id"
+                                    x-model.number="selectedIds"
+                                >
+                            </template>
+                        </td>
+
+                        @if(!$isMany)
+                        <td
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'qcm_id') }"
+                            data-gapp-inline-field="qcm_id"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'qcm_id')">
+                            <template x-if="isInlineEditing(item.id, 'qcm_id')">
+                                <div class="flex items-center gap-1">
+                                    <select class="aui-select aui-select-sm flex-1"
+                                            :data-gapp-inline-input="item.id + '-qcm_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'qcm_id')">
+                                <span class="aui-badge aui-badge-neutral" x-show="item.qcm_titre" x-text="item.qcm_titre"></span>
+                                <span x-show="!item.qcm_titre" style="color: var(--aui-text-muted);">—</span>
+                            </template>
+                        </td>
+                        @endif
+
+                        @if(!$isMany)
+                        <td
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'affectation_projet_id') }"
+                            data-gapp-inline-field="affectation_projet_id"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'affectation_projet_id')">
+                            <template x-if="isInlineEditing(item.id, 'affectation_projet_id')">
+                                <div class="flex items-center gap-1">
+                                    <select class="aui-select aui-select-sm flex-1"
+                                            :data-gapp-inline-input="item.id + '-affectation_projet_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'affectation_projet_id')">
+                                <span class="aui-badge aui-badge-neutral" x-show="item.affectationProjet_id" x-text="item.affectationProjet_id"></span>
+                                <span x-show="!item.affectationProjet_id" style="color: var(--aui-text-muted);">—</span>
+                            </template>
+                        </td>
+                        @endif
+
+                        <td class="text-right crud-actions-cell">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <div class="flex items-center gap-1">
+                                    @section('affectationQcmProjet-actions-secondary')
+                                    @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['affectationQcmProjet-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                           @click.prevent="openEdit(item)"
+                                           class="aui-btn aui-btn-soft aui-btn-icon-sm"
+                                           title="{{ __('Core::msg.edit') }}">
+                                            <i class="fas fa-pen"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="openShow(item)"
+                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                           title="{{ __('Core::msg.show') }}">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="deleteItem(item)"
+                                                class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
+                                                title="{{ __('Core::msg.delete') }}">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+                @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['affectationQcmProjet-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
+            </tbody>
+        </table>
+    </div>
+
+    <div class="aui-card-footer flex-col sm:flex-row">
+        <div class="flex items-center gap-2 text-xs" style="color: var(--aui-text-muted);">
+            <span>{{ __('Afficher') }}</span>
+            <select class="aui-select aui-select-sm w-auto"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span class="aui-tabular">
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong style="color: var(--aui-text);" x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="flex items-center gap-1">
+                <li>
+                    <button type="button"
+                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                            :disabled="(meta.current_page || 1) <= 1"
+                            @click="goToPage((meta.current_page || 1) - 1)">
+                        &laquo;
+                    </button>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li>
+                        <button type="button"
+                                class="aui-btn aui-btn-xs aui-tabular"
+                                :class="p === meta.current_page ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                :disabled="p === '...'"
+                                @click="goToPage(p)"
+                                x-text="p"></button>
+                    </li>
+                </template>
+
+                <li>
+                    <button type="button"
+                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                            :disabled="(meta.current_page || 1) >= (meta.last_page || 1)"
+                            @click="goToPage((meta.current_page || 1) + 1)">
+                        &raquo;
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
 @show
-
-<div class="card-footer">
-    @section('affectationQcmProjet-crud-pagination')
-    <ul class="pagination m-0 d-flex justify-content-center">
-        {{ $affectationQcmProjets_data->onEachSide(1)->links() }}
-    </ul>
-    @show
-</div>
-<script>
-    window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['affectationQcmProjet-actions-secondary'], $this->sections['affectationQcmProjet-table-tbody'], $this->sections['affectationQcmProjet-table']);
+        }, $__env, $__env))();
+    }
+@endphp

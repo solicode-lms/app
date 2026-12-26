@@ -1,6 +1,6 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
-@extends('layouts.admin')
+@extends('layouts.admin-tw')
 @section('title', curd_index_title('PkgQcm::qcm'))
 @section('content')
     @include('PkgQcm::qcm._index')

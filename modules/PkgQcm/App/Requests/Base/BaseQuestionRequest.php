@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -48,15 +48,15 @@ class BaseQuestionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'ordre.required' => __('validation.required', ['attribute' => __('PkgQcm::Question.ordre')]),
-            'enonce.required' => __('validation.required', ['attribute' => __('PkgQcm::Question.enonce')]),
-            'explication.required' => __('validation.required', ['attribute' => __('PkgQcm::Question.explication')]),
-            'type.required' => __('validation.required', ['attribute' => __('PkgQcm::Question.type')]),
+            'ordre.required' => __('validation.required', ['attribute' => __('PkgQcm::question.ordre')]),
+            'enonce.required' => __('validation.required', ['attribute' => __('PkgQcm::question.enonce')]),
+            'explication.required' => __('validation.required', ['attribute' => __('PkgQcm::question.explication')]),
+            'type.required' => __('validation.required', ['attribute' => __('PkgQcm::question.type')]),
             'type.max' => __('validation.typeMax'),
-            'is_actif.required' => __('validation.required', ['attribute' => __('PkgQcm::Question.is_actif')]),
-            'bareme.required' => __('validation.required', ['attribute' => __('PkgQcm::Question.bareme')]),
-            'qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::Question.qcm_id')]),
-            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgQcm::Question.unite_apprentissage_id')])
+            'is_actif.required' => __('validation.required', ['attribute' => __('PkgQcm::question.is_actif')]),
+            'bareme.required' => __('validation.required', ['attribute' => __('PkgQcm::question.bareme')]),
+            'qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::question.qcm_id')]),
+            'unite_apprentissage_id.required' => __('validation.required', ['attribute' => __('PkgQcm::question.unite_apprentissage_id')])
         ];
     }
 

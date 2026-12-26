@@ -1,19 +1,10 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-etatRealisationQcm', 'index-qcm', 'index-realisationQcm'])
+@accessiblePermissions(['index-qcm', 'index-realisationQcm'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
-            @can('index-etatRealisationQcm')
-            <li class="nav-item" id="menu-etatRealisationQcms">
-                <a href="{{ route('etatRealisationQcms.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgQcm/etatRealisationQcms') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-thermometer-half"></i>
-                    <p>{{__('PkgQcm::etatRealisationQcm.plural')}}</p>
-                </a>
-            </li>
-            @endcan
             @can('index-qcm')
             <li class="nav-item" id="menu-qcms">
                 <a href="{{ route('qcms.index') }}" 
@@ -43,14 +34,6 @@
             </p>
         </a>
         <ul class="nav nav-treeview">
-            @can('index-etatRealisationQcm') 
-            <li class="nav-item" id="menu-etatRealisationQcms">
-                <a href="{{ route('etatRealisationQcms.index') }}" class="nav-link {{ Request::is('admin/PkgQcm/etatRealisationQcms') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-thermometer-half"></i>
-                    <p>{{__('PkgQcm::etatRealisationQcm.plural')}}</p>
-                </a>
-            </li>
-            @endcan
             @can('index-qcm') 
             <li class="nav-item" id="menu-qcms">
                 <a href="{{ route('qcms.index') }}" class="nav-link {{ Request::is('admin/PkgQcm/qcms') ? 'active' : '' }}">

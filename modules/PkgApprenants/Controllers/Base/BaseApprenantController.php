@@ -23,6 +23,7 @@ use Modules\PkgApprentissage\Models\EtatRealisationModule;
 use Modules\PkgApprentissage\Models\EtatRealisationUa;
 use Modules\PkgApprentissage\Services\RealisationCompetenceService;
 use Modules\PkgApprentissage\Services\RealisationModuleService;
+use Modules\PkgApprentissage\Services\RealisationUaPrototypeService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\CompetenceService;
 use Modules\PkgCompetences\Services\MicroCompetenceService;
@@ -30,6 +31,11 @@ use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
 use Modules\PkgCreationProjet\Services\EquipeProjetService;
 use Modules\PkgFormation\Services\ModuleService;
+use Modules\PkgQcm\Models\EtatRealisationQcm;
+use Modules\PkgQcm\Services\AffectationQcmProjetService;
+use Modules\PkgQcm\Services\PropositionReponseService;
+use Modules\PkgQcm\Services\QcmService;
+use Modules\PkgQcm\Services\QuestionService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
@@ -92,6 +98,11 @@ class BaseApprenantController extends CrudController
     protected SeanceFormationService $seanceFormationService;
     protected RealisationTacheService $realisationTacheService;
     protected ModuleService $moduleService;
+    protected AffectationQcmProjetService $affectationQcmProjetService;
+    protected QcmService $qcmService;
+    protected QuestionService $questionService;
+    protected PropositionReponseService $propositionReponseService;
+    protected RealisationUaPrototypeService $realisationUaPrototypeService;
 
     /**
      * Initialise les services nécessaires à l'entité Apprenant et à ses sélecteurs relationnels.
@@ -111,7 +122,12 @@ class BaseApprenantController extends CrudController
         UniteApprentissageService $uniteApprentissageService,
         SeanceFormationService $seanceFormationService,
         RealisationTacheService $realisationTacheService,
-        ModuleService $moduleService
+        ModuleService $moduleService,
+        AffectationQcmProjetService $affectationQcmProjetService,
+        QcmService $qcmService,
+        QuestionService $questionService,
+        PropositionReponseService $propositionReponseService,
+        RealisationUaPrototypeService $realisationUaPrototypeService
     ) {
         parent::__construct();
         $this->service = $apprenantService;
@@ -130,6 +146,11 @@ class BaseApprenantController extends CrudController
         $this->seanceFormationService = $seanceFormationService;
         $this->realisationTacheService = $realisationTacheService;
         $this->moduleService = $moduleService;
+        $this->affectationQcmProjetService = $affectationQcmProjetService;
+        $this->qcmService = $qcmService;
+        $this->questionService = $questionService;
+        $this->propositionReponseService = $propositionReponseService;
+        $this->realisationUaPrototypeService = $realisationUaPrototypeService;
     }
 
     /**
@@ -182,6 +203,14 @@ class BaseApprenantController extends CrudController
             'modules' => $this->moduleService->allForSelect(),
             'etatRealisationModules' => EtatRealisationModule::with('sysColor')->orderBy('ordre')->get(),
             'realisationModulePermissions' => $this->buildEntityPermissions('realisationModule'),
+            'affectationQcmProjets' => $this->affectationQcmProjetService->allForSelect(),
+            'qcms' => $this->qcmService->allForSelect(),
+            'etatRealisationQcms' => EtatRealisationQcm::with('sysColor')->get(),
+            'realisationQcmPermissions' => $this->buildEntityPermissions('realisationQcm'),
+            'questions' => $this->questionService->allForSelect(),
+            'propositionReponses' => $this->propositionReponseService->allForSelect(),
+            'realisationUaPrototypes' => $this->realisationUaPrototypeService->allForSelect(),
+            'reponseQcmPermissions' => $this->buildEntityPermissions('reponseQcm'),
         ];
     }
 

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgQcm\Services\QuestionService;
 
 class BaseQuestionSeeder extends Seeder
 {
-    public static int $order = 104;
+    public static int $order = 100;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,16 +87,16 @@ class BaseQuestionSeeder extends Seeder
                 }
 
 
-                $questionData =[
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "enonce" => isset($row["enonce"]) && $row["enonce"] !== "" ? $row["enonce"] : null,
-                        "explication" => isset($row["explication"]) && $row["explication"] !== "" ? $row["explication"] : null,
-                        "type" => isset($row["type"]) && $row["type"] !== "" ? $row["type"] : null,
-                        "is_actif" => isset($row["is_actif"]) && $row["is_actif"] !== "" ? $row["is_actif"] : null,
-                        "bareme" => isset($row["bareme"]) && $row["bareme"] !== "" ? $row["bareme"] : null,
-                        "qcm_id" => $qcm_id,
-                        "unite_apprentissage_id" => $unite_apprentissage_id,
-                    "reference" => $row["reference"] ?? null ,
+                $questionData = [
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'enonce' => isset($row['enonce']) && $row['enonce'] !== '' ? $row['enonce'] : null,
+                        'explication' => isset($row['explication']) && $row['explication'] !== '' ? $row['explication'] : null,
+                        'type' => isset($row['type']) && $row['type'] !== '' ? $row['type'] : null,
+                        'is_actif' => isset($row['is_actif']) && $row['is_actif'] !== '' ? (bool) $row['is_actif'] : false,
+                        'bareme' => isset($row['bareme']) && $row['bareme'] !== '' ? $row['bareme'] : null,
+                        'qcm_id' => $qcm_id,
+                        'unite_apprentissage_id' => $unite_apprentissage_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $question = null;
@@ -110,6 +110,7 @@ class BaseQuestionSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

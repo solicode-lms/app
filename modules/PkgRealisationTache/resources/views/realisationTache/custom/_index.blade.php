@@ -538,6 +538,19 @@
     ])
 
     {{-- Modale Livrables (ActiveUI, niveau racine) --}}
+    @php
+        $rtLivrablesModalConfig = [
+            'channel' => $channel,
+            'channelSlug' => $channelSlug,
+            'livrablesChannel' => 'realisationTache.livrablesRealisations',
+            'destroyUrl' => route('livrablesRealisations.destroy', ['livrablesRealisation' => ':id']),
+            'permissions' => [
+                'create' => (bool) (($livrablesRealisationPermissions['create'] ?? null) ?? ($realisationTachePermissions['createLivrablesRealisation'] ?? false)),
+                'edit' => (bool) (($livrablesRealisationPermissions['edit'] ?? null) ?? ($realisationTachePermissions['editLivrablesRealisation'] ?? false)),
+                'destroy' => (bool) (($livrablesRealisationPermissions['destroy'] ?? null) ?? ($realisationTachePermissions['destroyLivrablesRealisation'] ?? false)),
+            ],
+        ];
+    @endphp
     <x-ui.modal
         id="{{ $channelSlug }}-livrables-modal"
         name="{{ $channelSlug }}-livrables"
@@ -545,7 +558,7 @@
         size="lg"
         :flush="true"
     >
-        <div x-data="realisationTacheLivrablesModal('{{ $channel }}')" x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div x-data='realisationTacheLivrablesModal(@json($rtLivrablesModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
             <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
                 <div class="rounded-lg border p-3.5" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                     <div class="mb-1 text-sm font-semibold" style="color: var(--aui-text);" x-text="item?.tache_display_title || item?.tache_titre || '—'"></div>
@@ -590,6 +603,15 @@
                                       :class="liv.manquant ? 'aui-badge-warning' : 'aui-badge-success'"
                                       x-text="liv.manquant ? '{{ __('Manquant') }}' : '{{ __('Déposé') }}'"></span>
 
+                                <template x-if="item?.can_manage_livrables && liv.manquant && permissions.create">
+                                    <button type="button"
+                                            @click="openCreateLivrable(liv)"
+                                            class="aui-btn aui-btn-soft aui-btn-xs">
+                                        <i class="fas fa-upload"></i>
+                                        <span>{{ __('Déposer') }}</span>
+                                    </button>
+                                </template>
+
                                 <template x-if="!liv.manquant && liv.lien">
                                     <a :href="liv.lien"
                                        target="_blank"
@@ -609,6 +631,26 @@
                                         <i class="fas fa-code"></i>
                                         <span>.dev</span>
                                     </a>
+                                </template>
+
+                                <template x-if="item?.can_manage_livrables && !liv.manquant && permissions.edit">
+                                    <button type="button"
+                                            @click="openEditLivrable(liv)"
+                                            class="aui-btn aui-btn-soft aui-btn-xs"
+                                            title="{{ __('Core::msg.edit') }}">
+                                        <i class="fas fa-pen"></i>
+                                        <span>{{ __('Modifier') }}</span>
+                                    </button>
+                                </template>
+
+                                <template x-if="item?.can_manage_livrables && !liv.manquant && permissions.destroy">
+                                    <button type="button"
+                                            @click="deleteLivrable(liv)"
+                                            class="aui-btn aui-btn-danger-soft aui-btn-xs"
+                                            title="{{ __('Core::msg.delete') }}">
+                                        <i class="fas fa-trash-alt"></i>
+                                        <span>{{ __('Supprimer') }}</span>
+                                    </button>
                                 </template>
                             </div>
                         </li>
@@ -632,6 +674,16 @@
             </div>
         </div>
     </x-ui.modal>
+
+    {{-- Modale Gapp V3 native LivrablesRealisation (canal isolé pour RealisationTache) --}}
+    @include('PkgRealisationProjets::livrablesRealisation._fields', [
+        'channel' => 'realisationTache.livrablesRealisations',
+        'modalIdPrefix' => 'realisationTache-livrablesRealisations',
+        'lockedFields' => ['realisation_projet_id', 'livrable_id'],
+        'editableFields' => [],
+        'livrables' => $livrables ?? collect(),
+        'realisationProjets' => $realisationProjets ?? collect(),
+    ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
@@ -738,9 +790,14 @@ window.initRealisationTacheKanbanGuard = function (grid, cfg = {}) {
     }
 };
 
-window.realisationTacheLivrablesModal = function (channel) {
+window.realisationTacheLivrablesModal = function (cfg = {}) {
+    const resolvedCfg = typeof cfg === 'string' ? { channel: cfg } : (cfg || {});
     return {
-        channel: channel || 'realisationTache',
+        channel: resolvedCfg.channel || 'realisationTache',
+        channelSlug: resolvedCfg.channelSlug || 'realisationTache',
+        livrablesChannel: resolvedCfg.livrablesChannel || 'realisationTache.livrablesRealisations',
+        destroyUrlTemplate: resolvedCfg.destroyUrl || '',
+        permissions: resolvedCfg.permissions || { create: false, edit: false, destroy: false },
         modalEl: null,
         item: null,
 
@@ -759,6 +816,13 @@ window.realisationTacheLivrablesModal = function (channel) {
                     return;
                 }
                 this.item = detail.item || null;
+                const visibles = Array.isArray(this.item?.livrables_visibles) ? this.item.livrables_visibles : [];
+
+                if (this.item?.can_manage_livrables && this.permissions.create && visibles.length === 1 && visibles[0]?.manquant === true) {
+                    this.openCreateLivrable(visibles[0]);
+                    return;
+                }
+
                 const taskTitle = this.item?.tache_display_title || this.item?.tache_titre || '';
                 const modalTitle = taskTitle
                     ? '{{ __("Livrables") }} : ' + taskTitle
@@ -771,6 +835,94 @@ window.realisationTacheLivrablesModal = function (channel) {
                     });
                 }
             });
+
+            const onLivrableMutated = async (event) => {
+                if (event.detail?.channel !== this.livrablesChannel) {
+                    return;
+                }
+                const gridRoot = document.getElementById(this.channelSlug + '-crud');
+                const grid = (gridRoot && window.Alpine) ? window.Alpine.$data(gridRoot) : null;
+                if (grid && typeof grid.fetchItems === 'function') {
+                    grid.lastVersion = null;
+                    await grid.fetchItems(false, { silent: true }).catch(() => {});
+                    if (this.item?.id && Array.isArray(grid.items)) {
+                        const refreshed = grid.items.find((row) => Number(row.id) === Number(this.item.id));
+                        if (refreshed) {
+                            this.item = refreshed;
+                        }
+                    }
+                }
+            };
+
+            window.addEventListener('gapp:saved', onLivrableMutated);
+            window.addEventListener('gapp:deleted', onLivrableMutated);
+        },
+
+        openCreateLivrable(liv) {
+            if (!this.item?.realisation_projet_id || !liv?.livrable_id) {
+                return;
+            }
+            window.dispatchEvent(new CustomEvent('gapp:open-create', {
+                detail: {
+                    entity: 'livrablesRealisation',
+                    channel: this.livrablesChannel,
+                    defaults: {
+                        realisation_projet_id: Number(this.item.realisation_projet_id),
+                        livrable_id: Number(liv.livrable_id),
+                        titre: liv.titre || '',
+                    },
+                    defaultLabels: {
+                        realisation_projet_id: this.item.projet_titre || ('#' + this.item.realisation_projet_id),
+                        livrable_id: liv.titre || ('#' + liv.livrable_id),
+                    },
+                    lockedFields: ['realisation_projet_id', 'livrable_id'],
+                    editableFields: [],
+                },
+            }));
+        },
+
+        openEditLivrable(liv) {
+            if (!liv?.id || liv.manquant) {
+                return;
+            }
+            window.dispatchEvent(new CustomEvent('gapp:open-edit', {
+                detail: {
+                    entity: 'livrablesRealisation',
+                    channel: this.livrablesChannel,
+                    id: Number(liv.id),
+                    lockedFields: ['realisation_projet_id', 'livrable_id'],
+                    editableFields: [],
+                },
+            }));
+        },
+
+        async deleteLivrable(liv) {
+            if (!liv?.id || liv.manquant || !this.destroyUrlTemplate) {
+                return;
+            }
+            const confirmed = await window.GappUI?.Notifier?.confirmDelete({
+                title: 'Confirmer la suppression',
+                text: `Voulez-vous vraiment supprimer « ${liv.titre || 'ce livrable'} » ?`,
+            });
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                const res = await window.GappUI.HttpClient.delete(
+                    this.destroyUrlTemplate.replace(':id', String(liv.id))
+                );
+                window.GappUI?.Notifier?.success(res?.message || 'Livrable supprimé avec succès.');
+                window.dispatchEvent(new CustomEvent('gapp:deleted', {
+                    detail: {
+                        entity: 'livrablesRealisation',
+                        channel: this.livrablesChannel,
+                        id: liv.id,
+                    },
+                }));
+            } catch (error) {
+                window.GappUI?.Notifier?.error(error?.message || 'Erreur lors de la suppression.');
+            }
         },
 
         close() {

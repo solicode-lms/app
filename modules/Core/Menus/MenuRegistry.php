@@ -88,6 +88,7 @@ class MenuRegistry
             self::item('menu:apprenant:mes-projets', 'Mes Projets', 'fas fa-laptop', 'realisationProjets.index', 'index-realisationProjet', 'admin/PkgRealisationProjets/realisationProjets*', 20, 'PkgRealisationProjets'),
             self::item('menu:apprenant:mes-taches', 'Mes Tâches', 'fas fa-laptop-code', 'realisationTaches.index', 'index-realisationTache', 'admin/PkgRealisationTache/realisationTaches*', 30, 'PkgRealisationTache'),
             self::item('menu:apprenant:mes-modules', 'Mes notes et Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 40, 'PkgApprentissage'),
+            self::item('menu:apprenant:mes-qcms', 'Mes QCMs', 'fas fa-flask', 'realisationQcms.index', 'index-realisationQcm', 'admin/PkgQcm/realisationQcms*', 45, 'PkgQcm'),
         ];
     }
 
@@ -122,6 +123,11 @@ class MenuRegistry
             self::item('menu:formateur:realisations-competences', 'Réalisations Compétences', 'fas fa-award', 'realisationCompetences.index', 'index-realisationCompetence', 'admin/PkgApprentissage/realisationCompetences*', 42, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
             self::item('menu:formateur:realisations-micro-competences', 'Micro-Compétences', 'fas fa-certificate', 'realisationMicroCompetences.index', 'index-realisationMicroCompetence', 'admin/PkgApprentissage/realisationMicroCompetences*', 43, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
             self::item('menu:formateur:realisations-modules', 'Réalisations Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 44, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
+
+            self::group('menu:formateur:evaluations-qcm', 'Évaluations & QCM', 'fas fa-vial', 'admin/PkgQcm*', 50, 'PkgQcm'),
+            self::item('menu:formateur:qcms', 'QCMs', 'fas fa-file-alt', 'qcms.index', 'index-qcm', 'admin/PkgQcm/qcms*', 51, 'PkgQcm', 'menu:formateur:evaluations-qcm'),
+            self::item('menu:formateur:questions', 'Questions', 'fas fa-question', 'questions.index', 'index-question', 'admin/PkgQcm/questions*', 52, 'PkgQcm', 'menu:formateur:evaluations-qcm'),
+            self::item('menu:formateur:realisations-qcms', 'Réalisations QCM', 'fas fa-flask', 'realisationQcms.index', 'index-realisationQcm', 'admin/PkgQcm/realisationQcms*', 53, 'PkgQcm', 'menu:formateur:evaluations-qcm'),
         ];
     }
 

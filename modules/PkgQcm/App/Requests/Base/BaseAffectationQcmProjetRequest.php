@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -44,10 +44,10 @@ class BaseAffectationQcmProjetRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::AffectationQcmProjet.qcm_id')]),
-            'affectation_projet_id.required' => __('validation.required', ['attribute' => __('PkgQcm::AffectationQcmProjet.affectation_projet_id')]),
-            'date_affectation.required' => __('validation.required', ['attribute' => __('PkgQcm::AffectationQcmProjet.date_affectation')]),
-            'saise_automatique_note_qcm.required' => __('validation.required', ['attribute' => __('PkgQcm::AffectationQcmProjet.saise_automatique_note_qcm')])
+            'qcm_id.required' => __('validation.required', ['attribute' => __('PkgQcm::affectationQcmProjet.qcm_id')]),
+            'affectation_projet_id.required' => __('validation.required', ['attribute' => __('PkgQcm::affectationQcmProjet.affectation_projet_id')]),
+            'date_affectation.required' => __('validation.required', ['attribute' => __('PkgQcm::affectationQcmProjet.date_affectation')]),
+            'saise_automatique_note_qcm.required' => __('validation.required', ['attribute' => __('PkgQcm::affectationQcmProjet.saise_automatique_note_qcm')])
         ];
     }
 

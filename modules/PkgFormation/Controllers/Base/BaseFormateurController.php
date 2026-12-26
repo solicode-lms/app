@@ -10,6 +10,7 @@ use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgAbsences\Services\PresenceService;
+use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
@@ -19,6 +20,9 @@ use Modules\PkgFormation\App\Requests\FormateurRequest;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
+use Modules\PkgQcm\Models\EtatRealisationQcm;
+use Modules\PkgQcm\Services\AffectationQcmProjetService;
+use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
@@ -64,6 +68,9 @@ class BaseFormateurController extends CrudController
     protected PresenceService $presenceService;
     protected RealisationTacheService $realisationTacheService;
     protected AnneeFormationService $anneeFormationService;
+    protected AffectationProjetService $affectationProjetService;
+    protected AffectationQcmProjetService $affectationQcmProjetService;
+    protected ApprenantService $apprenantService;
 
     /**
      * Initialise les services nécessaires à l'entité Formateur et à ses sélecteurs relationnels.
@@ -77,7 +84,10 @@ class BaseFormateurController extends CrudController
         SysColorService $sysColorService,
         PresenceService $presenceService,
         RealisationTacheService $realisationTacheService,
-        AnneeFormationService $anneeFormationService
+        AnneeFormationService $anneeFormationService,
+        AffectationProjetService $affectationProjetService,
+        AffectationQcmProjetService $affectationQcmProjetService,
+        ApprenantService $apprenantService
     ) {
         parent::__construct();
         $this->service = $formateurService;
@@ -90,6 +100,9 @@ class BaseFormateurController extends CrudController
         $this->presenceService = $presenceService;
         $this->realisationTacheService = $realisationTacheService;
         $this->anneeFormationService = $anneeFormationService;
+        $this->affectationProjetService = $affectationProjetService;
+        $this->affectationQcmProjetService = $affectationQcmProjetService;
+        $this->apprenantService = $apprenantService;
     }
 
     /**
@@ -130,6 +143,14 @@ class BaseFormateurController extends CrudController
             'anneeFormations' => $this->anneeFormationService->allForSelect(),
             'emploiTempPermissions' => $this->buildEntityPermissions('emploiTemp'),
             'seancePlanningPermissions' => $this->buildEntityPermissions('seancePlanning'),
+            'qcmPermissions' => $this->buildEntityPermissions('qcm'),
+            'affectationProjets' => $this->affectationProjetService->allForSelect(),
+            'affectationQcmProjetPermissions' => $this->buildEntityPermissions('affectationQcmProjet'),
+            'questionPermissions' => $this->buildEntityPermissions('question'),
+            'affectationQcmProjets' => $this->affectationQcmProjetService->allForSelect(),
+            'apprenants' => $this->apprenantService->allForSelect(),
+            'etatRealisationQcms' => EtatRealisationQcm::with('sysColor')->get(),
+            'realisationQcmPermissions' => $this->buildEntityPermissions('realisationQcm'),
             'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
         ];
     }

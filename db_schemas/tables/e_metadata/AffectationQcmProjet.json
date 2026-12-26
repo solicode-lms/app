@@ -422,5 +422,11 @@
         ],
         "e_data_field_reference": "AffectationQcmProjet_affectation_projet_id",
         "e_metadata_definition_reference": "scopeDataInEditContext"
+    },
+    {
+        "reference": "affectation_qcm_projets_generationMode",
+        "value_string": "embedded_crud",
+        "e_model_reference": "affectation_qcm_projets",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

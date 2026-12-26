@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgQcm\Services\RealisationQcmService;
 
 class BaseRealisationQcmSeeder extends Seeder
 {
-    public static int $order = 107;
+    public static int $order = 103;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -98,18 +98,18 @@ class BaseRealisationQcmSeeder extends Seeder
                 }
 
 
-                $realisationQcmData =[
-                        "affectation_qcm_projet_id" => $affectation_qcm_projet_id,
-                        "qcm_id" => $qcm_id,
-                        "apprenant_id" => $apprenant_id,
-                        "etat_realisation_qcm_id" => $etat_realisation_qcm_id,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                        "date_soumission" => isset($row["date_soumission"]) && $row["date_soumission"] !== "" ? $row["date_soumission"] : null,
-                        "date_validation" => isset($row["date_validation"]) && $row["date_validation"] !== "" ? $row["date_validation"] : null,
-                        "note_obtenu" => isset($row["note_obtenu"]) && $row["note_obtenu"] !== "" ? $row["note_obtenu"] : null,
-                        "statut" => isset($row["statut"]) && $row["statut"] !== "" ? $row["statut"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $realisationQcmData = [
+                        'affectation_qcm_projet_id' => $affectation_qcm_projet_id,
+                        'qcm_id' => $qcm_id,
+                        'apprenant_id' => $apprenant_id,
+                        'etat_realisation_qcm_id' => $etat_realisation_qcm_id,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                        'date_soumission' => isset($row['date_soumission']) && $row['date_soumission'] !== '' ? $row['date_soumission'] : null,
+                        'date_validation' => isset($row['date_validation']) && $row['date_validation'] !== '' ? $row['date_validation'] : null,
+                        'note_obtenu' => isset($row['note_obtenu']) && $row['note_obtenu'] !== '' ? $row['note_obtenu'] : null,
+                        'statut' => isset($row['statut']) && $row['statut'] !== '' ? $row['statut'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $realisationQcm = null;
@@ -123,6 +123,7 @@ class BaseRealisationQcmSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

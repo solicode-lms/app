@@ -180,14 +180,6 @@
 
                         <td class="crud-actions-cell text-right align-top">
                             <div class="inline-flex items-center justify-end gap-1">
-                                <template x-if="(item.livrables_visibles || []).length > 0 || item.livrables_url">
-                                    <button type="button"
-                                            @click.prevent="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: channel, item: item } }))"
-                                            class="aui-btn aui-btn-ghost aui-btn-icon-sm hidden md:inline-flex"
-                                            title="{{ __('Livrables') }}">
-                                        <i class="fas fa-file-alt"></i>
-                                    </button>
-                                </template>
                                 <template x-if="permissions.showProjet && item.projet_show_url">
                                     <a :href="item.projet_show_url"
                                        class="aui-btn aui-btn-ghost aui-btn-icon-sm hidden md:inline-flex"

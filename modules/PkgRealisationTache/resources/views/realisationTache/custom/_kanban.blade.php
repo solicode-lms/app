@@ -301,11 +301,13 @@
                                           style="color: var(--aui-text-muted);"
                                           x-text="item.last_modified_human || ''"></span>
                                     <div class="inline-flex items-center gap-1">
-                                        <template x-if="(item.livrables_visibles || []).length > 0 || item.livrables_url">
+                                        <template x-if="item.can_manage_livrables && (item.livrables_visibles || []).length > 0">
                                             <button type="button"
-                                                    class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                                    class="aui-btn aui-btn-icon-sm"
+                                                    :class="(item.livrables_manquants_count || 0) > 0 ? 'aui-btn-soft' : 'aui-btn-ghost'"
                                                     @click="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: grid.channel, item: item } }))"
-                                                    title="{{ __('Livrables') }}">
+                                                    :title="(item.livrables_manquants_count || 0) > 0 ? '{{ __('Déposer les livrables') }}' : '{{ __('Afficher les livrables') }}'"
+                                                    :aria-label="(item.livrables_manquants_count || 0) > 0 ? '{{ __('Déposer les livrables') }}' : '{{ __('Afficher les livrables') }}'">
                                                 <i class="fas fa-file-alt"></i>
                                             </button>
                                         </template>

@@ -458,6 +458,32 @@
         'channel' => 'realisationModule.realisationCompetences',
         'modalIdPrefix' => 'realisationModule-realisationCompetences',
     ])
+    @include('PkgQcm::realisationQcm._fields', [
+        'channel' => 'apprenant.realisationQcms',
+        'modalIdPrefix' => 'apprenant-realisationQcms',
+        'lockedFields' => ['apprenant_id'],
+        'editableFields' => [],
+        'affectationQcmProjets' => $affectationQcmProjets ?? collect(),
+        'qcms' => $qcms ?? collect(),
+        'etatRealisationQcms' => $etatRealisationQcms ?? collect(),
+    ])
+    @include('PkgQcm::realisationQcm._show', [
+        'channel' => 'apprenant.realisationQcms',
+        'modalIdPrefix' => 'apprenant-realisationQcms',
+    ])
+    @include('PkgQcm::reponseQcm._fields', [
+        'channel' => 'realisationQcm.reponseQcms',
+        'modalIdPrefix' => 'realisationQcm-reponseQcms',
+        'lockedFields' => ['realisation_qcm_id'],
+        'editableFields' => [],
+        'questions' => $questions ?? collect(),
+        'propositionReponses' => $propositionReponses ?? collect(),
+        'realisationUaPrototypes' => $realisationUaPrototypes ?? collect(),
+    ])
+    @include('PkgQcm::reponseQcm._show', [
+        'channel' => 'realisationQcm.reponseQcms',
+        'modalIdPrefix' => 'realisationQcm-reponseQcms',
+    ])
 @endif
 @show
 @php

@@ -14,7 +14,9 @@ use Modules\Core\Services\UserModelFilterService;
 use Modules\Core\Services\UserPackageParametreService;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationTache\Models\Tache;
+use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Controllers\Base\BaseRealisationTacheController;
 use Modules\PkgRealisationTache\Models\CommentaireRealisationTache;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
@@ -189,6 +191,9 @@ class RealisationTacheController extends BaseRealisationTacheController
         $permissions = parent::buildEntityPermissions($entitySlug);
         $user = Auth::user();
         $permissions['indexLivrablesRealisation'] = (bool) ($user && $user->can('index-livrablesRealisation'));
+        $permissions['createLivrablesRealisation'] = (bool) ($user && $user->can('create-livrablesRealisation'));
+        $permissions['editLivrablesRealisation'] = (bool) ($user && $user->can('edit-livrablesRealisation'));
+        $permissions['destroyLivrablesRealisation'] = (bool) ($user && $user->can('destroy-livrablesRealisation'));
         $permissions['showProjet'] = (bool) ($user && $user->can('show-projet'));
 
         return $permissions;
@@ -229,7 +234,9 @@ class RealisationTacheController extends BaseRealisationTacheController
         return [
             'taches' => $taches,
             'etatRealisationTaches' => $etatRealisationTaches,
-            'realisationProjets' => collect(),
+            'realisationProjets' => app(RealisationProjetService::class)->allForSelect(),
+            'livrables' => app(LivrableService::class)->allForSelect(),
+            'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
             'tacheAffectations' => collect(),
             'realisationTaches' => collect(),
             'users' => User::query()->orderBy('name')->get(['id', 'name', 'email']),

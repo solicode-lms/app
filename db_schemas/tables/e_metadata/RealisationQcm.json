@@ -808,5 +808,11 @@
         },
         "e_data_field_reference": "RealisationQcm_affectation_qcm_projet_id",
         "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "realisation_qcms_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "realisation_qcms",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

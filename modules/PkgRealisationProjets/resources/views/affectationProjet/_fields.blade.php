@@ -18,6 +18,11 @@
                 'tab' => 'realisationProjets',
             ],
             [
+                'channel' => 'affectationProjet.affectationQcmProjets',
+                'foreignKey' => 'affectation_projet_id',
+                'tab' => 'affectationQcmProjets',
+            ],
+            [
                 'channel' => 'affectationProjet.tacheAffectations',
                 'foreignKey' => 'affectation_projet_id',
                 'tab' => 'tacheAffectations',
@@ -87,6 +92,15 @@
                     @click="activeTab = 'realisationProjets'">
                 <i class="fas fa-laptop"></i>
                 <span>{{ __('PkgRealisationProjets::realisationProjet.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'affectationQcmProjets'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'affectationQcmProjets'">
+                <i class="fas fa-link"></i>
+                <span>{{ __('PkgQcm::affectationQcmProjet.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -488,6 +502,19 @@
                 'apprenants' => $apprenants ?? collect(),
                 'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
                 'realisationProjetPermissions' => $realisationProjetPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'affectationQcmProjets'" x-cloak>
+            @include('PkgQcm::affectationQcmProjet._index', [
+                'isMany' => true,
+                'channel' => 'affectationProjet.affectationQcmProjets',
+                'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
+                'includeModals' => false,
+                'lockedFields' => ['affectation_projet_id'],
+                'qcms' => $qcms ?? collect(),
+                'affectationProjets' => $affectationProjets ?? collect(),
+                'affectationQcmProjetPermissions' => $affectationQcmProjetPermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}

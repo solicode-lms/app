@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgQcm\Services\AffectationQcmProjetService;
 
 class BaseAffectationQcmProjetSeeder extends Seeder
 {
-    public static int $order = 106;
+    public static int $order = 102;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,12 +87,12 @@ class BaseAffectationQcmProjetSeeder extends Seeder
                 }
 
 
-                $affectationQcmProjetData =[
-                        "qcm_id" => $qcm_id,
-                        "affectation_projet_id" => $affectation_projet_id,
-                        "date_affectation" => isset($row["date_affectation"]) && $row["date_affectation"] !== "" ? $row["date_affectation"] : null,
-                        "saise_automatique_note_qcm" => isset($row["saise_automatique_note_qcm"]) && $row["saise_automatique_note_qcm"] !== "" ? $row["saise_automatique_note_qcm"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $affectationQcmProjetData = [
+                        'qcm_id' => $qcm_id,
+                        'affectation_projet_id' => $affectation_projet_id,
+                        'date_affectation' => isset($row['date_affectation']) && $row['date_affectation'] !== '' ? $row['date_affectation'] : null,
+                        'saise_automatique_note_qcm' => isset($row['saise_automatique_note_qcm']) && $row['saise_automatique_note_qcm'] !== '' ? (bool) $row['saise_automatique_note_qcm'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $affectationQcmProjet = null;
@@ -106,6 +106,7 @@ class BaseAffectationQcmProjetSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

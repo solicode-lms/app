@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgQcm\Services\ReponseQcmService;
 
 class BaseReponseQcmSeeder extends Seeder
 {
-    public static int $order = 108;
+    public static int $order = 104;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,11 +87,11 @@ class BaseReponseQcmSeeder extends Seeder
                 }
 
 
-                $reponseQcmData =[
-                        "realisation_qcm_id" => $realisation_qcm_id,
-                        "question_id" => $question_id,
-                        "date_reponse" => isset($row["date_reponse"]) && $row["date_reponse"] !== "" ? $row["date_reponse"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $reponseQcmData = [
+                        'realisation_qcm_id' => $realisation_qcm_id,
+                        'question_id' => $question_id,
+                        'date_reponse' => isset($row['date_reponse']) && $row['date_reponse'] !== '' ? $row['date_reponse'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $reponseQcm = null;
@@ -100,22 +100,22 @@ class BaseReponseQcmSeeder extends Seeder
                 } else {
                     $reponseQcm = $reponseQcmService->create($reponseQcmData);
                 }
-                if (!empty($row["propositionReponses"])) {
-                    $propositionReponseReferences = array_map('trim', explode('|', $row["propositionReponses"]));
-                    $propositionReponseIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $propositionReponseReferences)->pluck('id')->toArray();
+                if ($reponseQcm && !empty($row["propositionReponses"])) {
+                    $propositionReponseReferences = array_filter(array_map('trim', explode('|', $row["propositionReponses"])));
+                    $propositionReponseIds = \Modules\PkgQcm\Models\PropositionReponse::whereIn('reference', $propositionReponseReferences)->pluck('id')->toArray();
 
                     if (!empty($propositionReponseIds)) {
                         $reponseQcm->propositionReponses()->sync($propositionReponseIds);
-                          $reponseQcm->touch(); // pour lancer Observer
+                        $reponseQcm->touch();
                     }
                 }
-                if (!empty($row["realisationUaPrototypes"])) {
-                    $realisationUaPrototypeReferences = array_map('trim', explode('|', $row["realisationUaPrototypes"]));
-                    $realisationUaPrototypeIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $realisationUaPrototypeReferences)->pluck('id')->toArray();
+                if ($reponseQcm && !empty($row["realisationUaPrototypes"])) {
+                    $realisationUaPrototypeReferences = array_filter(array_map('trim', explode('|', $row["realisationUaPrototypes"])));
+                    $realisationUaPrototypeIds = \Modules\PkgApprentissage\Models\RealisationUaPrototype::whereIn('reference', $realisationUaPrototypeReferences)->pluck('id')->toArray();
 
                     if (!empty($realisationUaPrototypeIds)) {
                         $reponseQcm->realisationUaPrototypes()->sync($realisationUaPrototypeIds);
-                          $reponseQcm->touch(); // pour lancer Observer
+                        $reponseQcm->touch();
                     }
                 }
             }
@@ -123,6 +123,7 @@ class BaseReponseQcmSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

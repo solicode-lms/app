@@ -407,6 +407,51 @@
         'channel' => 'emploiTemp.seancePlannings',
         'modalIdPrefix' => 'emploiTemp-seancePlannings',
     ])
+    @include('PkgQcm::qcm._fields', [
+        'channel' => 'formateur.qcms',
+        'modalIdPrefix' => 'formateur-qcms',
+        'lockedFields' => ['formateur_id'],
+        'editableFields' => [],
+    ])
+    @include('PkgQcm::qcm._show', [
+        'channel' => 'formateur.qcms',
+        'modalIdPrefix' => 'formateur-qcms',
+    ])
+    @include('PkgQcm::affectationQcmProjet._fields', [
+        'channel' => 'qcm.affectationQcmProjets',
+        'modalIdPrefix' => 'qcm-affectationQcmProjets',
+        'lockedFields' => ['qcm_id'],
+        'editableFields' => [],
+        'affectationProjets' => $affectationProjets ?? collect(),
+    ])
+    @include('PkgQcm::affectationQcmProjet._show', [
+        'channel' => 'qcm.affectationQcmProjets',
+        'modalIdPrefix' => 'qcm-affectationQcmProjets',
+    ])
+    @include('PkgQcm::question._fields', [
+        'channel' => 'qcm.questions',
+        'modalIdPrefix' => 'qcm-questions',
+        'lockedFields' => ['qcm_id'],
+        'editableFields' => [],
+        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+    ])
+    @include('PkgQcm::question._show', [
+        'channel' => 'qcm.questions',
+        'modalIdPrefix' => 'qcm-questions',
+    ])
+    @include('PkgQcm::realisationQcm._fields', [
+        'channel' => 'qcm.realisationQcms',
+        'modalIdPrefix' => 'qcm-realisationQcms',
+        'lockedFields' => ['qcm_id'],
+        'editableFields' => [],
+        'affectationQcmProjets' => $affectationQcmProjets ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationQcms' => $etatRealisationQcms ?? collect(),
+    ])
+    @include('PkgQcm::realisationQcm._show', [
+        'channel' => 'qcm.realisationQcms',
+        'modalIdPrefix' => 'qcm-realisationQcms',
+    ])
     @include('PkgTableauBord::suiviAccompagnement._fields', [
         'channel' => 'formateur.suiviAccompagnements',
         'modalIdPrefix' => 'formateur-suiviAccompagnements',

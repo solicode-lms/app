@@ -10,12 +10,13 @@ use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
-use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationProjet\Services\ProjetService;
 use Modules\PkgCreationTache\Services\TacheService;
 use Modules\PkgEvaluateurs\Services\EvaluateurService;
 use Modules\PkgFormation\Services\AnneeFormationService;
+use Modules\PkgQcm\Models\EtatRealisationQcm;
+use Modules\PkgQcm\Services\QcmService;
 use Modules\PkgRealisationProjets\App\Exports\AffectationProjetExport;
 use Modules\PkgRealisationProjets\App\Imports\AffectationProjetImport;
 use Modules\PkgRealisationProjets\App\Requests\AffectationProjetRequest;
@@ -23,7 +24,6 @@ use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgRealisationTache\Services\TacheAffectationService;
 
 /**
@@ -69,11 +69,10 @@ class BaseAffectationProjetController extends CrudController
     protected EvaluateurService $evaluateurService;
     protected ApprenantService $apprenantService;
     protected LivrableService $livrableService;
-    protected RealisationProjetService $realisationProjetService;
     protected TacheService $tacheService;
     protected TacheAffectationService $tacheAffectationService;
-    protected RealisationTacheService $realisationTacheService;
-    protected UserService $userService;
+    protected QcmService $qcmService;
+    protected RealisationProjetService $realisationProjetService;
 
     /**
      * Initialise les services nécessaires à l'entité AffectationProjet et à ses sélecteurs relationnels.
@@ -86,11 +85,10 @@ class BaseAffectationProjetController extends CrudController
         EvaluateurService $evaluateurService,
         ApprenantService $apprenantService,
         LivrableService $livrableService,
-        RealisationProjetService $realisationProjetService,
         TacheService $tacheService,
         TacheAffectationService $tacheAffectationService,
-        RealisationTacheService $realisationTacheService,
-        UserService $userService
+        QcmService $qcmService,
+        RealisationProjetService $realisationProjetService
     ) {
         parent::__construct();
         $this->service = $affectationProjetService;
@@ -101,11 +99,10 @@ class BaseAffectationProjetController extends CrudController
         $this->evaluateurService = $evaluateurService;
         $this->apprenantService = $apprenantService;
         $this->livrableService = $livrableService;
-        $this->realisationProjetService = $realisationProjetService;
         $this->tacheService = $tacheService;
         $this->tacheAffectationService = $tacheAffectationService;
-        $this->realisationTacheService = $realisationTacheService;
-        $this->userService = $userService;
+        $this->qcmService = $qcmService;
+        $this->realisationProjetService = $realisationProjetService;
     }
 
     /**
@@ -132,25 +129,25 @@ class BaseAffectationProjetController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'projets' => $this->projetService->all(),
-            'groupes' => $this->groupeService->all(),
-            'anneeFormations' => $this->anneeFormationService->all(),
-            'evaluateurs' => $this->evaluateurService->all(),
-            'affectationProjets' => $this->affectationProjetService->all(),
-            'apprenants' => $this->apprenantService->all(),
+            'projets' => $this->projetService->allForSelect(),
+            'groupes' => $this->groupeService->allForSelect(),
+            'anneeFormations' => $this->anneeFormationService->allForSelect(),
+            'evaluateurs' => $this->evaluateurService->allForSelect(),
+            'apprenants' => $this->apprenantService->allForSelect(),
             'etatsRealisationProjets' => EtatsRealisationProjet::with('sysColor')->orderBy('ordre')->get(),
             'realisationProjetPermissions' => $this->buildEntityPermissions('realisationProjet'),
-            'livrables' => $this->livrableService->all(),
-            'realisationProjets' => $this->realisationProjetService->all(),
+            'livrables' => $this->livrableService->allForSelect(),
             'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
-            'taches' => $this->tacheService->all(),
+            'taches' => $this->tacheService->allForSelect(),
             'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'tacheAffectations' => $this->tacheAffectationService->all(),
+            'tacheAffectations' => $this->tacheAffectationService->allForSelect(),
             'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
-            'realisationTaches' => $this->realisationTacheService->all(),
-            'users' => $this->userService->all(),
-            'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
+            'qcms' => $this->qcmService->allForSelect(),
+            'affectationQcmProjetPermissions' => $this->buildEntityPermissions('affectationQcmProjet'),
+            'etatRealisationQcms' => EtatRealisationQcm::with('sysColor')->get(),
+            'realisationQcmPermissions' => $this->buildEntityPermissions('realisationQcm'),
             'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
+            'realisationProjets' => $this->realisationProjetService->allForSelect(),
         ];
     }
 

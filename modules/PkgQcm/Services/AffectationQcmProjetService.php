@@ -1,17 +1,27 @@
 <?php
+
 namespace Modules\PkgQcm\Services;
 
-use Modules\PkgQcm\Services\Base\BaseAffectationQcmProjetService;
-use Modules\PkgQcm\Models\RealisationQcm;
-use Modules\PkgQcm\Models\EtatRealisationQcm;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\PkgQcm\Models\EtatRealisationQcm;
+use Modules\PkgQcm\Models\RealisationQcm;
+use Modules\PkgQcm\Services\Base\BaseAffectationQcmProjetService;
 
 /**
- * Classe AffectationQcmProjetService pour gérer la persistance de l'entité AffectationQcmProjet.
+ * Service métier AffectationQcmProjet — architecture V3 stateless (`Base3Service`).
+ *
+ * @gapp-version V3
  */
 class AffectationQcmProjetService extends BaseAffectationQcmProjetService
 {
-    public function afterCreateRules($item)
+    /**
+     * Génère automatiquement les réalisations QCM « À faire » pour chaque apprenant du groupe.
+     *
+     * @param mixed $item
+     */
+    public function afterCreateRules($item): void
     {
         $affectationProjet = $item->affectationProjet;
         if (!$affectationProjet) {
@@ -25,8 +35,8 @@ class AffectationQcmProjetService extends BaseAffectationQcmProjetService
         if ($apprenants->isEmpty()) {
             return;
         }
-        $etatAFaire = EtatRealisationQcm::where('reference', 'A_FAIRE')->first();
-        $etatId = $etatAFaire ? $etatAFaire->id : null;
+
+        $etatId = EtatRealisationQcm::where('reference', 'A_FAIRE')->value('id');
 
         foreach ($apprenants as $apprenant) {
             RealisationQcm::create([
@@ -34,60 +44,62 @@ class AffectationQcmProjetService extends BaseAffectationQcmProjetService
                 'qcm_id' => $item->qcm_id,
                 'apprenant_id' => $apprenant->id,
                 'etat_realisation_qcm_id' => $etatId,
-                'reference' => Str::uuid(),
+                'reference' => (string) Str::uuid(),
             ]);
         }
     }
 
     /**
-     * Scrape le contenu d'un lien de chapitre pour l'injecter dans le prompt IA
+     * Extrait le contenu textuel d'un tutoriel externe pour enrichir le prompt IA.
      */
     public function getTutoContent(string $url): string
     {
-        if (!filter_var($url, FILTER_VALIDATE_URL)) return "";
-        
-        return \Illuminate\Support\Facades\Cache::remember('tuto_scrape_v4_' . md5($url), 86400, function () use ($url) {
+        if (!filter_var($url, FILTER_VALIDATE_URL)) {
+            return '';
+        }
+
+        return Cache::remember('tuto_scrape_v4_' . md5($url), 86400, static function () use ($url): string {
             try {
-                $response = \Illuminate\Support\Facades\Http::timeout(5)->get($url);
-                if (!$response->successful()) return "Contenu non accessible. Voici le lien à consulter : " . $url;
-                
+                $response = Http::timeout(5)->get($url);
+                if (!$response->successful()) {
+                    return 'Contenu non accessible. Voici le lien à consulter : ' . $url;
+                }
+
                 $html = $response->body();
                 $dom = new \DOMDocument();
                 libxml_use_internal_errors(true);
                 @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
                 libxml_clear_errors();
-                
+
                 $xpath = new \DOMXPath($dom);
-                
-                // 1. Supprimer les éléments indésirables du DOM (ex: le menu)
+
                 $menus = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " tuto-domain-menu ")]');
-                foreach ($menus as $menu) {
-                    $menu->parentNode->removeChild($menu);
+                if ($menus !== false) {
+                    foreach ($menus as $menu) {
+                        $menu->parentNode?->removeChild($menu);
+                    }
                 }
 
-                // 2. Extraire le contenu de la page
                 $nodes = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " tuto-page ") or contains(concat(" ", normalize-space(@class), " "), " layout-page ")]');
-                
-                if ($nodes->length > 0) {
-                    $text = "";
+                if ($nodes !== false && $nodes->length > 0) {
+                    $text = '';
                     foreach ($nodes as $node) {
                         $text .= $node->textContent . "\n";
                     }
-                    
-                    // Nettoyage des espaces multiples
-                    $text = preg_replace('/\s+/', ' ', $text);
-                    
-                    // Exclure la partie "Tutoriels du même domaine" et ce qui suit au cas où
-                    if (strpos($text, 'Tutoriels du même domaine') !== false) {
+
+                    $text = preg_replace('/\s+/', ' ', $text) ?? $text;
+                    if (str_contains($text, 'Tutoriels du même domaine')) {
                         $text = explode('Tutoriels du même domaine', $text)[0];
                     }
-                    
+
                     $text = trim($text);
-                    return !empty($text) ? $text : "Contenu non trouvé. Voici le lien à consulter : " . $url;
+                    return $text !== '' ? $text : 'Contenu non trouvé. Voici le lien à consulter : ' . $url;
                 }
-            } catch (\Exception $e) {}
-            
-            return "Erreur lors de la récupération. Voici le lien à consulter : " . $url;
+            } catch (\Throwable) {
+                // Retourne le lien en secours si le tutoriel distant ne répond pas.
+            }
+
+            return 'Erreur lors de la récupération. Voici le lien à consulter : ' . $url;
         });
     }
 }

@@ -1,89 +1,113 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $channel = $channel ?? 'propositionReponse';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+
+    $detailModalConfig = [
+        'entity' => 'propositionReponse',
+        'channel' => $channel,
+        'titlePrefix' => __('PkgQcm::propositionReponse.singular'),
+        'urls' => [
+            'show' => route('propositionReponses.show', ['propositionReponse' => ':id']),
+            'destroy' => route('propositionReponses.destroy', ['propositionReponse' => ':id']),
+        ],
+    ];
+@endphp
 
 @section('propositionReponse-show')
-<div id="propositionReponse-crud-show">
-        <div class="card-body">
-            <div class="row no-gutters mb-4">
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::propositionReponse.ordre')) }}</small>
-                  <span>
-                    @if(! is_null($itemPropositionReponse->ordre))
-                      {{ $itemPropositionReponse->ordre }}
-                    @else
-                      —
-                    @endif
-                  </span>                </div>
-            </div>
-            <div class="show_group col-12 col-md-12 col-lg-12 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::propositionReponse.libelle')) }}</small>
-                  <!-- Valeur avec sauts de ligne -->
-                  @if(! is_null($itemPropositionReponse->libelle) && $itemPropositionReponse->libelle !== '')
-                    {!! $itemPropositionReponse->libelle !!}
-                  @else
-                    <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::propositionReponse.is_correcte')) }}</small>
-                  @if($itemPropositionReponse->is_correcte)
-                  <span class="badge badge-success">{{ __('Oui') }}</span>
-                  @else
-                  <span class="badge badge-secondary">{{ __('Non') }}</span>
-                  @endif                </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::question.singular')) }}</small>
-
-                {{-- Affichage texte classique --}}
-                @if($itemPropositionReponse->question)
-                  {{ $itemPropositionReponse->question }}
-                @else
-                  <span class="text-muted">—</span>
-                @endif
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgQcm::propositionReponse.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::propositionReponse.ordre')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.ordre ?? '—'"></strong>
                 </div>
-            </div>
-            <div class="show_group col-12 col-md-6 col-lg-6 mb-3 px-2 ">
-                <div class="border rounded p-2 h-100">
-                  <small class="text-muted d-block">{{ ucfirst(__('PkgQcm::reponseQcm.plural')) }}</small>
-                  <!-- Valeurs many-to-many -->
-                  @if($itemPropositionReponse->reponseQcms->isNotEmpty())
-                  <div>
-                    @foreach($itemPropositionReponse->reponseQcms as $reponseQcm)
-                      <span class="badge badge-info mr-1">
-                        {{ $reponseQcm }}
-                      </span>
-                    @endforeach
-                  </div>
-                  @else
-                  <span class="text-muted">—</span>
-                  @endif                </div>
-            </div>
-            </div>
-        </div>
-        <div class="card-footer">
-          <a href="{{ route('propositionReponses.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-       
-          @can('edit-propositionReponse')
-          <x-action-button :entity="$itemPropositionReponse" actionName="edit">
-          @can('update', $itemPropositionReponse)
-              <a href="{{ route('propositionReponses.edit', ['propositionReponse' => $itemPropositionReponse->id]) }}" data-id="{{$itemPropositionReponse->id}}" class="btn btn-info ml-2 editEntity">
-                  <i class="fas fa-pen-square"></i>
-              </a>
-          @endcan
-          </x-action-button>
-          @endcan
 
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::propositionReponse.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::propositionReponse.libelle')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.libelle ? item.libelle : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::propositionReponse.is_correcte')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.is_correcte ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.is_correcte ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::question.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.question_type || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgQcm::reponseQcm.plural')) }}</span>
+                    <template x-if="(item.reponseQcms_items || []).length === 0">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                    <div class="flex flex-wrap gap-1.5" x-show="(item.reponseQcms_items || []).length > 0">
+                        <template x-for="relItem in (item.reponseQcms_items || [])" :key="relItem.id">
+                            <span class="aui-badge aui-badge-brand" x-text="relItem.id"></span>
+                        </template>
+                    </div>
+                </div>
+
+
+            </div>
         </div>
-</div>
-<script>
-    window.modalTitle   = '{{ __("PkgQcm::propositionReponse.singular") }} : {{ $itemPropositionReponse }}';
-    window.showUIId = 'propositionReponse-crud-show';
-    window.contextState = @json($contextState);
-    window.sessionState = @json($sessionState);
-    window.viewState    = @json($viewState);
-</script>
+
+        <div class="aui-modal-footer justify-between">
+            <div>
+                <button type="button"
+                        class="aui-btn aui-btn-danger-soft"
+                        x-show="permissionsByItem.delete"
+                        @click="deleteCurrent()">
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary"
+                        x-show="permissionsByItem.update"
+                        @click="editCurrent()">
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['propositionReponse-show']);
+        }, $__env, $__env))();
+    }
+@endphp

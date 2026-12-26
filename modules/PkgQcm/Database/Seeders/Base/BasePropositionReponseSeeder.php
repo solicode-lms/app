@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgQcm\Services\PropositionReponseService;
 
 class BasePropositionReponseSeeder extends Seeder
 {
-    public static int $order = 105;
+    public static int $order = 101;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,12 +82,12 @@ class BasePropositionReponseSeeder extends Seeder
                 }
 
 
-                $propositionReponseData =[
-                        "ordre" => isset($row["ordre"]) && $row["ordre"] !== "" ? $row["ordre"] : null,
-                        "libelle" => isset($row["libelle"]) && $row["libelle"] !== "" ? $row["libelle"] : null,
-                        "is_correcte" => isset($row["is_correcte"]) && $row["is_correcte"] !== "" ? $row["is_correcte"] : null,
-                        "question_id" => $question_id,
-                    "reference" => $row["reference"] ?? null ,
+                $propositionReponseData = [
+                        'ordre' => isset($row['ordre']) && $row['ordre'] !== '' ? $row['ordre'] : null,
+                        'libelle' => isset($row['libelle']) && $row['libelle'] !== '' ? $row['libelle'] : null,
+                        'is_correcte' => isset($row['is_correcte']) && $row['is_correcte'] !== '' ? (bool) $row['is_correcte'] : false,
+                        'question_id' => $question_id,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $propositionReponse = null;
@@ -96,13 +96,13 @@ class BasePropositionReponseSeeder extends Seeder
                 } else {
                     $propositionReponse = $propositionReponseService->create($propositionReponseData);
                 }
-                if (!empty($row["reponseQcms"])) {
-                    $reponseQcmReferences = array_map('trim', explode('|', $row["reponseQcms"]));
-                    $reponseQcmIds = \Modules\PkgAutorisation\Models\Role::whereIn('reference', $reponseQcmReferences)->pluck('id')->toArray();
+                if ($propositionReponse && !empty($row["reponseQcms"])) {
+                    $reponseQcmReferences = array_filter(array_map('trim', explode('|', $row["reponseQcms"])));
+                    $reponseQcmIds = \Modules\PkgQcm\Models\ReponseQcm::whereIn('reference', $reponseQcmReferences)->pluck('id')->toArray();
 
                     if (!empty($reponseQcmIds)) {
                         $propositionReponse->reponseQcms()->sync($reponseQcmIds);
-                          $propositionReponse->touch(); // pour lancer Observer
+                        $propositionReponse->touch();
                     }
                 }
             }
@@ -110,6 +110,7 @@ class BasePropositionReponseSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void
