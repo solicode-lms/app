@@ -997,6 +997,24 @@
         background-color: var(--aui-brand-soft);
     }
 
+    /* Barre d'actions groupées sticky (reste visible pendant le scroll) */
+    .aui-bulk-bar {
+        position: sticky;
+        bottom: 0.75rem;
+        z-index: calc(var(--aui-z-sticky) + 5);
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin: 0.5rem 0.75rem 0.75rem;
+        padding: 0.65rem 1rem;
+        border-radius: var(--aui-radius-lg);
+        border: 1px solid var(--aui-brand-soft-border);
+        border-left: 4px solid var(--aui-brand);
+        background-color: var(--aui-surface);
+        box-shadow: var(--aui-shadow-md);
+    }
+
     /* Thème Flatpickr synchronisé avec --aui-* (3 thèmes) */
     .flatpickr-calendar {
         background: var(--aui-surface) !important;

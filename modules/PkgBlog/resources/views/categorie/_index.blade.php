@@ -278,14 +278,22 @@
                 @include('PkgBlog::categorie._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
             </div>
 
-            {{-- Barre d'actions groupées --}}
-            <div class="crud-bulk-action items-center justify-between gap-3 border-t px-4 py-2.5"
-                 :class="selectedIds.length > 0 ? 'flex' : 'hidden'"
-                 style="border-color: var(--aui-brand-soft-border); background-color: var(--aui-brand-soft);">
-                <span class="bulk-selected-count-container text-xs font-semibold" style="color: var(--aui-brand-soft-text);">
-                    <span class="bulk-selected-count aui-tabular" x-text="selectedIds.length"></span>
-                    {{ __('élément(s) sélectionné(s)') }}
-                </span>
+            {{-- Barre d'actions groupées (sticky au scroll) --}}
+            <div class="crud-bulk-action aui-bulk-bar"
+                 :class="selectedIds.length > 0 ? 'flex' : 'hidden'">
+                <div class="flex items-center gap-2">
+                    <span class="bulk-selected-count-container aui-badge aui-badge-brand aui-tabular font-semibold">
+                        <span class="bulk-selected-count" x-text="selectedIds.length"></span>
+                        <span>{{ __('élément(s) sélectionné(s)') }}</span>
+                    </span>
+                    <button type="button"
+                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                            @click="selectedIds = []"
+                            title="{{ __('Tout désélectionner') }}">
+                        <i class="fas fa-times"></i>
+                        <span>{{ __('Désélectionner') }}</span>
+                    </button>
+                </div>
                 <div class="flex items-center gap-2">
                     @can('edit-categorie')
                         <button type="button" class="aui-btn aui-btn-primary aui-btn-sm" @click="openBulkEdit()">
