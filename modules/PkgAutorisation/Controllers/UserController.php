@@ -20,6 +20,8 @@ use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\ModuleService;
 use Modules\PkgFormation\Services\SpecialiteService;
+use Modules\PkgRealisationProjets\Services\AffectationProjetService;
+use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
@@ -40,7 +42,9 @@ class UserController extends BaseUserController
         SysColorService $sysColorService,
         RealisationTacheService $realisationTacheService,
         ModuleService $moduleService,
-        AnneeFormationService $anneeFormationService
+        AnneeFormationService $anneeFormationService,
+        AffectationProjetService $affectationProjetService,
+        RealisationProjetService $realisationProjetService
     ) {
         parent::__construct(
             $userService,
@@ -54,7 +58,9 @@ class UserController extends BaseUserController
             $sysColorService,
             $realisationTacheService,
             $moduleService,
-            $anneeFormationService
+            $anneeFormationService,
+            $affectationProjetService,
+            $realisationProjetService
         );
 
         // La consommation d'un lien temporaire est publique (sans session préalable)

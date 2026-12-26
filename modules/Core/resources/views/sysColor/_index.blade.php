@@ -202,6 +202,25 @@
                 </div>
             </div>
 
+            {{-- Barre d'actions métier secondaires (Ligne 2, affichée uniquement si non vide) --}}
+            @if(!$isMany)
+                @if(view()->exists('Core::sysColor.custom._secondary_actions'))
+                    @php
+                        $secondaryActionsHtml = trim(
+                            view(
+                                'Core::sysColor.custom._secondary_actions',
+                                \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path'])
+                            )->render()
+                        );
+                    @endphp
+                    @if($secondaryActionsHtml !== '')
+                        <div class="aui-crud-subbar">
+                            {!! $secondaryActionsHtml !!}
+                        </div>
+                    @endif
+                @endif
+            @endif
+
             {{-- Barre de recherche & filtres dynamiques stateless --}}
             <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
                 <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
@@ -320,7 +339,6 @@
         'modalIdPrefix' => 'sysColor-equipeProjets',
         'lockedFields' => ['sys_color_id'],
         'editableFields' => [],
-        'sysColors' => $sysColors ?? collect(),
         'projets' => $projets ?? collect(),
         'apprenants' => $apprenants ?? collect(),
     ])
@@ -334,7 +352,6 @@
         'lockedFields' => ['equipe_projet_id'],
         'editableFields' => [],
         'projets' => $projets ?? collect(),
-        'equipeProjets' => $equipeProjets ?? collect(),
         'phaseProjets' => $phaseProjets ?? collect(),
         'phaseEvaluations' => $phaseEvaluations ?? collect(),
         'chapitres' => $chapitres ?? collect(),
@@ -346,65 +363,12 @@
         'channel' => 'equipeProjet.taches',
         'modalIdPrefix' => 'equipeProjet-taches',
     ])
-    @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'tache.realisationTaches',
-        'modalIdPrefix' => 'tache-realisationTaches',
-        'lockedFields' => ['tache_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
-        'tacheAffectations' => $tacheAffectations ?? collect(),
-    ])
-    @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'tache.realisationTaches',
-        'modalIdPrefix' => 'tache-realisationTaches',
-    ])
-    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
-        'lockedFields' => ['realisation_tache_id'],
-        'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
-        'users' => $users ?? collect(),
-    ])
-    @include('PkgRealisationTache::historiqueRealisationTache._show', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
-    ])
-    @include('PkgRealisationTache::tacheAffectation._fields', [
-        'channel' => 'tache.tacheAffectations',
-        'modalIdPrefix' => 'tache-tacheAffectations',
-        'lockedFields' => ['tache_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'affectationProjets' => $affectationProjets ?? collect(),
-    ])
-    @include('PkgRealisationTache::tacheAffectation._show', [
-        'channel' => 'tache.tacheAffectations',
-        'modalIdPrefix' => 'tache-tacheAffectations',
-    ])
-    @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'tacheAffectation.realisationTaches',
-        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
-        'lockedFields' => ['tache_affectation_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
-        'tacheAffectations' => $tacheAffectations ?? collect(),
-    ])
-    @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'tacheAffectation.realisationTaches',
-        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
-    ])
     @include('PkgRealisationTache::etatRealisationTache._fields', [
         'channel' => 'sysColor.etatRealisationTaches',
         'modalIdPrefix' => 'sysColor-etatRealisationTaches',
         'lockedFields' => ['sys_color_id'],
         'editableFields' => [],
         'workflowTaches' => $workflowTaches ?? collect(),
-        'sysColors' => $sysColors ?? collect(),
         'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgRealisationTache::etatRealisationTache._show', [
@@ -418,7 +382,6 @@
         'editableFields' => [],
         'presences' => $presences ?? collect(),
         'realisationTaches' => $realisationTaches ?? collect(),
-        'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
     ])
     @include('PkgAbsences::presenceTacheAbsence._show', [
         'channel' => 'etatRealisationTache.presenceTacheAbsences',
@@ -429,7 +392,6 @@
         'modalIdPrefix' => 'sysColor-widgets',
         'lockedFields' => ['sys_color_id'],
         'editableFields' => [],
-        'sysColors' => $sysColors ?? collect(),
         'roles' => $roles ?? collect(),
     ])
     @include('PkgWidgets::widget._show', [
@@ -441,7 +403,6 @@
         'modalIdPrefix' => 'sysColor-workflowTaches',
         'lockedFields' => ['sys_color_id'],
         'editableFields' => [],
-        'sysColors' => $sysColors ?? collect(),
     ])
     @include('PkgRealisationTache::workflowTache._show', [
         'channel' => 'sysColor.workflowTaches',
@@ -452,7 +413,6 @@
         'modalIdPrefix' => 'workflowTache-etatRealisationTaches',
         'lockedFields' => ['workflow_tache_id'],
         'editableFields' => [],
-        'workflowTaches' => $workflowTaches ?? collect(),
         'sysColors' => $sysColors ?? collect(),
         'formateurs' => $formateurs ?? collect(),
     ])
