@@ -95,11 +95,11 @@
     }
 
     .aui-btn-danger {
-        background-color: var(--aui-status-danger);
+        background-color: #b91c1c;
         color: var(--aui-text-inverse);
     }
     .aui-btn-danger:hover {
-        filter: brightness(0.92);
+        background-color: #991b1b;
     }
 
     .aui-btn-danger-soft {
@@ -108,15 +108,16 @@
         color: var(--aui-status-danger-text);
     }
     .aui-btn-danger-soft:hover {
-        filter: brightness(0.96);
+        filter: brightness(0.95);
     }
 
     .aui-btn-success {
-        background-color: var(--aui-status-success);
-        color: var(--aui-text-inverse);
+        background-color: var(--aui-status-success-soft);
+        border-color: var(--aui-status-success-border);
+        color: var(--aui-status-success-text);
     }
     .aui-btn-success:hover {
-        filter: brightness(0.92);
+        filter: brightness(0.95);
     }
 
     .aui-btn-success-soft {
@@ -125,7 +126,7 @@
         color: var(--aui-status-success-text);
     }
     .aui-btn-success-soft:hover {
-        filter: brightness(0.96);
+        filter: brightness(0.95);
     }
 
     .aui-btn-warning-soft {

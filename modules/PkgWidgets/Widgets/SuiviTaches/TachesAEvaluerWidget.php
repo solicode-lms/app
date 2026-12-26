@@ -186,7 +186,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                 $primaryAction = [
                     'label' => __('Val. intermédiaire + Pairs (:c)', ['c' => $pairsCount]),
                     'icon' => 'fas fa-layer-group',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-success',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                     'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
                     'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
                 ];
@@ -220,7 +220,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                 $primaryAction = [
                     'label' => __('Validation intermédiaire'),
                     'icon' => 'fas fa-check',
-                    'class' => 'aui-btn aui-btn-xs aui-btn-success',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-success-soft',
                     'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
                     'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
                 ];

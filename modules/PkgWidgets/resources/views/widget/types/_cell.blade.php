@@ -78,7 +78,7 @@
         @endphp
         <div class="relative inline-flex items-center" x-data="{ openDrop: false }" @click.outside="openDrop = false">
             <button type="button"
-                    class="{{ $primary['class'] ?? 'aui-btn aui-btn-xs aui-btn-success' }} {{ !empty($dropdownItems) ? 'rounded-r-none' : '' }}"
+                    class="{{ $primary['class'] ?? 'aui-btn aui-btn-xs aui-btn-success-soft' }} {{ !empty($dropdownItems) ? 'rounded-r-none' : '' }}"
                     @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                     data-widget-action-url="{{ $primary['url'] ?? '' }}"
                     data-widget-action-method="{{ strtoupper($primary['method'] ?? 'POST') }}"
@@ -124,7 +124,7 @@
             </button>
             @if(!empty($dropdownItems))
                 <button type="button"
-                        class="{{ $primary['class'] ?? 'aui-btn aui-btn-xs aui-btn-success' }} rounded-l-none border-l border-white/25 px-1.5"
+                        class="{{ $primary['class'] ?? 'aui-btn aui-btn-xs aui-btn-success-soft' }} -ml-px rounded-l-none px-1.5"
                         @if($isPreview) disabled title="{{ __('Lecture seule (Aperçu Apprenant)') }}" @endif
                         @click.stop="openDrop = !openDrop"
                         :aria-expanded="openDrop"
@@ -234,15 +234,21 @@
             @endforeach
         </div>
     @elseif(($cell['type'] ?? '') === 'link')
+        @php
+            $linkClass = $cell['class'] ?? '';
+            $isAuiButton = str_contains($linkClass, 'aui-btn');
+        @endphp
         <a href="{{ $cell['url'] ?? '#' }}"
-           class="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
-           style="color: var(--aui-brand);"
+           class="{{ $isAuiButton ? $linkClass : 'inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline' }}"
+           @unless($isAuiButton) style="color: var(--aui-brand);" @endunless
            @if(!empty($cell['external'])) target="_blank" rel="noopener" @endif
            @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
             @if(!empty($cell['icon']))
                 <i class="{{ $cell['icon'] }}"></i>
             @endif
-            <span>{{ $cell['label'] ?? '—' }}</span>
+            @if(isset($cell['label']) && $cell['label'] !== '')
+                <span>{{ $cell['label'] }}</span>
+            @endif
         </a>
     @elseif(($cell['type'] ?? '') === 'stack')
         <div class="flex flex-col gap-1">

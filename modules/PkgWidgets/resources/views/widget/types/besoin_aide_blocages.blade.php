@@ -295,14 +295,14 @@
                     <button type="button"
                             class="aui-btn aui-btn-xs"
                             data-w06-tab="active"
-                            :class="activeTab === 'active' ? 'aui-btn-danger' : 'aui-btn-secondary'"
+                            :class="activeTab === 'active' ? 'aui-btn-danger-soft font-semibold' : 'aui-btn-secondary'"
                             @click="setActiveTab('active')">
                         <i class="fas fa-hands-helping"></i>{{ __('À accompagner') }} (<span class="aui-tabular">{{ $rowsCount }}</span>)
                     </button>
                     <button type="button"
                             class="aui-btn aui-btn-xs"
                             data-w06-tab="treated"
-                            :class="activeTab === 'treated' ? 'aui-btn-success' : 'aui-btn-secondary'"
+                            :class="activeTab === 'treated' ? 'aui-btn-success-soft font-semibold' : 'aui-btn-secondary'"
                             @click="setActiveTab('treated')">
                         <i class="fas fa-check-circle"></i>{{ __('Traités') }} (<span class="aui-tabular">{{ $treatedCount }}</span>)
                     </button>

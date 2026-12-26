@@ -136,7 +136,7 @@ class SeancesNonFermeesWidget extends AbstractWidget
                 'type' => 'action',
                 'label' => __('Clôturer'),
                 'icon' => 'fas fa-lock',
-                'class' => 'aui-btn aui-btn-xs aui-btn-danger',
+                'class' => 'aui-btn aui-btn-xs aui-btn-danger-soft',
                 'url' => route('seanceFormations.cloturer', ['id' => $item['id']]),
             ];
 
