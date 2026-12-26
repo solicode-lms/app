@@ -17415,5 +17415,31 @@
         "db_unique": 0,
         "calculable": 0,
         "description": ""
+    },
+    {
+        "id": 1331,
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_25ls",
+        "name": "studio_custom_col_25ls",
+        "column_name": "studio_custom_col_25ls",
+        "data_type": "String",
+        "field_order": 6,
+        "db_nullable": 1,
+        "db_primaryKey": 0,
+        "db_unique": 0,
+        "calculable": 0,
+        "description": ""
+    },
+    {
+        "id": 1332,
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy",
+        "name": "studio_custom_col_7kdy",
+        "column_name": "studio_custom_col_7kdy",
+        "data_type": "String",
+        "field_order": 7,
+        "db_nullable": 1,
+        "db_primaryKey": 0,
+        "db_unique": 0,
+        "calculable": 0,
+        "description": ""
     }
 ]

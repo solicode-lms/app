@@ -38,203 +38,235 @@
 @endphp
 
 @section('permission-form')
-<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
-    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgAutorisation::permission.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <form id="{{ $modalIdPrefix }}-form"
-              class="crud-form custom-form"
+              class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
               novalidate>
-            <div class="px-1 pt-1 pb-2">
-                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
-
-                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
-                    <i class="fas fa-info-circle text-info mr-1"></i>
-                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
-                </div>
-
-                <div class="row">
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('name')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="name"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_name"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_name">
-                            {{ ucfirst(__('PkgAutorisation::permission.name')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                        <input
-                            id="{{ $modalIdPrefix }}_name"
-                            name="name"
-                            type="text"
-                            class="form-control"
-                            :class="{ 'is-invalid': errors.name, 'bg-light': isReadOnly('name') }"
-                            :required="mode !== 'bulk'"
-                            :readonly="isReadOnly('name')"
-                            :disabled="isLocked('name')"
-                            placeholder="{{ __('PkgAutorisation::permission.name') }}"
-                            x-model="form.name"
-                            @input="markBulkField('name')"
-                        >
-                        <div class="invalid-feedback d-block" x-show="errors.name" x-text="errors.name?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('guard_name')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="guard_name"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_guard_name"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_guard_name">
-                            {{ ucfirst(__('PkgAutorisation::permission.guard_name')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                        <input
-                            id="{{ $modalIdPrefix }}_guard_name"
-                            name="guard_name"
-                            type="text"
-                            class="form-control"
-                            :class="{ 'is-invalid': errors.guard_name, 'bg-light': isReadOnly('guard_name') }"
-                            :required="mode !== 'bulk'"
-                            :readonly="isReadOnly('guard_name')"
-                            :disabled="isLocked('guard_name')"
-                            placeholder="{{ __('PkgAutorisation::permission.guard_name') }}"
-                            x-model="form.guard_name"
-                            @input="markBulkField('guard_name')"
-                        >
-                        <div class="invalid-feedback d-block" x-show="errors.guard_name" x-text="errors.guard_name?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('controller_id')">
-                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('controller_id')" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="controller_id"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_controller_id"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_controller_id">
-                            {{ ucfirst(__('Core::sysController.singular')) }}
-                        </label>
-                        <select
-                            id="{{ $modalIdPrefix }}_controller_id"
-                            name="controller_id"
-                            class="form-control select2"
-                            :class="{ 'is-invalid': errors.controller_id, 'bg-light': isReadOnly('controller_id') }"
-                            :disabled="isLocked('controller_id') || isReadOnly('controller_id')"
-                        >
-                            <option value="">{{ __('Sélectionnez une option') }}</option>
-                            @foreach(($controllers ?? collect()) as $sysController)
-                                <option value="{{ $sysController->id }}">
-                                    {{ $sysController }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="invalid-feedback d-block" x-show="errors.controller_id" x-text="errors.controller_id?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('features')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="features"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_features"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_features">
-                            {{ ucfirst(__('Core::feature.plural')) }}
-                        </label>
-                        <select
-                            id="{{ $modalIdPrefix }}_features"
-                            name="features[]"
-                            class="form-control select2"
-                            :class="{ 'is-invalid': errors.features, 'bg-light': isReadOnly('features') }"
-                            :disabled="isLocked('features') || isReadOnly('features')"
-                            multiple="multiple"
-                        >
-                            @foreach(($features ?? collect()) as $feature)
-                                <option value="{{ $feature->id }}">
-                                    {{ $feature }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="invalid-feedback d-block" x-show="errors.features" x-text="errors.features?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('roles')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="roles"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_roles"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_roles">
-                            {{ ucfirst(__('PkgAutorisation::role.plural')) }}
-                        </label>
-                        <select
-                            id="{{ $modalIdPrefix }}_roles"
-                            name="roles[]"
-                            class="form-control select2"
-                            :class="{ 'is-invalid': errors.roles, 'bg-light': isReadOnly('roles') }"
-                            :disabled="isLocked('roles') || isReadOnly('roles')"
-                            multiple="multiple"
-                        >
-                            @foreach(($roles ?? collect()) as $role)
-                                <option value="{{ $role->id }}">
-                                    {{ $role }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="invalid-feedback d-block" x-show="errors.roles" x-text="errors.roles?.[0]"></div>
-                    </div>
-
-
-
-
-                </div>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('name')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="name"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_name"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_name" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgAutorisation::permission.name')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_name"
+                        name="name"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.name }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('name')"
+                        :disabled="isLocked('name')"
+                        placeholder="{{ __('PkgAutorisation::permission.name') }}"
+                        x-model="form.name"
+                        @input="markBulkField('name')"
+                    >
+
+                    <p class="aui-error" x-show="errors.name" x-text="errors.name?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('guard_name')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="guard_name"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_guard_name"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_guard_name" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgAutorisation::permission.guard_name')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_guard_name"
+                        name="guard_name"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.guard_name }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('guard_name')"
+                        :disabled="isLocked('guard_name')"
+                        placeholder="{{ __('PkgAutorisation::permission.guard_name') }}"
+                        x-model="form.guard_name"
+                        @input="markBulkField('guard_name')"
+                    >
+
+                    <p class="aui-error" x-show="errors.guard_name" x-text="errors.guard_name?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('controller_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('controller_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="controller_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_controller_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_controller_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('Core::sysController.singular')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_controller_id"
+                        name="controller_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.controller_id }"
+                        :disabled="isLocked('controller_id') || isReadOnly('controller_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($controllers ?? collect()) as $sysController)
+                            <option value="{{ $sysController->id }}">
+                                {{ $sysController }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.controller_id" x-text="errors.controller_id?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('features')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="features"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_features"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_features" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('Core::feature.plural')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_features"
+                        name="features[]"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.features }"
+                        :disabled="isLocked('features') || isReadOnly('features')"
+                        multiple="multiple"
+                    >
+                        @foreach(($features ?? collect()) as $feature)
+                            <option value="{{ $feature->id }}">
+                                {{ $feature }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.features" x-text="errors.features?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('roles')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="roles"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_roles"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_roles" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgAutorisation::role.plural')) }}</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_roles"
+                        name="roles[]"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.roles }"
+                        :disabled="isLocked('roles') || isReadOnly('roles')"
+                        multiple="multiple"
+                    >
+                        @foreach(($roles ?? collect()) as $role)
+                            <option value="{{ $role->id }}">
+                                {{ $role }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.roles" x-text="errors.roles?.[0]"></p>
+                </div>
+
+
+
+            </div>
+        </form>
+        </div>
+
+        <div class="aui-modal-footer justify-between">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
-                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
-                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
-                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
                     <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
-        </form>
+        </div>
     </div>
-</div>
+</x-ui.modal>
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

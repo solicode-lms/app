@@ -19,6 +19,8 @@ use Modules\PkgFormation\Services\ModuleService;
  */
 class BaseModuleController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'module';
     protected string $viewPrefix = 'PkgFormation::module';
     protected string $routePrefix = 'modules';

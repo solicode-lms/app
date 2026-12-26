@@ -7,12 +7,15 @@ namespace Modules\PkgRealisationTache\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
+use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationTache\App\Exports\EtatRealisationTacheExport;
 use Modules\PkgRealisationTache\App\Imports\EtatRealisationTacheImport;
 use Modules\PkgRealisationTache\App\Requests\EtatRealisationTacheRequest;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\EtatRealisationTacheService;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 use Modules\PkgRealisationTache\Services\WorkflowTacheService;
 
 /**
@@ -22,6 +25,8 @@ use Modules\PkgRealisationTache\Services\WorkflowTacheService;
  */
 class BaseEtatRealisationTacheController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'etatRealisationTache';
     protected string $viewPrefix = 'PkgRealisationTache::etatRealisationTache';
     protected string $routePrefix = 'etatRealisationTaches';
@@ -50,6 +55,8 @@ class BaseEtatRealisationTacheController extends CrudController
     protected WorkflowTacheService $workflowTacheService;
     protected SysColorService $sysColorService;
     protected FormateurService $formateurService;
+    protected PresenceService $presenceService;
+    protected RealisationTacheService $realisationTacheService;
 
     /**
      * Initialise les services nécessaires à l'entité EtatRealisationTache et à ses sélecteurs relationnels.
@@ -58,7 +65,9 @@ class BaseEtatRealisationTacheController extends CrudController
         EtatRealisationTacheService $etatRealisationTacheService,
         WorkflowTacheService $workflowTacheService,
         SysColorService $sysColorService,
-        FormateurService $formateurService
+        FormateurService $formateurService,
+        PresenceService $presenceService,
+        RealisationTacheService $realisationTacheService
     ) {
         parent::__construct();
         $this->service = $etatRealisationTacheService;
@@ -66,6 +75,8 @@ class BaseEtatRealisationTacheController extends CrudController
         $this->workflowTacheService = $workflowTacheService;
         $this->sysColorService = $sysColorService;
         $this->formateurService = $formateurService;
+        $this->presenceService = $presenceService;
+        $this->realisationTacheService = $realisationTacheService;
     }
 
     /**
@@ -95,6 +106,10 @@ class BaseEtatRealisationTacheController extends CrudController
             'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
             'sysColors' => $this->sysColorService->all(),
             'formateurs' => $this->formateurService->all(),
+            'presences' => $this->presenceService->all(),
+            'realisationTaches' => $this->realisationTacheService->all(),
+            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
         ];
     }
 

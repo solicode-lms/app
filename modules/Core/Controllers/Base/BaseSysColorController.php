@@ -68,9 +68,9 @@ class BaseSysColorController extends CrudController
     protected TacheAffectationService $tacheAffectationService;
     protected RealisationTacheService $realisationTacheService;
     protected UserService $userService;
-    protected PresenceService $presenceService;
-    protected FormateurService $formateurService;
     protected AffectationProjetService $affectationProjetService;
+    protected FormateurService $formateurService;
+    protected PresenceService $presenceService;
     protected RoleService $roleService;
 
     /**
@@ -90,9 +90,9 @@ class BaseSysColorController extends CrudController
         TacheAffectationService $tacheAffectationService,
         RealisationTacheService $realisationTacheService,
         UserService $userService,
-        PresenceService $presenceService,
-        FormateurService $formateurService,
         AffectationProjetService $affectationProjetService,
+        FormateurService $formateurService,
+        PresenceService $presenceService,
         RoleService $roleService
     ) {
         parent::__construct();
@@ -110,9 +110,9 @@ class BaseSysColorController extends CrudController
         $this->tacheAffectationService = $tacheAffectationService;
         $this->realisationTacheService = $realisationTacheService;
         $this->userService = $userService;
-        $this->presenceService = $presenceService;
-        $this->formateurService = $formateurService;
         $this->affectationProjetService = $affectationProjetService;
+        $this->formateurService = $formateurService;
+        $this->presenceService = $presenceService;
         $this->roleService = $roleService;
     }
 
@@ -160,17 +160,14 @@ class BaseSysColorController extends CrudController
             'realisationTaches' => $this->realisationTacheService->all(),
             'users' => $this->userService->all(),
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
-            'liveCodingPermissions' => $this->buildEntityPermissions('liveCoding'),
-            'presences' => $this->presenceService->all(),
-            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
-            'revisionTachePermissions' => $this->buildEntityPermissions('revisionTache'),
-            'formateurs' => $this->formateurService->all(),
-            'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
             'affectationProjets' => $this->affectationProjetService->all(),
             'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
             'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
+            'formateurs' => $this->formateurService->all(),
             'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
+            'presences' => $this->presenceService->all(),
+            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
             'roles' => $this->roleService->all(),
             'widgetPermissions' => $this->buildEntityPermissions('widget'),
             'workflowTachePermissions' => $this->buildEntityPermissions('workflowTache'),

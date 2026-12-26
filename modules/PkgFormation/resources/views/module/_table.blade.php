@@ -6,16 +6,16 @@
 @endphp
 
 @section('module-table')
-<div id="{{ $channelSlug }}-data-container" class="data-container">
-    <div class="card-body p-0 crud-card-body table-responsive" id="{{ $channelSlug }}-crud-card-body">
-        <table class="table table-striped text-nowrap" style="width: 100%;">
+<div id="{{ $channelSlug }}-data-container" class="data-container relative">
+    <div class="crud-card-body overflow-x-auto" id="{{ $channelSlug }}-crud-card-body">
+        <table class="aui-table">
             <thead>
                 <tr>
-                    <th class="text-center" style="width: 40px;">
+                    <th class="w-10 text-center">
                         <template x-if="permissions.edit || permissions.destroy">
                             <input
                                 type="checkbox"
-                                class="check-all"
+                                class="aui-checkbox check-all"
                                 :checked="isAllSelected"
                                 @change="toggleAll()"
                                 title="{{ __('Tout sélectionner') }}"
@@ -23,36 +23,53 @@
                         </template>
                     </th>
                     <th :class="sortClass('code')" @click="toggleSort('code')">
-                        {{ ucfirst(__('PkgFormation::module.code')) }}
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgFormation::module.code')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'code' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
                     </th>
                     <th :class="sortClass('nom')" @click="toggleSort('nom')">
-                        {{ ucfirst(__('PkgFormation::module.nom')) }}
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgFormation::module.nom')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'nom' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
                     </th>
                     <th :class="sortClass('masse_horaire')" @click="toggleSort('masse_horaire')">
-                        {{ ucfirst(__('PkgFormation::module.masse_horaire')) }}
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgFormation::module.masse_horaire')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'masse_horaire' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
                     </th>
                     @if(!$isMany)
                     <th :class="sortClass('filiere_id')" @click="toggleSort('filiere_id')">
-                        {{ ucfirst(__('PkgFormation::filiere.singular')) }}
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgFormation::filiere.singular')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'filiere_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
                     </th>
                     @endif
                     <th>
                         {{ ucfirst(__('PkgFormation::module.plural')) }}
                     </th>
-                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
+                    <th class="text-right crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
             </thead>
             <tbody>
                 @section('module-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 6 : 7 }}" class="text-center py-4 text-muted">
-                            <i class="fas fa-inbox fa-lg d-block mb-2"></i>
-                            <span>{{ __('Aucun enregistrement trouvé.') }}</span>
+                        <td colspan="{{ $isMany ? 6 : 7 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                            <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
+                            <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
-                                <div class="mt-2">
-                                    <button type="button" class="btn btn-xs btn-outline-info" @click="resetFilters()">
-                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
+                                <div class="mt-3">
+                                    <button type="button" class="aui-btn aui-btn-soft aui-btn-xs" @click="resetFilters()">
+                                        <i class="fas fa-undo"></i>
+                                        <span>{{ __('Réinitialiser les filtres') }}</span>
                                     </button>
                                 </div>
                             </template>
@@ -66,109 +83,127 @@
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
                                     type="checkbox"
-                                    class="row-checkbox"
+                                    class="aui-checkbox row-checkbox"
                                     :value="item.id"
                                     x-model.number="selectedIds"
                                 >
                             </template>
                         </td>
 
-                        <td style="white-space: normal; max-width: 240px;"
-                            :class="{ 'editable-cell': canInlineEdit(item, 'code') }"
+                        <td class="max-w-xs whitespace-normal"
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'code') }"
                             data-gapp-inline-field="code"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'code')">
                             <template x-if="isInlineEditing(item.id, 'code')">
-                                <div class="input-group input-group-sm">
+                                <div class="flex items-center gap-1">
                                     <input type="text"
-                                           class="form-control form-control-sm"
+                                           class="aui-input aui-input-sm flex-1"
                                            :data-gapp-inline-input="item.id + '-code'"
                                            x-model="inlineEdit.value"
                                            :disabled="inlineEdit.saving"
                                            @keydown.enter.prevent="commitInlineEdit()"
                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-primary aui-btn-icon-sm"
+                                            @click="commitInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.save') }}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.cancel') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'code')">
-                                <span x-text="item.code || '—'"></span>
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.code || '—'"></span>
                             </template>
                         </td>
 
-                        <td style="white-space: normal; max-width: 240px;"
-                            :class="{ 'editable-cell': canInlineEdit(item, 'nom') }"
+                        <td class="max-w-xs whitespace-normal"
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'nom') }"
                             data-gapp-inline-field="nom"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'nom')">
                             <template x-if="isInlineEditing(item.id, 'nom')">
-                                <div class="input-group input-group-sm">
+                                <div class="flex items-center gap-1">
                                     <input type="text"
-                                           class="form-control form-control-sm"
+                                           class="aui-input aui-input-sm flex-1"
                                            :data-gapp-inline-input="item.id + '-nom'"
                                            x-model="inlineEdit.value"
                                            :disabled="inlineEdit.saving"
                                            @keydown.enter.prevent="commitInlineEdit()"
                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-primary aui-btn-icon-sm"
+                                            @click="commitInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.save') }}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.cancel') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'nom')">
-                                <span x-text="item.nom || '—'"></span>
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.nom || '—'"></span>
                             </template>
                         </td>
 
-                        <td style="white-space: normal; max-width: 240px;"
-                            :class="{ 'editable-cell': canInlineEdit(item, 'masse_horaire') }"
+                        <td class="max-w-xs whitespace-normal"
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'masse_horaire') }"
                             data-gapp-inline-field="masse_horaire"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'masse_horaire')">
                             <template x-if="isInlineEditing(item.id, 'masse_horaire')">
-                                <div class="input-group input-group-sm">
+                                <div class="flex items-center gap-1">
                                     <input type="text"
-                                           class="form-control form-control-sm"
+                                           class="aui-input aui-input-sm flex-1"
                                            :data-gapp-inline-input="item.id + '-masse_horaire'"
                                            x-model="inlineEdit.value"
                                            :disabled="inlineEdit.saving"
                                            @keydown.enter.prevent="commitInlineEdit()"
                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.save') }}">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving" title="{{ __('Core::msg.cancel') }}">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-primary aui-btn-icon-sm"
+                                            @click="commitInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.save') }}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.cancel') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'masse_horaire')">
-                                <span x-text="item.masse_horaire || '—'"></span>
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.masse_horaire || '—'"></span>
                             </template>
                         </td>
 
                         @if(!$isMany)
                         <td
-                            :class="{ 'editable-cell': canInlineEdit(item, 'filiere_id') }"
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'filiere_id') }"
                             data-gapp-inline-field="filiere_id"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'filiere_id')">
                             <template x-if="isInlineEditing(item.id, 'filiere_id')">
-                                <div class="input-group input-group-sm">
-                                    <select class="form-control form-control-sm"
+                                <div class="flex items-center gap-1">
+                                    <select class="aui-select aui-select-sm flex-1"
                                             :data-gapp-inline-input="item.id + '-filiere_id'"
                                             x-model="inlineEdit.value"
                                             :disabled="inlineEdit.saving"
@@ -178,52 +213,63 @@
                                             <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
                                         </template>
                                     </select>
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving">
+                                        <i class="fas fa-times"></i>
+                                    </button>
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'filiere_id')">
-                                <span x-text="item.filiere_code || '—'"></span>
+                                <span class="aui-badge aui-badge-neutral" x-show="item.filiere_code" x-text="item.filiere_code"></span>
+                                <span x-show="!item.filiere_code" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
                         @endif
 
                         <td>
-                                <span x-text="item.Competence || '—'"></span>
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.Competence || '—'"></span>
                         </td>
 
-                        <td class="text-right wrappable crud-actions-cell">
-                            <div class="crud-actions-wrapper">
-                                <div class="actions-secondary-group">
+                        <td class="text-right crud-actions-cell">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <div class="flex items-center gap-1">
+                                    @section('module-actions-secondary')
+                                    @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['module-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
                                 </div>
-                                <div class="actions-main-group">
+                                <div class="flex items-center gap-1">
                                     <template x-if="permissions.edit && canItem('update', item.id)">
                                         <a :href="urls.index + '?modal=edit&id=' + item.id"
                                            @click.prevent="openEdit(item)"
-                                           class="btn btn-sm btn-default btn-action-main"
+                                           class="aui-btn aui-btn-soft aui-btn-icon-sm"
                                            title="{{ __('Core::msg.edit') }}">
-                                            <i class="fas fa-pen-square"></i>
+                                            <i class="fas fa-pen"></i>
                                         </a>
                                     </template>
 
                                     <template x-if="permissions.show && canItem('view', item.id)">
                                         <a :href="urls.show.replace(':id', item.id)"
                                            @click.prevent="openShow(item)"
-                                           class="btn btn-default btn-sm btn-action-main"
+                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                                            title="{{ __('Core::msg.show') }}">
-                                            <i class="fas fa-info-circle"></i>
+                                            <i class="fas fa-eye"></i>
                                         </a>
                                     </template>
 
                                     <template x-if="permissions.destroy && canItem('delete', item.id)">
                                         <button type="button"
                                                 @click="deleteItem(item)"
-                                                class="btn btn-sm btn-danger btn-action-delete"
+                                                class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
                                                 title="{{ __('Core::msg.delete') }}">
-                                            <i class="fas fa-trash"></i>
+                                            <i class="fas fa-trash-alt"></i>
                                         </button>
                                     </template>
                                 </div>
@@ -232,44 +278,73 @@
                     </tr>
                 </template>
                 @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['module-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
             </tbody>
         </table>
     </div>
 
-    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
-        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
-            <span class="mr-2">{{ __('Afficher') }}</span>
-            <select class="form-control form-control-sm w-auto mr-2"
+    <div class="aui-card-footer flex-col sm:flex-row">
+        <div class="flex items-center gap-2 text-xs" style="color: var(--aui-text-muted);">
+            <span>{{ __('Afficher') }}</span>
+            <select class="aui-select aui-select-sm w-auto"
                     :value="perPage"
                     @change="setPerPage($event.target.value)">
                 <template x-for="size in perPageOptions" :key="size">
                     <option :value="size" x-text="size" :selected="size === perPage"></option>
                 </template>
             </select>
-            <span>
+            <span class="aui-tabular">
                 <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
                 {{ __('sur') }}
-                <strong x-text="meta.total || 0"></strong>
+                <strong style="color: var(--aui-text);" x-text="meta.total || 0"></strong>
             </span>
         </div>
 
         <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
-            <ul class="pagination pagination-sm mb-0">
-                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
-                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+            <ul class="flex items-center gap-1">
+                <li>
+                    <button type="button"
+                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                            :disabled="(meta.current_page || 1) <= 1"
+                            @click="goToPage((meta.current_page || 1) - 1)">
+                        &laquo;
+                    </button>
                 </li>
 
                 <template x-for="(p, idx) in paginationPages" :key="idx">
-                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
-                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    <li>
+                        <button type="button"
+                                class="aui-btn aui-btn-xs aui-tabular"
+                                :class="p === meta.current_page ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                :disabled="p === '...'"
+                                @click="goToPage(p)"
+                                x-text="p"></button>
                     </li>
                 </template>
 
-                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
-                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                <li>
+                    <button type="button"
+                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                            :disabled="(meta.current_page || 1) >= (meta.last_page || 1)"
+                            @click="goToPage((meta.current_page || 1) + 1)">
+                        &raquo;
+                    </button>
                 </li>
             </ul>
         </nav>
     </div>
 </div>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['module-actions-secondary'], $this->sections['module-table-tbody'], $this->sections['module-table']);
+        }, $__env, $__env))();
+    }
+@endphp

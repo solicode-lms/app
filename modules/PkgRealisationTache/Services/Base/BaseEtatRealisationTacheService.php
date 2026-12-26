@@ -41,6 +41,7 @@ class BaseEtatRealisationTacheService extends Base3Service
     protected array $booleanFields = ['is_editable_only_by_formateur'];
     protected array $manyToOneMeta = ['workflowTache' => 'code', 'sysColor' => 'name', 'formateur' => 'nom'];
     protected string $labelAttribute = 'nom';
+    protected array $readOnlyFields = ['formateur_id'];
 
     protected array $inlineEditableFields = [
         'ordre',

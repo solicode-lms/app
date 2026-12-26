@@ -16,19 +16,19 @@
     "LiveCoding": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T18:33:59.440Z",
+      "updated_at": "2026-12-26T11:42:11.024Z",
       "generation_mode": "full_crud"
     },
     "RevisionTache": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T18:34:09.451Z",
+      "updated_at": "2026-12-26T11:42:20.082Z",
       "generation_mode": "full_crud"
     },
     "WorkflowTache": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T18:34:17.706Z",
+      "updated_at": "2026-12-26T11:44:01.747Z",
       "generation_mode": "full_crud"
     },
     "RealisationTache": {
@@ -41,6 +41,12 @@
       "version": "0.5.0",
       "mode": "v3",
       "updated_at": "2026-12-25T18:48:26.688Z",
+      "generation_mode": "full_crud"
+    },
+    "EtatRealisationTache": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T11:43:53.061Z",
       "generation_mode": "full_crud"
     }
   }

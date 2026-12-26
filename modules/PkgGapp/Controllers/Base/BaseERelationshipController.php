@@ -21,6 +21,8 @@ use Modules\PkgGapp\Services\ERelationshipService;
  */
 class BaseERelationshipController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'eRelationship';
     protected string $viewPrefix = 'PkgGapp::eRelationship';
     protected string $routePrefix = 'eRelationships';

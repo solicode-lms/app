@@ -4,7 +4,26 @@
     "AnneeFormation": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T13:43:16.856Z"
+      "updated_at": "2026-12-26T11:41:34.631Z",
+      "generation_mode": "full_crud"
+    },
+    "Module": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T11:41:17.068Z",
+      "generation_mode": "full_crud"
+    },
+    "Filiere": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T11:41:26.266Z",
+      "generation_mode": "full_crud"
+    },
+    "Specialite": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T11:41:43.959Z",
+      "generation_mode": "full_crud"
     }
   }
 }

@@ -207,5 +207,41 @@
         "value_boolean": 1,
         "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_lrkk",
         "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_25ls_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_25ls",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_25ls_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_25ls",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_25ls_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_25ls",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjetEvaluateur_studio_custom_col_7kdy",
+        "e_metadata_definition_reference": "displayInForm"
     }
 ]

@@ -19,6 +19,8 @@ use Modules\PkgFormation\Services\SpecialiteService;
  */
 class BaseSpecialiteController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'specialite';
     protected string $viewPrefix = 'PkgFormation::specialite';
     protected string $routePrefix = 'specialites';

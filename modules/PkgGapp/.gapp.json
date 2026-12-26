@@ -19,7 +19,8 @@
     "ERelationship": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T18:03:07.678Z"
+      "updated_at": "2026-12-26T11:42:02.325Z",
+      "generation_mode": "full_crud"
     },
     "EModel": {
       "version": "0.5.0",

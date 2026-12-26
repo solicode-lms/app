@@ -50,162 +50,177 @@
 @endphp
 
 @section('anneeFormation-form')
-<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
-    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
-        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
-        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'main' }"
-                   @click.prevent="activeTab = 'main'">
-                    <i class="fas fa-calendar-plus mr-1"></i> {{ __('PkgFormation::anneeFormation.singular') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'affectationProjets' }"
-                   @click.prevent="activeTab = 'affectationProjets'">
-                    <i class="fas fa-calendar-check mr-1"></i> {{ __('PkgRealisationProjets::affectationProjet.plural') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'sessionFormations' }"
-                   @click.prevent="activeTab = 'sessionFormations'">
-                    <i class="fas fa-map mr-1"></i> {{ __('PkgSessions::sessionFormation.plural') }}
-                </a>
-            </li>
-        </ul>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgFormation::anneeFormation.singular')"
+    size="xl"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        <div x-show="mode === 'edit'"
+             x-cloak
+             class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
+             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'main'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'main'">
+                <i class="fas fa-calendar-plus"></i>
+                <span>{{ __('PkgFormation::anneeFormation.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'affectationProjets'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'affectationProjets'">
+                <i class="fas fa-calendar-check"></i>
+                <span>{{ __('PkgRealisationProjets::affectationProjet.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'sessionFormations'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'sessionFormations'">
+                <i class="fas fa-map"></i>
+                <span>{{ __('PkgSessions::sessionFormation.plural') }}</span>
+            </button>
+        </div>
 
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
-              class="crud-form custom-form"
+              class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
               novalidate>
-            <div class="px-1 pt-1 pb-2">
-                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
-
-                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
-                    <i class="fas fa-info-circle text-info mr-1"></i>
-                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
-                </div>
-
-                <div class="row">
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('titre')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="titre"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_titre"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_titre">
-                            {{ ucfirst(__('PkgFormation::anneeFormation.titre')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                        <input
-                            id="{{ $modalIdPrefix }}_titre"
-                            name="titre"
-                            type="text"
-                            class="form-control"
-                            :class="{ 'is-invalid': errors.titre, 'bg-light': isReadOnly('titre') }"
-                            :required="mode !== 'bulk'"
-                            :readonly="isReadOnly('titre')"
-                            :disabled="isLocked('titre')"
-                            placeholder="{{ __('PkgFormation::anneeFormation.titre') }}"
-                            x-model="form.titre"
-                            @input="markBulkField('titre')"
-                        >
-                        <div class="invalid-feedback d-block" x-show="errors.titre" x-text="errors.titre?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('date_debut')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="date_debut"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_date_debut"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_date_debut">
-                            {{ ucfirst(__('PkgFormation::anneeFormation.date_debut')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                        <input
-                            id="{{ $modalIdPrefix }}_date_debut"
-                            name="date_debut"
-                            type="text"
-                            class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.date_debut, 'bg-light': isReadOnly('date_debut') }"
-                            :required="mode !== 'bulk'"
-                            :readonly="isReadOnly('date_debut')"
-                            :disabled="isLocked('date_debut')"
-                            placeholder="YYYY-MM-DD HH:mm"
-                            x-model="form.date_debut"
-                            @input="markBulkField('date_debut')"
-                        >
-                        <div class="invalid-feedback d-block" x-show="errors.date_debut" x-text="errors.date_debut?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('date_fin')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="date_fin"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_date_fin"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_date_fin">
-                            {{ ucfirst(__('PkgFormation::anneeFormation.date_fin')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                        <input
-                            id="{{ $modalIdPrefix }}_date_fin"
-                            name="date_fin"
-                            type="text"
-                            class="form-control datetimepicker"
-                            :class="{ 'is-invalid': errors.date_fin, 'bg-light': isReadOnly('date_fin') }"
-                            :required="mode !== 'bulk'"
-                            :readonly="isReadOnly('date_fin')"
-                            :disabled="isLocked('date_fin')"
-                            placeholder="YYYY-MM-DD HH:mm"
-                            x-model="form.date_fin"
-                            @input="markBulkField('date_fin')"
-                        >
-                        <div class="invalid-feedback d-block" x-show="errors.date_fin" x-text="errors.date_fin?.[0]"></div>
-                    </div>
-
-
-
-
-                </div>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
-                </button>
-                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
-                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
-                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
-                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
-                </button>
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('titre')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="titre"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_titre"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_titre" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgFormation::anneeFormation.titre')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_titre"
+                        name="titre"
+                        type="text"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.titre }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('titre')"
+                        :disabled="isLocked('titre')"
+                        placeholder="{{ __('PkgFormation::anneeFormation.titre') }}"
+                        x-model="form.titre"
+                        @input="markBulkField('titre')"
+                    >
+
+                    <p class="aui-error" x-show="errors.titre" x-text="errors.titre?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('date_debut')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="date_debut"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_date_debut"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_date_debut" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgFormation::anneeFormation.date_debut')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_date_debut"
+                        name="date_debut"
+                        type="text"
+                        class="aui-input datetimepicker"
+                        :class="{ 'aui-input-error': errors.date_debut }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('date_debut')"
+                        :disabled="isLocked('date_debut')"
+                        placeholder="YYYY-MM-DD HH:mm"
+                        x-model="form.date_debut"
+                        @input="markBulkField('date_debut')"
+                    >
+
+                    <p class="aui-error" x-show="errors.date_debut" x-text="errors.date_debut?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('date_fin')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="date_fin"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_date_fin"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_date_fin" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgFormation::anneeFormation.date_fin')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_date_fin"
+                        name="date_fin"
+                        type="text"
+                        class="aui-input datetimepicker"
+                        :class="{ 'aui-input-error': errors.date_fin }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('date_fin')"
+                        :disabled="isLocked('date_fin')"
+                        placeholder="YYYY-MM-DD HH:mm"
+                        x-model="form.date_fin"
+                        @input="markBulkField('date_fin')"
+                    >
+
+                    <p class="aui-error" x-show="errors.date_fin" x-text="errors.date_fin?.[0]"></p>
+                </div>
+
+
+
             </div>
         </form>
         </div>
@@ -224,12 +239,6 @@
                 'evaluateurs' => $evaluateurs ?? collect(),
                 'affectationProjetPermissions' => $affectationProjetPermissions ?? ($permissions ?? []),
             ])
-
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
-                </button>
-            </div>
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'sessionFormations'" x-cloak>
@@ -243,15 +252,35 @@
                 'anneeFormations' => $anneeFormations ?? collect(),
                 'sessionFormationPermissions' => $sessionFormationPermissions ?? ($permissions ?? []),
             ])
+        </div>
+        </div>
 
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
         </div>
+
+        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab !== 'main'" x-cloak>
+            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                <i class="fas fa-times"></i>
+                <span>{{ __('Fermer') }}</span>
+            </button>
+        </div>
     </div>
-</div>
+</x-ui.modal>
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
