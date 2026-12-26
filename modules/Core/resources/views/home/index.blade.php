@@ -366,7 +366,7 @@
                                             </span>
                                         </div>
                                         <p class="text-sm leading-relaxed" style="color: var(--aui-text-secondary);">
-                                            Concevoir des applications organisées, utiliser les frameworks modernes et adopter les bonnes pratiques d'équipe.
+                                            Apprendre à structurer l'application et le code avec les notions de base natives (sans framework), en appliquant une architecture propre et de bonnes pratiques.
                                         </p>
                                     </div>
                                 </li>
@@ -388,7 +388,7 @@
                                             </span>
                                         </div>
                                         <p class="text-sm leading-relaxed" style="color: var(--aui-text-secondary);">
-                                            Réaliser des projets complets aux standards de l'entreprise et les présenter avec assurance devant son formateur.
+                                            Utiliser les frameworks et les méthodes de l'entreprise pour réaliser des projets professionnels complets, puis les présenter avec assurance devant son formateur.
                                         </p>
                                     </div>
                                 </li>
@@ -419,7 +419,7 @@
             <article class="aui-card flex flex-col overflow-hidden transition hover:-translate-y-0.5">
                 <div class="relative aspect-video w-full overflow-hidden border-b"
                      style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
-                    <img src="{{ asset('images/public/phase-1-decouvrir.jpg') }}"
+                    <img src="{{ asset('images/public/phase-1-decouvrir.jpg') }}?v={{ filemtime(public_path('images/public/phase-1-decouvrir.jpg')) }}"
                          alt="Phase 1 Découvrir — Atelier Tutoriels"
                          loading="lazy"
                          class="h-full w-full object-cover">
@@ -445,7 +445,7 @@
             <article class="aui-card flex flex-col overflow-hidden transition hover:-translate-y-0.5">
                 <div class="relative aspect-video w-full overflow-hidden border-b"
                      style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
-                    <img src="{{ asset('images/public/phase-2-prototyper.jpg') }}"
+                    <img src="{{ asset('images/public/phase-2-prototyper.jpg') }}?v={{ filemtime(public_path('images/public/phase-2-prototyper.jpg')) }}"
                          alt="Phase 2 Apprendre (Prototyper) — Atelier de Prototypage"
                          loading="lazy"
                          class="h-full w-full object-cover">
@@ -471,7 +471,7 @@
             <article class="aui-card flex flex-col overflow-hidden transition hover:-translate-y-0.5">
                 <div class="relative aspect-video w-full overflow-hidden border-b"
                      style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
-                    <img src="{{ asset('images/public/phase-3-realiser.jpg') }}"
+                    <img src="{{ asset('images/public/phase-3-realiser.jpg') }}?v={{ filemtime(public_path('images/public/phase-3-realiser.jpg')) }}"
                          alt="Phase 3 Réaliser — Atelier Projet Fil Rouge"
                          loading="lazy"
                          class="h-full w-full object-cover">
