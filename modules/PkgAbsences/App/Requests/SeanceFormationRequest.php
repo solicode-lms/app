@@ -17,6 +17,7 @@ class SeanceFormationRequest extends BaseSeanceFormationRequest
             'remarque' => 'nullable|string',
             'est_cloturee' => 'sometimes|boolean',
             'forcer_confirmation_apprenant' => 'sometimes|boolean',
+            'est_creee_automatiquement' => 'sometimes|boolean',
         ];
     }
 }

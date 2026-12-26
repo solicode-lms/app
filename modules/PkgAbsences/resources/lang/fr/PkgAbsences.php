@@ -1,5 +1,6 @@
 <?php
+
 return [
-    'name' => 'PkgAbsences',
-    'icon' => 'fa-table'
+    'name' => 'Présences & Emplois',
+    'icon' => 'fas fa-user-check',
 ];

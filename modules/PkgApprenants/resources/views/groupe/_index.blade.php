@@ -489,6 +489,27 @@
         'channel' => 'projet.resources',
         'modalIdPrefix' => 'projet-resources',
     ])
+    @include('PkgAbsences::seancePlanning._fields', [
+        'channel' => 'groupe.seancePlannings',
+        'modalIdPrefix' => 'groupe-seancePlannings',
+        'lockedFields' => ['groupe_id'],
+        'editableFields' => [],
+        'emploiTemps' => $emploiTemps ?? collect(),
+    ])
+    @include('PkgAbsences::seancePlanning._show', [
+        'channel' => 'groupe.seancePlannings',
+        'modalIdPrefix' => 'groupe-seancePlannings',
+    ])
+    @include('PkgAbsences::seanceFormation._fields', [
+        'channel' => 'seancePlanning.seanceFormations',
+        'modalIdPrefix' => 'seancePlanning-seanceFormations',
+        'lockedFields' => ['seance_planning_id'],
+        'editableFields' => [],
+    ])
+    @include('PkgAbsences::seanceFormation._show', [
+        'channel' => 'seancePlanning.seanceFormations',
+        'modalIdPrefix' => 'seancePlanning-seanceFormations',
+    ])
 @endif
 @show
 @php

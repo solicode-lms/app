@@ -99,6 +99,10 @@
     {{-- Modale Guide utilisateur ActiveUI --}}
     @include('layouts.tw._guide_modal')
 
+    {{-- Modales globales PkgAbsences (pointage apprenant & lancement séance formateur) --}}
+    @includeIf('PkgAbsences::presence.custom._startup_modal')
+    @includeIf('PkgAbsences::seancePlanning.custom._confirm_modal')
+
     <script>
         window.notifications = window.notifications || [];
         @if (session('info'))

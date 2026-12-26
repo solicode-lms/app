@@ -710,6 +710,85 @@ class MenuItemService extends BaseMenuItemService
         return $sections;
     }
 
+    /**
+     * Retourne la liste à plat des écrans navigables (`route_name` non vide)
+     * accessibles à `$user` selon `ActiveRoleService`.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getFlatAccessibleItemsForUser(User $user): array
+    {
+        if (!$this->hasMenuItemsTable()) {
+            return [];
+        }
+
+        $activeRoleService = app(ActiveRoleService::class);
+        $activeRole = $activeRoleService->getActiveRole($user);
+
+        $roles = $activeRole !== null
+            ? $user->roles()->where('roles.name', $activeRole)->get()
+            : $activeRoleService->getAvailableRoles($user);
+
+        if ($roles->isEmpty()) {
+            return [];
+        }
+
+        $allItems = MenuItem::query()
+            ->whereIn('role_id', $roles->pluck('id')->all())
+            ->where('is_active', true)
+            ->orderBy('ordre')
+            ->orderBy('id')
+            ->get();
+
+        if ($allItems->isEmpty()) {
+            return [];
+        }
+
+        $itemsByRole = $allItems->groupBy('role_id');
+        $flatItems = [];
+
+        foreach ($roles as $role) {
+            /** @var Collection<int, MenuItem> $roleItems */
+            $roleItems = $itemsByRole->get($role->id, collect());
+            if ($roleItems->isEmpty()) {
+                continue;
+            }
+
+            $rootItems = $roleItems->whereNull('parent_id')->values();
+            $childrenByParent = $roleItems->whereNotNull('parent_id')->groupBy('parent_id');
+
+            foreach ($rootItems as $rootItem) {
+                if (!empty($rootItem->route_name) && $this->isItemAccessible($rootItem, $user, $activeRoleService)) {
+                    $flatItems[] = $this->formatFlatItem($rootItem, $user);
+                }
+
+                /** @var Collection<int, MenuItem> $rawChildren */
+                $rawChildren = $childrenByParent->get($rootItem->id, collect());
+                foreach ($rawChildren as $child) {
+                    if (!empty($child->route_name) && $this->isItemAccessible($child, $user, $activeRoleService)) {
+                        $flatItems[] = $this->formatFlatItem($child, $user);
+                    }
+                }
+            }
+        }
+
+        return $flatItems;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function formatFlatItem(MenuItem $item, User $user): array
+    {
+        $formatted = $this->formatItem($item, $user);
+        $formatted['route_name'] = (string) $item->route_name;
+        $formatted['ordre'] = (int) $item->ordre;
+        $formatted['url_pattern'] = $item->url_pattern;
+        $formatted['role_id'] = (int) $item->role_id;
+
+        return $formatted;
+    }
+
     protected function ensureAdminMenuPermissions(): void
     {
         if (!Schema::hasTable('permissions') || !Schema::hasTable('roles')) {
@@ -780,7 +859,7 @@ class MenuItemService extends BaseMenuItemService
             || (bool) $item->is_active !== (bool) $target['is_active'];
     }
 
-    protected function isItemAccessible(MenuItem $item, User $user, ActiveRoleService $activeRoleService): bool
+    public function isItemAccessible(MenuItem $item, User $user, ActiveRoleService $activeRoleService): bool
     {
         if (!empty($item->route_name) && !Route::has((string) $item->route_name)) {
             return false;
@@ -796,7 +875,7 @@ class MenuItemService extends BaseMenuItemService
     /**
      * @return array<string, mixed>
      */
-    protected function formatItem(MenuItem $item, User $user): array
+    public function formatItem(MenuItem $item, User $user): array
     {
         return [
             'id' => $item->id,
@@ -809,7 +888,7 @@ class MenuItemService extends BaseMenuItemService
         ];
     }
 
-    protected function resolveItemUrl(MenuItem $item, User $user): string
+    public function resolveItemUrl(MenuItem $item, User $user): string
     {
         if (empty($item->route_name) || !Route::has((string) $item->route_name)) {
             return '#';
@@ -837,7 +916,7 @@ class MenuItemService extends BaseMenuItemService
         return $params;
     }
 
-    protected function matchesCurrentUrl(MenuItem $item): bool
+    public function matchesCurrentUrl(MenuItem $item): bool
     {
         if (!empty($item->url_pattern)) {
             foreach (explode(',', (string) $item->url_pattern) as $pattern) {

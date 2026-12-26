@@ -3,7 +3,6 @@
 namespace Modules\PkgAbsences\Controllers;
 
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
@@ -14,19 +13,83 @@ use Modules\PkgAutorisation\Models\Role;
 
 class SeanceFormationController extends BaseSeanceFormationController
 {
+    protected array $filterableFields = [
+        'seance_planning_id',
+        'date_seance',
+        'date_debut',
+        'date_fin',
+        'seancePlanning.code_seance',
+        'seancePlanning.groupe_id',
+        'seancePlanning.emploiTemps.formateur_id',
+        'etat_seance',
+        'mode_creation',
+    ];
+
     /**
-     * Après création (hors AJAX), redirige directement vers la feuille d'appel (show).
+     * Exclut les filtres Date/DateRange gérés par `custom/_secondary_actions.blade.php` de la liste `<select>`.
+     *
+     * @return array<string, mixed>
+     */
+    protected function indexViewData(): array
+    {
+        $viewData = parent::indexViewData();
+        $viewData['filters'] = collect($this->seanceFormationService->getFieldsFilterable())
+            ->reject(static fn (array $f) => in_array($f['field'] ?? '', ['date_seance', 'date_debut', 'date_fin'], true))
+            ->values()
+            ->all();
+
+        return $viewData;
+    }
+
+    /**
+     * Synchronise les séances automatiques du formateur connecté avant le rendu initial.
+     */
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+        if (
+            !$request->wantsJson()
+            && !$request->ajax()
+            && $user
+            && !$user->hasAnyRole(['root', Role::ADMIN_ROLE])
+            && $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE])
+            && $user->formateur
+        ) {
+            $this->seanceFormationService->synchroniserSeancesAutomatiques(null, null, (int) $user->formateur->id);
+        }
+
+        return parent::index($request);
+    }
+
+    /**
+     * Pré-remplit les champs calculés (`date_seance`, `groupe_label`, `creneau_label`, `code_seance_calcule`).
+     */
+    public function create()
+    {
+        $this->authorizeAction('create');
+        $owned = $this->resolveOwnedFormConfig();
+        $defaults = array_merge($this->defaultFormFields(), $owned['defaults']);
+
+        return response()->json([
+            'item' => $this->seanceFormationService->dataCalcul($defaults),
+            'lockedFields' => $owned['lockedFields'],
+        ]);
+    }
+
+    /**
+     * Après création (hors AJAX), redirige directement vers la feuille d'appel (`show`).
      */
     public function store(SeanceFormationRequest $request)
     {
         $response = parent::store($request);
 
-        if (!$request->ajax() && $response instanceof RedirectResponse) {
-            $targetUrl = $response->getTargetUrl();
-            if (preg_match('#/seanceFormations/(\d+)/edit#', $targetUrl, $matches)) {
+        if (!$request->wantsJson() && !$request->ajax() && $response instanceof JsonResponse) {
+            $payload = $response->getData(true);
+            $createdId = $payload['item']['id'] ?? null;
+            if ($createdId) {
                 return redirect()
-                    ->route('seanceFormations.show', ['seanceFormation' => (int) $matches[1]])
-                    ->with('success', session('success'));
+                    ->route('seanceFormations.show', ['seanceFormation' => (int) $createdId])
+                    ->with('success', $payload['message'] ?? __('Création réussie.'));
             }
         }
 
@@ -34,23 +97,44 @@ class SeanceFormationController extends BaseSeanceFormationController
     }
 
     /**
-     * Enrichit la vue de détail d'une séance avec les compteurs des 4 états calculés
-     * et l'état temporel du créneau (en cours vs déjà passé).
+     * Retourne les données JSON en AJAX ou rend la page Feuille d'appel ActiveUI en navigation directe.
      */
-    protected function dataForShowView(string $id): array
+    public function show(string $id)
     {
-        $viewData = parent::dataForShowView($id);
-        $statutCounts = app(PresenceService::class)->getStatutCountsForSeance((int) $id);
-        $seanceFormation = $viewData['itemSeanceFormation'] ?? null;
+        $request = request();
+        if ($request->wantsJson() || $request->ajax()) {
+            $response = parent::show($id);
+            if ($response instanceof JsonResponse) {
+                $payload = $response->getData(true);
+                $entity = $this->seanceFormationService->edit((int) $id);
+                if (is_array($payload) && $entity) {
+                    $payload['statutCounts'] = app(PresenceService::class)->getStatutCountsForSeance((int) $id);
+                    $payload['estSeanceEnCours'] = $this->seanceFormationService->estSeanceEnCours($entity);
+                    $payload['estSeancePassee'] = $this->seanceFormationService->estSeancePassee($entity);
+                    $response->setData($payload);
+                }
+            }
 
-        $estSeanceEnCours = $seanceFormation
-            ? $this->seanceFormationService->estSeanceEnCours($seanceFormation)
-            : false;
-        $estSeancePassee = $seanceFormation
-            ? $this->seanceFormationService->estSeancePassee($seanceFormation)
-            : false;
+            return $response;
+        }
 
-        return array_merge($viewData, compact('statutCounts', 'estSeanceEnCours', 'estSeancePassee'));
+        $seanceFormation = $this->seanceFormationService->edit((int) $id);
+        abort_if(!$seanceFormation, 404);
+        $this->authorize('view', $seanceFormation);
+
+        $seanceFormation->loadMissing([
+            'seancePlanning.groupe',
+            'seancePlanning.emploiTemps.formateur',
+        ]);
+
+        return view('PkgAbsences::seanceFormation.custom.show', array_merge([
+            'itemSeanceFormation' => $seanceFormation,
+            'statutCounts' => app(PresenceService::class)->getStatutCountsForSeance((int) $id),
+            'estSeanceEnCours' => $this->seanceFormationService->estSeanceEnCours($seanceFormation),
+            'estSeancePassee' => $this->seanceFormationService->estSeancePassee($seanceFormation),
+            'permissions' => $this->buildEntityPermissions('seanceFormation'),
+            'presencePermissions' => $this->buildEntityPermissions('presence'),
+        ], $this->indexViewData()));
     }
 
     /**
@@ -71,10 +155,7 @@ class SeanceFormationController extends BaseSeanceFormationController
                 'message' => __("{$count} présence(s) validée(s)."),
             ]);
         } catch (BlException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 
@@ -96,10 +177,7 @@ class SeanceFormationController extends BaseSeanceFormationController
                 'message' => __("{$count} apprenant(s) « En attente » marqué(s) présent(s)."),
             ]);
         } catch (BlException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 
@@ -121,10 +199,7 @@ class SeanceFormationController extends BaseSeanceFormationController
                 'message' => __("{$count} apprenant(s) « En attente » marqué(s) absent(s)."),
             ]);
         } catch (BlException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 
@@ -153,10 +228,7 @@ class SeanceFormationController extends BaseSeanceFormationController
                     : __('Le forçage de confirmation apprenant a été désactivé.'),
             ]);
         } catch (BlException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 
@@ -180,10 +252,7 @@ class SeanceFormationController extends BaseSeanceFormationController
                 'message' => __('La séance a été clôturée : les apprenants ayant confirmé ont été validés présents et les autres marqués absents.'),
             ]);
         } catch (BlException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 
@@ -207,10 +276,7 @@ class SeanceFormationController extends BaseSeanceFormationController
                 'message' => __('La séance a été réouverte pour la reprise de l’appel.'),
             ]);
         } catch (BlException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 

@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -46,13 +46,13 @@ class BaseSeancePlanningRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'emploi_temps_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeancePlanning.emploi_temps_id')]),
-            'groupe_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeancePlanning.groupe_id')]),
-            'jour_semaine.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeancePlanning.jour_semaine')]),
-            'code_seance.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeancePlanning.code_seance')]),
+            'emploi_temps_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::seancePlanning.emploi_temps_id')]),
+            'groupe_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::seancePlanning.groupe_id')]),
+            'jour_semaine.required' => __('validation.required', ['attribute' => __('PkgAbsences::seancePlanning.jour_semaine')]),
+            'code_seance.required' => __('validation.required', ['attribute' => __('PkgAbsences::seancePlanning.code_seance')]),
             'code_seance.max' => __('validation.code_seanceMax'),
-            'est_confirmee.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeancePlanning.est_confirmee')]),
-            'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeancePlanning.remarque')])
+            'est_confirmee.required' => __('validation.required', ['attribute' => __('PkgAbsences::seancePlanning.est_confirmee')]),
+            'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::seancePlanning.remarque')])
         ];
     }
 

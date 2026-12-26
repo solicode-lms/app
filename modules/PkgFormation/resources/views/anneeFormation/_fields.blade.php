@@ -28,6 +28,11 @@
                 'tab' => 'groupes',
             ],
             [
+                'channel' => 'anneeFormation.emploiTemps',
+                'foreignKey' => 'annee_formation_id',
+                'tab' => 'emploiTemps',
+            ],
+            [
                 'channel' => 'anneeFormation.sessionFormations',
                 'foreignKey' => 'annee_formation_id',
                 'tab' => 'sessionFormations',
@@ -108,6 +113,15 @@
                     @click="activeTab = 'groupes'">
                 <i class="fas fa-users"></i>
                 <span>{{ __('PkgApprenants::groupe.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'emploiTemps'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'emploiTemps'">
+                <i class="fas fa-calendar-alt"></i>
+                <span>{{ __('PkgAbsences::emploiTemp.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -296,6 +310,19 @@
                 'apprenants' => $apprenants ?? collect(),
                 'formateurs' => $formateurs ?? collect(),
                 'groupePermissions' => $groupePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'emploiTemps'" x-cloak>
+            @include('PkgAbsences::emploiTemp._index', [
+                'isMany' => true,
+                'channel' => 'anneeFormation.emploiTemps',
+                'modalIdPrefix' => 'anneeFormation-emploiTemps',
+                'includeModals' => false,
+                'lockedFields' => ['annee_formation_id'],
+                'formateurs' => $formateurs ?? collect(),
+                'anneeFormations' => $anneeFormations ?? collect(),
+                'emploiTempPermissions' => $emploiTempPermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}

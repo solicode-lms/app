@@ -385,6 +385,28 @@
         'channel' => 'etatRealisationTache.presenceTacheAbsences',
         'modalIdPrefix' => 'etatRealisationTache-presenceTacheAbsences',
     ])
+    @include('PkgAbsences::emploiTemp._fields', [
+        'channel' => 'formateur.emploiTemps',
+        'modalIdPrefix' => 'formateur-emploiTemps',
+        'lockedFields' => ['formateur_id'],
+        'editableFields' => [],
+        'anneeFormations' => $anneeFormations ?? collect(),
+    ])
+    @include('PkgAbsences::emploiTemp._show', [
+        'channel' => 'formateur.emploiTemps',
+        'modalIdPrefix' => 'formateur-emploiTemps',
+    ])
+    @include('PkgAbsences::seancePlanning._fields', [
+        'channel' => 'emploiTemp.seancePlannings',
+        'modalIdPrefix' => 'emploiTemp-seancePlannings',
+        'lockedFields' => ['emploi_temps_id'],
+        'editableFields' => [],
+        'groupes' => $groupes ?? collect(),
+    ])
+    @include('PkgAbsences::seancePlanning._show', [
+        'channel' => 'emploiTemp.seancePlannings',
+        'modalIdPrefix' => 'emploiTemp-seancePlannings',
+    ])
     @include('PkgTableauBord::suiviAccompagnement._fields', [
         'channel' => 'formateur.suiviAccompagnements',
         'modalIdPrefix' => 'formateur-suiviAccompagnements',

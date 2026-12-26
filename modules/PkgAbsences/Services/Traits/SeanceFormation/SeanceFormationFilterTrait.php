@@ -13,11 +13,11 @@ use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationTache\Services\SeanceService;
 
 /**
- * Trait dédié au filtrage TableUI/FilterUI des séances de formation.
+ * Trait dédié au filtrage stateless V3 et au cloisonnement par rôle des séances de formation.
  */
 trait SeanceFormationFilterTrait
 {
-    public function initFieldsFilterable()
+    public function initFieldsFilterable(): void
     {
         $this->fieldsFilterable = [];
 
@@ -50,7 +50,7 @@ trait SeanceFormationFilterTrait
         ];
 
         $user = Auth::user();
-        $isRootOrAdmin = $user && $user->hasAnyRole(['root', Role::ADMIN_ROLE]);
+        $isRootOrAdmin = $user && $user->hasAnyRole(['root', Role::ADMIN_ROLE, Role::SURVEILLANT_GENERAL_ROLE]);
         $isFormateur = $user && $user->hasRole(Role::FORMATEUR_ROLE) && !$isRootOrAdmin;
 
         if ($isFormateur) {
@@ -116,26 +116,64 @@ trait SeanceFormationFilterTrait
         ];
     }
 
-    protected function appliquerFiltresPersonnalises(Builder $builder): void
+    /**
+     * Cloisonne les séances de formation pour le rôle formateur de façon stateless (`Base3Service`).
+     */
+    protected function applyOwnershipScope(Builder $query): Builder
     {
-        $filterVariables = $this->viewState->getFilterVariables($this->modelName);
+        if (!$this->shouldScopeByOwnership()) {
+            return $query;
+        }
 
+        $user = Auth::user();
+        if (!$user || $user->hasAnyRole(['root', Role::ADMIN_ROLE, Role::SURVEILLANT_GENERAL_ROLE])) {
+            return $query;
+        }
+
+        if ($user->hasRole(Role::FORMATEUR_ROLE)) {
+            $formateurId = $user->formateur?->id ?? session('formateur_id');
+
+            return $formateurId
+                ? $query->whereHas('seancePlanning.emploiTemps', fn (Builder $q) => $q->where('formateur_id', (int) $formateurId))
+                : $query->whereRaw('1 = 0');
+        }
+
+        return parent::applyOwnershipScope($query);
+    }
+
+    /**
+     * Intercepte les filtres personnalisés (`date_seance`, `date_debut`, `date_fin`, `etat_seance`, `mode_creation`).
+     */
+    public function filter(Builder $builder, $model, array $filterVariables): void
+    {
         $dateDebut = $filterVariables['date_debut'] ?? null;
+        $dateFin = $filterVariables['date_fin'] ?? null;
+        $dateSeance = $filterVariables['date_seance'] ?? null;
+        $etat = $filterVariables['etat_seance'] ?? null;
+        $modeCreation = $filterVariables['mode_creation'] ?? null;
+
+        unset(
+            $filterVariables['date_debut'],
+            $filterVariables['date_fin'],
+            $filterVariables['date_seance'],
+            $filterVariables['etat_seance'],
+            $filterVariables['mode_creation']
+        );
+
+        parent::filter($builder, $model, $filterVariables);
+
         if (!empty($dateDebut)) {
             $builder->whereDate('seance_formations.date_seance', '>=', $dateDebut);
         }
 
-        $dateFin = $filterVariables['date_fin'] ?? null;
         if (!empty($dateFin)) {
             $builder->whereDate('seance_formations.date_seance', '<=', $dateFin);
         }
 
-        $dateSeance = $filterVariables['date_seance'] ?? null;
         if (!empty($dateSeance)) {
             $builder->whereDate('seance_formations.date_seance', $dateSeance);
         }
 
-        $etat = $filterVariables['etat_seance'] ?? null;
         if ($etat === 'ouverte') {
             $builder->where('seance_formations.est_cloturee', false);
         } elseif ($etat === 'cloturee') {
@@ -145,8 +183,7 @@ trait SeanceFormationFilterTrait
                 ->whereHas('presences', fn (Builder $q) => $q->whereNotNull('confirme_apprenant_at')->whereNull('est_present'));
         }
 
-        $modeCreation = $filterVariables['mode_creation'] ?? null;
-        if (Schema::hasColumn('seance_formations', 'est_creee_automatiquement')) {
+        if (!empty($modeCreation) && Schema::hasColumn('seance_formations', 'est_creee_automatiquement')) {
             if ($modeCreation === 'auto') {
                 $builder->where('seance_formations.est_creee_automatiquement', true);
             } elseif ($modeCreation === 'manuelle') {

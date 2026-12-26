@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -46,12 +46,12 @@ class BaseSeanceFormationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'seance_planning_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.seance_planning_id')]),
-            'date_seance.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.date_seance')]),
-            'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.remarque')]),
-            'est_cloturee.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.est_cloturee')]),
-            'forcer_confirmation_apprenant.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.forcer_confirmation_apprenant')]),
-            'est_creee_automatiquement.required' => __('validation.required', ['attribute' => __('PkgAbsences::SeanceFormation.est_creee_automatiquement')])
+            'seance_planning_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::seanceFormation.seance_planning_id')]),
+            'date_seance.required' => __('validation.required', ['attribute' => __('PkgAbsences::seanceFormation.date_seance')]),
+            'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::seanceFormation.remarque')]),
+            'est_cloturee.required' => __('validation.required', ['attribute' => __('PkgAbsences::seanceFormation.est_cloturee')]),
+            'forcer_confirmation_apprenant.required' => __('validation.required', ['attribute' => __('PkgAbsences::seanceFormation.forcer_confirmation_apprenant')]),
+            'est_creee_automatiquement.required' => __('validation.required', ['attribute' => __('PkgAbsences::seanceFormation.est_creee_automatiquement')])
         ];
     }
 

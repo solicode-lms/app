@@ -28,13 +28,13 @@
     "Groupe": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T15:27:39.796Z",
+      "updated_at": "2026-12-26T16:57:09.649Z",
       "generation_mode": "full_crud"
     },
     "Apprenant": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T14:58:58.814Z",
+      "updated_at": "2026-12-26T16:57:35.538Z",
       "generation_mode": "full_crud"
     }
   }

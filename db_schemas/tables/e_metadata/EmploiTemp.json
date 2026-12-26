@@ -593,5 +593,11 @@
         "value_boolean": 1,
         "e_data_field_reference": "EmploiTemp_gestion_automatique_absence",
         "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "emploi_temps_generationMode",
+        "value_string": "full_crud",
+        "e_model_reference": "emploi_temps",
+        "e_metadata_definition_reference": "generationMode"
     }
 ]

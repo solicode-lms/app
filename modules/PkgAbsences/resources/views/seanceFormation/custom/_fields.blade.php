@@ -1,258 +1,312 @@
 @extends('PkgAbsences::seanceFormation._fields')
 
-@section('seanceFormation-form')
 @php
-    $seancesTimingList = app(\Modules\PkgRealisationTache\Services\SeanceService::class)->getSeances();
-    $seancesTimingMap = collect($seancesTimingList)->keyBy('id')->map(fn ($s) => [
-        'debut' => $s['debut'] ?? '00:00',
-        'fin' => $s['fin'] ?? '23:59',
-    ]);
-    $defaultPlanningId = (!$bulkEdit && !$itemSeanceFormation->id && isset($seancePlannings) && count($seancePlannings) === 1)
-        ? $seancePlannings->first()->id
-        : null;
-    $selectedPlanningId = old('seance_planning_id', $itemSeanceFormation->seance_planning_id ?: $defaultPlanningId);
-    $calculatedSeance = !$bulkEdit
-        ? app(\Modules\PkgAbsences\Services\SeanceFormationService::class)->dataCalcul([
-            'id' => $itemSeanceFormation->id,
-            'seance_planning_id' => $selectedPlanningId,
+    $channel = $channel ?? 'seanceFormation';
+    $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
+    $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
+    $lockedFields = $lockedFields ?? [];
+
+    $seancesTimingMap = collect(app(\Modules\PkgRealisationTache\Services\SeanceService::class)->getSeances())
+        ->keyBy('id')
+        ->map(static fn ($s) => [
+            'debut' => $s['debut'] ?? '00:00',
+            'fin' => $s['fin'] ?? '23:59',
         ])
-        : null;
+        ->all();
+
+    $formModalConfig = [
+        'entity' => 'seanceFormation',
+        'channel' => $channel,
+        'afterCreateAction' => 'edit',
+        'editHasMany' => true,
+        'hasMany' => [
+            [
+                'channel' => 'seanceFormation.presences',
+                'foreignKey' => 'seance_formation_id',
+                'tab' => 'presences',
+            ],
+        ],
+        'width' => 1050,
+        'createTitle' => __('Core::msg.add') . ' : ' . __('PkgAbsences::seanceFormation.singular'),
+        'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgAbsences::seanceFormation.singular'),
+        'bulkTitlePrefix' => __('PkgAbsences::seanceFormation.singular') . ' : ' . __('Core::msg.edition_en_masse'),
+        'bulkIdsKey' => 'seanceFormation_ids',
+        'lockedFields' => $lockedFields,
+        'immutableFields' => [],
+        'readOnlyFields' => [],
+        'computedFields' => [],
+        'editableFields' => $editableFields ?? [],
+        'editOnFullScreen' => true,
+        'defaultFields' => [
+            'seance_planning_id' => '',
+            'date_seance' => date('Y-m-d'),
+            'groupe_label' => '',
+            'creneau_label' => '',
+            'code_seance_calcule' => '',
+            'remarque' => '',
+            'est_cloturee' => false,
+            'forcer_confirmation_apprenant' => false,
+            'est_creee_automatiquement' => false,
+        ],
+        'urls' => [
+            'store' => route('seanceFormations.store'),
+            'update' => route('seanceFormations.update', ['seanceFormation' => ':id']),
+            'show' => route('seanceFormations.show', ['seanceFormation' => ':id']),
+            'bulkUpdate' => route('seanceFormations.bulkUpdate'),
+            'dataCalcul' => route('seanceFormations.dataCalcul'),
+        ],
+    ];
 @endphp
-<form
-    class="crud-form custom-form context-state container"
-    id="seanceFormationForm"
-    action="{{ isset($bulkEdit) && $bulkEdit ? route('seanceFormations.bulkUpdate') : ($itemSeanceFormation->id ? route('seanceFormations.update', $itemSeanceFormation->id) : route('seanceFormations.store')) }}"
-    method="POST"
-    novalidate>
 
-    @csrf
+@section('seanceFormation-form')
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgAbsences::seanceFormation.singular')"
+    size="xl"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div x-show="mode === 'edit'"
+             x-cloak
+             class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
+             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'main'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'main'">
+                <i class="fas fa-chalkboard-teacher"></i>
+                <span>{{ __('PkgAbsences::seanceFormation.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'presences'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'presences'">
+                <i class="fas fa-user-check"></i>
+                <span>{{ __('PkgAbsences::presence.plural') }}</span>
+            </button>
+        </div>
 
-    @if ($itemSeanceFormation->id)
-        <input type="hidden" name="id" value="{{ $itemSeanceFormation->id }}">
-        @method('PUT')
-    @endif
-    @if ($bulkEdit && !empty($seanceFormation_ids))
-        @foreach ($seanceFormation_ids as $id)
-            <input type="hidden" name="seanceFormation_ids[]" value="{{ $id }}">
-        @endforeach
-    @endif
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+        <div x-show="activeTab === 'main'">
+        <form id="{{ $modalIdPrefix }}-form"
+              class="crud-form custom-form space-y-4"
+              @submit.prevent="submit()"
+              novalidate>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
+            </div>
 
-    <div class="card-body">
-        <div class="row">
-            @if (!$bulkEdit && !$itemSeanceFormation->id)
-                <div class="col-12 mb-2">
-                    <div class="alert alert-info py-2 px-3 small mb-2">
-                        <i class="fas fa-calendar-check mr-1"></i>
-                        Sélectionnez la <strong>Séance planifiée</strong> : le <strong>Groupe</strong> et le <strong>Créneau horaire</strong> sont automatiquement déduits de celle-ci.
-                    </div>
-                </div>
-            @endif
+            <div x-show="mode === 'create'"
+                 x-cloak
+                 class="aui-alert aui-alert-info text-xs">
+                <i class="fas fa-calendar-check mt-0.5 shrink-0"></i>
+                <span>{!! __('Sélectionnez la <strong>Séance planifiée</strong> : le <strong>Groupe</strong> et le <strong>Créneau horaire</strong> sont automatiquement déduits de celle-ci.') !!}</span>
+            </div>
 
-            <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="seance_planning_id" :bulkEdit="$bulkEdit">
-                <div class="form-group col-12 col-md-6">
-                    @if ($bulkEdit)
-                        <div class="bulk-check">
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                name="fields_modifiables[]"
-                                value="seance_planning_id"
-                                id="bulk_field_seance_planning_id"
-                                title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-                        </div>
-                    @endif
-                    <label for="seance_planning_id">
-                        Séance planifiée
-                        @unless ($bulkEdit)
-                            <span class="text-danger">*</span>
-                        @endunless
-                    </label>
-                    <select
-                        id="seance_planning_id"
-                        name="seance_planning_id"
-                        class="form-control select2"
-                        data-calcul="true"
-                        {{ $bulkEdit ? '' : 'required' }}>
-                        <option value="">Sélectionnez une séance planifiée</option>
-                        @foreach ($seancePlannings as $seancePlanning)
-                            <option value="{{ $seancePlanning->id }}"
-                                {{ (string) $selectedPlanningId === (string) $seancePlanning->id ? 'selected' : '' }}>
-                                {{ $seancePlanning }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('seance_planning_id')
-                        <div class="text-danger">{{ $message }}</div>
-                    @enderror
-                </div>
-            </x-form-field>
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="aui-alert aui-alert-info text-xs">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
 
-            <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="date_seance" :bulkEdit="$bulkEdit">
-                <div class="form-group col-12 col-md-6">
-                    @if ($bulkEdit)
-                        <div class="bulk-check">
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                name="fields_modifiables[]"
-                                value="date_seance"
-                                id="bulk_field_date_seance"
-                                title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-                        </div>
-                    @endif
-                    <label for="date_seance">Date de séance <span class="text-danger">*</span></label>
-                    <input
-                        name="date_seance"
-                        type="date"
-                        class="form-control"
-                        required
-                        id="date_seance"
-                        value="{{ old('date_seance', $itemSeanceFormation->date_seance ? \Carbon\Carbon::parse($itemSeanceFormation->date_seance)->format('Y-m-d') : date('Y-m-d')) }}">
-                    @error('date_seance')
-                        <div class="text-danger">{{ $message }}</div>
-                    @enderror
-                </div>
-            </x-form-field>
-
-            @if (!$bulkEdit)
-                <div class="form-group col-12 col-md-6">
-                    <label for="seance_formation_groupe_display">Groupe</label>
-                    <input
-                        type="text"
-                        id="seance_formation_groupe_display"
-                        name="groupe_label"
-                        class="form-control bg-light"
-                        readonly
-                        value="{{ $calculatedSeance?->groupe_label ?? '' }}"
-                        placeholder="Rempli automatiquement selon la séance planifiée">
-                </div>
-
-                <div class="form-group col-12 col-md-6">
-                    <label for="seance_formation_creneau_display">Créneau horaire</label>
-                    <input
-                        type="text"
-                        id="seance_formation_creneau_display"
-                        name="creneau_label"
-                        class="form-control bg-light"
-                        readonly
-                        value="{{ $calculatedSeance?->creneau_label ?? '' }}"
-                        placeholder="Rempli automatiquement selon la séance planifiée">
-                    <input
-                        type="hidden"
-                        id="code_seance_calcule"
-                        name="code_seance_calcule"
-                        value="{{ $calculatedSeance?->code_seance_calcule ?? '' }}">
-                </div>
-            @endif
-
-            <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="remarque" :bulkEdit="$bulkEdit">
-                <div class="form-group col-12 col-md-12">
-                    @if ($bulkEdit)
-                        <div class="bulk-check">
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                name="fields_modifiables[]"
-                                value="remarque"
-                                id="bulk_field_remarque"
-                                title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-                        </div>
-                    @endif
-                    <label for="remarque">Remarque</label>
-                    <textarea name="remarque" class="form-control richText" id="remarque">{!! \App\Helpers\TextHelper::sanitizeTextarea(old('remarque', $itemSeanceFormation->remarque ?? '')) !!}</textarea>
-                    @error('remarque')
-                        <div class="text-danger">{{ $message }}</div>
-                    @enderror
-                </div>
-            </x-form-field>
-
-            <x-form-field :defined_vars="get_defined_vars()" :entity="$itemSeanceFormation" field="est_cloturee" :bulkEdit="$bulkEdit">
-                <div class="form-group col-12 col-md-6">
-                    @if ($bulkEdit)
-                        <div class="bulk-check">
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                name="fields_modifiables[]"
-                                value="est_cloturee"
-                                id="bulk_field_est_cloturee"
-                                title="Appliquer ce champ à tous les éléments sélectionnés" data-toggle="tooltip">
-                        </div>
-                    @endif
-                    <label for="est_cloturee">Séance clôturée</label>
-                    <input type="hidden" name="est_cloturee" value="0">
-                    <input
-                        name="est_cloturee"
-                        type="checkbox"
-                        class="form-control d-block"
-                        id="est_cloturee"
-                        value="1"
-                        {{ old('est_cloturee', $itemSeanceFormation ? $itemSeanceFormation->est_cloturee : 0) ? 'checked' : '' }}>
-                </div>
-            </x-form-field>
-
-            @if (!$bulkEdit)
-                <div class="form-group col-12 col-md-6">
-                    <label for="forcer_confirmation_apprenant">Forcer la confirmation apprenant</label>
-                    <div class="custom-control custom-checkbox mt-1">
-                        <input type="hidden" name="forcer_confirmation_apprenant" value="0">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('seance_planning_id')">
+                    <div class="mb-1 flex items-center gap-2">
                         <input
+                            x-show="mode === 'bulk' && !isLocked('seance_planning_id')"
+                            x-cloak
                             type="checkbox"
-                            class="custom-control-input"
-                            id="forcer_confirmation_apprenant"
-                            name="forcer_confirmation_apprenant"
-                            value="1"
-                            {{ old('forcer_confirmation_apprenant', $itemSeanceFormation ? ($itemSeanceFormation->forcer_confirmation_apprenant ?? false) : false) ? 'checked' : '' }}>
-                        <label class="custom-control-label font-weight-normal" for="forcer_confirmation_apprenant">
-                            Envoyer la demande aux apprenants même si la séance est déjà passée
+                            class="aui-checkbox"
+                            value="seance_planning_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_seance_planning_id"
+                        >
+                        <label for="{{ $modalIdPrefix }}_seance_planning_id" class="aui-label mb-0">
+                            <span>{{ __('Séance planifiée') }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_seance_planning_id"
+                        name="seance_planning_id"
+                        data-calcul="true"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.seance_planning_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('seance_planning_id') || isReadOnly('seance_planning_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une séance planifiée') }}</option>
+                        @foreach(($seancePlannings ?? collect()) as $seancePlanning)
+                            <option value="{{ $seancePlanning->id }}">{{ $seancePlanning }}</option>
+                        @endforeach
+                    </select>
+                    <p class="aui-error" x-show="errors.seance_planning_id" x-text="errors.seance_planning_id?.[0]"></p>
                 </div>
 
-                <div class="col-12 d-none" id="seance-passee-form-warning">
-                    <div class="alert alert-warning py-2 px-3 small mb-0">
-                        <i class="fas fa-exclamation-triangle mr-1"></i>
-                        <strong>Séance déjà passée (n'est plus en cours) :</strong> les apprenants ne recevront pas de demande pour confirmer leur présence, sauf si vous cochez l'option <em>« Forcer la confirmation apprenant »</em>.
+                <div class="md:col-span-6" x-show="canEditField('date_seance')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="date_seance"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_date_seance"
+                        >
+                        <label for="{{ $modalIdPrefix }}_date_seance" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgAbsences::seanceFormation.date_seance')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_date_seance"
+                        name="date_seance"
+                        type="date"
+                        class="aui-input"
+                        :class="{ 'aui-input-error': errors.date_seance }"
+                        :required="mode !== 'bulk'"
+                        :readonly="isReadOnly('date_seance')"
+                        :disabled="isLocked('date_seance')"
+                        x-model="form.date_seance"
+                        @input="markBulkField('date_seance')"
+                    >
+                    <p class="aui-error" x-show="errors.date_seance" x-text="errors.date_seance?.[0]"></p>
+                </div>
+
+                <div class="md:col-span-6" x-show="mode !== 'bulk'">
+                    <label for="{{ $modalIdPrefix }}_groupe_label" class="aui-label">{{ __('Groupe') }}</label>
+                    <input type="text"
+                           id="{{ $modalIdPrefix }}_groupe_label"
+                           name="groupe_label"
+                           class="aui-input"
+                           style="background-color: var(--aui-surface-subtle);"
+                           readonly
+                           x-model="form.groupe_label"
+                           placeholder="{{ __('Rempli automatiquement selon la séance planifiée') }}">
+                </div>
+
+                <div class="md:col-span-6" x-show="mode !== 'bulk'">
+                    <label for="{{ $modalIdPrefix }}_creneau_label" class="aui-label">{{ __('Créneau horaire') }}</label>
+                    <input type="text"
+                           id="{{ $modalIdPrefix }}_creneau_label"
+                           name="creneau_label"
+                           class="aui-input"
+                           style="background-color: var(--aui-surface-subtle);"
+                           readonly
+                           x-model="form.creneau_label"
+                           placeholder="{{ __('Rempli automatiquement selon la séance planifiée') }}">
+                    <input type="hidden" id="{{ $modalIdPrefix }}_code_seance_calcule" name="code_seance_calcule" x-model="form.code_seance_calcule">
+                </div>
+
+                <div class="md:col-span-12" x-show="canEditField('remarque')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input x-show="mode === 'bulk'" x-cloak type="checkbox" class="aui-checkbox" value="remarque" x-model="bulkFields" id="{{ $modalIdPrefix }}_bulk_field_remarque">
+                        <label for="{{ $modalIdPrefix }}_remarque" class="aui-label mb-0">{{ ucfirst(__('PkgAbsences::seanceFormation.remarque')) }}</label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_remarque"
+                        name="remarque"
+                        rows="3"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.remarque }"
+                        :readonly="isReadOnly('remarque')"
+                        :disabled="isLocked('remarque')"
+                        x-model="form.remarque"
+                        @input="markBulkField('remarque')"
+                    ></textarea>
+                    <p class="aui-error" x-show="errors.remarque" x-text="errors.remarque?.[0]"></p>
+                </div>
+
+                <div class="md:col-span-6" x-show="canEditField('est_cloturee')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input x-show="mode === 'bulk'" x-cloak type="checkbox" class="aui-checkbox" value="est_cloturee" x-model="bulkFields" id="{{ $modalIdPrefix }}_bulk_field_est_cloturee">
+                        <label for="{{ $modalIdPrefix }}_est_cloturee" class="aui-label mb-0">{{ __('Séance clôturée') }}</label>
+                    </div>
+                    <label for="{{ $modalIdPrefix }}_est_cloturee" class="aui-switch mt-1">
+                        <input type="checkbox" class="aui-switch-input" id="{{ $modalIdPrefix }}_est_cloturee" name="est_cloturee" x-model="form.est_cloturee" @change="markBulkField('est_cloturee')">
+                        <span class="aui-switch-track"></span>
+                        <span class="text-xs font-medium" style="color: var(--aui-text-secondary);" x-text="form.est_cloturee ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </label>
+                </div>
+
+                <div class="md:col-span-6" x-show="canEditField('forcer_confirmation_apprenant')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input x-show="mode === 'bulk'" x-cloak type="checkbox" class="aui-checkbox" value="forcer_confirmation_apprenant" x-model="bulkFields" id="{{ $modalIdPrefix }}_bulk_field_forcer_confirmation_apprenant">
+                        <label for="{{ $modalIdPrefix }}_forcer_confirmation_apprenant" class="aui-label mb-0">{{ __('Forcer la confirmation apprenant') }}</label>
+                    </div>
+                    <label for="{{ $modalIdPrefix }}_forcer_confirmation_apprenant" class="aui-switch mt-1">
+                        <input type="checkbox" class="aui-switch-input" id="{{ $modalIdPrefix }}_forcer_confirmation_apprenant" name="forcer_confirmation_apprenant" x-model="form.forcer_confirmation_apprenant" @change="markBulkField('forcer_confirmation_apprenant')">
+                        <span class="aui-switch-track"></span>
+                        <span class="text-xs" style="color: var(--aui-text-secondary);">{{ __('Envoyer la demande même si la séance est passée') }}</span>
+                    </label>
+                </div>
+
+                <div class="md:col-span-12"
+                     x-cloak
+                     x-show="mode !== 'bulk' && !form.est_cloturee && !form.forcer_confirmation_apprenant && (() => {
+                         const t = (@js($seancesTimingMap))[form.code_seance_calcule];
+                         if (!form.date_seance || !t) return false;
+                         const endAt = new Date(String(form.date_seance).slice(0, 10) + 'T' + t.fin + ':00');
+                         return !isNaN(endAt.getTime()) && (new Date() > endAt);
+                     })()">
+                    <div class="aui-alert aui-alert-warning text-xs">
+                        <i class="fas fa-exclamation-triangle mt-0.5 shrink-0"></i>
+                        <span>{!! __('<strong>Séance déjà passée (n\'est plus en cours) :</strong> les apprenants ne recevront pas de demande pour confirmer leur présence, sauf si vous cochez <em>« Forcer la confirmation apprenant »</em>.') !!}</span>
                     </div>
                 </div>
-            @endif
+            </div>
+        </form>
+        </div>
+
+        <div x-show="mode === 'edit' && activeTab === 'presences'" x-cloak>
+            @include('PkgAbsences::presence._index', [
+                'isMany' => true,
+                'channel' => 'seanceFormation.presences',
+                'modalIdPrefix' => 'seanceFormation-presences',
+                'includeModals' => false,
+                'lockedFields' => ['seance_formation_id'],
+                'seanceFormations' => $seanceFormations ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'presencePermissions' => $presencePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        </div>
+
+        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab !== 'main'" x-cloak>
+            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                <i class="fas fa-times"></i>
+                <span>{{ __('Fermer') }}</span>
+            </button>
         </div>
     </div>
-
-    <div class="card-footer">
-        <a href="{{ route('seanceFormations.index') }}" class="btn btn-default form-cancel-button">{{ __('Core::msg.cancel') }}</a>
-        <button type="submit" class="btn btn-info ml-2">{{ $itemSeanceFormation->id ? __('Core::msg.edit') : __('Core::msg.add') }}</button>
-    </div>
-</form>
-
-@if (!$bulkEdit)
-<script>
-    $(function () {
-        const timings = @json($seancesTimingMap);
-        const $dateInput = $('#date_seance');
-        const $codeCalcule = $('#code_seance_calcule');
-        const $forcerCheck = $('#forcer_confirmation_apprenant');
-        const $clotureCheck = $('#est_cloturee');
-        const $warning = $('#seance-passee-form-warning');
-
-        function refreshPastWarning() {
-            const dateStr = $dateInput.val();
-            const code = $codeCalcule.val();
-            if (!dateStr || !code || !timings[code] || $forcerCheck.is(':checked') || $clotureCheck.is(':checked')) {
-                $warning.addClass('d-none');
-                return;
-            }
-            const endAt = new Date(dateStr + 'T' + timings[code].fin + ':00');
-            const isPast = !isNaN(endAt.getTime()) && (new Date() > endAt);
-            $warning.toggleClass('d-none', !isPast);
-        }
-
-        $dateInput.on('change input', refreshPastWarning);
-        $codeCalcule.on('change', refreshPastWarning);
-        $forcerCheck.on('change', refreshPastWarning);
-        $clotureCheck.on('change', refreshPastWarning);
-        refreshPastWarning();
-    });
-</script>
-@endif
+</x-ui.modal>
 @endsection

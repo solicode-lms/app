@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Modules\Core\Services\ActiveRoleService;
+use Modules\Core\Services\TopMenuShortcutService;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgFormation\Services\AnneeFormationService;
 
@@ -30,6 +31,34 @@ class ViewServiceProvider extends ServiceProvider
         View::composer(['layouts.admin-tw', 'layouts.admin', 'layouts.sidebar'], function ($view): void {
             $view->with('uiContext', $this->resolveUiContext());
         });
+
+        View::composer('layouts.tw._topbar', function ($view): void {
+            if ($view->offsetExists('topbarTopMenuItems')) {
+                return;
+            }
+
+            $view->with('topbarTopMenuItems', $this->resolveTopbarTopMenuItems());
+        });
+    }
+
+    /**
+     * Résout les raccourcis dynamiques les plus consultés pour `layouts.tw._topbar`
+     * dans la portée UI de `ActiveRoleService`.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function resolveTopbarTopMenuItems(): array
+    {
+        $user = Auth::user();
+        if (!$user instanceof User) {
+            return [];
+        }
+
+        $activeRoleService = app(ActiveRoleService::class);
+
+        return $activeRoleService->withUiScope(
+            static fn () => app(TopMenuShortcutService::class)->getTopItemsForUser($user)
+        );
     }
 
     /**

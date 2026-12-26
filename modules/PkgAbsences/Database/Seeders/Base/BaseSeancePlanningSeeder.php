@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgAutorisation\Models\User;
 
 class BaseSeancePlanningSeeder extends Seeder
 {
-    public static int $order = 124;
+    public static int $order = 120;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,14 +87,14 @@ class BaseSeancePlanningSeeder extends Seeder
                 }
 
 
-                $seancePlanningData =[
-                        "emploi_temps_id" => $emploi_temps_id,
-                        "groupe_id" => $groupe_id,
-                        "jour_semaine" => isset($row["jour_semaine"]) && $row["jour_semaine"] !== "" ? $row["jour_semaine"] : null,
-                        "code_seance" => isset($row["code_seance"]) && $row["code_seance"] !== "" ? $row["code_seance"] : null,
-                        "est_confirmee" => isset($row["est_confirmee"]) && $row["est_confirmee"] !== "" ? $row["est_confirmee"] : null,
-                        "remarque" => isset($row["remarque"]) && $row["remarque"] !== "" ? $row["remarque"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $seancePlanningData = [
+                        'emploi_temps_id' => $emploi_temps_id,
+                        'groupe_id' => $groupe_id,
+                        'jour_semaine' => isset($row['jour_semaine']) && $row['jour_semaine'] !== '' ? (bool) $row['jour_semaine'] : false,
+                        'code_seance' => isset($row['code_seance']) && $row['code_seance'] !== '' ? $row['code_seance'] : null,
+                        'est_confirmee' => isset($row['est_confirmee']) && $row['est_confirmee'] !== '' ? (bool) $row['est_confirmee'] : false,
+                        'remarque' => isset($row['remarque']) && $row['remarque'] !== '' ? $row['remarque'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $seancePlanning = null;
@@ -108,6 +108,7 @@ class BaseSeancePlanningSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

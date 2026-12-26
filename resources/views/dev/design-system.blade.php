@@ -187,6 +187,30 @@
                             <i class="fas fa-trash-alt"></i>
                         </button>
                     </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3" style="border-color: var(--aui-border);">
+                        <span class="text-xs font-medium" style="color: var(--aui-text-secondary);">
+                            Infobulles instantanées (<code class="aui-kbd">.aui-tooltip</code>) &amp; Raccourcis Topbar :
+                        </span>
+                        <div class="inline-flex items-center gap-0.5 rounded-lg border p-0.5"
+                             style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
+                            <a href="#section-kpi" class="aui-btn aui-btn-icon-sm aui-btn-soft aui-tooltip" aria-label="Tableau de bord" data-aui-tooltip="Tableau de bord">
+                                <i class="fas fa-home"></i>
+                            </a>
+                            <a href="#section-actions" class="aui-btn aui-btn-icon-sm aui-btn-ghost aui-tooltip" aria-label="Projets" data-aui-tooltip="Projets">
+                                <i class="fas fa-rocket"></i>
+                            </a>
+                            <a href="#section-forms" class="aui-btn aui-btn-icon-sm aui-btn-ghost aui-tooltip" aria-label="Réalisations Tâches" data-aui-tooltip="Réalisations Tâches">
+                                <i class="fas fa-laptop-code"></i>
+                            </a>
+                            <a href="#section-table" class="aui-btn aui-btn-icon-sm aui-btn-ghost aui-tooltip" aria-label="Apprenants" data-aui-tooltip="Apprenants">
+                                <i class="fas fa-id-card"></i>
+                            </a>
+                            <a href="#section-interactive" class="aui-btn aui-btn-icon-sm aui-btn-ghost aui-tooltip" aria-label="Présences" data-aui-tooltip="Présences">
+                                <i class="fas fa-user-check"></i>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </x-ui.card>
 

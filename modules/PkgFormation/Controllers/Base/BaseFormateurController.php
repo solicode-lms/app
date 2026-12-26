@@ -16,6 +16,7 @@ use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgFormation\App\Exports\FormateurExport;
 use Modules\PkgFormation\App\Imports\FormateurImport;
 use Modules\PkgFormation\App\Requests\FormateurRequest;
+use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\SpecialiteService;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
@@ -62,6 +63,7 @@ class BaseFormateurController extends CrudController
     protected SysColorService $sysColorService;
     protected PresenceService $presenceService;
     protected RealisationTacheService $realisationTacheService;
+    protected AnneeFormationService $anneeFormationService;
 
     /**
      * Initialise les services nécessaires à l'entité Formateur et à ses sélecteurs relationnels.
@@ -74,7 +76,8 @@ class BaseFormateurController extends CrudController
         UniteApprentissageService $uniteApprentissageService,
         SysColorService $sysColorService,
         PresenceService $presenceService,
-        RealisationTacheService $realisationTacheService
+        RealisationTacheService $realisationTacheService,
+        AnneeFormationService $anneeFormationService
     ) {
         parent::__construct();
         $this->service = $formateurService;
@@ -86,6 +89,7 @@ class BaseFormateurController extends CrudController
         $this->sysColorService = $sysColorService;
         $this->presenceService = $presenceService;
         $this->realisationTacheService = $realisationTacheService;
+        $this->anneeFormationService = $anneeFormationService;
     }
 
     /**
@@ -123,6 +127,9 @@ class BaseFormateurController extends CrudController
             'presences' => $this->presenceService->allForSelect(),
             'realisationTaches' => $this->realisationTacheService->allForSelect(),
             'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
+            'anneeFormations' => $this->anneeFormationService->allForSelect(),
+            'emploiTempPermissions' => $this->buildEntityPermissions('emploiTemp'),
+            'seancePlanningPermissions' => $this->buildEntityPermissions('seancePlanning'),
             'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
         ];
     }

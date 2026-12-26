@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -48,15 +48,15 @@ class BaseEmploiTempRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'titre.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.titre')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgAbsences::emploiTemp.titre')]),
             'titre.max' => __('validation.titreMax'),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.date_debut')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.date_fin')]),
-            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.formateur_id')]),
-            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.annee_formation_id')]),
-            'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.remarque')]),
-            'est_actif.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.est_actif')]),
-            'gestion_automatique_absence.required' => __('validation.required', ['attribute' => __('PkgAbsences::EmploiTemp.gestion_automatique_absence')])
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgAbsences::emploiTemp.date_debut')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgAbsences::emploiTemp.date_fin')]),
+            'formateur_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::emploiTemp.formateur_id')]),
+            'annee_formation_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::emploiTemp.annee_formation_id')]),
+            'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::emploiTemp.remarque')]),
+            'est_actif.required' => __('validation.required', ['attribute' => __('PkgAbsences::emploiTemp.est_actif')]),
+            'gestion_automatique_absence.required' => __('validation.required', ['attribute' => __('PkgAbsences::emploiTemp.gestion_automatique_absence')])
         ];
     }
 

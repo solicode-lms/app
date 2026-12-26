@@ -6,6 +6,7 @@
 namespace Modules\PkgFormation\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgAbsences\Services\EmploiTempService;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgAutorisation\Services\UserService;
@@ -61,6 +62,7 @@ class BaseAnneeFormationController extends CrudController
     protected FiliereService $filiereService;
     protected FormateurService $formateurService;
     protected SessionFormationService $sessionFormationService;
+    protected EmploiTempService $emploiTempService;
     protected UniteApprentissageService $uniteApprentissageService;
     protected NatureLivrableService $natureLivrableService;
 
@@ -79,6 +81,7 @@ class BaseAnneeFormationController extends CrudController
         FiliereService $filiereService,
         FormateurService $formateurService,
         SessionFormationService $sessionFormationService,
+        EmploiTempService $emploiTempService,
         UniteApprentissageService $uniteApprentissageService,
         NatureLivrableService $natureLivrableService
     ) {
@@ -95,6 +98,7 @@ class BaseAnneeFormationController extends CrudController
         $this->filiereService = $filiereService;
         $this->formateurService = $formateurService;
         $this->sessionFormationService = $sessionFormationService;
+        $this->emploiTempService = $emploiTempService;
         $this->uniteApprentissageService = $uniteApprentissageService;
         $this->natureLivrableService = $natureLivrableService;
     }
@@ -141,6 +145,9 @@ class BaseAnneeFormationController extends CrudController
             'anneeFormations' => $this->anneeFormationService->allForSelect(),
             'sessionFormations' => $this->sessionFormationService->allForSelect(),
             'projetPermissions' => $this->buildEntityPermissions('projet'),
+            'emploiTemps' => $this->emploiTempService->allForSelect(),
+            'seancePlanningPermissions' => $this->buildEntityPermissions('seancePlanning'),
+            'emploiTempPermissions' => $this->buildEntityPermissions('emploiTemp'),
             'sessionFormationPermissions' => $this->buildEntityPermissions('sessionFormation'),
             'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
             'alignementUaPermissions' => $this->buildEntityPermissions('alignementUa'),

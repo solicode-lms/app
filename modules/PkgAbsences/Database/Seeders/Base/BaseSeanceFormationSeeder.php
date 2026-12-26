@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgAutorisation\Models\User;
 
 class BaseSeanceFormationSeeder extends Seeder
 {
-    public static int $order = 125;
+    public static int $order = 121;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -82,14 +82,14 @@ class BaseSeanceFormationSeeder extends Seeder
                 }
 
 
-                $seanceFormationData =[
-                        "seance_planning_id" => $seance_planning_id,
-                        "date_seance" => isset($row["date_seance"]) && $row["date_seance"] !== "" ? $row["date_seance"] : null,
-                        "remarque" => isset($row["remarque"]) && $row["remarque"] !== "" ? $row["remarque"] : null,
-                        "est_cloturee" => isset($row["est_cloturee"]) && $row["est_cloturee"] !== "" ? $row["est_cloturee"] : null,
-                        "forcer_confirmation_apprenant" => isset($row["forcer_confirmation_apprenant"]) && $row["forcer_confirmation_apprenant"] !== "" ? $row["forcer_confirmation_apprenant"] : null,
-                        "est_creee_automatiquement" => isset($row["est_creee_automatiquement"]) && $row["est_creee_automatiquement"] !== "" ? $row["est_creee_automatiquement"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $seanceFormationData = [
+                        'seance_planning_id' => $seance_planning_id,
+                        'date_seance' => isset($row['date_seance']) && $row['date_seance'] !== '' ? $row['date_seance'] : null,
+                        'remarque' => isset($row['remarque']) && $row['remarque'] !== '' ? $row['remarque'] : null,
+                        'est_cloturee' => isset($row['est_cloturee']) && $row['est_cloturee'] !== '' ? (bool) $row['est_cloturee'] : false,
+                        'forcer_confirmation_apprenant' => isset($row['forcer_confirmation_apprenant']) && $row['forcer_confirmation_apprenant'] !== '' ? (bool) $row['forcer_confirmation_apprenant'] : false,
+                        'est_creee_automatiquement' => isset($row['est_creee_automatiquement']) && $row['est_creee_automatiquement'] !== '' ? (bool) $row['est_creee_automatiquement'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $seanceFormation = null;
@@ -103,6 +103,7 @@ class BaseSeanceFormationSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

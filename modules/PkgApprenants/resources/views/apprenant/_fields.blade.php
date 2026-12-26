@@ -9,7 +9,16 @@
     $formModalConfig = [
         'entity' => 'apprenant',
         'channel' => $channel,
-        'afterCreateAction' => 'close',
+        'afterCreateAction' => 'edit',
+        'editHasMany' => true,
+        'hasMany' => [
+            [
+                'channel' => 'apprenant.presences',
+                'foreignKey' => 'apprenant_id',
+                'tab' => 'presences',
+            ],
+        ],
+        'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgApprenants::apprenant.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgApprenants::apprenant.singular'),
         'bulkTitlePrefix' => __('PkgApprenants::apprenant.singular') . ' : ' . __('Core::msg.edition_en_masse'),
@@ -55,11 +64,37 @@
     id="{{ $modalIdPrefix }}-form-modal"
     name="{{ $modalIdPrefix }}-form"
     :title="__('Core::msg.add') . ' : ' . __('PkgApprenants::apprenant.singular')"
-    size="lg"
+    size="xl"
     :flush="true"
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        <div x-show="mode === 'edit'"
+             x-cloak
+             class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
+             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'main'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'main'">
+                <i class="fas fa-id-card"></i>
+                <span>{{ __('PkgApprenants::apprenant.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'presences'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'presences'">
+                <i class="fas fa-user-check"></i>
+                <span>{{ __('PkgAbsences::presence.plural') }}</span>
+            </button>
+        </div>
+
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+        <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
@@ -727,7 +762,22 @@
         </form>
         </div>
 
-        <div class="aui-modal-footer justify-between">
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'presences'" x-cloak>
+            @include('PkgAbsences::presence._index', [
+                'isMany' => true,
+                'channel' => 'apprenant.presences',
+                'modalIdPrefix' => 'apprenant-presences',
+                'includeModals' => false,
+                'lockedFields' => ['apprenant_id'],
+                'seanceFormations' => $seanceFormations ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'presencePermissions' => $presencePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        </div>
+
+        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
             <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
                 <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
                 <span>{{ __('pour enregistrer') }}</span>
@@ -743,6 +793,13 @@
                     <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
+        </div>
+
+        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab !== 'main'" x-cloak>
+            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                <i class="fas fa-times"></i>
+                <span>{{ __('Fermer') }}</span>
+            </button>
         </div>
     </div>
 </x-ui.modal>

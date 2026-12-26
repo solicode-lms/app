@@ -435,6 +435,39 @@
         'channel' => 'groupe.projets',
         'modalIdPrefix' => 'groupe-projets',
     ])
+    @include('PkgAbsences::seancePlanning._fields', [
+        'channel' => 'groupe.seancePlannings',
+        'modalIdPrefix' => 'groupe-seancePlannings',
+        'lockedFields' => ['groupe_id'],
+        'editableFields' => [],
+        'emploiTemps' => $emploiTemps ?? collect(),
+    ])
+    @include('PkgAbsences::seancePlanning._show', [
+        'channel' => 'groupe.seancePlannings',
+        'modalIdPrefix' => 'groupe-seancePlannings',
+    ])
+    @include('PkgAbsences::emploiTemp._fields', [
+        'channel' => 'anneeFormation.emploiTemps',
+        'modalIdPrefix' => 'anneeFormation-emploiTemps',
+        'lockedFields' => ['annee_formation_id'],
+        'editableFields' => [],
+        'formateurs' => $formateurs ?? collect(),
+    ])
+    @include('PkgAbsences::emploiTemp._show', [
+        'channel' => 'anneeFormation.emploiTemps',
+        'modalIdPrefix' => 'anneeFormation-emploiTemps',
+    ])
+    @include('PkgAbsences::seancePlanning._fields', [
+        'channel' => 'emploiTemp.seancePlannings',
+        'modalIdPrefix' => 'emploiTemp-seancePlannings',
+        'lockedFields' => ['emploi_temps_id'],
+        'editableFields' => [],
+        'groupes' => $groupes ?? collect(),
+    ])
+    @include('PkgAbsences::seancePlanning._show', [
+        'channel' => 'emploiTemp.seancePlannings',
+        'modalIdPrefix' => 'emploiTemp-seancePlannings',
+    ])
     @include('PkgSessions::sessionFormation._fields', [
         'channel' => 'anneeFormation.sessionFormations',
         'modalIdPrefix' => 'anneeFormation-sessionFormations',

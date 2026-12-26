@@ -1,87 +1,217 @@
-{{-- Ce fichier est maintenu par ESSARRAJ Fouad --}}
+{{-- Gapp v3 --}}
+
+@php
+    $isMany = $isMany ?? false;
+    $channelSlug = $channelSlug ?? 'seanceFormation';
+@endphp
 
 @section('seanceFormation-table')
-<div class="card-body p-0 crud-card-body" id="seanceFormations-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $seanceFormations_permissions['edit-seanceFormation'] || $seanceFormations_permissions['destroy-seanceFormation'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="82" field="seance_planning_id" modelname="seanceFormation" label="{!!ucfirst(__('PkgAbsences::seancePlanning.singular'))!!}" />
-                <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('seanceFormation-table-tbody')
-            @foreach ($seanceFormations_data as $seanceFormation)
-                @php
-                    $isEditable = $seanceFormations_permissions['edit-seanceFormation'] && $seanceFormations_permissionsByItem['update'][$seanceFormation->id];
-                @endphp
-                <tr id="seanceFormation-row-{{$seanceFormation->id}}" data-id="{{$seanceFormation->id}}">
-                    <x-checkbox-row :item="$seanceFormation" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 82%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$seanceFormation->id}}" data-field="seance_planning_id">
-                        {{  $seanceFormation->seancePlanning }}
-
-                    </td>
-                    <td class="text-right wrappable crud-actions-cell" style="max-width: 15%;">
-                        <div class="crud-actions-wrapper">
-                        <div class="actions-secondary-group">
-
-                        </div>
-
-                        <div class="actions-main-group">
-                        @if($seanceFormations_permissions['edit-seanceFormation'])
-                        <x-action-button :entity="$seanceFormation" actionName="edit">
-                        @if($seanceFormations_permissionsByItem['update'][$seanceFormation->id])
-                            <a href="{{ route('seanceFormations.edit', ['seanceFormation' => $seanceFormation->id]) }}" data-id="{{$seanceFormation->id}}" class="btn btn-sm btn-default context-state editEntity btn-action-main">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($seanceFormations_permissions['show-seanceFormation'])
-                        <x-action-button :entity="$seanceFormation" actionName="show">
-                        @if($seanceFormations_permissionsByItem['view'][$seanceFormation->id])
-                            <a href="{{ route('seanceFormations.show', ['seanceFormation' => $seanceFormation->id]) }}" data-id="{{$seanceFormation->id}}" class="btn btn-default btn-sm context-state showEntity btn-action-main">
-                                <i class="fas fa-info-circle"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-
-                        <x-action-button :entity="$seanceFormation" actionName="delete">
-                        @if($seanceFormations_permissions['destroy-seanceFormation'])
-                        @if($seanceFormations_permissionsByItem['delete'][$seanceFormation->id])
-                            <form class="context-state" action="{{ route('seanceFormations.destroy',['seanceFormation' => $seanceFormation->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger d-none d-lg-inline deleteEntity btn-action-delete" data-id="{{$seanceFormation->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                        </div>
-                        </div>
-                    </td>
+<div id="{{ $channelSlug }}-data-container" class="data-container relative">
+    <div class="crud-card-body overflow-x-auto" id="{{ $channelSlug }}-crud-card-body">
+        <table class="aui-table">
+            <thead>
+                <tr>
+                    <th class="w-10 text-center">
+                        <template x-if="permissions.edit || permissions.destroy">
+                            <input
+                                type="checkbox"
+                                class="aui-checkbox check-all"
+                                :checked="isAllSelected"
+                                @change="toggleAll()"
+                                title="{{ __('Tout sélectionner') }}"
+                            >
+                        </template>
+                    </th>
+                    @if(!$isMany)
+                    <th :class="sortClass('seance_planning_id')" @click="toggleSort('seance_planning_id')">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgAbsences::seancePlanning.singular')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'seance_planning_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
+                    </th>
+                    @endif
+                    <th class="text-right crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @section('seanceFormation-table-tbody')
+                <template x-if="!loading && items.length === 0">
+                    <tr>
+                        <td colspan="{{ $isMany ? 2 : 3 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                            <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
+                            <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
+                            <template x-if="hasActiveFilters">
+                                <div class="mt-3">
+                                    <button type="button" class="aui-btn aui-btn-soft aui-btn-xs" @click="resetFilters()">
+                                        <i class="fas fa-undo"></i>
+                                        <span>{{ __('Réinitialiser les filtres') }}</span>
+                                    </button>
+                                </div>
+                            </template>
+                        </td>
+                    </tr>
+                </template>
+
+                <template x-for="item in items" :key="item.id">
+                    <tr :id="'{{ $channelSlug }}-row-' + item.id" :data-id="item.id">
+                        <td class="text-center">
+                            <template x-if="permissions.edit || permissions.destroy">
+                                <input
+                                    type="checkbox"
+                                    class="aui-checkbox row-checkbox"
+                                    :value="item.id"
+                                    x-model.number="selectedIds"
+                                >
+                            </template>
+                        </td>
+
+                        @if(!$isMany)
+                        <td
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'seance_planning_id') }"
+                            data-gapp-inline-field="seance_planning_id"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'seance_planning_id')">
+                            <template x-if="isInlineEditing(item.id, 'seance_planning_id')">
+                                <div class="flex items-center gap-1">
+                                    <select class="aui-select aui-select-sm flex-1"
+                                            :data-gapp-inline-input="item.id + '-seance_planning_id'"
+                                            x-model="inlineEdit.value"
+                                            :disabled="inlineEdit.saving"
+                                            @change="commitInlineEdit()"
+                                            @keydown.escape.prevent="cancelInlineEdit()">
+                                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                                        </template>
+                                    </select>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'seance_planning_id')">
+                                <span class="aui-badge aui-badge-neutral" x-show="item.seancePlanning_id" x-text="item.seancePlanning_id"></span>
+                                <span x-show="!item.seancePlanning_id" style="color: var(--aui-text-muted);">—</span>
+                            </template>
+                        </td>
+                        @endif
+
+                        <td class="text-right crud-actions-cell">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <div class="flex items-center gap-1">
+                                    @section('seanceFormation-actions-secondary')
+                                    @show
+                                    @php
+                                        if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                                            (\Closure::bind(function () {
+                                                unset($this->sections['seanceFormation-actions-secondary']);
+                                            }, $__env, $__env))();
+                                        }
+                                    @endphp
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                           @click.prevent="openEdit(item)"
+                                           class="aui-btn aui-btn-soft aui-btn-icon-sm"
+                                           title="{{ __('Core::msg.edit') }}">
+                                            <i class="fas fa-pen"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.show && canItem('view', item.id)">
+                                        <a :href="urls.show.replace(':id', item.id)"
+                                           @click.prevent="openShow(item)"
+                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                           title="{{ __('Core::msg.show') }}">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </template>
+
+                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                        <button type="button"
+                                                @click="deleteItem(item)"
+                                                class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
+                                                title="{{ __('Core::msg.delete') }}">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </template>
+                @show
+                @php
+                    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+                        (\Closure::bind(function () {
+                            unset($this->sections['seanceFormation-table-tbody']);
+                        }, $__env, $__env))();
+                    }
+                @endphp
+            </tbody>
+        </table>
+    </div>
+
+    <div class="aui-card-footer flex-col sm:flex-row">
+        <div class="flex items-center gap-2 text-xs" style="color: var(--aui-text-muted);">
+            <span>{{ __('Afficher') }}</span>
+            <select class="aui-select aui-select-sm w-auto"
+                    :value="perPage"
+                    @change="setPerPage($event.target.value)">
+                <template x-for="size in perPageOptions" :key="size">
+                    <option :value="size" x-text="size" :selected="size === perPage"></option>
+                </template>
+            </select>
+            <span class="aui-tabular">
+                <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
+                {{ __('sur') }}
+                <strong style="color: var(--aui-text);" x-text="meta.total || 0"></strong>
+            </span>
+        </div>
+
+        <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
+            <ul class="flex items-center gap-1">
+                <li>
+                    <button type="button"
+                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                            :disabled="(meta.current_page || 1) <= 1"
+                            @click="goToPage((meta.current_page || 1) - 1)">
+                        &laquo;
+                    </button>
+                </li>
+
+                <template x-for="(p, idx) in paginationPages" :key="idx">
+                    <li>
+                        <button type="button"
+                                class="aui-btn aui-btn-xs aui-tabular"
+                                :class="p === meta.current_page ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                :disabled="p === '...'"
+                                @click="goToPage(p)"
+                                x-text="p"></button>
+                    </li>
+                </template>
+
+                <li>
+                    <button type="button"
+                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                            :disabled="(meta.current_page || 1) >= (meta.last_page || 1)"
+                            @click="goToPage((meta.current_page || 1) + 1)">
+                        &raquo;
+                    </button>
+                </li>
+            </ul>
+        </nav>
+    </div>
 </div>
 @show
-
-<div class="card-footer">
-    @section('seanceFormation-crud-pagination')
-    <ul class="pagination m-0 d-flex justify-content-center">
-        {{ $seanceFormations_data->onEachSide(1)->links() }}
-    </ul>
-    @show
-</div>
-<script>
-    window.viewState = @json($viewState);
-</script>
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['seanceFormation-actions-secondary'], $this->sections['seanceFormation-table-tbody'], $this->sections['seanceFormation-table']);
+        }, $__env, $__env))();
+    }
+@endphp

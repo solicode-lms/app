@@ -18,6 +18,7 @@
             'seance' => $etatConfirm['seance'],
             'plannings' => $etatConfirm['plannings']->map(function ($planning) use ($seancesConfigConfirm, $nowConfirm) {
                 $seanceInfo = $seancesConfigConfirm->get($planning->code_seance);
+
                 return [
                     'id' => $planning->id,
                     'groupe_nom' => $planning->groupe?->nom ?? ($planning->groupe?->code ?? ''),
@@ -33,282 +34,280 @@
             ])->values()->all(),
         ];
     }
+
+    $isForceShowPageConfirm = request()->routeIs('seancePlannings.*', 'presences.*', 'seanceFormations.*');
 @endphp
 
 @if($formateurPlanningConfirm)
-<div class="modal fade" id="seancePlanningConfirmModal" tabindex="-1" role="dialog" aria-labelledby="seancePlanningConfirmModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-        <div class="modal-content border-primary">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="seancePlanningConfirmModalLabel">
-                    <i class="fas fa-calendar-check mr-2"></i>
-                    <span id="planning-modal-title-text">Séance du créneau actuel ({{ $nowConfirm->format('d/m/Y') }})</span>
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Fermer">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<script>
+window.auiSeancePlanningConfirmModal = window.auiSeancePlanningConfirmModal || function (cfg) {
+    const isForceShowPage = Boolean(cfg?.isForceShowPage);
+    return {
+        open: false,
+        payload: null,
+        selectedGroupeId: '',
+        busyId: null,
+        creating: false,
+        launchedUrls: {},
+        createdRedirectUrl: null,
+        feedbackMessage: '',
+        feedbackType: 'success',
+        currentKey: null,
+        dismissedInPage: {},
+        _timer: null,
+        get titleText() {
+            const d = this.payload?.seance?.date_seance || '';
+            if (this.payload?.mode === 'confirm') return `Séance planifiée à confirmer (${d})`;
+            if (this.payload?.mode === 'create') return `Nouvelle séance planning à créer (${d})`;
+            return `Séance du créneau actuel (${d})`;
+        },
+        get slotLabel() {
+            const s = this.payload?.seance || {};
+            return `${s.jour_semaine_label || ''} — ${s.seance_nom || s.code_seance || ''}`;
+        },
+        init() {
+            if (cfg?.initial?.mode) {
+                this.renderPayload(cfg.initial, true);
+            }
+            this._timer = window.setInterval(() => {
+                if (this.open || !cfg?.checkUrl) return;
+                this.verifier();
+            }, 120000);
+        },
+        destroy() {
+            if (this._timer) window.clearInterval(this._timer);
+        },
+        buildKey(payload) {
+            const s = payload?.seance || {};
+            return `pkgabsences_planning_prompt_${s.date_seance_iso || ''}_${s.code_seance || ''}_${payload?.mode || ''}`;
+        },
+        renderPayload(payload, respectDismiss) {
+            if (!payload || !payload.mode) return;
+            const key = this.buildKey(payload);
+            const dismissed = isForceShowPage ? Boolean(this.dismissedInPage[key]) : Boolean(window.sessionStorage.getItem(key));
+            if (respectDismiss && dismissed) return;
+
+            this.currentKey = key;
+            this.payload = payload;
+            this.feedbackMessage = '';
+            const groupes = Array.isArray(payload.groupes) ? payload.groupes : [];
+            if (payload.mode === 'create') {
+                this.selectedGroupeId = groupes.length === 1 ? String(groupes[0].id) : '';
+                if (groupes.length === 0) {
+                    this.feedbackType = 'danger';
+                    this.feedbackMessage = "Aucun groupe n'est rattaché à votre profil formateur.";
+                }
+            }
+            this.open = true;
+        },
+        dismiss() {
+            this.open = false;
+            if (this.currentKey) {
+                this.dismissedInPage[this.currentKey] = true;
+                try { window.sessionStorage.setItem(this.currentKey, '1'); } catch (_) {}
+            }
+        },
+        async verifier() {
+            try {
+                const res = await fetch(cfg.checkUrl, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!res.ok) return;
+                const payload = await res.json();
+                if (payload?.mode) this.renderPayload(payload, true);
+            } catch (_) {}
+        },
+        async confirmerPlanning(planning) {
+            if (!planning?.id || this.busyId) return;
+            this.busyId = planning.id;
+            this.feedbackMessage = '';
+            const url = cfg.confirmerUrlTemplate.replace('__ID__', planning.id);
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    body: JSON.stringify({}),
+                });
+                const payload = await res.json().catch(() => ({}));
+                if (!res.ok || payload.success === false) {
+                    throw new Error(payload.message || 'Erreur lors du lancement de la séance.');
+                }
+                if (payload.redirect_url) this.launchedUrls[planning.id] = payload.redirect_url;
+                this.feedbackType = 'success';
+                this.feedbackMessage = payload.message || 'Séance lancée.';
+            } catch (err) {
+                this.feedbackType = 'danger';
+                this.feedbackMessage = err.message || 'Erreur lors du lancement de la séance.';
+            } finally {
+                this.busyId = null;
+            }
+        },
+        async creerEtConfirmer() {
+            if (!this.selectedGroupeId) {
+                this.feedbackType = 'danger';
+                this.feedbackMessage = 'Veuillez sélectionner un groupe.';
+                return;
+            }
+            this.creating = true;
+            this.feedbackMessage = '';
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            try {
+                const res = await fetch(cfg.createConfirmUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    body: JSON.stringify({ groupe_id: Number(this.selectedGroupeId) }),
+                });
+                const payload = await res.json().catch(() => ({}));
+                if (!res.ok || payload.success === false) {
+                    throw new Error(payload.message || 'Erreur lors de la création de la séance planning.');
+                }
+                if (payload.redirect_url) this.createdRedirectUrl = payload.redirect_url;
+                this.feedbackType = 'success';
+                this.feedbackMessage = payload.message || 'Séance planning créée et lancée.';
+            } catch (err) {
+                this.feedbackType = 'danger';
+                this.feedbackMessage = err.message || 'Erreur lors de la création de la séance planning.';
+            } finally {
+                this.creating = false;
+            }
+        },
+    };
+};
+</script>
+
+<div id="seancePlanningConfirmModal"
+     x-data="auiSeancePlanningConfirmModal({
+         initial: @js($initialPayload),
+         isForceShowPage: @js($isForceShowPageConfirm),
+         checkUrl: @js(route('seancePlannings.aConfirmer')),
+         createConfirmUrl: @js(route('seancePlannings.creerEtConfirmer')),
+         confirmerUrlTemplate: @js(route('seancePlannings.confirmer', ['id' => '__ID__']))
+     })"
+     x-show="open"
+     x-cloak
+     class="fixed inset-0 flex items-center justify-center p-4"
+     style="display: none; z-index: calc(var(--aui-z-modal-base, 50) + 35); background-color: var(--aui-backdrop);"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="seancePlanningConfirmModalLabel">
+    <div class="aui-card w-full max-w-2xl overflow-hidden"
+         style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-lg);">
+        <div class="flex items-center justify-between px-4 py-3 border-b"
+             style="background-color: var(--aui-brand); color: var(--aui-brand-contrast, #ffffff); border-color: var(--aui-border);">
+            <h3 id="seancePlanningConfirmModalLabel" class="text-sm font-semibold flex items-center gap-2">
+                <i class="fas fa-calendar-check"></i>
+                <span id="planning-modal-title-text" x-text="titleText">{{ __('Séance du créneau actuel') }} ({{ $nowConfirm->format('d/m/Y') }})</span>
+            </h3>
+            <button type="button" class="opacity-80 hover:opacity-100 text-sm" @click="dismiss()" aria-label="{{ __('Fermer') }}">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="p-4 space-y-3">
+            <div id="planning-confirm-section" x-show="payload?.mode === 'confirm'" x-cloak class="space-y-2.5">
+                <p class="text-sm" style="color: var(--aui-text);">
+                    {{ __('Confirmez la séance planifiée correspondant au créneau actuel pour ouvrir la feuille de présence :') }}
+                </p>
+                <div class="divide-y rounded-lg border overflow-hidden" style="border-color: var(--aui-border);" id="planning-confirm-list">
+                    <template x-for="planning in (payload?.plannings || [])" :key="planning.id">
+                        <div :id="'planning-confirm-row-' + planning.id"
+                             class="flex flex-wrap items-center justify-between gap-2 p-3"
+                             style="background-color: var(--aui-surface);">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="aui-badge aui-badge-info" x-text="planning.code_seance"></span>
+                                    <strong class="text-sm" style="color: var(--aui-text);" x-text="planning.groupe_nom || ''"></strong>
+                                </div>
+                                <div class="text-xs mt-0.5" style="color: var(--aui-text-muted);" x-text="planning.seance_nom || planning.code_seance"></div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button"
+                                        class="aui-btn aui-btn-sm btn-confirmer-planning"
+                                        :class="launchedUrls[planning.id] ? 'aui-btn-secondary' : 'aui-btn-success'"
+                                        :disabled="busyId === planning.id || Boolean(launchedUrls[planning.id])"
+                                        @click="confirmerPlanning(planning)">
+                                    <i class="fas" :class="launchedUrls[planning.id] ? 'fa-check' : 'fa-play'"></i>
+                                    <span x-text="launchedUrls[planning.id] ? @js(__('Lancée')) : @js(__("Confirmer et lancer l'appel"))"></span>
+                                </button>
+                                <template x-if="launchedUrls[planning.id]">
+                                    <a :href="launchedUrls[planning.id]" class="aui-btn aui-btn-primary aui-btn-sm">
+                                        {{ __('Ouvrir la feuille') }}
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
             </div>
-            <div class="modal-body">
-                {{-- Mode confirmation : la séance planning existe pour le créneau actuel --}}
-                <div id="planning-confirm-section" class="d-none">
-                    <p class="mb-3">Confirmez la séance planifiée correspondant au créneau actuel pour ouvrir la feuille de présence :</p>
-                    <div class="list-group" id="planning-confirm-list"></div>
+
+            <div id="planning-create-section" x-show="payload?.mode === 'create'" x-cloak class="space-y-3">
+                <div class="aui-alert aui-alert-info text-xs">
+                    <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                    <div>
+                        <div>
+                            {{ __("Aucune séance planning n'est enregistrée pour") }}
+                            <strong id="planning-create-slot-label" x-text="slotLabel"></strong>.
+                        </div>
+                        <div id="planning-create-emploi-notice" x-show="!payload?.has_emploi_temp" class="mt-1 opacity-90">
+                            {{ __('Aucun emploi du temps actif ne couvre cette date : un nouvel emploi du temps (fin au 31/07) sera créé automatiquement avec cette séance uniquement.') }}
+                        </div>
+                    </div>
                 </div>
 
-                {{-- Mode création : aucune séance planning pour le créneau actuel --}}
-                <div id="planning-create-section" class="d-none">
-                    <div class="alert alert-info py-2 px-3 mb-3">
-                        <i class="fas fa-info-circle mr-1"></i>
-                        Aucune séance planning n'est enregistrée pour <strong id="planning-create-slot-label"></strong>.
-                        <span id="planning-create-emploi-notice" class="d-none d-block mt-1 small">
-                            Aucun emploi du temps actif ne couvre cette date : un nouvel emploi du temps (fin au 31/07) sera créé automatiquement avec cette séance uniquement.
-                        </span>
-                    </div>
-                    <div class="form-group mb-3">
-                        <label for="planning-create-groupe-id">Groupe concerné par cette séance <span class="text-danger">*</span></label>
-                        <select id="planning-create-groupe-id" class="form-control">
-                            <option value="">Sélectionnez un groupe</option>
-                        </select>
-                    </div>
-                    <div class="text-right">
-                        <button type="button" class="btn btn-success" id="btn-creer-confirmer-planning">
-                            <i class="fas fa-plus-circle mr-1"></i> Créer la séance planning et lancer l'appel
-                        </button>
-                    </div>
+                <div>
+                    <label for="planning-create-groupe-id" class="aui-label">
+                        <span>{{ __('Groupe concerné par cette séance') }}</span>
+                        <span style="color: var(--aui-status-danger);">*</span>
+                    </label>
+                    <select id="planning-create-groupe-id" class="aui-select" x-model="selectedGroupeId">
+                        <option value="">{{ __('Sélectionnez un groupe') }}</option>
+                        <template x-for="g in (payload?.groupes || [])" :key="g.id">
+                            <option :value="String(g.id)" x-text="(g.code ? g.code + ' — ' : '') + (g.nom || '')"></option>
+                        </template>
+                    </select>
                 </div>
 
-                <div id="planning-confirm-feedback" class="alert d-none mt-3 mb-0"></div>
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button type="button"
+                            id="btn-creer-confirmer-planning"
+                            class="aui-btn aui-btn-sm"
+                            :class="createdRedirectUrl ? 'aui-btn-secondary' : 'aui-btn-success'"
+                            :disabled="creating || (payload?.groupes || []).length === 0 || Boolean(createdRedirectUrl)"
+                            @click="creerEtConfirmer()">
+                        <i class="fas" :class="createdRedirectUrl ? 'fa-check' : 'fa-plus-circle'"></i>
+                        <span x-text="createdRedirectUrl ? @js(__('Créée et lancée')) : @js(__("Créer la séance planning et lancer l'appel"))"></span>
+                    </button>
+                    <template x-if="createdRedirectUrl">
+                        <a :href="createdRedirectUrl" class="aui-btn aui-btn-primary aui-btn-sm">
+                            {{ __('Ouvrir la feuille') }}
+                        </a>
+                    </template>
+                </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Plus tard</button>
-            </div>
+
+            <div id="planning-confirm-feedback"
+                 x-show="feedbackMessage"
+                 x-cloak
+                 class="aui-alert text-xs"
+                 :class="feedbackType === 'success' ? 'aui-alert-success' : 'aui-alert-danger'"
+                 x-text="feedbackMessage"></div>
+        </div>
+
+        <div class="flex justify-end px-4 py-3 border-t" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+            <button type="button" class="aui-btn aui-btn-secondary aui-btn-sm" @click="dismiss()">{{ __('Plus tard') }}</button>
         </div>
     </div>
 </div>
 
-@push('scripts')
-<script>
-    $(function () {
-        const $modal = $('#seancePlanningConfirmModal');
-        const $confirmSection = $('#planning-confirm-section');
-        const $confirmList = $('#planning-confirm-list');
-        const $createSection = $('#planning-create-section');
-        const $createSlotLabel = $('#planning-create-slot-label');
-        const $createEmploiNotice = $('#planning-create-emploi-notice');
-        const $createGroupeSelect = $('#planning-create-groupe-id');
-        const $createBtn = $('#btn-creer-confirmer-planning');
-        const $feedback = $('#planning-confirm-feedback');
-        const $titleText = $('#planning-modal-title-text');
-
-        const csrfToken = $('meta[name="csrf-token"]').attr('content');
-        const checkUrl = @json(route('seancePlannings.aConfirmer'));
-        const createConfirmUrl = @json(route('seancePlannings.creerEtConfirmer'));
-        const confirmerUrlTemplate = @json(route('seancePlannings.confirmer', ['id' => '__ID__']));
-        const isForceShowPage = @json(request()->routeIs('seancePlannings.*', 'presences.*', 'seanceFormations.*'))
-            || /\/admin\/PkgAbsences\/(seancePlannings|presences|seanceFormations)(\/|$)/.test(window.location.pathname);
-        let currentSessionKey = null;
-        const dismissedInPage = {};
-
-        function buildSessionKey(payload) {
-            const seance = payload.seance || {};
-            const dateIso = seance.date_seance_iso || '';
-            const code = seance.code_seance || '';
-            return 'pkgabsences_planning_prompt_' + dateIso + '_' + code + '_' + (payload.mode || '');
-        }
-
-        function renderPlanningModal(payload, respectDismiss) {
-            if (!payload || !payload.mode) {
-                return;
-            }
-
-            const key = buildSessionKey(payload);
-            const isDismissed = isForceShowPage
-                ? !!dismissedInPage[key]
-                : !!sessionStorage.getItem(key);
-
-            if (respectDismiss && isDismissed) {
-                return;
-            }
-            currentSessionKey = key;
-
-            $feedback.addClass('d-none').removeClass('alert-success alert-danger').empty();
-            const seance = payload.seance || {};
-            const dateLabel = seance.date_seance || '';
-
-            if (payload.mode === 'confirm' && Array.isArray(payload.plannings) && payload.plannings.length > 0) {
-                $titleText.text('Séance planifiée à confirmer (' + dateLabel + ')');
-                $createSection.addClass('d-none');
-                $confirmSection.removeClass('d-none');
-                $confirmList.empty();
-
-                payload.plannings.forEach(function (planning) {
-                    const confirmUrl = confirmerUrlTemplate.replace('__ID__', planning.id);
-                    const $item = $('<div>', {
-                        class: 'list-group-item d-flex justify-content-between align-items-center',
-                        id: 'planning-confirm-row-' + planning.id
-                    });
-                    const $info = $('<div>')
-                        .append($('<span>', { class: 'badge badge-info mr-2', text: planning.code_seance }))
-                        .append($('<strong>', { text: planning.groupe_nom || '' }))
-                        .append($('<div>', { class: 'text-muted small', text: planning.seance_nom || planning.code_seance }));
-                    const $btn = $('<button>', {
-                        type: 'button',
-                        class: 'btn btn-sm btn-success btn-confirmer-planning',
-                        'data-url': confirmUrl,
-                        'data-id': planning.id
-                    }).html('<i class="fas fa-play mr-1"></i> Confirmer et lancer l\'appel');
-
-                    $item.append($info, $btn);
-                    $confirmList.append($item);
-                });
-
-                if (!$modal.hasClass('show')) {
-                    $modal.modal('show');
-                }
-                return;
-            }
-
-            if (payload.mode === 'create') {
-                $titleText.text('Nouvelle séance planning à créer (' + dateLabel + ')');
-                $confirmSection.addClass('d-none');
-                $createSection.removeClass('d-none');
-
-                const slotText = (seance.jour_semaine_label || '') + ' — ' + (seance.seance_nom || seance.code_seance || '');
-                $createSlotLabel.text(slotText);
-                $createEmploiNotice.toggleClass('d-none', !!payload.has_emploi_temp);
-
-                $createGroupeSelect.empty().append($('<option>', { value: '', text: 'Sélectionnez un groupe' }));
-                const groupes = Array.isArray(payload.groupes) ? payload.groupes : [];
-                groupes.forEach(function (g) {
-                    $createGroupeSelect.append($('<option>', {
-                        value: g.id,
-                        text: (g.code ? g.code + ' — ' : '') + (g.nom || '')
-                    }));
-                });
-                if (groupes.length === 1) {
-                    $createGroupeSelect.val(String(groupes[0].id));
-                }
-
-                $createBtn.prop('disabled', groupes.length === 0)
-                    .removeClass('btn-outline-success')
-                    .addClass('btn-success')
-                    .html('<i class="fas fa-plus-circle mr-1"></i> Créer la séance planning et lancer l\'appel');
-
-                if (groupes.length === 0) {
-                    $feedback.removeClass('d-none alert-success').addClass('alert-danger')
-                        .text('Aucun groupe n\'est rattaché à votre profil formateur.');
-                }
-
-                if (!$modal.hasClass('show')) {
-                    $modal.modal('show');
-                }
-            }
-        }
-
-        const initialPayload = @json($initialPayload);
-        if (initialPayload) {
-            renderPlanningModal(initialPayload, true);
-        }
-
-        $modal.on('hidden.bs.modal', function () {
-            if (currentSessionKey) {
-                dismissedInPage[currentSessionKey] = true;
-                sessionStorage.setItem(currentSessionKey, '1');
-            }
-        });
-
-        $modal.on('click', '.btn-confirmer-planning', function () {
-            const $btn = $(this);
-            const url = $btn.data('url');
-            const id = $btn.data('id');
-            $btn.prop('disabled', true);
-            $feedback.addClass('d-none').removeClass('alert-success alert-danger').empty();
-
-            $.ajax({
-                url: url,
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
-                success: function (res) {
-                    const $row = $('#planning-confirm-row-' + id);
-                    $btn.removeClass('btn-success').addClass('btn-outline-success').html('<i class="fas fa-check mr-1"></i> Lancée');
-                    if (res && res.redirect_url) {
-                        const $link = $('<a>', {
-                            href: res.redirect_url,
-                            class: 'btn btn-sm btn-info ml-2',
-                            text: 'Ouvrir la feuille'
-                        });
-                        $row.find('div').last().length ? $btn.after($link) : $row.append($link);
-                    }
-                    $feedback.removeClass('d-none alert-danger').addClass('alert-success')
-                        .text((res && res.message) ? res.message : 'Séance lancée.');
-                },
-                error: function (xhr) {
-                    const msg = (xhr.responseJSON && xhr.responseJSON.message)
-                        ? xhr.responseJSON.message
-                        : 'Erreur lors du lancement de la séance.';
-                    $feedback.removeClass('d-none alert-success').addClass('alert-danger').text(msg);
-                    $btn.prop('disabled', false);
-                }
-            });
-        });
-
-        $createBtn.on('click', function () {
-            const groupeId = $createGroupeSelect.val();
-            if (!groupeId) {
-                $feedback.removeClass('d-none alert-success').addClass('alert-danger')
-                    .text('Veuillez sélectionner un groupe.');
-                return;
-            }
-
-            $createBtn.prop('disabled', true);
-            $feedback.addClass('d-none').removeClass('alert-success alert-danger').empty();
-
-            $.ajax({
-                url: createConfirmUrl,
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
-                data: { groupe_id: groupeId },
-                success: function (res) {
-                    $createBtn.removeClass('btn-success').addClass('btn-outline-success')
-                        .html('<i class="fas fa-check mr-1"></i> Créée et lancée');
-                    $feedback.removeClass('d-none alert-danger').addClass('alert-success')
-                        .text((res && res.message) ? res.message : 'Séance planning créée et lancée.');
-                    if (res && res.redirect_url) {
-                        const $link = $('<a>', {
-                            href: res.redirect_url,
-                            class: 'btn btn-sm btn-info ml-2',
-                            text: 'Ouvrir la feuille'
-                        });
-                        $createBtn.after($link);
-                    }
-                },
-                error: function (xhr) {
-                    const msg = (xhr.responseJSON && xhr.responseJSON.message)
-                        ? xhr.responseJSON.message
-                        : 'Erreur lors de la création de la séance planning.';
-                    $feedback.removeClass('d-none alert-success').addClass('alert-danger').text(msg);
-                    $createBtn.prop('disabled', false);
-                }
-            });
-        });
-
-        // Détection périodique du passage vers la séance suivante (S1 -> S2 -> S3)
-        setInterval(function () {
-            if ($modal.hasClass('show')) {
-                return;
-            }
-            $.ajax({
-                url: checkUrl,
-                method: 'GET',
-                headers: { 'Accept': 'application/json' },
-                success: function (res) {
-                    if (res && res.mode) {
-                        renderPlanningModal(res, true);
-                    }
-                }
-            });
-        }, 120000);
-    });
-</script>
-@endpush
 @endif

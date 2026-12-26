@@ -37,8 +37,70 @@
         </div>
     </div>
 
-    {{-- Partie droite : Rôle actif + Sélecteur 3 Thèmes + Actions --}}
+    {{-- Partie centre (md+) : Raccourcis dynamiques les plus consultés (1 à 5 icônes max) --}}
+    @if (!empty($topbarTopMenuItems))
+        <nav class="hidden md:inline-flex shrink-0 items-center gap-0.5 rounded-lg border p-0.5"
+             style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);"
+             aria-label="{{ __('Accès rapides les plus consultés') }}"
+             data-aui-top-shortcuts>
+            @foreach ($topbarTopMenuItems as $shortcut)
+                @php
+                    $shortcutIcon = (string) ($shortcut['icon'] ?? 'fas fa-circle');
+                    $shortcutLabel = (string) ($shortcut['label'] ?? '');
+                    $shortcutActive = !empty($shortcut['is_active']);
+                    $shortcutInitials = mb_strtoupper(mb_substr(trim($shortcutLabel), 0, 2));
+                @endphp
+                <a href="{{ $shortcut['url'] }}"
+                   class="aui-btn aui-btn-icon-sm aui-tooltip {{ $shortcutActive ? 'aui-btn-soft' : 'aui-btn-ghost' }}"
+                   aria-label="{{ $shortcutLabel }}"
+                   data-aui-tooltip="{{ $shortcutLabel }}"
+                   @if ($shortcutActive) aria-current="page" @endif>
+                    @if ($shortcutIcon === 'fas fa-circle')
+                        <span class="text-[10px] font-bold leading-none">{{ $shortcutInitials }}</span>
+                    @else
+                        <i class="{{ $shortcutIcon }}"></i>
+                    @endif
+                </a>
+            @endforeach
+        </nav>
+    @endif
+
+    {{-- Partie droite : Raccourcis mobile + Rôle actif + Sélecteur 3 Thèmes + Actions --}}
     <div class="flex shrink-0 items-center gap-2">
+        {{-- Mobile (< md) : Dropdown compact des raccourcis consultés --}}
+        @if (!empty($topbarTopMenuItems))
+            <div class="md:hidden" data-aui-top-shortcuts-mobile>
+                <x-ui.dropdown align="right" width="w-56">
+                    <x-slot:trigger>
+                        <button type="button"
+                                class="aui-btn aui-btn-ghost aui-btn-icon aui-tooltip"
+                                aria-label="{{ __('Accès rapides') }}"
+                                data-aui-tooltip="{{ __('Accès rapides') }}">
+                            <i class="fas fa-bolt"></i>
+                        </button>
+                    </x-slot:trigger>
+
+                    <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider"
+                         style="color: var(--aui-text-muted);">
+                        {{ __('Accès rapides') }}
+                    </div>
+                    @foreach ($topbarTopMenuItems as $shortcut)
+                        @php
+                            $shortcutIcon = (string) ($shortcut['icon'] ?? 'fas fa-circle');
+                            $shortcutLabel = (string) ($shortcut['label'] ?? '');
+                            $shortcutActive = !empty($shortcut['is_active']);
+                        @endphp
+                        <a href="{{ $shortcut['url'] }}"
+                           class="flex items-center gap-2.5 px-3 py-1.5 text-xs transition hover:bg-[var(--aui-surface-subtle)] {{ $shortcutActive ? 'font-semibold' : '' }}"
+                           style="color: {{ $shortcutActive ? 'var(--aui-brand-soft-text)' : 'var(--aui-text)' }};">
+                            <i class="{{ $shortcutIcon }} w-4 shrink-0 text-center text-xs"></i>
+                            <span class="truncate">{{ $shortcutLabel }}</span>
+                        </a>
+                    @endforeach
+                </x-ui.dropdown>
+            </div>
+        @endif
+
         {{-- Indicateur rôle isolé --}}
         @if ($topbarActiveRole !== null && app('router')->has('core.active-role.switch'))
             <form action="{{ route('core.active-role.switch') }}" method="POST" class="hidden sm:inline-flex">

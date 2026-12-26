@@ -3,7 +3,9 @@
 namespace Modules\PkgAbsences\Services;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\SeanceFormation;
 use Modules\PkgAbsences\Models\SeancePlanning;
@@ -12,41 +14,66 @@ use Modules\PkgAbsences\Services\Traits\SeancePlanning\SeancePlanningConfirmTrai
 use Modules\PkgAutorisation\Models\Role;
 
 /**
- * Classe SeancePlanningService pour gérer les créneaux hebdomadaires planifiés.
+ * Service métier SeancePlanning — architecture V3 stateless (`Base3Service`).
  *
- * @uses SeancePlanningConfirmTrait Détection, création à la volée et confirmation du créneau courant
+ * @gapp-version V3
  */
 class SeancePlanningService extends BaseSeancePlanningService
 {
     use SeancePlanningConfirmTrait;
 
     protected ?int $tableRefreshInterval = 3000;
-
+    protected array $booleanFields = ['est_confirmee'];
     protected array $index_with_relations = ['emploiTemps.formateur', 'groupe'];
 
     /**
-     * Cloisonne les séances planifiées pour le rôle formateur.
+     * Cloisonne les séances planifiées pour le rôle formateur de façon stateless (`Base3Service`).
      */
-    public function allQuery(array $params = [], $query = null): Builder
+    protected function applyOwnershipScope(Builder $query): Builder
     {
-        $builder = parent::allQuery($params, $query);
-        $user = Auth::user();
-
-        if ($user && !$user->hasRole('root') && !$user->hasRole(Role::ADMIN_ROLE) && $user->hasRole(Role::FORMATEUR_ROLE)) {
-            $formateurId = $user->formateur?->id ?? session('formateur_id');
-            $formateurId
-                ? $builder->whereHas('emploiTemps', fn (Builder $q) => $q->where('formateur_id', (int) $formateurId))
-                : $builder->whereRaw('1 = 0');
+        if (!$this->shouldScopeByOwnership()) {
+            return $query;
         }
 
-        return $builder;
+        $user = Auth::user();
+        if (!$user || $user->hasAnyRole(['root', Role::ADMIN_ROLE, Role::SURVEILLANT_GENERAL_ROLE])) {
+            return $query;
+        }
+
+        if ($user->hasRole(Role::FORMATEUR_ROLE)) {
+            $formateurId = $user->formateur?->id ?? session('formateur_id');
+
+            return $formateurId
+                ? $query->whereHas('emploiTemps', fn (Builder $q) => $q->where('formateur_id', (int) $formateurId))
+                : $query->whereRaw('1 = 0');
+        }
+
+        return parent::applyOwnershipScope($query);
     }
 
     /**
-     * Valide que le groupe appartient au formateur connecté (hors admin/root) et initialise est_confirmee.
+     * Sérialise jour_semaine en entier + libellés groupe/formateur/emploi et URL de lancement pour ActiveUI.
      *
-     * @throws BlException
+     * @return array<string, mixed>
      */
+    public function serializeItem(Model $item): array
+    {
+        $item->loadMissing(['emploiTemps.formateur', 'groupe']);
+
+        $data = parent::serializeItem($item);
+        $data['jour_semaine'] = $item->jour_semaine !== null ? (int) $item->jour_semaine : null;
+
+        return array_merge($data, [
+            'emploi_temps_label' => $item->emploiTemps ? (string) $item->emploiTemps : null,
+            'groupe_label' => $item->groupe ? ($item->groupe->code ?? (string) $item->groupe) : null,
+            'jour_semaine_label' => $item->jour_semaine_label,
+            'formateur_label' => $item->emploiTemps?->formateur ? (string) $item->emploiTemps->formateur : null,
+            'confirmer_url' => Route::has('seancePlannings.confirmer')
+                ? route('seancePlannings.confirmer', ['id' => $item->id])
+                : null,
+        ]);
+    }
+
     public function beforeCreateRules(array &$data): void
     {
         if (!array_key_exists('est_confirmee', $data)) {
@@ -56,11 +83,6 @@ class SeancePlanningService extends BaseSeancePlanningService
         $this->verifierGroupePourFormateurConnecte($data['groupe_id'] ?? null);
     }
 
-    /**
-     * Valide que le groupe modifié reste autorisé pour le formateur connecté.
-     *
-     * @throws BlException
-     */
     public function beforeUpdateRules(array &$data, $id): void
     {
         if (array_key_exists('groupe_id', $data)) {
@@ -86,11 +108,6 @@ class SeancePlanningService extends BaseSeancePlanningService
         }
     }
 
-    /**
-     * Empêche la suppression d'une séance planning si des séances de formation y sont rattachées.
-     *
-     * @throws BlException
-     */
     public function beforeDeleteRules($seancePlanning): void
     {
         if (!$seancePlanning) {
@@ -108,9 +125,6 @@ class SeancePlanningService extends BaseSeancePlanningService
         }
     }
 
-    /**
-     * Recherche un créneau de planning ou le crée s'il n'existe pas encore.
-     */
     public function findOrCreatePlanning(
         int $emploiTempId,
         int $groupeId,

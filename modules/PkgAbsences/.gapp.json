@@ -6,6 +6,30 @@
       "mode": "v3",
       "updated_at": "2026-12-26T12:29:30.704Z",
       "generation_mode": "embedded_crud"
+    },
+    "Presence": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T16:50:33.067Z",
+      "generation_mode": "full_crud"
+    },
+    "SeanceFormation": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T16:52:41.323Z",
+      "generation_mode": "full_crud"
+    },
+    "SeancePlanning": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T16:54:35.964Z",
+      "generation_mode": "full_crud"
+    },
+    "EmploiTemp": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T16:54:46.967Z",
+      "generation_mode": "full_crud"
     }
   }
 }

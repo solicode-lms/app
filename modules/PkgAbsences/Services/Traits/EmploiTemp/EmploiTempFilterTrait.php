@@ -12,20 +12,19 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\FormateurService;
 
 /**
- * Trait dédié aux filtres FilterUI et au cloisonnement par rôle des emplois du temps.
+ * Trait dédié au filtrage stateless V3 et au cloisonnement par rôle des emplois du temps.
  */
 trait EmploiTempFilterTrait
 {
-    public function initFieldsFilterable()
+    public function initFieldsFilterable(): void
     {
-        $scopeVariables = $this->viewState->getScopeVariables('emploiTemp');
         $this->fieldsFilterable = [];
 
         $user = Auth::user();
-        $isRootOrAdmin = $user && $user->hasAnyRole(['root', Role::ADMIN_ROLE]);
+        $isRootOrAdmin = $user && $user->hasAnyRole(['root', Role::ADMIN_ROLE, Role::SURVEILLANT_GENERAL_ROLE]);
         $isFormateur = $user && $user->hasRole(Role::FORMATEUR_ROLE) && !$isRootOrAdmin;
 
-        if (!$isFormateur && !array_key_exists('formateur_id', $scopeVariables)) {
+        if (!$isFormateur) {
             $formateurIds = $this->getAvailableFilterValues('formateur_id');
             $formateurs = app(FormateurService::class)->getByIds($formateurIds);
 
@@ -40,19 +39,17 @@ trait EmploiTempFilterTrait
             }
         }
 
-        if (!array_key_exists('annee_formation_id', $scopeVariables)) {
-            $anneeFormationIds = $this->getAvailableFilterValues('annee_formation_id');
-            $anneeFormations = app(AnneeFormationService::class)->getByIds($anneeFormationIds);
+        $anneeFormationIds = $this->getAvailableFilterValues('annee_formation_id');
+        $anneeFormations = app(AnneeFormationService::class)->getByIds($anneeFormationIds);
 
-            if ($anneeFormations->count() > 1) {
-                $this->fieldsFilterable[] = $this->generateManyToOneFilter(
-                    __('PkgFormation::anneeFormation.plural'),
-                    'annee_formation_id',
-                    AnneeFormation::class,
-                    'titre',
-                    $anneeFormations
-                );
-            }
+        if ($anneeFormations->count() > 1) {
+            $this->fieldsFilterable[] = $this->generateManyToOneFilter(
+                __('PkgFormation::anneeFormation.plural'),
+                'annee_formation_id',
+                AnneeFormation::class,
+                'titre',
+                $anneeFormations
+            );
         }
 
         $this->fieldsFilterable[] = [
@@ -76,26 +73,49 @@ trait EmploiTempFilterTrait
         ];
     }
 
-    protected function appliquerCloisonnementEtFiltres(Builder $builder): void
+    /**
+     * Cloisonne les emplois du temps pour le rôle formateur de façon stateless (`Base3Service`).
+     */
+    protected function applyOwnershipScope(Builder $query): Builder
     {
-        $user = Auth::user();
-        if ($user && !$user->hasRole('root') && !$user->hasRole(Role::ADMIN_ROLE) && $user->hasRole(Role::FORMATEUR_ROLE)) {
-            $formateurId = $user->formateur?->id ?? session('formateur_id');
-            $formateurId
-                ? $builder->where('emploi_temps.formateur_id', (int) $formateurId)
-                : $builder->whereRaw('1 = 0');
+        if (!$this->shouldScopeByOwnership()) {
+            return $query;
         }
 
-        $filterVariables = $this->viewState->getFilterVariables($this->modelName);
+        $user = Auth::user();
+        if (!$user || $user->hasAnyRole(['root', Role::ADMIN_ROLE, Role::SURVEILLANT_GENERAL_ROLE])) {
+            return $query;
+        }
 
+        if ($user->hasRole(Role::FORMATEUR_ROLE)) {
+            $formateurId = $user->formateur?->id ?? session('formateur_id');
+
+            return $formateurId
+                ? $query->where('emploi_temps.formateur_id', (int) $formateurId)
+                : $query->whereRaw('1 = 0');
+        }
+
+        return parent::applyOwnershipScope($query);
+    }
+
+    /**
+     * Intercepte les filtres virtuels (`etat_actif`, `gestion_auto`) avant `parent::filter()`.
+     */
+    public function filter(Builder $builder, $model, array $filterVariables): void
+    {
         $etatActif = $filterVariables['etat_actif'] ?? null;
+        $gestionAuto = $filterVariables['gestion_auto'] ?? null;
+
+        unset($filterVariables['etat_actif'], $filterVariables['gestion_auto']);
+
+        parent::filter($builder, $model, $filterVariables);
+
         if ($etatActif === 'actif') {
             $builder->where('emploi_temps.est_actif', true);
         } elseif ($etatActif === 'inactif') {
             $builder->where('emploi_temps.est_actif', false);
         }
 
-        $gestionAuto = $filterVariables['gestion_auto'] ?? null;
         if (!empty($gestionAuto) && Schema::hasColumn('emploi_temps', 'gestion_automatique_absence')) {
             $defaultAuto = $this->getDefaultGestionAutomatiqueAbsence();
             if ($gestionAuto === 'active') {

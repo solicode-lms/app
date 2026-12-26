@@ -489,6 +489,44 @@
     }
 
     /* ------------------------------------------------------------------------
+       Infobulle instantanée (.aui-tooltip / [data-aui-tooltip])
+       ------------------------------------------------------------------------ */
+    .aui-tooltip,
+    [data-aui-tooltip] {
+        position: relative;
+    }
+
+    [data-aui-tooltip]::after {
+        content: attr(data-aui-tooltip);
+        position: absolute;
+        top: calc(100% + 0.45rem);
+        left: 50%;
+        transform: translateX(-50%) translateY(-2px);
+        z-index: var(--aui-z-dropdown);
+        padding: 0.3rem 0.55rem;
+        border-radius: var(--aui-radius-sm);
+        border: 1px solid var(--aui-border-strong);
+        background-color: var(--aui-surface);
+        color: var(--aui-text);
+        box-shadow: var(--aui-shadow-md);
+        font-size: 0.72rem;
+        font-weight: 500;
+        line-height: 1.25;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 100ms ease, transform 100ms ease, visibility 100ms ease;
+    }
+
+    [data-aui-tooltip]:hover::after,
+    [data-aui-tooltip]:focus-visible::after {
+        opacity: 1;
+        visibility: visible;
+        transform: translateX(-50%) translateY(0);
+    }
+
+    /* ------------------------------------------------------------------------
        Primitives Widgets Tableau de bord (.aui-widget-*)
        ------------------------------------------------------------------------ */
     .aui-widget-scaled {

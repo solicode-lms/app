@@ -23,6 +23,11 @@
                 'tab' => 'etatRealisationTaches',
             ],
             [
+                'channel' => 'formateur.emploiTemps',
+                'foreignKey' => 'formateur_id',
+                'tab' => 'emploiTemps',
+            ],
+            [
                 'channel' => 'formateur.suiviAccompagnements',
                 'foreignKey' => 'formateur_id',
                 'tab' => 'suiviAccompagnements',
@@ -99,6 +104,15 @@
                     @click="activeTab = 'etatRealisationTaches'">
                 <i class="fas fa-check"></i>
                 <span>{{ __('PkgRealisationTache::etatRealisationTache.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'emploiTemps'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'emploiTemps'">
+                <i class="fas fa-calendar-alt"></i>
+                <span>{{ __('PkgAbsences::emploiTemp.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -440,6 +454,19 @@
                 'sysColors' => $sysColors ?? collect(),
                 'formateurs' => $formateurs ?? collect(),
                 'etatRealisationTachePermissions' => $etatRealisationTachePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'emploiTemps'" x-cloak>
+            @include('PkgAbsences::emploiTemp._index', [
+                'isMany' => true,
+                'channel' => 'formateur.emploiTemps',
+                'modalIdPrefix' => 'formateur-emploiTemps',
+                'includeModals' => false,
+                'lockedFields' => ['formateur_id'],
+                'formateurs' => $formateurs ?? collect(),
+                'anneeFormations' => $anneeFormations ?? collect(),
+                'emploiTempPermissions' => $emploiTempPermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}

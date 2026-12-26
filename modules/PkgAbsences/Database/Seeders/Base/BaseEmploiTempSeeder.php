@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgAutorisation\Models\User;
 
 class BaseEmploiTempSeeder extends Seeder
 {
-    public static int $order = 123;
+    public static int $order = 119;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,16 +87,16 @@ class BaseEmploiTempSeeder extends Seeder
                 }
 
 
-                $emploiTempData =[
-                        "titre" => isset($row["titre"]) && $row["titre"] !== "" ? $row["titre"] : null,
-                        "date_debut" => isset($row["date_debut"]) && $row["date_debut"] !== "" ? $row["date_debut"] : null,
-                        "date_fin" => isset($row["date_fin"]) && $row["date_fin"] !== "" ? $row["date_fin"] : null,
-                        "formateur_id" => $formateur_id,
-                        "annee_formation_id" => $annee_formation_id,
-                        "remarque" => isset($row["remarque"]) && $row["remarque"] !== "" ? $row["remarque"] : null,
-                        "est_actif" => isset($row["est_actif"]) && $row["est_actif"] !== "" ? $row["est_actif"] : null,
-                        "gestion_automatique_absence" => isset($row["gestion_automatique_absence"]) && $row["gestion_automatique_absence"] !== "" ? $row["gestion_automatique_absence"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $emploiTempData = [
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
+                        'date_debut' => isset($row['date_debut']) && $row['date_debut'] !== '' ? $row['date_debut'] : null,
+                        'date_fin' => isset($row['date_fin']) && $row['date_fin'] !== '' ? $row['date_fin'] : null,
+                        'formateur_id' => $formateur_id,
+                        'annee_formation_id' => $annee_formation_id,
+                        'remarque' => isset($row['remarque']) && $row['remarque'] !== '' ? $row['remarque'] : null,
+                        'est_actif' => isset($row['est_actif']) && $row['est_actif'] !== '' ? (bool) $row['est_actif'] : false,
+                        'gestion_automatique_absence' => isset($row['gestion_automatique_absence']) && $row['gestion_automatique_absence'] !== '' ? (bool) $row['gestion_automatique_absence'] : false,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $emploiTemp = null;
@@ -110,6 +110,7 @@ class BaseEmploiTempSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

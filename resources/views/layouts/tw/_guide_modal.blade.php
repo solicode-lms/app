@@ -50,11 +50,11 @@
                         });
                         if (!response.ok) {
                             throw new Error(response.status === 403
-                                ? '{{ __("Vous n'avez pas accès à ce guide utilisateur.") }}'
-                                : '{{ __('Impossible de charger le guide utilisateur.') }}');
+                                ? @js(__("Vous n'avez pas accès à ce guide utilisateur."))
+                                : @js(__('Impossible de charger le guide utilisateur.')));
                         }
                         const data = await response.json();
-                        this.title = data.title || '{{ __('Guide Utilisateur') }}';
+                        this.title = data.title || @js(__('Guide Utilisateur'));
                         this.html = data.html || '';
                         this.toc = Array.isArray(data.toc) ? data.toc : [];
                         this.guides = Array.isArray(data.accessible_guides) ? data.accessible_guides : [];
@@ -75,7 +75,7 @@
                             }
                         });
                     } catch (err) {
-                        this.error = err instanceof Error ? err.message : '{{ __('Erreur de chargement.') }}';
+                        this.error = err instanceof Error ? err.message : @js(__('Erreur de chargement.'));
                     } finally {
                         this.loading = false;
                     }

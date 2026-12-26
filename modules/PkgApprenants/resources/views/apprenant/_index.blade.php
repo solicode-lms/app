@@ -357,6 +357,31 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @include('PkgAbsences::presence._fields', [
+        'channel' => 'apprenant.presences',
+        'modalIdPrefix' => 'apprenant-presences',
+        'lockedFields' => ['apprenant_id'],
+        'editableFields' => [],
+        'seanceFormations' => $seanceFormations ?? collect(),
+    ])
+    @include('PkgAbsences::presence._show', [
+        'channel' => 'apprenant.presences',
+        'modalIdPrefix' => 'apprenant-presences',
+    ])
+    @include('PkgAbsences::presenceTacheAbsence._fields', [
+        'channel' => 'presence.presenceTacheAbsences',
+        'modalIdPrefix' => 'presence-presenceTacheAbsences',
+        'lockedFields' => ['presence_id'],
+        'editableFields' => [],
+        'realisationTaches' => $realisationTaches ?? collect(),
+        'ancienEtatRealisationTaches' => $ancienEtatRealisationTaches ?? collect(),
+    ])
+    @include('PkgAbsences::presenceTacheAbsence._show', [
+        'channel' => 'presence.presenceTacheAbsences',
+        'modalIdPrefix' => 'presence-presenceTacheAbsences',
+    ])
 @endif
 @show
 @php

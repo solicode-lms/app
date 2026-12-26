@@ -12,6 +12,55 @@ use Modules\PkgAutorisation\Models\Role;
 
 class PresenceController extends BasePresenceController
 {
+    protected array $filterableFields = [
+        'seance_formation_id',
+        'apprenant_id',
+        'date_debut',
+        'date_fin',
+        'seanceFormation.seancePlanning.code_seance',
+        'seanceFormation.seancePlanning.groupe_id',
+        'seanceFormation.seancePlanning.emploiTemps.formateur_id',
+        'statut_calcule',
+    ];
+
+    /**
+     * Exclut `date_debut` et `date_fin` (rendus en `<input type="date">` dans `custom/_secondary_actions.blade.php`).
+     *
+     * @return array<string, mixed>
+     */
+    protected function indexViewData(): array
+    {
+        $viewData = parent::indexViewData();
+        $viewData['filters'] = collect($this->presenceService->getFieldsFilterable())
+            ->reject(static fn (array $f) => in_array($f['field'] ?? '', ['date_debut', 'date_fin'], true))
+            ->values()
+            ->all();
+
+        return $viewData;
+    }
+
+    /**
+     * Ajoute les compteurs de la séance lorsque la liste JSON est filtrée sur `seance_formation_id`.
+     */
+    public function index(Request $request)
+    {
+        $response = parent::index($request);
+
+        if (($request->wantsJson() || $request->ajax()) && $response instanceof JsonResponse) {
+            $filters = $this->extractIndexFilters($request);
+            $seanceFormationId = (int) ($filters['seance_formation_id'] ?? 0);
+            if ($seanceFormationId > 0) {
+                $payload = $response->getData(true);
+                if (is_array($payload)) {
+                    $payload['seance_statut_counts'] = $this->presenceService->getStatutCountsForSeance($seanceFormationId);
+                    $response->setData($payload);
+                }
+            }
+        }
+
+        return $response;
+    }
+
     /**
      * Vérifie si l'apprenant connecté a une séance active en attente de confirmation.
      *

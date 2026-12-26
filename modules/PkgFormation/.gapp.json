@@ -4,7 +4,7 @@
     "AnneeFormation": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T15:27:30.267Z",
+      "updated_at": "2026-12-26T16:56:52.952Z",
       "generation_mode": "full_crud"
     },
     "Module": {
@@ -28,7 +28,7 @@
     "Formateur": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T15:27:59.461Z",
+      "updated_at": "2026-12-26T16:57:25.788Z",
       "generation_mode": "full_crud"
     }
   }

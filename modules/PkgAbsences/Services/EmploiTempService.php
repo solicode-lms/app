@@ -3,8 +3,9 @@
 namespace Modules\PkgAbsences\Services;
 
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgAbsences\Services\Base\BaseEmploiTempService;
@@ -14,9 +15,9 @@ use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgFormation\Services\AnneeFormationService;
 
 /**
- * Classe EmploiTempService pour gérer la persistance et l'automatisation des emplois du temps.
+ * Service métier EmploiTemp — architecture V3 stateless (`Base3Service`).
  *
- * @uses EmploiTempActionsTrait Clôture, auto-création et clonage des emplois du temps
+ * @gapp-version V3
  */
 class EmploiTempService extends BaseEmploiTempService
 {
@@ -24,13 +25,15 @@ class EmploiTempService extends BaseEmploiTempService
     use EmploiTempFilterTrait;
 
     protected ?int $tableRefreshInterval = 3000;
-
-    /**
-     * Valeur par défaut de la gestion automatique d'absence (paramétrable côté Service, non figée en BDD).
-     */
     protected bool $defaultGestionAutomatiqueAbsence = true;
-
     protected array $index_with_relations = ['formateur', 'anneeFormation', 'seancePlannings.groupe'];
+
+    protected array $filterableFieldNames = [
+        'formateur_id',
+        'annee_formation_id',
+        'etat_actif',
+        'gestion_auto',
+    ];
 
     public function defaultSort($query)
     {
@@ -38,14 +41,6 @@ class EmploiTempService extends BaseEmploiTempService
             ->orderByDesc('emploi_temps.est_actif')
             ->orderByDesc('emploi_temps.date_debut')
             ->orderByDesc('emploi_temps.id');
-    }
-
-    public function getPartialViewName(string $viewType): string
-    {
-        return match ($viewType) {
-            'table' => 'PkgAbsences::emploiTemp.custom._table',
-            default => 'PkgAbsences::emploiTemp.custom._table',
-        };
     }
 
     public function getDefaultGestionAutomatiqueAbsence(): bool
@@ -60,10 +55,6 @@ class EmploiTempService extends BaseEmploiTempService
         return $this;
     }
 
-    /**
-     * Résout si la gestion automatique d'absence est active pour un emploi du temps,
-     * en utilisant la valeur par défaut du Service lorsque le champ est null en base.
-     */
     public function estGestionAutomatiqueActive(EmploiTemp $emploiTemp): bool
     {
         if ($emploiTemp->gestion_automatique_absence === null) {
@@ -74,48 +65,88 @@ class EmploiTempService extends BaseEmploiTempService
     }
 
     /**
-     * Pré-remplit les champs par défaut lors de la création dans le formulaire dynamique.
+     * Pré-remplit les champs par défaut lors de la création dans `entityFormModal`.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
      */
-    public function dataCalcul($data)
+    public function dataCalcul(array $data): array
     {
-        $emploiTemp = parent::dataCalcul($data);
+        $result = parent::dataCalcul($data);
 
-        if (empty($emploiTemp->id)) {
+        if (empty($result['id'])) {
             $now = Carbon::now();
             $formateurRestreintId = $this->getFormateurConnecteNonAdminId();
             if ($formateurRestreintId !== null) {
-                $emploiTemp->formateur_id = $formateurRestreintId;
-            } elseif (empty($emploiTemp->formateur_id)) {
-                $emploiTemp->formateur_id = session('formateur_id') ?? Auth::user()?->formateur?->id;
+                $result['formateur_id'] = $formateurRestreintId;
+            } elseif (empty($result['formateur_id'])) {
+                $result['formateur_id'] = session('formateur_id') ?? Auth::user()?->formateur?->id;
             }
-            if (empty($emploiTemp->annee_formation_id)) {
-                $emploiTemp->annee_formation_id = app(AnneeFormationService::class)->getCurrentAnneeFormation()->id;
+
+            if (empty($result['annee_formation_id'])) {
+                $result['annee_formation_id'] = app(AnneeFormationService::class)->getCurrentAnneeFormation()->id;
             }
-            if (empty($emploiTemp->date_debut)) {
-                $emploiTemp->date_debut = $now->toDateString();
+            if (empty($result['date_debut'])) {
+                $result['date_debut'] = $now->toDateString();
             }
-            if (empty($emploiTemp->date_fin)) {
-                $emploiTemp->date_fin = $this->getDateFinAnneeFormation(Carbon::parse($emploiTemp->date_debut))->toDateString();
+            if (empty($result['date_fin'])) {
+                $result['date_fin'] = $this->getDateFinAnneeFormation(Carbon::parse($result['date_debut']))->toDateString();
             }
-            if (empty($emploiTemp->titre)) {
-                $emploiTemp->titre = 'Emploi du temps - Du ' . Carbon::parse($emploiTemp->date_debut)->format('d/m/Y');
+            if (empty($result['titre'])) {
+                $result['titre'] = 'Emploi du temps - Du ' . Carbon::parse($result['date_debut'])->format('d/m/Y');
             }
-            if ($emploiTemp->est_actif === null) {
-                $emploiTemp->est_actif = true;
+            if (!array_key_exists('est_actif', $result) || $result['est_actif'] === null) {
+                $result['est_actif'] = true;
             }
-            if ($emploiTemp->gestion_automatique_absence === null) {
-                $emploiTemp->gestion_automatique_absence = $this->getDefaultGestionAutomatiqueAbsence();
+            if (!array_key_exists('gestion_automatique_absence', $result) || $result['gestion_automatique_absence'] === null) {
+                $result['gestion_automatique_absence'] = $this->getDefaultGestionAutomatiqueAbsence();
             }
         }
 
-        return $emploiTemp;
+        return $result;
     }
 
     /**
-     * Valide la cohérence des dates et complète les métadonnées avant création.
+     * Sérialise les dates ISO, le résumé des créneaux et les URLs d'action pour ActiveUI.
      *
-     * @throws BlException
+     * @return array<string, mixed>
      */
+    public function serializeItem(Model $item): array
+    {
+        $item->loadMissing(['formateur', 'anneeFormation', 'seancePlannings.groupe']);
+
+        $data = parent::serializeItem($item);
+        $data['date_debut'] = $item->date_debut ? Carbon::parse($item->date_debut)->format('Y-m-d') : null;
+        $data['date_fin'] = $item->date_fin ? Carbon::parse($item->date_fin)->format('Y-m-d') : null;
+
+        $plannings = $item->seancePlannings ?? collect();
+        $resumeGroupes = $plannings
+            ->groupBy(static fn ($sp) => $sp->groupe?->code ?? $sp->groupe?->nom ?? 'Groupe')
+            ->map(static fn ($items, $grp) => $grp . ' (' . $items->pluck('code_seance')->unique()->sort()->implode(', ') . ')')
+            ->values()
+            ->take(3)
+            ->implode(' · ');
+
+        return array_merge($data, [
+            'date_debut_label' => $item->date_debut ? Carbon::parse($item->date_debut)->format('d/m/Y') : '—',
+            'date_fin_label' => $item->date_fin ? Carbon::parse($item->date_fin)->format('d/m/Y') : '—',
+            'formateur_label' => $item->formateur ? (string) $item->formateur : null,
+            'annee_label' => $item->anneeFormation ? (string) $item->anneeFormation : null,
+            'nb_creneaux' => $plannings->count(),
+            'resume_groupes' => $resumeGroupes,
+            'auto_active' => $item instanceof EmploiTemp ? $this->estGestionAutomatiqueActive($item) : true,
+            'show_url' => Route::has('emploiTemps.show')
+                ? route('emploiTemps.show', ['emploiTemp' => $item->id])
+                : null,
+            'activer_url' => Route::has('emploiTemps.activer')
+                ? route('emploiTemps.activer', ['id' => $item->id])
+                : null,
+            'cloner_url' => Route::has('emploiTemps.cloner')
+                ? route('emploiTemps.cloner', ['id' => $item->id])
+                : null,
+        ]);
+    }
+
     public function beforeCreateRules(array &$data): void
     {
         $formateurRestreintId = $this->getFormateurConnecteNonAdminId();
@@ -164,9 +195,6 @@ class EmploiTempService extends BaseEmploiTempService
         }
     }
 
-    /**
-     * Clôture les autres emplois du temps actifs uniquement si le nouvel emploi est actif.
-     */
     public function afterCreateRules(EmploiTemp $emploiTemp): void
     {
         if ($emploiTemp->est_actif) {
@@ -178,11 +206,6 @@ class EmploiTempService extends BaseEmploiTempService
         }
     }
 
-    /**
-     * Valide la cohérence des dates lors d'une mise à jour.
-     *
-     * @throws BlException
-     */
     public function beforeUpdateRules(array &$data, $id): void
     {
         $formateurRestreintId = $this->getFormateurConnecteNonAdminId();
@@ -205,9 +228,6 @@ class EmploiTempService extends BaseEmploiTempService
         }
     }
 
-    /**
-     * Lorsqu'un emploi du temps passe à l'état actif, clôture les anciens emplois actifs du formateur.
-     */
     public function afterUpdateRules(EmploiTemp $emploiTemp, $id): void
     {
         if ($emploiTemp->est_actif) {
@@ -219,20 +239,6 @@ class EmploiTempService extends BaseEmploiTempService
         }
     }
 
-    /**
-     * Cloisonne les emplois du temps pour le rôle formateur et applique les filtres FilterUI.
-     */
-    public function allQuery(array $params = [], $query = null): Builder
-    {
-        $builder = parent::allQuery($params, $query);
-        $this->appliquerCloisonnementEtFiltres($builder);
-
-        return $builder;
-    }
-
-    /**
-     * Retourne l'ID du formateur connecté s'il s'agit d'un profil formateur non-admin/root.
-     */
     public function getFormateurConnecteNonAdminId(): ?int
     {
         $user = Auth::user();
@@ -247,21 +253,5 @@ class EmploiTempService extends BaseEmploiTempService
         }
 
         return null;
-    }
-
-    /**
-     * Ajoute la permission create-emploiTemp dans le tableau transmis aux vues TableUI (bouton Cloner).
-     */
-    public function prepareDataForIndexView(array $params = []): array
-    {
-        $data = parent::prepareDataForIndexView($params);
-        $interval = $this->getTableRefreshInterval();
-        $canCreate = Auth::user()?->can('create-emploiTemp') ?? false;
-        $data['tableRefreshInterval'] = $interval;
-        $data['emploiTemp_compact_value']['tableRefreshInterval'] = $interval;
-        $data['emploiTemps_permissions']['create-emploiTemp'] = $canCreate;
-        $data['emploiTemp_compact_value']['emploiTemps_permissions']['create-emploiTemp'] = $canCreate;
-
-        return $data;
     }
 }

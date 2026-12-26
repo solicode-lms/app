@@ -2,7 +2,7 @@
 
 namespace Modules\PkgAbsences\Controllers;
 
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\App\Exceptions\BlException;
@@ -13,45 +13,90 @@ use Modules\PkgAutorisation\Models\Role;
 
 class EmploiTempController extends BaseEmploiTempController
 {
+    protected array $filterableFields = [
+        'formateur_id',
+        'annee_formation_id',
+        'etat_actif',
+        'gestion_auto',
+    ];
+
     /**
-     * Restreint la liste des formateurs au seul formateur connecté et pré-remplit les valeurs par défaut.
+     * Restreint la liste des formateurs au seul formateur connecté pour les modales V3.
+     *
+     * @return array<string, mixed>
      */
-    protected function dataForCreateView(): array
+    protected function indexViewData(): array
     {
-        $viewData = parent::dataForCreateView();
+        $viewData = parent::indexViewData();
         $formateurConnecte = $this->getFormateurConnecteNonAdmin();
 
         if ($formateurConnecte) {
             $viewData['formateurs'] = collect([$formateurConnecte]);
+            $viewData['groupes'] = $formateurConnecte->groupes()->orderBy('nom')->get();
             $viewData['isFormateurRestreint'] = true;
         } else {
             $viewData['isFormateurRestreint'] = false;
         }
-
-        $viewData['itemEmploiTemp'] = $this->emploiTempService->dataCalcul(
-            $viewData['itemEmploiTemp']->getAttributes()
-        );
 
         return $viewData;
     }
 
     /**
-     * Restreint le sélecteur formateur au formateur connecté lors de l'édition.
+     * Pré-remplit les champs calculés (`titre`, `date_debut`, `date_fin` 31/07, `est_actif`, `gestion_automatique_absence`).
      */
-    protected function dataForEditView(string $id): array
+    public function create()
     {
-        $viewData = parent::dataForEditView($id);
-        $formateurConnecte = $this->getFormateurConnecteNonAdmin();
+        $this->authorizeAction('create');
+        $owned = $this->resolveOwnedFormConfig();
+        $defaults = array_merge($this->defaultFormFields(), $owned['defaults']);
 
-        if ($formateurConnecte) {
-            $viewData['formateurs'] = collect([$formateurConnecte]);
-            $viewData['itemEmploiTemp']->formateur_id = $formateurConnecte->id;
-            $viewData['isFormateurRestreint'] = true;
-        } else {
-            $viewData['isFormateurRestreint'] = false;
+        return response()->json([
+            'item' => $this->emploiTempService->dataCalcul($defaults),
+            'lockedFields' => $owned['lockedFields'],
+        ]);
+    }
+
+    /**
+     * Après création (hors AJAX), redirige vers la fiche détaillée pour ajouter les créneaux.
+     */
+    public function store(EmploiTempRequest $request)
+    {
+        $response = parent::store($request);
+
+        if (!$request->wantsJson() && !$request->ajax() && $response instanceof JsonResponse) {
+            $payload = $response->getData(true);
+            $createdId = $payload['item']['id'] ?? null;
+            if ($createdId) {
+                return redirect()
+                    ->route('emploiTemps.show', ['emploiTemp' => (int) $createdId])
+                    ->with('success', $payload['message'] ?? __('Création réussie.'));
+            }
         }
 
-        return $viewData;
+        return $response;
+    }
+
+    /**
+     * Retourne JSON en AJAX ou rend la fiche détaillée des créneaux ActiveUI en navigation directe.
+     */
+    public function show(string $id)
+    {
+        $request = request();
+        if ($request->wantsJson() || $request->ajax()) {
+            return parent::show($id);
+        }
+
+        $emploiTemp = $this->emploiTempService->edit((int) $id);
+        abort_if(!$emploiTemp, 404);
+        $this->authorize('view', $emploiTemp);
+
+        $emploiTemp->loadMissing(['formateur', 'anneeFormation', 'seancePlannings']);
+
+        return view('PkgAbsences::emploiTemp.custom.show', array_merge([
+            'itemEmploiTemp' => $emploiTemp,
+            'permissions' => $this->buildEntityPermissions('emploiTemp'),
+            'seancePlanningPermissions' => $this->buildEntityPermissions('seancePlanning'),
+        ], $this->indexViewData()));
     }
 
     private function getFormateurConnecteNonAdmin()
@@ -66,25 +111,6 @@ class EmploiTempController extends BaseEmploiTempController
         }
 
         return null;
-    }
-
-    /**
-     * Après création (hors AJAX), redirige vers la fiche détaillée pour ajouter les créneaux.
-     */
-    public function store(EmploiTempRequest $request)
-    {
-        $response = parent::store($request);
-
-        if (!$request->ajax() && $response instanceof RedirectResponse) {
-            $targetUrl = $response->getTargetUrl();
-            if (preg_match('#/emploiTemps/(\d+)/edit#', $targetUrl, $matches)) {
-                return redirect()
-                    ->route('emploiTemps.show', ['emploiTemp' => (int) $matches[1]])
-                    ->with('success', session('success'));
-            }
-        }
-
-        return $response;
     }
 
     /**
@@ -124,7 +150,7 @@ class EmploiTempController extends BaseEmploiTempController
     }
 
     /**
-     * Clone un emploi du temps existant en un nouvel emploi inactif (est_actif = false).
+     * Clone un emploi du temps existant en un nouvel emploi inactif (`est_actif = false`).
      *
      * @DynamicPermissionIgnore
      */
@@ -134,7 +160,7 @@ class EmploiTempController extends BaseEmploiTempController
 
         $source = $this->emploiTempService->find($id);
         if (!$source) {
-            return $request->ajax()
+            return $request->wantsJson() || $request->ajax()
                 ? response()->json(['success' => false, 'message' => __('Emploi du temps introuvable.')], 404)
                 : redirect()->route('emploiTemps.index')->with('error', __('Emploi du temps introuvable.'));
         }
@@ -152,13 +178,13 @@ class EmploiTempController extends BaseEmploiTempController
             $nouveau = $this->emploiTempService->clonerEmploiTemp($id);
             $message = __("L'emploi du temps a été cloné (état inactif). Activez-le lorsqu'il est prêt.");
 
-            if ($request->ajax()) {
+            if ($request->wantsJson() || $request->ajax()) {
                 return JsonResponseHelper::success($message, ['entity_id' => $nouveau->id]);
             }
 
             return redirect()->route('emploiTemps.index')->with('success', $message);
         } catch (BlException $e) {
-            if ($request->ajax()) {
+            if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
             }
 

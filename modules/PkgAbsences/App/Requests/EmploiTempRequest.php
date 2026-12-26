@@ -7,7 +7,7 @@ use Modules\PkgAbsences\App\Requests\Base\BaseEmploiTempRequest;
 class EmploiTempRequest extends BaseEmploiTempRequest
 {
     /**
-     * Rend le champ est_actif optionnel (checkbox pouvant être décochée).
+     * Rend est_actif et gestion_automatique_absence optionnels.
      */
     public function rules(): array
     {

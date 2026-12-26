@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Modules\Core\Services\ViewStateService;
 use Modules\PkgAbsences\Database\Seeders\PkgAbsencesPermissionsSeeder;
 use Modules\PkgAbsences\Models\EmploiTemp;
 use Modules\PkgAbsences\Models\Presence;
@@ -55,6 +54,9 @@ class PresenceUiAndPermissionsTest extends TestCase
         $roleApprenant = Role::firstOrCreate(['name' => Role::APPRENANT_ROLE, 'guard_name' => 'web'], ['reference' => Role::APPRENANT_ROLE]);
         $roleAdmin = Role::firstOrCreate(['name' => Role::ADMIN_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_ROLE]);
         $roleAdminFormateur = Role::firstOrCreate(['name' => Role::ADMIN_FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::ADMIN_FORMATEUR_ROLE]);
+
+        $roleAdmin->revokePermissionTo(['index-presence', 'index-emploiTemp']);
+        $roleAdminFormateur->revokePermissionTo(['index-presence', 'index-emploiTemp']);
 
         (new PkgAbsencesPermissionsSeeder())->run();
 
@@ -193,7 +195,6 @@ class PresenceUiAndPermissionsTest extends TestCase
         $ctx = $this->creerContexteComplet();
         $presenceService = app(PresenceService::class);
         $seanceFormationService = app(SeanceFormationService::class);
-        $viewState = app(ViewStateService::class);
 
         $seance = $seanceFormationService->create([
             'formateur_id' => $ctx['formateur']->id,
@@ -212,22 +213,26 @@ class PresenceUiAndPermissionsTest extends TestCase
         $presenceService->confirmerPresenceApprenant($p1->id, $ctx['apprenant1']->id); // A_VERIFIER
         $presenceService->validerPresence($p2->id, false, $ctx['formateur']->id);     // ABSENT
 
-        // Filtre statut_calcule = A_VERIFIER en tant que formateur propriétaire
+        // Filtre statut_calcule = A_VERIFIER en tant que formateur propriétaire (V3 stateless)
         $this->actingAs($ctx['userFormateur']);
-        $viewState->set('filter.presence.seance_formation_id', $seance->id);
-        $viewState->set('filter.presence.statut_calcule', PresenceService::STATUT_A_VERIFIER);
-
-        $resultAVerifier = $presenceService->allQuery()->pluck('presences.id')->all();
+        $resultAVerifier = collect(
+            $presenceService->paginateStateless([
+                'filters' => [
+                    'seance_formation_id' => $seance->id,
+                    'statut_calcule' => PresenceService::STATUT_A_VERIFIER,
+                ],
+            ], 50)->items()
+        )->pluck('id')->all();
         $this->assertSame([$p1->id], $resultAVerifier);
 
         // Un autre formateur ne doit rien voir
         $this->actingAs($ctx['userAutreFormateur']);
-        $viewState->set('filter.presence.statut_calcule', null);
-        $this->assertCount(0, $presenceService->allQuery()->get());
+        $this->assertCount(0, $presenceService->paginateStateless([], 50)->items());
 
         // Apprenant 1 ne voit que sa propre présence
         $this->actingAs($ctx['userApprenant1']);
-        $this->assertSame([$p1->id], $presenceService->allQuery()->pluck('presences.id')->all());
+        $app1Ids = collect($presenceService->paginateStateless([], 50)->items())->pluck('id')->all();
+        $this->assertSame([$p1->id], $app1Ids);
     }
 
     public function test_rendu_vues_custom_et_controle_acces_routes(): void
@@ -244,17 +249,21 @@ class PresenceUiAndPermissionsTest extends TestCase
         $expectedPresenceInterval = (string) app(PresenceService::class)->getTableRefreshInterval();
         $expectedSeanceInterval = (string) app(SeanceFormationService::class)->getTableRefreshInterval();
 
-        // Formateur accède aux vues custom TableUI (3 colonnes + icônes d'appel + polling paramétré)
+        // Formateur accède aux vues custom ActiveUI (3 colonnes + icônes d'appel + polling paramétré)
         $this->actingAs($ctx['userFormateur'])
             ->get(route('presences.index'))
             ->assertOk()
             ->assertSee('Apprenant')
             ->assertSee('Séance')
-            ->assertSee('S2')
             ->assertSee('fa-user-check')
             ->assertSee('fa-user-times')
             ->assertDontSee('window.location.reload')
             ->assertSee($expectedPresenceInterval);
+
+        $this->actingAs($ctx['userFormateur'])
+            ->getJson(route('presences.index'))
+            ->assertOk()
+            ->assertJsonFragment(['code_seance' => 'S2']);
 
         $this->actingAs($ctx['userFormateur'])
             ->get(route('seanceFormations.index'))
@@ -271,22 +280,14 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertSee('name="date_fin"', false)
             ->assertSee('filter-daterange-group')
             ->assertSee('js-daterange-preset')
-            ->assertSee("afterCreateAction = 'show'", false)
             ->assertDontSee('window.location.reload')
+            ->assertDontSee('class="badge ', false)
+            ->assertDontSee('class="btn ', false)
             ->assertSee($expectedSeanceInterval);
 
-        // Table partielle SeanceFormations (sans navbar) : palette sobre sans badges colorés saturés
+        // Formulaire modal V3 SeanceFormation : DataCalcul sur seance_planning_id sans saisie manuelle groupe_id / code_seance
         $this->actingAs($ctx['userFormateur'])
-            ->get(route('seanceFormations.index'), ['X-Requested-With' => 'XMLHttpRequest'])
-            ->assertOk()
-            ->assertDontSee('badge-success', false)
-            ->assertDontSee('badge-info', false)
-            ->assertDontSee('badge-warning', false)
-            ->assertDontSee('badge-danger', false);
-
-        // Formulaire de création SeanceFormation : DataCalcul sur seance_planning_id sans saisie manuelle groupe_id / code_seance
-        $this->actingAs($ctx['userFormateur'])
-            ->get(route('seanceFormations.create'))
+            ->get(route('seanceFormations.index'))
             ->assertOk()
             ->assertSee('seance_planning_id')
             ->assertSee('data-calcul="true"', false)
@@ -350,7 +351,7 @@ class PresenceUiAndPermissionsTest extends TestCase
         $createdSeance = SeanceFormation::latest('id')->firstOrFail();
         $responseStore->assertRedirect(route('seanceFormations.show', ['seanceFormation' => $createdSeance->id]));
 
-        // Formateur voit la vue condensée à 3 colonnes sur emploiTemps.index sans badges vifs
+        // Formateur voit la vue condensée ActiveUI sur emploiTemps.index sans badges Bootstrap
         $this->actingAs($ctx['userFormateur'])
             ->get(route('emploiTemps.index'))
             ->assertOk()
@@ -358,16 +359,10 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->assertSee('Statut &amp; Automatisation', false)
             ->assertSee('Créneaux')
             ->assertSee('fa-clone')
-            ->assertSee("afterCreateAction = 'show'", false);
+            ->assertDontSee('class="badge ', false)
+            ->assertDontSee('class="btn ', false);
 
-        $this->actingAs($ctx['userFormateur'])
-            ->get(route('emploiTemps.index'), ['X-Requested-With' => 'XMLHttpRequest'])
-            ->assertOk()
-            ->assertDontSee('badge-success', false)
-            ->assertDontSee('badge-secondary', false)
-            ->assertDontSee('btn-danger', false);
-
-        // Formateur n'a plus accès au formulaire de création / édition directe de Presence
+        // Formateur n'a plus accès à la création directe de Presence (403)
         $this->actingAs($ctx['userFormateur'])
             ->get(route('presences.create'))
             ->assertStatus(403);
@@ -388,13 +383,11 @@ class PresenceUiAndPermissionsTest extends TestCase
         $presenceService = app(PresenceService::class);
         $seanceFormationService = app(SeanceFormationService::class);
         $emploiTempService = app(EmploiTempService::class);
-        $viewState = app(ViewStateService::class);
 
-        // 1. Paramétrage polling Service : intervalle configuré (> 0) dans PkgAbsences et null par défaut sur les autres modules
+        // 1. Paramétrage polling Service : intervalle configuré (> 0) dans PkgAbsences et > 0 par défaut en V3
         $this->assertGreaterThan(0, $seanceFormationService->getTableRefreshInterval());
         $this->assertGreaterThan(0, $presenceService->getTableRefreshInterval());
         $this->assertGreaterThan(0, $emploiTempService->getTableRefreshInterval());
-        $this->assertNull(app(\Modules\PkgApprenants\Services\GroupeService::class)->getTableRefreshInterval());
 
         // 2. Filtres SeanceFormation : date exacte, plage DateRange (date_debut/date_fin), créneau, état, origine, et Groupe caché si 1 groupe
         $this->actingAs($ctx['userFormateur']);
@@ -421,7 +414,7 @@ class PresenceUiAndPermissionsTest extends TestCase
         $sfFieldsMulti = collect($seanceFormationService->getFieldsFilterable())->pluck('field')->all();
         $this->assertContains('seancePlanning.groupe_id', $sfFieldsMulti);
 
-        // Filtre par etat_seance (ouverte vs cloturee)
+        // Filtre par etat_seance et dates (V3 stateless)
         $sfOuverte = $seanceFormationService->create([
             'formateur_id' => $ctx['formateur']->id,
             'groupe_id' => $ctx['groupe']->id,
@@ -436,21 +429,11 @@ class PresenceUiAndPermissionsTest extends TestCase
         ]);
         $seanceFormationService->cloturerSeance($sfCloturee->id);
 
-        $viewState->set('filter.seanceFormation.etat_seance', 'ouverte');
-        $this->assertSame([$sfOuverte->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
-        $viewState->set('filter.seanceFormation.etat_seance', 'cloturee');
-        $this->assertSame([$sfCloturee->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
-        $viewState->set('filter.seanceFormation.etat_seance', null);
-
-        $viewState->set('filter.seanceFormation.date_seance', '2026-12-01');
-        $this->assertSame([$sfOuverte->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
-        $viewState->set('filter.seanceFormation.date_seance', null);
-        $viewState->set('filter.seanceFormation.date_debut', '2026-12-02');
-        $this->assertSame([$sfCloturee->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
-        $viewState->set('filter.seanceFormation.date_debut', null);
-        $viewState->set('filter.seanceFormation.date_fin', '2026-12-02');
-        $this->assertSame([$sfOuverte->id], $seanceFormationService->allQuery()->pluck('seance_formations.id')->all());
-        $viewState->set('filter.seanceFormation.date_fin', null);
+        $this->assertSame([$sfOuverte->id], collect($seanceFormationService->paginateStateless(['filters' => ['etat_seance' => 'ouverte']], 50)->items())->pluck('id')->all());
+        $this->assertSame([$sfCloturee->id], collect($seanceFormationService->paginateStateless(['filters' => ['etat_seance' => 'cloturee']], 50)->items())->pluck('id')->all());
+        $this->assertSame([$sfOuverte->id], collect($seanceFormationService->paginateStateless(['filters' => ['date_seance' => '2026-12-01']], 50)->items())->pluck('id')->all());
+        $this->assertSame([$sfCloturee->id], collect($seanceFormationService->paginateStateless(['filters' => ['date_debut' => '2026-12-02']], 50)->items())->pluck('id')->all());
+        $this->assertSame([$sfOuverte->id], collect($seanceFormationService->paginateStateless(['filters' => ['date_fin' => '2026-12-02']], 50)->items())->pluck('id')->all());
 
         // 3. Filtres Presence Apprenant : pas de Groupe, Formateur caché si 1 formateur, visible si >= 2 formateurs
         $this->actingAs($ctx['userApprenant1']);
@@ -473,12 +456,10 @@ class PresenceUiAndPermissionsTest extends TestCase
         $this->assertContains('seanceFormation.seancePlanning.emploiTemps.formateur_id', $appFieldsMulti);
 
         // Filtre plage de dates sur Presence
-        $viewState->set('filter.presence.date_debut', '2026-12-02');
-        $viewState->set('filter.presence.date_fin', '2026-12-04');
-        $filteredIds = $presenceService->allQuery()->pluck('presences.seance_formation_id')->unique()->values()->all();
+        $filteredIds = collect($presenceService->paginateStateless([
+            'filters' => ['date_debut' => '2026-12-02', 'date_fin' => '2026-12-04'],
+        ], 50)->items())->pluck('seance_formation_id')->unique()->values()->all();
         $this->assertSame([$sfCloturee->id], $filteredIds);
-        $viewState->set('filter.presence.date_debut', null);
-        $viewState->set('filter.presence.date_fin', null);
 
         // 4. Tri par défaut : nom d'apprenant (nom, prénom ASC) puis date de séance DESC
         $this->actingAs($ctx['userFormateur']);
@@ -488,7 +469,6 @@ class PresenceUiAndPermissionsTest extends TestCase
             ->values()
             ->all();
 
-        // Formateur possède sfOuverte (2026-12-01) et sfCloturee (2026-12-03) pour App1 et App2
         $this->assertSame([
             'App1|2026-12-03',
             'App1|2026-12-01',
@@ -530,7 +510,7 @@ class PresenceUiAndPermissionsTest extends TestCase
         // Apprenant 1 confirme (A_VERIFIER), Apprenant 2 et 3 sont EN_ATTENTE
         $presenceService->confirmerPresenceApprenant($p1->id, $ctx['apprenant1']->id);
 
-        // Vue show présente une barre d'actions épurée et neutre sans couleurs vives ni bouton Exporter redondant
+        // Vue show présente la barre d'actions ActiveUI épurée
         $this->actingAs($ctx['userFormateur'])
             ->get(route('seanceFormations.show', ['seanceFormation' => $seance->id]))
             ->assertOk()
@@ -585,15 +565,11 @@ class PresenceUiAndPermissionsTest extends TestCase
         $ctx = $this->creerContexteComplet();
 
         $resCreate = $this->actingAs($ctx['userFormateur'])
-            ->get(route('emploiTemps.create'))
-            ->assertOk();
+            ->getJson(route('emploiTemps.create'))
+            ->assertOk()
+            ->assertJsonPath('item.formateur_id', $ctx['formateur']->id);
 
-        $resCreate->assertSee((string) $ctx['formateur'])
-            ->assertDontSee((string) $ctx['autreFormateur'])
-            ->assertSee('<input type="hidden" name="formateur_id" value="' . $ctx['formateur']->id . '">', false)
-            ->assertSee('disabled', false);
-
-        $this->assertDoesNotMatchRegularExpression('/id="est_actif"[^>]*required|required[^>]*id="est_actif"/', $resCreate->getContent());
+        $this->assertContains('formateur_id', $resCreate->json('lockedFields') ?? []);
 
         // Tentative de soumission avec l'ID d'un autre formateur -> forcé au formateur connecté (et est_actif = 0 accepté)
         $resStore = $this->actingAs($ctx['userFormateur'])
@@ -605,8 +581,8 @@ class PresenceUiAndPermissionsTest extends TestCase
                 'est_actif' => 0,
             ], ['X-Requested-With' => 'XMLHttpRequest']);
 
-        $resStore->assertOk()->assertJsonPath('success', true);
-        $createdId = $resStore->json('data.entity_id');
+        $resStore->assertCreated()->assertJsonPath('success', true);
+        $createdId = $resStore->json('item.id');
         $created = EmploiTemp::findOrFail($createdId);
         $this->assertSame($ctx['formateur']->id, $created->formateur_id);
         $this->assertFalse($created->est_actif);
@@ -617,7 +593,7 @@ class PresenceUiAndPermissionsTest extends TestCase
         $this->assertContains('etat_actif', $etFields);
         $this->assertContains('gestion_auto', $etFields);
 
-        // Activation rapide en 1 clic sur un emploi inactif -> passe actif + vue show synthétique
+        // Activation rapide en 1 clic sur un emploi inactif -> passe actif + vue show synthétique ActiveUI
         $this->actingAs($ctx['userFormateur'])
             ->postJson(route('emploiTemps.activer', ['id' => $created->id]))
             ->assertOk()
@@ -644,22 +620,18 @@ class PresenceUiAndPermissionsTest extends TestCase
             'reference' => 'REF-AG-' . $uid,
         ]);
 
-        // 1. Formateur avec 1 seul groupe -> seul son groupe est proposé, sélectionné par défaut, sans * sur est_confirmee
-        $resCreate = $this->actingAs($ctx['userFormateur'])
-            ->get(route('seancePlannings.create'))
+        // 1. Formateur avec 1 seul groupe -> seul son groupe est proposé et pré-sélectionné dans create()
+        $resIndex = $this->actingAs($ctx['userFormateur'])
+            ->get(route('seancePlannings.index'))
             ->assertOk();
 
-        $resCreate->assertSee((string) $ctx['groupe'])
+        $resIndex->assertSee((string) $ctx['groupe'])
             ->assertDontSee((string) $autreGroupe);
 
-        $this->assertMatchesRegularExpression(
-            '/<option value="' . $ctx['groupe']->id . '"[^>]*selected/s',
-            $resCreate->getContent()
-        );
-        $this->assertDoesNotMatchRegularExpression(
-            '/<label for="est_confirmee">(?:(?!<\/label>).)*<span class="text-danger">\*<\/span>(?:(?!<\/label>).)*<\/label>/s',
-            $resCreate->getContent()
-        );
+        $this->actingAs($ctx['userFormateur'])
+            ->getJson(route('seancePlannings.create'))
+            ->assertOk()
+            ->assertJsonPath('item.groupe_id', $ctx['groupe']->id);
 
         // 2. Soumission sans est_confirmee (optionnel) -> succès avec est_confirmee = false
         $emploiTemp = app(EmploiTempService::class)->create([
@@ -677,11 +649,12 @@ class PresenceUiAndPermissionsTest extends TestCase
                 'code_seance' => 'S1',
             ], ['X-Requested-With' => 'XMLHttpRequest']);
 
-        $resStore->assertOk()->assertJsonPath('success', true);
-        $planning = SeancePlanning::findOrFail($resStore->json('data.entity_id'));
+        $resStore->assertCreated()->assertJsonPath('success', true);
+        $planning = SeancePlanning::findOrFail($resStore->json('item.id'));
         $this->assertFalse($planning->est_confirmee);
+        $this->assertSame(4, (int) $planning->jour_semaine);
 
-        // 3. Formateur avec 2 groupes -> les 2 groupes sont visibles sans auto-sélection, et un groupe non rattaché reste refusé
+        // 3. Formateur avec 2 groupes -> les 2 groupes sont visibles, et un groupe non rattaché reste refusé (422)
         $deuxiemeGroupe = Groupe::create([
             'code' => 'GRP2-' . $uid,
             'nom' => 'Groupe Deux ' . $uid,
@@ -691,7 +664,7 @@ class PresenceUiAndPermissionsTest extends TestCase
         $ctx['formateur']->groupes()->attach($deuxiemeGroupe->id);
 
         $resDeuxGroupes = $this->actingAs($ctx['userFormateur'])
-            ->get(route('seancePlannings.create'))
+            ->get(route('seancePlannings.index'))
             ->assertOk();
         $resDeuxGroupes->assertSee((string) $ctx['groupe'])
             ->assertSee((string) $deuxiemeGroupe)
@@ -722,25 +695,25 @@ class PresenceUiAndPermissionsTest extends TestCase
                 ->get(route('presences.index'))
                 ->assertOk()
                 ->assertSee('seancePlanningConfirmModal')
-                ->assertSee('const isForceShowPage = true', false);
+                ->assertSee('isForceShowPage: true', false);
 
             $this->actingAs($ctx['userFormateur'])
                 ->get(route('seancePlannings.index'))
                 ->assertOk()
                 ->assertSee('seancePlanningConfirmModal')
-                ->assertSee('const isForceShowPage = true', false);
+                ->assertSee('isForceShowPage: true', false);
 
             $this->actingAs($ctx['userFormateur'])
                 ->get(route('seanceFormations.index'))
                 ->assertOk()
                 ->assertSee('seancePlanningConfirmModal')
-                ->assertSee('const isForceShowPage = true', false);
+                ->assertSee('isForceShowPage: true', false);
 
             $this->actingAs($ctx['userFormateur'])
                 ->get(route('emploiTemps.index'))
                 ->assertOk()
                 ->assertSee('seancePlanningConfirmModal')
-                ->assertSee('const isForceShowPage = false', false);
+                ->assertSee('isForceShowPage: false', false);
 
             // Aucun enregistrement créé en base tant que le formateur n'a pas confirmé
             $this->assertSame($nbEmploisAvant, EmploiTemp::where('formateur_id', $ctx['formateur']->id)->count());

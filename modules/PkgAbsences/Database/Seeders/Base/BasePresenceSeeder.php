@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -22,14 +22,14 @@ use Modules\PkgAutorisation\Models\User;
 
 class BasePresenceSeeder extends Seeder
 {
-    public static int $order = 126;
+    public static int $order = 122;
 
-    // Permissions spécifiques pour chaque type de fonctionnalité
-    protected array  $featurePermissions = [
-            'Afficher' => ['show','getData'],
-            'Lecture' => ['index', 'show','getData'],
-            'Édition sans Ajouter' => ['index', 'show','edit','update','dataCalcul','getData'],
-            'Édition ' => [ 'index', 'show','create','store','edit','update','destroy','dataCalcul','getData'],
+    // Permissions V3 spécifiques pour chaque type de fonctionnalité
+    protected array $featurePermissions = [
+            'Afficher' => ['show', 'getData'],
+            'Lecture' => ['index', 'show', 'getData'],
+            'Édition sans Ajouter' => ['index', 'show', 'edit', 'update', 'bulkUpdate', 'getData'],
+            'Édition ' => ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'bulkUpdate', 'bulkDelete', 'getData'],
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
@@ -87,13 +87,13 @@ class BasePresenceSeeder extends Seeder
                 }
 
 
-                $presenceData =[
-                        "seance_formation_id" => $seance_formation_id,
-                        "apprenant_id" => $apprenant_id,
-                        "confirme_apprenant_at" => isset($row["confirme_apprenant_at"]) && $row["confirme_apprenant_at"] !== "" ? $row["confirme_apprenant_at"] : null,
-                        "est_present" => isset($row["est_present"]) && $row["est_present"] !== "" ? $row["est_present"] : null,
-                        "remarque" => isset($row["remarque"]) && $row["remarque"] !== "" ? $row["remarque"] : null,
-                    "reference" => $row["reference"] ?? null ,
+                $presenceData = [
+                        'seance_formation_id' => $seance_formation_id,
+                        'apprenant_id' => $apprenant_id,
+                        'confirme_apprenant_at' => isset($row['confirme_apprenant_at']) && $row['confirme_apprenant_at'] !== '' ? $row['confirme_apprenant_at'] : null,
+                        'est_present' => isset($row['est_present']) && $row['est_present'] !== '' ? (bool) $row['est_present'] : false,
+                        'remarque' => isset($row['remarque']) && $row['remarque'] !== '' ? $row['remarque'] : null,
+                    'reference' => $row['reference'] ?? null,
                 ];
 
                 $presence = null;
@@ -107,6 +107,7 @@ class BasePresenceSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

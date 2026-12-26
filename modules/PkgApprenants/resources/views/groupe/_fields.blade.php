@@ -27,6 +27,11 @@
                 'foreignKey' => 'groupe_id',
                 'tab' => 'projets',
             ],
+            [
+                'channel' => 'groupe.seancePlannings',
+                'foreignKey' => 'groupe_id',
+                'tab' => 'seancePlannings',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgApprenants::groupe.singular'),
@@ -107,6 +112,15 @@
                     @click="activeTab = 'projets'">
                 <i class="fas fa-rocket"></i>
                 <span>{{ __('PkgCreationProjet::projet.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'seancePlannings'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'seancePlannings'">
+                <i class="fas fa-clock"></i>
+                <span>{{ __('PkgAbsences::seancePlanning.plural') }}</span>
             </button>
         </div>
 
@@ -421,6 +435,19 @@
                 'sessionFormations' => $sessionFormations ?? collect(),
                 'formateurs' => $formateurs ?? collect(),
                 'projetPermissions' => $projetPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'seancePlannings'" x-cloak>
+            @include('PkgAbsences::seancePlanning._index', [
+                'isMany' => true,
+                'channel' => 'groupe.seancePlannings',
+                'modalIdPrefix' => 'groupe-seancePlannings',
+                'includeModals' => false,
+                'lockedFields' => ['groupe_id'],
+                'emploiTemps' => $emploiTemps ?? collect(),
+                'groupes' => $groupes ?? collect(),
+                'seancePlanningPermissions' => $seancePlanningPermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>

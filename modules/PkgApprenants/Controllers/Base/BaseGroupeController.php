@@ -7,6 +7,7 @@ namespace Modules\PkgApprenants\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
+use Modules\PkgAbsences\Services\EmploiTempService;
 use Modules\PkgApprenants\App\Exports\GroupeExport;
 use Modules\PkgApprenants\App\Imports\GroupeImport;
 use Modules\PkgApprenants\App\Requests\GroupeRequest;
@@ -82,6 +83,7 @@ class BaseGroupeController extends CrudController
     protected ChapitreService $chapitreService;
     protected MobilisationUaService $mobilisationUaService;
     protected LivrableService $livrableService;
+    protected EmploiTempService $emploiTempService;
 
     /**
      * Initialise les services nécessaires à l'entité Groupe et à ses sélecteurs relationnels.
@@ -105,7 +107,8 @@ class BaseGroupeController extends CrudController
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
         MobilisationUaService $mobilisationUaService,
-        LivrableService $livrableService
+        LivrableService $livrableService,
+        EmploiTempService $emploiTempService
     ) {
         parent::__construct();
         $this->service = $groupeService;
@@ -128,6 +131,7 @@ class BaseGroupeController extends CrudController
         $this->chapitreService = $chapitreService;
         $this->mobilisationUaService = $mobilisationUaService;
         $this->livrableService = $livrableService;
+        $this->emploiTempService = $emploiTempService;
     }
 
     /**
@@ -186,6 +190,9 @@ class BaseGroupeController extends CrudController
             'projetOrigineNotes' => $this->projetService->allForSelect(),
             'livrables' => $this->livrableService->allForSelect(),
             'tachePermissions' => $this->buildEntityPermissions('tache'),
+            'emploiTemps' => $this->emploiTempService->allForSelect(),
+            'seancePlanningPermissions' => $this->buildEntityPermissions('seancePlanning'),
+            'seanceFormationPermissions' => $this->buildEntityPermissions('seanceFormation'),
         ];
     }
 

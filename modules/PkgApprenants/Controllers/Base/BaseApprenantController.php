@@ -8,6 +8,7 @@ namespace Modules\PkgApprenants\Controllers\Base;
 use Illuminate\Http\Request;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgAbsences\Services\SeanceFormationService;
 use Modules\PkgApprenants\App\Exports\ApprenantExport;
 use Modules\PkgApprenants\App\Imports\ApprenantImport;
 use Modules\PkgApprenants\App\Requests\ApprenantRequest;
@@ -19,6 +20,8 @@ use Modules\PkgApprenants\Services\SousGroupeService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
 use Modules\PkgCreationProjet\Services\EquipeProjetService;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité Apprenant.
@@ -71,6 +74,8 @@ class BaseApprenantController extends CrudController
     protected EquipeProjetService $equipeProjetService;
     protected SousGroupeService $sousGroupeService;
     protected GroupeService $groupeService;
+    protected SeanceFormationService $seanceFormationService;
+    protected RealisationTacheService $realisationTacheService;
 
     /**
      * Initialise les services nécessaires à l'entité Apprenant et à ses sélecteurs relationnels.
@@ -82,7 +87,9 @@ class BaseApprenantController extends CrudController
         UserService $userService,
         EquipeProjetService $equipeProjetService,
         SousGroupeService $sousGroupeService,
-        GroupeService $groupeService
+        GroupeService $groupeService,
+        SeanceFormationService $seanceFormationService,
+        RealisationTacheService $realisationTacheService
     ) {
         parent::__construct();
         $this->service = $apprenantService;
@@ -93,6 +100,8 @@ class BaseApprenantController extends CrudController
         $this->equipeProjetService = $equipeProjetService;
         $this->sousGroupeService = $sousGroupeService;
         $this->groupeService = $groupeService;
+        $this->seanceFormationService = $seanceFormationService;
+        $this->realisationTacheService = $realisationTacheService;
     }
 
     /**
@@ -119,12 +128,17 @@ class BaseApprenantController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'nationalites' => $this->nationaliteService->all(),
-            'niveauxScolaires' => $this->niveauxScolaireService->all(),
-            'users' => $this->userService->all(),
+            'nationalites' => $this->nationaliteService->allForSelect(),
+            'niveauxScolaires' => $this->niveauxScolaireService->allForSelect(),
+            'users' => $this->userService->allForSelect(),
             'equipeProjets' => EquipeProjet::with('sysColor')->get(),
-            'sousGroupes' => $this->sousGroupeService->all(),
-            'groupes' => $this->groupeService->all(),
+            'sousGroupes' => $this->sousGroupeService->allForSelect(),
+            'groupes' => $this->groupeService->allForSelect(),
+            'seanceFormations' => $this->seanceFormationService->allForSelect(),
+            'presencePermissions' => $this->buildEntityPermissions('presence'),
+            'realisationTaches' => $this->realisationTacheService->allForSelect(),
+            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
         ];
     }
 

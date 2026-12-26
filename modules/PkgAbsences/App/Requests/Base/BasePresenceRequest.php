@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -45,11 +45,11 @@ class BasePresenceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'seance_formation_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::Presence.seance_formation_id')]),
-            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::Presence.apprenant_id')]),
-            'confirme_apprenant_at.required' => __('validation.required', ['attribute' => __('PkgAbsences::Presence.confirme_apprenant_at')]),
-            'est_present.required' => __('validation.required', ['attribute' => __('PkgAbsences::Presence.est_present')]),
-            'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::Presence.remarque')])
+            'seance_formation_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::presence.seance_formation_id')]),
+            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgAbsences::presence.apprenant_id')]),
+            'confirme_apprenant_at.required' => __('validation.required', ['attribute' => __('PkgAbsences::presence.confirme_apprenant_at')]),
+            'est_present.required' => __('validation.required', ['attribute' => __('PkgAbsences::presence.est_present')]),
+            'remarque.required' => __('validation.required', ['attribute' => __('PkgAbsences::presence.remarque')])
         ];
     }
 

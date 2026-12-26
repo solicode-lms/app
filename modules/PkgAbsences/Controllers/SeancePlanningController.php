@@ -14,44 +14,54 @@ use Modules\PkgRealisationTache\Services\SeanceService;
 
 class SeancePlanningController extends BaseSeancePlanningController
 {
+    protected array $booleanFields = ['est_confirmee'];
+    protected array $defaultFormValues = [
+        'emploi_temps_id' => '',
+        'groupe_id' => '',
+        'jour_semaine' => '',
+        'code_seance' => '',
+        'est_confirmee' => false,
+        'remarque' => '',
+    ];
+
     /**
-     * Restreint les groupes affichés aux groupes du formateur connecté
-     * et pré-sélectionne le groupe s'il n'en possède qu'un seul.
+     * Restreint les groupes affichés aux groupes du formateur connecté pour les modales V3.
+     *
+     * @return array<string, mixed>
      */
-    protected function dataForCreateView(): array
+    protected function indexViewData(): array
     {
-        $viewData = parent::dataForCreateView();
+        $viewData = parent::indexViewData();
         $formateur = $this->getFormateurConnecteNonAdmin();
 
         if ($formateur) {
-            $groupes = $formateur->groupes()->orderBy('nom')->get();
-            $viewData['groupes'] = $groupes;
-            if ($groupes->count() === 1 && empty($viewData['itemSeancePlanning']->groupe_id)) {
-                $viewData['itemSeancePlanning']->groupe_id = $groupes->first()->id;
-            }
+            $viewData['groupes'] = $formateur->groupes()->orderBy('nom')->get();
         }
 
         return $viewData;
     }
 
     /**
-     * Restreint les groupes affichés aux groupes du formateur connecté lors de l'édition.
+     * Pré-sélectionne le groupe s'il n'en possède qu'un seul pour le formateur connecté.
      */
-    protected function dataForEditView(string $id): array
+    public function create()
     {
-        $viewData = parent::dataForEditView($id);
-        $formateur = $this->getFormateurConnecteNonAdmin();
+        $this->authorizeAction('create');
+        $owned = $this->resolveOwnedFormConfig();
+        $defaults = array_merge($this->defaultFormFields(), $owned['defaults']);
 
+        $formateur = $this->getFormateurConnecteNonAdmin();
         if ($formateur) {
             $groupes = $formateur->groupes()->orderBy('nom')->get();
-            $currentGroupe = $viewData['itemSeancePlanning']->groupe;
-            if ($currentGroupe && !$groupes->contains('id', $currentGroupe->id)) {
-                $groupes->push($currentGroupe);
+            if ($groupes->count() === 1 && empty($defaults['groupe_id'])) {
+                $defaults['groupe_id'] = (int) $groupes->first()->id;
             }
-            $viewData['groupes'] = $groupes;
         }
 
-        return $viewData;
+        return response()->json([
+            'item' => $defaults,
+            'lockedFields' => $owned['lockedFields'],
+        ]);
     }
 
     private function getFormateurConnecteNonAdmin()
@@ -95,6 +105,7 @@ class SeancePlanningController extends BaseSeancePlanningController
         $seances = collect(app(SeanceService::class)->getSeances())->keyBy('id');
         $plannings = $etat['plannings']->map(function ($planning) use ($seances, $now) {
             $seanceConfig = $seances->get($planning->code_seance);
+
             return [
                 'id' => $planning->id,
                 'groupe_nom' => $planning->groupe?->nom ?? ($planning->groupe?->code ?? ''),
@@ -161,10 +172,7 @@ class SeancePlanningController extends BaseSeancePlanningController
                 'message' => __('Séance planning créée et confirmée : la feuille de présence a été générée.'),
             ]);
         } catch (BlException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 
@@ -210,10 +218,7 @@ class SeancePlanningController extends BaseSeancePlanningController
                 'message' => __('Séance de formation lancée : la feuille de présence a été générée.'),
             ]);
         } catch (BlException $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 }

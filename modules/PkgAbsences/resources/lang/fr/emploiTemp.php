@@ -1,6 +1,5 @@
 <?php
 
-
 return [
     'singular' => 'Emploi du temps',
     'plural' => 'Emplois du temps',
@@ -12,4 +11,5 @@ return [
     'annee_formation_id' => 'Année de formation',
     'remarque' => 'Remarque',
     'est_actif' => 'Actif',
+    'gestion_automatique_absence' => 'Gestion automatique des absences',
 ];
