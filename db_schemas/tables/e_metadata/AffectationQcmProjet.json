@@ -441,5 +441,11 @@
         ],
         "e_model_reference": "affectation_qcm_projets",
         "e_metadata_definition_reference": "ownedByUser"
+    },
+    {
+        "reference": "AffectationQcmProjet_reference_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationQcmProjet_reference",
+        "e_metadata_definition_reference": "displayInTable"
     }
 ]

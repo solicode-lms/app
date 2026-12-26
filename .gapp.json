@@ -1,10 +1,10 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-26T20:44:51.954Z",
+  "updated_at": "2026-12-26T20:58:35.582Z",
   "db_state": {
     "migrations_count": 264,
     "last_migration": "2026_12_25_201500_enrich_e_metadata_definitions_table",
-    "schemas_hash": "d97dfd3bdb0fb0b39af594c6ee9d6726fa2441e9d40c74b6c499e4a3fa75ad0a",
-    "updated_at": "2026-12-26T20:44:43.818Z"
+    "schemas_hash": "2e8c837a8d5d488ce93f7a1502eeaf245908079470b97ee63393ae1f02c845b1",
+    "updated_at": "2026-12-26T20:58:35.582Z"
   }
 }
