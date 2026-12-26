@@ -1096,5 +1096,39 @@
         "value_string": "full_crud",
         "e_model_reference": "realisation_modules",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "RealisationModule_module_id_viewTableCustomView",
+        "value_string": "module_id",
+        "e_data_field_reference": "RealisationModule_module_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationModule_progression_cache_viewTableCustomView",
+        "value_string": "progression_cache",
+        "e_data_field_reference": "RealisationModule_progression_cache",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationModule_note_cache_viewTableCustomView",
+        "value_string": "note_cache",
+        "e_data_field_reference": "RealisationModule_note_cache",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "realisation_modules_entityActions",
+        "value_json": [
+            {
+                "icon": "fas fa-sitemap",
+                "title": "Ouvrir la compétence / micro-compétence associée",
+                "urlField": "drilldown_index_url",
+                "visibleIf": "permissions.show && canItem('view', item.id) && item.drilldown_index_url",
+                "actionType": "link",
+                "buttonClass": "aui-btn-soft",
+                "generateBackend": false
+            }
+        ],
+        "e_model_reference": "realisation_modules",
+        "e_metadata_definition_reference": "entityActions"
     }
 ]

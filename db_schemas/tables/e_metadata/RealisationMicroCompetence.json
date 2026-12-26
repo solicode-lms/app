@@ -1194,5 +1194,29 @@
         "value_string": "full_crud",
         "e_model_reference": "realisation_micro_competences",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "RealisationMicroCompetence_micro_competence_id_viewTableCustomView",
+        "value_string": "micro_competence_id",
+        "e_data_field_reference": "RealisationMicroCompetence_micro_competence_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationMicroCompetence_progression_cache_viewTableCustomView",
+        "value_string": "progression_cache",
+        "e_data_field_reference": "RealisationMicroCompetence_progression_cache",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationMicroCompetence_note_cache_viewTableCustomView",
+        "value_string": "note_cache",
+        "e_data_field_reference": "RealisationMicroCompetence_note_cache",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationMicroCompetence_lien_livrable_viewTableCustomView",
+        "value_string": "lien_livrable",
+        "e_data_field_reference": "RealisationMicroCompetence_lien_livrable",
+        "e_metadata_definition_reference": "viewTableCustomView"
     }
 ]

@@ -749,5 +749,23 @@
         "value_string": "embedded_crud",
         "e_model_reference": "realisation_chapitres",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "RealisationChapitre_chapitre_id_viewTableCustomView",
+        "value_string": "chapitre_id",
+        "e_data_field_reference": "RealisationChapitre_chapitre_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationChapitre_etat_realisation_chapitre_id_viewTableCustomView",
+        "value_string": "etat_realisation_chapitre_id",
+        "e_data_field_reference": "RealisationChapitre_etat_realisation_chapitre_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationChapitre_apprenant_viewTableCustomView",
+        "value_string": "apprenant",
+        "e_data_field_reference": "RealisationChapitre_apprenant",
+        "e_metadata_definition_reference": "viewTableCustomView"
     }
 ]

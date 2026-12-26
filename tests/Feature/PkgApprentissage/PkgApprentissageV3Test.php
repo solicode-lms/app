@@ -110,16 +110,35 @@ class PkgApprentissageV3Test extends TestCase
         ]);
         $root->assignRole($role);
 
+        $expectedContentsByRoute = [
+            'realisationModules.index' => ['drilldown_index_url', 'note_sur_40', 'bareme_non_evalue_cache', 'progression_ideal_cache', 'has_missing_evaluations'],
+            'realisationCompetences.index' => ['competence_label', 'bareme_non_evalue_cache', 'progression_ideal_cache'],
+            'realisationMicroCompetences.index' => ['micro_label', 'lien_livrable', 'progression_ideal_cache'],
+            'realisationUas.index' => ['ua_label', 'note_cc_cache', 'bareme_non_evalue_cache', 'progression_ideal_cache'],
+            'realisationChapitres.index' => ['chapitre_lien', 'etat_realisation_chapitre_id'],
+            'realisationUaPrototypes.index' => ['qcm_pourcentage', 'criteres_html', 'livrables_realises'],
+            'realisationUaProjets.index' => ['prototype_summary', 'criteres_html', 'livrables_realises'],
+        ];
+
         foreach ([
-            'realisationModules.index',
-            'realisationCompetences.index',
-            'realisationMicroCompetences.index',
-            'realisationUas.index',
-            'realisationChapitres.index',
-            'realisationUaPrototypes.index',
-            'realisationUaProjets.index',
-        ] as $routeName) {
-            $this->actingAs($root)->get(route($routeName))->assertOk();
+            'realisationModule',
+            'realisationCompetence',
+            'realisationMicroCompetence',
+            'realisationUa',
+            'realisationUaPrototype',
+            'realisationUaProjet',
+            'realisationChapitre',
+        ] as $entityDir) {
+            $customPath = base_path("modules/PkgApprentissage/resources/views/{$entityDir}/custom/_table.blade.php");
+            $this->assertFileExists($customPath);
+            $this->assertSame("@extends('PkgApprentissage::{$entityDir}._table')", trim(file_get_contents($customPath) ?: ''));
+        }
+
+        foreach ($expectedContentsByRoute as $routeName => $expectedStrings) {
+            $html = $this->actingAs($root)->get(route($routeName))->assertOk()->getContent();
+            foreach ($expectedStrings as $needle) {
+                $this->assertStringContainsString($needle, $html, "{$routeName} doit rendre {$needle}");
+            }
             $this->actingAs($root)->getJson(route($routeName))->assertOk()->assertJsonStructure(['data', 'meta']);
         }
 

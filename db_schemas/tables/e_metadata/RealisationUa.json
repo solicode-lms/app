@@ -1015,5 +1015,35 @@
         "value_string": "embedded_crud",
         "e_model_reference": "realisation_uas",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "RealisationUa_unite_apprentissage_id_viewTableCustomView",
+        "value_string": "unite_apprentissage_id",
+        "e_data_field_reference": "RealisationUa_unite_apprentissage_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationUa_etat_realisation_ua_id_viewTableCustomView",
+        "value_string": "etat_realisation_ua_id",
+        "e_data_field_reference": "RealisationUa_etat_realisation_ua_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationUa_progression_cache_viewTableCustomView",
+        "value_string": "progression_cache",
+        "e_data_field_reference": "RealisationUa_progression_cache",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationUa_note_cache_viewTableCustomView",
+        "value_string": "note_cache",
+        "e_data_field_reference": "RealisationUa_note_cache",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationUa_note_cc_cache_viewTableCustomView",
+        "value_string": "note_cc_cache",
+        "e_data_field_reference": "RealisationUa_note_cc_cache",
+        "e_metadata_definition_reference": "viewTableCustomView"
     }
 ]

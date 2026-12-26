@@ -634,5 +634,23 @@
         "value_string": "embedded_crud",
         "e_model_reference": "realisation_ua_projets",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "RealisationUaProjet_realisation_tache_id_viewTableCustomView",
+        "value_string": "realisation_tache_id",
+        "e_data_field_reference": "RealisationUaProjet_realisation_tache_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationUaProjet_note_viewTableCustomView",
+        "value_string": "note",
+        "e_data_field_reference": "RealisationUaProjet_note",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "RealisationUaProjet_criteres_evaluation_viewTableCustomView",
+        "value_string": "criteres_evaluation",
+        "e_data_field_reference": "RealisationUaProjet_criteres_evaluation",
+        "e_metadata_definition_reference": "viewTableCustomView"
     }
 ]
