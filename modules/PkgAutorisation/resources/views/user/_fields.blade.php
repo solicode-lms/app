@@ -28,6 +28,11 @@
                 'tab' => 'bordereauxOfficiels',
             ],
             [
+                'channel' => 'user.evaluateurs',
+                'foreignKey' => 'user_id',
+                'tab' => 'evaluateurs',
+            ],
+            [
                 'channel' => 'user.profiles',
                 'foreignKey' => 'user_id',
                 'tab' => 'profiles',
@@ -117,6 +122,15 @@
                     @click="activeTab = 'bordereauxOfficiels'">
                 <i class="fas fa-table"></i>
                 <span>{{ __('PkgTableauBord::bordereauxOfficiel.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'evaluateurs'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'evaluateurs'">
+                <i class="fas fa-user-check"></i>
+                <span>{{ __('PkgEvaluateurs::evaluateur.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -452,6 +466,19 @@
                 'anneeFormations' => $anneeFormations ?? collect(),
                 'genereParUsers' => $genereParUsers ?? collect(),
                 'bordereauxOfficielPermissions' => $bordereauxOfficielPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'evaluateurs'" x-cloak>
+            @include('PkgEvaluateurs::evaluateur._index', [
+                'isMany' => true,
+                'channel' => 'user.evaluateurs',
+                'modalIdPrefix' => 'user-evaluateurs',
+                'includeModals' => false,
+                'lockedFields' => ['user_id'],
+                'users' => $users ?? collect(),
+                'affectationProjets' => $affectationProjets ?? collect(),
+                'evaluateurPermissions' => $evaluateurPermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}

@@ -20,9 +20,12 @@ use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
+use Modules\PkgEvaluateurs\Models\EtatEvaluationProjet;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\ModuleService;
 use Modules\PkgFormation\Services\SpecialiteService;
+use Modules\PkgRealisationProjets\Services\AffectationProjetService;
+use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
@@ -70,6 +73,8 @@ class BaseUserController extends CrudController
     protected RealisationTacheService $realisationTacheService;
     protected ModuleService $moduleService;
     protected AnneeFormationService $anneeFormationService;
+    protected AffectationProjetService $affectationProjetService;
+    protected RealisationProjetService $realisationProjetService;
 
     /**
      * Initialise les services nécessaires à l'entité User et à ses sélecteurs relationnels.
@@ -86,7 +91,9 @@ class BaseUserController extends CrudController
         SysColorService $sysColorService,
         RealisationTacheService $realisationTacheService,
         ModuleService $moduleService,
-        AnneeFormationService $anneeFormationService
+        AnneeFormationService $anneeFormationService,
+        AffectationProjetService $affectationProjetService,
+        RealisationProjetService $realisationProjetService
     ) {
         parent::__construct();
         $this->service = $userService;
@@ -102,6 +109,8 @@ class BaseUserController extends CrudController
         $this->realisationTacheService = $realisationTacheService;
         $this->moduleService = $moduleService;
         $this->anneeFormationService = $anneeFormationService;
+        $this->affectationProjetService = $affectationProjetService;
+        $this->realisationProjetService = $realisationProjetService;
     }
 
     /**
@@ -147,6 +156,11 @@ class BaseUserController extends CrudController
             'modules' => $this->moduleService->allForSelect(),
             'anneeFormations' => $this->anneeFormationService->allForSelect(),
             'bordereauxOfficielPermissions' => $this->buildEntityPermissions('bordereauxOfficiel'),
+            'affectationProjets' => $this->affectationProjetService->allForSelect(),
+            'evaluateurPermissions' => $this->buildEntityPermissions('evaluateur'),
+            'realisationProjets' => $this->realisationProjetService->allForSelect(),
+            'etatEvaluationProjets' => EtatEvaluationProjet::with('sysColor')->orderBy('ordre')->get(),
+            'evaluationRealisationProjetPermissions' => $this->buildEntityPermissions('evaluationRealisationProjet'),
             'profilePermissions' => $this->buildEntityPermissions('profile'),
             'notificationPermissions' => $this->buildEntityPermissions('notification'),
         ];

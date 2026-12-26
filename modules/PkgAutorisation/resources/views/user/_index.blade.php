@@ -410,6 +410,29 @@
         'channel' => 'user.bordereauxOfficiels',
         'modalIdPrefix' => 'user-bordereauxOfficiels',
     ])
+    @include('PkgEvaluateurs::evaluateur._fields', [
+        'channel' => 'user.evaluateurs',
+        'modalIdPrefix' => 'user-evaluateurs',
+        'lockedFields' => ['user_id'],
+        'editableFields' => [],
+        'affectationProjets' => $affectationProjets ?? collect(),
+    ])
+    @include('PkgEvaluateurs::evaluateur._show', [
+        'channel' => 'user.evaluateurs',
+        'modalIdPrefix' => 'user-evaluateurs',
+    ])
+    @include('PkgEvaluateurs::evaluationRealisationProjet._fields', [
+        'channel' => 'evaluateur.evaluationRealisationProjets',
+        'modalIdPrefix' => 'evaluateur-evaluationRealisationProjets',
+        'lockedFields' => ['evaluateur_id'],
+        'editableFields' => [],
+        'realisationProjets' => $realisationProjets ?? collect(),
+        'etatEvaluationProjets' => $etatEvaluationProjets ?? collect(),
+    ])
+    @include('PkgEvaluateurs::evaluationRealisationProjet._show', [
+        'channel' => 'evaluateur.evaluationRealisationProjets',
+        'modalIdPrefix' => 'evaluateur-evaluationRealisationProjets',
+    ])
     @include('PkgAutorisation::profile._fields', [
         'channel' => 'user.profiles',
         'modalIdPrefix' => 'user-profiles',
