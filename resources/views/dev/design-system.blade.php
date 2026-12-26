@@ -406,13 +406,13 @@
                 ]" default="overlays">
                     <div x-show="activeTab === 'overlays'" class="space-y-3">
                         <p class="text-xs" style="color: var(--aui-text-secondary);">
-                            Testez l'ouverture d'une modale avec plein écran, l'empilement d'une modale enfant niveau 2, le panneau latéral (Drawer) et un menu déroulant Alpine.
+                            Testez une modale complète <strong>edit_has_many récursive sur 3 niveaux</strong> (<em>Projet ➔ Tâche ➔ Critère</em> + Drawer niveau 4), le mode plein écran et la fermeture sélective par <code class="aui-kbd">Échap</code>.
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button"
                                     @click="$store.activeUi.openModal('demo-modal-create')"
                                     class="aui-btn aui-btn-primary aui-btn-sm">
-                                <i class="fas fa-window-maximize"></i> Modale (+ Niveau 2)
+                                <i class="fas fa-layer-group"></i> Modale Edit HasMany (3 niveaux)
                             </button>
 
                             <button type="button"
@@ -490,69 +490,417 @@
         </section>
     </div>
 
-    {{-- Modale Niveau 1 (avec ouverture d'une modale empilée Niveau 2) --}}
-    <x-ui.modal name="demo-modal-create" title="Modifier l'affectation (Niveau 1)" subtitle="Exemple de modale Alpine plein écran + empilement" size="lg">
-        <div class="space-y-4">
-            <x-ui.alert tone="info">
-                Cette modale remplace <strong>iziModal</strong> sans jQuery. Testez le bouton plein écran en haut à droite et l'ouverture d'une sous-modale.
-            </x-ui.alert>
+    {{-- Scénario interactif complet : Modales edit_has_many récursives sur 3 niveaux (Projet -> Tâche -> Critère) + Drawer Niveau 4 --}}
+    @php
+        $demoPhasesTache = [
+            ['value' => 'analyse', 'label' => '1. Analyse & Conception', 'color' => '#0284c7'],
+            ['value' => 'prototype', 'label' => '2. Prototype & Live Coding N1', 'color' => '#d97706'],
+            ['value' => 'realisation', 'label' => '3. Réalisation & Tests', 'color' => '#4f46e5'],
+            ['value' => 'validation', 'label' => '4. Validation finale', 'color' => '#16a34a'],
+        ];
 
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <x-ui.field label="Projet" for="modal-projet" required>
-                    <input id="modal-projet" type="text" class="aui-input" value="Prototype ActiveUI">
-                </x-ui.field>
-                <x-ui.field label="Cohorte" for="modal-cohorte">
-                    <x-ui.select
-                        id="modal-cohorte"
-                        name="modal_cohorte_id"
-                        :options="$demoCohortes"
-                        value="dwwm-102"
-                        placeholder="Choisir une cohorte..."
-                        searchPlaceholder="Filtrer une cohorte..." />
-                </x-ui.field>
+        $demoNiveauxCritere = [
+            ['value' => 'N1 - Imiter', 'label' => 'N1 — Imiter', 'color' => '#0284c7'],
+            ['value' => 'N2 - Adapter', 'label' => 'N2 — Adapter', 'color' => '#d97706'],
+            ['value' => 'N3 - Transposer', 'label' => 'N3 — Transposer', 'color' => '#16a34a'],
+        ];
+    @endphp
+
+    <div x-data="{
+            project: {
+                title: 'Prototype Gestion de Bibliothèque',
+                cohorte: 'DWWM-102 — Après-midi',
+                status: 'En cours',
+                tasks: [
+                    {
+                        id: 1,
+                        title: 'Créer les migrations et modèles Eloquent',
+                        phase: '1. Analyse & Conception',
+                        hours: 4,
+                        criteria: [
+                            { id: 101, label: 'Clé unique reference présente sur chaque table', level: 'N1 - Imiter', points: 5, required: true },
+                            { id: 102, label: 'Relations belongsTo / hasMany typées et testées', level: 'N2 - Adapter', points: 5, required: true },
+                        ]
+                    },
+                    {
+                        id: 2,
+                        title: 'Implémenter le CRUD V3 et les filtres',
+                        phase: '2. Prototype & Live Coding N1',
+                        hours: 6,
+                        criteria: [
+                            { id: 201, label: 'Utilisation exclusive des composants ActiveUI', level: 'N2 - Adapter', points: 6, required: true },
+                            { id: 202, label: 'Édition inline ETag sans erreur 409', level: 'N3 - Transposer', points: 4, required: false },
+                        ]
+                    },
+                    {
+                        id: 3,
+                        title: 'Écrire les tests Feature PHPUnit',
+                        phase: '3. Réalisation & Tests',
+                        hours: 3,
+                        criteria: [
+                            { id: 301, label: 'Scénarios 200 / 201 / 422 / 403 couverts', level: 'N2 - Adapter', points: 5, required: true },
+                        ]
+                    }
+                ]
+            },
+            activeTaskIndex: null,
+            taskForm: { id: null, title: '', phase: '2. Prototype & Live Coding N1', hours: 4, criteria: [] },
+            activeCriteriaIndex: null,
+            criteriaForm: { id: null, label: '', level: 'N2 - Adapter', points: 4, required: true },
+
+            openNewTask() {
+                this.activeTaskIndex = null;
+                this.taskForm = { id: Date.now(), title: '', phase: '2. Prototype & Live Coding N1', hours: 4, criteria: [] };
+                $store.activeUi.openModal('demo-modal-task');
+            },
+            openEditTask(index) {
+                this.activeTaskIndex = index;
+                const src = this.project.tasks[index];
+                this.taskForm = {
+                    id: src.id,
+                    title: src.title,
+                    phase: src.phase,
+                    hours: src.hours,
+                    criteria: src.criteria.map((c) => ({ ...c }))
+                };
+                $store.activeUi.openModal('demo-modal-task');
+            },
+            deleteTask(index) {
+                const name = this.project.tasks[index]?.title || 'Tâche';
+                this.project.tasks.splice(index, 1);
+                $store.activeUi.notify({ type: 'warning', title: 'Tâche retirée', message: name });
+            },
+            saveTask() {
+                if (!this.taskForm.title.trim()) {
+                    $store.activeUi.notify({ type: 'danger', title: 'Champ requis', message: 'Saisissez un intitulé de tâche.' });
+                    return;
+                }
+                const payload = {
+                    ...this.taskForm,
+                    criteria: this.taskForm.criteria.map((c) => ({ ...c }))
+                };
+                if (this.activeTaskIndex === null) {
+                    this.project.tasks.push(payload);
+                } else {
+                    this.project.tasks.splice(this.activeTaskIndex, 1, payload);
+                }
+                $store.activeUi.closeModal('demo-modal-task');
+                $store.activeUi.notify({ type: 'success', title: 'Niveau 2 enregistré', message: 'Tâche mise à jour dans le projet (Niveau 1 toujours ouvert).' });
+            },
+
+            openNewCriteria() {
+                this.activeCriteriaIndex = null;
+                this.criteriaForm = { id: Date.now(), label: '', level: 'N2 - Adapter', points: 4, required: true };
+                $store.activeUi.openModal('demo-modal-criteria');
+            },
+            openEditCriteria(index) {
+                this.activeCriteriaIndex = index;
+                this.criteriaForm = { ...this.taskForm.criteria[index] };
+                $store.activeUi.openModal('demo-modal-criteria');
+            },
+            deleteCriteria(index) {
+                const label = this.taskForm.criteria[index]?.label || 'Critère';
+                this.taskForm.criteria.splice(index, 1);
+                $store.activeUi.notify({ type: 'warning', title: 'Critère retiré', message: label });
+            },
+            saveCriteria() {
+                if (!this.criteriaForm.label.trim()) {
+                    $store.activeUi.notify({ type: 'danger', title: 'Champ requis', message: 'Saisissez le libellé du critère.' });
+                    return;
+                }
+                const payload = { ...this.criteriaForm };
+                if (this.activeCriteriaIndex === null) {
+                    this.taskForm.criteria.push(payload);
+                } else {
+                    this.taskForm.criteria.splice(this.activeCriteriaIndex, 1, payload);
+                }
+                $store.activeUi.closeModal('demo-modal-criteria');
+                $store.activeUi.notify({ type: 'success', title: 'Niveau 3 enregistré', message: 'Critère enregistré dans la tâche (Niveaux 1 et 2 toujours ouverts).' });
+            }
+        }">
+
+        {{-- Modale Niveau 1 : Projet (contient edit_has_many Tâches) --}}
+        <x-ui.modal name="demo-modal-create" title="Niveau 1 — Modifier le Projet" subtitle="Edit HasMany récursif : Projet ➔ Tâches ➔ Critères" size="xl">
+            <div class="space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+                     style="background-color: var(--aui-brand-soft); border-color: var(--aui-brand-soft-border); color: var(--aui-brand-soft-text);">
+                    <div class="flex items-center gap-2">
+                        <span class="aui-badge aui-badge-brand">Niveau 1 / 3</span>
+                        <span class="font-medium">Projet</span>
+                        <span class="opacity-65">·</span>
+                        <span>Modales ouvertes : <strong class="aui-tabular" x-text="$store.activeUi.modalStack.length"></strong></span>
+                    </div>
+                    <span class="text-[11px]">Cliquez sur <strong>+ Ajouter une tâche</strong> ou <strong>Modifier</strong> pour ouvrir le Niveau 2.</span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <x-ui.field label="Titre du projet" for="modal-projet" required>
+                        <input id="modal-projet" type="text" x-model="project.title" class="aui-input">
+                    </x-ui.field>
+
+                    <x-ui.field label="Cohorte (Select filtrable)" for="modal-cohorte">
+                        <x-ui.select
+                            id="modal-cohorte"
+                            name="modal_cohorte_id"
+                            :options="$demoCohortes"
+                            value="dwwm-102"
+                            placeholder="Choisir une cohorte..."
+                            searchPlaceholder="Filtrer une cohorte..." />
+                    </x-ui.field>
+
+                    <x-ui.field label="État du projet" for="modal-projet-etat">
+                        <x-ui.select
+                            id="modal-projet-etat"
+                            name="modal_projet_etat"
+                            :options="$demoEtatsSelect"
+                            value="en_cours"
+                            placeholder="Choisir un état..."
+                            searchPlaceholder="Filtrer un état..." />
+                    </x-ui.field>
+                </div>
+
+                {{-- Sous-grille Edit HasMany Niveau 1 -> Tâches --}}
+                <div class="aui-card">
+                    <div class="aui-card-header">
+                        <div class="flex items-center gap-2">
+                            <span class="aui-badge aui-badge-info">Edit HasMany</span>
+                            <h4 class="text-xs font-semibold" style="color: var(--aui-text);">
+                                Tâches du projet (<span class="aui-tabular" x-text="project.tasks.length"></span>)
+                            </h4>
+                        </div>
+                        <button type="button" @click="openNewTask()" class="aui-btn aui-btn-primary aui-btn-sm">
+                            <i class="fas fa-plus"></i> Ajouter une tâche (Niveau 2)
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="aui-table">
+                            <thead>
+                                <tr>
+                                    <th>Tâche</th>
+                                    <th>Phase</th>
+                                    <th>Durée</th>
+                                    <th>Sous-éléments (Critères)</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(task, idx) in project.tasks" :key="task.id">
+                                    <tr>
+                                        <td class="font-medium" x-text="task.title"></td>
+                                        <td><span class="aui-badge aui-badge-neutral" x-text="task.phase"></span></td>
+                                        <td class="aui-tabular" x-text="`${task.hours} h`"></td>
+                                        <td>
+                                            <span class="aui-badge aui-badge-brand aui-tabular"
+                                                  x-text="`${task.criteria.length} critère${task.criteria.length > 1 ? 's' : ''}`"></span>
+                                        </td>
+                                        <td>
+                                            <div class="flex items-center justify-end gap-1">
+                                                <button type="button"
+                                                        @click="openEditTask(idx)"
+                                                        class="aui-btn aui-btn-soft aui-btn-xs"
+                                                        title="Éditer la tâche et ses critères (Niveau 2)">
+                                                    <i class="fas fa-pen"></i> Éditer (N2)
+                                                </button>
+                                                <button type="button"
+                                                        @click="deleteTask(idx)"
+                                                        class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
+                                                        title="Supprimer la tâche">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <tr x-show="project.tasks.length === 0">
+                                    <td colspan="5" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">
+                                        Aucune tâche dans ce projet. Cliquez sur « Ajouter une tâche ».
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
-            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                <div class="flex items-center justify-between gap-2">
-                    <div>
-                        <p class="text-xs font-semibold" style="color: var(--aui-text);">Sous-entité (Simulation edit_has_many)</p>
-                        <p class="text-[11px]" style="color: var(--aui-text-muted);">Ouvre une modale enfant empilée au-dessus avec z-index automatique.</p>
+            <x-slot:footer>
+                <button type="button" @click="$store.activeUi.closeModal('demo-modal-create')" class="aui-btn aui-btn-ghost aui-btn-sm">Annuler</button>
+                <button type="button"
+                        @click="$store.activeUi.closeModal('demo-modal-create'); $store.activeUi.notify({ type: 'success', title: 'Projet enregistré', message: `${project.title} (${project.tasks.length} tâches).` })"
+                        class="aui-btn aui-btn-primary aui-btn-sm">
+                    <i class="fas fa-save"></i> Enregistrer le Projet
+                </button>
+            </x-slot:footer>
+        </x-ui.modal>
+
+        {{-- Modale Niveau 2 : Tâche (contient son propre edit_has_many Critères d'évaluation) --}}
+        <x-ui.modal name="demo-modal-task" title="Niveau 2 — Modifier la Tâche" subtitle="Edit HasMany imbriqué : Tâche ➔ Critères d'évaluation" size="lg">
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+                     style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="aui-badge aui-badge-info">Niveau 2 / 3</span>
+                        <span class="opacity-75" x-text="project.title"></span>
+                        <i class="fas fa-chevron-right text-[10px] opacity-60"></i>
+                        <strong x-text="taskForm.title || 'Nouvelle tâche'"></strong>
                     </div>
+                    <span class="text-[11px]"><code class="aui-kbd">Échap</code> ferme uniquement le Niveau 2</span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div class="sm:col-span-2">
+                        <x-ui.field label="Intitulé de la tâche" for="modal-task-title" required>
+                            <input id="modal-task-title" type="text" x-model="taskForm.title" class="aui-input" placeholder="Ex : Configurer les Policies">
+                        </x-ui.field>
+                    </div>
+
+                    <x-ui.field label="Durée (heures)" for="modal-task-hours">
+                        <input id="modal-task-hours" type="number" min="1" max="40" x-model.number="taskForm.hours" class="aui-input aui-tabular">
+                    </x-ui.field>
+
+                    <div class="sm:col-span-3" @aui-select-change="if ($event.detail.option) taskForm.phase = $event.detail.option.label">
+                        <x-ui.field label="Phase du projet (Select filtrable)" for="modal-task-phase">
+                            <x-ui.select
+                                id="modal-task-phase"
+                                :options="$demoPhasesTache"
+                                value="prototype"
+                                placeholder="Choisir une phase..."
+                                searchPlaceholder="Filtrer une phase..." />
+                        </x-ui.field>
+                    </div>
+                </div>
+
+                {{-- Sous-grille Edit HasMany Niveau 2 -> Critères d'évaluation --}}
+                <div class="aui-card">
+                    <div class="aui-card-header">
+                        <div class="flex items-center gap-2">
+                            <span class="aui-badge aui-badge-amber">Edit HasMany N2</span>
+                            <h4 class="text-xs font-semibold" style="color: var(--aui-text);">
+                                Critères d'évaluation de la tâche (<span class="aui-tabular" x-text="taskForm.criteria.length"></span>)
+                            </h4>
+                        </div>
+                        <button type="button" @click="openNewCriteria()" class="aui-btn aui-btn-primary aui-btn-xs">
+                            <i class="fas fa-plus"></i> Ajouter un critère (Niveau 3)
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="aui-table">
+                            <thead>
+                                <tr>
+                                    <th>Critère</th>
+                                    <th>Niveau</th>
+                                    <th>Barème</th>
+                                    <th>Requis</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(crit, cIdx) in taskForm.criteria" :key="crit.id">
+                                    <tr>
+                                        <td class="font-medium" x-text="crit.label"></td>
+                                        <td><span class="aui-badge aui-badge-info" x-text="crit.level"></span></td>
+                                        <td class="aui-tabular" x-text="`${crit.points} pts`"></td>
+                                        <td>
+                                            <span class="aui-badge" :class="crit.required ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                                  x-text="crit.required ? 'Oui' : 'Bonus'"></span>
+                                        </td>
+                                        <td>
+                                            <div class="flex items-center justify-end gap-1">
+                                                <button type="button"
+                                                        @click="openEditCriteria(cIdx)"
+                                                        class="aui-btn aui-btn-soft aui-btn-xs"
+                                                        title="Éditer le critère (Niveau 3)">
+                                                    <i class="fas fa-pen"></i> N3
+                                                </button>
+                                                <button type="button"
+                                                        @click="deleteCriteria(cIdx)"
+                                                        class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
+                                                        title="Supprimer le critère">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </template>
+                                <tr x-show="taskForm.criteria.length === 0">
+                                    <td colspan="5" class="py-5 text-center text-xs" style="color: var(--aui-text-muted);">
+                                        Aucun critère défini. Cliquez sur « Ajouter un critère (Niveau 3) ».
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <x-slot:footer>
+                <button type="button" @click="$store.activeUi.closeModal('demo-modal-task')" class="aui-btn aui-btn-ghost aui-btn-sm">Fermer N2</button>
+                <button type="button" @click="saveTask()" class="aui-btn aui-btn-primary aui-btn-sm">
+                    <i class="fas fa-check"></i> Valider la Tâche
+                </button>
+            </x-slot:footer>
+        </x-ui.modal>
+
+        {{-- Modale Niveau 3 : Critère d'évaluation (petit-enfant du Projet, peut ouvrir un Drawer Niveau 4) --}}
+        <x-ui.modal name="demo-modal-criteria" title="Niveau 3 — Critère d'évaluation" subtitle="Modale imbriquée 3e niveau · z-index automatique" size="md">
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+                     style="background-color: var(--aui-status-amber-soft); border-color: var(--aui-status-amber-border); color: var(--aui-status-amber-text);">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="aui-badge aui-badge-amber">Niveau 3 / 3</span>
+                        <span class="opacity-75">Projet</span>
+                        <i class="fas fa-chevron-right text-[10px] opacity-60"></i>
+                        <span class="opacity-75" x-text="taskForm.title || 'Tâche'"></span>
+                        <i class="fas fa-chevron-right text-[10px] opacity-60"></i>
+                        <strong>Critère</strong>
+                    </div>
+                </div>
+
+                <x-ui.field label="Libellé du critère" for="modal-crit-label" required>
+                    <input id="modal-crit-label" type="text" x-model="criteriaForm.label" class="aui-input" placeholder="Ex : Respect de la règle Catalogue-First">
+                </x-ui.field>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div @aui-select-change="if ($event.detail.value) criteriaForm.level = $event.detail.value">
+                        <x-ui.field label="Niveau APC (Select filtrable)" for="modal-crit-level">
+                            <x-ui.select
+                                id="modal-crit-level"
+                                :options="$demoNiveauxCritere"
+                                value="N2 - Adapter"
+                                placeholder="Choisir un niveau..."
+                                searchPlaceholder="Filtrer..." />
+                        </x-ui.field>
+                    </div>
+
+                    <x-ui.field label="Barème (points)" for="modal-crit-points">
+                        <input id="modal-crit-points" type="number" min="1" max="20" x-model.number="criteriaForm.points" class="aui-input aui-tabular">
+                    </x-ui.field>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                     style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <label class="inline-flex cursor-pointer items-center gap-2 text-xs" style="color: var(--aui-text);">
+                        <input type="checkbox" x-model="criteriaForm.required" class="aui-checkbox">
+                        <span>Critère obligatoire pour valider la tâche</span>
+                    </label>
+
                     <button type="button"
-                            @click="$store.activeUi.openModal('demo-modal-child')"
-                            class="aui-btn aui-btn-soft aui-btn-sm">
-                        <i class="fas fa-plus"></i> Ouvrir Niveau 2
+                            @click="$store.activeUi.openModal('demo-drawer-detail')"
+                            class="aui-btn aui-btn-secondary aui-btn-xs">
+                        <i class="fas fa-columns"></i> Tester Niveau 4 (Drawer)
                     </button>
                 </div>
             </div>
-        </div>
 
-        <x-slot:footer>
-            <button type="button" @click="$store.activeUi.closeModal('demo-modal-create')" class="aui-btn aui-btn-ghost aui-btn-sm">Annuler</button>
-            <button type="button"
-                    @click="$store.activeUi.closeModal('demo-modal-create'); $store.activeUi.notify({ type: 'success', title: 'Enregistré', message: 'Modifications validées.' })"
-                    class="aui-btn aui-btn-primary aui-btn-sm">
-                Enregistrer
-            </button>
-        </x-slot:footer>
-    </x-ui.modal>
-
-    {{-- Modale Empilée Niveau 2 --}}
-    <x-ui.modal name="demo-modal-child" title="Ajouter une tâche (Niveau 2 empilé)" subtitle="La touche Échap ferme uniquement cette modale" size="sm" :fullscreenable="false">
-        <div class="space-y-3">
-            <x-ui.field label="Nom de la tâche" for="child-task" required>
-                <input id="child-task" type="text" class="aui-input" placeholder="Ex : Créer la migration">
-            </x-ui.field>
-        </div>
-        <x-slot:footer>
-            <button type="button" @click="$store.activeUi.closeModal('demo-modal-child')" class="aui-btn aui-btn-ghost aui-btn-sm">Fermer</button>
-            <button type="button"
-                    @click="$store.activeUi.closeModal('demo-modal-child'); $store.activeUi.notify({ type: 'info', title: 'Tâche ajoutée', message: 'La modale parente reste ouverte.' })"
-                    class="aui-btn aui-btn-primary aui-btn-sm">
-                Ajouter
-            </button>
-        </x-slot:footer>
-    </x-ui.modal>
+            <x-slot:footer>
+                <button type="button" @click="$store.activeUi.closeModal('demo-modal-criteria')" class="aui-btn aui-btn-ghost aui-btn-sm">Fermer N3</button>
+                <button type="button" @click="saveCriteria()" class="aui-btn aui-btn-primary aui-btn-sm">
+                    <i class="fas fa-check"></i> Enregistrer le Critère
+                </button>
+            </x-slot:footer>
+        </x-ui.modal>
+    </div>
 
     {{-- Drawer Latéral --}}
     <x-ui.modal name="demo-drawer-detail" variant="drawer" title="Détail rapide de la réalisation" subtitle="Salma Benali · DWWM-102" size="md">

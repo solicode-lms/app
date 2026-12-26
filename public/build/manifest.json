@@ -91,7 +91,7 @@
     "src": "node_modules/admin-lte/plugins/summernote/font/summernote.woff2"
   },
   "resources/css/admin-tw.css": {
-    "file": "assets/admin-tw-IWLPnN5Z.css",
+    "file": "assets/admin-tw-i8NwPu7l.css",
     "src": "resources/css/admin-tw.css",
     "isEntry": true
   },
@@ -157,7 +157,7 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-DdNJuNps.css",
+    "file": "assets/public-BfqgUimh.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
