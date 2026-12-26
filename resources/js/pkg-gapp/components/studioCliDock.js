@@ -2,7 +2,7 @@ import { HttpClient } from '../../gapp-ui/core/HttpClient';
 import { Notifier } from '../../gapp-ui/core/Notifier';
 
 /**
- * Composant Alpine Console CLI persistante redimensionnable & Génération Batch multi-modèles.
+ * Composant Alpine Console CLI persistante redimensionnable & Génération Batch multi-modèles (ActiveUI sans jQuery).
  */
 export function studioCliDock() {
     return {
@@ -33,18 +33,24 @@ export function studioCliDock() {
                 ...(audit.traitement_files || []),
                 ...(audit.unlocked_base_files || []),
             ];
-            if (action === 'make:crud' && customList.length > 0 && window.jQuery) {
+            if (action === 'make:crud' && customList.length > 0 && window.Alpine?.store('activeUi')) {
                 this.pendingCliAction = action;
-                window.jQuery('#gapp-studio-custom-warn-modal').modal('show');
+                window.Alpine.store('activeUi').openModal('gapp-studio-custom-warn-modal');
                 return;
             }
             this.runCli(action);
         },
 
+        closeWarnModal() {
+            if (window.Alpine?.store('activeUi')) {
+                window.Alpine.store('activeUi').closeModal('gapp-studio-custom-warn-modal');
+            }
+        },
+
         confirmPendingCli() {
             const action = this.pendingCliAction || 'make:crud';
             this.pendingCliAction = null;
-            if (window.jQuery) window.jQuery('#gapp-studio-custom-warn-modal').modal('hide');
+            this.closeWarnModal();
             this.runCli(action);
         },
 
@@ -85,7 +91,15 @@ export function studioCliDock() {
             } else {
                 this.selectedBatchModelIds = [];
             }
-            if (window.jQuery) window.jQuery('#gapp-studio-batch-modal').modal('show');
+            if (window.Alpine?.store('activeUi')) {
+                window.Alpine.store('activeUi').openModal('gapp-studio-batch-modal');
+            }
+        },
+
+        closeBatchModal() {
+            if (window.Alpine?.store('activeUi')) {
+                window.Alpine.store('activeUi').closeModal('gapp-studio-batch-modal');
+            }
         },
 
         selectBatchPreset(preset) {
@@ -116,7 +130,7 @@ export function studioCliDock() {
         async runBatchGenerate() {
             const store = this.$store.gappStudio;
             if (!store.canExecuteCli || store.cliRunning || this.selectedBatchModelIds.length === 0) return;
-            if (window.jQuery) window.jQuery('#gapp-studio-batch-modal').modal('hide');
+            this.closeBatchModal();
 
             store.cliRunning = true;
             store.consoleOpen = true;

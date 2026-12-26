@@ -1,4 +1,4 @@
-@extends('layouts.admin-v3')
+@extends('layouts.admin-tw')
 
 @section('title', __('Gapp Studio — PkgGapp'))
 
@@ -28,45 +28,45 @@
     ];
 @endphp
 
+@once
 <style>
     #gapp-studio-app { padding-bottom: 64px; }
     .gapp-studio-layout { display: flex; align-items: flex-start; gap: 0.75rem; }
-    .gapp-studio-explorer-col { width: 240px; flex: 0 0 240px; }
+    .gapp-studio-explorer-col { width: 256px; flex: 0 0 256px; }
     .gapp-studio-workspace-col { flex: 1 1 auto; min-width: 0; }
-    @media (max-width: 991.98px) {
+    @media (max-width: 1023.98px) {
         .gapp-studio-layout { flex-direction: column; }
         .gapp-studio-explorer-col { width: 100%; flex: 0 0 auto; }
     }
     .gapp-studio-scroll { max-height: calc(100vh - 260px); overflow-y: auto; }
     .gapp-studio-model-item { cursor: pointer; border-left: 3px solid transparent; transition: background-color 0.12s ease; }
-    .gapp-studio-model-item:hover { background-color: #f8fafc; }
-    .gapp-studio-model-item.is-active { background-color: #e8f4fd; border-left-color: #17a2b8; font-weight: 600; }
+    .gapp-studio-model-item:hover { background-color: var(--aui-surface-hover); }
+    .gapp-studio-model-item.is-active { background-color: var(--aui-brand-soft); border-left-color: var(--aui-brand); font-weight: 600; }
     .gapp-dnd-row { transition: background-color 0.1s ease; }
-    .gapp-dnd-row.is-dragging { opacity: 0.45; background-color: #f1f5f9; }
-    .gapp-dnd-row.is-drag-over { border-top: 2px solid #007bff !important; background-color: #eff6ff; }
-    .gapp-genmode-card { cursor: pointer; border: 1px solid #dee2e6; border-radius: 0.35rem; padding: 0.55rem 0.75rem; }
-    .gapp-genmode-card.is-active { border-color: #17a2b8; background-color: #eef9fc; }
+    .gapp-dnd-row.is-dragging { opacity: 0.45; background-color: var(--aui-surface-subtle); }
+    .gapp-dnd-row.is-drag-over { border-top: 2px solid var(--aui-brand) !important; background-color: var(--aui-brand-soft); }
+    .gapp-genmode-card {
+        cursor: pointer;
+        border: 1px solid var(--aui-border);
+        background-color: var(--aui-surface);
+        border-radius: var(--aui-radius-md);
+        padding: 0.5rem 0.75rem;
+        transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .gapp-genmode-card:hover { border-color: var(--aui-border-strong); }
+    .gapp-genmode-card.is-active { border-color: var(--aui-brand); background-color: var(--aui-brand-soft); }
 
     /* Hauteur uniforme des contrôles de Header (32px strict) */
     .gapp-hdr-ctrl {
-        height: 32px !important;
-        min-height: 32px !important;
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        font-size: 0.82rem !important;
-        line-height: 1.2 !important;
+        height: 32px;
+        min-height: 32px;
+        padding-top: 0;
+        padding-bottom: 0;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.8rem;
+        line-height: 1.2;
     }
-    .gapp-hdr-select .select2-container--bootstrap4 .select2-selection--single {
-        height: 32px !important;
-        min-height: 32px !important;
-        display: flex !important;
-        align-items: center !important;
-        font-size: 0.82rem !important;
-    }
-    .gapp-hdr-select .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered { line-height: 30px !important; }
-    .gapp-hdr-select .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow { height: 30px !important; }
 
     /* SVG MetaData taille strictement identique */
     .gapp-meta-svg-box {
@@ -80,155 +80,195 @@
         justify-content: center;
     }
 
-    /* Modale Plein Ecran & Scroll interne */
-    .gapp-modal-fullscreen { width: 100vw !important; max-width: 100vw !important; height: 100vh !important; margin: 0 !important; }
-    .gapp-modal-fullscreen .modal-content { height: 100vh !important; max-height: 100vh !important; border: 0 !important; border-radius: 0 !important; }
-    .gapp-modal-fullscreen .modal-body { flex: 1 1 auto !important; overflow: hidden !important; }
-    .gapp-modal-scroll-col { max-height: 62vh; overflow-y: auto; }
-    .gapp-modal-fullscreen .gapp-modal-scroll-col { max-height: calc(100vh - 185px) !important; height: calc(100vh - 185px) !important; }
-
-    /* Tiroir rapide Guide */
-    .gapp-guide-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.28); z-index: 1040; }
-    .gapp-guide-drawer {
-        position: fixed; top: 0; right: 0; height: 100vh; width: 420px; max-width: 92vw;
-        background: #ffffff; z-index: 1045; box-shadow: -4px 0 24px rgba(15, 23, 42, 0.18);
-        display: flex; flex-direction: column;
+    .gapp-modal-fullscreen {
+        width: 96vw;
+        max-width: 96vw;
+        height: 94vh;
     }
-    .gapp-guide-drawer-body { flex: 1 1 auto; overflow-y: auto; }
+    .gapp-modal-scroll-col { max-height: 64vh; overflow-y: auto; }
+    .gapp-modal-fullscreen .gapp-modal-scroll-col { max-height: calc(94vh - 190px); height: calc(94vh - 190px); }
 
-    /* Console dockée persistante */
+    /* Console dockée persistante (toujours sombre type terminal) */
     .gapp-studio-dock {
-        position: fixed; bottom: 0; left: 0; right: 0; z-index: 1035;
-        background: #0f172a; color: #e2e8f0; border-top: 2px solid #1e293b;
-        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.25); transition: left 0.3s ease-in-out;
-    }
-    @media (min-width: 768px) {
-        body:not(.sidebar-collapse) .gapp-studio-dock { left: 250px; }
-        body.sidebar-collapse .gapp-studio-dock { left: 4.6rem; }
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 35;
+        background: #0f172a;
+        color: #e2e8f0;
+        border-top: 2px solid #1e293b;
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.25);
+        transition: left 0.2s ease-in-out;
     }
     .gapp-console-resizer { height: 6px; cursor: ns-resize; background: #1e293b; display: flex; align-items: center; justify-content: center; }
     .gapp-console-resizer:hover { background: #334155; }
     .gapp-console-resizer-bar { width: 44px; height: 2px; background: #64748b; border-radius: 2px; }
     .gapp-studio-console-body {
-        background: #020617; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 0.76rem; line-height: 1.48; padding: 0.65rem 0.9rem; overflow-y: auto; white-space: pre-wrap;
+        background: #020617;
+        color: #e2e8f0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.76rem;
+        line-height: 1.48;
+        padding: 0.65rem 0.9rem;
+        overflow-y: auto;
+        white-space: pre-wrap;
     }
 </style>
+@endonce
 
 <div id="gapp-studio-app"
+     class="space-y-4"
      x-data='gappStudioShell(@json($studioConfig))'
      @keydown.escape.window="$store.gappStudio.closeDrawer()"
      x-cloak>
-    <div class="content-header pb-2">
-        <div class="container-fluid">
-            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
-                <div class="d-flex flex-wrap align-items-center" style="gap: 0.45rem;">
-                    <button type="button"
-                            class="btn btn-sm btn-outline-info gapp-hdr-ctrl"
-                            @click="$store.gappStudio.toggleExplorer()"
-                            :title="$store.gappStudio.explorerOpen ? '{{ __('Masquer l\'explorateur') }}' : '{{ __('Afficher l\'explorateur') }}'">
-                        <i class="fas" :class="$store.gappStudio.explorerOpen ? 'fa-angle-double-left' : 'fa-folder-open'"></i>
-                        <span class="ml-1 d-none d-sm-inline" x-text="$store.gappStudio.explorerOpen ? '{{ __('Focus 100 %') }}' : '{{ __('Packages') }}'"></span>
-                    </button>
+    {{-- Barre supérieure Studio --}}
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button"
+                    class="aui-btn aui-btn-soft aui-btn-sm gapp-hdr-ctrl"
+                    @click="$store.gappStudio.toggleExplorer()"
+                    :title="$store.gappStudio.explorerOpen ? '{{ __('Masquer l\'explorateur') }}' : '{{ __('Afficher l\'explorateur') }}'">
+                <i class="fas" :class="$store.gappStudio.explorerOpen ? 'fa-angle-double-left' : 'fa-folder-open'"></i>
+                <span class="hidden sm:inline" x-text="$store.gappStudio.explorerOpen ? '{{ __('Focus 100 %') }}' : '{{ __('Packages') }}'"></span>
+            </button>
 
-                    <h1 class="m-0 text-dark d-inline-flex align-items-center gapp-hdr-ctrl" style="font-size: 1.15rem !important;">
-                        <i class="fas fa-cubes text-info mr-1"></i>{{ __('Gapp Studio') }}
-                    </h1>
+            <h1 class="gapp-hdr-ctrl inline-flex items-center gap-1.5 text-base font-semibold" style="color: var(--aui-text);">
+                <i class="fas fa-cubes" style="color: var(--aui-brand);"></i>
+                <span>{{ __('Gapp Studio') }}</span>
+            </h1>
 
-                    <div class="gapp-hdr-select" wire:ignore>
-                        <select x-ref="modelSelect2" class="form-control form-control-sm" style="width: 260px;">
-                            @foreach($catalog as $pkg)
-                                <optgroup label="{{ $pkg['name'] }}">
-                                    @foreach($pkg['models'] as $m)
-                                        <option value="{{ $m['id'] }}" @selected(($initialWorkspace['model']['id'] ?? null) == $m['id'])>
-                                            {{ $m['name'] }} ({{ $m['gapp_mode'] }} · {{ $pkg['name'] }})
-                                        </option>
-                                    @endforeach
-                                </optgroup>
+            <div class="w-64" wire:ignore>
+                <select x-ref="modelSelect2" class="aui-select aui-select-sm select2" data-placeholder="{{ __('Rechercher un modèle...') }}">
+                    @foreach($catalog as $pkg)
+                        <optgroup label="{{ $pkg['name'] }}">
+                            @foreach($pkg['models'] as $m)
+                                <option value="{{ $m['id'] }}" @selected(($initialWorkspace['model']['id'] ?? null) == $m['id'])>
+                                    {{ $m['name'] }} ({{ $m['gapp_mode'] }} · {{ $pkg['name'] }})
+                                </option>
                             @endforeach
-                        </select>
-                    </div>
-                </div>
+                        </optgroup>
+                    @endforeach
+                </select>
+            </div>
+        </div>
 
-                <div class="d-flex flex-wrap align-items-center" style="gap: 0.4rem;">
-                    <span class="badge gapp-hdr-ctrl px-2"
-                          :class="$store.gappStudio.canExecuteCli ? 'badge-success' : 'badge-secondary'">
-                        <i class="fas fa-terminal mr-1"></i>env={{ $appEnv }} · {{ $canExecuteCli ? __('CLI actif') : __('Lecture seule') }}
-                    </span>
+        <div class="flex flex-wrap items-center gap-1.5">
+            <span class="aui-badge gapp-hdr-ctrl px-2.5"
+                  :class="$store.gappStudio.canExecuteCli ? 'aui-badge-success' : 'aui-badge-neutral'">
+                <i class="fas fa-terminal mr-1"></i>env={{ $appEnv }} · {{ $canExecuteCli ? __('CLI actif') : __('Lecture seule') }}
+            </span>
 
-                    <span class="badge gapp-hdr-ctrl px-2"
-                          :class="$store.gappStudio.dirtyCount > 0 ? 'badge-warning text-dark' : 'badge-success'"
-                          x-text="$store.gappStudio.dirtyCount > 0 ? ('Modifiés (' + $store.gappStudio.dirtyCount + ')') : 'SYNCED'"></span>
+            <span class="aui-badge gapp-hdr-ctrl px-2.5"
+                  :class="$store.gappStudio.dirtyCount > 0 ? 'aui-badge-warning' : 'aui-badge-success'"
+                  x-text="$store.gappStudio.dirtyCount > 0 ? ('Modifiés (' + $store.gappStudio.dirtyCount + ')') : 'SYNCED'"></span>
 
+            <button type="button"
+                    class="aui-btn aui-btn-sm gapp-hdr-ctrl"
+                    :class="$store.gappStudio.dirtyCount > 0 ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                    @click="$store.gappStudio.requestCli('meta:export')"
+                    :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning || $store.gappStudio.dirtyCount === 0"
+                    title="{{ __('Exporter les métadonnées vers db_schemas/*.json (gapp meta:export .)') }}">
+                <i class="fas fa-file-export"></i>
+                <span x-text="$store.gappStudio.dirtyCount > 0 ? ('Exporter (' + $store.gappStudio.dirtyCount + ')') : 'Exporter'"></span>
+            </button>
+
+            <div class="relative inline-flex items-center" x-data="{ genMenuOpen: false }" @click.outside="genMenuOpen = false">
+                <button type="button"
+                        class="aui-btn aui-btn-primary aui-btn-sm gapp-hdr-ctrl rounded-r-none"
+                        @click="$store.gappStudio.requestCli('make:crud')"
+                        :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning || !$store.gappStudio.currentModel">
+                    <i class="fas fa-bolt"></i>
+                    <span x-text="$store.gappStudio.currentModel ? ('Générer ' + $store.gappStudio.currentModel.name) : '{{ __('Générer') }}'"></span>
+                </button>
+                <button type="button"
+                        class="aui-btn aui-btn-primary aui-btn-sm gapp-hdr-ctrl rounded-l-none border-l border-white/25 px-2"
+                        @click="genMenuOpen = !genMenuOpen"
+                        :aria-expanded="genMenuOpen ? 'true' : 'false'"
+                        :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning"
+                        aria-label="{{ __('Actions de génération') }}">
+                    <i class="fas fa-chevron-down text-[10px]"></i>
+                </button>
+
+                <div x-show="genMenuOpen"
+                     x-cloak
+                     x-transition.opacity.duration.120ms
+                     class="absolute right-0 top-full z-40 mt-1.5 w-64 overflow-hidden rounded-lg border py-1"
+                     style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-md);">
                     <button type="button"
-                            class="btn btn-sm gapp-hdr-ctrl"
-                            :class="$store.gappStudio.dirtyCount > 0 ? 'btn-warning text-dark font-weight-bold' : 'btn-outline-secondary'"
-                            @click="$store.gappStudio.requestCli('meta:export')"
-                            :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning || $store.gappStudio.dirtyCount === 0"
-                            title="{{ __('Exporter les métadonnées vers db_schemas/*.json (gapp meta:export .)') }}">
-                        <i class="fas fa-file-export mr-1"></i>
-                        <span x-text="$store.gappStudio.dirtyCount > 0 ? ('Exporter (' + $store.gappStudio.dirtyCount + ')') : 'Exporter'"></span>
+                            class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                            style="color: var(--aui-text);"
+                            @click="genMenuOpen = false; $store.gappStudio.requestCli('make:crud')">
+                        <i class="fas fa-bolt" style="color: var(--aui-brand);"></i>
+                        <span>{{ __('Générer le modèle actif (make:crud)') }}</span>
                     </button>
-
-                    <div class="btn-group">
-                        <button type="button"
-                                class="btn btn-sm btn-primary text-white font-weight-bold gapp-hdr-ctrl"
-                                @click="$store.gappStudio.requestCli('make:crud')"
-                                :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning || !$store.gappStudio.currentModel">
-                            <i class="fas fa-bolt mr-1"></i>
-                            <span x-text="$store.gappStudio.currentModel ? ('Générer ' + $store.gappStudio.currentModel.name) : '{{ __('Générer') }}'"></span>
-                        </button>
-                        <button type="button"
-                                class="btn btn-sm btn-primary text-white dropdown-toggle dropdown-toggle-split gapp-hdr-ctrl"
-                                data-toggle="dropdown"
-                                aria-haspopup="true"
-                                aria-expanded="false"
-                                :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning">
-                            <span class="sr-only">{{ __('Actions de génération') }}</span>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-right small">
-                            <a class="dropdown-item" href="#" @click.prevent="$store.gappStudio.requestCli('make:crud')">
-                                <i class="fas fa-bolt text-primary mr-2"></i>{{ __('Générer le modèle actif (make:crud)') }}
-                            </a>
-                            <a class="dropdown-item" href="#" @click.prevent="$store.gappStudio.openBatchModal()">
-                                <i class="fas fa-layer-group text-info mr-2"></i>{{ __('Générer plusieurs modèles (Batch)...') }}
-                            </a>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item" href="#" @click.prevent="$store.gappStudio.requestCli('meta:status')">
-                                <i class="fas fa-sync-alt text-secondary mr-2"></i>{{ __('Vérifier l\'état Git/BDD (meta:status)') }}
-                            </a>
-                        </div>
-                    </div>
-
-                    <button type="button" class="btn btn-sm btn-outline-info gapp-hdr-ctrl" @click="$store.gappStudio.openGuide()">
-                        <i class="fas fa-book mr-1"></i>{{ __('Guide') }}
+                    <button type="button"
+                            class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                            style="color: var(--aui-text);"
+                            @click="genMenuOpen = false; $store.gappStudio.openBatchModal()">
+                        <i class="fas fa-layer-group" style="color: var(--aui-status-info-text);"></i>
+                        <span>{{ __('Générer plusieurs modèles (Batch)...') }}</span>
                     </button>
-                    <a href="{{ route('eModels.index') }}" class="btn btn-sm btn-outline-secondary gapp-hdr-ctrl">
-                        <i class="fas fa-table mr-1"></i>{{ __('CRUD EModels') }}
-                    </a>
+                    <div class="my-1 border-t" style="border-color: var(--aui-border);"></div>
+                    <button type="button"
+                            class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                            style="color: var(--aui-text);"
+                            @click="genMenuOpen = false; $store.gappStudio.requestCli('meta:status')">
+                        <i class="fas fa-sync-alt" style="color: var(--aui-text-muted);"></i>
+                        <span>{{ __('Vérifier l\'état Git/BDD (meta:status)') }}</span>
+                    </button>
                 </div>
             </div>
+
+            <button type="button" class="aui-btn aui-btn-soft aui-btn-sm gapp-hdr-ctrl" @click="$store.gappStudio.openGuide()">
+                <i class="fas fa-book"></i>
+                <span>{{ __('Guide') }}</span>
+            </button>
+            <a href="{{ route('eModels.index') }}" class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl">
+                <i class="fas fa-table"></i>
+                <span>{{ __('CRUD EModels') }}</span>
+            </a>
         </div>
     </div>
 
-    <section class="content pb-4">
-        <div class="container-fluid">
-            <div class="gapp-studio-layout">
-                <div class="gapp-studio-explorer-col" x-show="$store.gappStudio.explorerOpen">
-                    @include('PkgGapp::gappStudio._explorer')
-                </div>
-
-                <div class="gapp-studio-workspace-col">
-                    @include('PkgGapp::gappStudio._workspace')
-                </div>
-            </div>
+    {{-- Layout 2 colonnes Explorateur + Workspace --}}
+    <div class="gapp-studio-layout">
+        <div class="gapp-studio-explorer-col" x-show="$store.gappStudio.explorerOpen">
+            @include('PkgGapp::gappStudio._explorer')
         </div>
-    </section>
 
-    <div class="gapp-guide-backdrop" x-show="$store.gappStudio.drawerOpen" @click="$store.gappStudio.closeDrawer()"></div>
-    <aside class="gapp-guide-drawer" x-show="$store.gappStudio.drawerOpen" aria-label="{{ __('Guide MetaData') }}">
-        @include('PkgGapp::gappStudio._inspector')
-    </aside>
+        <div class="gapp-studio-workspace-col">
+            @include('PkgGapp::gappStudio._workspace')
+        </div>
+    </div>
+
+    {{-- Tiroir latéral Guide MetaData (téléporté dans body) --}}
+    <template x-teleport="body">
+        <div x-show="$store.gappStudio.drawerOpen"
+             x-cloak
+             class="fixed inset-0"
+             :class="$store.gappStudio.drawerOpen ? 'pointer-events-auto' : 'pointer-events-none'"
+             :style="{ zIndex: 1045 }">
+            <div x-show="$store.gappStudio.drawerOpen"
+                 x-transition.opacity.duration.150ms
+                 @click="$store.gappStudio.closeDrawer()"
+                 class="fixed inset-0"
+                 style="background-color: var(--aui-backdrop);"></div>
+
+            <aside x-show="$store.gappStudio.drawerOpen"
+                   x-transition:enter="transform transition ease-out duration-200"
+                   x-transition:enter-start="translate-x-full"
+                   x-transition:enter-end="translate-x-0"
+                   x-transition:leave="transform transition ease-in duration-150"
+                   x-transition:leave-start="translate-x-0"
+                   x-transition:leave-end="translate-x-full"
+                   class="fixed inset-y-0 right-0 flex w-full max-w-md flex-col border-l"
+                   style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);"
+                   aria-label="{{ __('Guide MetaData') }}">
+                @include('PkgGapp::gappStudio._inspector')
+            </aside>
+        </div>
+    </template>
 
     @include('PkgGapp::gappStudio._meta_modal')
     @include('PkgGapp::gappStudio._cli_dock')

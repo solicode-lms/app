@@ -1,83 +1,84 @@
-<div class="modal fade" id="gapp-studio-field-modal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-            <div class="modal-header bg-success text-white py-2">
-                <h6 class="modal-title font-weight-bold mb-0">
-                    <i class="fas fa-plus-circle mr-2"></i>{{ __('Nouveau champ sur') }} <span x-text="$store.gappStudio.currentModel?.name || ''"></span>
-                </h6>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<x-ui.modal
+    id="gapp-studio-field-modal"
+    name="gapp-studio-field-modal"
+    :title="__('Nouveau champ')"
+    size="md"
+    :flush="true"
+>
+    <form @submit.prevent="createNewField()" class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-3 overflow-y-auto p-5 text-xs">
+            <div class="rounded-lg border px-3 py-2 text-xs"
+                 style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text-muted);">
+                {{ __('Nouveau champ sur') }} <strong style="color: var(--aui-text);" x-text="$store.gappStudio.currentModel?.name || ''"></strong>
             </div>
-            <form @submit.prevent="createNewField()">
-                <div class="modal-body small">
-                    <div class="row">
-                        <div class="col-md-6 mb-2">
-                            <label class="font-weight-bold mb-1">{{ __('Nom technique *') }}</label>
-                            <input type="text" class="form-control form-control-sm" x-model="newFieldForm.name" required placeholder="ex: code_interne">
-                        </div>
-                        <div class="col-md-6 mb-2">
-                            <label class="font-weight-bold mb-1">{{ __('Type *') }}</label>
-                            <select class="form-control form-control-sm" x-model="newFieldForm.data_type">
-                                <template x-for="t in $store.gappStudio.fieldTypes" :key="'nft-' + t">
-                                    <option :value="t" x-text="t"></option>
-                                </template>
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-2">
-                            <label class="font-weight-bold mb-1">{{ __('Colonne SQL (optionnel)') }}</label>
-                            <input type="text" class="form-control form-control-sm" x-model="newFieldForm.column_name" placeholder="{{ __('Auto depuis nom') }}">
-                        </div>
-                        <div class="col-md-6 mb-2">
-                            <label class="font-weight-bold mb-1">{{ __('Valeur par défaut') }}</label>
-                            <input type="text" class="form-control form-control-sm" x-model="newFieldForm.default_value" placeholder="null">
-                        </div>
-                        <div class="col-12 mb-2 d-flex flex-wrap" style="gap: 1rem;">
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="gapp-nf-nullable" x-model="newFieldForm.db_nullable">
-                                <label class="custom-control-label" for="gapp-nf-nullable">db_nullable</label>
-                            </div>
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="gapp-nf-unique" x-model="newFieldForm.db_unique">
-                                <label class="custom-control-label" for="gapp-nf-unique">db_unique</label>
-                            </div>
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="gapp-nf-table" x-model="newFieldForm.displayInTable">
-                                <label class="custom-control-label" for="gapp-nf-table">InTable</label>
-                            </div>
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="gapp-nf-form" x-model="newFieldForm.displayInForm">
-                                <label class="custom-control-label" for="gapp-nf-form">InForm</label>
-                            </div>
-                            <div class="custom-control custom-switch">
-                                <input type="checkbox" class="custom-control-input" id="gapp-nf-req" x-model="newFieldForm.required">
-                                <label class="custom-control-label" for="gapp-nf-req">Required</label>
-                            </div>
-                        </div>
-                        <div class="col-12 mb-2">
-                            <div class="custom-control custom-switch mb-1">
-                                <input type="checkbox" class="custom-control-input" id="gapp-nf-calc" x-model="newFieldForm.calculable">
-                                <label class="custom-control-label font-weight-bold" for="gapp-nf-calc">{{ __('Champ calculable') }}</label>
-                            </div>
-                            <textarea x-show="newFieldForm.calculable"
-                                      class="form-control form-control-sm font-monospace"
-                                      rows="2"
-                                      x-model="newFieldForm.calculable_sql"
-                                      placeholder="SELECT ..."></textarea>
-                        </div>
-                        <div class="col-12">
-                            <label class="font-weight-bold mb-1">{{ __('Description') }}</label>
-                            <input type="text" class="form-control form-control-sm" x-model="newFieldForm.description" placeholder="{{ __('Description du champ...') }}">
-                        </div>
-                    </div>
+
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6">
+                    <label class="aui-label">{{ __('Nom technique *') }}</label>
+                    <input type="text" class="aui-input aui-input-sm" x-model="newFieldForm.name" required placeholder="ex: code_interne">
                 </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">{{ __('Annuler') }}</button>
-                    <button type="submit" class="btn btn-sm btn-success text-white font-weight-bold" :disabled="$store.gappStudio.savingKey === 'create-field'">
-                        <i class="fas fa-plus mr-1"></i>{{ __('Créer le champ') }}
-                    </button>
+                <div class="md:col-span-6">
+                    <label class="aui-label">{{ __('Type *') }}</label>
+                    <select class="aui-select aui-select-sm" x-model="newFieldForm.data_type">
+                        <template x-for="t in $store.gappStudio.fieldTypes" :key="'nft-' + t">
+                            <option :value="t" x-text="t"></option>
+                        </template>
+                    </select>
                 </div>
-            </form>
+                <div class="md:col-span-6">
+                    <label class="aui-label">{{ __('Colonne SQL (optionnel)') }}</label>
+                    <input type="text" class="aui-input aui-input-sm" x-model="newFieldForm.column_name" placeholder="{{ __('Auto depuis nom') }}">
+                </div>
+                <div class="md:col-span-6">
+                    <label class="aui-label">{{ __('Valeur par défaut') }}</label>
+                    <input type="text" class="aui-input aui-input-sm" x-model="newFieldForm.default_value" placeholder="null">
+                </div>
+                <div class="flex flex-wrap gap-4 md:col-span-12">
+                    <label for="gapp-nf-nullable" class="inline-flex cursor-pointer items-center gap-1.5" style="color: var(--aui-text);">
+                        <input type="checkbox" class="aui-switch" id="gapp-nf-nullable" x-model="newFieldForm.db_nullable">
+                        <span>db_nullable</span>
+                    </label>
+                    <label for="gapp-nf-unique" class="inline-flex cursor-pointer items-center gap-1.5" style="color: var(--aui-text);">
+                        <input type="checkbox" class="aui-switch" id="gapp-nf-unique" x-model="newFieldForm.db_unique">
+                        <span>db_unique</span>
+                    </label>
+                    <label for="gapp-nf-table" class="inline-flex cursor-pointer items-center gap-1.5" style="color: var(--aui-text);">
+                        <input type="checkbox" class="aui-switch" id="gapp-nf-table" x-model="newFieldForm.displayInTable">
+                        <span>InTable</span>
+                    </label>
+                    <label for="gapp-nf-form" class="inline-flex cursor-pointer items-center gap-1.5" style="color: var(--aui-text);">
+                        <input type="checkbox" class="aui-switch" id="gapp-nf-form" x-model="newFieldForm.displayInForm">
+                        <span>InForm</span>
+                    </label>
+                    <label for="gapp-nf-req" class="inline-flex cursor-pointer items-center gap-1.5" style="color: var(--aui-text);">
+                        <input type="checkbox" class="aui-switch" id="gapp-nf-req" x-model="newFieldForm.required">
+                        <span>Required</span>
+                    </label>
+                </div>
+                <div class="space-y-2 md:col-span-12">
+                    <label for="gapp-nf-calc" class="inline-flex cursor-pointer items-center gap-2 font-semibold" style="color: var(--aui-text);">
+                        <input type="checkbox" class="aui-switch" id="gapp-nf-calc" x-model="newFieldForm.calculable">
+                        <span>{{ __('Champ calculable') }}</span>
+                    </label>
+                    <textarea x-show="newFieldForm.calculable"
+                              class="aui-textarea font-mono text-xs"
+                              rows="2"
+                              x-model="newFieldForm.calculable_sql"
+                              placeholder="SELECT ..."></textarea>
+                </div>
+                <div class="md:col-span-12">
+                    <label class="aui-label">{{ __('Description') }}</label>
+                    <input type="text" class="aui-input aui-input-sm" x-model="newFieldForm.description" placeholder="{{ __('Description du champ...') }}">
+                </div>
+            </div>
         </div>
-    </div>
-</div>
+
+        <div class="aui-modal-footer justify-end">
+            <button type="button" class="aui-btn aui-btn-secondary aui-btn-sm" @click="closeNewFieldModal()">{{ __('Annuler') }}</button>
+            <button type="submit" class="aui-btn aui-btn-success aui-btn-sm" :disabled="$store.gappStudio.savingKey === 'create-field'">
+                <i class="fas fa-plus"></i>
+                <span>{{ __('Créer le champ') }}</span>
+            </button>
+        </div>
+    </form>
+</x-ui.modal>

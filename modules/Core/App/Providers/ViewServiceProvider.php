@@ -14,7 +14,7 @@ use Modules\PkgFormation\Services\AnneeFormationService;
 class ViewServiceProvider extends ServiceProvider
 {
     /**
-     * Cache par requête pour éviter de recalculer `$uiContext` entre `admin-v3` et `sidebar`.
+     * Cache par requête pour éviter de recalculer `$uiContext` entre `admin-tw` et `sidebar`.
      *
      * @var array{key: string|null, data: array<string, mixed>|null}
      */
@@ -27,7 +27,7 @@ class ViewServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        View::composer(['layouts.admin-v3', 'layouts.admin', 'layouts.sidebar'], function ($view): void {
+        View::composer(['layouts.admin-tw', 'layouts.admin', 'layouts.sidebar'], function ($view): void {
             $view->with('uiContext', $this->resolveUiContext());
         });
     }

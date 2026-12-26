@@ -8,6 +8,8 @@
     @endphp
 
     @if (!empty($guideModalAccessible))
+        @include('layouts._guide_styles')
+
         <div x-data="{
                 loading: false,
                 error: '',
@@ -62,9 +64,13 @@
                             : '{{ route('core.guides.index') }}';
 
                         this.$nextTick(() => {
+                            const contentEl = document.getElementById('aui-guide-content');
+                            if (contentEl && typeof window.enhanceSoliLmsGuideCards === 'function') {
+                                window.enhanceSoliLmsGuideCards(contentEl);
+                            }
                             const clean = String(anchor || '').replace(/^#/, '');
                             if (clean) {
-                                const target = document.getElementById('aui-guide-content')?.querySelector('#' + CSS.escape(clean));
+                                const target = contentEl?.querySelector('#' + CSS.escape(clean));
                                 target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                             }
                         });

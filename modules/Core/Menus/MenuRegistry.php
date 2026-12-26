@@ -100,6 +100,7 @@ class MenuRegistry
     {
         return [
             self::item('menu:formateur:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
+            self::item('menu:formateur:groupe-dashboard-config', 'Paramétrage Dashboard', 'fas fa-sliders-h', 'widgetUtilisateurs.groupeDashboard.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/groupe-dashboard-config*', 15, 'PkgWidgets'),
 
             self::group('menu:formateur:seances-presences', 'Séances & Présences', 'fas fa-calendar-check', 'admin/PkgAbsences*', 20, 'PkgAbsences'),
             self::item('menu:formateur:emploi-temps', 'Emplois du temps', 'fas fa-calendar-alt', 'emploiTemps.index', 'index-emploiTemp', 'admin/PkgAbsences/emploiTemps*', 21, 'PkgAbsences', 'menu:formateur:seances-presences'),

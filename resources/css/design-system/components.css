@@ -22,12 +22,6 @@
     [x-cloak] {
         display: none !important;
     }
-
-    /* Garde temporaire (Jalon 5) : empêche les modales enfants .iziModal non encore migrées
-       de s'afficher en bas de page sur admin-tw avant les Lots 5B-5D */
-    [data-gapp-modal].iziModal {
-        display: none;
-    }
 }
 
 @layer components {

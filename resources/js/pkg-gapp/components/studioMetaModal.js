@@ -1,12 +1,13 @@
 import { Notifier } from '../../gapp-ui/core/Notifier';
 
 /**
- * Composant Alpine Modale Plein Écran d'édition des MetaData :
+ * Composant Alpine Modale Plein Écran d'édition des MetaData (ActiveUI sans jQuery) :
  * Onglets SVG, vue « Actives par défaut », sous-groupes SVG toujours visibles + <select> synchronisé,
- * titres français SSOT BDD, Select2 Champ et cartes unifiées.
+ * titres français SSOT BDD, sélecteur filtrable Champ et cartes unifiées.
  */
 export function studioMetaModal() {
     return {
+        isOpen: false,
         metaModalScope: 'field',
         metaModalTab: 'form',
         metaModalSubgroup: 'active',
@@ -27,7 +28,7 @@ export function studioMetaModal() {
             });
 
             this.$watch('$store.gappStudio.selectedFieldId', () => {
-                this.$nextTick(() => this.syncFieldSelect2());
+                this.$nextTick(() => this.syncFieldSelect());
             });
         },
 
@@ -37,18 +38,22 @@ export function studioMetaModal() {
             this.metaModalTab = initialTab || (focusRef ? this.findTabForRef(scope, focusRef) : (scope === 'model' ? 'identity' : 'form'));
             this.metaModalSubgroup = 'active';
             this.focusedMetaRef = focusRef || (this.visibleMetaModalDefinitions[0]?.reference || (scope === 'model' ? 'generationMode' : 'displayInForm'));
+            this.isOpen = true;
 
-            if (window.jQuery) {
-                const $modal = window.jQuery('#gapp-studio-meta-modal');
-                if (window.jQuery.fn?.modal?.Constructor) {
-                    $modal.data('bs.modal') || $modal.modal({ show: false });
-                    const inst = $modal.data('bs.modal');
-                    if (inst) inst._enforceFocus = () => {};
-                }
-                $modal.modal('show');
-                $modal.off('shown.bs.modal.gappfield').on('shown.bs.modal.gappfield', () => {
-                    this.initFieldSelect2();
-                });
+            if (window.Alpine?.store('activeUi')) {
+                window.Alpine.store('activeUi').openModal('gapp-studio-meta-modal');
+            }
+
+            this.$nextTick(() => {
+                this.initFieldSelect();
+            });
+        },
+
+        close() {
+            this.isOpen = false;
+            window.GappUI?.Select2Adapter?.closeAll?.();
+            if (window.Alpine?.store('activeUi')) {
+                window.Alpine.store('activeUi').closeModal('gapp-studio-meta-modal');
             }
         },
 
@@ -68,34 +73,39 @@ export function studioMetaModal() {
             try { localStorage.setItem('gapp_studio_meta_fullscreen', this.isFullscreen ? '1' : '0'); } catch (e) {}
         },
 
-        initFieldSelect2() {
+        initFieldSelect() {
             if (this.metaModalScope !== 'field') return;
             const el = this.$refs?.modalFieldSelect2;
-            const $ = window.jQuery;
-            if (!el || !$ || !$.fn?.select2) return;
+            if (!el) return;
 
-            const $el = $(el);
-            if ($el.hasClass('select2-hidden-accessible')) $el.select2('destroy');
+            el.value = String(this.$store.gappStudio.selectedFieldId || '');
+            if (window.GappUI?.Select2Adapter?.init) {
+                window.GappUI.Select2Adapter.init(el, {
+                    placeholder: 'Choisir un champ...',
+                    allowClear: false,
+                });
+            }
+            if (el._auiBridge && typeof el._auiBridge.refresh === 'function') {
+                el._auiBridge.refresh();
+            }
 
-            $el.select2({
-                theme: 'bootstrap4',
-                width: '250px',
-                dropdownParent: $('#gapp-studio-meta-modal'),
-                placeholder: 'Choisir un champ...',
-            });
-            $el.val(String(this.$store.gappStudio.selectedFieldId || '')).trigger('change.select2');
-            $el.off('select2:select.gappfield').on('select2:select.gappfield', (e) => {
-                const fieldId = Number(e?.params?.data?.id || 0);
-                const field = (this.$store.gappStudio.workspace?.fields || []).find((f) => Number(f.id) === fieldId);
-                if (field) this.$store.gappStudio.selectField(field);
-            });
+            if (el.dataset.gappFieldBound !== '1') {
+                el.dataset.gappFieldBound = '1';
+                el.addEventListener('change', () => {
+                    const fieldId = Number(el.value || 0);
+                    const field = (this.$store.gappStudio.workspace?.fields || []).find((f) => Number(f.id) === fieldId);
+                    if (field) this.$store.gappStudio.selectField(field);
+                });
+            }
         },
 
-        syncFieldSelect2() {
+        syncFieldSelect() {
             const el = this.$refs?.modalFieldSelect2;
-            const $ = window.jQuery;
-            if (!el || !$ || !$.fn?.select2 || !$(el).hasClass('select2-hidden-accessible')) return;
-            $(el).val(String(this.$store.gappStudio.selectedFieldId || '')).trigger('change.select2');
+            if (!el) return;
+            el.value = String(this.$store.gappStudio.selectedFieldId || '');
+            if (el._auiBridge && typeof el._auiBridge.refresh === 'function') {
+                el._auiBridge.refresh();
+            }
         },
 
         findTabForRef(scope, ref) {
@@ -119,7 +129,7 @@ export function studioMetaModal() {
                         key,
                         label: info.label || key,
                         short: info.short || info.label || key,
-                        accent: info.accent || '#0ea5e9',
+                        accent: info.accent || 'var(--aui-brand)',
                         description: info.description || '',
                         totalCount: tabItems.length,
                         activeCount,

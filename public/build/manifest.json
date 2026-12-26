@@ -1,22 +1,4 @@
 {
-  "_AsideMenu-!~{00a}~.js": {
-    "file": "assets/AsideMenu-CksuuEqD.css",
-    "src": "_AsideMenu-!~{00a}~.js"
-  },
-  "_AsideMenu-C8dxxRDF.js": {
-    "file": "assets/AsideMenu-C8dxxRDF.js",
-    "name": "AsideMenu",
-    "css": [
-      "assets/AsideMenu-CksuuEqD.css"
-    ]
-  },
-  "_permissionsMatrix-Isq5pUyt.js": {
-    "file": "assets/permissionsMatrix-Isq5pUyt.js",
-    "name": "permissionsMatrix",
-    "imports": [
-      "_registerAlpineCrud-DXz_lHv1.js"
-    ]
-  },
   "_registerAlpineCrud-DXz_lHv1.js": {
     "file": "assets/registerAlpineCrud-DXz_lHv1.js",
     "name": "registerAlpineCrud"
@@ -98,7 +80,7 @@
     "src": "node_modules/admin-lte/plugins/summernote/font/summernote.woff2"
   },
   "resources/css/admin-tw.css": {
-    "file": "assets/admin-tw-C1cNHkrG.css",
+    "file": "assets/admin-tw-DtTY_n2n.css",
     "src": "resources/css/admin-tw.css",
     "isEntry": true
   },
@@ -164,45 +146,29 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-BVGPpBu3.css",
+    "file": "assets/public-D5Xg9fbf.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/admin-tw.js": {
-    "file": "assets/admin-tw-XuVE-bVL.js",
+    "file": "assets/admin-tw-D-SePOGC.js",
     "name": "admin-tw",
     "src": "resources/js/admin-tw.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-DXz_lHv1.js",
-      "_permissionsMatrix-Isq5pUyt.js"
-    ]
-  },
-  "resources/js/admin-v3.js": {
-    "file": "assets/admin-v3-Dyeij6JP.js",
-    "name": "admin-v3",
-    "src": "resources/js/admin-v3.js",
-    "isEntry": true,
-    "imports": [
-      "_registerAlpineCrud-DXz_lHv1.js",
-      "_AsideMenu-C8dxxRDF.js",
-      "_permissionsMatrix-Isq5pUyt.js"
-    ],
-    "css": [
-      "assets/admin-v3-Bp-YLnCF.css"
+      "_registerAlpineCrud-DXz_lHv1.js"
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-NpaBM1ZS.js",
+    "file": "assets/admin-DkKILpPg.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
-      "_AsideMenu-C8dxxRDF.js",
       "_registerAlpineCrud-DXz_lHv1.js"
     ],
     "css": [
-      "assets/admin-D4QdVZ-n.css"
+      "assets/admin-C9kWgRmX.css"
     ]
   },
   "resources/js/public.js": {

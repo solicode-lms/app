@@ -76,12 +76,26 @@
 
         {{-- Guide utilisateur --}}
         @auth
-            @if (app('router')->has('core.guides.index'))
-                <a href="{{ route('core.guides.index') }}"
-                   class="aui-btn aui-btn-ghost aui-btn-icon"
-                   title="Guide utilisateur">
+            @php
+                $topbarGuideService = app(\Modules\Core\Services\GuideService::class);
+                $topbarAccessibleGuides = $topbarUser instanceof User
+                    ? $topbarGuideService->getAccessibleGuides($topbarUser)
+                    : [];
+                $topbarFirstGuide = is_array($topbarAccessibleGuides) && !empty($topbarAccessibleGuides)
+                    ? reset($topbarAccessibleGuides)
+                    : null;
+                $topbarDefaultGuide = is_array($topbarFirstGuide) ? ($topbarFirstGuide['slug'] ?? null) : null;
+            @endphp
+            @if (!empty($topbarAccessibleGuides) && app('router')->has('core.guides.index'))
+                <button type="button"
+                        data-guide-button="navbar"
+                        @if ($topbarDefaultGuide) data-guide-slug="{{ $topbarDefaultGuide }}" @endif
+                        onclick="if (window.openSoliLmsGuide) { window.openSoliLmsGuide(); } else { window.location.href = @js(route('core.guides.index')); }"
+                        class="aui-btn aui-btn-ghost aui-btn-icon"
+                        aria-label="{{ __('Aide') }}"
+                        title="{{ __('Aide') }}">
                     <i class="far fa-question-circle"></i>
-                </a>
+                </button>
             @endif
         @endauth
 

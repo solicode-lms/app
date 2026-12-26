@@ -258,14 +258,12 @@ class GuideAideAccessTest extends TestCase
         $noRoleUser = $this->createUserWithRoles('LAY-NO-' . $uid, []);
 
         Auth::login($formateur);
-        $htmlV3 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
+        $htmlV3 = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-tw')->render());
         $this->assertStringContainsString('data-guide-button="navbar"', $htmlV3);
         $this->assertStringContainsString('<i class="far fa-question-circle"></i>', $htmlV3);
         $this->assertStringContainsString('aria-label="Aide"', $htmlV3);
         $this->assertStringNotContainsString('<span>Aide</span>', $htmlV3);
-        $this->assertStringContainsString('id="gapp-guide-modal"', $htmlV3);
-        $this->assertStringContainsString('id="gapp-guide-mode-toggle"', $htmlV3);
-        $this->assertStringContainsString('data-guide-mode="single"', $htmlV3);
+        $this->assertStringContainsString('aui-guide-modal', $htmlV3);
         $this->assertStringContainsString('solilms-guide-cards-grid', $htmlV3);
         $this->assertStringContainsString('window.enhanceSoliLmsGuideCards', $htmlV3);
         $this->assertStringContainsString('window.openSoliLmsGuide', $htmlV3);
@@ -284,7 +282,7 @@ class GuideAideAccessTest extends TestCase
 
         // Évaluateur voit le bouton ? avec son propre guide
         Auth::login($evaluateur);
-        $htmlEvaluateur = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
+        $htmlEvaluateur = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-tw')->render());
         $this->assertStringContainsString('data-guide-button="navbar"', $htmlEvaluateur);
         $this->assertStringContainsString('data-guide-slug="evaluateur"', $htmlEvaluateur);
 
@@ -304,9 +302,9 @@ class GuideAideAccessTest extends TestCase
 
         // Utilisateur sans rôle : bouton et modale masqués dans le layout
         Auth::login($noRoleUser);
-        $htmlNoRole = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-v3')->render());
+        $htmlNoRole = $this->activeRoleService->withUiScope(static fn () => view('layouts.admin-tw')->render());
         $this->assertStringNotContainsString('data-guide-button="navbar"', $htmlNoRole);
-        $this->assertStringNotContainsString('id="gapp-guide-modal"', $htmlNoRole);
+        $this->assertStringNotContainsString('aui-guide-modal', $htmlNoRole);
 
         // _literacy_box : Ancre guide cliquable
         $literacyHtml = view('PkgWidgets::widget.types._literacy_box', [

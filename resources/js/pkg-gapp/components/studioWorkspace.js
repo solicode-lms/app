@@ -33,7 +33,15 @@ export function studioWorkspace() {
                 db_nullable: true, db_unique: false, calculable: false, calculable_sql: '',
                 description: '', displayInTable: true, displayInForm: true, required: false,
             };
-            if (window.jQuery) window.jQuery('#gapp-studio-field-modal').modal('show');
+            if (window.Alpine?.store('activeUi')) {
+                window.Alpine.store('activeUi').openModal('gapp-studio-field-modal');
+            }
+        },
+
+        closeNewFieldModal() {
+            if (window.Alpine?.store('activeUi')) {
+                window.Alpine.store('activeUi').closeModal('gapp-studio-field-modal');
+            }
         },
 
         async createNewField() {
@@ -43,7 +51,7 @@ export function studioWorkspace() {
             store.savingKey = 'create-field';
             try {
                 const res = await HttpClient.request(url, { method: 'POST', body: JSON.stringify(this.newFieldForm) });
-                if (window.jQuery) window.jQuery('#gapp-studio-field-modal').modal('hide');
+                this.closeNewFieldModal();
                 store.markModelDirty(store.currentModel.id, `Nouveau champ ${this.newFieldForm.name} créé`);
                 await store.reloadWorkspace();
                 if (res?.data?.e_data_field_id) {
