@@ -13,7 +13,7 @@
          style="color: var(--aui-text-muted);"
          :class="item.parent_id ? 'pl-4' : ''">
         <span x-show="item.parent_label" class="inline-flex items-center gap-1">
-            <i class="fas fa-sitemap text-[10px]"></i>
+            <i class="fas fa-sitemap mr-1 text-[10px]"></i>
             <span x-text="item.parent_label"></span>
         </span>
         <code class="rounded border px-1.5 py-0.5 text-[11px]"
@@ -22,7 +22,7 @@
               x-text="item.route_name"></code>
         <span class="aui-badge aui-badge-neutral" x-show="!item.route_name">{{ __('Groupe') }}</span>
         <span x-show="item.permission_name" class="inline-flex items-center gap-1">
-            <i class="fas fa-key text-[10px]"></i>
+            <i class="fas fa-key mr-1 text-[10px]"></i>
             <span x-text="item.permission_name"></span>
         </span>
     </div>

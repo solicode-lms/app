@@ -318,6 +318,25 @@
                     </div>
                 </x-slot:actions>
 
+                <div class="aui-crud-subbar">
+                    <div class="aui-crud-subbar-label">
+                        <i class="fas fa-sliders-h text-[11px]"></i>
+                        <span>Actions métier (.aui-crud-subbar)</span>
+                    </div>
+                    <div class="aui-crud-subbar-group">
+                        <button type="button"
+                                @click="$store.activeUi.notify({ type: 'info', title: 'Action métier', message: 'Synchronisation lancée depuis la barre secondaire.' })"
+                                class="aui-btn aui-btn-soft aui-btn-sm">
+                            <i class="fas fa-sync-alt"></i> Synchroniser le catalogue
+                        </button>
+                        <button type="button"
+                                @click="$store.activeUi.notify({ type: 'warning', title: 'Action métier', message: 'Réinitialisation par défaut simulée.' })"
+                                class="aui-btn aui-btn-secondary aui-btn-sm">
+                            <i class="fas fa-undo-alt"></i> Rétablir par défaut
+                        </button>
+                    </div>
+                </div>
+
                 <div class="overflow-x-auto">
                     <table class="aui-table">
                         <thead>

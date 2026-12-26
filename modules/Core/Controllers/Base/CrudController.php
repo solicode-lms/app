@@ -177,6 +177,7 @@ class CrudController extends Admin3Controller
             'initialMeta' => $initialMeta,
             'initialStats' => $stats,
             'permissions' => $permissions,
+            "{$this->entitySlug}Permissions" => $permissions,
             'permissionsByItem' => $permissionsByItem,
             'filters' => $entityFilters,
             'inlineFields' => $inlineFields,
