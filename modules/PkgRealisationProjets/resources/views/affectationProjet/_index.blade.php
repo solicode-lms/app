@@ -292,7 +292,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgRealisationProjets::affectationProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgRealisationProjets::affectationProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

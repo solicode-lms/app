@@ -293,7 +293,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgQcm::question._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgQcm::question._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

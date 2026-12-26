@@ -3,6 +3,8 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'notification';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 5;
 @endphp
 
 @section('notification-table')
@@ -46,7 +48,7 @@
                 @section('notification-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -105,7 +107,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'title')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.title || '—'"></span>
+                                @if(view()->exists('PkgNotification::notification.custom.columns.title'))
+                                    @include('PkgNotification::notification.custom.columns.title')
+                                @else
+                                    <span x-text="item.title || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -140,7 +146,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'message')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.message || '—'"></span>
+                                @if(view()->exists('PkgNotification::notification.custom.columns.message'))
+                                    @include('PkgNotification::notification.custom.columns.message')
+                                @else
+                                    <span x-text="item.message || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -176,7 +186,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'sent_at')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.sent_at || '—'"></span>
+                                @if(view()->exists('PkgNotification::notification.custom.columns.sent_at'))
+                                    @include('PkgNotification::notification.custom.columns.sent_at')
+                                @else
+                                    <span x-text="item.sent_at || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -184,6 +198,13 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('notification-actions-secondary')
+                                    <template x-if="permissions.edit && permissions.show && canItem('view', item.id) && item.data_lien">
+                                        <a :href="item.data_lien"
+                                           title="Ouvrir le lien associé"
+                                           class="aui-btn aui-btn-soft aui-btn-icon-sm">
+                                            <i class="fas fa-external-link-alt"></i>
+                                        </a>
+                                    </template>
                                     @show
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

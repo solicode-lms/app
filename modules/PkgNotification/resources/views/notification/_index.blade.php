@@ -295,7 +295,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgNotification::notification._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgNotification::notification._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

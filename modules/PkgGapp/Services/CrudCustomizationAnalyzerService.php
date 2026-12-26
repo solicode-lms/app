@@ -5,6 +5,7 @@ namespace Modules\PkgGapp\Services;
 use Modules\PkgGapp\Models\EDataField;
 use Modules\PkgGapp\Models\EModel;
 use Modules\PkgGapp\Models\EPackage;
+use Modules\PkgGapp\Services\GappStudio\CrudCodeExecutionAnalyzer;
 use Modules\PkgGapp\Services\GappStudio\CrudFileExecutionAnalyzer;
 
 /**
@@ -322,6 +323,7 @@ class CrudCustomizationAnalyzerService
 
     protected function inspectCustomPhp(string $dir, string $model, array &$trt): void
     {
+        $codeAnalyzer = app(CrudCodeExecutionAnalyzer::class);
         $candidates = [
             "Services/{$model}Service.php", "Controllers/{$model}Controller.php",
             "App/Requests/{$model}Request.php", "App/Exports/{$model}Export.php",
@@ -329,7 +331,7 @@ class CrudCustomizationAnalyzerService
         ];
         foreach ($candidates as $rel) {
             $full = "{$dir}/{$rel}";
-            if (is_file($full) && $this->hasCustomPhpClassCode((string) file_get_contents($full))) {
+            if (is_file($full) && $codeAnalyzer->hasCustomPhpClassCode((string) file_get_contents($full))) {
                 $trt[] = $rel;
             }
         }
@@ -340,58 +342,8 @@ class CrudCustomizationAnalyzerService
             }
         }
         $routeCustom = "Routes/{$model}Route.custom.php";
-        if (is_file("{$dir}/{$routeCustom}") && $this->hasNonEmptyPhpTokens((string) file_get_contents("{$dir}/{$routeCustom}"))) {
+        if (is_file("{$dir}/{$routeCustom}") && $codeAnalyzer->hasNonEmptyPhpTokens((string) file_get_contents("{$dir}/{$routeCustom}"))) {
             $trt[] = $routeCustom;
         }
-    }
-
-    protected function hasCustomPhpClassCode(string $content): bool
-    {
-        $inHeader = $inBody = $skip = false;
-        $depth = 0;
-        $buf = '';
-        foreach (token_get_all($content) as $token) {
-            $id = is_array($token) ? $token[0] : null;
-            $text = is_array($token) ? $token[1] : $token;
-            if (in_array($id, [T_OPEN_TAG, T_CLOSE_TAG, T_COMMENT, T_DOC_COMMENT, T_WHITESPACE], true)) {
-                $buf .= ($inBody && $id === T_WHITESPACE) ? ' ' : '';
-                continue;
-            }
-            if (!$inBody) {
-                if ($skip) {
-                    $skip = $text !== ';';
-                } elseif (in_array($id, [T_NAMESPACE, T_USE], true)) {
-                    $skip = true;
-                } elseif ($id === T_CLASS) {
-                    $inHeader = true;
-                } elseif ($inHeader && $text === '{') {
-                    $inHeader = false;
-                    $inBody = true;
-                    $depth = 1;
-                } elseif (!$inHeader) {
-                    $buf .= $text;
-                }
-                continue;
-            }
-            $depth += $text === '{' ? 1 : ($text === '}' ? -1 : 0);
-            if ($depth === 0) {
-                $inBody = false;
-                continue;
-            }
-            $buf .= $text;
-        }
-        $norm = trim((string) preg_replace('/\s+/', ' ', $buf));
-        $norm = trim((string) preg_replace('/protected\s+bool\s+\$allowReferenceUpdate\s*=\s*false\s*;/', '', $norm));
-        return $norm !== '';
-    }
-
-    protected function hasNonEmptyPhpTokens(string $content): bool
-    {
-        foreach (token_get_all($content) as $token) {
-            if (!in_array(is_array($token) ? $token[0] : null, [T_OPEN_TAG, T_CLOSE_TAG, T_COMMENT, T_DOC_COMMENT, T_WHITESPACE], true)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

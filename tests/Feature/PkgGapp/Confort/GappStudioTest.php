@@ -588,7 +588,7 @@ class GappStudioTest extends TestCase
     {
         $analyzer = app(CrudCustomizationAnalyzerService::class);
 
-        // 1. Role : custom/_table.blade.php (hook -actions-secondary -> garde parent) vs custom/_fields.blade.php (sans @extends -> remplace parent)
+        // 1. Role : custom/_fields.blade.php (sans @extends -> remplace parent) + custom code normal
         $role = EModel::where('name', 'Role')->first();
         if ($role) {
             $roleAudit = $analyzer->inspectModel($role);
@@ -596,16 +596,24 @@ class GappStudioTest extends TestCase
             $this->assertGreaterThan(0, $roleAudit['custom_code_count']);
             $this->assertSame(0, $roleAudit['unlocked_count']);
 
-            $tableMeta = $roleAudit['file_audit_meta']['resources/views/role/custom/_table.blade.php'] ?? null;
             $fieldsMeta = $roleAudit['file_audit_meta']['resources/views/role/custom/_fields.blade.php'] ?? null;
-            $this->assertNotNull($tableMeta);
-            $this->assertSame('executed_with_parent', $tableMeta['execution_status']);
-            $this->assertSame('keeps_parent', $tableMeta['parent_behavior']);
-            $this->assertTrue($tableMeta['gapp_changes_executed']);
-
             $this->assertNotNull($fieldsMeta);
             $this->assertSame('replaces_parent', $fieldsMeta['execution_status']);
             $this->assertFalse($fieldsMeta['gapp_changes_executed']);
+        }
+
+        // 1b. Projet : custom/_index.blade.php (@extends + @parent) & _secondary_actions.blade.php -> garde parent
+        $projet = EModel::where('name', 'Projet')->first();
+        if ($projet) {
+            $projetAudit = $analyzer->inspectModel($projet);
+            $idxMeta = $projetAudit['file_audit_meta']['resources/views/projet/custom/_index.blade.php'] ?? null;
+            $secMeta = $projetAudit['file_audit_meta']['resources/views/projet/custom/_secondary_actions.blade.php'] ?? null;
+            $this->assertNotNull($idxMeta);
+            $this->assertSame('executed_with_parent', $idxMeta['execution_status']);
+            $this->assertTrue($idxMeta['details']['has_parent_directive']);
+            $this->assertNotNull($secMeta);
+            $this->assertSame('executed_with_parent', $secMeta['execution_status']);
+            $this->assertSame('keeps_parent', $secMeta['parent_behavior']);
         }
 
         // 2. AffectationProjet : custom/_fields.blade.php (@extends + @parent -> garde parent)

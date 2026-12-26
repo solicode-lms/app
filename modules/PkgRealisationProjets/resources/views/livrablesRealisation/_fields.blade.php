@@ -91,6 +91,9 @@
                         class="aui-select select2"
                         :class="{ 'aui-input-error': errors.livrable_id }"
                         :required="mode !== 'bulk'"
+                        data-scope-edit-source-field="realisation_projet_id"
+                        data-scope-edit-api-url="{{ \Illuminate\Support\Facades\Route::has('livrables.getData') ? route('livrables.getData') : '' }}"
+                        data-scope-edit-filter="realisation_projet_id"
                         :disabled="isLocked('livrable_id') || isReadOnly('livrable_id')"
                     >
                         <option value="">{{ __('Sélectionnez une option') }}</option>

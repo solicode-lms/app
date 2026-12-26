@@ -34,7 +34,6 @@ class BaseAffectationProjetSeeder extends Seeder
             'Import' => ['import'],
             'Export' => ['export'],
             'exportPV' => ['exportPV'],
-            
         ];
 
     public function run(): void

@@ -196,7 +196,7 @@
                         :class="{ 'aui-input-error': errors.groupe_id }"
                         :required="mode !== 'bulk'"
                         data-scope-edit-source-field="projet_id"
-                        data-scope-edit-api-url="{{ route('groupes.getData') }}"
+                        data-scope-edit-api-url="{{ \Illuminate\Support\Facades\Route::has('groupes.getData') ? route('groupes.getData') : '' }}"
                         data-scope-edit-filter="projet_id"
                         :disabled="isLocked('groupe_id') || isReadOnly('groupe_id')"
                     >

@@ -23,7 +23,7 @@
         ...(!$isMany ? [[
             'field' => 'realisation_projet_id',
             'placeholder' => __('PkgRealisationProjets::realisationProjet.plural'),
-            'options' => ($realisationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($realisationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
     ];
 
@@ -291,7 +291,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgRealisationProjets::livrablesRealisation._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgRealisationProjets::livrablesRealisation._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

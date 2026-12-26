@@ -86,8 +86,8 @@ class BaseLivrablesRealisationController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'livrables' => $this->livrableService->all(),
-            'realisationProjets' => $this->realisationProjetService->all(),
+            'livrables' => $this->livrableService->allForSelect(),
+            'realisationProjets' => $this->realisationProjetService->allForSelect(),
         ];
     }
 }

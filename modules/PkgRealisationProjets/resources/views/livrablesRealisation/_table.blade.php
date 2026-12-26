@@ -3,6 +3,11 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'livrablesRealisation';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 4;
+    if (!in_array('livrable_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('livrablesRealisation-table')
@@ -22,6 +27,7 @@
                             >
                         </template>
                     </th>
+                    @if(!in_array('livrable_id', $lockedFields ?? [], true))
                     <th :class="sortClass('livrable_id')" @click="toggleSort('livrable_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgCreationProjet::livrable.singular')) }}</span>
@@ -29,6 +35,7 @@
                                :class="sort === 'livrable_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
+                    @endif
                     <th :class="sortClass('lien')" @click="toggleSort('lien')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationProjets::livrablesRealisation.lien')) }}</span>
@@ -50,7 +57,7 @@
                 @section('livrablesRealisation-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -78,6 +85,7 @@
                             </template>
                         </td>
 
+                        @if(!in_array('livrable_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'livrable_id') }"
                             data-gapp-inline-field="livrable_id"
@@ -104,10 +112,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'livrable_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.livrable_titre" x-text="item.livrable_titre"></span>
-                                <span x-show="!item.livrable_titre" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.livrable_toString || item.livrable_titre)" x-text="item.livrable_toString || item.livrable_titre"></span>
+                                <span x-show="!(item.livrable_toString || item.livrable_titre)" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
+                        @endif
 
                         <td class="max-w-xs whitespace-normal"
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'lien') }"
@@ -140,14 +149,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'lien')">
-                                <template x-if="item.lien">
-                                    <a :href="item.lien" target="_blank" class="aui-btn aui-btn-ghost aui-btn-icon-sm">
-                                        <i class="fas fa-external-link-alt"></i>
-                                    </a>
-                                </template>
-                                <template x-if="!item.lien">
-                                    <span style="color: var(--aui-text-muted);">—</span>
-                                </template>
+                                @if(view()->exists('PkgRealisationProjets::livrablesRealisation.custom.columns.lien'))
+                                    @include('PkgRealisationProjets::livrablesRealisation.custom.columns.lien')
+                                @else
+                                    <span x-text="item.lien || '—'"></span>
+                                @endif
                             </template>
                         </td>
 

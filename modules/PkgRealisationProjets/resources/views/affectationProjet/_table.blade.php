@@ -3,6 +3,14 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'affectationProjet';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 5;
+    if (!in_array('projet_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('groupe_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('affectationProjet-table')
@@ -22,7 +30,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('projet_id', $lockedFields ?? [], true))
                     <th :class="sortClass('projet_id')" @click="toggleSort('projet_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgCreationProjet::projet.singular')) }}</span>
@@ -31,7 +39,7 @@
                         </span>
                     </th>
                     @endif
-                    @if(!$isMany)
+                    @if(!in_array('groupe_id', $lockedFields ?? [], true))
                     <th :class="sortClass('groupe_id')" @click="toggleSort('groupe_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgApprenants::groupe.singular')) }}</span>
@@ -64,7 +72,7 @@
                 @section('affectationProjet-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 7 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -92,17 +100,17 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('projet_id', $lockedFields ?? [], true))
                         <td>
-                                <span class="aui-badge aui-badge-neutral" x-show="item.projet_titre" x-text="item.projet_titre"></span>
-                                <span x-show="!item.projet_titre" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.projet_toString || item.projet_titre)" x-text="item.projet_toString || item.projet_titre"></span>
+                                <span x-show="!(item.projet_toString || item.projet_titre)" style="color: var(--aui-text-muted);">—</span>
                         </td>
                         @endif
 
-                        @if(!$isMany)
+                        @if(!in_array('groupe_id', $lockedFields ?? [], true))
                         <td>
-                                <span class="aui-badge aui-badge-neutral" x-show="item.groupe_code" x-text="item.groupe_code"></span>
-                                <span x-show="!item.groupe_code" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.groupe_toString || item.groupe_code)" x-text="item.groupe_toString || item.groupe_code"></span>
+                                <span x-show="!(item.groupe_toString || item.groupe_code)" style="color: var(--aui-text-muted);">—</span>
                         </td>
                         @endif
 
@@ -193,10 +201,10 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('affectationProjet-actions-secondary')
-                                    <template x-if="permissions.edit">
+                                    <template x-if="permissions.exportPV">
                                         <a :href="'{{ route('affectationProjets.exportPV', ['id' => ':id']) }}'.replace(':id', item.id)"
                                            title="Exporter PV en Excel"
-                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm">
+                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm btn-action-secondary">
                                             <i class="fas fa-file-excel"></i>
                                         </a>
                                     </template>
