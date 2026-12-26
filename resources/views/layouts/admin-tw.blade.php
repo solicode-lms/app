@@ -19,6 +19,21 @@
         })();
     </script>
 
+    {{-- Contexte UI partagé pour gapp-ui (Alpine.store('context')) --}}
+    @php
+        $resolvedUiContext = array_merge($uiContext ?? [], array_filter([
+            'refreshInterval' => $refreshInterval ?? null,
+            'initialVersion' => $initialVersion ?? null,
+            'initialFilters' => $initialFilterValues ?? null,
+            'initialSearch' => $initialSearch ?? null,
+            'isFilterPinned' => $isFilterPinned ?? null,
+            'widgetViewConfig' => $widgetViewConfig ?? null,
+            'pinFilterUrl' => app('router')->has('userModelFilters.pin') ? route('userModelFilters.pin') : null,
+            'unpinFilterUrl' => app('router')->has('userModelFilters.unpin') ? route('userModelFilters.unpin') : null,
+        ], static fn ($value) => $value !== null));
+    @endphp
+    <script id="gapp-ui-context" type="application/json">@json($resolvedUiContext)</script>
+
     @vite(['resources/css/admin-tw.css', 'resources/js/admin-tw.js'])
     @stack('styles')
 </head>
@@ -80,6 +95,9 @@
 
     {{-- Conteneur de Toasts non bloquants --}}
     @include('layouts.tw._toasts')
+
+    {{-- Modale Guide utilisateur ActiveUI --}}
+    @include('layouts.tw._guide_modal')
 
     <script>
         window.notifications = window.notifications || [];

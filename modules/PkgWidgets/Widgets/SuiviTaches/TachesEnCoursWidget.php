@@ -99,7 +99,7 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
                                 'type' => 'action',
                                 'label' => __('Demander aide'),
                                 'icon' => 'fas fa-life-ring',
-                                'class' => 'btn btn-xs btn-outline-danger',
+                                'class' => 'aui-btn aui-btn-xs aui-btn-danger-soft',
                                 'url' => route('realisationTaches.demanderAideRemediation', ['id' => $rt->id]),
                             ],
                         ],

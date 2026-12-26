@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { registerAlpineCrud } from './gapp-ui/registerAlpineCrud';
 
 const THEME_STORAGE_KEY = 'activeui-theme';
 const SIDEBAR_STORAGE_KEY = 'activeui-sidebar-collapsed';
@@ -200,6 +201,25 @@ Alpine.data('auiSelect', (config = {}) => ({
         return this.multiple ? this.selected.includes(key) : String(this.selected) === key;
     },
 
+    setOptions(nextOptions = []) {
+        this.options = Array.isArray(nextOptions)
+            ? nextOptions.map((item) => ({
+                value: String(item.value ?? item.id ?? ''),
+                label: String(item.label ?? item.name ?? item.nom ?? item.value ?? item.id ?? ''),
+                description: item.description ? String(item.description) : null,
+                color: item.color ? String(item.color) : null,
+            }))
+            : [];
+    },
+
+    setValue(nextValue) {
+        if (this.multiple) {
+            this.selected = Array.isArray(nextValue) ? nextValue.map(String) : [];
+        } else {
+            this.selected = nextValue !== null && nextValue !== undefined && nextValue !== '' ? String(nextValue) : '';
+        }
+    },
+
     toggle() {
         if (this.disabled) return;
         this.open ? this.close() : this.openMenu();
@@ -279,6 +299,9 @@ Alpine.data('auiSelect', (config = {}) => ({
         if (option) this.choose(option);
     },
 }));
+
+// Enregistre dataGrid, Alpine.store('context') et window.GappUI sans jQuery
+registerAlpineCrud(Alpine);
 
 function bootActiveUi() {
     Alpine.start();

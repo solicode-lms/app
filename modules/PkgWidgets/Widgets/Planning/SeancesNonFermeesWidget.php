@@ -114,7 +114,7 @@ class SeancesNonFermeesWidget extends AbstractWidget
         $rowClasses = [];
 
         foreach ($stats['items'] as $index => $item) {
-            $rowClasses[$index] = $item['is_over_24h'] ? 'table-danger' : '';
+            $rowClasses[$index] = $item['is_over_24h'] ? 'aui-table-row-danger' : '';
 
             $statutBadge = $item['is_over_24h']
                 ? ['type' => 'badge', 'value' => __('Retard > 24h (:h h)', ['h' => $item['hours_elapsed']]), 'bg' => '#dc3545', 'color' => '#ffffff']
@@ -128,7 +128,7 @@ class SeancesNonFermeesWidget extends AbstractWidget
                     'type' => 'action',
                     'label' => __('Valider confirmés'),
                     'icon' => 'fas fa-check',
-                    'class' => 'btn btn-xs btn-outline-info',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                     'url' => route('seanceFormations.validerConfirmes', ['id' => $item['id']]),
                 ];
             }
@@ -136,7 +136,7 @@ class SeancesNonFermeesWidget extends AbstractWidget
                 'type' => 'action',
                 'label' => __('Clôturer'),
                 'icon' => 'fas fa-lock',
-                'class' => 'btn btn-xs btn-danger',
+                'class' => 'aui-btn aui-btn-xs aui-btn-danger',
                 'url' => route('seanceFormations.cloturer', ['id' => $item['id']]),
             ];
 

@@ -177,8 +177,8 @@ class WidgetUtilisateurService extends BaseWidgetUtilisateurService
             $colClass = $typeEnum->colClass();
             if ($colSpan === 2) {
                 $colClass = $typeEnum === WidgetTypeEnum::CARD
-                    ? 'widget col-lg-6 col-md-12 col-12 mb-3'
-                    : 'widget col-lg-12 col-12 mb-3';
+                    ? 'col-span-1 md:col-span-2 lg:col-span-2'
+                    : 'col-span-1 lg:col-span-2';
             }
 
             return [

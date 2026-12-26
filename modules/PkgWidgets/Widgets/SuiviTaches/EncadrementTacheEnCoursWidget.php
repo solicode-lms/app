@@ -181,7 +181,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                         'type' => 'link',
                         'label' => __('Consulter'),
                         'icon' => 'fas fa-eye',
-                        'class' => 'btn btn-xs btn-outline-primary',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                         'external' => true,
                         'url' => $this->safeRoute('realisationTaches.index', $encFilterParams) ?? '#',
                     ],
@@ -192,7 +192,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                         'type' => 'action',
                         'label' => __('Mettre en pause'),
                         'icon' => 'fas fa-pause',
-                        'class' => 'btn btn-xs btn-outline-warning',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
                         'url' => route('realisationTaches.mettreEnPauseDepuisWidget', ['id' => $appRow['realisation_tache_id']]),
                     ];
                 }
@@ -205,7 +205,7 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                         'type' => 'action',
                         'label' => !empty($lcItem['is_running']) ? __('Valider Live Coding') : __('Lancer Live Coding'),
                         'icon' => 'fas fa-check-double',
-                        'class' => 'btn btn-xs btn-success',
+                        'class' => 'aui-btn aui-btn-xs aui-btn-success',
                         'url' => route('realisationTaches.validerLiveCodingTutoriel', ['id' => $appRow['realisation_tache_id']]),
                     ];
                 }

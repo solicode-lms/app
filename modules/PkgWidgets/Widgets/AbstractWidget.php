@@ -236,6 +236,7 @@ abstract class AbstractWidget
         $icon = $widget->icon ?: $this->defaultIcon();
         $bgColor = $widget->sysColor?->hex ?: $this->defaultColorHex();
         $textColor = app(SysColorService::class)->getTextColorForBackground($bgColor);
+        $tone = self::resolveActiveUiTone($bgColor);
         $definitionMetier = $widget->definition_metier ?: $this->defaultDefinitionMetier();
         $formuleLabel = $widget->formule_label ?: $this->defaultFormuleLabel();
 
@@ -264,6 +265,7 @@ abstract class AbstractWidget
                 'icon' => $icon,
                 'bgColor' => $bgColor,
                 'textColor' => $textColor,
+                'tone' => $tone,
                 'payload' => $displayPayload,
                 'result' => $result,
                 'etat' => $result->etat,
@@ -286,8 +288,8 @@ abstract class AbstractWidget
         $colClass = $resolvedType->colClass();
         if ($colSpan === 2) {
             $colClass = $resolvedType === WidgetTypeEnum::CARD
-                ? 'widget col-lg-6 col-md-12 col-12 mb-3'
-                : 'widget col-lg-12 col-12 mb-3';
+                ? 'col-span-1 md:col-span-2 lg:col-span-2'
+                : 'col-span-1 lg:col-span-2';
         }
 
         return [
@@ -295,6 +297,86 @@ abstract class AbstractWidget
             'col_class' => $colClass,
             'html' => $html,
         ];
+    }
+
+    /**
+     * Mappe une couleur hexadécimale SysColor vers une tonalité douce ActiveUI.
+     */
+    public static function resolveActiveUiTone(?string $hex): string
+    {
+        $clean = strtolower(trim((string) $hex));
+        $exactMap = [
+            '#dc3545' => 'danger',
+            '#c82333' => 'danger',
+            '#e74c3c' => 'danger',
+            '#ef4444' => 'danger',
+            '#dc2626' => 'danger',
+            '#fd7e14' => 'warning',
+            '#e67e22' => 'warning',
+            '#f97316' => 'warning',
+            '#ea580c' => 'warning',
+            '#ffc107' => 'amber',
+            '#f39c12' => 'amber',
+            '#eab308' => 'amber',
+            '#d97706' => 'amber',
+            '#28a745' => 'success',
+            '#198754' => 'success',
+            '#2ecc71' => 'success',
+            '#20c997' => 'success',
+            '#16a34a' => 'success',
+            '#17a2b8' => 'info',
+            '#0dcaf0' => 'info',
+            '#3498db' => 'info',
+            '#0284c7' => 'info',
+            '#007bff' => 'info',
+            '#6f42c1' => 'brand',
+            '#6610f2' => 'brand',
+            '#4f46e5' => 'brand',
+            '#6366f1' => 'brand',
+            '#0d9488' => 'brand',
+            '#6c757d' => 'neutral',
+            '#343a40' => 'neutral',
+            '#64748b' => 'neutral',
+        ];
+
+        if (isset($exactMap[$clean])) {
+            return $exactMap[$clean];
+        }
+
+        if (!preg_match('/^#([0-9a-f]{6})$/', $clean, $m)) {
+            return 'info';
+        }
+
+        $r = hexdec(substr($m[1], 0, 2)) / 255;
+        $g = hexdec(substr($m[1], 2, 2)) / 255;
+        $b = hexdec(substr($m[1], 4, 2)) / 255;
+        $max = max($r, $g, $b);
+        $min = min($r, $g, $b);
+        $delta = $max - $min;
+
+        if ($delta < 0.12) {
+            return 'neutral';
+        }
+
+        if ($max === $r) {
+            $hue = 60 * fmod(($g - $b) / $delta, 6);
+        } elseif ($max === $g) {
+            $hue = 60 * ((($b - $r) / $delta) + 2);
+        } else {
+            $hue = 60 * ((($r - $g) / $delta) + 4);
+        }
+        if ($hue < 0) {
+            $hue += 360;
+        }
+
+        return match (true) {
+            $hue < 18 || $hue >= 340 => 'danger',
+            $hue < 40 => 'warning',
+            $hue < 65 => 'amber',
+            $hue < 165 => 'success',
+            $hue < 235 => 'info',
+            default => 'brand',
+        };
     }
 
     /**

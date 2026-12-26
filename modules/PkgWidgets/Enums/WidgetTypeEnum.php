@@ -22,8 +22,8 @@ enum WidgetTypeEnum: string
     public function colClass(): string
     {
         return match ($this) {
-            self::CARD => 'widget col-lg-3 col-md-6 col-12 mb-3',
-            self::TABLE, self::LISTE, self::CHART => 'widget col-lg-6 col-12 mb-3',
+            self::CARD => 'col-span-1',
+            self::TABLE, self::LISTE, self::CHART => 'col-span-1',
         };
     }
 

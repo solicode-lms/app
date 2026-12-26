@@ -31,27 +31,32 @@ enum WidgetEtatEnum: string
     public function badgeClass(): string
     {
         return match ($this) {
-            self::DISPONIBLE => 'badge-success',
-            self::AUCUN_ENREGISTREMENT => 'badge-info',
-            self::DONNEE_INCOMPLETE => 'badge-warning',
-            self::NON_CALCULABLE => 'badge-secondary',
-            self::SOURCE_EN_ERREUR => 'badge-danger',
-            self::DONNEE_ANCIENNE => 'badge-warning',
-            self::ACCES_INTERDIT => 'badge-dark',
+            self::DISPONIBLE => 'aui-badge-success',
+            self::AUCUN_ENREGISTREMENT => 'aui-badge-info',
+            self::DONNEE_INCOMPLETE => 'aui-badge-amber',
+            self::NON_CALCULABLE => 'aui-badge-neutral',
+            self::SOURCE_EN_ERREUR => 'aui-badge-danger',
+            self::DONNEE_ANCIENNE => 'aui-badge-warning',
+            self::ACCES_INTERDIT => 'aui-badge-neutral',
+        };
+    }
+
+    public function tone(): string
+    {
+        return match ($this) {
+            self::DISPONIBLE => 'success',
+            self::AUCUN_ENREGISTREMENT => 'info',
+            self::DONNEE_INCOMPLETE => 'amber',
+            self::NON_CALCULABLE => 'neutral',
+            self::SOURCE_EN_ERREUR => 'danger',
+            self::DONNEE_ANCIENNE => 'warning',
+            self::ACCES_INTERDIT => 'neutral',
         };
     }
 
     public function alertClass(): string
     {
-        return match ($this) {
-            self::DISPONIBLE => 'alert-light',
-            self::AUCUN_ENREGISTREMENT => 'alert-light border text-muted',
-            self::DONNEE_INCOMPLETE => 'alert-warning',
-            self::NON_CALCULABLE => 'alert-secondary',
-            self::SOURCE_EN_ERREUR => 'alert-danger',
-            self::DONNEE_ANCIENNE => 'alert-warning',
-            self::ACCES_INTERDIT => 'alert-dark',
-        };
+        return $this->tone();
     }
 
     public function icon(): string

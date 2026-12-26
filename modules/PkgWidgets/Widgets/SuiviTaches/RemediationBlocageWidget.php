@@ -193,7 +193,7 @@ class RemediationBlocageWidget extends AbstractWidget
                     'type' => 'action',
                     'label' => __('Traité'),
                     'icon' => 'fas fa-check',
-                    'class' => 'btn btn-xs btn-success',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-success',
                     'url' => route('realisationTaches.marquerAccompagne', ['id' => $item['realisation_tache_id']]),
                 ];
             }
@@ -203,7 +203,7 @@ class RemediationBlocageWidget extends AbstractWidget
                     'type' => 'action',
                     'label' => __('En cours'),
                     'icon' => 'fas fa-play',
-                    'class' => 'btn btn-xs btn-outline-primary',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                     'url' => route('realisationTaches.mettreEnCoursDepuisWidget', ['id' => $item['realisation_tache_id']]),
                 ];
             }
@@ -214,7 +214,7 @@ class RemediationBlocageWidget extends AbstractWidget
                     ? ($item['duree_label'] ? __('Accompagner (:d)', ['d' => $item['duree_label']]) : __('Accompagner'))
                     : __('Voir'),
                 'icon' => 'fas fa-external-link-alt',
-                'class' => 'btn btn-xs btn-outline-secondary',
+                'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                 'external' => true,
                 'url' => $editUrl,
             ];
@@ -279,14 +279,14 @@ class RemediationBlocageWidget extends AbstractWidget
                             'type' => 'action',
                             'label' => __('Rouvrir'),
                             'icon' => 'fas fa-undo',
-                            'class' => 'btn btn-xs btn-outline-warning',
+                            'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
                             'url' => route('realisationTaches.reouvrirAccompagne', ['id' => $item['realisation_tache_id']]),
                         ],
                         [
                             'type' => 'link',
                             'label' => __('Voir'),
                             'icon' => 'fas fa-external-link-alt',
-                            'class' => 'btn btn-xs btn-outline-secondary',
+                            'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                             'external' => true,
                             'url' => $buildEditUrl($item),
                         ],
@@ -442,7 +442,7 @@ class RemediationBlocageWidget extends AbstractWidget
                 'IN_PROGRESS' => [
                     'label' => __('En cours'),
                     'icon' => 'fas fa-play',
-                    'class' => 'btn btn-xs btn-primary',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-primary',
                     'url' => $actionUrl,
                     'method' => 'POST',
                     'payload' => ['etat_code' => 'IN_PROGRESS'],
@@ -450,7 +450,7 @@ class RemediationBlocageWidget extends AbstractWidget
                 'PAUSED' => [
                     'label' => __('En pause'),
                     'icon' => 'fas fa-pause',
-                    'class' => 'btn btn-xs btn-warning',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
                     'url' => $actionUrl,
                     'method' => 'POST',
                     'payload' => ['etat_code' => 'PAUSED'],
@@ -458,7 +458,7 @@ class RemediationBlocageWidget extends AbstractWidget
                 'TODO' => [
                     'label' => __('À faire'),
                     'icon' => 'fas fa-list',
-                    'class' => 'btn btn-xs btn-secondary',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                     'url' => $actionUrl,
                     'method' => 'POST',
                     'payload' => ['etat_code' => 'TODO'],
@@ -490,7 +490,7 @@ class RemediationBlocageWidget extends AbstractWidget
                 'type' => 'link',
                 'label' => __('Modifier'),
                 'icon' => 'fas fa-edit',
-                'class' => 'btn btn-xs btn-outline-secondary',
+                'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                 'external' => true,
                 'url' => $editUrl,
             ];

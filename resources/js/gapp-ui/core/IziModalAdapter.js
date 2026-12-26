@@ -51,7 +51,9 @@ export class IziModalAdapter {
     static ensureInit(element, options = {}) {
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.iziModal !== 'function') {
-            console.error('[gapp-ui] iziModal ou jQuery non disponible.');
+            if (!window.Alpine?.store?.('activeUi')) {
+                console.error('[gapp-ui] iziModal ou jQuery non disponible.');
+            }
             return;
         }
 
@@ -98,6 +100,11 @@ export class IziModalAdapter {
      * @param {object} options
      */
     static open(element, options = {}) {
+        if (element?.dataset?.auiModalName && window.Alpine?.store?.('activeUi')) {
+            window.Alpine.store('activeUi').openModal(element.dataset.auiModalName);
+            return;
+        }
+
         const $ = window.jQuery;
         if (!$ || !element) return;
 
@@ -218,6 +225,11 @@ export class IziModalAdapter {
     }
 
     static close(element) {
+        if (element?.dataset?.auiModalName && window.Alpine?.store?.('activeUi')) {
+            window.Alpine.store('activeUi').closeModal(element.dataset.auiModalName);
+            return;
+        }
+
         Select2Adapter.closeAll();
         const $ = window.jQuery;
         if (!$ || !element) return;

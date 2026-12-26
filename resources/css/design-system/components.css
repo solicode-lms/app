@@ -111,6 +111,32 @@
         filter: brightness(0.96);
     }
 
+    .aui-btn-success {
+        background-color: var(--aui-status-success);
+        color: var(--aui-text-inverse);
+    }
+    .aui-btn-success:hover {
+        filter: brightness(0.92);
+    }
+
+    .aui-btn-success-soft {
+        background-color: var(--aui-status-success-soft);
+        border-color: var(--aui-status-success-border);
+        color: var(--aui-status-success-text);
+    }
+    .aui-btn-success-soft:hover {
+        filter: brightness(0.96);
+    }
+
+    .aui-btn-warning-soft {
+        background-color: var(--aui-status-warning-soft);
+        border-color: var(--aui-status-warning-border);
+        color: var(--aui-status-warning-text);
+    }
+    .aui-btn-warning-soft:hover {
+        filter: brightness(0.96);
+    }
+
     .aui-btn-sm {
         height: 1.95rem;
         padding: 0 0.65rem;
@@ -459,6 +485,81 @@
 
     .aui-tabular {
         font-variant-numeric: tabular-nums;
+    }
+
+    /* ------------------------------------------------------------------------
+       Primitives Widgets Tableau de bord (.aui-widget-*)
+       ------------------------------------------------------------------------ */
+    .aui-widget-scaled {
+        font-size: calc(0.875rem * var(--aui-widget-scale, 1));
+    }
+
+    .aui-widget-scroll {
+        max-height: 290px;
+        overflow-y: auto;
+    }
+
+    .aui-widget-scroll.is-expanded {
+        max-height: none;
+        overflow-y: visible;
+    }
+
+    .aui-widget-shell {
+        position: relative;
+        height: 100%;
+    }
+
+    .aui-widget-hide-btn {
+        position: absolute;
+        top: 0.45rem;
+        right: 0.45rem;
+        z-index: 15;
+        opacity: 0.45;
+        transition: opacity 140ms ease;
+    }
+
+    .aui-widget-shell:hover .aui-widget-hide-btn {
+        opacity: 1;
+    }
+
+    [data-gapp-drag-item].gapp-drag-source {
+        opacity: 0.45;
+    }
+
+    [data-gapp-drag-item].gapp-drag-over > .aui-widget-shell {
+        outline: 2px dashed var(--aui-brand);
+        outline-offset: 2px;
+        border-radius: var(--aui-radius-lg);
+    }
+
+    [data-gapp-drag-item][draggable="true"]:not(.gapp-drag-header-only),
+    [data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .aui-widget-drag-handle {
+        cursor: move;
+    }
+
+    [data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .aui-widget-drag-handle button,
+    [data-gapp-drag-item].gapp-drag-header-only.gapp-can-drag .aui-widget-drag-handle a {
+        cursor: pointer;
+    }
+
+    .aui-table-row-danger td {
+        background-color: var(--aui-status-danger-soft);
+    }
+
+    .aui-table-row-warning td {
+        background-color: var(--aui-status-warning-soft);
+    }
+
+    .aui-table-row-amber td {
+        background-color: var(--aui-status-amber-soft);
+    }
+
+    .aui-table-row-info td {
+        background-color: var(--aui-status-info-soft);
+    }
+
+    .aui-table-row-success td {
+        background-color: var(--aui-status-success-soft);
     }
 }
 

@@ -178,7 +178,7 @@ class AbsentsJourWidget extends AbstractWidget
             }
 
             $rows[] = $row;
-            $rowClasses[$index] = (!$estCloturee && $nonValidesCount > 0) ? 'table-warning' : '';
+            $rowClasses[$index] = (!$estCloturee && $nonValidesCount > 0) ? 'aui-table-row-warning' : '';
         }
 
         $columns = $isReadOnlyApprenant
@@ -317,7 +317,7 @@ class AbsentsJourWidget extends AbstractWidget
                 'type' => 'link',
                 'label' => __('Appel'),
                 'icon' => 'fas fa-clipboard-check',
-                'class' => 'btn btn-xs btn-outline-secondary',
+                'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                 'url' => $seanceUrl,
                 'title' => __('Ouvrir la feuille d\'appel'),
             ];
@@ -328,7 +328,7 @@ class AbsentsJourWidget extends AbstractWidget
                     'type' => 'action',
                     'label' => __('Valider confirmés'),
                     'icon' => 'fas fa-check',
-                    'class' => 'btn btn-xs btn-outline-info',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                     'url' => $validerUrl,
                 ];
             }
@@ -337,7 +337,7 @@ class AbsentsJourWidget extends AbstractWidget
                     'type' => 'action',
                     'label' => __('Clôturer'),
                     'icon' => 'fas fa-lock',
-                    'class' => 'btn btn-xs btn-outline-danger',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-danger-soft',
                     'url' => $cloturerUrl,
                 ];
             }

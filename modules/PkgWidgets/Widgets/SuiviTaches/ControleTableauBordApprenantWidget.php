@@ -167,8 +167,8 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
             if (!empty($alerts)) {
                 $stackCell['subtitle'] = implode(' · ', $alerts);
                 $stackCell['subtitle_class'] = ($hasProjetActif && (int) $summary['missing_rp_count'] > 0)
-                    ? 'small text-warning font-weight-bold'
-                    : 'small text-muted';
+                    ? 'text-xs font-semibold text-amber-600'
+                    : 'text-xs text-aui-muted';
             }
 
             $projetOptions = array_map(
@@ -194,7 +194,7 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
                     'type' => 'link',
                     'label' => __('Paramétrer'),
                     'icon' => 'fas fa-cog',
-                    'class' => 'btn btn-xs btn-outline-info',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                     'url' => $this->safeRoute('widgetUtilisateurs.groupeDashboard.index', ['groupe_id' => $summary['groupe_id']]) ?? '#',
                 ],
             ];
@@ -204,7 +204,7 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
                     'type' => 'link',
                     'label' => __('Aperçu'),
                     'icon' => 'fas fa-eye',
-                    'class' => 'btn btn-xs btn-outline-secondary',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                     'url' => $this->safeRoute('widgetUtilisateurs.index', [
                         'apprenant_id' => $summary['first_apprenant_id'],
                         'groupe_id' => $summary['groupe_id'],
@@ -220,7 +220,7 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
                 'type' => 'link',
                 'label' => __('Filtrer'),
                 'icon' => 'fas fa-filter',
-                'class' => 'btn btn-xs btn-outline-primary',
+                'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                 'url' => $this->safeRoute('widgetUtilisateurs.index', $filterParams) ?? '#',
             ];
 
@@ -232,7 +232,7 @@ class ControleTableauBordApprenantWidget extends AbstractWidget
                 ],
             ];
 
-            $rowClasses[$index] = ($hasProjetActif && (int) $summary['missing_rp_count'] > 0) ? 'table-warning' : '';
+            $rowClasses[$index] = ($hasProjetActif && (int) $summary['missing_rp_count'] > 0) ? 'aui-table-row-warning' : '';
         }
 
         return WidgetDataResult::disponible([

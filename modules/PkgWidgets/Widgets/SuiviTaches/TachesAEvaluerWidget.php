@@ -119,7 +119,7 @@ class TachesAEvaluerWidget extends AbstractWidget
         $rowClasses = [];
 
         foreach ($stats['items'] as $index => $item) {
-            $rowClasses[$index] = $item['is_over_48h'] ? 'table-danger' : '';
+            $rowClasses[$index] = $item['is_over_48h'] ? 'aui-table-row-danger' : '';
 
             $prioriteBadge = ($item['priorite'] === 1)
                 ? ['type' => 'badge', 'value' => __('Live Coding · Tuto'), 'bg' => '#6f42c1', 'color' => '#ffffff']
@@ -186,7 +186,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                 $primaryAction = [
                     'label' => __('Val. intermédiaire + Pairs (:c)', ['c' => $pairsCount]),
                     'icon' => 'fas fa-layer-group',
-                    'class' => 'btn btn-xs btn-success',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-success',
                     'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
                     'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => true, 'pairs_target_code' => 'VALIDE_INTERMEDIAIRE'],
                 ];
@@ -220,7 +220,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                 $primaryAction = [
                     'label' => __('Validation intermédiaire'),
                     'icon' => 'fas fa-check',
-                    'class' => 'btn btn-xs btn-success',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-success',
                     'url' => route('realisationTaches.validerDepuisWidget', ['id' => $item['id']]),
                     'payload' => ['target_code' => 'VALIDE_INTERMEDIAIRE', 'avec_pairs' => false],
                 ];
@@ -255,7 +255,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                     'label' => '',
                     'icon' => 'fas fa-edit',
                     'title' => __('Éditer / Donner un avis'),
-                    'class' => 'btn btn-xs btn-outline-primary',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                     'external' => true,
                     'url' => route('realisationTaches.index', array_merge($baseFilterParams, [
                         'action' => 'edit',
@@ -267,7 +267,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                     'label' => '',
                     'icon' => 'fas fa-eye',
                     'title' => __('Afficher la réalisation de tâche'),
-                    'class' => 'btn btn-xs btn-outline-secondary',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
                     'external' => true,
                     'url' => route('realisationTaches.index', array_merge($baseFilterParams, [
                         'action' => 'show',
@@ -279,7 +279,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                     'label' => '',
                     'icon' => 'fas fa-list',
                     'title' => __('Liste des tâches de tout le groupe'),
-                    'class' => 'btn btn-xs btn-outline-info',
+                    'class' => 'aui-btn aui-btn-xs aui-btn-soft',
                     'external' => true,
                     'url' => route('realisationTaches.index', $groupListParams),
                 ],

@@ -37,6 +37,15 @@ export class Notifier {
      * @param {string} message
      */
     static toast(icon, message) {
+        const activeUi = typeof window !== 'undefined' ? window.Alpine?.store?.('activeUi') : null;
+        if (activeUi && typeof activeUi.notify === 'function') {
+            activeUi.notify({
+                type: icon === 'error' ? 'danger' : icon,
+                message,
+            });
+            return;
+        }
+
         Swal.fire({
             toast: true,
             position: 'top-end',
@@ -62,6 +71,17 @@ export class Notifier {
     }
 
     static error(message = "Une erreur s'est produite.") {
+        const activeUi = typeof window !== 'undefined' ? window.Alpine?.store?.('activeUi') : null;
+        if (activeUi && typeof activeUi.notify === 'function') {
+            activeUi.notify({
+                type: 'danger',
+                title: 'Erreur',
+                message,
+                duration: 6000,
+            });
+            return;
+        }
+
         Swal.fire({
             icon: 'error',
             title: 'Erreur',
