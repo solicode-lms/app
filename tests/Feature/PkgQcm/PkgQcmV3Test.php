@@ -780,6 +780,16 @@ class PkgQcmV3Test extends TestCase
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString('Générer un prompt IA', $qcmHtml);
+
+        $questionCustomPath = base_path('modules/PkgQcm/resources/views/question/custom/_table.blade.php');
+        $this->assertSame("@extends('PkgQcm::question._table')", trim(file_get_contents($questionCustomPath) ?: ''));
+
+        $questionHtml = $this->actingAs($root)
+            ->get(route('questions.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('proposition_reponses_count', $questionHtml);
+        $this->assertStringContainsString('type_label', $questionHtml);
     }
 
     private function createUserWithRole(string $roleName): User

@@ -316,6 +316,12 @@ class AffectationProjetV3CrudTest extends TestCase
             ->getContent();
         $this->assertStringNotContainsString('sous_groupe_id', $indexHtml);
         $this->assertStringNotContainsString('sousGroupes.getData', $indexHtml);
+        $this->assertSame(
+            "@extends('PkgRealisationProjets::affectationProjet._table')",
+            trim(file_get_contents(base_path('modules/PkgRealisationProjets/resources/views/affectationProjet/custom/_table.blade.php')) ?: '')
+        );
+        $this->assertStringContainsString('permissions.exportPV', $indexHtml);
+        $this->assertStringContainsString('/exportPV/', $indexHtml);
 
         // Doublon (projet_id, groupe_id) bloqué sans sous_groupe_id
         $this->actingAs($root)

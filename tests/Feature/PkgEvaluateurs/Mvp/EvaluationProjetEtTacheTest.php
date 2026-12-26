@@ -255,6 +255,24 @@ class EvaluationProjetEtTacheTest extends TestCase
     {
         $root = $this->createRootUser();
 
+        $this->assertSame(
+            "@extends('PkgEvaluateurs::evaluationRealisationProjet._table')",
+            trim(file_get_contents(base_path('modules/PkgEvaluateurs/resources/views/evaluationRealisationProjet/custom/_table.blade.php')) ?: '')
+        );
+        $this->assertSame(
+            "@extends('PkgEvaluateurs::evaluationRealisationTache._table')",
+            trim(file_get_contents(base_path('modules/PkgEvaluateurs/resources/views/evaluationRealisationTache/custom/_table.blade.php')) ?: '')
+        );
+
+        $evalProjHtml = $this->actingAs($root)->get(route('evaluationRealisationProjets.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('note_fmt', $evalProjHtml);
+        $this->assertStringContainsString('projet_note_moyenne_fmt', $evalProjHtml);
+
+        $evalTacheHtml = $this->actingAs($root)->get(route('evaluationRealisationTaches.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('note_fmt', $evalTacheHtml);
+        $this->assertStringContainsString('livrables_realises', $evalTacheHtml);
+        $this->assertStringContainsString('livrables_manquants', $evalTacheHtml);
+
         foreach ([
             route('evaluateurs.index'),
             route('evaluationRealisationProjets.index'),

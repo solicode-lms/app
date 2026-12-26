@@ -415,6 +415,16 @@ class LivrablesRealisationV3CrudTest extends TestCase
         $this->assertNull(LivrablesRealisation::find($createdId));
 
         // Cohabitation parent V3 RealisationProjet (index embarque l'onglet EditHasMany livrablesRealisations + show JSON)
+        $this->assertSame(
+            "@extends('PkgRealisationProjets::livrablesRealisation._table')",
+            trim(file_get_contents(base_path('modules/PkgRealisationProjets/resources/views/livrablesRealisation/custom/_table.blade.php')) ?: '')
+        );
+        $lrIndexHtml = $this->actingAs($admin)
+            ->get('/admin/PkgRealisationProjets/livrablesRealisations')
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('github_dev_url', $lrIndexHtml);
+
         $rpIndexHtml = $this->actingAs($admin)
             ->get('/admin/PkgRealisationProjets/realisationProjets')
             ->assertOk()
