@@ -7,7 +7,7 @@ use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\Permission;
 
 
-// php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission"
+// php artisan db:seed --class="Modules\PkgAutorisation\Database\Seeders\DefaultAdminFormateurPermission"
 class DefaultAdminFormateurPermission extends Seeder
 {
     public static int $order = 1000;
@@ -67,7 +67,7 @@ class DefaultAdminFormateurPermission extends Seeder
             'realisationCompetence' => 'Lecture',
             'realisationModule' => 'Lecture',
             'etatRealisationMicroCompetence' => 'Lecture',
-            'sessionFormation' => 'Édition sans Ajouter',
+            'sessionFormation' => 'Édition sans Ajouter,Extraction',
             'etatRealisationUa' => 'Afficher',
             'etatRealisationChapitre' => 'Afficher',
             'realisationUa' => 'Lecture',
@@ -101,12 +101,14 @@ class DefaultAdminFormateurPermission extends Seeder
                     // Vérifier ou créer la permission
                     $permission = Permission::where('name', $permissionName)->first();
 
-                    // Associer la permission au rôle "formateur"
-                    $adminFormateurRole->givePermissionTo($permission);
+                    // Associer la permission au rôle "admin-formateur"
+                    if ($permission) {
+                        $adminFormateurRole->givePermissionTo($permission);
+                    }
                 }
             }
         }
 
-        $this->command->info('Permissions associées au rôle "formateur" avec succès.');
+        $this->command->info('Permissions associées au rôle "admin-formateur" avec succès.');
     }
 }
