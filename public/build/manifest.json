@@ -10,8 +10,8 @@
       "assets/AsideMenu-CksuuEqD.css"
     ]
   },
-  "_registerAlpineCrud-CQ-pbazX.js": {
-    "file": "assets/registerAlpineCrud-CQ-pbazX.js",
+  "_registerAlpineCrud-BfscodA9.js": {
+    "file": "assets/registerAlpineCrud-BfscodA9.js",
     "name": "registerAlpineCrud"
   },
   "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot": {
@@ -91,7 +91,7 @@
     "src": "node_modules/admin-lte/plugins/summernote/font/summernote.woff2"
   },
   "resources/css/admin-tw.css": {
-    "file": "assets/admin-tw-DtbgNcEg.css",
+    "file": "assets/admin-tw-BJngRGDJ.css",
     "src": "resources/css/admin-tw.css",
     "isEntry": true
   },
@@ -157,26 +157,26 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-C0xgayzL.css",
+    "file": "assets/public-C0zBxdG-.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/admin-tw.js": {
-    "file": "assets/admin-tw-BSyBr18I.js",
+    "file": "assets/admin-tw-B8c3M8eC.js",
     "name": "admin-tw",
     "src": "resources/js/admin-tw.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-CQ-pbazX.js"
+      "_registerAlpineCrud-BfscodA9.js"
     ]
   },
   "resources/js/admin-v3.js": {
-    "file": "assets/admin-v3-BmJRkGiT.js",
+    "file": "assets/admin-v3-TbSDJZDr.js",
     "name": "admin-v3",
     "src": "resources/js/admin-v3.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-CQ-pbazX.js",
+      "_registerAlpineCrud-BfscodA9.js",
       "_AsideMenu-C8dxxRDF.js"
     ],
     "css": [
@@ -184,13 +184,13 @@
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-ZQivnGmf.js",
+    "file": "assets/admin-DGCy16aV.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
       "_AsideMenu-C8dxxRDF.js",
-      "_registerAlpineCrud-CQ-pbazX.js"
+      "_registerAlpineCrud-BfscodA9.js"
     ],
     "css": [
       "assets/admin-D4QdVZ-n.css"

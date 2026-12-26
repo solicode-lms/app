@@ -51,9 +51,11 @@ export function entityFormModal(config = {}) {
         _calculGeneration: 0,
         _lastComputedSig: null,
         _dropdownGenerations: {},
+        _rootEl: null,
 
         init() {
-            this.modalEl = this.$el.closest('.iziModal');
+            this._rootEl = this.$el;
+            this.modalEl = this.$el.closest('[data-gapp-modal], .iziModal');
             if (this.modalEl) {
                 IziModalAdapter.ensureInit(this.modalEl, {
                     title: this.createTitle,
@@ -139,7 +141,8 @@ export function entityFormModal(config = {}) {
         },
 
         formRootEl() {
-            return this.$el?.querySelector('form.crud-form') || this.$el;
+            const root = this._rootEl || this.$el;
+            return root?.querySelector('form.crud-form') || root;
         },
 
         matchesChannel(detail = {}) {
@@ -692,7 +695,7 @@ export function entityFormModal(config = {}) {
                 const formRoot = this.formRootEl();
                 RichTextAdapter.syncErrors(formRoot, this.errors);
                 Select2Adapter.syncErrors(formRoot, this.errors, 'select.select2:not([data-gapp-filter])');
-                const firstInvalid = formRoot?.querySelector('.is-invalid, .richText_is_invalid');
+                const firstInvalid = formRoot?.querySelector('.is-invalid, .richText_is_invalid, .aui-input-error, .aui-richtext-error');
                 if (firstInvalid) {
                     firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     if (typeof firstInvalid.focus === 'function') {

@@ -116,6 +116,11 @@ export function dataGrid(config = {}) {
         _searchTimer: null,
         _fetchGeneration: 0,
         _initialized: false,
+        _rootEl: null,
+
+        gridRootEl() {
+            return this._rootEl || this.$el;
+        },
 
         get effectiveMaxVisibleStats() {
             if (this.viewportWidth < 768) {
@@ -176,6 +181,7 @@ export function dataGrid(config = {}) {
         },
 
         init() {
+            this._rootEl = this.$el;
             let urlState = { modal: null, modalId: null };
 
             window.addEventListener('resize', () => {
@@ -278,7 +284,7 @@ export function dataGrid(config = {}) {
                 this.page = 1;
                 this.selectedIds = [];
                 this.cancelInlineEdit();
-                Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
+                Select2Adapter.syncFromForm(this.gridRootEl(), this.filters, 'select.select2[data-gapp-filter]');
 
                 const hasValidScope = Object.values(this.scope).some(
                     (v) => v !== null && v !== undefined && v !== ''
@@ -330,8 +336,9 @@ export function dataGrid(config = {}) {
 
             this.$nextTick(() => {
                 this._initialized = true;
+                const root = this.gridRootEl();
                 Select2Adapter.initIn(
-                    this.$el,
+                    root,
                     async (filterKey, value) => {
                         this.filters[filterKey] = value;
                         await this.handleFilterCascade(filterKey, value);
@@ -340,7 +347,7 @@ export function dataGrid(config = {}) {
                     'select.select2[data-gapp-filter]'
                 );
                 if (!this.isMany) {
-                    Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
+                    Select2Adapter.syncFromForm(root, this.filters, 'select.select2[data-gapp-filter]');
                 }
                 if (this.syncUrl) {
                     this.handleInitialModalIntent(urlState);
@@ -375,43 +382,47 @@ export function dataGrid(config = {}) {
         },
 
         shouldPauseAutoRefresh() {
+            const root = this.gridRootEl();
             if (this.loading || this.inlineEdit?.itemId !== null) {
                 return true;
             }
             if (this.dragOrdre?.draggedId !== null || this.dragOrdre?.saving) {
                 return true;
             }
-            if (this.$el && this.$el.offsetParent === null) {
+            if (root && root.offsetParent === null) {
                 return true;
             }
-            if (document.querySelector('.iziModal.isOpen, .iziModal[style*="display: block"]')) {
+            if (document.querySelector('.iziModal.isOpen, .iziModal[style*="display: block"]')
+                || (window.Alpine?.store?.('activeUi')?.modalStack?.length || 0) > 0) {
                 return true;
             }
-            if (document.querySelector('.select2-container--open') || this.$el?.querySelector('.dropdown-menu.show')) {
+            if (document.querySelector('.select2-container--open, .aui-select-bridge-open')
+                || root?.querySelector('.dropdown-menu.show')) {
                 return true;
             }
-            if (this.$el?.querySelector('[data-widget-literacy-box="1"]:not([style*="display: none"])')) {
+            if (root?.querySelector('[data-widget-literacy-box="1"]:not([style*="display: none"])')) {
                 return true;
             }
             if (document.activeElement?.closest('[data-widget-filter-input]')) {
                 return true;
             }
-            if (this.$el && Array.from(this.$el.querySelectorAll('[data-widget-filter-input]')).some((el) => el.value.trim() !== '')) {
+            if (root && Array.from(root.querySelectorAll('[data-widget-filter-input]')).some((el) => el.value.trim() !== '')) {
                 return true;
             }
             return false;
         },
 
         resolveFilterCascadeTarget(targetSelector) {
-            if (!this.$el || !targetSelector) return null;
+            const root = this.gridRootEl();
+            if (!root || !targetSelector) return null;
             const clean = String(targetSelector).trim();
             if (!clean) return null;
 
-            const directFilter = this.$el.querySelector(`select[data-gapp-filter="${clean}"]`);
+            const directFilter = root.querySelector(`select[data-gapp-filter="${clean}"]`);
             if (directFilter) return directFilter;
 
             try {
-                const bySelector = this.$el.querySelector(clean);
+                const bySelector = root.querySelector(clean);
                 if (bySelector) return bySelector;
             } catch (_) {
                 // Sélecteur CSS non standard
@@ -419,14 +430,15 @@ export function dataGrid(config = {}) {
 
             const nameMatch = clean.match(/\[name=['"]([^'"]+)['"]\]/);
             if (nameMatch?.[1]) {
-                return this.$el.querySelector(`select[data-gapp-filter="${nameMatch[1]}"]`);
+                return root.querySelector(`select[data-gapp-filter="${nameMatch[1]}"]`);
             }
 
             return null;
         },
 
         async handleFilterCascade(filterKey, value) {
-            const sourceEl = this.$el.querySelector(`select[data-gapp-filter="${filterKey}"]`);
+            const root = this.gridRootEl();
+            const sourceEl = root?.querySelector(`select[data-gapp-filter="${filterKey}"]`);
             if (!sourceEl) return;
 
             const rawTargets = sourceEl.dataset.targetDropdown || '';
@@ -689,7 +701,7 @@ export function dataGrid(config = {}) {
                 };
 
                 this.$nextTick(() => {
-                    const input = this.$el.querySelector(`[data-gapp-inline-input="${item.id}-${field}"]`);
+                    const input = this.gridRootEl()?.querySelector(`[data-gapp-inline-input="${item.id}-${field}"]`);
                     if (input && typeof input.focus === 'function') {
                         input.focus();
                     }
@@ -764,8 +776,15 @@ export function dataGrid(config = {}) {
         },
 
         widgetCardMeta(item) {
+            const isActiveUi = Boolean(window.Alpine?.store?.('activeUi'));
+            const defaultAccent = isActiveUi ? 'var(--aui-brand)' : '#17a2b8';
+            const badgeInfo = isActiveUi ? 'aui-badge-info' : 'badge-info';
+            const badgeLight = isActiveUi ? 'aui-badge-neutral' : 'badge-light border';
+            const badgeSuccess = isActiveUi ? 'aui-badge-success' : 'badge-success';
+            const badgeSecondary = isActiveUi ? 'aui-badge-neutral' : 'badge-secondary';
+
             if (!item || typeof item !== 'object') {
-                return { title: '—', toString: '—', subtitle: '', accentColor: '#17a2b8', icon: 'fas fa-layer-group', badges: [], meta: [] };
+                return { title: '—', toString: '—', subtitle: '', accentColor: defaultAccent, icon: 'fas fa-layer-group', badges: [], meta: [] };
             }
 
             const cfg = this.widgetViewConfig || {};
@@ -791,7 +810,7 @@ export function dataGrid(config = {}) {
             }
 
             const colorCandidates = [cfg.color_field, 'sysColor_color', 'sysColor_hex', 'hex'].filter(Boolean);
-            let accentColor = '#17a2b8';
+            let accentColor = defaultAccent;
             for (const cKey of colorCandidates) {
                 if (item[cKey]) {
                     accentColor = String(item[cKey]);
@@ -805,17 +824,17 @@ export function dataGrid(config = {}) {
             if (Array.isArray(cfg.badges) && cfg.badges.length > 0) {
                 cfg.badges.forEach((b) => {
                     if (b.kind === 'relation' && item[b.key]) {
-                        badges.push({ text: String(item[b.key]), color: b.color_key ? item[b.color_key] : null, style: 'badge-info' });
+                        badges.push({ text: String(item[b.key]), color: b.color_key ? item[b.color_key] : null, style: badgeInfo });
                     } else if (b.kind === 'items' && Array.isArray(item[b.key])) {
                         item[b.key].slice(0, 4).forEach((rel) => {
                             const relLabel = rel?.[b.display || 'nom'] || rel?.label || rel?.titre;
-                            if (relLabel) badges.push({ text: String(relLabel), color: null, style: 'badge-light border' });
+                            if (relLabel) badges.push({ text: String(relLabel), color: null, style: badgeLight });
                         });
                     } else if (b.kind === 'boolean' && item[b.key] !== undefined && item[b.key] !== null) {
                         const val = Boolean(item[b.key]);
-                        badges.push({ text: val ? (b.label || 'Oui') : `Non ${b.label || ''}`.trim(), color: null, style: val ? 'badge-success' : 'badge-secondary' });
+                        badges.push({ text: val ? (b.label || 'Oui') : `Non ${b.label || ''}`.trim(), color: null, style: val ? badgeSuccess : badgeSecondary });
                     } else if (b.kind === 'enum' && item[b.key]) {
-                        badges.push({ text: String(item[b.key]), color: null, style: 'badge-secondary' });
+                        badges.push({ text: String(item[b.key]), color: null, style: badgeSecondary });
                     }
                 });
             } else {
@@ -823,10 +842,10 @@ export function dataGrid(config = {}) {
                     if (k.endsWith('_items') && Array.isArray(v)) {
                         v.slice(0, 4).forEach((rel) => {
                             const relLabel = rel?.nom || rel?.titre || rel?.name || rel?.label;
-                            if (relLabel) badges.push({ text: String(relLabel), color: null, style: 'badge-light border' });
+                            if (relLabel) badges.push({ text: String(relLabel), color: null, style: badgeLight });
                         });
                     } else if ((k.endsWith('_nom') || k.endsWith('_name') || k.endsWith('_titre')) && v) {
-                        badges.push({ text: String(v), color: null, style: 'badge-info' });
+                        badges.push({ text: String(v), color: null, style: badgeInfo });
                     }
                 });
             }
@@ -1022,7 +1041,7 @@ export function dataGrid(config = {}) {
         applyFilterStat(filterField, filterValue) {
             if (!filterField) return;
             this.filters[filterField] = String(filterValue ?? '');
-            Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
+            Select2Adapter.syncFromForm(this.gridRootEl(), this.filters, 'select.select2[data-gapp-filter]');
             this.applyFilters();
         },
 
@@ -1121,9 +1140,10 @@ export function dataGrid(config = {}) {
         },
 
         async resetFilters() {
+            const root = this.gridRootEl();
             clearTimeout(this._searchTimer);
             this.search = '';
-            this.$el?.querySelectorAll('select.select2[data-gapp-filter]').forEach((el) => {
+            root?.querySelectorAll('select.select2[data-gapp-filter]').forEach((el) => {
                 Select2Adapter.restoreInitialOptions(el, '');
             });
             const scopeKeys = new Set(Object.keys(this.scope || {}));
@@ -1132,7 +1152,7 @@ export function dataGrid(config = {}) {
                     this.filters[key] = '';
                 }
             });
-            Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
+            Select2Adapter.syncFromForm(root, this.filters, 'select.select2[data-gapp-filter]');
             this.sort = this.defaultSort;
             this.dir = this.defaultDir;
             this.page = 1;
@@ -1142,7 +1162,7 @@ export function dataGrid(config = {}) {
             await this.unpinFilters({ silent: true });
             await this.fetchItems(this.syncUrl);
             this.$nextTick(() => {
-                Select2Adapter.syncFromForm(this.$el, this.filters, 'select.select2[data-gapp-filter]');
+                Select2Adapter.syncFromForm(root, this.filters, 'select.select2[data-gapp-filter]');
             });
         },
 
@@ -1172,6 +1192,11 @@ export function dataGrid(config = {}) {
         },
 
         sortClass(field) {
+            const isActiveUi = Boolean(window.Alpine?.store?.('activeUi'));
+            if (isActiveUi) {
+                if (this.sort !== field) return 'aui-sortable';
+                return `aui-sortable ${this.dir}`;
+            }
             if (this.sort !== field) return 'sortable';
             return `sortable ${this.dir} text-info`;
         },
@@ -1204,25 +1229,35 @@ export function dataGrid(config = {}) {
         },
 
         ensureLoadingOverlay() {
-            if (!this.$el) return;
-            const host = this.$el.querySelector('.data-container') || this.$el.querySelector('.crud-card-body');
-            if (!host || host.querySelector(':scope > .gapp-loading-overlay')) return;
+            const root = this.gridRootEl();
+            if (!root) return;
+            const host = root.querySelector('.data-container') || root.querySelector('.crud-card-body');
+            if (!host || host.querySelector(':scope > .gapp-loading-overlay, :scope > .aui-loading-overlay')) return;
 
+            const isActiveUi = Boolean(window.Alpine?.store?.('activeUi'));
             const overlay = document.createElement('div');
-            overlay.className = 'gapp-loading-overlay d-none';
-            overlay.setAttribute('aria-hidden', 'true');
-            overlay.innerHTML = '<span class="text-info d-inline-flex align-items-center small font-weight-bold"><i class="fas fa-spinner fa-spin mr-1"></i><span>Mise à jour...</span></span>';
+            if (isActiveUi) {
+                overlay.className = 'aui-loading-overlay hidden';
+                overlay.setAttribute('aria-hidden', 'true');
+                overlay.innerHTML = '<span class="aui-spinner"></span><span>Mise à jour...</span>';
+            } else {
+                overlay.className = 'gapp-loading-overlay d-none';
+                overlay.setAttribute('aria-hidden', 'true');
+                overlay.innerHTML = '<span class="text-info d-inline-flex align-items-center small font-weight-bold"><i class="fas fa-spinner fa-spin mr-1"></i><span>Mise à jour...</span></span>';
+            }
             host.appendChild(overlay);
         },
 
         syncLoadingOverlay(isLoading) {
-            if (!this.$el) return;
-            const overlay = this.$el.querySelector('.gapp-loading-overlay');
+            const root = this.gridRootEl();
+            if (!root) return;
+            const overlay = root.querySelector('.aui-loading-overlay, .gapp-loading-overlay');
             if (!overlay) return;
+            const hideClass = overlay.classList.contains('aui-loading-overlay') ? 'hidden' : 'd-none';
             if (isLoading) {
-                overlay.classList.remove('d-none');
+                overlay.classList.remove(hideClass);
             } else {
-                overlay.classList.add('d-none');
+                overlay.classList.add(hideClass);
             }
         },
 

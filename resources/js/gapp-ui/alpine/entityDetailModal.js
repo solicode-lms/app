@@ -21,7 +21,7 @@ export function entityDetailModal(config = {}) {
         loading: false,
 
         init() {
-            this.modalEl = this.$el.closest('.iziModal');
+            this.modalEl = this.$el.closest('[data-gapp-modal], .iziModal');
             if (this.modalEl) {
                 IziModalAdapter.ensureInit(this.modalEl, {
                     title: this.titlePrefix,

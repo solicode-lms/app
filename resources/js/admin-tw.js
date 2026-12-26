@@ -45,6 +45,7 @@ Alpine.store('activeUi', {
     sidebarCollapsed: resolveInitialSidebarCollapsed(),
     mobileSidebarOpen: false,
     modalStack: [],
+    modalMeta: {},
     toasts: [],
     _toastSeq: 0,
 
@@ -80,20 +81,47 @@ Alpine.store('activeUi', {
         this.mobileSidebarOpen = !this.mobileSidebarOpen;
     },
 
-    openModal(id) {
+    setModalMeta(id, patch = {}) {
+        if (!id || !patch || typeof patch !== 'object') return;
+        const prev = this.modalMeta[id] || {};
+        this.modalMeta = {
+            ...this.modalMeta,
+            [id]: { ...prev, ...patch },
+        };
+    },
+
+    getModalMeta(id) {
+        return (id && this.modalMeta[id]) ? this.modalMeta[id] : {};
+    },
+
+    openModal(id, options = {}) {
         if (!id) return;
+        if (options && typeof options === 'object' && Object.keys(options).length > 0) {
+            this.setModalMeta(id, options);
+        }
         this.modalStack = this.modalStack.filter((item) => item !== id);
         this.modalStack.push(id);
     },
 
     closeModal(id) {
         if (!id) return;
+        const wasOpen = this.modalStack.includes(id);
         this.modalStack = this.modalStack.filter((item) => item !== id);
+        if (this.modalMeta[id]) {
+            this.setModalMeta(id, { loading: false, fullscreen: false });
+        }
+        if (wasOpen && typeof document !== 'undefined') {
+            const modalEl = document.querySelector(`[data-aui-modal-name="${id.replace(/"/g, '\\"')}"]`);
+            if (modalEl) {
+                modalEl.dispatchEvent(new CustomEvent('gapp:modal-closed', { bubbles: false }));
+            }
+        }
     },
 
     closeTopModal() {
         if (this.modalStack.length === 0) return;
-        this.modalStack = this.modalStack.slice(0, -1);
+        const topId = this.modalStack[this.modalStack.length - 1];
+        this.closeModal(topId);
     },
 
     isModalOpen(id) {
@@ -132,9 +160,38 @@ Alpine.store('activeUi', {
     },
 });
 
-Alpine.data('auiModal', (name) => ({
+Alpine.data('auiModal', (name, defaults = {}) => ({
     id: name,
-    fullscreen: false,
+    defaultTitle: defaults?.title ?? '',
+    defaultSubtitle: defaults?.subtitle ?? '',
+
+    get meta() {
+        return Alpine.store('activeUi').getModalMeta(this.id);
+    },
+
+    get resolvedTitle() {
+        return this.meta.title !== undefined && this.meta.title !== null && this.meta.title !== ''
+            ? this.meta.title
+            : this.defaultTitle;
+    },
+
+    get resolvedSubtitle() {
+        return this.meta.subtitle !== undefined && this.meta.subtitle !== null
+            ? this.meta.subtitle
+            : this.defaultSubtitle;
+    },
+
+    get isLoading() {
+        return Boolean(this.meta.loading);
+    },
+
+    get fullscreen() {
+        return Boolean(this.meta.fullscreen);
+    },
+
+    set fullscreen(val) {
+        Alpine.store('activeUi').setModalMeta(this.id, { fullscreen: Boolean(val) });
+    },
 
     get isOpen() {
         return Alpine.store('activeUi').isModalOpen(this.id);
@@ -145,7 +202,6 @@ Alpine.data('auiModal', (name) => ({
     },
 
     close() {
-        this.fullscreen = false;
         Alpine.store('activeUi').closeModal(this.id);
     },
 

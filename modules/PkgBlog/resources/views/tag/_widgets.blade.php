@@ -5,7 +5,7 @@
 @endphp
 
 @section('tag-widgets')
-    <x-crud-widgets-v3 />
+    <x-ui.crud-widgets />
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

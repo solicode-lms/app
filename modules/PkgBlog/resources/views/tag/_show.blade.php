@@ -17,73 +17,70 @@
 @endphp
 
 @section('tag-show')
-<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
-    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
-        <div class="px-1 pt-1 pb-2">
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgBlog::tag.nom')) }}</small>
-                        <strong x-text="item.nom || '—'"></strong>
-                    </div>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgBlog::tag.singular')"
+    size="lg"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="space-y-4">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::tag.nom')) }}</span>
+                <span class="aui-badge aui-badge-brand" x-text="item.nom || '—'"></span>
+            </div>
+
+            <div class="rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::tag.reference')) }}</span>
+                <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
+            </div>
+
+            <div class="rounded-lg border p-3 md:col-span-2" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::tag.description')) }}</span>
+                <div class="text-sm leading-relaxed"
+                     style="color: var(--aui-text);"
+                     x-html="item.description ? item.description : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+            </div>
+
+            <div class="rounded-lg border p-3 md:col-span-2" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.plural')) }}</span>
+                <template x-if="(item.articles_items || []).length === 0">
+                    <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                </template>
+                <div class="flex flex-wrap gap-1.5" x-show="(item.articles_items || []).length > 0">
+                    <template x-for="relItem in (item.articles_items || [])" :key="relItem.id">
+                        <span class="aui-badge aui-badge-info" x-text="relItem.titre"></span>
+                    </template>
                 </div>
-
-
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgBlog::tag.description')) }}</small>
-                        <div class="richtext-preview" x-html="item.description ? item.description : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgBlog::tag.reference')) }}</small>
-                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgBlog::article.plural')) }}</small>
-                        <template x-if="(item.articles_items || []).length === 0">
-                            <span class="text-muted">—</span>
-                        </template>
-                        <template x-for="relItem in (item.articles_items || [])" :key="relItem.id">
-                            <span class="badge badge-info mr-1" x-text="relItem.titre"></span>
-                        </template>
-                    </div>
-                </div>
-
-
             </div>
         </div>
 
-        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+        <div class="flex items-center justify-between gap-2 border-t pt-4" style="border-color: var(--aui-border);">
             <div>
                 <button type="button"
-                        class="btn btn-outline-danger"
+                        class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"
                         @click="deleteCurrent()">
-                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
                 </button>
             </div>
-            <div>
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
                 <button type="button"
-                        class="btn btn-info ml-2"
+                        class="aui-btn aui-btn-primary"
                         x-show="permissionsByItem.update"
                         @click="editCurrent()">
-                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

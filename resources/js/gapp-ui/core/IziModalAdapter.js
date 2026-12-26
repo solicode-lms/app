@@ -43,12 +43,26 @@ export class IziModalAdapter {
         });
     }
 
+    static isActiveUiModal(element) {
+        return Boolean(element?.dataset?.auiModalName && window.Alpine?.store?.('activeUi'));
+    }
+
     /**
      * Initialise iziModal sur un élément DOM de manière strictement idempotente.
      * @param {HTMLElement} element
      * @param {object} options
      */
     static ensureInit(element, options = {}) {
+        if (IziModalAdapter.isActiveUiModal(element)) {
+            const store = window.Alpine.store('activeUi');
+            const name = element.dataset.auiModalName;
+            const current = store.getModalMeta?.(name) || {};
+            if (!current.title && options.title) {
+                store.setModalMeta?.(name, { title: options.title });
+            }
+            return;
+        }
+
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.iziModal !== 'function') {
             if (!window.Alpine?.store?.('activeUi')) {
@@ -100,8 +114,17 @@ export class IziModalAdapter {
      * @param {object} options
      */
     static open(element, options = {}) {
-        if (element?.dataset?.auiModalName && window.Alpine?.store?.('activeUi')) {
-            window.Alpine.store('activeUi').openModal(element.dataset.auiModalName);
+        if (IziModalAdapter.isActiveUiModal(element)) {
+            Select2Adapter.closeAll();
+            const store = window.Alpine.store('activeUi');
+            const name = element.dataset.auiModalName;
+            const patch = {};
+            if (options.title !== undefined) patch.title = options.title;
+            if (options.subtitle !== undefined) patch.subtitle = options.subtitle;
+            if (options.fullscreen !== undefined) patch.fullscreen = Boolean(options.fullscreen);
+            store.setModalMeta?.(name, patch);
+            store.openModal(name);
+            IziModalAdapter.scrollToTop(element);
             return;
         }
 
@@ -193,6 +216,10 @@ export class IziModalAdapter {
             if (body) {
                 body.scrollTop = 0;
             }
+            const auiBody = element.querySelector('[data-aui-modal-body]');
+            if (auiBody) {
+                auiBody.scrollTop = 0;
+            }
         };
 
         reset();
@@ -225,7 +252,8 @@ export class IziModalAdapter {
     }
 
     static close(element) {
-        if (element?.dataset?.auiModalName && window.Alpine?.store?.('activeUi')) {
+        if (IziModalAdapter.isActiveUiModal(element)) {
+            Select2Adapter.closeAll();
             window.Alpine.store('activeUi').closeModal(element.dataset.auiModalName);
             return;
         }
@@ -241,6 +269,11 @@ export class IziModalAdapter {
     }
 
     static setTitle(element, title) {
+        if (IziModalAdapter.isActiveUiModal(element)) {
+            window.Alpine.store('activeUi').setModalMeta?.(element.dataset.auiModalName, { title });
+            return;
+        }
+
         const $ = window.jQuery;
         if (!$ || !element) return;
         const $el = $(element);
@@ -249,8 +282,29 @@ export class IziModalAdapter {
         }
     }
 
+    static setSubtitle(element, subtitle) {
+        if (IziModalAdapter.isActiveUiModal(element)) {
+            window.Alpine.store('activeUi').setModalMeta?.(element.dataset.auiModalName, { subtitle });
+            return;
+        }
+
+        const $ = window.jQuery;
+        if (!$ || !element) return;
+        const $el = $(element);
+        if ($el.data('iziModal')) {
+            $el.iziModal('setSubtitle', subtitle);
+        }
+    }
+
     static setLoading(element, isLoading) {
         if (!element) return;
+
+        if (IziModalAdapter.isActiveUiModal(element)) {
+            window.Alpine.store('activeUi').setModalMeta?.(element.dataset.auiModalName, {
+                loading: Boolean(isLoading),
+            });
+            return;
+        }
 
         let pill = element.querySelector('.gapp-modal-loading-pill');
         if (isLoading) {

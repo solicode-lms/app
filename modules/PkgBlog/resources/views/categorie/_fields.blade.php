@@ -44,63 +44,83 @@
 @endphp
 
 @section('categorie-form')
-<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgBlog::categorie.singular')"
+    size="xl"
+>
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
         {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
-        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'main' }"
-                   @click.prevent="activeTab = 'main'">
-                    <i class="fas fa-table mr-1"></i> {{ __('PkgBlog::categorie.singular') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'articles' }"
-                   @click.prevent="activeTab = 'articles'">
-                    <i class="fas fa-table mr-1"></i> {{ __('PkgBlog::article.plural') }}
-                </a>
-            </li>
-        </ul>
+        <div x-show="mode === 'edit'"
+             x-cloak
+             class="mb-4 flex items-center gap-1 border-b"
+             style="border-color: var(--aui-border);">
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'main'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'main'">
+                <i class="fas fa-folder-open"></i>
+                <span>{{ __('PkgBlog::categorie.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'articles'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'articles'">
+                <i class="fas fa-newspaper"></i>
+                <span>{{ __('PkgBlog::article.plural') }}</span>
+            </button>
+        </div>
 
         <div x-show="activeTab === 'main'">
-        <form id="{{ $modalIdPrefix }}-form"
-              class="crud-form custom-form"
-              @submit.prevent="submit()"
-              novalidate>
-            <div class="px-1 pt-1 pb-2">
-                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
-
-                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
-                    <i class="fas fa-info-circle text-info mr-1"></i>
-                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+            <form id="{{ $modalIdPrefix }}-form"
+                  class="crud-form custom-form space-y-4"
+                  @submit.prevent="submit()"
+                  novalidate>
+                <div x-show="generalError"
+                     x-cloak
+                     class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                     style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                    <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                    <span x-text="generalError"></span>
                 </div>
 
-                <div class="row">
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('nom')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                <div x-show="mode === 'bulk'"
+                     x-cloak
+                     class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                     style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                    <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                    <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div x-show="canEditField('nom')">
+                        <div class="mb-1 flex items-center gap-2">
                             <input
+                                x-show="mode === 'bulk'"
+                                x-cloak
                                 type="checkbox"
-                                class="check-input"
+                                class="aui-checkbox"
                                 value="nom"
                                 x-model="bulkFields"
                                 id="{{ $modalIdPrefix }}_bulk_field_nom"
                                 title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                             >
+                            <label for="{{ $modalIdPrefix }}_nom" class="aui-label mb-0">
+                                <span>{{ ucfirst(__('PkgBlog::categorie.nom')) }}</span>
+                                <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                            </label>
                         </div>
-                        <label for="{{ $modalIdPrefix }}_nom">
-                            {{ ucfirst(__('PkgBlog::categorie.nom')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
                         <input
                             id="{{ $modalIdPrefix }}_nom"
                             name="nom"
                             type="text"
-                            class="form-control"
-                            :class="{ 'is-invalid': errors.nom, 'bg-light': isReadOnly('nom') }"
+                            class="aui-input"
+                            :class="{ 'aui-input-error': errors.nom }"
                             :required="mode !== 'bulk'"
                             :readonly="isReadOnly('nom')"
                             :disabled="isLocked('nom')"
@@ -108,60 +128,56 @@
                             x-model="form.nom"
                             @input="markBulkField('nom')"
                         >
-                        <div class="invalid-feedback d-block" x-show="errors.nom" x-text="errors.nom?.[0]"></div>
+                        <p class="aui-error" x-show="errors.nom" x-text="errors.nom?.[0]"></p>
                     </div>
 
-
-
-                    <div class="form-group col-12 col-md-12" x-show="canEditField('description')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                    <div class="md:col-span-2" x-show="canEditField('description')">
+                        <div class="mb-1 flex items-center gap-2">
                             <input
+                                x-show="mode === 'bulk'"
+                                x-cloak
                                 type="checkbox"
-                                class="check-input"
+                                class="aui-checkbox"
                                 value="description"
                                 x-model="bulkFields"
                                 id="{{ $modalIdPrefix }}_bulk_field_description"
                                 title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
                             >
+                            <label for="{{ $modalIdPrefix }}_description" class="aui-label mb-0">
+                                <span>{{ ucfirst(__('PkgBlog::categorie.description')) }}</span>
+                            </label>
                         </div>
-                        <label for="{{ $modalIdPrefix }}_description">
-                            {{ ucfirst(__('PkgBlog::categorie.description')) }}
-                        </label>
                         <textarea
                             id="{{ $modalIdPrefix }}_description"
                             name="description"
                             rows="4"
-                            class="form-control richText"
-                            :class="{ 'is-invalid': errors.description, 'bg-light': isReadOnly('description') }"
+                            class="aui-textarea richText"
+                            :class="{ 'aui-input-error': errors.description }"
                             :readonly="isReadOnly('description')"
                             :disabled="isLocked('description')"
                             x-model="form.description"
                             @input="markBulkField('description')"
                         ></textarea>
-                        <div class="invalid-feedback d-block" x-show="errors.description" x-text="errors.description?.[0]"></div>
+                        <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
                     </div>
-
-
-
-
                 </div>
-            </div>
 
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
-                </button>
-                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
-                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
-                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
-                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
-                </button>
-            </div>
-        </form>
+                <div class="flex items-center justify-end gap-2 border-t pt-4" style="border-color: var(--aui-border);">
+                    <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                        <i class="fas fa-times"></i>
+                        <span>{{ __('Core::msg.cancel') }}</span>
+                    </button>
+                    <button type="submit" class="aui-btn aui-btn-primary" :disabled="submitting">
+                        <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                        <i class="fas fa-save" x-show="!submitting"></i>
+                        <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                    </button>
+                </div>
+            </form>
         </div>
 
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'articles'" x-cloak>
+        <div x-show="mode === 'edit' && activeTab === 'articles'" x-cloak class="space-y-4">
             @include('PkgBlog::article._index', [
                 'isMany' => true,
                 'channel' => 'categorie.articles',
@@ -173,14 +189,15 @@
                 'articlePermissions' => $articlePermissions ?? ($permissions ?? []),
             ])
 
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+            <div class="flex items-center justify-end border-t pt-4" style="border-color: var(--aui-border);">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Fermer') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

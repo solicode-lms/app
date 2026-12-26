@@ -574,6 +574,492 @@
     .aui-table-row-success td {
         background-color: var(--aui-status-success-soft);
     }
+
+    /* ------------------------------------------------------------------------
+       Primitives CRUD V3 (Switch, Select Bridge, RichText, Loaders, Tri, Inline)
+       ------------------------------------------------------------------------ */
+    .aui-switch {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .aui-switch-input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .aui-switch-track {
+        position: relative;
+        width: 2.35rem;
+        height: 1.3rem;
+        border-radius: 9999px;
+        background-color: var(--aui-border-strong);
+        transition: background-color 150ms ease;
+        flex-shrink: 0;
+    }
+
+    .aui-switch-track::after {
+        content: "";
+        position: absolute;
+        top: 0.15rem;
+        left: 0.15rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 9999px;
+        background-color: var(--aui-surface);
+        box-shadow: var(--aui-shadow-xs);
+        transition: transform 150ms ease;
+    }
+
+    .aui-switch-input:checked + .aui-switch-track {
+        background-color: var(--aui-brand);
+    }
+
+    .aui-switch-input:checked + .aui-switch-track::after {
+        transform: translateX(1.05rem);
+    }
+
+    .aui-switch-input:focus-visible + .aui-switch-track {
+        box-shadow: 0 0 0 3px var(--aui-brand-ring);
+    }
+
+    .aui-switch-input:disabled + .aui-switch-track {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    /* Select Bridge ActiveUI (remplace Select2 sans jQuery) */
+    .aui-select-bridge {
+        position: relative;
+        width: 100%;
+    }
+
+    .aui-select-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        width: 100%;
+        min-height: 2.25rem;
+        padding: 0.35rem 0.65rem;
+        background-color: var(--aui-surface);
+        color: var(--aui-text);
+        border: 1px solid var(--aui-border-strong);
+        border-radius: var(--aui-radius-md);
+        font-size: 0.8125rem;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .aui-select-trigger-sm {
+        min-height: 1.95rem;
+        padding: 0.2rem 0.55rem;
+        font-size: 0.75rem;
+    }
+
+    .aui-select-trigger:focus-visible,
+    .aui-select-bridge-open .aui-select-trigger {
+        outline: none;
+        border-color: var(--aui-brand);
+        box-shadow: 0 0 0 3px var(--aui-brand-ring);
+    }
+
+    .aui-select-bridge.is-disabled .aui-select-trigger {
+        background-color: var(--aui-surface-subtle);
+        color: var(--aui-text-muted);
+        cursor: not-allowed;
+        opacity: 0.75;
+    }
+
+    .aui-select-value {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .aui-select-placeholder {
+        color: var(--aui-text-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .aui-select-single {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .aui-select-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    .aui-select-tag {
+        padding: 0.1rem 0.45rem;
+        font-size: 0.72rem;
+    }
+
+    .aui-select-tag-remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: 0.15rem;
+        opacity: 0.7;
+        cursor: pointer;
+    }
+
+    .aui-select-tag-remove:hover {
+        opacity: 1;
+    }
+
+    .aui-select-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-shrink: 0;
+        color: var(--aui-text-muted);
+    }
+
+    .aui-select-clear {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.15rem;
+        height: 1.15rem;
+        border-radius: 9999px;
+        font-size: 0.65rem;
+        cursor: pointer;
+    }
+
+    .aui-select-clear:hover {
+        background-color: var(--aui-surface-subtle);
+        color: var(--aui-text);
+    }
+
+    .aui-select-chevron {
+        font-size: 0.65rem;
+        transition: transform 150ms ease;
+    }
+
+    .aui-select-bridge-open .aui-select-chevron {
+        transform: rotate(180deg);
+    }
+
+    .aui-select-dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 9999px;
+        flex-shrink: 0;
+    }
+
+    .aui-select-panel {
+        position: fixed;
+        background-color: var(--aui-surface);
+        border: 1px solid var(--aui-border-strong);
+        border-radius: var(--aui-radius-md);
+        box-shadow: var(--aui-shadow-md);
+        overflow: hidden;
+    }
+
+    .aui-select-search-wrap {
+        padding: 0.45rem;
+        border-bottom: 1px solid var(--aui-border);
+        background-color: var(--aui-surface-subtle);
+    }
+
+    .aui-select-list {
+        max-height: 14rem;
+        overflow-y: auto;
+        padding: 0.25rem;
+    }
+
+    .aui-select-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.4rem 0.6rem;
+        border-radius: var(--aui-radius-sm);
+        font-size: 0.8125rem;
+        color: var(--aui-text);
+        text-align: left;
+        cursor: pointer;
+        transition: background-color 120ms ease;
+    }
+
+    .aui-select-option:hover,
+    .aui-select-option.is-highlighted {
+        background-color: var(--aui-surface-hover);
+    }
+
+    .aui-select-option.is-selected {
+        background-color: var(--aui-brand-soft);
+        color: var(--aui-brand-soft-text);
+        font-weight: 500;
+    }
+
+    .aui-select-option-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-width: 0;
+    }
+
+    .aui-select-check {
+        font-size: 0.7rem;
+        color: var(--aui-brand);
+        flex-shrink: 0;
+    }
+
+    .aui-select-empty {
+        padding: 0.75rem;
+        text-align: center;
+        font-size: 0.75rem;
+        color: var(--aui-text-muted);
+    }
+
+    /* Éditeur riche natif ActiveUI (.aui-richtext) */
+    .aui-richtext {
+        border: 1px solid var(--aui-border-strong);
+        border-radius: var(--aui-radius-md);
+        background-color: var(--aui-surface);
+        overflow: hidden;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .aui-richtext:focus-within {
+        border-color: var(--aui-brand);
+        box-shadow: 0 0 0 3px var(--aui-brand-ring);
+    }
+
+    .aui-richtext-error {
+        border-color: var(--aui-status-danger) !important;
+    }
+
+    .aui-richtext-disabled {
+        opacity: 0.75;
+        background-color: var(--aui-surface-subtle);
+    }
+
+    .aui-richtext-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.2rem;
+        padding: 0.35rem 0.5rem;
+        border-bottom: 1px solid var(--aui-border);
+        background-color: var(--aui-surface-subtle);
+    }
+
+    .aui-richtext-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: var(--aui-radius-sm);
+        color: var(--aui-text-secondary);
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .aui-richtext-btn:hover {
+        background-color: var(--aui-surface-hover);
+        color: var(--aui-text);
+    }
+
+    .aui-richtext-btn.is-active {
+        background-color: var(--aui-brand-soft);
+        color: var(--aui-brand-soft-text);
+    }
+
+    .aui-richtext-sep {
+        width: 1px;
+        height: 1.1rem;
+        margin: 0 0.15rem;
+        background-color: var(--aui-border-strong);
+    }
+
+    .aui-richtext-editor {
+        min-height: 9.5rem;
+        max-height: 22rem;
+        overflow-y: auto;
+        padding: 0.65rem 0.85rem;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        color: var(--aui-text);
+        outline: none;
+    }
+
+    .aui-richtext-editor:empty::before {
+        content: attr(data-placeholder);
+        color: var(--aui-text-muted);
+        pointer-events: none;
+    }
+
+    .aui-richtext-editor ul {
+        list-style-type: disc;
+        padding-left: 1.25rem;
+    }
+
+    .aui-richtext-editor ol {
+        list-style-type: decimal;
+        padding-left: 1.25rem;
+    }
+
+    .aui-richtext-editor h3 {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0.35rem 0;
+    }
+
+    .aui-richtext-editor a {
+        color: var(--aui-brand);
+        text-decoration: underline;
+    }
+
+    .aui-richtext-source {
+        width: 100%;
+        min-height: 9.5rem;
+        padding: 0.65rem 0.85rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        color: var(--aui-text);
+        background-color: var(--aui-surface);
+        border: none;
+        outline: none;
+        resize: vertical;
+    }
+
+    /* Pilules AJAX non bloquantes */
+    .aui-modal-loading-pill,
+    .aui-loading-overlay {
+        position: absolute;
+        top: 0.75rem;
+        right: 3.25rem;
+        z-index: 30;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+        border: 1px solid var(--aui-brand-soft-border);
+        background-color: var(--aui-brand-soft);
+        color: var(--aui-brand-soft-text);
+        font-size: 0.72rem;
+        font-weight: 600;
+        pointer-events: none;
+        box-shadow: var(--aui-shadow-xs);
+    }
+
+    .aui-loading-overlay {
+        top: 0.65rem;
+        right: 0.85rem;
+    }
+
+    /* Colonnes triables & cellules éditables inline */
+    .aui-sortable {
+        cursor: pointer;
+        user-select: none;
+        transition: color 120ms ease;
+    }
+
+    .aui-sortable:hover {
+        color: var(--aui-text);
+    }
+
+    .aui-sortable.asc,
+    .aui-sortable.desc {
+        color: var(--aui-brand);
+    }
+
+    .aui-editable-cell {
+        cursor: pointer;
+        border-radius: var(--aui-radius-sm);
+        transition: background-color 120ms ease;
+    }
+
+    .aui-editable-cell:hover {
+        background-color: var(--aui-brand-soft);
+    }
+
+    /* Thème Flatpickr synchronisé avec --aui-* (3 thèmes) */
+    .flatpickr-calendar {
+        background: var(--aui-surface) !important;
+        border: 1px solid var(--aui-border-strong) !important;
+        box-shadow: var(--aui-shadow-md) !important;
+        border-radius: var(--aui-radius-md) !important;
+        color: var(--aui-text) !important;
+        z-index: 9999 !important;
+    }
+
+    .flatpickr-months .flatpickr-month,
+    .flatpickr-weekdays,
+    span.flatpickr-weekday {
+        background: var(--aui-surface-subtle) !important;
+        color: var(--aui-text-secondary) !important;
+        fill: var(--aui-text-secondary) !important;
+    }
+
+    .flatpickr-current-month .flatpickr-monthDropdown-months,
+    .flatpickr-current-month input.cur-year {
+        color: var(--aui-text) !important;
+    }
+
+    .flatpickr-day {
+        color: var(--aui-text) !important;
+        border-radius: var(--aui-radius-sm) !important;
+    }
+
+    .flatpickr-day:hover {
+        background: var(--aui-surface-hover) !important;
+        border-color: var(--aui-border) !important;
+    }
+
+    .flatpickr-day.today {
+        border-color: var(--aui-brand) !important;
+    }
+
+    .flatpickr-day.selected,
+    .flatpickr-day.selected:hover {
+        background: var(--aui-brand) !important;
+        border-color: var(--aui-brand) !important;
+        color: var(--aui-text-inverse) !important;
+    }
+
+    .flatpickr-day.prevMonthDay,
+    .flatpickr-day.nextMonthDay {
+        color: var(--aui-text-muted) !important;
+    }
+
+    .flatpickr-time {
+        border-top: 1px solid var(--aui-border) !important;
+    }
+
+    .flatpickr-time input,
+    .flatpickr-time .flatpickr-time-separator,
+    .flatpickr-time .flatpickr-am-pm {
+        color: var(--aui-text) !important;
+    }
+
+    .flatpickr-time input:hover,
+    .flatpickr-time input:focus {
+        background: var(--aui-surface-subtle) !important;
+    }
 }
 
 @keyframes aui-spin {

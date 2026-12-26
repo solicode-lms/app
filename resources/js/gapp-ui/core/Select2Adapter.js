@@ -1,6 +1,8 @@
+import { AuiSelectBridge } from './AuiSelectBridge';
+
 /**
  * Adaptateur générique Select2 pour les champs `.select2` (simple ou multiple)
- * dans les modales Alpine.js de gapp-ui.
+ * dans les modales Alpine.js de gapp-ui (avec pont natif ActiveUI sans jQuery sur admin-tw).
  */
 export class Select2Adapter {
     /**
@@ -65,6 +67,11 @@ export class Select2Adapter {
      * @param {Document | HTMLElement} rootEl
      */
     static closeAll(rootEl = document) {
+        if (AuiSelectBridge.isActive()) {
+            AuiSelectBridge.closeAll(rootEl);
+            return;
+        }
+
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl || typeof rootEl.querySelectorAll !== 'function') {
             return;
@@ -89,12 +96,17 @@ export class Select2Adapter {
      * @param {string} selector
      */
     static initIn(rootEl, onChange, selector = 'select.select2') {
+        const resolvedSelector = Select2Adapter.resolveSelector(selector);
+
+        if (AuiSelectBridge.isActive()) {
+            AuiSelectBridge.initIn(rootEl, onChange, resolvedSelector);
+            return;
+        }
+
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl || typeof rootEl.querySelectorAll !== 'function') {
             return;
         }
-
-        const resolvedSelector = Select2Adapter.resolveSelector(selector);
 
         rootEl.querySelectorAll(resolvedSelector).forEach((selectEl) => {
             const $select = $(selectEl);
@@ -201,12 +213,17 @@ export class Select2Adapter {
      * @param {Record<string, string>} labels
      */
     static syncFromForm(rootEl, form = {}, selector = 'select.select2', labels = {}) {
+        const resolvedSelector = Select2Adapter.resolveSelector(selector);
+
+        if (AuiSelectBridge.isActive()) {
+            AuiSelectBridge.syncFromForm(rootEl, form, resolvedSelector, labels);
+            return;
+        }
+
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl || typeof rootEl.querySelectorAll !== 'function') {
             return;
         }
-
-        const resolvedSelector = Select2Adapter.resolveSelector(selector);
 
         rootEl.querySelectorAll(resolvedSelector).forEach((selectEl) => {
             const $select = $(selectEl);
@@ -269,12 +286,17 @@ export class Select2Adapter {
      * @param {string} selector
      */
     static syncDisabled(rootEl, selector = 'select.select2') {
+        const resolvedSelector = Select2Adapter.resolveSelector(selector);
+
+        if (AuiSelectBridge.isActive()) {
+            AuiSelectBridge.syncDisabled(rootEl, resolvedSelector);
+            return;
+        }
+
         const $ = window.jQuery;
         if (!$ || !$.fn || typeof $.fn.select2 !== 'function' || !rootEl || typeof rootEl.querySelectorAll !== 'function') {
             return;
         }
-
-        const resolvedSelector = Select2Adapter.resolveSelector(selector);
 
         rootEl.querySelectorAll(resolvedSelector).forEach((selectEl) => {
             const $select = $(selectEl);
@@ -311,6 +333,11 @@ export class Select2Adapter {
         }
 
         const resolvedSelector = Select2Adapter.resolveSelector(selector);
+
+        if (AuiSelectBridge.isActive()) {
+            AuiSelectBridge.syncErrors(rootEl, errors, resolvedSelector);
+            return;
+        }
 
         rootEl.querySelectorAll(resolvedSelector).forEach((selectEl) => {
             const rawName = selectEl.getAttribute('name') || '';
@@ -429,7 +456,11 @@ export class Select2Adapter {
         }
         delete selectEl.dataset.gappSyncing;
 
-        const rootScope = selectEl.parentElement || selectEl.closest('.iziModal, .modal');
+        if (AuiSelectBridge.isActive()) {
+            AuiSelectBridge.refresh(selectEl);
+        }
+
+        const rootScope = selectEl.parentElement || selectEl.closest('[data-gapp-modal], .iziModal, .modal');
         if (rootScope) {
             const scopeSelector = selectEl.hasAttribute('data-gapp-filter')
                 ? 'select.select2[data-gapp-filter]'

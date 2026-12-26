@@ -1,5 +1,6 @@
 @props([
     'name',
+    'id' => null,
     'title' => null,
     'subtitle' => null,
     'variant' => 'modal', // modal | drawer
@@ -25,7 +26,10 @@
 @endphp
 
 <template x-teleport="body">
-    <div x-data="auiModal(@js($name))"
+    <div @if ($id) id="{{ $id }}" @endif
+         data-gapp-modal="{{ $name }}"
+         data-aui-modal-name="{{ $name }}"
+         x-data="auiModal(@js($name), { title: @js($title), subtitle: @js($subtitle) })"
          x-show="isOpen"
          x-cloak
          @keydown.escape.window="onEscape()"
@@ -56,17 +60,26 @@
                      style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);">
                     <div class="flex items-center justify-between gap-3 border-b px-5 py-3.5" style="border-color: var(--aui-border);">
                         <div class="min-w-0">
-                            <h3 id="aui-modal-title-{{ $name }}" class="truncate text-sm font-semibold" style="color: var(--aui-text);">{{ $title }}</h3>
-                            @if ($subtitle)
-                                <p class="truncate text-xs" style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
-                            @endif
+                            <h3 id="aui-modal-title-{{ $name }}"
+                                class="truncate text-sm font-semibold"
+                                style="color: var(--aui-text);"
+                                x-text="resolvedTitle">{{ $title }}</h3>
+                            <p x-show="resolvedSubtitle"
+                               x-text="resolvedSubtitle"
+                               class="truncate text-xs"
+                               style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
                         </div>
                         <button type="button" @click="close()" class="aui-btn aui-btn-ghost aui-btn-icon-sm" aria-label="Fermer">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
 
-                    <div class="flex-1 overflow-y-auto p-5">
+                    <div x-show="isLoading" x-cloak class="aui-modal-loading-pill" aria-live="polite">
+                        <span class="aui-spinner"></span>
+                        <span>Requête en cours...</span>
+                    </div>
+
+                    <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
                         {{ $slot }}
                     </div>
 
@@ -92,10 +105,14 @@
                      style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);">
                     <div class="flex items-center justify-between gap-3 border-b px-5 py-3.5" style="border-color: var(--aui-border);">
                         <div class="min-w-0">
-                            <h3 id="aui-modal-title-{{ $name }}" class="truncate text-sm font-semibold" style="color: var(--aui-text);">{{ $title }}</h3>
-                            @if ($subtitle)
-                                <p class="truncate text-xs" style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
-                            @endif
+                            <h3 id="aui-modal-title-{{ $name }}"
+                                class="truncate text-sm font-semibold"
+                                style="color: var(--aui-text);"
+                                x-text="resolvedTitle">{{ $title }}</h3>
+                            <p x-show="resolvedSubtitle"
+                               x-text="resolvedSubtitle"
+                               class="truncate text-xs"
+                               style="color: var(--aui-text-muted);">{{ $subtitle }}</p>
                         </div>
                         <div class="flex shrink-0 items-center gap-1">
                             @if ($fullscreenable)
@@ -112,7 +129,12 @@
                         </div>
                     </div>
 
-                    <div class="flex-1 overflow-y-auto p-5">
+                    <div x-show="isLoading" x-cloak class="aui-modal-loading-pill" aria-live="polite">
+                        <span class="aui-spinner"></span>
+                        <span>Requête en cours...</span>
+                    </div>
+
+                    <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
                         {{ $slot }}
                     </div>
 
