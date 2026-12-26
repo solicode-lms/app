@@ -357,7 +357,7 @@
      x-init="restoreUiState(); $watch('widgetQuery', () => saveUiState()); const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
 
     {{-- Zone 1 : Titre --}}
-    <div class="aui-card-header aui-widget-drag-handle pr-10"
+    <div class="aui-card-header aui-widget-drag-handle pr-11"
          data-widget-zone-title="1"
          style="background-color: {{ $softBg }};">
         <div class="flex min-w-0 flex-1 items-center gap-2">

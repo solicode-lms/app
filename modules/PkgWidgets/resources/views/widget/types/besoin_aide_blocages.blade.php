@@ -247,7 +247,7 @@
      ">
 
     {{-- En-tête doux ActiveUI --}}
-    <div class="aui-card-header aui-widget-drag-handle pr-10"
+    <div class="aui-card-header aui-widget-drag-handle pr-11"
          data-widget-zone-title="1"
          style="background-color: {{ $softBg }};">
         <div class="flex min-w-0 flex-1 items-center gap-2">

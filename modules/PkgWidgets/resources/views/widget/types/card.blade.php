@@ -19,7 +19,7 @@
 
     <div class="p-3.5">
         {{-- Ligne haute : Titre KPI + Horodatage / Info (espace réservé à droite pour le bouton × / cadenas) --}}
-        <div class="flex items-start justify-between gap-2 pr-6">
+        <div class="flex items-center justify-between gap-2 pr-8">
             <p class="truncate text-[11px] font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);" title="{{ $title }}">
                 {{ $title }}
             </p>

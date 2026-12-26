@@ -61,7 +61,7 @@
          }
      }">
 
-    <div class="aui-card-header aui-widget-drag-handle pr-10" style="background-color: {{ $softBg }};">
+    <div class="aui-card-header aui-widget-drag-handle pr-11" style="background-color: {{ $softBg }};">
         <div class="flex min-w-0 flex-1 items-center gap-2">
             <i class="fas fa-grip-vertical shrink-0 text-[11px] opacity-40" aria-hidden="true"></i>
             <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"

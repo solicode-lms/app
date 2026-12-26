@@ -511,8 +511,8 @@
 
     .aui-widget-hide-btn {
         position: absolute;
-        top: 0.55rem;
-        right: 0.55rem;
+        top: calc(0.85rem + 3px);
+        right: 0.75rem;
         z-index: 20;
         opacity: 0.72;
         transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
