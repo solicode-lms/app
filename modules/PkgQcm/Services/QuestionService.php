@@ -152,23 +152,34 @@ class QuestionService extends BaseQuestionService
      *
      * @throws Exception
      */
-    public function importFromJson(string $jsonPayload, ?int $qcmId = null): int
+    public function importFromJson(string $jsonPayload, ?int $qcmId = null, ?int $defaultUaId = null): int
+    {
+        return count($this->importFromJsonReturningIds($jsonPayload, $qcmId, $defaultUaId));
+    }
+
+    /**
+     * Importe un lot de questions depuis un JSON généré par IA et retourne leurs IDs créés.
+     *
+     * @return array<int, int>
+     * @throws Exception
+     */
+    public function importFromJsonReturningIds(string $jsonPayload, ?int $qcmId = null, ?int $defaultUaId = null): array
     {
         $data = json_decode($jsonPayload, true);
         if (!is_array($data)) {
             throw new Exception('Le format JSON est invalide.');
         }
 
-        $count = 0;
-        DB::transaction(function () use ($data, &$count, $qcmId): void {
+        $createdIds = [];
+        DB::transaction(function () use ($data, &$createdIds, $qcmId, $defaultUaId): void {
             foreach ($data as $item) {
                 if (!is_array($item) || !isset($item['question'], $item['reponses'], $item['bonneReponse']) || !is_array($item['reponses'])) {
                     continue;
                 }
 
-                $uaId = null;
+                $uaId = $defaultUaId;
                 if (!empty($item['unite_apprentissage_code'])) {
-                    $uaId = UniteApprentissage::where('code', $item['unite_apprentissage_code'])->value('id');
+                    $uaId = UniteApprentissage::where('code', $item['unite_apprentissage_code'])->value('id') ?: $defaultUaId;
                 }
 
                 $question = $this->create([
@@ -187,10 +198,10 @@ class QuestionService extends BaseQuestionService
                     ]);
                 }
 
-                $count++;
+                $createdIds[] = (int) $question->id;
             }
         });
 
-        return $count;
+        return $createdIds;
     }
 }
