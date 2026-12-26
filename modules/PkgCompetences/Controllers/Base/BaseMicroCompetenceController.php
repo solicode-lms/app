@@ -6,6 +6,10 @@
 namespace Modules\PkgCompetences\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgApprenants\Services\ApprenantService;
+use Modules\PkgApprentissage\Models\EtatRealisationMicroCompetence;
+use Modules\PkgApprentissage\Models\EtatRealisationUa;
+use Modules\PkgApprentissage\Services\RealisationCompetenceService;
 use Modules\PkgCompetences\App\Exports\MicroCompetenceExport;
 use Modules\PkgCompetences\App\Imports\MicroCompetenceImport;
 use Modules\PkgCompetences\App\Requests\MicroCompetenceRequest;
@@ -49,9 +53,11 @@ class BaseMicroCompetenceController extends CrudController
 
     protected MicroCompetenceService $microCompetenceService;
     protected CompetenceService $competenceService;
-    protected UniteApprentissageService $uniteApprentissageService;
     protected FormateurService $formateurService;
     protected PhaseEvaluationService $phaseEvaluationService;
+    protected ApprenantService $apprenantService;
+    protected RealisationCompetenceService $realisationCompetenceService;
+    protected UniteApprentissageService $uniteApprentissageService;
 
     /**
      * Initialise les services nécessaires à l'entité MicroCompetence et à ses sélecteurs relationnels.
@@ -59,17 +65,21 @@ class BaseMicroCompetenceController extends CrudController
     public function __construct(
         MicroCompetenceService $microCompetenceService,
         CompetenceService $competenceService,
-        UniteApprentissageService $uniteApprentissageService,
         FormateurService $formateurService,
-        PhaseEvaluationService $phaseEvaluationService
+        PhaseEvaluationService $phaseEvaluationService,
+        ApprenantService $apprenantService,
+        RealisationCompetenceService $realisationCompetenceService,
+        UniteApprentissageService $uniteApprentissageService
     ) {
         parent::__construct();
         $this->service = $microCompetenceService;
         $this->microCompetenceService = $microCompetenceService;
         $this->competenceService = $competenceService;
-        $this->uniteApprentissageService = $uniteApprentissageService;
         $this->formateurService = $formateurService;
         $this->phaseEvaluationService = $phaseEvaluationService;
+        $this->apprenantService = $apprenantService;
+        $this->realisationCompetenceService = $realisationCompetenceService;
+        $this->uniteApprentissageService = $uniteApprentissageService;
     }
 
     /**
@@ -96,14 +106,19 @@ class BaseMicroCompetenceController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'competences' => $this->competenceService->all(),
-            'microCompetences' => $this->microCompetenceService->all(),
+            'competences' => $this->competenceService->allForSelect(),
             'uniteApprentissagePermissions' => $this->buildEntityPermissions('uniteApprentissage'),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
-            'formateurs' => $this->formateurService->all(),
+            'formateurs' => $this->formateurService->allForSelect(),
             'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
-            'phaseEvaluations' => $this->phaseEvaluationService->all(),
+            'phaseEvaluations' => $this->phaseEvaluationService->allForSelect(),
             'critereEvaluationPermissions' => $this->buildEntityPermissions('critereEvaluation'),
+            'apprenants' => $this->apprenantService->allForSelect(),
+            'etatRealisationMicroCompetences' => EtatRealisationMicroCompetence::with('sysColor')->orderBy('ordre')->get(),
+            'realisationCompetences' => $this->realisationCompetenceService->allForSelect(),
+            'realisationMicroCompetencePermissions' => $this->buildEntityPermissions('realisationMicroCompetence'),
+            'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
+            'etatRealisationUas' => EtatRealisationUa::with('sysColor')->orderBy('ordre')->get(),
+            'realisationUaPermissions' => $this->buildEntityPermissions('realisationUa'),
         ];
     }
 

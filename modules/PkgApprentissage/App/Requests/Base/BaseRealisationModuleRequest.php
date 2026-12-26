@@ -1,5 +1,5 @@
 <?php
-// Ce fichier est maintenu par ESSARRAJ Fouad
+// Gapp v3
 
 
 
@@ -57,24 +57,24 @@ class BaseRealisationModuleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'module_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.module_id')]),
-            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.apprenant_id')]),
-            'progression_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.progression_cache')]),
-            'etat_realisation_module_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.etat_realisation_module_id')]),
-            'note_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.note_cache')]),
-            'bareme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.bareme_cache')]),
-            'dernier_update.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.dernier_update')]),
-            'bareme_non_evalue_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.bareme_non_evalue_cache')]),
-            'commentaire_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.commentaire_formateur')]),
-            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.date_debut')]),
-            'note_cc_officielle.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.note_cc_officielle')]),
-            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.date_fin')]),
-            'note_efm_officielle.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.note_efm_officielle')]),
-            'statut_docimologique.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.statut_docimologique')]),
+            'module_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.module_id')]),
+            'apprenant_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.apprenant_id')]),
+            'progression_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.progression_cache')]),
+            'etat_realisation_module_id.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.etat_realisation_module_id')]),
+            'note_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.note_cache')]),
+            'bareme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.bareme_cache')]),
+            'dernier_update.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.dernier_update')]),
+            'bareme_non_evalue_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.bareme_non_evalue_cache')]),
+            'commentaire_formateur.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.commentaire_formateur')]),
+            'date_debut.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.date_debut')]),
+            'note_cc_officielle.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.note_cc_officielle')]),
+            'date_fin.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.date_fin')]),
+            'note_efm_officielle.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.note_efm_officielle')]),
+            'statut_docimologique.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.statut_docimologique')]),
             'statut_docimologique.max' => __('validation.statut_docimologiqueMax'),
-            'progression_ideal_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.progression_ideal_cache')]),
-            'taux_rythme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.taux_rythme_cache')]),
-            'pourcentage_non_valide_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::RealisationModule.pourcentage_non_valide_cache')])
+            'progression_ideal_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.progression_ideal_cache')]),
+            'taux_rythme_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.taux_rythme_cache')]),
+            'pourcentage_non_valide_cache.required' => __('validation.required', ['attribute' => __('PkgApprentissage::realisationModule.pourcentage_non_valide_cache')])
         ];
     }
 

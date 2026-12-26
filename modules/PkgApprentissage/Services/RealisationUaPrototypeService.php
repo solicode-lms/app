@@ -2,13 +2,132 @@
 
 namespace Modules\PkgApprentissage\Services;
 
+use Illuminate\Database\Eloquent\Model;
+use Modules\Core\App\Manager\JobManager;
+use Modules\PkgApprentissage\Models\RealisationUaProjet;
+use Modules\PkgApprentissage\Models\RealisationUaPrototype;
 use Modules\PkgApprentissage\Services\Base\BaseRealisationUaPrototypeService;
+use Modules\PkgApprentissage\Services\Traits\RealisationUa\RealisationUaEvaluationFilterTrait;
+use Modules\PkgCreationProjet\Models\MobilisationUa;
+use Modules\PkgRealisationProjets\Models\RealisationProjet;
 
 /**
- * Service métier RealisationUaPrototype — réservé aux personnalisations et règles du développeur.
+ * Service métier RealisationUaPrototype — architecture V3 stateless (`Base3Service`).
  *
  * @gapp-version V3
  */
 class RealisationUaPrototypeService extends BaseRealisationUaPrototypeService
 {
+    use RealisationUaEvaluationFilterTrait;
+
+    protected array $index_with_relations = [
+        'realisationTache.etatRealisationTache.sysColor',
+        'realisationTache.tache',
+        'realisationTache.realisationProjet.apprenant',
+        'realisationTache.realisationProjet.affectationProjet.projet.formateur',
+        'realisationUa.uniteApprentissage',
+        'reponseQcms',
+    ];
+
+    public function updatedObserverJob(int $id, string $token): void
+    {
+        $jobManager = new JobManager($token);
+
+        /** @var RealisationUaPrototype|null $realisationUaPrototype */
+        $realisationUaPrototype = RealisationUaPrototype::find($id);
+        if (!$realisationUaPrototype) {
+            return;
+        }
+
+        if ($jobManager->isDirty('note') || $jobManager->isDirty('bareme')) {
+            if ($realisationUaPrototype->realisation_tache_id) {
+                $realisationTache = $realisationUaPrototype->realisationTache;
+                $projet = $realisationTache?->realisationProjet?->affectationProjet?->projet;
+
+                if ($projet && $projet->is_auto_calcule_note_realisation) {
+                    $prototypes = RealisationUaPrototype::where('realisation_tache_id', $realisationTache->id)->get();
+                    $noteTotale = $prototypes->sum(fn ($proto) => min($proto->note ?? 0, $proto->bareme ?? 0));
+
+                    $jobManager->setLabel("Mise à jour de la note de la tâche #{$realisationTache->id}");
+                    $realisationTache->update(['note' => round($noteTotale, 2)]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Met à jour le barème et la proposition de note sur RealisationUaProjet associé.
+     */
+    public function afterUpdateRules($item, $id = null): void
+    {
+        /** @var RealisationUaPrototype $realisationUaPrototype */
+        $realisationUaPrototype = $item;
+        $realisationUa = $realisationUaPrototype->realisationUa;
+        $realisationTache = $realisationUaPrototype->realisationTache;
+        $realisationProjetId = $realisationTache?->realisation_projet_id;
+
+        if (!$realisationUa || !$realisationProjetId) {
+            return;
+        }
+
+        $realisationUaProjet = RealisationUaProjet::where('realisation_ua_id', $realisationUa->id)
+            ->whereHas('realisationTache', fn ($q) => $q->where('realisation_projet_id', $realisationProjetId))
+            ->first();
+
+        if (!$realisationUaProjet) {
+            return;
+        }
+
+        $realisationProjet = RealisationProjet::with('affectationProjet.projet')->find($realisationProjetId);
+        $projet = $realisationProjet?->affectationProjet?->projet;
+
+        if (!$projet || !$projet->is_auto_calcule_note_realisation) {
+            return;
+        }
+
+        $mobilisationUa = MobilisationUa::where('projet_id', $projet->id)
+            ->where('unite_apprentissage_id', $realisationUa->unite_apprentissage_id)
+            ->first();
+
+        if (!$mobilisationUa) {
+            return;
+        }
+
+        $baremeProjet = $mobilisationUa->bareme_evaluation_projet ?? 2;
+        $baremePrototype = $mobilisationUa->bareme_evaluation_prototype ?? 4;
+
+        if ($baremePrototype > 0 && $realisationUaPrototype->note !== null) {
+            $noteProjet = ($realisationUaPrototype->note / $baremePrototype) * $baremeProjet;
+            $noteProjet = round($noteProjet * 4) / 4;
+            $realisationUaProjet->update([
+                'note' => $noteProjet,
+                'bareme' => $baremeProjet,
+            ]);
+        } elseif ($realisationUaPrototype->note === null) {
+            $realisationUaProjet->update([
+                'note' => null,
+                'bareme' => $baremeProjet,
+            ]);
+        }
+    }
+
+    public function serializeItem(Model $item): array
+    {
+        $data = parent::serializeItem($item);
+        $context = $this->buildUaTaskPayload($item);
+
+        $qcmPourcentage = ($item->barem_qcm ?? 0) > 0
+            ? round((($item->note_qcm ?? 0) / $item->barem_qcm) * 100)
+            : null;
+        $criteresHtml = $context['criteres_prototype_html'] ?? null;
+
+        return array_merge($data, $context, [
+            'qcm_pourcentage' => $qcmPourcentage,
+            'note_qcm' => $item->note_qcm,
+            'barem_qcm' => $item->barem_qcm,
+            'criteres_html' => !empty($criteresHtml) ? $criteresHtml : null,
+            'note_fmt' => $item->note !== null ? number_format((float) $item->note, 2, '.', '') : null,
+            'bareme_num' => (float) ($item->bareme ?? 0),
+        ]);
+    }
 }

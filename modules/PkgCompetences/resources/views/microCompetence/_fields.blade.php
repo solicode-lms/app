@@ -17,6 +17,11 @@
                 'foreignKey' => 'micro_competence_id',
                 'tab' => 'uniteApprentissages',
             ],
+            [
+                'channel' => 'microCompetence.realisationMicroCompetences',
+                'foreignKey' => 'micro_competence_id',
+                'tab' => 'realisationMicroCompetences',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCompetences::microCompetence.singular'),
@@ -79,6 +84,15 @@
                     @click="activeTab = 'uniteApprentissages'">
                 <i class="fas fa-puzzle-piece"></i>
                 <span>{{ __('PkgCompetences::uniteApprentissage.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationMicroCompetences'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationMicroCompetences'">
+                <i class="fas fa-certificate"></i>
+                <span>{{ __('PkgApprentissage::realisationMicroCompetence.plural') }}</span>
             </button>
         </div>
 
@@ -358,6 +372,21 @@
                 'lockedFields' => ['micro_competence_id'],
                 'microCompetences' => $microCompetences ?? collect(),
                 'uniteApprentissagePermissions' => $uniteApprentissagePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationMicroCompetences'" x-cloak>
+            @include('PkgApprentissage::realisationMicroCompetence._index', [
+                'isMany' => true,
+                'channel' => 'microCompetence.realisationMicroCompetences',
+                'modalIdPrefix' => 'microCompetence-realisationMicroCompetences',
+                'includeModals' => false,
+                'lockedFields' => ['micro_competence_id'],
+                'microCompetences' => $microCompetences ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'etatRealisationMicroCompetences' => $etatRealisationMicroCompetences ?? collect(),
+                'realisationCompetences' => $realisationCompetences ?? collect(),
+                'realisationMicroCompetencePermissions' => $realisationMicroCompetencePermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>

@@ -122,8 +122,6 @@ class MenuRegistry
             self::item('menu:formateur:realisations-competences', 'Réalisations Compétences', 'fas fa-award', 'realisationCompetences.index', 'index-realisationCompetence', 'admin/PkgApprentissage/realisationCompetences*', 42, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
             self::item('menu:formateur:realisations-micro-competences', 'Micro-Compétences', 'fas fa-certificate', 'realisationMicroCompetences.index', 'index-realisationMicroCompetence', 'admin/PkgApprentissage/realisationMicroCompetences*', 43, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
             self::item('menu:formateur:realisations-modules', 'Réalisations Modules', 'fas fa-medal', 'realisationModules.index', 'index-realisationModule', 'admin/PkgApprentissage/realisationModules*', 44, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
-            self::item('menu:formateur:ua-prototypes', 'UA Prototype', 'fas fa-cog', 'realisationUaPrototypes.index', 'index-realisationUaPrototype', 'admin/PkgApprentissage/realisationUaPrototypes*', 45, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
-            self::item('menu:formateur:ua-projets', 'UA Projet', 'fas fa-cogs', 'realisationUaProjets.index', 'index-realisationUaProjet', 'admin/PkgApprentissage/realisationUaProjets*', 46, 'PkgApprentissage', 'menu:formateur:apprenants-competences'),
         ];
     }
 

@@ -1,6 +1,6 @@
 {
   "generator_version": "0.5.0",
-  "updated_at": "2026-12-26T17:31:43.659Z",
+  "updated_at": "2026-12-26T17:38:19.181Z",
   "db_state": {
     "migrations_count": 264,
     "last_migration": "2026_12_25_201500_enrich_e_metadata_definitions_table",

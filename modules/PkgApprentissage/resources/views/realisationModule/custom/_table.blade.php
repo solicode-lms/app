@@ -1,101 +1,205 @@
-
 @extends('PkgApprentissage::realisationModule._table')
 
+@section('realisationModule-table-tbody')
+<template x-if="!loading && items.length === 0">
+    <tr>
+        <td colspan="{{ ($isMany ?? false) ? 4 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+            <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
+            <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
+            <template x-if="hasActiveFilters">
+                <div class="mt-3">
+                    <button type="button" class="aui-btn aui-btn-soft aui-btn-xs" @click="resetFilters()">
+                        <i class="fas fa-undo"></i>
+                        <span>{{ __('Réinitialiser les filtres') }}</span>
+                    </button>
+                </div>
+            </template>
+        </td>
+    </tr>
+</template>
 
+<template x-for="item in items" :key="item.id">
+    <tr :id="'{{ $channelSlug ?? 'realisationModule' }}-row-' + item.id"
+        :data-id="item.id"
+        :style="item.has_missing_evaluations ? 'background-color: var(--aui-status-danger-soft);' : ''">
+        <td class="text-center">
+            <template x-if="permissions.edit || permissions.destroy">
+                <input type="checkbox"
+                       class="aui-checkbox row-checkbox"
+                       :value="item.id"
+                       x-model.number="selectedIds">
+            </template>
+        </td>
 
-@section('realisationModule-table')
- 
-<div class="card-body p-0 crud-card-body" id="realisationModules-crud-card-body">
-    <table class="table table-striped text-nowrap" style="table-layout: fixed; width: 100%;">
-        <thead style="width: 100%">
-            <tr>
-                @php
-                    $bulkEdit = $realisationModules_permissions['edit-realisationModule'] || $realisationModules_permissions['destroy-realisationModule'];
-                @endphp
-                <x-checkbox-header :bulkEdit="$bulkEdit" />
-                <x-sortable-column :sortable="true" width="35" field="module_id" modelname="realisationModule" label="{!!ucfirst(__('PkgFormation::module.singular'))!!}" />
-                <x-sortable-column :sortable="true" width="20"  field="progression_cache" modelname="realisationModule" label="{!!ucfirst(__('PkgApprentissage::realisationModule.progression_cache'))!!}" />
-                <x-sortable-column :sortable="true" width="10"  field="note_cache" modelname="realisationModule" label="{!!ucfirst(__('PkgApprentissage::realisationModule.note_cache'))!!}" />
-                <th class="text-center">{{ __('Core::msg.action') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @section('realisationModule-table-tbody')
-            @foreach ($realisationModules_data as $realisationModule)
-                @php
-                    $isEditable = $realisationModules_permissions['edit-realisationModule'] && $realisationModules_permissionsByItem['update'][$realisationModule->id];
-                    $hasMissingEvaluations = ($realisationModule->bareme_non_evalue_cache ?? 0) > 0;
-                @endphp
-                <tr id="realisationModule-row-{{ $realisationModule->id }}" data-id="{{ $realisationModule->id }}"
-                    @if ($hasMissingEvaluations) style="background-color: #f8d7da;" @endif>
-                    <x-checkbox-row :item="$realisationModule" :bulkEdit="$bulkEdit" />
-                    <td style="max-width: 35%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$realisationModule->id}}" data-field="module_id" >
-                        @include('PkgApprentissage::realisationModule.custom.fields.module', ['entity' => $realisationModule])
-                    </td>
-                    <td style="max-width: 20%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$realisationModule->id}}" data-field="progression_cache" >
-                        @include('PkgApprentissage::realisationModule.custom.fields.progression_cache', ['entity' => $realisationModule])
-                    </td>
-                    <td style="max-width: 10%;white-space: normal;" class="{{ $isEditable ? 'editable-cell' : '' }} text-truncate" data-id="{{$realisationModule->id}}" data-field="note_cache" >
-                        @include('PkgApprentissage::realisationModule.custom.fields.note_cache', ['entity' => $realisationModule])
-                    </td>
-                    <td class="text-right wrappable" style="max-width: 15%;">
+        @if(!($isMany ?? false))
+        <td class="max-w-md whitespace-normal"
+            :class="{ 'aui-editable-cell': canInlineEdit(item, 'module_id') }"
+            data-gapp-inline-field="module_id"
+            :data-id="item.id"
+            @dblclick="startInlineEdit(item, 'module_id')">
+            <template x-if="isInlineEditing(item.id, 'module_id')">
+                <div class="flex items-center gap-1">
+                    <select class="aui-select aui-select-sm flex-1"
+                            :data-gapp-inline-input="item.id + '-module_id'"
+                            x-model="inlineEdit.value"
+                            :disabled="inlineEdit.saving"
+                            @change="commitInlineEdit()"
+                            @keydown.escape.prevent="cancelInlineEdit()">
+                        <template x-for="opt in inlineEdit.options" :key="opt.value">
+                            <option :value="opt.value" x-text="opt.label" :selected="String(opt.value) === String(inlineEdit.value)"></option>
+                        </template>
+                    </select>
+                    <button type="button"
+                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                            @click="cancelInlineEdit()"
+                            :disabled="inlineEdit.saving">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </template>
+            <template x-if="!isInlineEditing(item.id, 'module_id')">
+                <div class="space-y-1">
+                    <div class="text-sm font-semibold" style="color: var(--aui-text);" x-text="item.module_label || item.module_code || '—'"></div>
+                    <p class="text-xs leading-relaxed"
+                       style="color: var(--aui-text-secondary);"
+                       x-show="item.lecture_pedagogique"
+                       x-text="item.lecture_pedagogique"></p>
+                    <div class="flex items-center gap-1.5 text-[11px]" style="color: var(--aui-text-muted);">
+                        <i class="fas fa-user text-[10px]"></i>
+                        <span>{{ __('Apprenant') }} :</span>
+                        <strong style="color: var(--aui-text-secondary);" x-text="item.apprenant_label || item.apprenant_nom || '—'"></strong>
+                    </div>
+                </div>
+            </template>
+        </td>
+        @endif
 
+        <td class="min-w-[220px] whitespace-normal"
+            :class="{ 'aui-editable-cell': canInlineEdit(item, 'progression_cache') }"
+            data-gapp-inline-field="progression_cache"
+            :data-id="item.id"
+            @dblclick="startInlineEdit(item, 'progression_cache')">
+            <template x-if="isInlineEditing(item.id, 'progression_cache')">
+                <div class="flex items-center gap-1">
+                    <input type="number"
+                           class="aui-input aui-input-sm flex-1"
+                           :data-gapp-inline-input="item.id + '-progression_cache'"
+                           x-model="inlineEdit.value"
+                           :disabled="inlineEdit.saving"
+                           @keydown.enter.prevent="commitInlineEdit()"
+                           @keydown.escape.prevent="cancelInlineEdit()">
+                    <button type="button" class="aui-btn aui-btn-primary aui-btn-icon-sm" @click="commitInlineEdit()" :disabled="inlineEdit.saving"><i class="fas fa-check"></i></button>
+                    <button type="button" class="aui-btn aui-btn-secondary aui-btn-icon-sm" @click="cancelInlineEdit()" :disabled="inlineEdit.saving"><i class="fas fa-times"></i></button>
+                </div>
+            </template>
+            <template x-if="!isInlineEditing(item.id, 'progression_cache')">
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="aui-badge"
+                              :style="'background-color:' + (item.etat_color || '#6c757d') + '; color: #ffffff;'"
+                              x-text="item.etat_nom || '—'"></span>
+                        <template x-if="Number(item.bareme_non_evalue_cache || 0) > 0">
+                            <span class="aui-badge aui-badge-warning aui-tabular" title="{{ __('En attente d\'évaluation') }}">
+                                <i class="fas fa-hourglass-half"></i>
+                                <span x-text="'À évaluer : ' + item.bareme_non_evalue_cache + ' Pts'"></span>
+                            </span>
+                        </template>
+                    </div>
 
-                       
+                    <x-ui.progression-segments />
 
-                        @if($realisationModules_permissions['edit-realisationModule'])
-                        <x-action-button :entity="$realisationModule" actionName="edit">
-                        @if($realisationModules_permissionsByItem['update'][$realisationModule->id])
-                            <a href="{{ route('realisationModules.edit', ['realisationModule' => $realisationModule->id]) }}" data-id="{{$realisationModule->id}}" class="btn btn-sm btn-default context-state editEntity">
-                                <i class="fas fa-pen-square"></i>
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
-                        @if($realisationModules_permissions['show-realisationModule'])
-                        <x-action-button :entity="$realisationModule" actionName="show">
-                        @if($realisationModules_permissionsByItem['view'][$realisationModule->id])
-                            @php
-                                $showRoute = route('realisationModules.show', ['realisationModule' => $realisationModule->id]);
-                                
-                                if ($realisationModule->realisationCompetences->count() == 1) {
-                                    $realisationCompetence = $realisationModule->realisationCompetences->first();
-                                    
-                                    if ($realisationCompetence->realisationMicroCompetences->count() == 1) {
-                                        $realisationMicroCompetence = $realisationCompetence->realisationMicroCompetences->first();
-                                        $showRoute = route('realisationMicroCompetences.show', ['realisationMicroCompetence' => $realisationMicroCompetence->id]);
-                                    } else {
-                                        $showRoute = route('realisationCompetences.show', ['realisationCompetence' => $realisationCompetence->id]);
-                                    }
-                                }
-                            @endphp
-                            <a href="{{ $showRoute }}" data-id="{{$realisationModule->id}}" class="btn btn-default btn-sm context-state showEntity">
-                                <i class="fas fa-info-circle"></i>
-                             
-                            </a>
-                        @endif
-                        </x-action-button>
-                        @endif
+                    <div class="flex flex-wrap items-center gap-3 text-[11px]" style="color: var(--aui-text-muted);">
+                        <template x-if="item.taux_rythme_cache">
+                            <span class="inline-flex items-center gap-1 aui-tabular" :title="item.lecture_pedagogique || ''">
+                                <i class="fas"
+                                   :class="Number(item.taux_rythme_cache) < 20 ? 'fa-bed' : (Number(item.taux_rythme_cache) < 40 ? 'fa-walking' : (Number(item.taux_rythme_cache) < 60 ? 'fa-running' : (Number(item.taux_rythme_cache) < 80 ? 'fa-biking' : 'fa-rocket')))"></i>
+                                <span x-text="'Rythme : ' + item.taux_rythme_cache + ' %'"></span>
+                            </span>
+                        </template>
+                        <template x-if="item.dernier_update_human">
+                            <span class="inline-flex items-center gap-1">
+                                <i class="fas fa-history text-[10px]"></i>
+                                <span x-text="item.dernier_update_human"></span>
+                            </span>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </td>
 
-                        <x-action-button :entity="$realisationModule" actionName="delete">
-                        @if($realisationModules_permissions['destroy-realisationModule'])
-                        @if($realisationModules_permissionsByItem['delete'][$realisationModule->id])
-                            <form class="context-state" action="{{ route('realisationModules.destroy',['realisationModule' => $realisationModule->id]) }}" method="POST" style="display: inline;">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-default d-none d-lg-inline deleteEntity" data-id="{{$realisationModule->id}}">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                        @endif
-                        </x-action-button>
-                    </td>
-                </tr>
-            @endforeach
-            @show
-        </tbody>
-    </table>
-</div>
+        <td class="whitespace-nowrap"
+            :class="{ 'aui-editable-cell': canInlineEdit(item, 'note_cache') }"
+            data-gapp-inline-field="note_cache"
+            :data-id="item.id"
+            @dblclick="startInlineEdit(item, 'note_cache')">
+            <template x-if="isInlineEditing(item.id, 'note_cache')">
+                <div class="flex items-center gap-1">
+                    <input type="number"
+                           class="aui-input aui-input-sm flex-1"
+                           :data-gapp-inline-input="item.id + '-note_cache'"
+                           x-model="inlineEdit.value"
+                           :disabled="inlineEdit.saving"
+                           @keydown.enter.prevent="commitInlineEdit()"
+                           @keydown.escape.prevent="cancelInlineEdit()">
+                    <button type="button" class="aui-btn aui-btn-primary aui-btn-icon-sm" @click="commitInlineEdit()" :disabled="inlineEdit.saving"><i class="fas fa-check"></i></button>
+                    <button type="button" class="aui-btn aui-btn-secondary aui-btn-icon-sm" @click="cancelInlineEdit()" :disabled="inlineEdit.saving"><i class="fas fa-times"></i></button>
+                </div>
+            </template>
+            <template x-if="!isInlineEditing(item.id, 'note_cache')">
+                <div>
+                    <template x-if="Number(item.bareme_cache_num || 0) > 0">
+                        <div class="flex flex-col items-center gap-1 aui-tabular">
+                            <span class="aui-badge aui-badge-soft" title="{{ __('Note originale') }}" x-text="(item.note_cache ?? 0) + ' / ' + item.bareme_cache"></span>
+                            <span class="aui-badge aui-badge-info" title="{{ __('Note sur 40') }}" x-text="(item.note_sur_40 ?? 0) + ' / 40'"></span>
+                            <span class="text-xs font-semibold"
+                                  :style="'color:' + (Number(item.note_pourcentage || 0) >= 75 ? 'var(--aui-status-success-text)' : (Number(item.note_pourcentage || 0) >= 50 ? 'var(--aui-status-warning-text)' : 'var(--aui-status-danger-text)'))"
+                                  x-text="(item.note_pourcentage ?? 0) + '%'"></span>
+                        </div>
+                    </template>
+                    <template x-if="Number(item.bareme_cache_num || 0) <= 0">
+                        <span style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                </div>
+            </template>
+        </td>
 
+        <td class="text-right crud-actions-cell">
+            <div class="flex items-center justify-end gap-1.5">
+                <div class="flex items-center gap-1">
+                    <template x-if="permissions.show && canItem('view', item.id) && item.drilldown_index_url">
+                        <a :href="item.drilldown_index_url"
+                           class="aui-btn aui-btn-soft aui-btn-icon-sm"
+                           title="{{ __('Ouvrir la compétence / micro-compétence associée') }}">
+                            <i class="fas fa-sitemap"></i>
+                        </a>
+                    </template>
+                    <template x-if="permissions.edit && canItem('update', item.id)">
+                        <a :href="urls.index + '?modal=edit&id=' + item.id"
+                           @click.prevent="openEdit(item)"
+                           class="aui-btn aui-btn-soft aui-btn-icon-sm"
+                           title="{{ __('Core::msg.edit') }}">
+                            <i class="fas fa-pen"></i>
+                        </a>
+                    </template>
+                    <template x-if="permissions.show && canItem('view', item.id)">
+                        <a :href="item.drilldown_index_url || (urls.index + '?modal=show&id=' + item.id)"
+                           @click.prevent="openShow(item)"
+                           class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                           title="{{ __('Core::msg.show') }}">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </template>
+                    <template x-if="permissions.destroy && canItem('delete', item.id)">
+                        <button type="button"
+                                @click="deleteItem(item)"
+                                class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
+                                title="{{ __('Core::msg.delete') }}">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </template>
+                </div>
+            </div>
+        </td>
+    </tr>
+</template>
 @endsection

@@ -6,8 +6,13 @@
 namespace Modules\PkgFormation\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgApprentissage\Models\EtatRealisationCompetence;
+use Modules\PkgApprentissage\Models\EtatRealisationModule;
+use Modules\PkgApprentissage\Services\RealisationModuleService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgCompetences\Services\CompetenceService;
 use Modules\PkgFormation\App\Exports\ModuleExport;
 use Modules\PkgFormation\App\Imports\ModuleImport;
 use Modules\PkgFormation\App\Requests\ModuleRequest;
@@ -49,6 +54,9 @@ class BaseModuleController extends CrudController
 
     protected ModuleService $moduleService;
     protected FiliereService $filiereService;
+    protected RealisationModuleService $realisationModuleService;
+    protected ApprenantService $apprenantService;
+    protected CompetenceService $competenceService;
     protected GroupeService $groupeService;
     protected AnneeFormationService $anneeFormationService;
     protected UserService $userService;
@@ -59,6 +67,9 @@ class BaseModuleController extends CrudController
     public function __construct(
         ModuleService $moduleService,
         FiliereService $filiereService,
+        RealisationModuleService $realisationModuleService,
+        ApprenantService $apprenantService,
+        CompetenceService $competenceService,
         GroupeService $groupeService,
         AnneeFormationService $anneeFormationService,
         UserService $userService
@@ -67,6 +78,9 @@ class BaseModuleController extends CrudController
         $this->service = $moduleService;
         $this->moduleService = $moduleService;
         $this->filiereService = $filiereService;
+        $this->realisationModuleService = $realisationModuleService;
+        $this->apprenantService = $apprenantService;
+        $this->competenceService = $competenceService;
         $this->groupeService = $groupeService;
         $this->anneeFormationService = $anneeFormationService;
         $this->userService = $userService;
@@ -99,6 +113,13 @@ class BaseModuleController extends CrudController
             'filieres' => $this->filiereService->allForSelect(),
             'competencePermissions' => $this->buildEntityPermissions('competence'),
             'microCompetencePermissions' => $this->buildEntityPermissions('microCompetence'),
+            'realisationModules' => $this->realisationModuleService->allForSelect(),
+            'apprenants' => $this->apprenantService->allForSelect(),
+            'etatRealisationCompetences' => EtatRealisationCompetence::with('sysColor')->orderBy('ordre')->get(),
+            'realisationCompetencePermissions' => $this->buildEntityPermissions('realisationCompetence'),
+            'etatRealisationModules' => EtatRealisationModule::with('sysColor')->orderBy('ordre')->get(),
+            'realisationModulePermissions' => $this->buildEntityPermissions('realisationModule'),
+            'competences' => $this->competenceService->allForSelect(),
             'groupes' => $this->groupeService->allForSelect(),
             'anneeFormations' => $this->anneeFormationService->allForSelect(),
             'genereParUsers' => $this->userService->allForSelect(),

@@ -2,23 +2,29 @@
 
 namespace Modules\PkgApprentissage\Controllers;
 
-use Modules\PkgApprentissage\Controllers\Base\BaseRealisationModuleController;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
-use Modules\PkgApprentissage\App\Exports\RealisationModuleExport;
+use Modules\Core\Services\UserModelFilterService;
+use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprentissage\App\Exports\RealisationModuleCanevasExport;
+use Modules\PkgApprentissage\App\Exports\RealisationModuleExport;
+use Modules\PkgApprentissage\Controllers\Base\BaseRealisationModuleController;
+use Modules\PkgFormation\Models\Module;
 
+/**
+ * Contrôleur applicatif RealisationModule — scope apprenant et exports PV / Canevas V3 stateless.
+ *
+ * @gapp-version V3
+ */
 class RealisationModuleController extends BaseRealisationModuleController
 {
     public function index(Request $request)
     {
-        $this->viewState->setContextKeyIfEmpty('realisationModule.index');
-        // N'afficher que les réalisations des apprenants actifs
-        $this->viewState->set('where.realisationModule.apprenant.actif', 1);
-
         $scopedApprenantId = $this->realisationModuleService->resolveScopedApprenantId();
         if ($scopedApprenantId !== null) {
-            $this->viewState->set('scope.realisationModule.apprenant_id', $scopedApprenantId);
+            $filters = is_array($request->query('filters')) ? $request->query('filters') : [];
+            $filters['apprenant_id'] = $scopedApprenantId;
+            $request->query->set('filters', $filters);
         }
 
         return parent::index($request);
@@ -37,86 +43,66 @@ class RealisationModuleController extends BaseRealisationModuleController
         return parent::show($id);
     }
 
-  
     /**
+     * Exporte un fichier canevas Excel (CEF, Nom, Prénom, CC1..3, EFM) pour le Module et le Groupe filtrés.
+     *
      * @DynamicPermissionIgnore
-     * Marque toutes les notifications de l'utilisateur courant comme lues.
-     *  * Exporte un fichier canevas Excel pour la saisie des notes avec les colonnes CEF, Nom, Prénom, CC1, CC2, CC3, EFM.
      */
     public function exportCanevas(Request $request)
     {
-        $this->viewState->setContextKeyIfEmpty('realisationModule.index');
+        [$filters, $search] = $this->resolveExportFilters($request);
 
-        // Charger le dernier filtre sauvegardé en base de données
-        $this->realisationModuleService->loadLastFilterIfEmpty();
+        $moduleId = $filters['module_id'] ?? null;
+        $groupeId = $filters['Apprenant.groupes.id'] ?? $filters['Apprenant_groupes_id'] ?? null;
 
-        // Validation des filtres Module et Groupe
-        $filterVariables = $this->viewState->getFilterVariables('realisationModule');
-        $hasModule = !empty($filterVariables['module_id']);
-        $hasGroupe = !empty($filterVariables['Apprenant.groupes.id']) || !empty($filterVariables['Apprenant_groupes_id']);
-
-        if (!$hasModule || !$hasGroupe) {
+        if (empty($moduleId) || empty($groupeId)) {
             return redirect()->route('realisationModules.index')->with(
                 'warning',
-                'Veuillez choisir un Module et un Groupe dans les filtres de recherche avant d\'exporter le canevas.'
+                "Veuillez choisir un Module et un Groupe dans les filtres de recherche avant d'exporter le canevas."
             );
         }
 
-        // N'exporter que les réalisations des apprenants actifs
-        $this->viewState->set('where.realisationModule.apprenant.actif', 1);
-
-        $realisationModules_params = array_merge(
-            ['search' => $request->get(
-                'realisationModules_search',
-                $this->viewState->get("filter.realisationModule.realisationModules_search")
-            )],
-            $request->except(['realisationModules_search', 'page'])
-        );
-
-        $realisationModules_data = $this->realisationModuleService->allQuery($realisationModules_params)->get();
-
-        // Eager-load relations utiles
-        $realisationModules_data->load([
+        $data = $this->realisationModuleService->exportQuery($filters, $search)->get();
+        $data->load([
             'apprenant',
             'realisationCompetences.realisationMicroCompetences.realisationUas.uniteApprentissage',
         ]);
 
-        // Récupérer les informations pour nommer le fichier d'export
-        $module = \Modules\PkgFormation\Models\Module::find($filterVariables['module_id']);
-        $groupeId = $filterVariables['Apprenant.groupes.id'] ?? $filterVariables['Apprenant_groupes_id'] ?? null;
-        $groupe = $groupeId ? \Modules\PkgApprenants\Models\Groupe::with('anneeFormation')->find($groupeId) : null;
+        $module = Module::find($moduleId);
+        $groupe = Groupe::with('anneeFormation')->find($groupeId);
 
-        $moduleCode = $module ? $module->code : 'Module';
-        $groupeCode = $groupe ? $groupe->code : 'Groupe';
-
-        $filename = trim(implode('-', array_filter([$groupeCode, $moduleCode])));
+        $filename = trim(implode('-', array_filter([
+            $groupe?->code ?? 'Groupe',
+            $module?->code ?? 'Module',
+        ])));
         $filename = str_replace(['\\', '/', ':', '*', '?', '"', '<', '>', '|'], '_', $filename);
 
-        return Excel::download(new RealisationModuleCanevasExport($realisationModules_data), $filename . '.xlsx', \Maatwebsite\Excel\Excel::XLSX);
+        return Excel::download(
+            new RealisationModuleCanevasExport($data),
+            $filename . '.xlsx',
+            \Maatwebsite\Excel\Excel::XLSX
+        );
     }
 
-
-    public function export($format)
+    /**
+     * Exporte le PV officiel du Module et du Groupe filtrés (CSV ou XLSX).
+     */
+    public function export(string $format)
     {
-        $this->viewState->setContextKeyIfEmpty('realisationModule.index');
+        $request = request();
+        [$filters, $search] = $this->resolveExportFilters($request);
 
-        // Charger le dernier filtre sauvegardé en base de données
-        $this->realisationModuleService->loadLastFilterIfEmpty();
+        $moduleId = $filters['module_id'] ?? null;
+        $groupeId = $filters['Apprenant.groupes.id'] ?? $filters['Apprenant_groupes_id'] ?? null;
 
-        // Validation des filtres Module et Groupe
-        $filterVariables = $this->viewState->getFilterVariables('realisationModule');
-        $hasModule = !empty($filterVariables['module_id']);
-        $hasGroupe = !empty($filterVariables['Apprenant.groupes.id']) || !empty($filterVariables['Apprenant_groupes_id']);
-
-        if (!$hasModule || !$hasGroupe) {
+        if (empty($moduleId) || empty($groupeId)) {
             return redirect()->route('realisationModules.index')->with(
                 'warning',
-                'Veuillez choisir un Module et un Groupe dans les filtres de recherche avant d\'exporter.'
+                "Veuillez choisir un Module et un Groupe dans les filtres de recherche avant d'exporter."
             );
         }
 
-        // Vérification si le module comporte des Unités d'Apprentissage (UA)
-        $module = \Modules\PkgFormation\Models\Module::find($filterVariables['module_id']);
+        $module = Module::find($moduleId);
         if ($module && !$module->isHaveUa) {
             return redirect()->route('realisationModules.index')->with(
                 'warning',
@@ -124,43 +110,72 @@ class RealisationModuleController extends BaseRealisationModuleController
             );
         }
 
-        // N'exporter que les réalisations des apprenants actifs
-        $this->viewState->set('where.realisationModule.apprenant.actif', 1);
+        $data = $this->realisationModuleService->exportQuery($filters, $search)->get();
+        $groupe = Groupe::with('anneeFormation')->find($groupeId);
 
-        $request = request();
-        $realisationModules_params = array_merge(
-            ['search' => $request->get(
-                'realisationModules_search',
-                $this->viewState->get("filter.realisationModule.realisationModules_search")
-            )],
-            $request->except(['realisationModules_search', 'page'])
-        );
-
-        $realisationModules_data = $this->realisationModuleService->allQuery($realisationModules_params)->get();
-
-        // Récupérer les informations pour nommer le fichier d'export
-        $module = \Modules\PkgFormation\Models\Module::find($filterVariables['module_id']);
-        $groupeId = $filterVariables['Apprenant.groupes.id'] ?? $filterVariables['Apprenant_groupes_id'] ?? null;
-        $groupe = $groupeId ? \Modules\PkgApprenants\Models\Groupe::with('anneeFormation')->find($groupeId) : null;
-
-        $moduleNom = $module ? $module->nom : 'Module';
-        $groupeNom = $groupe ? $groupe->code : 'Groupe';
-        $anneeFormation = $groupe && $groupe->anneeFormation ? $groupe->anneeFormation->reference : '';
-
-        $filename = trim(implode(' - ', array_filter([$moduleNom, $groupeNom, $anneeFormation])));
+        $filename = trim(implode(' - ', array_filter([
+            $module?->nom ?? 'Module',
+            $groupe?->code ?? 'Groupe',
+            $groupe?->anneeFormation?->reference ?? '',
+        ])));
         $filename = str_replace(['\\', '/', ':', '*', '?', '"', '<', '>', '|'], '_', $filename);
 
-        // Vérifier le format et exporter en conséquence
         if ($format === 'csv') {
-            return Excel::download(new RealisationModuleExport($realisationModules_data, 'csv'), $filename . '.csv', \Maatwebsite\Excel\Excel::CSV, ['Content-Type' => 'text/csv']);
-        } elseif ($format === 'xlsx') {
-            // Eager-load des relations UA pour les colonnes CC par UA
-            $realisationModules_data->load([
+            return Excel::download(
+                new RealisationModuleExport($data, 'csv'),
+                $filename . '.csv',
+                \Maatwebsite\Excel\Excel::CSV,
+                ['Content-Type' => 'text/csv']
+            );
+        }
+
+        if ($format === 'xlsx') {
+            $data->load([
                 'realisationCompetences.realisationMicroCompetences.realisationUas.uniteApprentissage',
             ]);
-            return Excel::download(new RealisationModuleExport($realisationModules_data, 'xlsx'), $filename . '.xlsx', \Maatwebsite\Excel\Excel::XLSX);
-        } else {
-            return response()->json(['error' => 'Format non supporté'], 400);
+
+            return Excel::download(
+                new RealisationModuleExport($data, 'xlsx'),
+                $filename . '.xlsx',
+                \Maatwebsite\Excel\Excel::XLSX
+            );
         }
+
+        return response()->json(['error' => 'Format non supporté'], 400);
+    }
+
+    /**
+     * Extrait les filtres stateless depuis la requête ou le dernier filtre épinglé en BDD.
+     *
+     * @return array{0: array<string, mixed>, 1: string}
+     */
+    private function resolveExportFilters(Request $request): array
+    {
+        $filters = is_array($request->query('filters')) ? $request->query('filters') : [];
+        foreach (['module_id', 'Apprenant.groupes.id', 'Apprenant_groupes_id', 'Module.Filiere_id', 'apprenant_id', 'etat_realisation_module_id'] as $key) {
+            if (!array_key_exists($key, $filters) && $request->query->has($key)) {
+                $filters[$key] = $request->query($key);
+            }
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        if (empty(array_filter($filters, fn ($v) => $v !== null && $v !== ''))) {
+            $saved = app(UserModelFilterService::class)->getLastSavedFilter('realisationModule', 'realisationModule');
+            if (is_array($saved) && !empty($saved)) {
+                if ($search === '' && isset($saved['__search']) && is_string($saved['__search'])) {
+                    $search = trim($saved['__search']);
+                }
+                unset($saved['__search']);
+                $filters = array_merge($saved, $filters);
+            }
+        }
+
+        $filters = array_filter($filters, fn ($v) => $v !== null && $v !== '');
+        $scopedApprenantId = $this->realisationModuleService->resolveScopedApprenantId();
+        if ($scopedApprenantId !== null) {
+            $filters['apprenant_id'] = $scopedApprenantId;
+        }
+
+        return [$filters, $search];
     }
 }

@@ -361,6 +361,44 @@
         'channel' => 'competence.microCompetences',
         'modalIdPrefix' => 'competence-microCompetences',
     ])
+    @include('PkgApprentissage::realisationCompetence._fields', [
+        'channel' => 'competence.realisationCompetences',
+        'modalIdPrefix' => 'competence-realisationCompetences',
+        'lockedFields' => ['competence_id'],
+        'editableFields' => [],
+        'realisationModules' => $realisationModules ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationCompetences' => $etatRealisationCompetences ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationCompetence._show', [
+        'channel' => 'competence.realisationCompetences',
+        'modalIdPrefix' => 'competence-realisationCompetences',
+    ])
+    @include('PkgApprentissage::realisationModule._fields', [
+        'channel' => 'module.realisationModules',
+        'modalIdPrefix' => 'module-realisationModules',
+        'lockedFields' => ['module_id'],
+        'editableFields' => [],
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationModules' => $etatRealisationModules ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationModule._show', [
+        'channel' => 'module.realisationModules',
+        'modalIdPrefix' => 'module-realisationModules',
+    ])
+    @include('PkgApprentissage::realisationCompetence._fields', [
+        'channel' => 'realisationModule.realisationCompetences',
+        'modalIdPrefix' => 'realisationModule-realisationCompetences',
+        'lockedFields' => ['realisation_module_id'],
+        'editableFields' => [],
+        'competences' => $competences ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationCompetences' => $etatRealisationCompetences ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationCompetence._show', [
+        'channel' => 'realisationModule.realisationCompetences',
+        'modalIdPrefix' => 'realisationModule-realisationCompetences',
+    ])
     @include('PkgTableauBord::bordereauxOfficiel._fields', [
         'channel' => 'module.bordereauxOfficiels',
         'modalIdPrefix' => 'module-bordereauxOfficiels',

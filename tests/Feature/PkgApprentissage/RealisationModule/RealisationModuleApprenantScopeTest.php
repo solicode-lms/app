@@ -175,8 +175,11 @@ class RealisationModuleApprenantScopeTest extends TestCase
         $this->assertNotContains($rm2->id, $scopedIds);
         $this->assertSame(1, $service->count());
 
-        // Même avec un paramètre viewState manipulé, l'apprenant 1 ne voit que son propre module
+        // Même avec des filtres URL manipulés (?filters[apprenant_id] ou viewState), l'apprenant 1 ne voit que son propre module
         $indexResponse = $this->actingAs($user1)->get(route('realisationModules.index', [
+            'filters' => [
+                'apprenant_id' => $apprenant2->id,
+            ],
             'viewState' => [
                 'realisationModule.index' => [
                     'scope.realisationModule.apprenant_id' => $apprenant2->id,
@@ -184,8 +187,18 @@ class RealisationModuleApprenantScopeTest extends TestCase
             ],
         ]));
         $indexResponse->assertOk();
-        $indexResponse->assertSee('realisationModule-row-' . $rm1->id);
-        $indexResponse->assertDontSee('realisationModule-row-' . $rm2->id);
+        $indexResponse->assertSee('realisationmodule-crud', false);
+        $indexResponse->assertSee('"apprenant_id":' . $apprenant1->id, false);
+
+        $jsonResponse = $this->actingAs($user1)->getJson(route('realisationModules.index', [
+            'filters' => [
+                'apprenant_id' => $apprenant2->id,
+            ],
+        ]));
+        $jsonResponse->assertOk();
+        $returnedIds = collect($jsonResponse->json('data'))->pluck('id')->all();
+        $this->assertContains($rm1->id, $returnedIds);
+        $this->assertNotContains($rm2->id, $returnedIds);
 
         // Accès direct au show() d'un autre apprenant interdit (403)
         $this->actingAs($user1)

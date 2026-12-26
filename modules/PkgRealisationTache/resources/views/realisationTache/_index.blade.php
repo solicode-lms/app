@@ -386,6 +386,42 @@
         'channel' => 'realisationTache.historiqueRealisationTaches',
         'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
     ])
+    @include('PkgApprentissage::realisationChapitre._fields', [
+        'channel' => 'realisationTache.realisationChapitres',
+        'modalIdPrefix' => 'realisationTache-realisationChapitres',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'chapitres' => $chapitres ?? collect(),
+        'etatRealisationChapitres' => $etatRealisationChapitres ?? collect(),
+        'realisationUas' => $realisationUas ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationChapitre._show', [
+        'channel' => 'realisationTache.realisationChapitres',
+        'modalIdPrefix' => 'realisationTache-realisationChapitres',
+    ])
+    @include('PkgApprentissage::realisationUaProjet._fields', [
+        'channel' => 'realisationTache.realisationUaProjets',
+        'modalIdPrefix' => 'realisationTache-realisationUaProjets',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationUas' => $realisationUas ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationUaProjet._show', [
+        'channel' => 'realisationTache.realisationUaProjets',
+        'modalIdPrefix' => 'realisationTache-realisationUaProjets',
+    ])
+    @include('PkgApprentissage::realisationUaPrototype._fields', [
+        'channel' => 'realisationTache.realisationUaPrototypes',
+        'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
+        'lockedFields' => ['realisation_tache_id'],
+        'editableFields' => [],
+        'realisationUas' => $realisationUas ?? collect(),
+        'reponseQcms' => $reponseQcms ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationUaPrototype._show', [
+        'channel' => 'realisationTache.realisationUaPrototypes',
+        'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
+    ])
 @endif
 @show
 @php

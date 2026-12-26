@@ -13,9 +13,24 @@
         'editHasMany' => true,
         'hasMany' => [
             [
+                'channel' => 'apprenant.realisationCompetences',
+                'foreignKey' => 'apprenant_id',
+                'tab' => 'realisationCompetences',
+            ],
+            [
+                'channel' => 'apprenant.realisationMicroCompetences',
+                'foreignKey' => 'apprenant_id',
+                'tab' => 'realisationMicroCompetences',
+            ],
+            [
                 'channel' => 'apprenant.presences',
                 'foreignKey' => 'apprenant_id',
                 'tab' => 'presences',
+            ],
+            [
+                'channel' => 'apprenant.realisationModules',
+                'foreignKey' => 'apprenant_id',
+                'tab' => 'realisationModules',
             ],
         ],
         'width' => 1050,
@@ -84,12 +99,39 @@
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationCompetences'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationCompetences'">
+                <i class="fas fa-award"></i>
+                <span>{{ __('PkgApprentissage::realisationCompetence.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationMicroCompetences'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationMicroCompetences'">
+                <i class="fas fa-certificate"></i>
+                <span>{{ __('PkgApprentissage::realisationMicroCompetence.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'presences'
                         ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
                         : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
                     @click="activeTab = 'presences'">
                 <i class="fas fa-user-check"></i>
                 <span>{{ __('PkgAbsences::presence.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationModules'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationModules'">
+                <i class="fas fa-medal"></i>
+                <span>{{ __('PkgApprentissage::realisationModule.plural') }}</span>
             </button>
         </div>
 
@@ -763,6 +805,36 @@
         </div>
 
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationCompetences'" x-cloak>
+            @include('PkgApprentissage::realisationCompetence._index', [
+                'isMany' => true,
+                'channel' => 'apprenant.realisationCompetences',
+                'modalIdPrefix' => 'apprenant-realisationCompetences',
+                'includeModals' => false,
+                'lockedFields' => ['apprenant_id'],
+                'competences' => $competences ?? collect(),
+                'realisationModules' => $realisationModules ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'etatRealisationCompetences' => $etatRealisationCompetences ?? collect(),
+                'realisationCompetencePermissions' => $realisationCompetencePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationMicroCompetences'" x-cloak>
+            @include('PkgApprentissage::realisationMicroCompetence._index', [
+                'isMany' => true,
+                'channel' => 'apprenant.realisationMicroCompetences',
+                'modalIdPrefix' => 'apprenant-realisationMicroCompetences',
+                'includeModals' => false,
+                'lockedFields' => ['apprenant_id'],
+                'microCompetences' => $microCompetences ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'etatRealisationMicroCompetences' => $etatRealisationMicroCompetences ?? collect(),
+                'realisationCompetences' => $realisationCompetences ?? collect(),
+                'realisationMicroCompetencePermissions' => $realisationMicroCompetencePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'presences'" x-cloak>
             @include('PkgAbsences::presence._index', [
                 'isMany' => true,
@@ -773,6 +845,20 @@
                 'seanceFormations' => $seanceFormations ?? collect(),
                 'apprenants' => $apprenants ?? collect(),
                 'presencePermissions' => $presencePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationModules'" x-cloak>
+            @include('PkgApprentissage::realisationModule._index', [
+                'isMany' => true,
+                'channel' => 'apprenant.realisationModules',
+                'modalIdPrefix' => 'apprenant-realisationModules',
+                'includeModals' => false,
+                'lockedFields' => ['apprenant_id'],
+                'modules' => $modules ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'etatRealisationModules' => $etatRealisationModules ?? collect(),
+                'realisationModulePermissions' => $realisationModulePermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>

@@ -18,6 +18,11 @@
                 'tab' => 'competences',
             ],
             [
+                'channel' => 'module.realisationModules',
+                'foreignKey' => 'module_id',
+                'tab' => 'realisationModules',
+            ],
+            [
                 'channel' => 'module.bordereauxOfficiels',
                 'foreignKey' => 'module_id',
                 'tab' => 'bordereauxOfficiels',
@@ -83,6 +88,15 @@
                     @click="activeTab = 'competences'">
                 <i class="fas fa-user-graduate"></i>
                 <span>{{ __('PkgCompetences::competence.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationModules'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationModules'">
+                <i class="fas fa-medal"></i>
+                <span>{{ __('PkgApprentissage::realisationModule.plural') }}</span>
             </button>
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
@@ -343,6 +357,20 @@
                 'lockedFields' => ['module_id'],
                 'modules' => $modules ?? collect(),
                 'competencePermissions' => $competencePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationModules'" x-cloak>
+            @include('PkgApprentissage::realisationModule._index', [
+                'isMany' => true,
+                'channel' => 'module.realisationModules',
+                'modalIdPrefix' => 'module-realisationModules',
+                'includeModals' => false,
+                'lockedFields' => ['module_id'],
+                'modules' => $modules ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'etatRealisationModules' => $etatRealisationModules ?? collect(),
+                'realisationModulePermissions' => $realisationModulePermissions ?? ($permissions ?? []),
             ])
         </div>
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}

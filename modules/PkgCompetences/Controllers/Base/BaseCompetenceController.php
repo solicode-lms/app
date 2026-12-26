@@ -6,14 +6,16 @@
 namespace Modules\PkgCompetences\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
+use Modules\PkgApprenants\Services\ApprenantService;
+use Modules\PkgApprentissage\Models\EtatRealisationCompetence;
+use Modules\PkgApprentissage\Models\EtatRealisationMicroCompetence;
+use Modules\PkgApprentissage\Services\RealisationCompetenceService;
+use Modules\PkgApprentissage\Services\RealisationModuleService;
 use Modules\PkgCompetences\App\Exports\CompetenceExport;
 use Modules\PkgCompetences\App\Imports\CompetenceImport;
 use Modules\PkgCompetences\App\Requests\CompetenceRequest;
 use Modules\PkgCompetences\Services\CompetenceService;
 use Modules\PkgCompetences\Services\MicroCompetenceService;
-use Modules\PkgCompetences\Services\PhaseEvaluationService;
-use Modules\PkgCompetences\Services\UniteApprentissageService;
-use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgFormation\Services\ModuleService;
 
 /**
@@ -48,10 +50,10 @@ class BaseCompetenceController extends CrudController
 
     protected CompetenceService $competenceService;
     protected ModuleService $moduleService;
+    protected ApprenantService $apprenantService;
+    protected RealisationCompetenceService $realisationCompetenceService;
+    protected RealisationModuleService $realisationModuleService;
     protected MicroCompetenceService $microCompetenceService;
-    protected UniteApprentissageService $uniteApprentissageService;
-    protected FormateurService $formateurService;
-    protected PhaseEvaluationService $phaseEvaluationService;
 
     /**
      * Initialise les services nécessaires à l'entité Competence et à ses sélecteurs relationnels.
@@ -59,19 +61,19 @@ class BaseCompetenceController extends CrudController
     public function __construct(
         CompetenceService $competenceService,
         ModuleService $moduleService,
-        MicroCompetenceService $microCompetenceService,
-        UniteApprentissageService $uniteApprentissageService,
-        FormateurService $formateurService,
-        PhaseEvaluationService $phaseEvaluationService
+        ApprenantService $apprenantService,
+        RealisationCompetenceService $realisationCompetenceService,
+        RealisationModuleService $realisationModuleService,
+        MicroCompetenceService $microCompetenceService
     ) {
         parent::__construct();
         $this->service = $competenceService;
         $this->competenceService = $competenceService;
         $this->moduleService = $moduleService;
+        $this->apprenantService = $apprenantService;
+        $this->realisationCompetenceService = $realisationCompetenceService;
+        $this->realisationModuleService = $realisationModuleService;
         $this->microCompetenceService = $microCompetenceService;
-        $this->uniteApprentissageService = $uniteApprentissageService;
-        $this->formateurService = $formateurService;
-        $this->phaseEvaluationService = $phaseEvaluationService;
     }
 
     /**
@@ -98,16 +100,17 @@ class BaseCompetenceController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'modules' => $this->moduleService->all(),
-            'competences' => $this->competenceService->all(),
+            'modules' => $this->moduleService->allForSelect(),
             'microCompetencePermissions' => $this->buildEntityPermissions('microCompetence'),
-            'microCompetences' => $this->microCompetenceService->all(),
+            'apprenants' => $this->apprenantService->allForSelect(),
+            'etatRealisationMicroCompetences' => EtatRealisationMicroCompetence::with('sysColor')->orderBy('ordre')->get(),
+            'realisationCompetences' => $this->realisationCompetenceService->allForSelect(),
+            'realisationMicroCompetencePermissions' => $this->buildEntityPermissions('realisationMicroCompetence'),
             'uniteApprentissagePermissions' => $this->buildEntityPermissions('uniteApprentissage'),
-            'uniteApprentissages' => $this->uniteApprentissageService->all(),
-            'formateurs' => $this->formateurService->all(),
-            'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
-            'phaseEvaluations' => $this->phaseEvaluationService->all(),
-            'critereEvaluationPermissions' => $this->buildEntityPermissions('critereEvaluation'),
+            'realisationModules' => $this->realisationModuleService->allForSelect(),
+            'etatRealisationCompetences' => EtatRealisationCompetence::with('sysColor')->orderBy('ordre')->get(),
+            'realisationCompetencePermissions' => $this->buildEntityPermissions('realisationCompetence'),
+            'microCompetences' => $this->microCompetenceService->allForSelect(),
         ];
     }
 

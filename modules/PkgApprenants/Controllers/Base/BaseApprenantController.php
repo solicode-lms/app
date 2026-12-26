@@ -17,9 +17,19 @@ use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgApprenants\Services\NationaliteService;
 use Modules\PkgApprenants\Services\NiveauxScolaireService;
 use Modules\PkgApprenants\Services\SousGroupeService;
+use Modules\PkgApprentissage\Models\EtatRealisationCompetence;
+use Modules\PkgApprentissage\Models\EtatRealisationMicroCompetence;
+use Modules\PkgApprentissage\Models\EtatRealisationModule;
+use Modules\PkgApprentissage\Models\EtatRealisationUa;
+use Modules\PkgApprentissage\Services\RealisationCompetenceService;
+use Modules\PkgApprentissage\Services\RealisationModuleService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgCompetences\Services\CompetenceService;
+use Modules\PkgCompetences\Services\MicroCompetenceService;
+use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
 use Modules\PkgCreationProjet\Services\EquipeProjetService;
+use Modules\PkgFormation\Services\ModuleService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
 use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
@@ -74,8 +84,14 @@ class BaseApprenantController extends CrudController
     protected EquipeProjetService $equipeProjetService;
     protected SousGroupeService $sousGroupeService;
     protected GroupeService $groupeService;
+    protected CompetenceService $competenceService;
+    protected RealisationModuleService $realisationModuleService;
+    protected MicroCompetenceService $microCompetenceService;
+    protected RealisationCompetenceService $realisationCompetenceService;
+    protected UniteApprentissageService $uniteApprentissageService;
     protected SeanceFormationService $seanceFormationService;
     protected RealisationTacheService $realisationTacheService;
+    protected ModuleService $moduleService;
 
     /**
      * Initialise les services nécessaires à l'entité Apprenant et à ses sélecteurs relationnels.
@@ -88,8 +104,14 @@ class BaseApprenantController extends CrudController
         EquipeProjetService $equipeProjetService,
         SousGroupeService $sousGroupeService,
         GroupeService $groupeService,
+        CompetenceService $competenceService,
+        RealisationModuleService $realisationModuleService,
+        MicroCompetenceService $microCompetenceService,
+        RealisationCompetenceService $realisationCompetenceService,
+        UniteApprentissageService $uniteApprentissageService,
         SeanceFormationService $seanceFormationService,
-        RealisationTacheService $realisationTacheService
+        RealisationTacheService $realisationTacheService,
+        ModuleService $moduleService
     ) {
         parent::__construct();
         $this->service = $apprenantService;
@@ -100,8 +122,14 @@ class BaseApprenantController extends CrudController
         $this->equipeProjetService = $equipeProjetService;
         $this->sousGroupeService = $sousGroupeService;
         $this->groupeService = $groupeService;
+        $this->competenceService = $competenceService;
+        $this->realisationModuleService = $realisationModuleService;
+        $this->microCompetenceService = $microCompetenceService;
+        $this->realisationCompetenceService = $realisationCompetenceService;
+        $this->uniteApprentissageService = $uniteApprentissageService;
         $this->seanceFormationService = $seanceFormationService;
         $this->realisationTacheService = $realisationTacheService;
+        $this->moduleService = $moduleService;
     }
 
     /**
@@ -134,11 +162,26 @@ class BaseApprenantController extends CrudController
             'equipeProjets' => EquipeProjet::with('sysColor')->get(),
             'sousGroupes' => $this->sousGroupeService->allForSelect(),
             'groupes' => $this->groupeService->allForSelect(),
+            'competences' => $this->competenceService->allForSelect(),
+            'realisationModules' => $this->realisationModuleService->allForSelect(),
+            'etatRealisationCompetences' => EtatRealisationCompetence::with('sysColor')->orderBy('ordre')->get(),
+            'realisationCompetencePermissions' => $this->buildEntityPermissions('realisationCompetence'),
+            'microCompetences' => $this->microCompetenceService->allForSelect(),
+            'apprenants' => $this->apprenantService->allForSelect(),
+            'etatRealisationMicroCompetences' => EtatRealisationMicroCompetence::with('sysColor')->orderBy('ordre')->get(),
+            'realisationMicroCompetencePermissions' => $this->buildEntityPermissions('realisationMicroCompetence'),
+            'realisationCompetences' => $this->realisationCompetenceService->allForSelect(),
+            'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
+            'etatRealisationUas' => EtatRealisationUa::with('sysColor')->orderBy('ordre')->get(),
+            'realisationUaPermissions' => $this->buildEntityPermissions('realisationUa'),
             'seanceFormations' => $this->seanceFormationService->allForSelect(),
             'presencePermissions' => $this->buildEntityPermissions('presence'),
             'realisationTaches' => $this->realisationTacheService->allForSelect(),
             'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
             'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
+            'modules' => $this->moduleService->allForSelect(),
+            'etatRealisationModules' => EtatRealisationModule::with('sysColor')->orderBy('ordre')->get(),
+            'realisationModulePermissions' => $this->buildEntityPermissions('realisationModule'),
         ];
     }
 

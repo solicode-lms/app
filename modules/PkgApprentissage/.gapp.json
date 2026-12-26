@@ -66,6 +66,12 @@
       "mode": "v3",
       "updated_at": "2026-12-26T17:31:43.663Z",
       "generation_mode": "full_crud"
+    },
+    "RealisationModule": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T17:31:53.832Z",
+      "generation_mode": "full_crud"
     }
   }
 }

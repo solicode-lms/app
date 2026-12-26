@@ -17,6 +17,11 @@
                 'foreignKey' => 'competence_id',
                 'tab' => 'microCompetences',
             ],
+            [
+                'channel' => 'competence.realisationCompetences',
+                'foreignKey' => 'competence_id',
+                'tab' => 'realisationCompetences',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCompetences::competence.singular'),
@@ -77,6 +82,15 @@
                     @click="activeTab = 'microCompetences'">
                 <i class="fas fa-book"></i>
                 <span>{{ __('PkgCompetences::microCompetence.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationCompetences'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationCompetences'">
+                <i class="fas fa-award"></i>
+                <span>{{ __('PkgApprentissage::realisationCompetence.plural') }}</span>
             </button>
         </div>
 
@@ -290,6 +304,21 @@
                 'lockedFields' => ['competence_id'],
                 'competences' => $competences ?? collect(),
                 'microCompetencePermissions' => $microCompetencePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationCompetences'" x-cloak>
+            @include('PkgApprentissage::realisationCompetence._index', [
+                'isMany' => true,
+                'channel' => 'competence.realisationCompetences',
+                'modalIdPrefix' => 'competence-realisationCompetences',
+                'includeModals' => false,
+                'lockedFields' => ['competence_id'],
+                'competences' => $competences ?? collect(),
+                'realisationModules' => $realisationModules ?? collect(),
+                'apprenants' => $apprenants ?? collect(),
+                'etatRealisationCompetences' => $etatRealisationCompetences ?? collect(),
+                'realisationCompetencePermissions' => $realisationCompetencePermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>

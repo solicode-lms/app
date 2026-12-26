@@ -28,13 +28,13 @@
     "MicroCompetence": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T14:44:39.757Z",
+      "updated_at": "2026-12-26T17:37:58.571Z",
       "generation_mode": "full_crud"
     },
     "Competence": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T14:42:13.717Z",
+      "updated_at": "2026-12-26T17:37:47.364Z",
       "generation_mode": "full_crud"
     }
   }

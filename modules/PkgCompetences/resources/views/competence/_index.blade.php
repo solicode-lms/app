@@ -346,7 +346,6 @@
         'modalIdPrefix' => 'competence-microCompetences',
         'lockedFields' => ['competence_id'],
         'editableFields' => [],
-        'competences' => $competences ?? collect(),
     ])
     @include('PkgCompetences::microCompetence._show', [
         'channel' => 'competence.microCompetences',
@@ -357,35 +356,49 @@
         'modalIdPrefix' => 'microCompetence-uniteApprentissages',
         'lockedFields' => ['micro_competence_id'],
         'editableFields' => [],
-        'microCompetences' => $microCompetences ?? collect(),
     ])
     @include('PkgCompetences::uniteApprentissage._show', [
         'channel' => 'microCompetence.uniteApprentissages',
         'modalIdPrefix' => 'microCompetence-uniteApprentissages',
     ])
-    @include('PkgCompetences::chapitre._fields', [
-        'channel' => 'uniteApprentissage.chapitres',
-        'modalIdPrefix' => 'uniteApprentissage-chapitres',
-        'lockedFields' => ['unite_apprentissage_id'],
+    @include('PkgApprentissage::realisationMicroCompetence._fields', [
+        'channel' => 'microCompetence.realisationMicroCompetences',
+        'modalIdPrefix' => 'microCompetence-realisationMicroCompetences',
+        'lockedFields' => ['micro_competence_id'],
         'editableFields' => [],
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
-        'formateurs' => $formateurs ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationMicroCompetences' => $etatRealisationMicroCompetences ?? collect(),
+        'realisationCompetences' => $realisationCompetences ?? collect(),
     ])
-    @include('PkgCompetences::chapitre._show', [
-        'channel' => 'uniteApprentissage.chapitres',
-        'modalIdPrefix' => 'uniteApprentissage-chapitres',
+    @include('PkgApprentissage::realisationMicroCompetence._show', [
+        'channel' => 'microCompetence.realisationMicroCompetences',
+        'modalIdPrefix' => 'microCompetence-realisationMicroCompetences',
     ])
-    @include('PkgCompetences::critereEvaluation._fields', [
-        'channel' => 'uniteApprentissage.critereEvaluations',
-        'modalIdPrefix' => 'uniteApprentissage-critereEvaluations',
-        'lockedFields' => ['unite_apprentissage_id'],
+    @include('PkgApprentissage::realisationCompetence._fields', [
+        'channel' => 'competence.realisationCompetences',
+        'modalIdPrefix' => 'competence-realisationCompetences',
+        'lockedFields' => ['competence_id'],
         'editableFields' => [],
-        'phaseEvaluations' => $phaseEvaluations ?? collect(),
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+        'realisationModules' => $realisationModules ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationCompetences' => $etatRealisationCompetences ?? collect(),
     ])
-    @include('PkgCompetences::critereEvaluation._show', [
-        'channel' => 'uniteApprentissage.critereEvaluations',
-        'modalIdPrefix' => 'uniteApprentissage-critereEvaluations',
+    @include('PkgApprentissage::realisationCompetence._show', [
+        'channel' => 'competence.realisationCompetences',
+        'modalIdPrefix' => 'competence-realisationCompetences',
+    ])
+    @include('PkgApprentissage::realisationMicroCompetence._fields', [
+        'channel' => 'realisationCompetence.realisationMicroCompetences',
+        'modalIdPrefix' => 'realisationCompetence-realisationMicroCompetences',
+        'lockedFields' => ['realisation_competence_id'],
+        'editableFields' => [],
+        'microCompetences' => $microCompetences ?? collect(),
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationMicroCompetences' => $etatRealisationMicroCompetences ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationMicroCompetence._show', [
+        'channel' => 'realisationCompetence.realisationMicroCompetences',
+        'modalIdPrefix' => 'realisationCompetence-realisationMicroCompetences',
     ])
 @endif
 @show

@@ -348,7 +348,6 @@
         'modalIdPrefix' => 'microCompetence-uniteApprentissages',
         'lockedFields' => ['micro_competence_id'],
         'editableFields' => [],
-        'microCompetences' => $microCompetences ?? collect(),
     ])
     @include('PkgCompetences::uniteApprentissage._show', [
         'channel' => 'microCompetence.uniteApprentissages',
@@ -359,7 +358,6 @@
         'modalIdPrefix' => 'uniteApprentissage-chapitres',
         'lockedFields' => ['unite_apprentissage_id'],
         'editableFields' => [],
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
         'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgCompetences::chapitre._show', [
@@ -372,11 +370,35 @@
         'lockedFields' => ['unite_apprentissage_id'],
         'editableFields' => [],
         'phaseEvaluations' => $phaseEvaluations ?? collect(),
-        'uniteApprentissages' => $uniteApprentissages ?? collect(),
     ])
     @include('PkgCompetences::critereEvaluation._show', [
         'channel' => 'uniteApprentissage.critereEvaluations',
         'modalIdPrefix' => 'uniteApprentissage-critereEvaluations',
+    ])
+    @include('PkgApprentissage::realisationMicroCompetence._fields', [
+        'channel' => 'microCompetence.realisationMicroCompetences',
+        'modalIdPrefix' => 'microCompetence-realisationMicroCompetences',
+        'lockedFields' => ['micro_competence_id'],
+        'editableFields' => [],
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationMicroCompetences' => $etatRealisationMicroCompetences ?? collect(),
+        'realisationCompetences' => $realisationCompetences ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationMicroCompetence._show', [
+        'channel' => 'microCompetence.realisationMicroCompetences',
+        'modalIdPrefix' => 'microCompetence-realisationMicroCompetences',
+    ])
+    @include('PkgApprentissage::realisationUa._fields', [
+        'channel' => 'realisationMicroCompetence.realisationUas',
+        'modalIdPrefix' => 'realisationMicroCompetence-realisationUas',
+        'lockedFields' => ['realisation_micro_competence_id'],
+        'editableFields' => [],
+        'uniteApprentissages' => $uniteApprentissages ?? collect(),
+        'etatRealisationUas' => $etatRealisationUas ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationUa._show', [
+        'channel' => 'realisationMicroCompetence.realisationUas',
+        'modalIdPrefix' => 'realisationMicroCompetence-realisationUas',
     ])
 @endif
 @show

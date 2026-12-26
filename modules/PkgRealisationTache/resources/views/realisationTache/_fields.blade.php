@@ -22,6 +22,21 @@
                 'foreignKey' => 'realisation_tache_id',
                 'tab' => 'historiqueRealisationTaches',
             ],
+            [
+                'channel' => 'realisationTache.realisationChapitres',
+                'foreignKey' => 'realisation_tache_id',
+                'tab' => 'realisationChapitres',
+            ],
+            [
+                'channel' => 'realisationTache.realisationUaProjets',
+                'foreignKey' => 'realisation_tache_id',
+                'tab' => 'realisationUaProjets',
+            ],
+            [
+                'channel' => 'realisationTache.realisationUaPrototypes',
+                'foreignKey' => 'realisation_tache_id',
+                'tab' => 'realisationUaPrototypes',
+            ],
         ],
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationTache::realisationTache.singular'),
@@ -93,6 +108,33 @@
                     @click="activeTab = 'historiqueRealisationTaches'">
                 <i class="fas fa-history"></i>
                 <span>{{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationChapitres'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationChapitres'">
+                <i class="fas fa-code"></i>
+                <span>{{ __('PkgApprentissage::realisationChapitre.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationUaProjets'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationUaProjets'">
+                <i class="fas fa-cogs"></i>
+                <span>{{ __('PkgApprentissage::realisationUaProjet.plural') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'realisationUaPrototypes'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'realisationUaPrototypes'">
+                <i class="fas fa-cog"></i>
+                <span>{{ __('PkgApprentissage::realisationUaPrototype.plural') }}</span>
             </button>
         </div>
 
@@ -407,6 +449,48 @@
                 'realisationTaches' => $realisationTaches ?? collect(),
                 'users' => $users ?? collect(),
                 'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationChapitres'" x-cloak>
+            @include('PkgApprentissage::realisationChapitre._index', [
+                'isMany' => true,
+                'channel' => 'realisationTache.realisationChapitres',
+                'modalIdPrefix' => 'realisationTache-realisationChapitres',
+                'includeModals' => false,
+                'lockedFields' => ['realisation_tache_id'],
+                'chapitres' => $chapitres ?? collect(),
+                'etatRealisationChapitres' => $etatRealisationChapitres ?? collect(),
+                'realisationUas' => $realisationUas ?? collect(),
+                'realisationTaches' => $realisationTaches ?? collect(),
+                'realisationChapitrePermissions' => $realisationChapitrePermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationUaProjets'" x-cloak>
+            @include('PkgApprentissage::realisationUaProjet._index', [
+                'isMany' => true,
+                'channel' => 'realisationTache.realisationUaProjets',
+                'modalIdPrefix' => 'realisationTache-realisationUaProjets',
+                'includeModals' => false,
+                'lockedFields' => ['realisation_tache_id'],
+                'realisationTaches' => $realisationTaches ?? collect(),
+                'realisationUas' => $realisationUas ?? collect(),
+                'realisationUaProjetPermissions' => $realisationUaProjetPermissions ?? ($permissions ?? []),
+            ])
+        </div>
+        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
+        <div x-show="mode === 'edit' && activeTab === 'realisationUaPrototypes'" x-cloak>
+            @include('PkgApprentissage::realisationUaPrototype._index', [
+                'isMany' => true,
+                'channel' => 'realisationTache.realisationUaPrototypes',
+                'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
+                'includeModals' => false,
+                'lockedFields' => ['realisation_tache_id'],
+                'realisationTaches' => $realisationTaches ?? collect(),
+                'realisationUas' => $realisationUas ?? collect(),
+                'reponseQcms' => $reponseQcms ?? collect(),
+                'realisationUaPrototypePermissions' => $realisationUaPrototypePermissions ?? ($permissions ?? []),
             ])
         </div>
         </div>
