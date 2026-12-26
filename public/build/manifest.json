@@ -1,6 +1,6 @@
 {
-  "_registerAlpineCrud-DXz_lHv1.js": {
-    "file": "assets/registerAlpineCrud-DXz_lHv1.js",
+  "_registerAlpineCrud-C5QYE1Iz.js": {
+    "file": "assets/registerAlpineCrud-C5QYE1Iz.js",
     "name": "registerAlpineCrud"
   },
   "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot": {
@@ -151,21 +151,21 @@
     "isEntry": true
   },
   "resources/js/admin-tw.js": {
-    "file": "assets/admin-tw-D-SePOGC.js",
+    "file": "assets/admin-tw-B3T7WVye.js",
     "name": "admin-tw",
     "src": "resources/js/admin-tw.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-DXz_lHv1.js"
+      "_registerAlpineCrud-C5QYE1Iz.js"
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-DkKILpPg.js",
+    "file": "assets/admin-BT5_z6Ea.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-DXz_lHv1.js"
+      "_registerAlpineCrud-C5QYE1Iz.js"
     ],
     "css": [
       "assets/admin-C9kWgRmX.css"

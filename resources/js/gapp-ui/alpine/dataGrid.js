@@ -311,6 +311,7 @@ export function dataGrid(config = {}) {
                 if (detail.traitement_token) {
                     await this.trackJobIfNeeded(detail);
                 } else {
+                    this.lastVersion = null;
                     await this.fetchItems(false, { silent: true }).catch(() => {});
                     await this.refreshNotifications();
                 }
@@ -320,6 +321,7 @@ export function dataGrid(config = {}) {
                 const detail = event.detail || {};
                 const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
                 if (matches) {
+                    this.lastVersion = null;
                     await this.fetchItems(false, { silent: true }).catch(() => {});
                     await this.refreshNotifications();
                 }

@@ -21,7 +21,7 @@ class GroupeService extends BaseGroupeService
     public function getData(string $filter, $value)
     {
         return $this->model::withScope(function () use ($filter, $value) {
-            $query = $this->allQuery();
+            $query = $this->defaultSort($this->applyOwnershipScope($this->model->newQuery()));
             $this->filter($query, $this->model, [$filter => $value]);
 
             $user = Auth::user();

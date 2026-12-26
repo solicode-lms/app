@@ -446,15 +446,24 @@ abstract class Base3Service implements ServiceInterface
      */
     public function getFieldsEditable(): array
     {
-        $roleName = Auth::user()?->roles()->pluck('name')->first();
-        if (!$roleName) {
+        $user = Auth::user();
+        if (!$user) {
+            return [];
+        }
+
+        $isRoot = method_exists($user, 'hasRole') && $user->hasRole('root');
+        $userRoles = method_exists($user, 'getRoleNames')
+            ? $user->getRoleNames()->all()
+            : $user->roles()->pluck('name')->all();
+
+        if (!$isRoot && empty($userRoles)) {
             return [];
         }
 
         $roleMap = $this->editableFieldsByRoles();
 
         $restricted = collect($roleMap)
-            ->filter(static fn (array $roles) => in_array($roleName, $roles, true))
+            ->filter(static fn (array $roles) => $isRoot || count(array_intersect($userRoles, $roles)) > 0)
             ->keys();
 
         $defaults = collect($this->fieldsSearchable)
@@ -496,11 +505,13 @@ abstract class Base3Service implements ServiceInterface
         $removed = [];
         $sanitized = $model ? ($model->getAttributes() ?? []) : [];
 
+        $isRoot = $user && method_exists($user, 'hasRole') && $user->hasRole('root');
+
         foreach ($payload as $field => $value) {
             if (array_key_exists($field, $map)) {
-                $isAllowed = $user && method_exists($user, 'hasAnyRole')
+                $isAllowed = $isRoot || ($user && method_exists($user, 'hasAnyRole')
                     ? $user->hasAnyRole($map[$field])
-                    : false;
+                    : false);
 
                 if ($isAllowed) {
                     $sanitized[$field] = $value;
@@ -1156,6 +1167,19 @@ abstract class Base3Service implements ServiceInterface
             public function get(string $key, mixed $default = null): mixed
             {
                 return $default;
+            }
+
+            public function set(string $key, mixed $value): void
+            {
+            }
+
+            public function isResetRequested(?string $model = null): bool
+            {
+                return false;
+            }
+
+            public function removeIsResetRequested(?string $contextKey = null, ?string $model = null): void
+            {
             }
         };
     }

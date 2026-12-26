@@ -199,6 +199,10 @@ export function entityFormModal(config = {}) {
                 return true;
             }
 
+            if (this.mode !== 'bulk' && this.isLocked(field)) {
+                return true;
+            }
+
             return this.editableFields.includes(field);
         },
 
