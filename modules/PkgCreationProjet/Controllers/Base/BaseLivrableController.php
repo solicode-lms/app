@@ -21,6 +21,8 @@ use Modules\PkgCreationTache\Services\TacheService;
  */
 class BaseLivrableController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'livrable';
     protected string $viewPrefix = 'PkgCreationProjet::livrable';
     protected string $routePrefix = 'livrables';

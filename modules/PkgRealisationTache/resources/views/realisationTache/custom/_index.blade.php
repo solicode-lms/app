@@ -179,10 +179,9 @@
      x-data='dataGrid(@json($gridConfig))'
      x-init='initRealisationTacheKanbanGuard($data, @json($kanbanGuardConfig))'>
     @if(!$isMany)
-        <x-crud-header
+        <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
             icon="fas fa-laptop-code"
-            iconColor="text-info"
             title="{{ $realisationTache_title ?? __('PkgRealisationTache::realisationTache.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],
@@ -191,284 +190,328 @@
         />
     @endif
 
-    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'content crud-table' }}">
-        <div class="{{ $isMany ? '' : 'container-fluid' }}">
-            <div class="card card-outline card-info {{ $isMany ? 'mb-0 shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
-                <div class="card-header">
-                    <div class="row align-items-center">
-                        <div class="col-sm-8">
-                            <x-crud-stats-v3 />
-                        </div>
+    <section id="{{ $channelSlug }}-crud-table" class="{{ $isMany ? '' : 'crud-table' }}">
+        <div class="aui-card {{ $isMany ? 'shadow-none' : '' }}" id="{{ $channelSlug }}-card-crud">
+            {{-- Ligne 1 : Stats + Actions CRUD principales --}}
+            <div class="aui-card-header flex-wrap">
+                <div class="min-w-0 flex-1">
+                    <x-ui.crud-stats />
+                </div>
 
-                        <div class="col-sm-4">
-                            <div class="d-flex align-items-center justify-content-end">
-                                <div class="actions d-flex align-items-center justify-content-end crud-action">
-                                    @can('create-realisationTache')
-                                        <a href="{{ route('realisationTaches.create') }}"
-                                           @click.prevent="openCreate()"
-                                           data-toggle="tooltip"
-                                           title="{{ __('Core::msg.add') }}"
-                                           class="btn btn-sm btn-outline-info mr-2">
-                                            <i class="fas fa-plus"></i>
-                                            @if($isMany)
-                                                <span class="ml-1">{{ __('Core::msg.add') }}</span>
-                                            @endif
+                <div class="flex shrink-0 flex-wrap items-center gap-2 crud-action">
+                    @can('create-realisationTache')
+                        <a href="{{ route('realisationTaches.create') }}"
+                           @click.prevent="openCreate()"
+                           title="{{ __('Core::msg.add') }}"
+                           class="aui-btn aui-btn-primary aui-btn-sm">
+                            <i class="fas fa-plus"></i>
+                            <span>{{ __('Core::msg.add') }}</span>
+                        </a>
+                    @endcan
+
+                    @if(!$isMany)
+                        @canany(['import-realisationTache', 'export-realisationTache'])
+                            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                                <button type="button"
+                                        id="{{ $channelSlug }}-exportDropdown"
+                                        class="aui-btn aui-btn-secondary aui-btn-sm"
+                                        @click="open = !open"
+                                        :aria-expanded="open ? 'true' : 'false'"
+                                        title="{{ __('Importer / Exporter') }}">
+                                    <i class="fas fa-download"></i>
+                                    <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
+                                </button>
+                                <div x-show="open"
+                                     x-cloak
+                                     x-transition.opacity.duration.120ms
+                                     class="absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-lg border py-1"
+                                     style="background-color: var(--aui-surface); border-color: var(--aui-border-strong); box-shadow: var(--aui-shadow-md);">
+                                    @can('export-realisationTache')
+                                        <a href="{{ route('realisationTaches.export', ['format' => 'xlsx']) }}"
+                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                            <i class="fas fa-file-excel" style="color: var(--aui-status-success-text);"></i>
+                                            <span>{{ __('Exporter') }} (XLSX)</span>
+                                        </a>
+                                        <a href="{{ route('realisationTaches.export', ['format' => 'csv']) }}"
+                                           class="flex items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                           style="color: var(--aui-text);">
+                                            <i class="fas fa-file-csv" style="color: var(--aui-brand);"></i>
+                                            <span>{{ __('Exporter') }} (CSV)</span>
                                         </a>
                                     @endcan
-
-                                    @if(!$isMany)
-                                        @canany(['import-realisationTache', 'export-realisationTache'])
-                                            <div class="dropdown mr-2">
-                                                <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button" id="{{ $channelSlug }}-exportDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                                    <i class="fas fa-download"></i>
-                                                </button>
-                                                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="{{ $channelSlug }}-exportDropdown">
-                                                    @can('export-realisationTache')
-                                                        <a class="dropdown-item" href="{{ route('realisationTaches.export', ['format' => 'xlsx']) }}">
-                                                            <i class="fas fa-file-excel mr-1"></i> {{ __('Exporter') }} (XLSX)
-                                                        </a>
-                                                        <a class="dropdown-item" href="{{ route('realisationTaches.export', ['format' => 'csv']) }}">
-                                                            <i class="fas fa-file-csv mr-1"></i> {{ __('Exporter') }} (CSV)
-                                                        </a>
-                                                    @endcan
-                                                    @can('import-realisationTache')
-                                                        <form class="dropdown-item mb-0" action="{{ route('realisationTaches.import') }}" method="post" enctype="multipart/form-data" id="{{ $channelSlug }}-importForm">
-                                                            @csrf
-                                                            <label for="{{ $channelSlug }}-uploadImport" class="mb-0" style="cursor: pointer;">
-                                                                <i class="fas fa-file-upload mr-1"></i> {{ __('Importer') }}
-                                                            </label>
-                                                            <input type="file" id="{{ $channelSlug }}-uploadImport" name="file" style="display:none;" onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
-                                                        </form>
-                                                    @endcan
-                                                </div>
-                                            </div>
-                                        @endcanany
-
-                                        <template x-if="viewTypes.length > 1">
-                                            <div class="btn-group btn-group-sm mr-2" role="group" aria-label="{{ __('Modes d’affichage') }}">
-                                                <template x-for="vt in viewTypes" :key="vt.type">
-                                                    <button type="button"
-                                                            class="btn"
-                                                            :class="viewType === vt.type ? 'btn-info' : 'btn-outline-info'"
-                                                            :disabled="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)"
-                                                            :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban') }}' : vt.label"
-                                                            :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban') }}' : vt.label"
-                                                            data-toggle="tooltip"
-                                                            @click="setViewType(vt.type)">
-                                                        <i :class="vt.icon"></i>
-                                                    </button>
-                                                </template>
-                                            </div>
-                                        </template>
-                                    @endif
+                                    @can('import-realisationTache')
+                                        <form action="{{ route('realisationTaches.import') }}"
+                                              method="post"
+                                              enctype="multipart/form-data"
+                                              id="{{ $channelSlug }}-importForm">
+                                            @csrf
+                                            <label for="{{ $channelSlug }}-uploadImport"
+                                                   class="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                                   style="color: var(--aui-text);">
+                                                <i class="fas fa-file-upload" style="color: var(--aui-brand);"></i>
+                                                <span>{{ __('Importer') }}</span>
+                                            </label>
+                                            <input type="file"
+                                                   id="{{ $channelSlug }}-uploadImport"
+                                                   name="file"
+                                                   class="hidden"
+                                                   onchange="document.getElementById('{{ $channelSlug }}-importForm').submit()" />
+                                        </form>
+                                    @endcan
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                </div>
+                        @endcanany
 
-                <!-- Barre de situations pédagogiques + recherche & filtres dynamiques stateless -->
-                <div class="card-header">
-                    @if(!$isMany)
-                        <div x-data="realisationTacheSituations(@js($resolvedSituationWorkflowMap))"
-                             x-show="Boolean(activeSituation)"
-                             x-cloak
-                             id="situation-pedagogique-container"
-                             class="situation-pedagogique-container mb-3 pb-2 border-bottom">
-                            <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
-                                <div class="situation-filter-pills d-flex flex-wrap align-items-center" style="gap: 6px;">
-                                    <span class="text-sm font-weight-bold text-muted mr-1">
-                                        <i class="fas fa-layer-group text-info"></i> {{ __('Situation :') }}
-                                    </span>
+                        <template x-if="viewTypes.length > 1">
+                            <div class="aui-segmented" role="group" aria-label="{{ __('Modes d’affichage') }}">
+                                <template x-for="vt in viewTypes" :key="vt.type">
                                     <button type="button"
-                                            class="btn btn-xs btn-outline-secondary situation-pill"
-                                            @click="selectSituation('')">
-                                        <i class="fas fa-times"></i> {{ __('Toutes / Masquer') }}
+                                            class="aui-segmented-btn"
+                                            :class="{
+                                                'is-active': viewType === vt.type,
+                                                'opacity-45 cursor-not-allowed': vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)
+                                            }"
+                                            :disabled="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true)"
+                                            :aria-pressed="viewType === vt.type ? 'true' : 'false'"
+                                            :title="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban') }}' : vt.label"
+                                            :aria-label="vt.type === 'kanban' && !(typeof canUseKanban === 'function' ? canUseKanban() : true) ? '{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban') }}' : vt.label"
+                                            @click="setViewType(vt.type)">
+                                        <i :class="vt.icon"></i>
+                                        <span class="hidden sm:inline" x-text="vt.label.replace(/^Vue\s+/i, '')"></span>
                                     </button>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-primary situation-pill"
-                                            :class="{ 'active': activeSituation === 'SITUATION_TRAVAIL' }"
-                                            @click="selectSituation('SITUATION_TRAVAIL')">
-                                        <i class="fas fa-hammer"></i> {{ __('En Travail') }}
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-danger situation-pill"
-                                            :class="{ 'active': activeSituation === 'SITUATION_BLOCAGE' }"
-                                            @click="selectSituation('SITUATION_BLOCAGE')">
-                                        <i class="fas fa-exclamation-triangle"></i> {{ __('En Blocage') }}
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-warning situation-pill"
-                                            :class="{ 'active': activeSituation === 'SITUATION_ATTENTE' }"
-                                            @click="selectSituation('SITUATION_ATTENTE')">
-                                        <i class="fas fa-hourglass-half"></i> {{ __('En Attente') }}
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-success situation-pill"
-                                            :class="{ 'active': activeSituation === 'SITUATION_TERMINEE' }"
-                                            @click="selectSituation('SITUATION_TERMINEE')">
-                                        <i class="fas fa-check-circle"></i> {{ __('Terminées') }}
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-secondary situation-pill"
-                                            :class="{ 'active': activeSituation === 'SITUATION_PAUSE_ABSENCE' }"
-                                            @click="selectSituation('SITUATION_PAUSE_ABSENCE')">
-                                        <i class="fas fa-pause-circle"></i> {{ __('En Pause / Absent') }}
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-danger situation-pill"
-                                            :class="{ 'active': activeSituation === 'SITUATION_INACTIF_SEANCE' }"
-                                            @click="selectSituation('SITUATION_INACTIF_SEANCE')">
-                                        <i class="fas fa-user-clock"></i> {{ __('Inactifs Séance') }}
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-secondary situation-pill"
-                                            :class="{ 'active': activeSituation === 'SITUATION_INACTIF_JOUR' }"
-                                            @click="selectSituation('SITUATION_INACTIF_JOUR')">
-                                        <i class="fas fa-calendar-day"></i> {{ __('Inactifs Journée') }}
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-xs btn-outline-dark situation-pill"
-                                            :class="{ 'active': activeSituation === 'SITUATION_CUSTOM' }"
-                                            @click="selectSituation('SITUATION_CUSTOM')">
-                                        <i class="fas fa-sliders-h"></i> {{ __('Personnalisée...') }}
-                                    </button>
-                                </div>
-
-                                <div id="custom-etats-panel"
-                                     x-show="activeSituation === 'SITUATION_CUSTOM'"
-                                     x-cloak
-                                     class="mt-1 mt-md-0">
-                                    <div class="d-flex flex-wrap align-items-center bg-white border rounded px-2 py-1 shadow-sm" style="gap: 6px;">
-                                        <span class="text-xs text-muted font-weight-bold mr-1">{{ __('États :') }}</span>
-                                        @foreach($resolvedWorkflowTachesList as $wf)
-                                            <div class="form-check form-check-inline mr-1 mb-0">
-                                                <input class="form-check-input custom-etat-checkbox"
-                                                       type="checkbox"
-                                                       id="{{ $channelSlug }}_wf_check_{{ $wf->code }}"
-                                                       value="{{ $wf->code }}"
-                                                       :checked="selectedCustomCodes.includes('{{ $wf->code }}')"
-                                                       @change="toggleCustomCode('{{ $wf->code }}', $event.target.checked)">
-                                                <label class="form-check-label text-xs font-weight-normal mb-0"
-                                                       for="{{ $channelSlug }}_wf_check_{{ $wf->code }}"
-                                                       style="cursor: pointer;">
-                                                    {{ $wf->titre ?? $wf->code }}
-                                                </label>
-                                            </div>
-                                        @endforeach
-                                        <button type="button"
-                                                id="btn-apply-custom-etats"
-                                                class="btn btn-xs btn-primary ml-1"
-                                                @click="applyCustomEtats()">
-                                            <i class="fas fa-filter"></i> {{ __('Appliquer') }}
-                                        </button>
-                                    </div>
-                                </div>
+                                </template>
                             </div>
-                        </div>
+                        </template>
                     @endif
+                </div>
+            </div>
 
-                    <div class="row align-items-center">
-                        <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'col-md-5 mb-2 mb-md-0' : 'col-md-4 mb-2 mb-md-0') : 'col-md-6 mx-auto' }}">
-                            <div class="input-group input-group-sm p-0">
-                                <input
-                                    type="text"
-                                    x-model="search"
-                                    @keydown.enter.prevent="fetchItems()"
-                                    @keydown.escape="clearSearch()"
-                                    id="{{ $channelSlug }}-search"
-                                    class="form-control crud-search-input"
-                                    placeholder="{{ __('Core::msg.search') }} ..."
-                                    autocomplete="off"
-                                >
-                                <div class="input-group-append">
-                                    <button
-                                        type="button"
-                                        x-show="search && search.length > 0"
-                                        x-cloak
-                                        @click="clearSearch()"
-                                        class="btn btn-default"
-                                        title="{{ __('Effacer la recherche') }}"
-                                    >
-                                        <i class="fas fa-times text-muted"></i>
-                                    </button>
-                                    <button type="button" @click="fetchItems()" class="btn btn-default" title="{{ __('Core::msg.search') }}">
-                                        <i class="fas fa-search"></i>
-                                    </button>
-                                </div>
-                            </div>
+            {{-- Ligne 2 conditionnelle : Situations pédagogiques (quand une situation est active) --}}
+            @if(!$isMany)
+                <div x-data="realisationTacheSituations(@js($resolvedSituationWorkflowMap))"
+                     x-show="Boolean(activeSituation)"
+                     x-cloak
+                     id="situation-pedagogique-container"
+                     class="aui-crud-subbar flex-col items-stretch gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="situation-filter-pills flex flex-wrap items-center gap-1.5">
+                            <span class="aui-crud-subbar-label mr-1 inline-flex items-center gap-1">
+                                <i class="fas fa-layer-group" style="color: var(--aui-brand);"></i>
+                                <span>{{ __('Situation') }}</span>
+                            </span>
+                            <button type="button"
+                                    class="aui-btn aui-btn-ghost aui-btn-xs situation-pill"
+                                    @click="selectSituation('')">
+                                <i class="fas fa-times"></i>
+                                <span>{{ __('Toutes / Masquer') }}</span>
+                            </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-xs situation-pill"
+                                    :class="activeSituation === 'SITUATION_TRAVAIL' ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                    @click="selectSituation('SITUATION_TRAVAIL')">
+                                <i class="fas fa-hammer"></i>
+                                <span>{{ __('En Travail') }}</span>
+                            </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-xs situation-pill"
+                                    :class="activeSituation === 'SITUATION_BLOCAGE' ? 'aui-btn-danger' : 'aui-btn-danger-soft'"
+                                    @click="selectSituation('SITUATION_BLOCAGE')">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>{{ __('En Blocage') }}</span>
+                            </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-xs situation-pill"
+                                    :class="activeSituation === 'SITUATION_ATTENTE' ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                    @click="selectSituation('SITUATION_ATTENTE')">
+                                <i class="fas fa-hourglass-half"></i>
+                                <span>{{ __('En Attente') }}</span>
+                            </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-xs situation-pill"
+                                    :class="activeSituation === 'SITUATION_TERMINEE' ? 'aui-btn-success' : 'aui-btn-secondary'"
+                                    @click="selectSituation('SITUATION_TERMINEE')">
+                                <i class="fas fa-check-circle"></i>
+                                <span>{{ __('Terminées') }}</span>
+                            </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-xs situation-pill"
+                                    :class="activeSituation === 'SITUATION_PAUSE_ABSENCE' ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                    @click="selectSituation('SITUATION_PAUSE_ABSENCE')">
+                                <i class="fas fa-pause-circle"></i>
+                                <span>{{ __('En Pause / Absent') }}</span>
+                            </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-xs situation-pill"
+                                    :class="activeSituation === 'SITUATION_INACTIF_SEANCE' ? 'aui-btn-danger' : 'aui-btn-danger-soft'"
+                                    @click="selectSituation('SITUATION_INACTIF_SEANCE')">
+                                <i class="fas fa-user-clock"></i>
+                                <span>{{ __('Inactifs Séance') }}</span>
+                            </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-xs situation-pill"
+                                    :class="activeSituation === 'SITUATION_INACTIF_JOUR' ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                    @click="selectSituation('SITUATION_INACTIF_JOUR')">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>{{ __('Inactifs Journée') }}</span>
+                            </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-xs situation-pill"
+                                    :class="activeSituation === 'SITUATION_CUSTOM' ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                    @click="selectSituation('SITUATION_CUSTOM')">
+                                <i class="fas fa-sliders-h"></i>
+                                <span>{{ __('Personnalisée...') }}</span>
+                            </button>
                         </div>
 
-                        @foreach($resolvedFilters as $filter)
-                            @php
-                                $fieldKey = $filter['field'];
-                                $isHiddenFilter = !empty($filter['hidden']);
-                                $colClass = $isMany ? 'col-md-3 mb-2 mb-md-0' : 'col-md-3 mb-2 mb-md-1';
-                                $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
-                                $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
-                                $selectId = 'filter_' . str_replace('.', '_', $fieldKey);
-                                $currentFilterVal = (string) ($initialFilterValues[$fieldKey] ?? request()->query($fieldKey, ''));
-                            @endphp
-                            <div class="{{ $colClass }}{{ $isHiddenFilter ? ' d-none' : '' }}">
-                                <select id="{{ $selectId }}"
-                                        class="form-control form-control-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
-                                        data-gapp-filter="{{ $fieldKey }}"
-                                        data-placeholder="{{ $placeholder }}"
-                                        @if(!empty($filter['targetDynamicDropdown']))
-                                            data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
-                                            data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
-                                            data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
-                                        @endif>
-                                    <option value=""></option>
-                                    @foreach(($filter['options'] ?? []) as $opt)
-                                        <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && $currentFilterVal !== '' && $currentFilterVal === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
-                                    @endforeach
-                                </select>
+                        <div id="custom-etats-panel"
+                             x-show="activeSituation === 'SITUATION_CUSTOM'"
+                             x-cloak>
+                            <div class="flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5"
+                                 style="background-color: var(--aui-surface); border-color: var(--aui-border);">
+                                <span class="text-xs font-semibold" style="color: var(--aui-text-muted);">{{ __('États :') }}</span>
+                                @foreach($resolvedWorkflowTachesList as $wf)
+                                    <label for="{{ $channelSlug }}_wf_check_{{ $wf->code }}"
+                                           class="inline-flex cursor-pointer items-center gap-1.5 text-xs"
+                                           style="color: var(--aui-text);">
+                                        <input class="aui-checkbox custom-etat-checkbox"
+                                               type="checkbox"
+                                               id="{{ $channelSlug }}_wf_check_{{ $wf->code }}"
+                                               value="{{ $wf->code }}"
+                                               :checked="selectedCustomCodes.includes('{{ $wf->code }}')"
+                                               @change="toggleCustomCode('{{ $wf->code }}', $event.target.checked)">
+                                        <span>{{ $wf->titre ?? $wf->code }}</span>
+                                    </label>
+                                @endforeach
+                                <button type="button"
+                                        id="btn-apply-custom-etats"
+                                        class="aui-btn aui-btn-primary aui-btn-xs"
+                                        @click="applyCustomEtats()">
+                                    <i class="fas fa-filter"></i>
+                                    <span>{{ __('Appliquer') }}</span>
+                                </button>
                             </div>
-                        @endforeach
+                        </div>
                     </div>
                 </div>
+            @endif
 
-                <div x-show="viewType === 'table'">
-                    @include('PkgRealisationTache::realisationTache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            {{-- Barre de recherche & filtres dynamiques stateless --}}
+            <div class="border-b px-4 py-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                <div class="grid grid-cols-1 items-center gap-2.5 md:grid-cols-12">
+                    <div class="{{ count($resolvedFilters) > 0 ? ($isMany ? 'md:col-span-5' : 'md:col-span-4') : 'md:col-span-6 md:col-start-4' }}">
+                        <div class="relative flex items-center">
+                            <span class="pointer-events-none absolute left-2.5 text-xs" style="color: var(--aui-text-muted);">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input
+                                type="text"
+                                x-model="search"
+                                @keydown.enter.prevent="fetchItems()"
+                                @keydown.escape="clearSearch()"
+                                id="{{ $channelSlug }}-search"
+                                class="aui-input aui-input-sm crud-search-input pl-8 pr-8"
+                                placeholder="{{ __('Core::msg.search') }} ..."
+                                autocomplete="off"
+                            >
+                            <button
+                                type="button"
+                                x-show="search && search.length > 0"
+                                x-cloak
+                                @click="clearSearch()"
+                                class="absolute right-2 flex h-5 w-5 items-center justify-center rounded text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                style="color: var(--aui-text-muted);"
+                                title="{{ __('Effacer la recherche') }}"
+                            >
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    @foreach($resolvedFilters as $filter)
+                        @php
+                            $fieldKey = $filter['field'];
+                            $isHiddenFilter = !empty($filter['hidden']);
+                            $placeholder = $filter['placeholder'] ?? ($filter['label'] ?? ucfirst($fieldKey));
+                            $hasColorOptions = collect($filter['options'] ?? [])->contains(fn ($opt) => !empty($opt['color']));
+                            $selectId = 'filter_' . str_replace('.', '_', $fieldKey);
+                            $currentFilterVal = (string) ($initialFilterValues[$fieldKey] ?? request()->query($fieldKey, ''));
+                        @endphp
+                        <div class="md:col-span-3{{ $isHiddenFilter ? ' hidden' : '' }}">
+                            <select id="{{ $selectId }}"
+                                    class="aui-select aui-select-sm select2{{ $hasColorOptions ? ' select2Color' : '' }}"
+                                    data-gapp-filter="{{ $fieldKey }}"
+                                    data-placeholder="{{ $placeholder }}"
+                                    @if(!empty($filter['targetDynamicDropdown']))
+                                        data-target-dropdown="{{ $filter['targetDynamicDropdown'] }}"
+                                        data-target-api-url="{{ $filter['targetDynamicDropdownApiUrl'] ?? '' }}"
+                                        data-target-filter="{{ $filter['targetDynamicDropdownFilter'] ?? $fieldKey }}"
+                                    @endif>
+                                <option value=""></option>
+                                @foreach(($filter['options'] ?? []) as $opt)
+                                    <option value="{{ $opt['id'] }}"@if(!empty($opt['color'])) data-color="{{ $opt['color'] }}"@endif @if(!$isMany && $currentFilterVal !== '' && $currentFilterVal === (string) $opt['id']) selected @endif>{{ $opt['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div x-show="viewType === 'table'">
+                @include('PkgRealisationTache::realisationTache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+            </div>
+
+            @if(!$isMany)
+                <div x-show="viewType === 'kanban'" x-cloak>
+                    @include('PkgRealisationTache::realisationTache.custom._kanban', [
+                        'channelSlug' => $channelSlug,
+                        'workflowTachesList' => $resolvedWorkflowTachesList,
+                        'etatsByFormateurAndWorkflow' => $resolvedEtatsByFormateur,
+                        'etatsByFormateur' => $resolvedEtatsByFormateurList,
+                        'isKanbanApprenantOnly' => $resolvedIsKanbanApprenantOnly,
+                    ])
                 </div>
 
-                @if(!$isMany)
-                    <div x-show="viewType === 'kanban'" x-cloak>
-                        @include('PkgRealisationTache::realisationTache.custom._kanban', [
-                            'channelSlug' => $channelSlug,
-                            'workflowTachesList' => $resolvedWorkflowTachesList,
-                            'etatsByFormateurAndWorkflow' => $resolvedEtatsByFormateur,
-                            'etatsByFormateur' => $resolvedEtatsByFormateurList,
-                            'isKanbanApprenantOnly' => $resolvedIsKanbanApprenantOnly,
-                        ])
-                    </div>
+                <div x-show="viewType === 'table-evaluation'" x-cloak>
+                    @include('PkgRealisationTache::realisationTache.custom._table_evaluation', [
+                        'channelSlug' => $channelSlug,
+                    ])
+                </div>
 
-                    <div x-show="viewType === 'table-evaluation'" x-cloak>
-                        @include('PkgRealisationTache::realisationTache.custom._table_evaluation', [
-                            'channelSlug' => $channelSlug,
-                        ])
-                    </div>
-                @endif
+                <div x-show="viewType === 'widgets'" x-cloak>
+                    @include('PkgRealisationTache::realisationTache._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                </div>
+            @endif
 
-                <!-- Barre d'actions groupées -->
-                <div class="crud-bulk-action align-items-center justify-content-between"
-                     :class="selectedIds.length > 0 ? 'd-flex' : 'd-none'">
-                    <span class="bulk-selected-count-container">
-                        <strong><span class="bulk-selected-count" x-text="selectedIds.length"></span> {{ __('élément(s) sélectionné(s)') }}</strong>
+            {{-- Barre d'actions groupées (sticky au scroll) --}}
+            <div class="crud-bulk-action aui-bulk-bar"
+                 :class="selectedIds.length > 0 ? 'flex' : 'hidden'">
+                <div class="flex items-center gap-2">
+                    <span class="bulk-selected-count-container aui-badge aui-badge-brand aui-tabular font-semibold">
+                        <span class="bulk-selected-count" x-text="selectedIds.length"></span>
+                        <span>{{ __('élément(s) sélectionné(s)') }}</span>
                     </span>
-                    <span>
-                        @can('edit-realisationTache')
-                            <button type="button" class="btn btn-sm btn-info mr-2" @click="openBulkEdit()">
-                                <i class="fas fa-edit mr-1"></i> {{ __('Core::msg.edit') }}
-                            </button>
-                        @endcan
-                        @can('destroy-realisationTache')
-                            <button type="button" class="btn btn-sm btn-outline-danger" @click="bulkDelete()">
-                                <i class="fas fa-trash-alt mr-1"></i> {{ __('Core::msg.delete') }}
-                            </button>
-                        @endcan
-                    </span>
+                    <button type="button"
+                            class="aui-btn aui-btn-ghost aui-btn-xs"
+                            @click="selectedIds = []"
+                            title="{{ __('Tout désélectionner') }}">
+                        <i class="fas fa-times"></i>
+                        <span>{{ __('Désélectionner') }}</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    @can('edit-realisationTache')
+                        <button type="button" class="aui-btn aui-btn-primary aui-btn-sm" @click="openBulkEdit()">
+                            <i class="fas fa-edit"></i>
+                            <span>{{ __('Core::msg.edit') }}</span>
+                        </button>
+                    @endcan
+                    @can('destroy-realisationTache')
+                        <button type="button" class="aui-btn aui-btn-danger-soft aui-btn-sm" @click="bulkDelete()">
+                            <i class="fas fa-trash-alt"></i>
+                            <span>{{ __('Core::msg.delete') }}</span>
+                        </button>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -494,16 +537,19 @@
         'modalIdPrefix' => $modalIdPrefix,
     ])
 
-    {{-- Modale Livrables (hors <form>, niveau racine iziModal) --}}
-    <div id="{{ $channelSlug }}-livrables-modal"
-         class="iziModal"
-         data-gapp-modal="{{ $channelSlug }}-livrables"
-         data-width="760">
-        <div x-data="realisationTacheLivrablesModal('{{ $channel }}')" x-cloak>
-            <div class="p-2">
-                <div class="bg-light border rounded p-3 mb-3">
-                    <div class="font-weight-bold text-dark mb-1" x-text="item?.tache_display_title || item?.tache_titre || '—'"></div>
-                    <div class="small text-muted d-flex flex-wrap" style="gap: 12px;">
+    {{-- Modale Livrables (ActiveUI, niveau racine) --}}
+    <x-ui.modal
+        id="{{ $channelSlug }}-livrables-modal"
+        name="{{ $channelSlug }}-livrables"
+        :title="__('Livrables de la tâche')"
+        size="lg"
+        :flush="true"
+    >
+        <div x-data="realisationTacheLivrablesModal('{{ $channel }}')" x-cloak class="flex min-h-0 flex-1 flex-col">
+            <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+                <div class="rounded-lg border p-3.5" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <div class="mb-1 text-sm font-semibold" style="color: var(--aui-text);" x-text="item?.tache_display_title || item?.tache_titre || '—'"></div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs" style="color: var(--aui-text-muted);">
                         <span>
                             <i class="fas fa-user mr-1"></i>
                             <strong>{{ __('Apprenant :') }}</strong>
@@ -518,35 +564,39 @@
                 </div>
 
                 <template x-if="(item?.livrables_visibles || []).length === 0">
-                    <div class="text-center text-muted py-4 border rounded bg-white">
-                        <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                    <div class="rounded-lg border py-8 text-center text-sm"
+                         style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text-muted);">
+                        <i class="fas fa-inbox mb-2 block text-lg opacity-60"></i>
                         <span>{{ __('Aucun livrable attendu pour cette tâche.') }}</span>
                     </div>
                 </template>
 
-                <ul class="list-group mb-3" x-show="(item?.livrables_visibles || []).length > 0">
+                <ul class="divide-y overflow-hidden rounded-lg border"
+                    style="border-color: var(--aui-border); background-color: var(--aui-surface);"
+                    x-show="(item?.livrables_visibles || []).length > 0">
                     <template x-for="liv in (item?.livrables_visibles || [])" :key="liv.id">
-                        <li class="list-group-item d-flex align-items-center justify-content-between flex-wrap" style="gap: 8px;">
-                            <div class="d-flex align-items-start" style="gap: 10px; min-width: 0; flex: 1 1 240px;">
-                                <i :class="(liv.icon || 'fas fa-file') + ' mt-1 text-info'"></i>
+                        <li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                            <div class="flex min-w-0 flex-1 items-start gap-2.5">
+                                <i :class="liv.icon || 'fas fa-file'" class="mt-0.5 shrink-0 text-sm" style="color: var(--aui-brand);"></i>
                                 <div class="min-w-0">
-                                    <div class="font-weight-bold text-dark" x-text="liv.titre || '—'"></div>
+                                    <div class="text-sm font-medium" style="color: var(--aui-text);" x-text="liv.titre || '—'"></div>
                                     <template x-if="liv.sous_titre">
-                                        <small class="text-muted d-block" x-text="liv.sous_titre"></small>
+                                        <div class="text-xs" style="color: var(--aui-text-muted);" x-text="liv.sous_titre"></div>
                                     </template>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
-                                <span class="badge"
-                                      :class="liv.manquant ? 'badge-warning' : 'badge-success'"
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="aui-badge aui-badge-dot"
+                                      :class="liv.manquant ? 'aui-badge-warning' : 'aui-badge-success'"
                                       x-text="liv.manquant ? '{{ __('Manquant') }}' : '{{ __('Déposé') }}'"></span>
 
                                 <template x-if="!liv.manquant && liv.lien">
                                     <a :href="liv.lien"
                                        target="_blank"
                                        rel="noopener"
-                                       class="btn btn-xs btn-outline-info">
-                                        <i class="fas fa-external-link-alt mr-1"></i>{{ __('Ouvrir') }}
+                                       class="aui-btn aui-btn-secondary aui-btn-xs">
+                                        <i class="fas fa-external-link-alt"></i>
+                                        <span>{{ __('Ouvrir') }}</span>
                                     </a>
                                 </template>
 
@@ -554,33 +604,36 @@
                                     <a :href="liv.dev_url"
                                        target="_blank"
                                        rel="noopener"
-                                       class="btn btn-xs btn-outline-dark"
+                                       class="aui-btn aui-btn-secondary aui-btn-xs"
                                        title="{{ __('Ouvrir le code dans l’éditeur web VS Code (.dev)') }}">
-                                        <i class="fas fa-code mr-1"></i>.dev
+                                        <i class="fas fa-code"></i>
+                                        <span>.dev</span>
                                     </a>
                                 </template>
                             </div>
                         </li>
                     </template>
                 </ul>
+            </div>
 
-                <div class="modal-footer px-0 pb-0 pt-2 border-top d-flex justify-content-between align-items-center">
-                    <div>
-                        <template x-if="item?.livrables_url">
-                            <a :href="item.livrables_url" class="btn btn-sm btn-outline-info">
-                                <i class="fas fa-folder-open mr-1"></i>{{ __('Voir tous les livrables du projet') }}
-                            </a>
-                        </template>
-                    </div>
-                    <button type="button" class="btn btn-default btn-sm" @click="close()">
-                        <i class="fas fa-times mr-1"></i>{{ __('Fermer') }}
-                    </button>
+            <div class="aui-modal-footer justify-between">
+                <div>
+                    <template x-if="item?.livrables_url">
+                        <a :href="item.livrables_url" class="aui-btn aui-btn-secondary aui-btn-sm">
+                            <i class="fas fa-folder-open"></i>
+                            <span>{{ __('Voir tous les livrables du projet') }}</span>
+                        </a>
+                    </template>
                 </div>
+                <button type="button" class="aui-btn aui-btn-secondary aui-btn-sm" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Fermer') }}</span>
+                </button>
             </div>
         </div>
-    </div>
+    </x-ui.modal>
 
-    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme nœuds iziModal frères de niveau racine --}}
+    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
         'channel' => 'realisationTache.historiqueRealisationTaches',
         'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
@@ -692,11 +745,10 @@ window.realisationTacheLivrablesModal = function (channel) {
         item: null,
 
         init() {
-            this.modalEl = this.$el.closest('.iziModal');
+            this.modalEl = this.$el.closest('[data-gapp-modal], .iziModal');
             if (this.modalEl && window.GappUI?.IziModalAdapter) {
                 window.GappUI.IziModalAdapter.ensureInit(this.modalEl, {
                     title: '{{ __("Livrables de la tâche") }}',
-                    headerColor: '#17a2b8',
                     width: 760,
                 });
             }
@@ -715,7 +767,6 @@ window.realisationTacheLivrablesModal = function (channel) {
                 if (this.modalEl && window.GappUI?.IziModalAdapter) {
                     window.GappUI.IziModalAdapter.open(this.modalEl, {
                         title: modalTitle,
-                        headerColor: '#17a2b8',
                         width: 760,
                     });
                 }
@@ -729,6 +780,7 @@ window.realisationTacheLivrablesModal = function (channel) {
         }
     };
 };
+
 window.realisationTacheSituations = function (situationWorkflowMap) {
     return {
         situationWorkflowMap: situationWorkflowMap || {},
@@ -782,6 +834,11 @@ window.realisationTacheSituations = function (situationWorkflowMap) {
             }
         },
 
+        syncFiltersDom(grid) {
+            const rootEl = typeof grid.gridRootEl === 'function' ? grid.gridRootEl() : grid.$el;
+            window.GappUI?.Select2Adapter?.syncFromForm(rootEl, grid.filters, 'select.select2[data-gapp-filter]');
+        },
+
         selectSituation(code) {
             const grid = this.grid;
             if (!grid) return;
@@ -790,14 +847,14 @@ window.realisationTacheSituations = function (situationWorkflowMap) {
                 grid.filters.situation_pedagogique = '';
                 grid.filters.custom_etats = '';
                 this.selectedCustomCodes = [];
-                window.GappUI?.Select2Adapter?.syncFromForm(grid.$el, grid.filters, 'select.select2[data-gapp-filter]');
+                this.syncFiltersDom(grid);
                 grid.applyFilters();
                 return;
             }
 
             if (code === 'SITUATION_CUSTOM') {
                 grid.filters.situation_pedagogique = 'SITUATION_CUSTOM';
-                window.GappUI?.Select2Adapter?.syncFromForm(grid.$el, grid.filters, 'select.select2[data-gapp-filter]');
+                this.syncFiltersDom(grid);
                 return;
             }
 
@@ -806,7 +863,7 @@ window.realisationTacheSituations = function (situationWorkflowMap) {
             grid.filters.custom_etats = '';
             grid.filters.situation_pedagogique = code;
             this.syncCheckboxesForSituation(code);
-            window.GappUI?.Select2Adapter?.syncFromForm(grid.$el, grid.filters, 'select.select2[data-gapp-filter]');
+            this.syncFiltersDom(grid);
             grid.applyFilters();
         },
 
@@ -829,7 +886,7 @@ window.realisationTacheSituations = function (situationWorkflowMap) {
             if (!grid) return;
             grid.filters.situation_pedagogique = 'SITUATION_CUSTOM';
             grid.filters.custom_etats = this.selectedCustomCodes.join(',');
-            window.GappUI?.Select2Adapter?.syncFromForm(grid.$el, grid.filters, 'select.select2[data-gapp-filter]');
+            this.syncFiltersDom(grid);
             grid.applyFilters();
         }
     };

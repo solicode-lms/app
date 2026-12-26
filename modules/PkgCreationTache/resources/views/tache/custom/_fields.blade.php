@@ -28,21 +28,22 @@
         seuilInputEl.max = '100';
         seuilInputEl.placeholder = "Hérité de l'affectation (défaut : 50%)";
 
-        const seuilGroup = seuilInputEl.closest('.form-group');
-        // Enrichir l'input avec le suffixe % et l'aide contextuelle sans casser le DOM Alpine
-        if (seuilGroup && !seuilInputEl.parentElement.classList.contains('input-group')) {
+        const seuilGroup = seuilInputEl.closest('[x-show]') || seuilInputEl.parentElement;
+        if (seuilGroup && !seuilInputEl.dataset.auiPercentWrapped) {
+            seuilInputEl.dataset.auiPercentWrapped = '1';
             const wrapper = document.createElement('div');
-            wrapper.className = 'input-group';
+            wrapper.className = 'flex items-center gap-1.5';
             seuilInputEl.parentNode.insertBefore(wrapper, seuilInputEl);
+            seuilInputEl.classList.add('flex-1', 'min-w-0');
             wrapper.appendChild(seuilInputEl);
 
-            const append = document.createElement('div');
-            append.className = 'input-group-append';
-            append.innerHTML = '<span class="input-group-text">%</span>';
-            wrapper.appendChild(append);
+            const suffix = document.createElement('span');
+            suffix.className = 'aui-badge aui-badge-neutral shrink-0 px-2.5 py-1.5 text-xs font-semibold';
+            suffix.textContent = '%';
+            wrapper.appendChild(suffix);
 
-            const help = document.createElement('small');
-            help.className = 'form-text text-muted';
+            const help = document.createElement('p');
+            help.className = 'aui-help';
             help.textContent = "Laissez vide pour hériter du seuil défini sur l'affectation du groupe (ou 50% par défaut).";
             wrapper.insertAdjacentElement('afterend', help);
         }

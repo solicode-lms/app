@@ -6,7 +6,6 @@
 namespace Modules\PkgCreationTache\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
-use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCompetences\Services\PhaseEvaluationService;
@@ -20,7 +19,6 @@ use Modules\PkgCreationTache\App\Imports\TacheImport;
 use Modules\PkgCreationTache\App\Requests\TacheRequest;
 use Modules\PkgCreationTache\Services\PhaseProjetService;
 use Modules\PkgCreationTache\Services\TacheService;
-use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Models\EtatRealisationTache;
@@ -81,8 +79,6 @@ class BaseTacheController extends CrudController
     protected TacheAffectationService $tacheAffectationService;
     protected RealisationTacheService $realisationTacheService;
     protected UserService $userService;
-    protected PresenceService $presenceService;
-    protected FormateurService $formateurService;
     protected AffectationProjetService $affectationProjetService;
 
     /**
@@ -101,8 +97,6 @@ class BaseTacheController extends CrudController
         TacheAffectationService $tacheAffectationService,
         RealisationTacheService $realisationTacheService,
         UserService $userService,
-        PresenceService $presenceService,
-        FormateurService $formateurService,
         AffectationProjetService $affectationProjetService
     ) {
         parent::__construct();
@@ -119,8 +113,6 @@ class BaseTacheController extends CrudController
         $this->tacheAffectationService = $tacheAffectationService;
         $this->realisationTacheService = $realisationTacheService;
         $this->userService = $userService;
-        $this->presenceService = $presenceService;
-        $this->formateurService = $formateurService;
         $this->affectationProjetService = $affectationProjetService;
     }
 
@@ -164,13 +156,6 @@ class BaseTacheController extends CrudController
             'realisationTaches' => $this->realisationTacheService->all(),
             'users' => $this->userService->all(),
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
-            'liveCodingPermissions' => $this->buildEntityPermissions('liveCoding'),
-            'presences' => $this->presenceService->all(),
-            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
-            'revisionTachePermissions' => $this->buildEntityPermissions('revisionTache'),
-            'formateurs' => $this->formateurService->all(),
-            'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
             'affectationProjets' => $this->affectationProjetService->all(),
             'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
         ];

@@ -4,12 +4,32 @@
     "MobilisationUa": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T17:03:22.545Z"
+      "updated_at": "2026-12-26T12:22:03.085Z",
+      "generation_mode": "full_crud"
     },
     "Projet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T13:44:57.423Z"
+      "updated_at": "2026-12-26T12:22:22.421Z",
+      "generation_mode": "full_crud"
+    },
+    "Livrable": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T12:21:36.256Z",
+      "generation_mode": "full_crud"
+    },
+    "Resource": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T12:21:45.179Z",
+      "generation_mode": "full_crud"
+    },
+    "EquipeProjet": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T12:21:54.057Z",
+      "generation_mode": "full_crud"
     }
   }
 }

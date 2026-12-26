@@ -11,6 +11,7 @@ use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
@@ -31,6 +32,9 @@ use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
+use Modules\PkgRealisationTache\Models\EtatRealisationTache;
+use Modules\PkgRealisationTache\Services\RealisationTacheService;
+use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgSessions\Services\SessionFormationService;
 
 /**
@@ -40,6 +44,8 @@ use Modules\PkgSessions\Services\SessionFormationService;
  */
 class BaseProjetController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'projet';
     protected string $viewPrefix = 'PkgCreationProjet::projet';
     protected string $routePrefix = 'projets';
@@ -78,6 +84,10 @@ class BaseProjetController extends CrudController
     protected ApprenantService $apprenantService;
     protected LivrableService $livrableService;
     protected RealisationProjetService $realisationProjetService;
+    protected TacheService $tacheService;
+    protected TacheAffectationService $tacheAffectationService;
+    protected RealisationTacheService $realisationTacheService;
+    protected UserService $userService;
     protected UniteApprentissageService $uniteApprentissageService;
     protected PhaseProjetService $phaseProjetService;
     protected PhaseEvaluationService $phaseEvaluationService;
@@ -85,7 +95,6 @@ class BaseProjetController extends CrudController
     protected MobilisationUaService $mobilisationUaService;
     protected SysColorService $sysColorService;
     protected NatureLivrableService $natureLivrableService;
-    protected TacheService $tacheService;
 
     /**
      * Initialise les services nécessaires à l'entité Projet et à ses sélecteurs relationnels.
@@ -102,14 +111,17 @@ class BaseProjetController extends CrudController
         ApprenantService $apprenantService,
         LivrableService $livrableService,
         RealisationProjetService $realisationProjetService,
+        TacheService $tacheService,
+        TacheAffectationService $tacheAffectationService,
+        RealisationTacheService $realisationTacheService,
+        UserService $userService,
         UniteApprentissageService $uniteApprentissageService,
         PhaseProjetService $phaseProjetService,
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
         MobilisationUaService $mobilisationUaService,
         SysColorService $sysColorService,
-        NatureLivrableService $natureLivrableService,
-        TacheService $tacheService
+        NatureLivrableService $natureLivrableService
     ) {
         parent::__construct();
         $this->service = $projetService;
@@ -124,6 +136,10 @@ class BaseProjetController extends CrudController
         $this->apprenantService = $apprenantService;
         $this->livrableService = $livrableService;
         $this->realisationProjetService = $realisationProjetService;
+        $this->tacheService = $tacheService;
+        $this->tacheAffectationService = $tacheAffectationService;
+        $this->realisationTacheService = $realisationTacheService;
+        $this->userService = $userService;
         $this->uniteApprentissageService = $uniteApprentissageService;
         $this->phaseProjetService = $phaseProjetService;
         $this->phaseEvaluationService = $phaseEvaluationService;
@@ -131,7 +147,6 @@ class BaseProjetController extends CrudController
         $this->mobilisationUaService = $mobilisationUaService;
         $this->sysColorService = $sysColorService;
         $this->natureLivrableService = $natureLivrableService;
-        $this->tacheService = $tacheService;
     }
 
     /**
@@ -173,6 +188,14 @@ class BaseProjetController extends CrudController
             'livrables' => $this->livrableService->all(),
             'realisationProjets' => $this->realisationProjetService->all(),
             'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
+            'taches' => $this->tacheService->all(),
+            'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
+            'tacheAffectations' => $this->tacheAffectationService->all(),
+            'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
+            'realisationTaches' => $this->realisationTacheService->all(),
+            'users' => $this->userService->all(),
+            'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
+            'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
             'uniteApprentissages' => $this->uniteApprentissageService->all(),
             'mobilisationUaPermissions' => $this->buildEntityPermissions('mobilisationUa'),
             'equipeProjets' => EquipeProjet::with('sysColor')->get(),
@@ -185,7 +208,6 @@ class BaseProjetController extends CrudController
             'sysColors' => $this->sysColorService->all(),
             'equipeProjetPermissions' => $this->buildEntityPermissions('equipeProjet'),
             'natureLivrables' => $this->natureLivrableService->all(),
-            'taches' => $this->tacheService->all(),
             'livrablePermissions' => $this->buildEntityPermissions('livrable'),
             'resourcePermissions' => $this->buildEntityPermissions('resource'),
         ];

@@ -49,294 +49,321 @@
 @endphp
 
 @section('realisationTache-form')
-<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form">
-    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
-        {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
-        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'main' }"
-                   @click.prevent="activeTab = 'main'">
-                    <i class="fas fa-laptop-code mr-1"></i> {{ __('PkgRealisationTache::realisationTache.singular') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'historiqueRealisationTaches' }"
-                   @click.prevent="activeTab = 'historiqueRealisationTaches'">
-                    <i class="fas fa-history mr-1"></i> {{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}
-                </a>
-            </li>
-        </ul>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('Core::msg.add') . ' : ' . __('PkgRealisationTache::realisationTache.singular')"
+    size="xl"
+    :flush="true"
+>
+    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        <div x-show="mode === 'edit'"
+             x-cloak
+             class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
+             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'main'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'main'">
+                <i class="fas fa-laptop-code"></i>
+                <span>{{ __('PkgRealisationTache::realisationTache.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
+                    :style="activeTab === 'historiqueRealisationTaches'
+                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
+                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
+                    @click="activeTab = 'historiqueRealisationTaches'">
+                <i class="fas fa-history"></i>
+                <span>{{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}</span>
+            </button>
+        </div>
 
+        <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
-              class="crud-form custom-form"
+              class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
               novalidate>
-            <div class="px-1 pt-1 pb-2">
-                <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
-
-                <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
-                    <i class="fas fa-info-circle text-info mr-1"></i>
-                    {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
-                </div>
-
-                <h6 class="debut-groupe-title text-info">{{ __('Informations générales') }}</h6>
-                <hr class="debut-groupe-hr">
-                <div class="row">
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('tache_id')">
-                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('tache_id')" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="tache_id"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_tache_id"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_tache_id">
-                            {{ ucfirst(__('PkgCreationTache::tache.singular')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                        <select
-                            id="{{ $modalIdPrefix }}_tache_id"
-                            name="tache_id"
-                            class="form-control select2"
-                            :class="{ 'is-invalid': errors.tache_id, 'bg-light': isReadOnly('tache_id') }"
-                            :required="mode !== 'bulk'"
-                            :disabled="isLocked('tache_id') || isReadOnly('tache_id')"
-                        >
-                            <option value="">{{ __('Sélectionnez une option') }}</option>
-                            @foreach(($taches ?? collect()) as $tache)
-                                <option value="{{ $tache->id }}">
-                                    {{ $tache }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="invalid-feedback d-block" x-show="errors.tache_id" x-text="errors.tache_id?.[0]"></div>
-                    </div>
-
-
-
-
-                </div>
-                <h6 class="debut-groupe-title text-info">{{ __('État') }}</h6>
-                <hr class="debut-groupe-hr">
-                <div class="row">
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('etat_realisation_tache_id')">
-                        <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('etat_realisation_tache_id')" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="etat_realisation_tache_id"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_etat_realisation_tache_id"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_etat_realisation_tache_id">
-                            {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }}
-                            <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                        </label>
-                        <select
-                            id="{{ $modalIdPrefix }}_etat_realisation_tache_id"
-                            name="etat_realisation_tache_id"
-                            class="form-control select2 select2Color"
-                            :class="{ 'is-invalid': errors.etat_realisation_tache_id, 'bg-light': isReadOnly('etat_realisation_tache_id') }"
-                            :required="mode !== 'bulk'"
-                            :disabled="isLocked('etat_realisation_tache_id') || isReadOnly('etat_realisation_tache_id')"
-                        >
-                            <option value="">{{ __('Sélectionnez une option') }}</option>
-                            @foreach(($etatRealisationTaches ?? collect()) as $etatRealisationTache)
-                                <option value="{{ $etatRealisationTache->id }}" data-color="{{ $etatRealisationTache->sysColor?->hex }}">
-                                    {{ $etatRealisationTache }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="invalid-feedback d-block" x-show="errors.etat_realisation_tache_id" x-text="errors.etat_realisation_tache_id?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('note')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="note"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_note"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_note">
-                            {{ ucfirst(__('PkgRealisationTache::realisationTache.note')) }}
-                        </label>
-                        <input
-                            id="{{ $modalIdPrefix }}_note"
-                            name="note"
-                            type="number"
-                            step="0.01"
-                            class="form-control"
-                            :class="{ 'is-invalid': errors.note, 'bg-light': isReadOnly('note') }"
-                            :readonly="isReadOnly('note')"
-                            :disabled="isLocked('note')"
-                            placeholder="{{ __('PkgRealisationTache::realisationTache.note') }}"
-                            x-model="form.note"
-                            @input="markBulkField('note')"
-                        >
-                        <div class="invalid-feedback d-block" x-show="errors.note" x-text="errors.note?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('is_live_coding')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="is_live_coding"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_is_live_coding"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_is_live_coding">
-                            {{ ucfirst(__('PkgRealisationTache::realisationTache.is_live_coding')) }}
-                        </label>
-                        <div class="custom-control custom-switch mt-2">
-                            <input
-                                type="checkbox"
-                                class="custom-control-input"
-                                :class="{ 'bg-light': isReadOnly('is_live_coding') }"
-                                id="{{ $modalIdPrefix }}_is_live_coding"
-                                name="is_live_coding"
-                                :disabled="isLocked('is_live_coding') || isReadOnly('is_live_coding')"
-                                x-model="form.is_live_coding"
-                                @change="markBulkField('is_live_coding')"
-                            >
-                            <label class="custom-control-label" for="{{ $modalIdPrefix }}_is_live_coding" x-text="form.is_live_coding ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></label>
-                        </div>
-                        <div class="invalid-feedback d-block" x-show="errors.is_live_coding" x-text="errors.is_live_coding?.[0]"></div>
-                    </div>
-
-
-
-
-                </div>
-                <h6 class="debut-groupe-title text-info">{{ __('Remarques') }}</h6>
-                <hr class="debut-groupe-hr">
-                <div class="row">
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('remarques_formateur')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="remarques_formateur"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_remarques_formateur"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_remarques_formateur">
-                            {{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_formateur')) }}
-                        </label>
-                        <textarea
-                            id="{{ $modalIdPrefix }}_remarques_formateur"
-                            name="remarques_formateur"
-                            rows="4"
-                            class="form-control richText"
-                            :class="{ 'is-invalid': errors.remarques_formateur, 'bg-light': isReadOnly('remarques_formateur') }"
-                            :readonly="isReadOnly('remarques_formateur')"
-                            :disabled="isLocked('remarques_formateur')"
-                            x-model="form.remarques_formateur"
-                            @input="markBulkField('remarques_formateur')"
-                        ></textarea>
-                        <div class="invalid-feedback d-block" x-show="errors.remarques_formateur" x-text="errors.remarques_formateur?.[0]"></div>
-                    </div>
-
-
-
-                    <div class="form-group col-12 col-md-6" x-show="canEditField('remarques_apprenant')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="remarques_apprenant"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_remarques_apprenant"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_remarques_apprenant">
-                            {{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_apprenant')) }}
-                        </label>
-                        <textarea
-                            id="{{ $modalIdPrefix }}_remarques_apprenant"
-                            name="remarques_apprenant"
-                            rows="4"
-                            class="form-control richText"
-                            :class="{ 'is-invalid': errors.remarques_apprenant, 'bg-light': isReadOnly('remarques_apprenant') }"
-                            :readonly="isReadOnly('remarques_apprenant')"
-                            :disabled="isLocked('remarques_apprenant')"
-                            x-model="form.remarques_apprenant"
-                            @input="markBulkField('remarques_apprenant')"
-                        ></textarea>
-                        <div class="invalid-feedback d-block" x-show="errors.remarques_apprenant" x-text="errors.remarques_apprenant?.[0]"></div>
-                    </div>
-
-
-
-
-                </div>
-                <div class="row">
-                    <div class="form-group col-12 col-md-12" x-show="canEditField('remarque_evaluateur')">
-                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                            <input
-                                type="checkbox"
-                                class="check-input"
-                                value="remarque_evaluateur"
-                                x-model="bulkFields"
-                                id="{{ $modalIdPrefix }}_bulk_field_remarque_evaluateur"
-                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                            >
-                        </div>
-                        <label for="{{ $modalIdPrefix }}_remarque_evaluateur">
-                            {{ ucfirst(__('PkgRealisationTache::realisationTache.remarque_evaluateur')) }}
-                        </label>
-                        <textarea
-                            id="{{ $modalIdPrefix }}_remarque_evaluateur"
-                            name="remarque_evaluateur"
-                            rows="4"
-                            class="form-control richText"
-                            :class="{ 'is-invalid': errors.remarque_evaluateur, 'bg-light': isReadOnly('remarque_evaluateur') }"
-                            :readonly="isReadOnly('remarque_evaluateur')"
-                            :disabled="isLocked('remarque_evaluateur')"
-                            x-model="form.remarque_evaluateur"
-                            @input="markBulkField('remarque_evaluateur')"
-                        ></textarea>
-                        <div class="invalid-feedback d-block" x-show="errors.remarque_evaluateur" x-text="errors.remarque_evaluateur?.[0]"></div>
-                    </div>
-
-
-
-
-                </div>
+            <div x-show="generalError"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);">
+                <i class="fas fa-exclamation-circle mt-0.5 shrink-0"></i>
+                <span x-text="generalError"></span>
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end align-items-center">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
-                </button>
-                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
-                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
-                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
-                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
-                </button>
+            <div x-show="mode === 'bulk'"
+                 x-cloak
+                 class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs"
+                 style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+                <i class="fas fa-info-circle mt-0.5 shrink-0"></i>
+                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
+            </div>
+
+            <h5 class="border-b pb-1 text-xs font-semibold uppercase tracking-wide" style="border-color: var(--aui-border); color: var(--aui-text-secondary);">
+                {{ __('Informations générales') }}
+            </h5>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('tache_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('tache_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="tache_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_tache_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_tache_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgCreationTache::tache.singular')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_tache_id"
+                        name="tache_id"
+                        class="aui-select select2"
+                        :class="{ 'aui-input-error': errors.tache_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('tache_id') || isReadOnly('tache_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($taches ?? collect()) as $tache)
+                            <option value="{{ $tache->id }}">
+                                {{ $tache }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.tache_id" x-text="errors.tache_id?.[0]"></p>
+                </div>
+
+
+
+            </div>
+            <h5 class="border-b pb-1 text-xs font-semibold uppercase tracking-wide" style="border-color: var(--aui-border); color: var(--aui-text-secondary);">
+                {{ __('État') }}
+            </h5>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('etat_realisation_tache_id')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk' && !isLocked('etat_realisation_tache_id')"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="etat_realisation_tache_id"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_etat_realisation_tache_id"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_etat_realisation_tache_id" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }}</span>
+                            <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
+                        </label>
+                    </div>
+                    <select
+                        id="{{ $modalIdPrefix }}_etat_realisation_tache_id"
+                        name="etat_realisation_tache_id"
+                        class="aui-select select2 select2Color"
+                        :class="{ 'aui-input-error': errors.etat_realisation_tache_id }"
+                        :required="mode !== 'bulk'"
+                        :disabled="isLocked('etat_realisation_tache_id') || isReadOnly('etat_realisation_tache_id')"
+                    >
+                        <option value="">{{ __('Sélectionnez une option') }}</option>
+                        @foreach(($etatRealisationTaches ?? collect()) as $etatRealisationTache)
+                            <option value="{{ $etatRealisationTache->id }}" data-color="{{ $etatRealisationTache->sysColor?->hex }}">
+                                {{ $etatRealisationTache }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <p class="aui-error" x-show="errors.etat_realisation_tache_id" x-text="errors.etat_realisation_tache_id?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('note')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="note"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_note"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_note" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.note')) }}</span>
+                        </label>
+                    </div>
+                    <input
+                        id="{{ $modalIdPrefix }}_note"
+                        name="note"
+                        type="number"
+                        step="0.01"
+                        class="aui-input aui-tabular"
+                        :class="{ 'aui-input-error': errors.note }"
+                        :readonly="isReadOnly('note')"
+                        :disabled="isLocked('note')"
+                        placeholder="{{ __('PkgRealisationTache::realisationTache.note') }}"
+                        x-model="form.note"
+                        @input="markBulkField('note')"
+                    >
+
+                    <p class="aui-error" x-show="errors.note" x-text="errors.note?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('is_live_coding')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="is_live_coding"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_is_live_coding"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_is_live_coding" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.is_live_coding')) }}</span>
+                        </label>
+                    </div>
+                    <label for="{{ $modalIdPrefix }}_is_live_coding" class="aui-switch mt-1">
+                        <input
+                            type="checkbox"
+                            class="aui-switch-input"
+                            id="{{ $modalIdPrefix }}_is_live_coding"
+                            name="is_live_coding"
+                            :disabled="isLocked('is_live_coding') || isReadOnly('is_live_coding')"
+                            x-model="form.is_live_coding"
+                            @change="markBulkField('is_live_coding')"
+                        >
+                        <span class="aui-switch-track"></span>
+                        <span class="text-xs font-medium"
+                              style="color: var(--aui-text-secondary);"
+                              x-text="form.is_live_coding ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                    </label>
+
+                    <p class="aui-error" x-show="errors.is_live_coding" x-text="errors.is_live_coding?.[0]"></p>
+                </div>
+
+
+
+            </div>
+            <h5 class="border-b pb-1 text-xs font-semibold uppercase tracking-wide" style="border-color: var(--aui-border); color: var(--aui-text-secondary);">
+                {{ __('Remarques') }}
+            </h5>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-6" x-show="canEditField('remarques_formateur')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="remarques_formateur"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_remarques_formateur"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_remarques_formateur" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_formateur')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_remarques_formateur"
+                        name="remarques_formateur"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.remarques_formateur }"
+                        :readonly="isReadOnly('remarques_formateur')"
+                        :disabled="isLocked('remarques_formateur')"
+                        x-model="form.remarques_formateur"
+                        @input="markBulkField('remarques_formateur')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.remarques_formateur" x-text="errors.remarques_formateur?.[0]"></p>
+                </div>
+
+
+                <div class="md:col-span-6" x-show="canEditField('remarques_apprenant')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="remarques_apprenant"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_remarques_apprenant"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_remarques_apprenant" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.remarques_apprenant')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_remarques_apprenant"
+                        name="remarques_apprenant"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.remarques_apprenant }"
+                        :readonly="isReadOnly('remarques_apprenant')"
+                        :disabled="isLocked('remarques_apprenant')"
+                        x-model="form.remarques_apprenant"
+                        @input="markBulkField('remarques_apprenant')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.remarques_apprenant" x-text="errors.remarques_apprenant?.[0]"></p>
+                </div>
+
+
+
+            </div>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div class="md:col-span-12" x-show="canEditField('remarque_evaluateur')">
+                    <div class="mb-1 flex items-center gap-2">
+                        <input
+                            x-show="mode === 'bulk'"
+                            x-cloak
+                            type="checkbox"
+                            class="aui-checkbox"
+                            value="remarque_evaluateur"
+                            x-model="bulkFields"
+                            id="{{ $modalIdPrefix }}_bulk_field_remarque_evaluateur"
+                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                        >
+                        <label for="{{ $modalIdPrefix }}_remarque_evaluateur" class="aui-label mb-0">
+                            <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.remarque_evaluateur')) }}</span>
+                        </label>
+                    </div>
+                    <textarea
+                        id="{{ $modalIdPrefix }}_remarque_evaluateur"
+                        name="remarque_evaluateur"
+                        rows="4"
+                        class="aui-textarea richText"
+                        :class="{ 'aui-input-error': errors.remarque_evaluateur }"
+                        :readonly="isReadOnly('remarque_evaluateur')"
+                        :disabled="isLocked('remarque_evaluateur')"
+                        x-model="form.remarque_evaluateur"
+                        @input="markBulkField('remarque_evaluateur')"
+                    ></textarea>
+
+                    <p class="aui-error" x-show="errors.remarque_evaluateur" x-text="errors.remarque_evaluateur?.[0]"></p>
+                </div>
+
+
+
             </div>
         </form>
         </div>
@@ -353,15 +380,35 @@
                 'users' => $users ?? collect(),
                 'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? ($permissions ?? []),
             ])
+        </div>
+        </div>
 
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
+            <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
+                <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
+                <span>{{ __('pour enregistrer') }}</span>
+            </span>
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
+                </button>
+                <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                    <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                    <i class="fas fa-save" x-show="!submitting"></i>
+                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
         </div>
+
+        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab !== 'main'" x-cloak>
+            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                <i class="fas fa-times"></i>
+                <span>{{ __('Fermer') }}</span>
+            </button>
+        </div>
     </div>
-</div>
+</x-ui.modal>
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

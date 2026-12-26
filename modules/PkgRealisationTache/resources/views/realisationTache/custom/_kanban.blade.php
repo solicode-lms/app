@@ -5,7 +5,7 @@
             'id' => (int) $wf->id,
             'code' => (string) $wf->code,
             'titre' => (string) ($wf->titre ?? $wf->code),
-            'color' => $wf->sysColor?->hex ?? '#6c757d',
+            'color' => $wf->sysColor?->hex ?? null,
             'is_editable_only_by_formateur' => (bool) ($wf->is_editable_only_by_formateur ?? false),
         ];
     })->values()->all();
@@ -50,7 +50,7 @@
 .gapp-kanban-board-4col .gapp-kanban-column-body {
     flex: 1 1 auto;
     overflow: visible;
-    background-color: #f8f9fa;
+    background-color: var(--aui-surface-subtle);
 }
 
 @media (max-width: 991.98px) {
@@ -68,107 +68,124 @@
 @endonce
 
 <div id="{{ $channelSlug }}-kanban-container"
-     class="p-3 bg-light"
+     class="p-4"
+     style="background-color: var(--aui-surface-subtle);"
      x-data="realisationTacheKanban(@js($kanbanConfig))">
     <template x-if="!canUseKanban">
-        <div class="alert alert-info mb-0 d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
-            <span>
-                <i class="fas fa-info-circle mr-2"></i>
-                {{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban.') }}
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm"
+             style="background-color: var(--aui-status-info-bg); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+            <span class="flex items-center gap-2">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban.') }}</span>
             </span>
             <button type="button"
-                    class="btn btn-sm btn-outline-info"
+                    class="aui-btn aui-btn-secondary aui-btn-sm"
                     @click="grid && grid.setViewType(grid.kanbanFallbackViewType || 'table')">
-                <i class="fas fa-table mr-1"></i>{{ __('Revenir au tableau') }}
+                <i class="fas fa-table"></i>
+                <span>{{ __('Revenir au tableau') }}</span>
             </button>
         </div>
     </template>
 
     <div x-show="canUseKanban">
-    {{-- En-tête Kanban : Projet / Apprenant contextuels + compteur --}}
-    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 pb-2 border-bottom" style="gap: 8px;">
-        <div class="d-flex flex-wrap align-items-center" style="gap: 10px;">
-            <template x-if="uniqueHeaderProjet">
-                <span class="badge badge-light border px-2 py-1 text-dark">
-                    <i class="fas fa-project-diagram text-info mr-1"></i>
-                    <strong x-text="uniqueHeaderProjet"></strong>
-                </span>
-            </template>
-            <template x-if="uniqueHeaderApprenant">
-                <span class="badge badge-light border px-2 py-1 text-dark">
-                    <i class="fas fa-user text-info mr-1"></i>
-                    <strong x-text="uniqueHeaderApprenant"></strong>
-                </span>
-            </template>
+        {{-- En-tête Kanban : Projet / Apprenant contextuels + compteur --}}
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-2.5" style="border-color: var(--aui-border);">
+            <div class="flex flex-wrap items-center gap-2">
+                <template x-if="uniqueHeaderProjet">
+                    <span class="aui-badge aui-badge-neutral px-2.5 py-1 text-xs">
+                        <i class="fas fa-project-diagram mr-1.5" style="color: var(--aui-brand);"></i>
+                        <strong style="color: var(--aui-text);" x-text="uniqueHeaderProjet"></strong>
+                    </span>
+                </template>
+                <template x-if="uniqueHeaderApprenant">
+                    <span class="aui-badge aui-badge-neutral px-2.5 py-1 text-xs">
+                        <i class="fas fa-user mr-1.5" style="color: var(--aui-brand);"></i>
+                        <strong style="color: var(--aui-text);" x-text="uniqueHeaderApprenant"></strong>
+                    </span>
+                </template>
+            </div>
+            <div class="text-xs aui-tabular" style="color: var(--aui-text-muted);">
+                <i class="fas fa-columns mr-1" style="color: var(--aui-brand);"></i>
+                <strong style="color: var(--aui-text);" x-text="grid ? grid.items.length : 0"></strong> {{ __('tâche(s) affichée(s)') }}
+                <span class="mx-1">·</span>
+                <span x-text="columns.length"></span> {{ __('colonnes') }}
+            </div>
         </div>
-        <div class="small text-muted">
-            <i class="fas fa-columns text-info mr-1"></i>
-            <strong x-text="grid ? grid.items.length : 0"></strong> {{ __('tâche(s) affichée(s)') }}
-            <span class="mx-1">·</span>
-            <span x-text="columns.length"></span> {{ __('colonnes') }}
-        </div>
-    </div>
 
-    {{-- État vide global --}}
-    <template x-if="grid && !grid.loading && grid.items.length === 0">
-        <div class="text-center py-5 text-muted bg-white border rounded">
-            <i class="fas fa-inbox fa-2x d-block mb-2"></i>
-            <span>{{ __('Aucun enregistrement trouvé.') }}</span>
-            <template x-if="grid.hasActiveFilters">
-                <div class="mt-2">
-                    <button type="button" class="btn btn-xs btn-outline-info" @click="grid.resetFilters()">
-                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
-                    </button>
-                </div>
-            </template>
-        </div>
-    </template>
-
-    {{-- Grille fixe 4 colonnes 100 % largeur & hauteur, zéro scroll horizontal --}}
-    <div class="gapp-kanban-board-4col" x-show="grid && grid.items.length > 0">
-        <template x-for="col in columns" :key="col.key">
-            <div class="card mb-0 shadow-sm gapp-kanban-column"
-                 :style="'border-top: 3px solid ' + col.color + ';'"
-                 :class="{ 'border border-info bg-white': dragOverColumnKey === col.key }"
-                 @dragover.prevent="onDragOver($event, col.key)"
-                 @dragleave="onDragLeave(col.key)"
-                 @drop.prevent="onDrop($event, col)">
-
-                {{-- En-tête colonne --}}
-                <div class="card-header py-2 px-3 bg-white d-flex align-items-center justify-content-between">
-                    <div class="d-flex align-items-center text-truncate pr-2">
-                        <span class="rounded-circle mr-2 flex-shrink-0"
-                              style="width: 10px; height: 10px; display: inline-block;"
-                              :style="'background-color: ' + col.color"></span>
-                        <strong class="small text-truncate" x-text="col.titre" :title="col.titre"></strong>
+        {{-- État vide global --}}
+        <template x-if="grid && !grid.loading && grid.items.length === 0">
+            <div class="rounded-xl border py-12 text-center text-sm"
+                 style="background-color: var(--aui-surface); border-color: var(--aui-border); color: var(--aui-text-muted);">
+                <i class="fas fa-inbox mb-2 block text-2xl opacity-50"></i>
+                <span>{{ __('Aucun enregistrement trouvé.') }}</span>
+                <template x-if="grid.hasActiveFilters">
+                    <div class="mt-3">
+                        <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" @click="grid.resetFilters()">
+                            <i class="fas fa-undo"></i>
+                            <span>{{ __('Réinitialiser les filtres') }}</span>
+                        </button>
                     </div>
-                    <span class="badge badge-pill badge-light border"
-                          x-text="cardsForColumn(col).length"></span>
-                </div>
+                </template>
+            </div>
+        </template>
 
-                {{-- Liste scrollable indépendante des cartes de la colonne --}}
-                <div class="card-body p-2 gapp-kanban-column-body">
-                    <template x-if="cardsForColumn(col).length === 0">
-                        <div class="text-center text-muted small py-4 border border-dashed rounded bg-white">
-                            {{ __('Aucune tâche') }}
+        {{-- Grille fixe 4 colonnes 100 % largeur & hauteur, zéro scroll horizontal --}}
+        <div class="gapp-kanban-board-4col" x-show="grid && grid.items.length > 0">
+            <template x-for="col in columns" :key="col.key">
+                <div class="gapp-kanban-column overflow-hidden rounded-xl border transition-shadow"
+                     :style="{
+                         backgroundColor: 'var(--aui-surface)',
+                         borderColor: dragOverColumnKey === col.key ? 'var(--aui-brand)' : 'var(--aui-border)',
+                         borderTopWidth: '3px',
+                         borderTopColor: col.color,
+                         boxShadow: dragOverColumnKey === col.key ? '0 0 0 2px var(--aui-brand-soft)' : 'var(--aui-shadow-xs)'
+                     }"
+                     @dragover.prevent="onDragOver($event, col.key)"
+                     @dragleave="onDragLeave(col.key)"
+                     @drop.prevent="onDrop($event, col)">
+
+                    {{-- En-tête colonne --}}
+                    <div class="flex items-center justify-between gap-2 border-b px-3 py-2.5"
+                         style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                        <div class="flex min-w-0 items-center gap-2">
+                            <span class="h-2.5 w-2.5 shrink-0 rounded-full"
+                                  :style="{ backgroundColor: col.color }"></span>
+                            <strong class="truncate text-xs font-semibold" style="color: var(--aui-text);" x-text="col.titre" :title="col.titre"></strong>
                         </div>
-                    </template>
+                        <span class="aui-badge aui-badge-neutral aui-tabular shrink-0"
+                              x-text="cardsForColumn(col).length"></span>
+                    </div>
 
-                    <template x-for="item in cardsForColumn(col)" :key="item.id">
-                        <div class="card mb-2 shadow-sm gapp-kanban-card"
-                             :data-kanban-card-id="item.id"
-                             :draggable="canTransitionCard(item) && Number(updatingCardId) !== Number(item.id)"
-                             :style="item.equipe_color ? ('border-left: 3px solid ' + item.equipe_color + ';') : ''"
-                             :class="{
-                                 'opacity-50': Number(draggedItemId) === Number(item.id) || Number(updatingCardId) === Number(item.id),
-                                 'cursor-grab': canTransitionCard(item)
-                             }"
-                             @dragstart="onDragStart($event, item)"
-                             @dragend="onDragEnd()">
-                            <div class="card-body p-2">
+                    {{-- Liste des cartes de la colonne --}}
+                    <div class="gapp-kanban-column-body space-y-2 p-2">
+                        <template x-if="cardsForColumn(col).length === 0">
+                            <div class="rounded-lg border border-dashed py-6 text-center text-xs"
+                                 style="border-color: var(--aui-border-strong); background-color: var(--aui-surface); color: var(--aui-text-muted);">
+                                {{ __('Aucune tâche') }}
+                            </div>
+                        </template>
+
+                        <template x-for="item in cardsForColumn(col)" :key="item.id">
+                            <div class="gapp-kanban-card rounded-lg border p-2.5 transition-all"
+                                 :data-kanban-card-id="item.id"
+                                 :draggable="canTransitionCard(item) && Number(updatingCardId) !== Number(item.id)"
+                                 :style="{
+                                     backgroundColor: 'var(--aui-surface)',
+                                     borderColor: 'var(--aui-border)',
+                                     borderLeftWidth: item.equipe_color ? '3px' : '1px',
+                                     borderLeftColor: item.equipe_color || 'var(--aui-border)'
+                                 }"
+                                 :class="{
+                                     'opacity-50': Number(draggedItemId) === Number(item.id) || Number(updatingCardId) === Number(item.id),
+                                     'cursor-grab active:cursor-grabbing hover:shadow-sm': canTransitionCard(item)
+                                 }"
+                                 @dragstart="onDragStart($event, item)"
+                                 @dragend="onDragEnd()">
+
                                 {{-- Alerte inactivité si active --}}
                                 <template x-if="item.inactivite_info">
-                                    <div class="alert alert-danger py-1 px-2 mb-1 text-truncate small"
+                                    <div class="mb-2 truncate rounded-md border px-2 py-1 text-[11px]"
+                                         style="background-color: var(--aui-status-danger-bg); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
                                          :title="item.inactivite_info.dernier_changement || ''">
                                         <i class="fas fa-user-clock mr-1"></i>
                                         <span x-text="'Inactif : ' + (item.inactivite_info.duree_formatee || '')"></span>
@@ -177,85 +194,86 @@
 
                                 {{-- Badge coloré exact de l'état --}}
                                 <div class="mb-2">
-                                    <span class="badge badge-etat text-white"
-                                          :style="'--etat-color: ' + (item.etat_color || '#6c757d') + '; --badge-accent: ' + (item.etat_color || '#6c757d') + '; background-color: ' + (item.etat_color || '#6c757d') + ';'"
+                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
+                                          :style="{ backgroundColor: item.etat_color || 'var(--aui-text-muted)' }"
                                           x-text="item.etat_nom || '—'"></span>
                                 </div>
 
                                 {{-- Titre tâche + lien tuto externe --}}
-                                <div class="d-flex align-items-start justify-content-between mb-1">
+                                <div class="mb-1.5 flex items-start justify-between gap-1.5">
                                     <a href="#"
-                                       class="font-weight-bold text-dark small"
-                                       style="line-height: 1.25;"
+                                       class="text-xs font-semibold leading-snug hover:underline"
+                                       style="color: var(--aui-text);"
                                        @click.prevent="grid.openShow(item)"
                                        x-text="item.tache_display_title || item.tache_titre || '—'"></a>
                                     <template x-if="item.chapitre_url">
                                         <a :href="item.chapitre_url"
                                            target="_blank"
                                            rel="noopener"
-                                           class="text-info ml-1 flex-shrink-0"
+                                           class="shrink-0 text-[11px] transition-opacity hover:opacity-80"
+                                           style="color: var(--aui-brand);"
                                            title="{{ __('Consulter le chapitre') }}">
-                                            <i class="fas fa-external-link-alt fa-xs"></i>
+                                            <i class="fas fa-external-link-alt"></i>
                                         </a>
                                     </template>
                                 </div>
 
                                 {{-- Apprenant & Projet (masqués sur la carte lorsqu'ils sont déjà affichés dans l'en-tête) --}}
                                 <template x-if="showApprenantOnCards">
-                                    <div class="small text-muted mb-1 text-truncate" :title="item.apprenant_nom">
-                                        <i class="fas fa-user fa-xs mr-1"></i>
+                                    <div class="mb-1 truncate text-[11px]" style="color: var(--aui-text-muted);" :title="item.apprenant_nom">
+                                        <i class="fas fa-user mr-1"></i>
                                         <span x-text="item.apprenant_nom || '—'"></span>
                                     </div>
                                 </template>
                                 <template x-if="showProjetOnCards">
-                                    <div class="small text-muted mb-2 text-truncate" :title="item.projet_titre">
-                                        <i class="fas fa-project-diagram fa-xs mr-1"></i>
+                                    <div class="mb-2 truncate text-[11px]" style="color: var(--aui-text-muted);" :title="item.projet_titre">
+                                        <i class="fas fa-project-diagram mr-1"></i>
                                         <span x-text="item.projet_titre || '—'"></span>
                                     </div>
                                 </template>
 
                                 {{-- Feedback principal formateur si fixé --}}
                                 <template x-if="item.remarques_formateur_text">
-                                    <div class="small bg-light border rounded px-2 py-1 mb-2 text-muted"
-                                         :title="item.remarques_formateur_text"
-                                         style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                                        <i class="fas fa-user-tie text-info mr-1"></i>
+                                    <div class="mb-2 line-clamp-2 rounded-md border px-2 py-1 text-[11px]"
+                                         style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text-muted);"
+                                         :title="item.remarques_formateur_text">
+                                        <i class="fas fa-user-tie mr-1" style="color: var(--aui-brand);"></i>
                                         <span x-text="item.remarques_formateur_text"></span>
                                     </div>
                                 </template>
 
                                 {{-- Badges métier (Note, Livrables, Live Coding, Révisions, Équipes) --}}
-                                <div class="d-flex flex-wrap align-items-center mb-2" style="gap: 4px;">
+                                <div class="mb-2 flex flex-wrap items-center gap-1">
                                     <template x-if="item.note !== null && item.note !== undefined">
-                                        <span class="badge badge-info" title="{{ __('Note / Barème') }}">
-                                            <i class="fas fa-star fa-xs mr-1"></i>
+                                        <span class="aui-badge aui-badge-brand aui-tabular text-[11px]" title="{{ __('Note / Barème') }}">
+                                            <i class="fas fa-star mr-1"></i>
                                             <span x-text="item.note + (item.tache_bareme !== null ? (' / ' + item.tache_bareme) : (item.bareme_total_notes ? (' / ' + item.bareme_total_notes) : ''))"></span>
                                         </span>
                                     </template>
 
-                                    <span class="badge"
-                                          :class="(item.livrables_manquants_count > 0) ? 'badge-warning' : 'badge-light border'"
+                                    <span class="aui-badge aui-tabular text-[11px]"
+                                          :class="(item.livrables_manquants_count > 0) ? 'aui-badge-warning' : 'aui-badge-neutral'"
                                           title="{{ __('Livrables') }}">
-                                        <i class="fas fa-file-alt fa-xs mr-1"></i>
+                                        <i class="fas fa-file-alt mr-1"></i>
                                         <span x-text="item.nombre_livrables + (item.livrables_attendus_count > 0 ? (' / ' + item.livrables_attendus_count) : '')"></span>
                                     </span>
 
                                     <template x-if="item.is_live_coding">
-                                        <span class="badge badge-success" title="{{ __('Démonstrateur Live Coding') }}">
-                                            <i class="fas fa-video fa-xs mr-1"></i> LC
+                                        <span class="aui-badge aui-badge-success text-[11px]" title="{{ __('Démonstrateur Live Coding') }}">
+                                            <i class="fas fa-video mr-1"></i>LC
                                         </span>
                                     </template>
 
                                     <template x-if="item.cache_nombre_revisions > 0">
-                                        <span class="badge badge-warning" title="{{ __('Nombre de révisions') }}">
-                                            <i class="fas fa-redo fa-xs mr-1"></i>
+                                        <span class="aui-badge aui-badge-warning aui-tabular text-[11px]" title="{{ __('Nombre de révisions') }}">
+                                            <i class="fas fa-redo mr-1"></i>
                                             <span x-text="item.cache_nombre_revisions"></span>
                                         </span>
                                     </template>
 
                                     <template x-for="eq in (item.equipes_apprenant || [])" :key="eq.id">
-                                        <span class="badge text-white"
-                                              :style="'background-color: ' + (eq.color || '#6c757d')"
+                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium text-white"
+                                              :style="{ backgroundColor: eq.color || 'var(--aui-text-muted)' }"
                                               x-text="eq.nom"></span>
                                     </template>
                                 </div>
@@ -263,7 +281,7 @@
                                 {{-- Sélecteur rapide d'état filtré aux états du formateur du projet --}}
                                 <template x-if="canTransitionCard(item)">
                                     <div class="mb-2">
-                                        <select class="form-control form-control-sm"
+                                        <select class="aui-select aui-select-sm text-xs"
                                                 aria-label="{{ __('Changer l’état') }}"
                                                 :disabled="Number(updatingCardId) === Number(item.id)"
                                                 :value="String(item.etat_realisation_tache_id || '')"
@@ -278,14 +296,14 @@
                                 </template>
 
                                 {{-- Actions carte --}}
-                                <div class="d-flex align-items-center justify-content-between pt-1 border-top">
-                                    <small class="text-muted text-truncate"
-                                           style="max-width: 110px;"
-                                           x-text="item.last_modified_human || ''"></small>
-                                    <div class="btn-group btn-group-xs">
+                                <div class="flex items-center justify-between gap-2 border-t pt-1.5" style="border-color: var(--aui-border);">
+                                    <span class="max-w-[115px] truncate text-[11px]"
+                                          style="color: var(--aui-text-muted);"
+                                          x-text="item.last_modified_human || ''"></span>
+                                    <div class="inline-flex items-center gap-1">
                                         <template x-if="(item.livrables_visibles || []).length > 0 || item.livrables_url">
                                             <button type="button"
-                                                    class="btn btn-xs btn-default"
+                                                    class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                                                     @click="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: grid.channel, item: item } }))"
                                                     title="{{ __('Livrables') }}">
                                                 <i class="fas fa-file-alt"></i>
@@ -293,7 +311,7 @@
                                         </template>
                                         <template x-if="grid.permissions.show && grid.canItem('view', item.id)">
                                             <button type="button"
-                                                    class="btn btn-xs btn-default"
+                                                    class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                                                     @click="grid.openShow(item)"
                                                     title="{{ __('Core::msg.show') }}">
                                                 <i class="fas fa-info-circle"></i>
@@ -301,7 +319,7 @@
                                         </template>
                                         <template x-if="grid.permissions.edit && grid.canItem('update', item.id)">
                                             <button type="button"
-                                                    class="btn btn-xs btn-default"
+                                                    class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                                                     @click="grid.openEdit(item)"
                                                     title="{{ __('Core::msg.edit') }}">
                                                 <i class="fas fa-pen-square"></i>
@@ -310,12 +328,11 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </template>
+                        </template>
+                    </div>
                 </div>
-            </div>
-        </template>
-    </div>
+            </template>
+        </div>
     </div>
 </div>
 
@@ -336,28 +353,28 @@ window.realisationTacheKanban = function (config) {
             {
                 key: 'todo',
                 titre: '{{ __("À faire") }}',
-                color: '#6c757d',
+                color: 'var(--aui-text-muted)',
                 dropCode: 'TODO',
                 codes: ['TODO', 'PAUSED', 'ABSENT', 'LATE'],
             },
             {
                 key: 'in_progress',
                 titre: '{{ __("En cours") }}',
-                color: '#17a2b8',
+                color: 'var(--aui-brand)',
                 dropCode: 'IN_PROGRESS',
                 codes: ['IN_PROGRESS', 'REVISION_NECESSAIRE', 'READY_FOR_LIVE_CODING', 'IN_LIVE_CODING', 'BESOIN_AIDE'],
             },
             {
                 key: 'to_approve',
                 titre: '{{ __("En validation") }}',
-                color: '#ffc107',
+                color: 'var(--aui-status-warning-text)',
                 dropCode: 'TO_APPROVE',
                 codes: ['TO_APPROVE', 'A_VALIDER_LIVE_CODING', 'EN_EVALUATION'],
             },
             {
                 key: 'done',
                 titre: '{{ __("Terminé") }}',
-                color: '#28a745',
+                color: 'var(--aui-status-success-text)',
                 dropCode: 'APPROVED',
                 codes: ['APPROVED', 'NOT_VALIDATED', 'VALIDE_INTERMEDIAIRE'],
             },

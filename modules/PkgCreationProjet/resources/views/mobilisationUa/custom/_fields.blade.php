@@ -87,57 +87,49 @@
     function applyUaOptions(items, desiredValue) {
         const uaEl = getUaEl();
         if (!uaEl) return;
-        const $ = window.jQuery;
-        const placeholder = uaEl.dataset.placeholder || 'Sélectionnez une option';
-        const fragment = document.createDocumentFragment();
-
-        const emptyOpt = document.createElement('option');
-        emptyOpt.value = '';
-        emptyOpt.textContent = placeholder;
-        fragment.appendChild(emptyOpt);
 
         const uaDefaultsMap = {};
-        const validValues = new Set();
-        (items || []).forEach((item) => {
+        const normalizedItems = (items || []).map((item) => {
             const val = String(item.id ?? '');
-            validValues.add(val);
             uaDefaultsMap[val] = {
                 bareme_evaluation_prototype: item.bareme_evaluation_prototype ?? 4,
                 bareme_evaluation_projet: item.bareme_evaluation_projet ?? 2,
                 criteres_evaluation_prototype: item.criteres_evaluation_prototype ?? '',
                 criteres_evaluation_projet: item.criteres_evaluation_projet ?? '',
             };
-            const option = document.createElement('option');
-            option.value = val;
-            option.textContent = String(item.label ?? val);
-            fragment.appendChild(option);
+            return {
+                id: val,
+                label: String(item.label ?? val),
+            };
         });
 
         pushOptionDefaults(uaDefaultsMap);
 
         const normalizedDesired = desiredValue !== null && desiredValue !== undefined ? String(desiredValue) : '';
-        const finalValue = normalizedDesired !== '' && validValues.has(normalizedDesired) ? normalizedDesired : '';
-
-        uaEl.dataset.gappSyncing = '1';
-        uaEl.innerHTML = '';
-        uaEl.appendChild(fragment);
-
-        if ($ && $(uaEl).hasClass('select2-hidden-accessible')) {
-            const isDisabled = Boolean(uaEl.disabled);
-            $(uaEl).prop('disabled', isDisabled);
-            $(uaEl).val(finalValue).trigger('change.select2');
-            const container = uaEl.nextElementSibling;
-            if (container && container.classList.contains('select2-container')) {
-                container.classList.toggle('select2-container--disabled', isDisabled);
-                const selection = container.querySelector('.select2-selection');
-                if (selection) {
-                    selection.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
-                }
-            }
+        let finalValue = '';
+        if (window.GappUI?.Select2Adapter?.updateOptions) {
+            const next = window.GappUI.Select2Adapter.updateOptions(uaEl, normalizedItems, normalizedDesired);
+            finalValue = Array.isArray(next) ? (next[0] ?? '') : String(next ?? '');
         } else {
+            const validValues = new Set(normalizedItems.map((i) => i.id));
+            finalValue = normalizedDesired !== '' && validValues.has(normalizedDesired) ? normalizedDesired : '';
+            const fragment = document.createDocumentFragment();
+            const emptyOpt = document.createElement('option');
+            emptyOpt.value = '';
+            emptyOpt.textContent = uaEl.dataset.placeholder || 'Sélectionnez une option';
+            fragment.appendChild(emptyOpt);
+            normalizedItems.forEach((item) => {
+                const option = document.createElement('option');
+                option.value = item.id;
+                option.textContent = item.label;
+                fragment.appendChild(option);
+            });
+            uaEl.dataset.gappSyncing = '1';
+            uaEl.innerHTML = '';
+            uaEl.appendChild(fragment);
             uaEl.value = finalValue;
+            delete uaEl.dataset.gappSyncing;
         }
-        delete uaEl.dataset.gappSyncing;
 
         const alpine = getAlpineComponent();
         if (alpine && alpine.form) {
@@ -189,20 +181,14 @@
         return detail.channel ? detail.channel === channelName : detail.entity === 'mobilisationUa';
     }
 
-    const $ = window.jQuery;
-    if ($ && $.fn) {
-        $(modalEl).on('change.gappMobilisationUa', `#${projetId}`, function() {
-            if (this.dataset.gappSyncing === '1') {
+    modalEl.addEventListener('change', (event) => {
+        if (event.target && event.target.id === projetId) {
+            if (event.target.dataset.gappSyncing === '1') {
                 return;
             }
-            refreshUaByProjet($(this).val(), null, true);
-        });
-
-        $(modalEl).on('change.select2', `#${projetId}`, function() {
-            const alpine = getAlpineComponent();
-            refreshUaByProjet($(this).val(), alpine?.form?.unite_apprentissage_id ?? null, false);
-        });
-    }
+            refreshUaByProjet(event.target.value, null, true);
+        }
+    });
 
     window.addEventListener('gapp:open-create', (event) => {
         if (!matchesChannel(event.detail)) return;

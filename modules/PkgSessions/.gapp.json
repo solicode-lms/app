@@ -1,0 +1,17 @@
+{
+  "module": "PkgSessions",
+  "models": {
+    "AlignementUa": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T12:21:27.862Z",
+      "generation_mode": "full_crud"
+    },
+    "SessionFormation": {
+      "version": "0.5.0",
+      "mode": "v3",
+      "updated_at": "2026-12-26T12:22:31.509Z",
+      "generation_mode": "full_crud"
+    }
+  }
+}

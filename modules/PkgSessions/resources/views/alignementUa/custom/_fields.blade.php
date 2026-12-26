@@ -27,15 +27,18 @@
                 if (!selectEl) return;
 
                 const currentVal = preserveValue !== undefined ? String(preserveValue ?? '') : String(selectEl.value ?? '');
-                const $ = window.jQuery;
-                const fragment = document.createDocumentFragment();
+                if (window.GappUI?.Select2Adapter?.updateOptions) {
+                    window.GappUI.Select2Adapter.updateOptions(selectEl, items || [], currentVal);
+                    return;
+                }
 
+                const fragment = document.createDocumentFragment();
                 const emptyOpt = document.createElement('option');
                 emptyOpt.value = '';
                 emptyOpt.textContent = @json(__('Sélectionnez une option'));
                 fragment.appendChild(emptyOpt);
 
-                items.forEach((item) => {
+                (items || []).forEach((item) => {
                     const option = document.createElement('option');
                     option.value = String(item.id ?? '');
                     option.textContent = String(item.toString ?? item.label ?? option.value);
@@ -46,9 +49,6 @@
                 selectEl.innerHTML = '';
                 selectEl.appendChild(fragment);
                 selectEl.value = currentVal;
-                if ($ && $(selectEl).hasClass('select2-hidden-accessible')) {
-                    $(selectEl).val(currentVal).trigger('change.select2');
-                }
                 delete selectEl.dataset.gappSyncing;
             }
 

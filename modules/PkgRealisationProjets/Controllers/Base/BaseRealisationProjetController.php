@@ -6,12 +6,10 @@
 namespace Modules\PkgRealisationProjets\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
-use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgApprenants\Services\ApprenantService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCreationProjet\Services\LivrableService;
 use Modules\PkgCreationTache\Services\TacheService;
-use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationProjets\App\Exports\RealisationProjetExport;
 use Modules\PkgRealisationProjets\App\Imports\RealisationProjetImport;
 use Modules\PkgRealisationProjets\App\Requests\RealisationProjetRequest;
@@ -65,8 +63,6 @@ class BaseRealisationProjetController extends CrudController
     protected TacheAffectationService $tacheAffectationService;
     protected RealisationTacheService $realisationTacheService;
     protected UserService $userService;
-    protected PresenceService $presenceService;
-    protected FormateurService $formateurService;
     protected LivrableService $livrableService;
 
     /**
@@ -81,8 +77,6 @@ class BaseRealisationProjetController extends CrudController
         TacheAffectationService $tacheAffectationService,
         RealisationTacheService $realisationTacheService,
         UserService $userService,
-        PresenceService $presenceService,
-        FormateurService $formateurService,
         LivrableService $livrableService
     ) {
         parent::__construct();
@@ -95,8 +89,6 @@ class BaseRealisationProjetController extends CrudController
         $this->tacheAffectationService = $tacheAffectationService;
         $this->realisationTacheService = $realisationTacheService;
         $this->userService = $userService;
-        $this->presenceService = $presenceService;
-        $this->formateurService = $formateurService;
         $this->livrableService = $livrableService;
     }
 
@@ -135,13 +127,6 @@ class BaseRealisationProjetController extends CrudController
             'realisationTaches' => $this->realisationTacheService->all(),
             'users' => $this->userService->all(),
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
-            'liveCodingPermissions' => $this->buildEntityPermissions('liveCoding'),
-            'presences' => $this->presenceService->all(),
-            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
-            'revisionTachePermissions' => $this->buildEntityPermissions('revisionTache'),
-            'formateurs' => $this->formateurService->all(),
-            'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
             'livrables' => $this->livrableService->all(),
             'livrablesRealisationPermissions' => $this->buildEntityPermissions('livrablesRealisation'),
         ];

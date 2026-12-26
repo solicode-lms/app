@@ -45,31 +45,15 @@
         return xRoot._x_dataStack ? xRoot._x_dataStack[0] : null;
     }
 
-    function syncSelect2Disabled(selectEl) {
+    function syncSelectDisabled(selectEl) {
         if (!selectEl) return;
-        const $ = window.jQuery;
         const alpine = getAlpineComponent();
         const fieldName = (selectEl.getAttribute('name') || '').replace(/\[\]$/, '');
         const lockedByAlpine = Boolean(alpine && fieldName && typeof alpine.isLocked === 'function' && alpine.isLocked(fieldName));
         const readOnlyByAlpine = Boolean(alpine && fieldName && typeof alpine.isReadOnly === 'function' && alpine.isReadOnly(fieldName));
-        const isDisabled = Boolean(selectEl.disabled || lockedByAlpine || readOnlyByAlpine);
-        selectEl.disabled = isDisabled;
-
-        if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
-            const $select = $(selectEl);
-            $select.prop('disabled', isDisabled);
-            const select2Instance = $select.data('select2');
-            if (select2Instance?.options && typeof select2Instance.options.set === 'function') {
-                select2Instance.options.set('disabled', isDisabled);
-            }
-            const container = selectEl.nextElementSibling;
-            if (container && container.classList.contains('select2-container')) {
-                container.classList.toggle('select2-container--disabled', isDisabled);
-                const selection = container.querySelector('.select2-selection');
-                if (selection) {
-                    selection.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
-                }
-            }
+        selectEl.disabled = Boolean(selectEl.disabled || lockedByAlpine || readOnlyByAlpine);
+        if (selectEl._auiBridge && typeof selectEl._auiBridge.syncDisabled === 'function') {
+            selectEl._auiBridge.syncDisabled();
         }
     }
 
@@ -79,40 +63,39 @@
         seuilBlocageEl.dataset.gappEnhanced = '1';
         seuilBlocageEl.min = '1';
 
-        if (!seuilBlocageEl.parentElement.classList.contains('input-group')) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'input-group';
-            seuilBlocageEl.parentNode.insertBefore(wrapper, seuilBlocageEl);
-            wrapper.appendChild(seuilBlocageEl);
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-center gap-1.5';
+        seuilBlocageEl.parentNode.insertBefore(wrapper, seuilBlocageEl);
+        seuilBlocageEl.classList.add('flex-1', 'min-w-0');
+        wrapper.appendChild(seuilBlocageEl);
 
-            const append = document.createElement('div');
-            append.className = 'input-group-append';
-            append.innerHTML = '<span class="input-group-text">min</span>';
-            wrapper.appendChild(append);
+        const suffix = document.createElement('span');
+        suffix.className = 'aui-badge aui-badge-neutral shrink-0 px-2.5 py-1.5 text-xs font-semibold';
+        suffix.textContent = 'min';
+        wrapper.appendChild(suffix);
 
-            const helper = document.createElement('small');
-            helper.className = 'form-text text-muted mt-1 d-flex justify-content-between align-items-center';
-            helper.innerHTML =
-                '<span>Moyenne du système : <strong>' + seuilMoyenVal + '</strong> min</span>' +
-                '<button type="button" class="btn btn-xs btn-outline-secondary ml-2" data-gapp-apply-moyenne="1">' +
-                '<i class="fas fa-undo-alt"></i> Utiliser la moyenne</button>';
-            wrapper.insertAdjacentElement('afterend', helper);
+        const helper = document.createElement('div');
+        helper.className = 'aui-help mt-1 flex flex-wrap items-center justify-between gap-2';
+        helper.innerHTML =
+            '<span>Moyenne du système : <strong>' + seuilMoyenVal + '</strong> min</span>' +
+            '<button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" data-gapp-apply-moyenne="1">' +
+            '<i class="fas fa-undo-alt"></i> <span>Utiliser la moyenne</span></button>';
+        wrapper.insertAdjacentElement('afterend', helper);
 
-            const btn = helper.querySelector('[data-gapp-apply-moyenne]');
-            if (btn) {
-                btn.addEventListener('click', () => {
-                    localStorage.setItem(STORAGE_BLOCAGE_KEY, seuilMoyenVal);
-                    const alpine = getAlpineComponent();
-                    const el = getSeuilBlocageEl();
-                    if (alpine && alpine.form) {
-                        alpine.form.seuil_blocage_minutes = seuilMoyenVal;
-                    }
-                    if (el) {
-                        el.value = seuilMoyenVal;
-                        el.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
-                });
-            }
+        const btn = helper.querySelector('[data-gapp-apply-moyenne]');
+        if (btn) {
+            btn.addEventListener('click', () => {
+                localStorage.setItem(STORAGE_BLOCAGE_KEY, seuilMoyenVal);
+                const alpine = getAlpineComponent();
+                const el = getSeuilBlocageEl();
+                if (alpine && alpine.form) {
+                    alpine.form.seuil_blocage_minutes = seuilMoyenVal;
+                }
+                if (el) {
+                    el.value = seuilMoyenVal;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
         }
     }
 
@@ -123,57 +106,57 @@
         seuilLiveEl.min = '1';
         seuilLiveEl.max = '100';
 
-        if (!seuilLiveEl.parentElement.classList.contains('input-group')) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'input-group';
-            seuilLiveEl.parentNode.insertBefore(wrapper, seuilLiveEl);
-            wrapper.appendChild(seuilLiveEl);
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-center gap-1.5';
+        seuilLiveEl.parentNode.insertBefore(wrapper, seuilLiveEl);
+        seuilLiveEl.classList.add('flex-1', 'min-w-0');
+        wrapper.appendChild(seuilLiveEl);
 
-            const append = document.createElement('div');
-            append.className = 'input-group-append';
-            append.innerHTML = '<span class="input-group-text">%</span>';
-            wrapper.appendChild(append);
+        const suffix = document.createElement('span');
+        suffix.className = 'aui-badge aui-badge-neutral shrink-0 px-2.5 py-1.5 text-xs font-semibold';
+        suffix.textContent = '%';
+        wrapper.appendChild(suffix);
 
-            const helper = document.createElement('small');
-            helper.className = 'form-text text-muted mt-1';
-            helper.textContent = 'Pourcentage par défaut de réalisation requis pour lancer le Live coding sur ce groupe (défaut : 50%).';
-            wrapper.insertAdjacentElement('afterend', helper);
-        }
+        const helper = document.createElement('p');
+        helper.className = 'aui-help mt-1';
+        helper.textContent = 'Pourcentage par défaut de réalisation requis pour lancer le Live coding sur ce groupe (défaut : 50%).';
+        wrapper.insertAdjacentElement('afterend', helper);
     }
 
     function applySelectOptions(selectEl, items, desiredValue, labelFn) {
         if (!selectEl) return '';
-        const $ = window.jQuery;
-        const placeholder = selectEl.dataset.placeholder || 'Sélectionnez une option';
-        const fragment = document.createDocumentFragment();
-
-        const emptyOpt = document.createElement('option');
-        emptyOpt.value = '';
-        emptyOpt.textContent = placeholder;
-        fragment.appendChild(emptyOpt);
-
-        const valid = new Set();
-        (items || []).forEach((item) => {
+        const normalized = (items || []).map((item) => {
             const val = String(item.id ?? '');
-            valid.add(val);
-            const opt = document.createElement('option');
-            opt.value = val;
-            opt.textContent = String(labelFn(item, val));
-            fragment.appendChild(opt);
+            return { id: val, label: String(labelFn(item, val)) };
         });
-
         const desired = desiredValue !== null && desiredValue !== undefined ? String(desiredValue) : '';
-        const nextVal = desired !== '' && valid.has(desired) ? desired : '';
+        let nextVal = '';
 
-        selectEl.dataset.gappSyncing = '1';
-        selectEl.innerHTML = '';
-        selectEl.appendChild(fragment);
-        selectEl.value = nextVal;
-        if ($ && $.fn && $.fn.select2 && $(selectEl).data('select2')) {
-            $(selectEl).val(nextVal).trigger('change.select2');
+        if (window.GappUI?.Select2Adapter?.updateOptions) {
+            const res = window.GappUI.Select2Adapter.updateOptions(selectEl, normalized, desired);
+            nextVal = Array.isArray(res) ? (res[0] ?? '') : String(res ?? '');
+        } else {
+            const valid = new Set(normalized.map((i) => i.id));
+            nextVal = desired !== '' && valid.has(desired) ? desired : '';
+            const fragment = document.createDocumentFragment();
+            const emptyOpt = document.createElement('option');
+            emptyOpt.value = '';
+            emptyOpt.textContent = selectEl.dataset.placeholder || 'Sélectionnez une option';
+            fragment.appendChild(emptyOpt);
+            normalized.forEach((item) => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = item.label;
+                fragment.appendChild(opt);
+            });
+            selectEl.dataset.gappSyncing = '1';
+            selectEl.innerHTML = '';
+            selectEl.appendChild(fragment);
+            selectEl.value = nextVal;
+            delete selectEl.dataset.gappSyncing;
         }
-        delete selectEl.dataset.gappSyncing;
-        syncSelect2Disabled(selectEl);
+
+        syncSelectDisabled(selectEl);
 
         const alpine = getAlpineComponent();
         const fieldName = (selectEl.getAttribute('name') || '').replace(/\[\]$/, '');
@@ -245,23 +228,24 @@
 
     document.addEventListener('DOMContentLoaded', enhanceAll);
 
-    const $ = window.jQuery;
-    if ($ && $.fn) {
-        $(modalEl).on('input', `#${prefix}_seuil_blocage_minutes`, function() {
-            if (this.value) localStorage.setItem(STORAGE_BLOCAGE_KEY, this.value);
-        });
-        $(modalEl).on('input', `#${prefix}_seuil_live_coding`, function() {
-            if (this.value) localStorage.setItem(STORAGE_LIVE_KEY, this.value);
-        });
+    modalEl.addEventListener('input', (event) => {
+        if (event.target?.id === `${prefix}_seuil_blocage_minutes` && event.target.value) {
+            localStorage.setItem(STORAGE_BLOCAGE_KEY, event.target.value);
+        }
+        if (event.target?.id === `${prefix}_seuil_live_coding` && event.target.value) {
+            localStorage.setItem(STORAGE_LIVE_KEY, event.target.value);
+        }
+    });
 
-        $(modalEl).on('select2:select select2:clear change', `#${prefix}_projet_id`, function() {
-            if (this.dataset.gappSyncing === '1') return;
+    modalEl.addEventListener('change', (event) => {
+        if (event.target?.id === `${prefix}_projet_id`) {
+            if (event.target.dataset.gappSyncing === '1') return;
             const alpine = getAlpineComponent();
             const affectationId = alpine && alpine.mode === 'edit' ? (alpine.entityId || '') : '';
             lastGroupeKey = undefined;
-            loadGroupesForProjet($(this).val(), affectationId, '');
-        });
-    }
+            loadGroupesForProjet(event.target.value, affectationId, '');
+        }
+    });
 
     window.addEventListener('gapp:open-create', (event) => {
         if (!matchesChannel(event.detail)) return;

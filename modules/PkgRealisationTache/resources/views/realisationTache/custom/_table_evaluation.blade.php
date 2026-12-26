@@ -3,46 +3,47 @@
 @endphp
 
 <div id="{{ $channelSlug }}-evaluation-container" class="data-container">
-    <div class="card-body p-0 crud-card-body table-responsive">
-        <table class="table table-striped text-nowrap" style="width: 100%;">
+    <div class="crud-card-body overflow-x-auto">
+        <table class="aui-table w-full">
             <thead>
                 <tr>
-                    <th class="text-center" style="width: 40px;">
+                    <th class="w-10 text-center">
                         <template x-if="permissions.edit || permissions.destroy">
                             <input
                                 type="checkbox"
-                                class="check-all"
+                                class="aui-checkbox check-all"
                                 :checked="isAllSelected"
                                 @change="toggleAll()"
                                 title="{{ __('Tout sélectionner') }}"
                             >
                         </template>
                     </th>
-                    <th :class="sortClass('tache_id')" @click="toggleSort('tache_id')">
+                    <th class="cursor-pointer select-none" :class="sortClass('tache_id')" @click="toggleSort('tache_id')">
                         {{ ucfirst(__('PkgCreationTache::tache.singular')) }}
                     </th>
-                    <th :class="sortClass('nombre_livrables')" @click="toggleSort('nombre_livrables')">
+                    <th class="cursor-pointer select-none" :class="sortClass('nombre_livrables')" @click="toggleSort('nombre_livrables')">
                         {{ ucfirst(__('PkgRealisationTache::realisationTache.nombre_livrables')) }}
                     </th>
-                    <th :class="sortClass('note')" @click="toggleSort('note')">
+                    <th class="cursor-pointer select-none text-center" :class="sortClass('note')" @click="toggleSort('note')">
                         {{ ucfirst(__('PkgRealisationTache::realisationTache.note')) }}
                     </th>
                     <th>
                         {{ ucfirst(__('PkgRealisationTache::realisationTache.remarque_evaluateur')) }}
                     </th>
-                    <th class="text-center crud-actions-header">{{ __('Core::msg.action') }}</th>
+                    <th class="crud-actions-header text-right">{{ __('Core::msg.action') }}</th>
                 </tr>
             </thead>
             <tbody>
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="6" class="text-center py-4 text-muted">
-                            <i class="fas fa-inbox fa-lg d-block mb-2"></i>
+                        <td colspan="6" class="py-10 text-center text-sm" style="color: var(--aui-text-muted);">
+                            <i class="fas fa-inbox mb-2 block text-xl opacity-50"></i>
                             <span>{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
-                                <div class="mt-2">
-                                    <button type="button" class="btn btn-xs btn-outline-info" @click="resetFilters()">
-                                        <i class="fas fa-undo mr-1"></i>{{ __('Réinitialiser les filtres') }}
+                                <div class="mt-3">
+                                    <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" @click="resetFilters()">
+                                        <i class="fas fa-undo"></i>
+                                        <span>{{ __('Réinitialiser les filtres') }}</span>
                                     </button>
                                 </div>
                             </template>
@@ -52,53 +53,60 @@
 
                 <template x-for="item in items" :key="item.id">
                     <tr :id="'{{ $channelSlug }}-eval-row-' + item.id" :data-id="item.id">
-                        <td class="text-center">
+                        <td class="text-center align-top">
                             <template x-if="permissions.edit || permissions.destroy">
                                 <input
                                     type="checkbox"
-                                    class="row-checkbox"
+                                    class="aui-checkbox row-checkbox mt-1"
                                     :value="item.id"
                                     x-model.number="selectedIds"
                                 >
                             </template>
                         </td>
 
-                        <td style="white-space: normal; min-width: 240px;">
-                            <div class="font-weight-bold" x-text="item.tache_display_title || item.tache_titre || '—'"></div>
-                            <small class="d-block text-muted">
+                        <td class="min-w-[240px] whitespace-normal align-top">
+                            <div class="font-semibold" style="color: var(--aui-text);" x-text="item.tache_display_title || item.tache_titre || '—'"></div>
+                            <div class="mt-0.5 text-xs" style="color: var(--aui-text-muted);">
                                 — {{ ucfirst(__('PkgRealisationTache::realisationTache.projet_title')) }} :
                                 <span x-text="item.projet_titre || '—'"></span>
-                            </small>
-                            <small class="d-block text-muted">
+                            </div>
+                            <div class="text-xs" style="color: var(--aui-text-muted);">
                                 — {{ ucfirst(__('PkgRealisationTache::realisationTache.nom_prenom_apprenant')) }} :
                                 <span x-text="item.apprenant_nom || '—'"></span>
-                            </small>
-                            <small class="d-block text-muted mt-1">
-                                — {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }} :
-                                <span class="badge badge-etat text-white"
-                                      :style="'--etat-color: ' + (item.etat_color || '#6c757d') + '; --badge-accent: ' + (item.etat_color || '#6c757d') + '; background-color: ' + (item.etat_color || '#6c757d') + ';'"
+                            </div>
+                            <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs" style="color: var(--aui-text-muted);">
+                                <span>— {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }} :</span>
+                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
+                                      :style="{ backgroundColor: item.etat_color || 'var(--aui-text-muted)' }"
                                       x-text="item.etat_nom || '—'"></span>
-                            </small>
+                            </div>
                             <template x-if="item.tache_date_fin">
-                                <small class="d-block text-muted mt-1">
+                                <div class="mt-1 text-xs" style="color: var(--aui-text-muted);">
                                     — {{ ucfirst(__('PkgRealisationTache::realisationTache.deadline')) }} :
-                                    <span :class="item.tache_deadline_is_late ? 'text-danger font-weight-bold' : ''"
+                                    <span :class="item.tache_deadline_is_late ? 'font-semibold' : ''"
+                                          :style="item.tache_deadline_is_late ? { color: 'var(--aui-status-danger-text)' } : {}"
                                           :title="item.tache_date_fin"
                                           x-text="item.tache_deadline_human || item.tache_date_fin"></span>
-                                </small>
+                                </div>
                             </template>
                         </td>
 
-                        <td style="white-space: normal; min-width: 180px;">
-                            <span class="badge badge-light border mb-1" x-text="item.nombre_livrables ?? 0"></span>
-                            <ul class="list-unstyled mb-0 small" x-show="(item.livrables_visibles || []).length > 0">
+                        <td class="min-w-[180px] whitespace-normal align-top">
+                            <span class="aui-badge aui-badge-neutral aui-tabular mb-1.5" x-text="item.nombre_livrables ?? 0"></span>
+                            <ul class="space-y-1 text-xs" x-show="(item.livrables_visibles || []).length > 0">
                                 <template x-for="liv in (item.livrables_visibles || [])" :key="liv.id">
                                     <li>
                                         <template x-if="!liv.manquant && liv.lien">
-                                            <a :href="liv.lien" target="_blank" rel="noopener" x-text="liv.titre"></a>
+                                            <a :href="liv.lien"
+                                               target="_blank"
+                                               rel="noopener"
+                                               class="hover:underline"
+                                               style="color: var(--aui-brand);"
+                                               x-text="liv.titre"></a>
                                         </template>
                                         <template x-if="liv.manquant || !liv.lien">
-                                            <span :class="liv.manquant ? 'text-danger' : ''" x-text="liv.titre"></span>
+                                            <span :style="{ color: liv.manquant ? 'var(--aui-status-danger-text)' : 'var(--aui-text-muted)' }"
+                                                  x-text="liv.titre"></span>
                                         </template>
                                     </li>
                                 </template>
@@ -106,118 +114,111 @@
                         </td>
 
                         <td class="text-center align-middle"
-                            :class="{ 'editable-cell': canInlineEdit(item, 'note') }"
+                            :class="{ 'editable-cell cursor-pointer': canInlineEdit(item, 'note') }"
                             data-gapp-inline-field="note"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'note')">
                             <template x-if="isInlineEditing(item.id, 'note')">
-                                <div class="input-group input-group-sm">
+                                <div class="flex items-center justify-center gap-1">
                                     <input type="number"
                                            step="0.25"
                                            min="0"
                                            :max="item.tache_bareme ?? ''"
-                                           class="form-control form-control-sm"
+                                           class="aui-input aui-input-sm aui-tabular w-24"
                                            :data-gapp-inline-input="item.id + '-note'"
                                            x-model="inlineEdit.value"
                                            :disabled="inlineEdit.saving"
                                            @keydown.enter.prevent="commitInlineEdit()"
                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
+                                    <button type="button" class="aui-btn aui-btn-primary aui-btn-icon-sm" @click="commitInlineEdit()" :disabled="inlineEdit.saving">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button" class="aui-btn aui-btn-ghost aui-btn-icon-sm" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
+                                        <i class="fas fa-times"></i>
+                                    </button>
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'note')">
-                                <div class="d-flex flex-column align-items-center">
-                                    <span class="font-weight-bold"
+                                <div class="flex flex-col items-center aui-tabular">
+                                    <span class="text-sm font-semibold"
+                                          style="color: var(--aui-text);"
                                           x-text="item.display_note !== null && item.display_note !== undefined ? Number(item.display_note).toFixed(2) : '—'"></span>
-                                    <small class="text-muted">
+                                    <span class="text-[11px]" style="color: var(--aui-text-muted);">
                                         {{ __('Moyenne :') }}
                                         <span x-text="item.average_note !== null && item.average_note !== undefined ? Number(item.average_note).toFixed(2) : '—'"></span>
-                                    </small>
+                                    </span>
                                 </div>
                             </template>
                         </td>
 
-                        <td style="white-space: normal; min-width: 200px; max-width: 300px;"
-                            :class="{ 'editable-cell': canInlineEdit(item, 'remarque_evaluateur') }"
+                        <td class="min-w-[200px] max-w-[300px] whitespace-normal align-top"
+                            :class="{ 'editable-cell cursor-pointer': canInlineEdit(item, 'remarque_evaluateur') }"
                             data-gapp-inline-field="remarque_evaluateur"
                             :data-id="item.id"
                             @dblclick="startInlineEdit(item, 'remarque_evaluateur')">
                             <template x-if="isInlineEditing(item.id, 'remarque_evaluateur')">
-                                <div class="input-group input-group-sm">
+                                <div class="flex items-center gap-1">
                                     <input type="text"
-                                           class="form-control form-control-sm"
+                                           class="aui-input aui-input-sm flex-1"
                                            :data-gapp-inline-input="item.id + '-remarque_evaluateur'"
                                            x-model="inlineEdit.value"
                                            :disabled="inlineEdit.saving"
                                            @keydown.enter.prevent="commitInlineEdit()"
                                            @keydown.escape.prevent="cancelInlineEdit()">
-                                    <div class="input-group-append">
-                                        <button type="button" class="btn btn-info" @click="commitInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-default" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
+                                    <button type="button" class="aui-btn aui-btn-primary aui-btn-icon-sm" @click="commitInlineEdit()" :disabled="inlineEdit.saving">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button" class="aui-btn aui-btn-ghost aui-btn-icon-sm" @click="cancelInlineEdit()" :disabled="inlineEdit.saving">
+                                        <i class="fas fa-times"></i>
+                                    </button>
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'remarque_evaluateur')">
-                                <div class="small" x-text="item.display_message_text || '—'"></div>
+                                <div class="text-xs leading-relaxed" style="color: var(--aui-text);" x-text="item.display_message_text || '—'"></div>
                             </template>
                         </td>
 
-                        <td class="text-right wrappable crud-actions-cell">
-                            <div class="crud-actions-wrapper">
-                                <div class="actions-secondary-group">
-                                    <template x-if="(item.livrables_visibles || []).length > 0 || item.livrables_url">
-                                        <button type="button"
-                                                @click.prevent="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: channel, item: item } }))"
-                                                class="btn btn-default btn-sm btn-action-secondary d-none d-md-inline"
-                                                title="{{ __('Livrables') }}">
-                                            <i class="fas fa-file-alt"></i>
-                                        </button>
-                                    </template>
-                                    <template x-if="permissions.showProjet && item.projet_show_url">
-                                        <a :href="item.projet_show_url"
-                                           class="btn btn-default btn-sm btn-action-secondary d-none d-md-inline"
-                                           title="{{ __('Projet') }}">
-                                            <i class="fas fa-laptop"></i>
-                                        </a>
-                                    </template>
-                                </div>
-                                <div class="actions-main-group">
-                                    <template x-if="permissions.edit && canItem('update', item.id)">
-                                        <a :href="urls.index + '?modal=edit&id=' + item.id"
-                                           @click.prevent="openEdit(item)"
-                                           class="btn btn-sm btn-default btn-action-main"
-                                           title="{{ __('Core::msg.edit') }}">
-                                            <i class="fas fa-pen-square"></i>
-                                        </a>
-                                    </template>
-                                    <template x-if="permissions.show && canItem('view', item.id)">
-                                        <a :href="urls.show.replace(':id', item.id)"
-                                           @click.prevent="openShow(item)"
-                                           class="btn btn-default btn-sm btn-action-main"
-                                           title="{{ __('Core::msg.show') }}">
-                                            <i class="fas fa-info-circle"></i>
-                                        </a>
-                                    </template>
-                                    <template x-if="permissions.destroy && canItem('delete', item.id)">
-                                        <button type="button"
-                                                @click="deleteItem(item)"
-                                                class="btn btn-sm btn-danger btn-action-delete"
-                                                title="{{ __('Core::msg.delete') }}">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </template>
-                                </div>
+                        <td class="crud-actions-cell text-right align-top">
+                            <div class="inline-flex items-center justify-end gap-1">
+                                <template x-if="(item.livrables_visibles || []).length > 0 || item.livrables_url">
+                                    <button type="button"
+                                            @click.prevent="window.dispatchEvent(new CustomEvent('realisation-tache:open-livrables', { detail: { channel: channel, item: item } }))"
+                                            class="aui-btn aui-btn-ghost aui-btn-icon-sm hidden md:inline-flex"
+                                            title="{{ __('Livrables') }}">
+                                        <i class="fas fa-file-alt"></i>
+                                    </button>
+                                </template>
+                                <template x-if="permissions.showProjet && item.projet_show_url">
+                                    <a :href="item.projet_show_url"
+                                       class="aui-btn aui-btn-ghost aui-btn-icon-sm hidden md:inline-flex"
+                                       title="{{ __('Projet') }}">
+                                        <i class="fas fa-laptop"></i>
+                                    </a>
+                                </template>
+                                <template x-if="permissions.edit && canItem('update', item.id)">
+                                    <a :href="urls.index + '?modal=edit&id=' + item.id"
+                                       @click.prevent="openEdit(item)"
+                                       class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                       title="{{ __('Core::msg.edit') }}">
+                                        <i class="fas fa-pen-square"></i>
+                                    </a>
+                                </template>
+                                <template x-if="permissions.show && canItem('view', item.id)">
+                                    <a :href="urls.show.replace(':id', item.id)"
+                                       @click.prevent="openShow(item)"
+                                       class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                       title="{{ __('Core::msg.show') }}">
+                                        <i class="fas fa-info-circle"></i>
+                                    </a>
+                                </template>
+                                <template x-if="permissions.destroy && canItem('delete', item.id)">
+                                    <button type="button"
+                                            @click="deleteItem(item)"
+                                            class="aui-btn aui-btn-danger-soft aui-btn-icon-sm"
+                                            title="{{ __('Core::msg.delete') }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </template>
                             </div>
                         </td>
                     </tr>
@@ -226,35 +227,46 @@
         </table>
     </div>
 
-    <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between">
-        <div class="d-flex align-items-center mb-2 mb-md-0 text-muted small">
-            <span class="mr-2">{{ __('Afficher') }}</span>
-            <select class="form-control form-control-sm w-auto mr-2"
+    <div class="aui-card-footer flex flex-col items-center justify-between gap-3 md:flex-row">
+        <div class="flex items-center gap-2 text-xs" style="color: var(--aui-text-muted);">
+            <span>{{ __('Afficher') }}</span>
+            <select class="aui-select aui-select-sm w-auto"
                     :value="perPage"
                     @change="setPerPage($event.target.value)">
                 <template x-for="size in perPageOptions" :key="size">
                     <option :value="size" x-text="size" :selected="size === perPage"></option>
                 </template>
             </select>
-            <span>
+            <span class="aui-tabular">
                 <span x-text="meta.from || 0"></span>-<span x-text="meta.to || 0"></span>
                 {{ __('sur') }}
-                <strong x-text="meta.total || 0"></strong>
+                <strong style="color: var(--aui-text);" x-text="meta.total || 0"></strong>
             </span>
         </div>
 
         <nav aria-label="Pagination" x-show="(meta.last_page || 1) > 1" x-cloak>
-            <ul class="pagination pagination-sm mb-0">
-                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) <= 1 }">
-                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) - 1)">&laquo;</a>
+            <ul class="aui-pagination">
+                <li>
+                    <button type="button"
+                            class="aui-page-btn"
+                            :disabled="(meta.current_page || 1) <= 1"
+                            @click="goToPage((meta.current_page || 1) - 1)">&laquo;</button>
                 </li>
                 <template x-for="(p, idx) in paginationPages" :key="idx">
-                    <li class="page-item" :class="{ 'active': p === meta.current_page, 'disabled': p === '...' }">
-                        <a class="page-link" href="#" @click.prevent="goToPage(p)" x-text="p"></a>
+                    <li>
+                        <button type="button"
+                                class="aui-page-btn"
+                                :class="{ 'is-active': p === meta.current_page }"
+                                :disabled="p === '...'"
+                                @click="goToPage(p)"
+                                x-text="p"></button>
                     </li>
                 </template>
-                <li class="page-item" :class="{ 'disabled': (meta.current_page || 1) >= (meta.last_page || 1) }">
-                    <a class="page-link" href="#" @click.prevent="goToPage((meta.current_page || 1) + 1)">&raquo;</a>
+                <li>
+                    <button type="button"
+                            class="aui-page-btn"
+                            :disabled="(meta.current_page || 1) >= (meta.last_page || 1)"
+                            @click="goToPage((meta.current_page || 1) + 1)">&raquo;</button>
                 </li>
             </ul>
         </nav>

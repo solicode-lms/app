@@ -17,200 +17,191 @@
 @endphp
 
 @section('tache-show')
-<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
-    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
-        <div class="px-1 pt-1 pb-2">
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-info-circle mr-1"></i>{{ __('Informations Principales') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::tache.titre')) }}</small>
-                        <strong x-text="item.titre || '—'"></strong>
-                    </div>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgCreationTache::tache.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ __('Informations Principales') }}</span>
+            </h5>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::tache.titre')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.titre || '—'"></strong>
                 </div>
 
 
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgCreationTache::tache.description')) }}</small>
-                        <div class="richtext-preview" x-html="item.description ? item.description : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
-                </div>
-
-
-            </div>
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-graduation-cap mr-1"></i>{{ __('Pédagogie') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::phaseProjet.singular')) }}</small>
-                        <span x-text="item.phaseProjet_nom || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::tache.is_live_coding_task')) }}</small>
-                        <span class="badge"
-                              :class="item.is_live_coding_task ? 'badge-success' : 'badge-secondary'"
-                              x-text="item.is_live_coding_task ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </div>
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::tache.description')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.description ? item.description : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
                 </div>
 
 
             </div>
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-graduation-cap mr-1"></i>{{ __('Évaluation') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgCreationProjet::livrable.plural')) }}</small>
-                        <template x-if="(item.livrables_items || []).length === 0">
-                            <span class="text-muted">—</span>
-                        </template>
+            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
+                <i class="fas fa-graduation-cap"></i>
+                <span>{{ __('Pédagogie') }}</span>
+            </h5>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::phaseProjet.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.phaseProjet_nom || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::tache.is_live_coding_task')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.is_live_coding_task ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.is_live_coding_task ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                </div>
+
+
+            </div>
+            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
+                <i class="fas fa-graduation-cap"></i>
+                <span>{{ __('Évaluation') }}</span>
+            </h5>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationProjet::livrable.plural')) }}</span>
+                    <template x-if="(item.livrables_items || []).length === 0">
+                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
+                    </template>
+                    <div class="flex flex-wrap gap-1.5" x-show="(item.livrables_items || []).length > 0">
                         <template x-for="relItem in (item.livrables_items || [])" :key="relItem.id">
-                            <span class="badge badge-info mr-1" x-text="relItem.titre"></span>
+                            <span class="aui-badge aui-badge-brand" x-text="relItem.titre"></span>
                         </template>
                     </div>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::mobilisationUa.singular')) }}</small>
-                        <span x-text="item.mobilisationUa_id || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationProjet::mobilisationUa.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.mobilisationUa_id || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::projet.singular')) }}</small>
-                        <span x-text="item.projetOrigineNote_titre || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationProjet::projet.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.projetOrigineNote_titre || '—'"></span>
                 </div>
 
 
             </div>
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-calendar-alt mr-1"></i>{{ __('Planification') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::equipeProjet.singular')) }}</small>
-                        <span :style="item.equipeProjet_color ? ('border-left: 4px solid ' + item.equipeProjet_color + '; padding-left: 8px; display: inline-block;') : ''"
-                              x-text="item.equipeProjet_nom || '—'"></span>
-                    </div>
+            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
+                <i class="fas fa-calendar-alt"></i>
+                <span>{{ __('Planification') }}</span>
+            </h5>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationProjet::equipeProjet.singular')) }}</span>
+                    <span class="inline-flex items-center text-sm font-medium"
+                          style="color: var(--aui-text);"
+                          :style="item.equipeProjet_color ? { borderLeft: '3px solid ' + item.equipeProjet_color, paddingLeft: '0.5rem' } : {}"
+                          x-text="item.equipeProjet_nom || '—'"></span>
                 </div>
 
 
             </div>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::tache.reference')) }}</small>
-                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
-                    </div>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::tache.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationTache::tache.seuil_live_coding')) }}</small>
-                        <strong x-text="item.seuil_live_coding ?? '—'"></strong>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationTache::tache.seuil_live_coding')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.seuil_live_coding ?? '—'"></strong>
                 </div>
 
 
             </div>
 
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::tacheAffectation.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.tacheAffectations_count ?? 0"></span>
-                    </div>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::tacheAffectation.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.tacheAffectations_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.tacheAffectations_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgRealisationTache::tacheAffectation.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="tacheAffectation in relations.tacheAffectations_preview" :key="tacheAffectation.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="tacheAffectation.id || ('#' + tacheAffectation.id)"></strong>
-                                        </div>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgRealisationTache::tacheAffectation.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="tacheAffectation in relations.tacheAffectations_preview" :key="tacheAffectation.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="tacheAffectation.id || ('#' + tacheAffectation.id)"></strong>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgRealisationTache::realisationTache.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.realisationTaches_count ?? 0"></span>
-                    </div>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.realisationTaches_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.realisationTaches_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgRealisationTache::realisationTache.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="realisationTache in relations.realisationTaches_preview" :key="realisationTache.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="realisationTache.id || ('#' + realisationTache.id)"></strong>
-                                        </div>
-                                        <span class="badge"
-                                              :class="realisationTache.is_live_coding ? 'badge-success' : 'badge-secondary'"
-                                              x-text="realisationTache.is_live_coding ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgRealisationTache::realisationTache.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="realisationTache in relations.realisationTaches_preview" :key="realisationTache.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="realisationTache.id || ('#' + realisationTache.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="realisationTache.is_live_coding ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="realisationTache.is_live_coding ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
             </div>
         </div>
 
-        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+        <div class="aui-modal-footer justify-between">
             <div>
                 <button type="button"
-                        class="btn btn-outline-danger"
+                        class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"
                         @click="deleteCurrent()">
-                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
                 </button>
             </div>
-            <div>
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
                 <button type="button"
-                        class="btn btn-info ml-2"
+                        class="aui-btn aui-btn-primary"
                         x-show="permissionsByItem.update"
                         @click="editCurrent()">
-                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @show
 @php
     if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

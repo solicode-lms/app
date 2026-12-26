@@ -22,26 +22,33 @@
 
     // Injecter l'alerte sous le sélecteur apprenants sans modifier la vue verrouillée _fields.blade.php
     let alertEl = null;
-    const formGroup = apprenantsEl.closest('.form-group');
-    if (formGroup) {
+    const fieldContainer = apprenantsEl.closest('[x-show]') || apprenantsEl.parentElement;
+    if (fieldContainer) {
         alertEl = document.createElement('div');
         alertEl.id = @json($modalIdPrefix . '_regle_gestion_taches_equipe_alert');
-        alertEl.className = 'alert alert-warning py-2 px-3 mt-2 mb-1 d-none regle-gestion-taches-equipe-alert';
-        alertEl.style.fontSize = '0.82rem';
-        alertEl.style.borderLeft = '3px solid #ffc107';
+        alertEl.className = 'mt-2 hidden rounded-lg border px-3 py-2 text-xs regle-gestion-taches-equipe-alert';
+        alertEl.style.backgroundColor = 'var(--aui-status-warning-soft)';
+        alertEl.style.borderColor = 'var(--aui-status-warning-border)';
+        alertEl.style.borderLeftWidth = '3px';
+        alertEl.style.borderLeftColor = 'var(--aui-status-warning)';
+        alertEl.style.color = 'var(--aui-status-warning-text)';
         alertEl.innerHTML =
-            '<i class="fas fa-exclamation-triangle mr-1 text-warning"></i>' +
+            '<div class="flex items-start gap-2">' +
+            '<i class="fas fa-exclamation-triangle mt-0.5 shrink-0"></i>' +
+            '<div>' +
             '<strong>Règle de gestion des tâches d\'équipe :</strong>' +
             '<div class="mt-1">' +
             'Seules les réalisations de tâches à l\'état « À faire » (TODO) seront supprimées lors du retrait d\'un apprenant. ' +
             'Si des tâches sont déjà en cours ou validées, vous devez d\'abord remettre leur état à TODO pour pouvoir retirer l\'apprenant.' +
+            '</div>' +
+            '</div>' +
             '</div>';
 
-        const feedbackEl = formGroup.querySelector('.invalid-feedback');
-        if (feedbackEl) {
-            formGroup.insertBefore(alertEl, feedbackEl);
+        const errorEl = fieldContainer.querySelector('.aui-error');
+        if (errorEl) {
+            fieldContainer.insertBefore(alertEl, errorEl);
         } else {
-            formGroup.appendChild(alertEl);
+            fieldContainer.appendChild(alertEl);
         }
     }
 
@@ -59,47 +66,46 @@
         return xRoot._x_dataStack ? xRoot._x_dataStack[0] : null;
     }
 
+    function getSelectedApprenantValues() {
+        return Array.from(apprenantsEl.selectedOptions || [])
+            .map((opt) => String(opt.value))
+            .filter(Boolean);
+    }
+
     function updateAlertVisibility(currentValues) {
         if (!alertEl) return;
         const currentVals = (currentValues || []).map(String);
         const hasRemovedMember = initialMembers.some((id) => !currentVals.includes(id));
-        if (hasRemovedMember) {
-            alertEl.classList.remove('d-none');
-        } else {
-            alertEl.classList.add('d-none');
-        }
+        alertEl.classList.toggle('hidden', !hasRemovedMember);
     }
 
     function applyApprenantOptions(items, desiredValues) {
-        const $ = window.jQuery;
-        const fragment = document.createDocumentFragment();
-        const validIds = new Set();
+        const normalizedItems = (items || []).map((item) => ({
+            id: String(item.id ?? ''),
+            label: String(item.label ?? item.id ?? ''),
+        }));
+        const desiredList = (Array.isArray(desiredValues) ? desiredValues : []).map(String);
 
-        (items || []).forEach((item) => {
-            const val = String(item.id ?? '');
-            validIds.add(val);
-            const option = document.createElement('option');
-            option.value = val;
-            option.textContent = String(item.label ?? val);
-            fragment.appendChild(option);
-        });
-
-        const selectedStrings = (Array.isArray(desiredValues) ? desiredValues : [])
-            .map(String)
-            .filter((val) => validIds.has(val));
-
-        apprenantsEl.dataset.gappSyncing = '1';
-        apprenantsEl.innerHTML = '';
-        apprenantsEl.appendChild(fragment);
-
-        if ($ && $(apprenantsEl).hasClass('select2-hidden-accessible')) {
-            $(apprenantsEl).val(selectedStrings).trigger('change.select2');
+        let selectedStrings = [];
+        if (window.GappUI?.Select2Adapter?.updateOptions) {
+            const result = window.GappUI.Select2Adapter.updateOptions(apprenantsEl, normalizedItems, desiredList);
+            selectedStrings = Array.isArray(result) ? result.map(String) : [];
         } else {
-            Array.from(apprenantsEl.options).forEach((opt) => {
-                opt.selected = selectedStrings.includes(opt.value);
+            const validIds = new Set(normalizedItems.map((i) => i.id));
+            selectedStrings = desiredList.filter((val) => validIds.has(val));
+            const fragment = document.createDocumentFragment();
+            normalizedItems.forEach((item) => {
+                const option = document.createElement('option');
+                option.value = item.id;
+                option.textContent = item.label;
+                option.selected = selectedStrings.includes(item.id);
+                fragment.appendChild(option);
             });
+            apprenantsEl.dataset.gappSyncing = '1';
+            apprenantsEl.innerHTML = '';
+            apprenantsEl.appendChild(fragment);
+            delete apprenantsEl.dataset.gappSyncing;
         }
-        delete apprenantsEl.dataset.gappSyncing;
 
         const alpine = getAlpineComponent();
         if (alpine && alpine.form) {
@@ -140,10 +146,9 @@
             }
             lastLoadedProjetKey = projetKey;
             const alpine = getAlpineComponent();
-            const $ = window.jQuery;
             const currentVals = desiredValues !== null
                 ? desiredValues
-                : (alpine?.form?.apprenants ?? ($ ? $(apprenantsEl).val() : []));
+                : (alpine?.form?.apprenants ?? getSelectedApprenantValues());
             applyApprenantOptions(data.apprenants || [], currentVals);
         } catch (_) {
             // Ignorer silencieusement en cas d'annulation réseau
@@ -155,79 +160,25 @@
         return detail.channel ? detail.channel === channelName : detail.entity === 'equipeProjet';
     }
 
-    const $ = window.jQuery;
-    if ($ && $.fn) {
-        const $apprenants = $(apprenantsEl);
-
-        $apprenants.on('change.gappEquipeProjet', function() {
-            if (apprenantsEl.dataset.gappSyncing === '1') {
-                return;
-            }
-            updateAlertVisibility($apprenants.val());
-        });
-
-        $apprenants.on('change.select2', function() {
-            if (waitingInitialMembers) {
-                const alpine = getAlpineComponent();
-                const vals = Array.isArray(alpine?.form?.apprenants)
-                    ? alpine.form.apprenants.map(String)
-                    : ($apprenants.val() || []).map(String);
-                initialMembers = vals;
-                waitingInitialMembers = false;
-                updateAlertVisibility(vals);
-
-                if (projetEl && !projetEl.disabled) {
-                    refreshApprenantsByProjet(alpine?.form?.projet_id ?? projetEl.value, vals, false);
-                }
-            } else {
-                updateAlertVisibility($apprenants.val());
-            }
-        });
-
-        $apprenants.on('select2:unselecting', function(e) {
-            const removedId = String(e.params?.args?.data?.id ?? '');
-            if (!removedId || !initialMembers.includes(removedId)) {
-                return;
-            }
-
-            if (window.Swal) {
-                e.preventDefault();
-                window.Swal.fire({
-                    title: "Règle de gestion des tâches d'équipe :",
-                    html: "Seules les réalisations de tâches à l'état « À faire » (TODO) seront supprimées lors du retrait d'un apprenant. Si des tâches sont déjà en cours ou validées, vous devez d'abord remettre leur état à TODO pour pouvoir retirer l'apprenant.",
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    cancelButtonColor: '#3085d6',
-                    confirmButtonText: 'Continuer le retrait',
-                    cancelButtonText: 'Annuler',
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        const currentVals = $apprenants.val() || [];
-                        const newVals = currentVals.filter((id) => String(id) !== removedId);
-                        $apprenants.val(newVals).trigger('change');
-                    }
-                });
-            }
-        });
-
-        if (projetEl) {
-            const $projet = $(projetEl);
-
-            $projet.on('change.gappEquipeProjet', function() {
-                if (projetEl.dataset.gappSyncing === '1') {
-                    return;
-                }
-                refreshApprenantsByProjet($projet.val(), ($apprenants.val() || []).map(String), true);
-            });
-
-            $projet.on('change.select2', function() {
-                if (!projetEl.disabled && !waitingInitialMembers) {
-                    const alpine = getAlpineComponent();
-                    refreshApprenantsByProjet($projet.val(), alpine?.form?.apprenants ?? null, false);
-                }
-            });
+    apprenantsEl.addEventListener('change', () => {
+        if (apprenantsEl.dataset.gappSyncing === '1') {
+            return;
         }
+        const vals = getSelectedApprenantValues();
+        if (waitingInitialMembers) {
+            initialMembers = vals;
+            waitingInitialMembers = false;
+        }
+        updateAlertVisibility(vals);
+    });
+
+    if (projetEl) {
+        projetEl.addEventListener('change', () => {
+            if (projetEl.dataset.gappSyncing === '1') {
+                return;
+            }
+            refreshApprenantsByProjet(projetEl.value, getSelectedApprenantValues(), true);
+        });
     }
 
     window.addEventListener('gapp:open-create', (event) => {

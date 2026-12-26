@@ -10,7 +10,7 @@
     "HistoriqueRealisationTache": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T18:33:51.636Z",
+      "updated_at": "2026-12-26T12:29:39.587Z",
       "generation_mode": "embedded_crud"
     },
     "LiveCoding": {
@@ -34,13 +34,13 @@
     "RealisationTache": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T19:55:56.676Z",
+      "updated_at": "2026-12-26T12:30:07.212Z",
       "generation_mode": "full_crud"
     },
     "TacheAffectation": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T18:48:26.688Z",
+      "updated_at": "2026-12-26T12:29:49.534Z",
       "generation_mode": "full_crud"
     },
     "EtatRealisationTache": {

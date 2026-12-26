@@ -17,215 +17,215 @@
 @endphp
 
 @section('sessionFormation-show')
-<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
-    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
-        <div class="px-1 pt-1 pb-2">
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-info-circle mr-1"></i>{{ __('Informations générales') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-10 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre')) }}</small>
-                        <span x-text="item.titre || '—'"></span>
-                    </div>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgSessions::sessionFormation.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ __('Informations générales') }}</span>
+            </h5>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-10 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.titre')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.titre || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.remarques')) }}</small>
-                        <div class="richtext-preview" x-html="item.remarques ? item.remarques : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
-                </div>
-
-
-            </div>
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-info-circle mr-1"></i>{{ __('Prototype') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre_prototype')) }}</small>
-                        <span x-text="item.titre_prototype || '—'"></span>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.description_prototype')) }}</small>
-                        <div class="richtext-preview" x-html="item.description_prototype ? item.description_prototype : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
-                </div>
-
-
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.contraintes_prototype')) }}</small>
-                        <div class="richtext-preview" x-html="item.contraintes_prototype ? item.contraintes_prototype : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.remarques')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.remarques ? item.remarques : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
                 </div>
 
 
             </div>
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-info-circle mr-1"></i>{{ __('Projet') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.titre_projet')) }}</small>
-                        <span x-text="item.titre_projet || '—'"></span>
-                    </div>
+            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ __('Prototype') }}</span>
+            </h5>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.titre_prototype')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.titre_prototype || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.description_projet')) }}</small>
-                        <div class="richtext-preview" x-html="item.description_projet ? item.description_projet : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.description_prototype')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.description_prototype ? item.description_prototype : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
                 </div>
 
 
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.contraintes_projet')) }}</small>
-                        <div class="richtext-preview" x-html="item.contraintes_projet ? item.contraintes_projet : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
-                </div>
-
-
-            </div>
-            <h6 class="text-muted mb-2">
-                <i class="fas fa-info-circle mr-1"></i>{{ __('Objectifs pédagogiques') }}
-            </h6>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-12 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block mb-1">{{ ucfirst(__('PkgSessions::sessionFormation.objectifs_pedagogique')) }}</small>
-                        <div class="richtext-preview" x-html="item.objectifs_pedagogique ? item.objectifs_pedagogique : '<span class=&quot;text-muted&quot;>—</span>'"></div>
-                    </div>
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.contraintes_prototype')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.contraintes_prototype ? item.contraintes_prototype : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
                 </div>
 
 
             </div>
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::sessionFormation.reference')) }}</small>
-                        <span class="badge badge-light border" x-text="item.reference || '—'"></span>
-                    </div>
+            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ __('Projet') }}</span>
+            </h5>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.titre_projet')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.titre_projet || '—'"></span>
+                </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.description_projet')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.description_projet ? item.description_projet : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.contraintes_projet')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.contraintes_projet ? item.contraintes_projet : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+            </div>
+            <h5 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style="color: var(--aui-text-muted);">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ __('Objectifs pédagogiques') }}</span>
+            </h5>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.objectifs_pedagogique')) }}</span>
+                    <div class="text-sm leading-relaxed"
+                         style="color: var(--aui-text);"
+                         x-html="item.objectifs_pedagogique ? item.objectifs_pedagogique : '<span style=&quot;color: var(--aui-text-muted)&quot;>—</span>'"></div>
+                </div>
+
+
+            </div>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::sessionFormation.reference')) }}</span>
+                    <span class="aui-badge aui-badge-neutral aui-tabular" x-text="item.reference || '—'"></span>
                 </div>
 
 
             </div>
 
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::alignementUa.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.alignementUas_count ?? 0"></span>
-                    </div>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::alignementUa.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.alignementUas_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.alignementUas_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgSessions::alignementUa.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="alignementUa in relations.alignementUas_preview" :key="alignementUa.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="alignementUa.id || ('#' + alignementUa.id)"></strong>
-                                        </div>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgSessions::alignementUa.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="alignementUa in relations.alignementUas_preview" :key="alignementUa.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="alignementUa.id || ('#' + alignementUa.id)"></strong>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgSessions::livrableSession.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.livrableSessions_count ?? 0"></span>
-                    </div>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgSessions::livrableSession.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.livrableSessions_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.livrableSessions_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgSessions::livrableSession.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="livrableSession in relations.livrableSessions_preview" :key="livrableSession.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="livrableSession.titre || ('#' + livrableSession.id)"></strong>
-                                        </div>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgSessions::livrableSession.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="livrableSession in relations.livrableSessions_preview" :key="livrableSession.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="livrableSession.titre || ('#' + livrableSession.id)"></strong>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
-                <div class="show_group col-12 col-md-4 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgCreationProjet::projet.plural')) }}</small>
-                        <span class="badge badge-info" x-text="relations.projets_count ?? 0"></span>
-                    </div>
+                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgCreationProjet::projet.plural')) }}</span>
+                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.projets_count ?? 0"></span>
                 </div>
 
                 <template x-if="(relations.projets_preview || []).length > 0">
-                    <div class="col-12 mb-2 px-2">
-                        <div class="border rounded p-2">
-                            <small class="text-muted d-block mb-2">
-                                {{ ucfirst(__('PkgCreationProjet::projet.plural')) }} ({{ __('aperçu') }})
-                            </small>
-                            <ul class="list-unstyled mb-0">
-                                <template x-for="projet in relations.projets_preview" :key="projet.id">
-                                    <li class="py-1 border-bottom d-flex justify-content-between align-items-center small">
-                                        <div>
-                                            <strong x-text="projet.titre || ('#' + projet.id)"></strong>
-                                        </div>
-                                        <span class="badge"
-                                              :class="projet.is_auto_insert_chapitres ? 'badge-success' : 'badge-secondary'"
-                                              x-text="projet.is_auto_insert_chapitres ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                    </li>
-                                </template>
-                            </ul>
-                        </div>
+                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
+                            {{ ucfirst(__('PkgCreationProjet::projet.plural')) }} ({{ __('aperçu') }})
+                        </span>
+                        <ul class="divide-y" style="border-color: var(--aui-border);">
+                            <template x-for="projet in relations.projets_preview" :key="projet.id">
+                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <strong style="color: var(--aui-text);" x-text="projet.titre || ('#' + projet.id)"></strong>
+                                    </div>
+                                    <span class="aui-badge aui-badge-dot shrink-0"
+                                          :class="projet.is_auto_insert_chapitres ? 'aui-badge-success' : 'aui-badge-neutral'"
+                                          x-text="projet.is_auto_insert_chapitres ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
             </div>
         </div>
 
-        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+        <div class="aui-modal-footer justify-between">
             <div>
                 <button type="button"
-                        class="btn btn-outline-danger"
+                        class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"
                         @click="deleteCurrent()">
-                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
                 </button>
             </div>
-            <div>
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
                 <button type="button"
-                        class="btn btn-info ml-2"
+                        class="aui-btn aui-btn-primary"
                         x-show="permissionsByItem.update"
                         @click="editCurrent()">
-                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['sessionFormation-show']);
+        }, $__env, $__env))();
+    }
+@endphp

@@ -4,18 +4,19 @@
     "LivrablesRealisation": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-24T17:02:52.603Z"
+      "updated_at": "2026-12-26T12:29:58.223Z",
+      "generation_mode": "full_crud"
     },
     "RealisationProjet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T19:07:06.712Z",
+      "updated_at": "2026-12-26T12:30:15.579Z",
       "generation_mode": "full_crud"
     },
     "AffectationProjet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-25T19:06:56.295Z",
+      "updated_at": "2026-12-26T12:30:24.024Z",
       "generation_mode": "full_crud"
     }
   }

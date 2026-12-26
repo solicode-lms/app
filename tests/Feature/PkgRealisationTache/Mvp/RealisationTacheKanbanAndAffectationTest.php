@@ -65,7 +65,7 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
         );
         $this->assertStringNotContainsString('guide-aide-button', $customIndex);
         $this->assertStringNotContainsString('ViewStateService', $customIndex);
-        $this->assertStringContainsString('btn-group btn-group-sm', $customIndex);
+        $this->assertStringContainsString('aui-segmented', $customIndex);
         $this->assertStringNotContainsString('viewTypeDropdown', $customIndex);
 
         $customKanban = (string) file_get_contents(
@@ -683,9 +683,8 @@ class RealisationTacheKanbanAndAffectationTest extends TestCase
             'etatsByFormateur' => ['__default__' => []],
         ])->render();
 
-        $this->assertStringContainsString('card-outline card-success', $rendered);
-        $this->assertStringContainsString('#efeae2', $rendered);
-        $this->assertStringContainsString('#d9fdd3', $rendered);
+        $this->assertStringContainsString('var(--aui-surface-subtle)', $rendered);
+        $this->assertStringContainsString('var(--aui-brand-soft)', $rendered);
         $this->assertStringContainsString('fas fa-comments', $rendered);
         $this->assertStringContainsString('fas fa-paper-plane', $rendered);
         $this->assertStringNotContainsString('fa-whatsapp', $rendered);

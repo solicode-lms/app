@@ -23,9 +23,8 @@
         }
     });
 
-    const $ = window.jQuery;
-    if ($ && $.fn && $.fn.select2 && $(selectEl).hasClass('select2-hidden-accessible')) {
-        $(selectEl).trigger('change.select2');
+    if (selectEl._auiBridge && typeof selectEl._auiBridge.refresh === 'function') {
+        selectEl._auiBridge.refresh();
     }
 })();
 </script>

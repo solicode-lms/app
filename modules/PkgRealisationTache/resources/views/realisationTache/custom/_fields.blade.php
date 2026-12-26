@@ -75,7 +75,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background-color: #28a745;
+    background-color: var(--aui-status-success-text);
     animation: gappTypingBounce 1.2s infinite ease-in-out;
 }
 .gapp-typing-dots span:nth-child(2) {
@@ -98,458 +98,504 @@
 @endonce
 
 @section('realisationTache-form')
-<div id="{{ $modalIdPrefix }}-form-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-form" data-width="1200">
-    <div x-data='entityFormModal(@json($formModalConfig))' x-cloak>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-form-modal"
+    name="{{ $modalIdPrefix }}-form"
+    :title="__('PkgRealisationTache::realisationTache.singular')"
+    size="xl"
+    :flush="true"
+>
+    <div data-gapp-form-modal-root
+         x-data='entityFormModal(@json($formModalConfig))'
+         x-cloak
+         class="flex min-h-0 flex-1 flex-col"
+         @keydown.ctrl.s.prevent="if (isOpen && activeTab === 'main' && !submitting) submit()"
+         @keydown.meta.s.prevent="if (isOpen && activeTab === 'main' && !submitting) submit()">
         {{-- Onglets disponibles dès que l'entité existe (mode Édition) --}}
-        <ul class="nav nav-tabs mb-3" x-show="mode === 'edit'" x-cloak>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'main' }"
-                   @click.prevent="activeTab = 'main'">
-                    <i class="fas fa-laptop-code mr-1"></i> {{ __('PkgRealisationTache::realisationTache.singular') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link"
-                   :class="{ 'active': activeTab === 'historiqueRealisationTaches' }"
-                   @click.prevent="activeTab = 'historiqueRealisationTaches'">
-                    <i class="fas fa-history mr-1"></i> {{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}
-                </a>
-            </li>
-        </ul>
+        <div class="aui-tabs shrink-0 px-5 pt-2" x-show="mode === 'edit'" x-cloak>
+            <button type="button"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'main' }"
+                    @click="activeTab = 'main'">
+                <i class="fas fa-laptop-code mr-1.5"></i>
+                <span>{{ __('PkgRealisationTache::realisationTache.singular') }}</span>
+            </button>
+            <button type="button"
+                    class="aui-tab"
+                    :class="{ 'is-active': activeTab === 'historiqueRealisationTaches' }"
+                    @click="activeTab = 'historiqueRealisationTaches'">
+                <i class="fas fa-history mr-1.5"></i>
+                <span>{{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}</span>
+            </button>
+        </div>
 
-        <div x-show="activeTab === 'main'">
-            <div class="row"
-                 x-data="realisationTacheModalEnhancer({
-                     prefix: '{{ $modalIdPrefix }}',
-                     tachesMeta: @js($tachesMetaPayload),
-                     etatsByFormateur: @js($etatsByFormateurPayload),
-                     showUrl: @js($formModalConfig['urls']['show'])
-                 })"
-                 x-effect="syncState(isOpen, mode, entityId, form.tache_id, form.etat_realisation_tache_id, form.note, form.is_live_coding, form.remarque_evaluateur)">
-                {{-- Colonne gauche : Formulaire (plein écran en création/masse, 7/12 en édition) --}}
-                <div :class="mode === 'edit' ? 'col-12 col-lg-7' : 'col-12'">
-                    <form id="{{ $modalIdPrefix }}-form"
-                          class="crud-form custom-form"
-                          @submit.prevent="cancelPendingAutoSave(); submit()"
-                          novalidate>
-                        <div class="px-1 pt-1 pb-2">
-                            <div class="alert alert-danger" x-show="generalError" x-cloak x-text="generalError"></div>
+        {{-- Onglet principal : Formulaire + Chat WhatsApp --}}
+        <div x-show="activeTab === 'main'"
+             class="flex min-h-0 flex-1 flex-col"
+             x-data="realisationTacheModalEnhancer({
+                 prefix: '{{ $modalIdPrefix }}',
+                 tachesMeta: @js($tachesMetaPayload),
+                 etatsByFormateur: @js($etatsByFormateurPayload),
+                 showUrl: @js($formModalConfig['urls']['show'])
+             })"
+             x-effect="syncState(isOpen, mode, entityId, form.tache_id, form.etat_realisation_tache_id, form.note, form.is_live_coding, form.remarque_evaluateur)">
 
-                            <div class="alert alert-light border py-2 px-3 small mb-3" x-show="mode === 'bulk'" x-cloak>
-                                <i class="fas fa-info-circle text-info mr-1"></i>
-                                {{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}
+            <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+                <div class="grid grid-cols-1 gap-5" :class="mode === 'edit' ? 'lg:grid-cols-12' : ''">
+                    {{-- Colonne gauche : Formulaire (plein écran en création/masse, 7/12 en édition) --}}
+                    <div :class="mode === 'edit' ? 'lg:col-span-7' : ''">
+                        <form id="{{ $modalIdPrefix }}-form"
+                              class="crud-form custom-form space-y-4"
+                              @submit.prevent="cancelPendingAutoSave(); submit()"
+                              novalidate>
+                            <div class="rounded-lg border px-3.5 py-2.5 text-sm"
+                                 style="background-color: var(--aui-status-danger-bg); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
+                                 x-show="generalError"
+                                 x-cloak
+                                 x-text="generalError"></div>
+
+                            <div class="flex items-start gap-2 rounded-lg border px-3.5 py-2.5 text-xs"
+                                 style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text-muted);"
+                                 x-show="mode === 'bulk'"
+                                 x-cloak>
+                                <i class="fas fa-info-circle mt-0.5 shrink-0" style="color: var(--aui-brand);"></i>
+                                <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
                             </div>
 
-                            <h6 class="debut-groupe-title text-info">{{ __('Informations générales') }}</h6>
-                            <hr class="debut-groupe-hr">
-                            <div class="row">
-                                <div class="form-group col-12 col-md-12" x-show="mode !== 'edit' && canEditField('tache_id')">
-                                    <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('tache_id')" x-cloak>
-                                        <input
-                                            type="checkbox"
-                                            class="check-input"
-                                            value="tache_id"
-                                            x-model="bulkFields"
-                                            id="{{ $modalIdPrefix }}_bulk_field_tache_id"
-                                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                                        >
-                                    </div>
-                                    <label for="{{ $modalIdPrefix }}_tache_id">
-                                        {{ ucfirst(__('PkgCreationTache::tache.singular')) }}
-                                        <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                                    </label>
-                                    <select
-                                        id="{{ $modalIdPrefix }}_tache_id"
-                                        name="tache_id"
-                                        class="form-control select2"
-                                        :class="{ 'is-invalid': errors.tache_id, 'bg-light': isReadOnly('tache_id') }"
-                                        :required="mode === 'create'"
-                                        :disabled="isLocked('tache_id') || isReadOnly('tache_id')"
-                                    >
-                                        <option value="">{{ __('Sélectionnez une option') }}</option>
-                                        @foreach(($taches ?? collect()) as $tache)
-                                            <option value="{{ $tache->id }}">
-                                                {{ $tache }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <div class="invalid-feedback d-block" x-show="errors.tache_id" x-text="errors.tache_id?.[0]"></div>
-                                </div>
+                            {{-- Groupe : Informations générales --}}
+                            <div class="space-y-3">
+                                <h6 class="border-b pb-1.5 text-xs font-semibold uppercase tracking-wide"
+                                    style="color: var(--aui-brand); border-color: var(--aui-border);">
+                                    {{ __('Informations générales') }}
+                                </h6>
 
-                                <div class="col-12 mb-3" x-show="mode === 'edit'" x-cloak>
-                                    <div class="bg-light border rounded px-3 py-2 small">
-                                        <div class="d-flex flex-wrap align-items-center justify-content-between mb-1" style="gap: 6px;">
-                                            <div class="font-weight-bold text-dark">
-                                                <i class="fas fa-tasks text-info mr-1"></i>
-                                                <span x-text="currentCachedItem()?.tache_display_title || currentCachedItem()?.tache_titre || '—'"></span>
-                                                <template x-if="currentCachedItem()?.chapitre_url">
-                                                    <a :href="currentCachedItem().chapitre_url"
-                                                       target="_blank"
-                                                       rel="noopener"
-                                                       class="ml-1 text-info"
-                                                       title="{{ __('Consulter le chapitre') }}">
-                                                        <i class="fas fa-external-link-alt fa-xs"></i>
-                                                    </a>
-                                                </template>
-                                            </div>
-                                            <div class="d-flex flex-wrap align-items-center" style="gap: 6px;">
-                                                <template x-if="currentCachedItem()?.tache_date_fin">
-                                                    <span class="badge badge-light border"
-                                                          :class="currentCachedItem()?.tache_deadline_is_late ? 'text-danger border-danger' : 'text-muted'">
-                                                        <i class="far fa-calendar-alt mr-1"></i>
-                                                        <span x-text="currentCachedItem().tache_date_fin"></span>
-                                                    </span>
-                                                </template>
-                                                <template x-if="currentCachedItem()?.tache_bareme !== null && currentCachedItem()?.tache_bareme !== undefined">
-                                                    <span class="badge badge-info">
-                                                        <i class="fas fa-star fa-xs mr-1"></i>
-                                                        {{ __('Barème :') }} <span x-text="currentCachedItem().tache_bareme"></span>
-                                                    </span>
-                                                </template>
-                                            </div>
+                                <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                                    <div class="md:col-span-12" x-show="mode !== 'edit' && canEditField('tache_id')">
+                                        <div class="mb-1 flex items-center justify-between gap-2">
+                                            <label for="{{ $modalIdPrefix }}_tache_id" class="aui-label mb-0">
+                                                {{ ucfirst(__('PkgCreationTache::tache.singular')) }}
+                                                <span x-show="mode !== 'bulk'" style="color: var(--aui-status-danger-text);">*</span>
+                                            </label>
+                                            <label class="inline-flex items-center gap-1.5 text-xs"
+                                                   style="color: var(--aui-text-muted);"
+                                                   x-show="mode === 'bulk' && !isLocked('tache_id')"
+                                                   x-cloak>
+                                                <input type="checkbox"
+                                                       class="aui-checkbox check-input"
+                                                       value="tache_id"
+                                                       x-model="bulkFields"
+                                                       id="{{ $modalIdPrefix }}_bulk_field_tache_id"
+                                                       title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}">
+                                                <span>{{ __('Appliquer') }}</span>
+                                            </label>
                                         </div>
-                                        <div class="d-flex flex-wrap align-items-center text-muted" style="gap: 12px;">
-                                            <span>
-                                                <i class="fas fa-project-diagram mr-1"></i>
-                                                <strong>{{ __('Projet :') }}</strong>
-                                                <span x-text="currentCachedItem()?.projet_titre || '—'"></span>
-                                            </span>
-                                            <span>
-                                                <i class="fas fa-user mr-1"></i>
-                                                <strong>{{ __('Apprenant :') }}</strong>
-                                                <span x-text="currentCachedItem()?.apprenant_nom || '—'"></span>
-                                            </span>
-                                            <span class="d-inline-flex align-items-center flex-wrap" style="gap: 4px;">
-                                                <i class="fas fa-users mr-1"></i>
-                                                <strong>{{ __('Équipes :') }}</strong>
-                                                <template x-if="(currentCachedItem()?.equipes_apprenant || []).length === 0">
-                                                    <span>—</span>
-                                                </template>
-                                                <template x-for="eq in (currentCachedItem()?.equipes_apprenant || [])" :key="eq.id">
-                                                    <span class="badge text-white"
-                                                          :style="'background-color: ' + (eq.color || '#6c757d')"
-                                                          x-text="eq.nom"></span>
-                                                </template>
-                                            </span>
-                                        </div>
+                                        <select
+                                            id="{{ $modalIdPrefix }}_tache_id"
+                                            name="tache_id"
+                                            class="aui-select select2"
+                                            :class="{ 'is-invalid': errors.tache_id }"
+                                            :required="mode === 'create'"
+                                            :disabled="isLocked('tache_id') || isReadOnly('tache_id')"
+                                        >
+                                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                                            @foreach(($taches ?? collect()) as $tache)
+                                                <option value="{{ $tache->id }}">
+                                                    {{ $tache }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.tache_id" x-text="errors.tache_id?.[0]"></p>
                                     </div>
-                                    <div class="invalid-feedback d-block" x-show="errors.tache_id" x-text="errors.tache_id?.[0]"></div>
+
+                                    {{-- Cartouche récapitulatif en mode édition --}}
+                                    <div class="md:col-span-12" x-show="mode === 'edit'" x-cloak>
+                                        <div class="space-y-2 rounded-lg border p-3 text-xs"
+                                             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <div class="flex items-center gap-1.5 text-sm font-semibold" style="color: var(--aui-text);">
+                                                    <i class="fas fa-tasks" style="color: var(--aui-brand);"></i>
+                                                    <span x-text="currentCachedItem()?.tache_display_title || currentCachedItem()?.tache_titre || '—'"></span>
+                                                    <template x-if="currentCachedItem()?.chapitre_url">
+                                                        <a :href="currentCachedItem().chapitre_url"
+                                                           target="_blank"
+                                                           rel="noopener"
+                                                           class="ml-1 transition-opacity hover:opacity-80"
+                                                           style="color: var(--aui-brand);"
+                                                           title="{{ __('Consulter le chapitre') }}">
+                                                            <i class="fas fa-external-link-alt text-xs"></i>
+                                                        </a>
+                                                    </template>
+                                                </div>
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <template x-if="currentCachedItem()?.tache_date_fin">
+                                                        <span class="aui-badge"
+                                                              :class="currentCachedItem()?.tache_deadline_is_late ? 'aui-badge-danger' : 'aui-badge-neutral'">
+                                                            <i class="far fa-calendar-alt mr-1"></i>
+                                                            <span x-text="currentCachedItem().tache_date_fin"></span>
+                                                        </span>
+                                                    </template>
+                                                    <template x-if="currentCachedItem()?.tache_bareme !== null && currentCachedItem()?.tache_bareme !== undefined">
+                                                        <span class="aui-badge aui-badge-brand aui-tabular">
+                                                            <i class="fas fa-star mr-1"></i>
+                                                            {{ __('Barème :') }} <span x-text="currentCachedItem().tache_bareme"></span>
+                                                        </span>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5" style="color: var(--aui-text-muted);">
+                                                <span>
+                                                    <i class="fas fa-project-diagram mr-1"></i>
+                                                    <strong>{{ __('Projet :') }}</strong>
+                                                    <span x-text="currentCachedItem()?.projet_titre || '—'"></span>
+                                                </span>
+                                                <span>
+                                                    <i class="fas fa-user mr-1"></i>
+                                                    <strong>{{ __('Apprenant :') }}</strong>
+                                                    <span x-text="currentCachedItem()?.apprenant_nom || '—'"></span>
+                                                </span>
+                                                <span class="inline-flex flex-wrap items-center gap-1">
+                                                    <i class="fas fa-users mr-0.5"></i>
+                                                    <strong>{{ __('Équipes :') }}</strong>
+                                                    <template x-if="(currentCachedItem()?.equipes_apprenant || []).length === 0">
+                                                        <span>—</span>
+                                                    </template>
+                                                    <template x-for="eq in (currentCachedItem()?.equipes_apprenant || [])" :key="eq.id">
+                                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
+                                                              :style="{ backgroundColor: eq.color || 'var(--aui-text-muted)' }"
+                                                              x-text="eq.nom"></span>
+                                                    </template>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.tache_id" x-text="errors.tache_id?.[0]"></p>
+                                    </div>
                                 </div>
                             </div>
 
-                            <h6 class="debut-groupe-title text-info">{{ __('État') }}</h6>
-                            <hr class="debut-groupe-hr">
-                            <div class="row">
-                                <div class="form-group col-12 col-md-6" x-show="canEditField('etat_realisation_tache_id')">
-                                    <div class="bulk-check" x-show="mode === 'bulk' && !isLocked('etat_realisation_tache_id')" x-cloak>
-                                        <input
-                                            type="checkbox"
-                                            class="check-input"
-                                            value="etat_realisation_tache_id"
-                                            x-model="bulkFields"
-                                            id="{{ $modalIdPrefix }}_bulk_field_etat_realisation_tache_id"
-                                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                                        >
-                                    </div>
-                                    <label for="{{ $modalIdPrefix }}_etat_realisation_tache_id">
-                                        {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }}
-                                        <span class="text-danger" x-show="mode !== 'bulk'">*</span>
-                                    </label>
-                                    <select
-                                        id="{{ $modalIdPrefix }}_etat_realisation_tache_id"
-                                        name="etat_realisation_tache_id"
-                                        class="form-control select2 select2Color"
-                                        :class="{ 'is-invalid': errors.etat_realisation_tache_id, 'bg-light': isReadOnly('etat_realisation_tache_id') }"
-                                        :required="mode !== 'bulk'"
-                                        :disabled="isLocked('etat_realisation_tache_id') || isReadOnly('etat_realisation_tache_id')"
-                                    >
-                                        <option value="">{{ __('Sélectionnez une option') }}</option>
-                                        @foreach(($etatRealisationTaches ?? collect()) as $etatRealisationTache)
-                                            <option value="{{ $etatRealisationTache->id }}" data-color="{{ $etatRealisationTache->sysColor?->hex }}">
-                                                {{ $etatRealisationTache }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <div class="invalid-feedback d-block" x-show="errors.etat_realisation_tache_id" x-text="errors.etat_realisation_tache_id?.[0]"></div>
-                                </div>
+                            {{-- Groupe : État --}}
+                            <div class="space-y-3">
+                                <h6 class="border-b pb-1.5 text-xs font-semibold uppercase tracking-wide"
+                                    style="color: var(--aui-brand); border-color: var(--aui-border);">
+                                    {{ __('État') }}
+                                </h6>
 
-                                <div class="form-group col-12 col-md-6" x-show="canEditField('note') && hasBareme(mode)">
-                                    <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                                        <input
-                                            type="checkbox"
-                                            class="check-input"
-                                            value="note"
-                                            x-model="bulkFields"
-                                            id="{{ $modalIdPrefix }}_bulk_field_note"
-                                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                                <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                                    <div class="md:col-span-6" x-show="canEditField('etat_realisation_tache_id')">
+                                        <div class="mb-1 flex items-center justify-between gap-2">
+                                            <label for="{{ $modalIdPrefix }}_etat_realisation_tache_id" class="aui-label mb-0">
+                                                {{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }}
+                                                <span x-show="mode !== 'bulk'" style="color: var(--aui-status-danger-text);">*</span>
+                                            </label>
+                                            <label class="inline-flex items-center gap-1.5 text-xs"
+                                                   style="color: var(--aui-text-muted);"
+                                                   x-show="mode === 'bulk' && !isLocked('etat_realisation_tache_id')"
+                                                   x-cloak>
+                                                <input type="checkbox"
+                                                       class="aui-checkbox check-input"
+                                                       value="etat_realisation_tache_id"
+                                                       x-model="bulkFields"
+                                                       id="{{ $modalIdPrefix }}_bulk_field_etat_realisation_tache_id"
+                                                       title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}">
+                                                <span>{{ __('Appliquer') }}</span>
+                                            </label>
+                                        </div>
+                                        <select
+                                            id="{{ $modalIdPrefix }}_etat_realisation_tache_id"
+                                            name="etat_realisation_tache_id"
+                                            class="aui-select select2 select2Color"
+                                            :class="{ 'is-invalid': errors.etat_realisation_tache_id }"
+                                            :required="mode !== 'bulk'"
+                                            :disabled="isLocked('etat_realisation_tache_id') || isReadOnly('etat_realisation_tache_id')"
                                         >
+                                            <option value="">{{ __('Sélectionnez une option') }}</option>
+                                            @foreach(($etatRealisationTaches ?? collect()) as $etatRealisationTache)
+                                                <option value="{{ $etatRealisationTache->id }}" data-color="{{ $etatRealisationTache->sysColor?->hex }}">
+                                                    {{ $etatRealisationTache }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.etat_realisation_tache_id" x-text="errors.etat_realisation_tache_id?.[0]"></p>
                                     </div>
-                                    <label for="{{ $modalIdPrefix }}_note">
-                                        {{ ucfirst(__('PkgRealisationTache::realisationTache.note')) }}
-                                    </label>
-                                    <input
-                                        id="{{ $modalIdPrefix }}_note"
-                                        name="note"
-                                        type="number"
-                                        step="0.25"
-                                        min="0"
-                                        :max="currentBareme() !== null ? currentBareme() : null"
-                                        class="form-control"
-                                        :class="{ 'is-invalid': errors.note, 'bg-light': isReadOnly('note') }"
-                                        :readonly="isReadOnly('note')"
-                                        :disabled="isLocked('note')"
-                                        placeholder="{{ __('PkgRealisationTache::realisationTache.note') }}"
-                                        x-model="form.note"
-                                        @input="markBulkField('note')"
-                                    >
-                                    <small class="form-text text-muted gapp-note-bareme-hint" x-show="noteHintText()" x-text="noteHintText()"></small>
-                                    <div class="invalid-feedback d-block" x-show="errors.note" x-text="errors.note?.[0]"></div>
-                                </div>
 
-                                <div class="form-group col-12 col-md-6" x-show="canEditField('is_live_coding') && showLiveCodingField(mode)">
-                                    <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
+                                    <div class="md:col-span-6" x-show="canEditField('note') && hasBareme(mode)">
+                                        <div class="mb-1 flex items-center justify-between gap-2">
+                                            <label for="{{ $modalIdPrefix }}_note" class="aui-label mb-0">
+                                                {{ ucfirst(__('PkgRealisationTache::realisationTache.note')) }}
+                                            </label>
+                                            <label class="inline-flex items-center gap-1.5 text-xs"
+                                                   style="color: var(--aui-text-muted);"
+                                                   x-show="mode === 'bulk'"
+                                                   x-cloak>
+                                                <input type="checkbox"
+                                                       class="aui-checkbox check-input"
+                                                       value="note"
+                                                       x-model="bulkFields"
+                                                       id="{{ $modalIdPrefix }}_bulk_field_note"
+                                                       title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}">
+                                                <span>{{ __('Appliquer') }}</span>
+                                            </label>
+                                        </div>
                                         <input
-                                            type="checkbox"
-                                            class="check-input"
-                                            value="is_live_coding"
-                                            x-model="bulkFields"
-                                            id="{{ $modalIdPrefix }}_bulk_field_is_live_coding"
-                                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
+                                            id="{{ $modalIdPrefix }}_note"
+                                            name="note"
+                                            type="number"
+                                            step="0.25"
+                                            min="0"
+                                            :max="currentBareme() !== null ? currentBareme() : null"
+                                            class="aui-input aui-tabular"
+                                            :class="{ 'is-invalid': errors.note }"
+                                            :readonly="isReadOnly('note')"
+                                            :disabled="isLocked('note')"
+                                            placeholder="{{ __('PkgRealisationTache::realisationTache.note') }}"
+                                            x-model="form.note"
+                                            @input="markBulkField('note')"
                                         >
+                                        <p class="mt-1 text-xs gapp-note-bareme-hint" style="color: var(--aui-text-muted);" x-show="noteHintText()" x-text="noteHintText()"></p>
+                                        <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.note" x-text="errors.note?.[0]"></p>
                                     </div>
-                                    <label for="{{ $modalIdPrefix }}_is_live_coding">
-                                        {{ ucfirst(__('PkgRealisationTache::realisationTache.is_live_coding')) }}
-                                    </label>
-                                    <div class="custom-control custom-switch mt-2">
-                                        <input
-                                            type="checkbox"
-                                            class="custom-control-input"
-                                            :class="{ 'bg-light': isReadOnly('is_live_coding') }"
-                                            id="{{ $modalIdPrefix }}_is_live_coding"
-                                            name="is_live_coding"
-                                            :disabled="isLocked('is_live_coding') || isReadOnly('is_live_coding')"
-                                            x-model="form.is_live_coding"
-                                            @change="markBulkField('is_live_coding')"
-                                        >
-                                        <label class="custom-control-label" for="{{ $modalIdPrefix }}_is_live_coding" x-text="form.is_live_coding ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></label>
+
+                                    <div class="md:col-span-6" x-show="canEditField('is_live_coding') && showLiveCodingField(mode)">
+                                        <div class="mb-1 flex items-center justify-between gap-2">
+                                            <label for="{{ $modalIdPrefix }}_is_live_coding" class="aui-label mb-0">
+                                                {{ ucfirst(__('PkgRealisationTache::realisationTache.is_live_coding')) }}
+                                            </label>
+                                            <label class="inline-flex items-center gap-1.5 text-xs"
+                                                   style="color: var(--aui-text-muted);"
+                                                   x-show="mode === 'bulk'"
+                                                   x-cloak>
+                                                <input type="checkbox"
+                                                       class="aui-checkbox check-input"
+                                                       value="is_live_coding"
+                                                       x-model="bulkFields"
+                                                       id="{{ $modalIdPrefix }}_bulk_field_is_live_coding"
+                                                       title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}">
+                                                <span>{{ __('Appliquer') }}</span>
+                                            </label>
+                                        </div>
+                                        <label for="{{ $modalIdPrefix }}_is_live_coding"
+                                               class="mt-1.5 inline-flex cursor-pointer items-center gap-2.5 text-sm"
+                                               style="color: var(--aui-text);">
+                                            <input
+                                                type="checkbox"
+                                                class="aui-switch"
+                                                id="{{ $modalIdPrefix }}_is_live_coding"
+                                                name="is_live_coding"
+                                                :disabled="isLocked('is_live_coding') || isReadOnly('is_live_coding')"
+                                                x-model="form.is_live_coding"
+                                                @change="markBulkField('is_live_coding')"
+                                            >
+                                            <span x-text="form.is_live_coding ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                        </label>
+                                        <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.is_live_coding" x-text="errors.is_live_coding?.[0]"></p>
                                     </div>
-                                    <div class="invalid-feedback d-block" x-show="errors.is_live_coding" x-text="errors.is_live_coding?.[0]"></div>
                                 </div>
                             </div>
 
                             @if($resolvedIsEvaluateur)
-                                <h6 class="debut-groupe-title text-info">{{ __('Évaluation') }}</h6>
-                                <hr class="debut-groupe-hr">
-                                <div class="row">
-                                    <div class="form-group col-12 col-md-12" x-show="canEditField('remarque_evaluateur')">
-                                        <div class="bulk-check" x-show="mode === 'bulk'" x-cloak>
-                                            <input
-                                                type="checkbox"
-                                                class="check-input"
-                                                value="remarque_evaluateur"
-                                                x-model="bulkFields"
-                                                id="{{ $modalIdPrefix }}_bulk_field_remarque_evaluateur"
-                                                title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                                            >
+                                <div class="space-y-3">
+                                    <h6 class="border-b pb-1.5 text-xs font-semibold uppercase tracking-wide"
+                                        style="color: var(--aui-brand); border-color: var(--aui-border);">
+                                        {{ __('Évaluation') }}
+                                    </h6>
+                                    <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+                                        <div class="md:col-span-12" x-show="canEditField('remarque_evaluateur')">
+                                            <div class="mb-1 flex items-center justify-between gap-2">
+                                                <label for="{{ $modalIdPrefix }}_remarque_evaluateur" class="aui-label mb-0">
+                                                    {{ ucfirst(__('PkgRealisationTache::realisationTache.remarque_evaluateur')) }}
+                                                </label>
+                                                <label class="inline-flex items-center gap-1.5 text-xs"
+                                                       style="color: var(--aui-text-muted);"
+                                                       x-show="mode === 'bulk'"
+                                                       x-cloak>
+                                                    <input type="checkbox"
+                                                           class="aui-checkbox check-input"
+                                                           value="remarque_evaluateur"
+                                                           x-model="bulkFields"
+                                                           id="{{ $modalIdPrefix }}_bulk_field_remarque_evaluateur"
+                                                           title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}">
+                                                    <span>{{ __('Appliquer') }}</span>
+                                                </label>
+                                            </div>
+                                            <textarea
+                                                id="{{ $modalIdPrefix }}_remarque_evaluateur"
+                                                name="remarque_evaluateur"
+                                                rows="4"
+                                                class="aui-textarea richText"
+                                                :class="{ 'is-invalid': errors.remarque_evaluateur }"
+                                                :readonly="isReadOnly('remarque_evaluateur')"
+                                                :disabled="isLocked('remarque_evaluateur')"
+                                                x-model="form.remarque_evaluateur"
+                                                @input="markBulkField('remarque_evaluateur')"
+                                            ></textarea>
+                                            <p class="mt-1 text-xs" style="color: var(--aui-status-danger-text);" x-show="errors.remarque_evaluateur" x-text="errors.remarque_evaluateur?.[0]"></p>
                                         </div>
-                                        <label for="{{ $modalIdPrefix }}_remarque_evaluateur">
-                                            {{ ucfirst(__('PkgRealisationTache::realisationTache.remarque_evaluateur')) }}
-                                        </label>
-                                        <textarea
-                                            id="{{ $modalIdPrefix }}_remarque_evaluateur"
-                                            name="remarque_evaluateur"
-                                            rows="4"
-                                            class="form-control richText"
-                                            :class="{ 'is-invalid': errors.remarque_evaluateur, 'bg-light': isReadOnly('remarque_evaluateur') }"
-                                            :readonly="isReadOnly('remarque_evaluateur')"
-                                            :disabled="isLocked('remarque_evaluateur')"
-                                            x-model="form.remarque_evaluateur"
-                                            @input="markBulkField('remarque_evaluateur')"
-                                        ></textarea>
-                                        <div class="invalid-feedback d-block" x-show="errors.remarque_evaluateur" x-text="errors.remarque_evaluateur?.[0]"></div>
                                     </div>
                                 </div>
                             @endif
-                        </div>
+                        </form>
+                    </div>
 
-                        <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-between align-items-center">
-                            <div class="small text-muted">
-                                <span x-show="mode === 'edit' && autoSaving" x-cloak>
-                                    <i class="fas fa-spinner fa-spin mr-1 text-info"></i>{{ __('Enregistrement automatique...') }}
+                    {{-- Colonne droite : Chat pédagogique (mode Édition uniquement, hors <form>) --}}
+                    <div class="lg:col-span-5" x-show="mode === 'edit'" x-cloak>
+                        <div class="flex h-full min-h-[460px] max-h-[68vh] flex-col overflow-hidden rounded-xl border"
+                             style="border-color: var(--aui-border); background-color: var(--aui-surface);"
+                             x-data="realisationTacheChat(@js($chatUrls))"
+                             x-effect="syncTarget(isOpen && mode === 'edit' ? entityId : null)">
+                            <div class="flex items-center justify-between border-b px-3.5 py-2.5"
+                                 style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                                <span class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--aui-text);">
+                                    <i class="fas fa-comments" style="color: var(--aui-status-success-text);"></i>
+                                    <span>{{ __('Échanges sur la tâche') }}</span>
                                 </span>
-                                <span x-show="mode === 'edit' && !autoSaving && autoSavedLabel" x-cloak class="text-success">
-                                    <i class="fas fa-check-circle mr-1"></i><span x-text="autoSavedLabel"></span>
-                                </span>
+                                <span class="aui-badge aui-badge-neutral aui-tabular" x-text="messages.length"></span>
                             </div>
-                            <div class="d-flex align-items-center">
-                                <button type="button" class="btn btn-default" @click="cancelPendingAutoSave(); close()">
-                                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
-                                </button>
-                                <button type="submit" class="btn btn-info ml-2" :disabled="submitting">
-                                    <i class="fas fa-spinner fa-spin mr-1" x-show="submitting" x-cloak></i>
-                                    <i class="fas fa-save mr-1" x-show="!submitting"></i>
-                                    <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
 
-                {{-- Colonne droite : Chat WhatsApp (mode Édition uniquement, hors <form>) --}}
-                <div class="col-12 col-lg-5 mt-3 mt-lg-0" x-show="mode === 'edit'" x-cloak>
-                    <div class="card card-outline card-success mb-0 d-flex flex-column h-100"
-                         style="min-height: 460px; max-height: 70vh;"
-                         x-data="realisationTacheChat(@js($chatUrls))"
-                         x-effect="syncTarget(isOpen && mode === 'edit' ? entityId : null)">
-                        <div class="card-header py-2 px-3 bg-white d-flex align-items-center justify-content-between">
-                            <span class="font-weight-bold small text-dark">
-                                <i class="fas fa-comments text-success mr-1"></i>
-                                {{ __('Échanges sur la tâche') }}
-                            </span>
-                            <span class="badge badge-pill badge-light border" x-text="messages.length"></span>
-                        </div>
-
-                        <template x-if="pinnedFeedback">
-                            <div class="bg-white border-bottom px-3 py-2 small d-flex align-items-start" style="gap: 6px;">
-                                <i class="fas fa-thumbtack text-warning mt-1 flex-shrink-0"></i>
-                                <div class="min-w-0">
-                                    <span class="font-weight-bold text-info d-block" style="font-size: 0.72rem;">{{ __('Feedback principal formateur') }}</span>
-                                    <span class="text-dark" style="word-break: break-word;" x-text="pinnedFeedback"></span>
-                                </div>
-                            </div>
-                        </template>
-
-                        <div class="card-body p-3 overflow-auto flex-grow-1"
-                             x-ref="messagesContainer"
-                             style="background-color: #efeae2; min-height: 300px; max-height: 460px;">
-                            <template x-if="loading">
-                                <div class="text-center text-muted small py-4">
-                                    <i class="fas fa-spinner fa-spin mr-1"></i>{{ __('Chargement des messages...') }}
+                            <template x-if="pinnedFeedback">
+                                <div class="flex items-start gap-2 border-b px-3.5 py-2 text-xs"
+                                     style="border-color: var(--aui-status-warning-border); background-color: var(--aui-status-warning-bg);">
+                                    <i class="fas fa-thumbtack mt-0.5 shrink-0" style="color: var(--aui-status-warning-text);"></i>
+                                    <div class="min-w-0">
+                                        <span class="block text-[11px] font-semibold" style="color: var(--aui-status-warning-text);">{{ __('Feedback principal formateur') }}</span>
+                                        <span class="break-words" style="color: var(--aui-text);" x-text="pinnedFeedback"></span>
+                                    </div>
                                 </div>
                             </template>
 
-                            <template x-if="!loading && errorMessage">
-                                <div class="alert alert-warning py-2 px-3 small mb-0" x-text="errorMessage"></div>
-                            </template>
+                            <div class="flex-1 overflow-y-auto p-3 space-y-2"
+                                 x-ref="messagesContainer"
+                                 style="background-color: var(--aui-surface-subtle); min-height: 280px;">
+                                <template x-if="loading">
+                                    <div class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">
+                                        <i class="fas fa-spinner fa-spin mr-1"></i>{{ __('Chargement des messages...') }}
+                                    </div>
+                                </template>
 
-                            <template x-if="!loading && !errorMessage && messages.length === 0">
-                                <div class="text-center text-muted small py-5">
-                                    <i class="far fa-comments fa-lg d-block mb-2"></i>
-                                    <span>{{ __('Aucun message pour le moment.') }}</span>
-                                </div>
-                            </template>
+                                <template x-if="!loading && errorMessage">
+                                    <div class="rounded-lg border px-3 py-2 text-xs"
+                                         style="background-color: var(--aui-status-warning-bg); border-color: var(--aui-status-warning-border); color: var(--aui-status-warning-text);"
+                                         x-text="errorMessage"></div>
+                                </template>
 
-                            <template x-for="(msg, index) in messages" :key="msg.id">
-                                <div>
-                                    {{-- Séparateur de date --}}
-                                    <template x-if="index === 0 || messages[index - 1].date_label !== msg.date_label">
-                                        <div class="text-center my-2">
-                                            <span class="badge badge-light border px-2 py-1 text-muted shadow-sm"
-                                                  style="font-size: 0.72rem;"
-                                                  x-text="msg.date_label"></span>
-                                        </div>
-                                    </template>
+                                <template x-if="!loading && !errorMessage && messages.length === 0">
+                                    <div class="py-10 text-center text-xs" style="color: var(--aui-text-muted);">
+                                        <i class="far fa-comments mb-2 block text-lg opacity-60"></i>
+                                        <span>{{ __('Aucun message pour le moment.') }}</span>
+                                    </div>
+                                </template>
 
-                                    {{-- Bulle message --}}
-                                    <div class="d-flex mb-2" :class="msg.is_mine ? 'justify-content-end' : 'justify-content-start'">
-                                        <div class="rounded px-3 py-2 shadow-sm position-relative"
-                                             style="max-width: 85%; font-size: 0.86rem;"
-                                             :style="msg.is_mine ? 'background-color: #d9fdd3;' : 'background-color: #ffffff;'">
-                                            <div class="d-flex align-items-center justify-content-between mb-1" style="gap: 8px;">
-                                                <small class="font-weight-bold"
-                                                       :class="msg.sender_role === 'formateur' ? 'text-info' : 'text-success'"
-                                                       x-text="msg.sender_name"></small>
-                                                <div class="d-inline-flex align-items-center" style="gap: 4px;" x-show="msg.can_pin_feedback || msg.can_edit || msg.can_delete">
-                                                    <template x-if="msg.can_pin_feedback">
-                                                        <button type="button"
-                                                                class="btn btn-xs btn-link p-0"
-                                                                :class="msg.is_pinned_feedback ? 'text-warning' : 'text-muted'"
-                                                                @click="pinFeedback(msg)"
-                                                                :title="msg.is_pinned_feedback ? '{{ __('Retirer du feedback principal') }}' : '{{ __('Fixer comme feedback principal') }}'">
-                                                            <i class="fas fa-thumbtack fa-xs"></i>
-                                                        </button>
-                                                    </template>
-                                                    <template x-if="msg.can_edit">
-                                                        <button type="button"
-                                                                class="btn btn-xs btn-link text-muted p-0"
-                                                                @click="startEdit(msg)"
-                                                                title="{{ __('Modifier') }}">
-                                                            <i class="fas fa-pen fa-xs"></i>
-                                                        </button>
-                                                    </template>
-                                                    <template x-if="msg.can_delete">
-                                                        <button type="button"
-                                                                class="btn btn-xs btn-link text-danger p-0 ml-1"
-                                                                @click="deleteMessage(msg)"
-                                                                title="{{ __('Supprimer') }}">
-                                                            <i class="fas fa-trash fa-xs"></i>
-                                                        </button>
-                                                    </template>
-                                                </div>
+                                <template x-for="(msg, index) in messages" :key="msg.id">
+                                    <div>
+                                        {{-- Séparateur de date --}}
+                                        <template x-if="index === 0 || messages[index - 1].date_label !== msg.date_label">
+                                            <div class="my-2 text-center">
+                                                <span class="aui-badge aui-badge-neutral text-[11px]" x-text="msg.date_label"></span>
                                             </div>
+                                        </template>
 
-                                            <template x-if="msg.is_pinned_feedback">
-                                                <div class="mb-1">
-                                                    <span class="badge badge-warning text-dark" style="font-size: 0.65rem;">
-                                                        <i class="fas fa-thumbtack mr-1"></i>{{ __('Feedback principal') }}
-                                                    </span>
+                                        {{-- Bulle message --}}
+                                        <div class="mb-2 flex" :class="msg.is_mine ? 'justify-end' : 'justify-start'">
+                                            <div class="max-w-[85%] rounded-xl border px-3 py-2 text-xs shadow-xs"
+                                                 :style="msg.is_mine
+                                                     ? { backgroundColor: 'var(--aui-brand-soft)', borderColor: 'var(--aui-border-strong)' }
+                                                     : { backgroundColor: 'var(--aui-surface)', borderColor: 'var(--aui-border)' }">
+                                                <div class="mb-1 flex items-center justify-between gap-2">
+                                                    <span class="font-semibold"
+                                                          :style="{ color: msg.sender_role === 'formateur' ? 'var(--aui-brand)' : 'var(--aui-status-success-text)' }"
+                                                          x-text="msg.sender_name"></span>
+                                                    <div class="inline-flex items-center gap-1" x-show="msg.can_pin_feedback || msg.can_edit || msg.can_delete">
+                                                        <template x-if="msg.can_pin_feedback">
+                                                            <button type="button"
+                                                                    class="rounded p-0.5 transition-opacity hover:opacity-80"
+                                                                    :style="{ color: msg.is_pinned_feedback ? 'var(--aui-status-warning-text)' : 'var(--aui-text-muted)' }"
+                                                                    @click="pinFeedback(msg)"
+                                                                    :title="msg.is_pinned_feedback ? '{{ __('Retirer du feedback principal') }}' : '{{ __('Fixer comme feedback principal') }}'">
+                                                                <i class="fas fa-thumbtack text-[10px]"></i>
+                                                            </button>
+                                                        </template>
+                                                        <template x-if="msg.can_edit">
+                                                            <button type="button"
+                                                                    class="rounded p-0.5 transition-opacity hover:opacity-80"
+                                                                    style="color: var(--aui-text-muted);"
+                                                                    @click="startEdit(msg)"
+                                                                    title="{{ __('Modifier') }}">
+                                                                <i class="fas fa-pen text-[10px]"></i>
+                                                            </button>
+                                                        </template>
+                                                        <template x-if="msg.can_delete">
+                                                            <button type="button"
+                                                                    class="rounded p-0.5 transition-opacity hover:opacity-80"
+                                                                    style="color: var(--aui-status-danger-text);"
+                                                                    @click="deleteMessage(msg)"
+                                                                    title="{{ __('Supprimer') }}">
+                                                                <i class="fas fa-trash text-[10px]"></i>
+                                                            </button>
+                                                        </template>
+                                                    </div>
                                                 </div>
-                                            </template>
 
-                                            <div class="text-dark" style="white-space: pre-wrap; word-break: break-word;" x-text="msg.commentaire"></div>
-
-                                            <div class="text-right text-muted mt-1" style="font-size: 0.7rem;">
-                                                <span x-text="msg.time_label"></span>
-                                                <template x-if="msg.is_edited">
-                                                    <span class="ml-1 font-italic">{{ __('(modifié)') }}</span>
+                                                <template x-if="msg.is_pinned_feedback">
+                                                    <div class="mb-1">
+                                                        <span class="aui-badge aui-badge-warning text-[10px]">
+                                                            <i class="fas fa-thumbtack mr-1"></i>{{ __('Feedback principal') }}
+                                                        </span>
+                                                    </div>
                                                 </template>
+
+                                                <div class="whitespace-pre-wrap break-words text-[13px] leading-snug"
+                                                     style="color: var(--aui-text);"
+                                                     x-text="msg.commentaire"></div>
+
+                                                <div class="mt-1 text-right text-[10px]" style="color: var(--aui-text-muted);">
+                                                    <span x-text="msg.time_label"></span>
+                                                    <template x-if="msg.is_edited">
+                                                        <span class="ml-1 italic">{{ __('(modifié)') }}</span>
+                                                    </template>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            </template>
+                                </template>
 
-                            <template x-if="!loading && !errorMessage && typingUsers.length > 0">
-                                <div class="d-flex justify-content-start mb-2">
-                                    <div class="rounded px-3 py-1 bg-white shadow-sm text-muted small font-italic d-inline-flex align-items-center" style="gap: 6px;">
-                                        <span class="gapp-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-                                        <span x-text="typingLabel()"></span>
+                                <template x-if="!loading && !errorMessage && typingUsers.length > 0">
+                                    <div class="mb-2 flex justify-start">
+                                        <div class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs italic"
+                                             style="background-color: var(--aui-surface); border-color: var(--aui-border); color: var(--aui-text-muted);">
+                                            <span class="gapp-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                                            <span x-text="typingLabel()"></span>
+                                        </div>
                                     </div>
-                                </div>
-                            </template>
-                        </div>
+                                </template>
+                            </div>
 
-                        <div class="card-footer p-2 bg-light border-top">
-                            <template x-if="editingId !== null">
-                                <div class="d-flex align-items-center justify-content-between bg-white border rounded px-2 py-1 mb-2 small">
-                                    <span class="text-info font-weight-bold">
-                                        <i class="fas fa-pen mr-1"></i>{{ __('Modification du message') }}
-                                    </span>
-                                    <button type="button" class="btn btn-xs btn-link text-secondary p-0" @click="cancelEdit()">
-                                        {{ __('Annuler') }} (Échap)
-                                    </button>
-                                </div>
-                            </template>
+                            <div class="border-t p-2.5" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                                <template x-if="editingId !== null">
+                                    <div class="mb-2 flex items-center justify-between rounded-lg border px-2.5 py-1 text-xs"
+                                         style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                                        <span class="font-medium" style="color: var(--aui-brand);">
+                                            <i class="fas fa-pen mr-1"></i>{{ __('Modification du message') }}
+                                        </span>
+                                        <button type="button"
+                                                class="aui-btn aui-btn-ghost aui-btn-xs"
+                                                @click="cancelEdit()">
+                                            {{ __('Annuler') }} (Échap)
+                                        </button>
+                                    </div>
+                                </template>
 
-                            <div class="input-group input-group-sm">
-                                <textarea
-                                    x-ref="chatInput"
-                                    x-model="draft"
-                                    rows="2"
-                                    class="form-control"
-                                    placeholder="{{ __('Écrire un message... (Entrée pour envoyer)') }}"
-                                    :disabled="sending"
-                                    @input="onDraftInput()"
-                                    @keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); sendMessage(); }"
-                                    @keydown.escape="if (editingId !== null) { $event.preventDefault(); $event.stopPropagation(); cancelEdit(); }"
-                                    style="resize: none;"
-                                ></textarea>
-                                <div class="input-group-append">
+                                <div class="flex items-end gap-2">
+                                    <textarea
+                                        x-ref="chatInput"
+                                        x-model="draft"
+                                        rows="2"
+                                        class="aui-textarea flex-1 resize-none text-xs"
+                                        placeholder="{{ __('Écrire un message... (Entrée pour envoyer)') }}"
+                                        :disabled="sending"
+                                        @input="onDraftInput()"
+                                        @keydown.enter="if (!$event.shiftKey && !$event.isComposing) { $event.preventDefault(); sendMessage(); }"
+                                        @keydown.escape="if (editingId !== null) { $event.preventDefault(); $event.stopPropagation(); cancelEdit(); }"
+                                    ></textarea>
                                     <button type="button"
-                                            class="btn btn-success"
+                                            class="aui-btn aui-btn-success aui-btn-sm shrink-0"
                                             :disabled="sending || !draft.trim()"
                                             @click="sendMessage()"
                                             :title="editingId !== null ? '{{ __('Enregistrer') }}' : '{{ __('Envoyer') }}'">
@@ -562,29 +608,63 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Pied fixe de modale (Ctrl + S + état auto-save) --}}
+            <div class="aui-modal-footer justify-between">
+                <div class="text-xs" style="color: var(--aui-text-muted);">
+                    <span x-show="mode === 'edit' && autoSaving" x-cloak>
+                        <i class="fas fa-spinner fa-spin mr-1" style="color: var(--aui-brand);"></i>{{ __('Enregistrement automatique...') }}
+                    </span>
+                    <span x-show="mode === 'edit' && !autoSaving && autoSavedLabel" x-cloak style="color: var(--aui-status-success-text);">
+                        <i class="fas fa-check-circle mr-1"></i><span x-text="autoSavedLabel"></span>
+                    </span>
+                    <span x-show="mode !== 'edit' || (!autoSaving && !autoSavedLabel)" class="hidden sm:inline">
+                        <kbd class="rounded border px-1.5 py-0.5 font-mono text-[10px]" style="border-color: var(--aui-border-strong);">Ctrl</kbd>
+                        +
+                        <kbd class="rounded border px-1.5 py-0.5 font-mono text-[10px]" style="border-color: var(--aui-border-strong);">S</kbd>
+                        {{ __('pour enregistrer') }}
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" class="aui-btn aui-btn-secondary" @click="cancelPendingAutoSave(); close()">
+                        <i class="fas fa-times"></i>
+                        <span>{{ __('Core::msg.cancel') }}</span>
+                    </button>
+                    <button type="submit" form="{{ $modalIdPrefix }}-form" class="aui-btn aui-btn-primary" :disabled="submitting">
+                        <i class="fas fa-spinner fa-spin" x-show="submitting" x-cloak></i>
+                        <i class="fas fa-save" x-show="!submitting"></i>
+                        <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
+                    </button>
+                </div>
+            </div>
         </div>
 
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'historiqueRealisationTaches'" x-cloak>
-            @include('PkgRealisationTache::historiqueRealisationTache._index', [
-                'isMany' => true,
-                'channel' => 'realisationTache.historiqueRealisationTaches',
-                'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
-                'includeModals' => false,
-                'lockedFields' => ['realisation_tache_id'],
-                'realisationTaches' => $realisationTaches ?? collect(),
-                'users' => $users ?? collect(),
-                'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? ($permissions ?? []),
-            ])
+        <div x-show="mode === 'edit' && activeTab === 'historiqueRealisationTaches'"
+             x-cloak
+             class="flex min-h-0 flex-1 flex-col">
+            <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
+                @include('PkgRealisationTache::historiqueRealisationTache._index', [
+                    'isMany' => true,
+                    'channel' => 'realisationTache.historiqueRealisationTaches',
+                    'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+                    'includeModals' => false,
+                    'lockedFields' => ['realisation_tache_id'],
+                    'realisationTaches' => $realisationTaches ?? collect(),
+                    'users' => $users ?? collect(),
+                    'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? ($permissions ?? []),
+                ])
+            </div>
 
-            <div class="modal-footer px-0 pb-0 pt-3 mt-3 border-top d-flex justify-content-end">
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Fermer') }}
+            <div class="aui-modal-footer justify-end">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Fermer') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 
 @once
 <script>
@@ -609,8 +689,7 @@ window.realisationTacheModalEnhancer = function (cfg) {
         _lastFilterSig: '',
 
         get parentModal() {
-            const modalEl = this.$el?.closest('[data-gapp-modal]');
-            const root = modalEl?.firstElementChild;
+            const root = this.$el?.closest('[data-gapp-form-modal-root]');
             return (root && window.Alpine) ? window.Alpine.$data(root) : null;
         },
 

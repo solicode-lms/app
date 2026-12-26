@@ -20,6 +20,8 @@ use Modules\PkgRealisationProjets\Services\RealisationProjetService;
  */
 class BaseLivrablesRealisationController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'livrablesRealisation';
     protected string $viewPrefix = 'PkgRealisationProjets::livrablesRealisation';
     protected string $routePrefix = 'livrablesRealisations';

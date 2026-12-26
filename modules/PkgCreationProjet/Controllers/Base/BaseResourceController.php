@@ -19,6 +19,8 @@ use Modules\PkgCreationProjet\Services\ResourceService;
  */
 class BaseResourceController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'resource';
     protected string $viewPrefix = 'PkgCreationProjet::resource';
     protected string $routePrefix = 'resources';

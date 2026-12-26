@@ -17,10 +17,10 @@
             input.dispatchEvent(new Event('input', { bubbles: true }));
         }
 
-        const group = input.closest('.form-group');
+        const group = input.closest('[x-show]') || input.parentElement;
         if (group && !group.querySelector('.gapp-seuil-hint')) {
-            const hint = document.createElement('small');
-            hint.className = 'form-text text-muted mt-1 gapp-seuil-hint';
+            const hint = document.createElement('p');
+            hint.className = 'aui-help mt-1 gapp-seuil-hint';
             hint.textContent = 'Seuil effectif (%) pour déclencher le Live coding sur cette tâche pour cette affectation (1 à 100 %).';
             group.appendChild(hint);
         }

@@ -20,6 +20,8 @@ use Modules\PkgSessions\Services\SessionFormationService;
  */
 class BaseAlignementUaController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'alignementUa';
     protected string $viewPrefix = 'PkgSessions::alignementUa';
     protected string $routePrefix = 'alignementUas';

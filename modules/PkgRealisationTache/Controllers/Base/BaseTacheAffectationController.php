@@ -6,10 +6,8 @@
 namespace Modules\PkgRealisationTache\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
-use Modules\PkgAbsences\Services\PresenceService;
 use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCreationTache\Services\TacheService;
-use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\App\Exports\TacheAffectationExport;
@@ -56,8 +54,6 @@ class BaseTacheAffectationController extends CrudController
     protected RealisationProjetService $realisationProjetService;
     protected RealisationTacheService $realisationTacheService;
     protected UserService $userService;
-    protected PresenceService $presenceService;
-    protected FormateurService $formateurService;
 
     /**
      * Initialise les services nécessaires à l'entité TacheAffectation et à ses sélecteurs relationnels.
@@ -68,9 +64,7 @@ class BaseTacheAffectationController extends CrudController
         AffectationProjetService $affectationProjetService,
         RealisationProjetService $realisationProjetService,
         RealisationTacheService $realisationTacheService,
-        UserService $userService,
-        PresenceService $presenceService,
-        FormateurService $formateurService
+        UserService $userService
     ) {
         parent::__construct();
         $this->service = $tacheAffectationService;
@@ -80,8 +74,6 @@ class BaseTacheAffectationController extends CrudController
         $this->realisationProjetService = $realisationProjetService;
         $this->realisationTacheService = $realisationTacheService;
         $this->userService = $userService;
-        $this->presenceService = $presenceService;
-        $this->formateurService = $formateurService;
     }
 
     /**
@@ -117,13 +109,6 @@ class BaseTacheAffectationController extends CrudController
             'realisationTaches' => $this->realisationTacheService->all(),
             'users' => $this->userService->all(),
             'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
-            'liveCodingPermissions' => $this->buildEntityPermissions('liveCoding'),
-            'presences' => $this->presenceService->all(),
-            'ancienEtatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'presenceTacheAbsencePermissions' => $this->buildEntityPermissions('presenceTacheAbsence'),
-            'revisionTachePermissions' => $this->buildEntityPermissions('revisionTache'),
-            'formateurs' => $this->formateurService->all(),
-            'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
         ];
     }
 

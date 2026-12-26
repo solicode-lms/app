@@ -1,6 +1,6 @@
 {{-- Gapp v3 --}}
 
-@extends('layouts.admin-v3')
+@extends('layouts.admin-tw')
 @section('title', curd_index_title('PkgCreationProjet::livrable'))
 @section('content')
     @include('PkgCreationProjet::livrable._index')
