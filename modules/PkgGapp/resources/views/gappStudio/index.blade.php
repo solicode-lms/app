@@ -16,6 +16,7 @@
         'fieldTypes' => $fieldTypes,
         'urls' => [
             'workspace' => route('gappStudio.workspace', ['id' => ':id']),
+            'auditFile' => route('gappStudio.auditFile', ['id' => ':id']),
             'toggleMetadata' => route('gappStudio.toggleMetadata'),
             'deleteMetadata' => route('gappStudio.deleteMetadata', ['id' => ':id']),
             'saveEntity' => route('gappStudio.saveEntity', ['id' => ':id']),
@@ -114,6 +115,50 @@
         overflow-y: auto;
         white-space: pre-wrap;
     }
+
+    /* Visionneuse de code Audit Custom (100 % local, zéro CDN) */
+    .gapp-audit-code-panel {
+        background: #0f172a;
+        color: #e2e8f0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.76rem;
+        line-height: 1.55;
+    }
+    .gapp-audit-code-line {
+        display: flex;
+        min-width: max-content;
+    }
+    .gapp-audit-code-panel.is-wrapped .gapp-audit-code-line {
+        min-width: 0;
+    }
+    .gapp-audit-code-line:hover {
+        background: rgba(148, 163, 184, 0.08);
+    }
+    .gapp-audit-line-num {
+        width: 3.25rem;
+        min-width: 3.25rem;
+        padding: 0 0.65rem 0 0.5rem;
+        text-align: right;
+        color: #64748b;
+        background: #0b1220;
+        border-right: 1px solid #1e293b;
+        user-select: none;
+        flex-shrink: 0;
+    }
+    .gapp-audit-line-text {
+        padding: 0 0.85rem;
+        white-space: pre;
+        flex: 1 1 auto;
+    }
+    .gapp-audit-code-panel.is-wrapped .gapp-audit-line-text {
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    .gapp-code-kw { color: #93c5fd; font-weight: 600; }
+    .gapp-code-str { color: #86efac; }
+    .gapp-code-cmt { color: #94a3b8; font-style: italic; }
+    .gapp-code-var { color: #fcd34d; }
+    .gapp-code-blade { color: #f9a8d4; font-weight: 600; }
 </style>
 @endonce
 

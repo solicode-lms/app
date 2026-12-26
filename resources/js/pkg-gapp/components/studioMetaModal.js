@@ -241,6 +241,22 @@ export function studioMetaModal() {
             return 'arch-text';
         },
 
+        jsonValidation(def) {
+            if (!def || String(def.type || '').toLowerCase() !== 'json') {
+                return { valid: true, empty: true, message: '' };
+            }
+            const store = this.$store.gappStudio;
+            const key = store.draftKey(def.scope, def.reference);
+            const raw = String(store.draftMetaValues[key] ?? '').trim();
+            if (!raw) return { valid: true, empty: true, message: '' };
+            try {
+                JSON.parse(raw);
+                return { valid: true, empty: false, message: 'JSON valide' };
+            } catch (e) {
+                return { valid: false, empty: false, message: e?.message || 'JSON invalide' };
+            }
+        },
+
         formatJsonDraft(def) {
             const store = this.$store.gappStudio;
             const key = store.draftKey(def.scope, def.reference);

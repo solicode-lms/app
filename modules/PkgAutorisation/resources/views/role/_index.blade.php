@@ -282,7 +282,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgAutorisation::role._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgAutorisation::role._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -346,7 +346,6 @@
         'lockedFields' => ['role_id'],
         'editableFields' => [],
         'parents' => $parents ?? collect(),
-        'roles' => $roles ?? collect(),
         'sysModules' => $sysModules ?? collect(),
     ])
     @include('Core::menuItem._show', [
@@ -358,7 +357,6 @@
         'modalIdPrefix' => 'menuItem-menuItems',
         'lockedFields' => ['parent_id'],
         'editableFields' => [],
-        'parents' => $parents ?? collect(),
         'roles' => $roles ?? collect(),
         'sysModules' => $sysModules ?? collect(),
     ])

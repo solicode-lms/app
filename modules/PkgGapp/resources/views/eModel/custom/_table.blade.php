@@ -119,15 +119,27 @@
                         </td>
 
                         <td>
-                            <span class="aui-badge aui-tabular"
-                                  :class="item.affichage_custom ? 'aui-badge-brand' : 'aui-badge-neutral'"
-                                  x-text="item.affichage_custom ? ('{{ __('Affichage : Personnalisé') }} (' + (item.affichage_count || 0) + ')') : '{{ __('Natif') }}'"></span>
+                            <div class="flex flex-wrap items-center gap-1">
+                                <span class="aui-badge aui-tabular"
+                                      :class="item.affichage_all_validated ? 'aui-badge-success' : (item.affichage_custom ? 'aui-badge-brand' : 'aui-badge-neutral')"
+                                      x-text="item.affichage_all_validated ? ('{{ __('Affichage : Validé Concepteur') }} (' + (item.affichage_count || 0) + ')') : (item.affichage_custom ? ('{{ __('Affichage : Personnalisé') }} (' + (item.affichage_count || 0) + ')') : '{{ __('Natif') }}')"></span>
+                                <template x-if="item.affichage_custom && !item.affichage_all_validated && (item.affichage_validated_count || 0) > 0">
+                                    <span class="aui-badge aui-badge-success aui-tabular text-[10px]"
+                                          x-text="(item.affichage_validated_count || 0) + ' {{ __('validé(s)') }}'"></span>
+                                </template>
+                            </div>
                         </td>
 
                         <td>
-                            <span class="aui-badge aui-tabular"
-                                  :class="item.traitement_custom ? 'aui-badge-info' : 'aui-badge-neutral'"
-                                  x-text="item.traitement_custom ? ('{{ __('Traitement : Personnalisé') }} (' + (item.traitement_count || 0) + ')') : '{{ __('Natif') }}'"></span>
+                            <div class="flex flex-wrap items-center gap-1">
+                                <span class="aui-badge aui-tabular"
+                                      :class="item.traitement_all_validated ? 'aui-badge-success' : (item.traitement_custom ? 'aui-badge-info' : 'aui-badge-neutral')"
+                                      x-text="item.traitement_all_validated ? ('{{ __('Traitement : Validé Concepteur') }} (' + (item.traitement_count || 0) + ')') : (item.traitement_custom ? ('{{ __('Traitement : Personnalisé') }} (' + (item.traitement_count || 0) + ')') : '{{ __('Natif') }}')"></span>
+                                <template x-if="item.traitement_custom && !item.traitement_all_validated && (item.traitement_validated_count || 0) > 0">
+                                    <span class="aui-badge aui-badge-success aui-tabular text-[10px]"
+                                          x-text="(item.traitement_validated_count || 0) + ' {{ __('validé(s)') }}'"></span>
+                                </template>
+                            </div>
                         </td>
 
                         <td class="text-right crud-actions-cell">

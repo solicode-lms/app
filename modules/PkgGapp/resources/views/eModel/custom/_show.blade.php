@@ -75,31 +75,71 @@
                 <div class="aui-card-body p-4 text-xs">
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <div class="space-y-1.5">
-                            <div class="flex items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
+                            <div class="flex flex-wrap items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
                                 <span>{{ __('PkgGapp::eModel.affichage_custom') }}</span>
                                 <span class="aui-badge aui-badge-brand aui-tabular" x-text="item.affichage_count ?? 0"></span>
+                                <template x-if="item.affichage_all_validated">
+                                    <span class="aui-badge aui-badge-success text-[10px]">
+                                        <i class="fas fa-check-circle mr-1"></i>
+                                        <span>{{ __('Validé Concepteur') }}</span>
+                                    </span>
+                                </template>
                             </div>
                             <template x-if="(item.affichage_files || []).length === 0">
                                 <span style="color: var(--aui-text-muted);">{{ __('Natif (aucune vue personnalisée)') }}</span>
                             </template>
                             <ul class="space-y-1" x-show="(item.affichage_files || []).length > 0">
                                 <template x-for="file in (item.affichage_files || [])" :key="file">
-                                    <li><code class="text-[11px] font-mono" style="color: var(--aui-text-secondary);" x-text="file"></code></li>
+                                    <li class="space-y-0.5">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <code class="text-[11px] font-mono" style="color: var(--aui-text-secondary);" x-text="file"></code>
+                                            <template x-if="item.validated_files_meta && item.validated_files_meta[file]">
+                                                <span class="aui-badge aui-badge-success text-[10px]"
+                                                      :title="[item.validated_files_meta[file].date, item.validated_files_meta[file].reason].filter(Boolean).join(' · ') || '{{ __('Validé Concepteur') }}'">
+                                                    {{ __('Validé Concepteur') }}
+                                                </span>
+                                            </template>
+                                        </div>
+                                        <template x-if="item.validated_files_meta && item.validated_files_meta[file] && (item.validated_files_meta[file].date || item.validated_files_meta[file].reason)">
+                                            <div class="text-[10px]" style="color: var(--aui-status-success-text);"
+                                                 x-text="[item.validated_files_meta[file].date, item.validated_files_meta[file].reason].filter(Boolean).join(' · ')"></div>
+                                        </template>
+                                    </li>
                                 </template>
                             </ul>
                         </div>
 
                         <div class="space-y-1.5">
-                            <div class="flex items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
+                            <div class="flex flex-wrap items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
                                 <span>{{ __('PkgGapp::eModel.traitement_custom') }}</span>
                                 <span class="aui-badge aui-badge-info aui-tabular" x-text="item.traitement_count ?? 0"></span>
+                                <template x-if="item.traitement_all_validated">
+                                    <span class="aui-badge aui-badge-success text-[10px]">
+                                        <i class="fas fa-check-circle mr-1"></i>
+                                        <span>{{ __('Validé Concepteur') }}</span>
+                                    </span>
+                                </template>
                             </div>
                             <template x-if="(item.traitement_files || []).length === 0">
                                 <span style="color: var(--aui-text-muted);">{{ __('Natif (aucun traitement personnalisé)') }}</span>
                             </template>
                             <ul class="space-y-1" x-show="(item.traitement_files || []).length > 0">
                                 <template x-for="file in (item.traitement_files || [])" :key="file">
-                                    <li><code class="text-[11px] font-mono" style="color: var(--aui-text-secondary);" x-text="file"></code></li>
+                                    <li class="space-y-0.5">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <code class="text-[11px] font-mono" style="color: var(--aui-text-secondary);" x-text="file"></code>
+                                            <template x-if="item.validated_files_meta && item.validated_files_meta[file]">
+                                                <span class="aui-badge aui-badge-success text-[10px]"
+                                                      :title="[item.validated_files_meta[file].date, item.validated_files_meta[file].reason].filter(Boolean).join(' · ') || '{{ __('Validé Concepteur') }}'">
+                                                    {{ __('Validé Concepteur') }}
+                                                </span>
+                                            </template>
+                                        </div>
+                                        <template x-if="item.validated_files_meta && item.validated_files_meta[file] && (item.validated_files_meta[file].date || item.validated_files_meta[file].reason)">
+                                            <div class="text-[10px]" style="color: var(--aui-status-success-text);"
+                                                 x-text="[item.validated_files_meta[file].date, item.validated_files_meta[file].reason].filter(Boolean).join(' · ')"></div>
+                                        </template>
+                                    </li>
                                 </template>
                             </ul>
                         </div>

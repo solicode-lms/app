@@ -12,6 +12,9 @@ Route::middleware('auth')->prefix('/admin/PkgGapp')->group(function () {
     Route::get('studio/models/{id}', [StudioWorkspaceController::class, 'workspace'])
         ->whereNumber('id')
         ->name('gappStudio.workspace');
+    Route::get('studio/models/{id}/audit-file', [StudioWorkspaceController::class, 'auditFile'])
+        ->whereNumber('id')
+        ->name('gappStudio.auditFile');
 
     Route::post('studio/toggle-metadata', [StudioMetadataController::class, 'toggle'])
         ->name('gappStudio.toggleMetadata');

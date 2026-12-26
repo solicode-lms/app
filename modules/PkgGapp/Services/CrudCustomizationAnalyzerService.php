@@ -35,8 +35,12 @@ class CrudCustomizationAnalyzerService
             return $this->modelCache[$cacheKey] = [
                 'gapp_version' => null, 'gapp_mode' => 'NONE',
                 'affichage_custom' => false, 'affichage_count' => 0, 'affichage_files' => [],
+                'affichage_validated_count' => 0, 'affichage_pending_count' => 0, 'affichage_all_validated' => false,
                 'traitement_custom' => false, 'traitement_count' => 0, 'traitement_files' => [],
+                'traitement_validated_count' => 0, 'traitement_pending_count' => 0, 'traitement_all_validated' => false,
                 'unlocked_base_files' => [],
+                'validated_files_meta' => [],
+                'all_custom_validated' => false,
             ];
         }
         $modelCamel = lcfirst($modelName);
@@ -49,12 +53,96 @@ class CrudCustomizationAnalyzerService
         $this->inspectCustomPhp($moduleDir, $modelName, $traitement);
         $affichage = array_values(array_unique($affichage));
         $traitement = array_values(array_unique($traitement));
+        $unlocked = array_values(array_unique($unlocked));
+
+        $unlockedSet = array_flip($unlocked);
+        $validatedFilesMeta = [];
+        $affValidated = $affPending = 0;
+        foreach ($affichage as $rel) {
+            if (isset($unlockedSet[$rel])) {
+                continue;
+            }
+            $meta = $this->extractValidatedCustomMetadataFromPath("{$moduleDir}/{$rel}");
+            if ($meta !== null) {
+                $validatedFilesMeta[$rel] = $meta;
+                $affValidated++;
+            } else {
+                $affPending++;
+            }
+        }
+
+        $trtValidated = $trtPending = 0;
+        foreach ($traitement as $rel) {
+            if (isset($unlockedSet[$rel])) {
+                continue;
+            }
+            $meta = $this->extractValidatedCustomMetadataFromPath("{$moduleDir}/{$rel}");
+            if ($meta !== null) {
+                $validatedFilesMeta[$rel] = $meta;
+                $trtValidated++;
+            } else {
+                $trtPending++;
+            }
+        }
+
+        $affCustom = count($affichage) > 0;
+        $trtCustom = count($traitement) > 0;
+        $affAllValidated = $affCustom && $affPending === 0;
+        $trtAllValidated = $trtCustom && $trtPending === 0;
+        $allCustomValidated = ($affCustom || $trtCustom)
+            && empty($unlocked)
+            && $affPending === 0
+            && $trtPending === 0;
+
         return $this->modelCache[$cacheKey] = [
             'gapp_version' => $gappVersion, 'gapp_mode' => $gappMode,
-            'affichage_custom' => count($affichage) > 0, 'affichage_count' => count($affichage), 'affichage_files' => $affichage,
-            'traitement_custom' => count($traitement) > 0, 'traitement_count' => count($traitement), 'traitement_files' => $traitement,
-            'unlocked_base_files' => array_values(array_unique($unlocked)),
+            'affichage_custom' => $affCustom, 'affichage_count' => count($affichage), 'affichage_files' => $affichage,
+            'affichage_validated_count' => $affValidated, 'affichage_pending_count' => $affPending, 'affichage_all_validated' => $affAllValidated,
+            'traitement_custom' => $trtCustom, 'traitement_count' => count($traitement), 'traitement_files' => $traitement,
+            'traitement_validated_count' => $trtValidated, 'traitement_pending_count' => $trtPending, 'traitement_all_validated' => $trtAllValidated,
+            'unlocked_base_files' => $unlocked,
+            'validated_files_meta' => $validatedFilesMeta,
+            'all_custom_validated' => $allCustomValidated,
         ];
+    }
+
+    /**
+     * Détecte le marqueur officiel `@gapp-custom-validated: YYYY-MM-DD | Raison métier validée` dans un fichier custom.
+     *
+     * @return array{validated: true, date: ?string, reason: ?string}|null
+     */
+    public function extractValidatedCustomMetadata(string $content): ?array
+    {
+        if (!preg_match('/@gapp-custom-validated(?:\s*:\s*([^|\r\n\}]+)?(?:\|\s*([^\r\n\}]+))?)?/u', $content, $matches)) {
+            return null;
+        }
+
+        $clean = static function (?string $raw): ?string {
+            if ($raw === null) {
+                return null;
+            }
+            $value = preg_replace('/\s*(?:\*\/|--\}*|\}\}|-->)\s*$/u', '', trim($raw));
+            $value = trim((string) $value);
+
+            return $value !== '' ? $value : null;
+        };
+
+        return [
+            'validated' => true,
+            'date' => $clean($matches[1] ?? null),
+            'reason' => $clean($matches[2] ?? null),
+        ];
+    }
+
+    protected function extractValidatedCustomMetadataFromPath(string $fullPath): ?array
+    {
+        if (!is_file($fullPath)) {
+            return null;
+        }
+
+        $content = file_get_contents($fullPath);
+
+        return is_string($content) ? $this->extractValidatedCustomMetadata($content) : null;
     }
 
     /** @return array<string, mixed> */
@@ -65,7 +153,7 @@ class CrudCustomizationAnalyzerService
             return $this->packageCache[$pkgId];
         }
         $pkg->loadMissing('eModels.ePackage');
-        $v3 = $v1 = $aff = $trt = 0;
+        $v3 = $v1 = $aff = $trt = $affValidated = $trtValidated = 0;
         $versions = [];
         foreach ($pkg->eModels as $model) {
             $info = $this->inspectModel($model);
@@ -73,6 +161,8 @@ class CrudCustomizationAnalyzerService
             $v1 += $info['gapp_mode'] === 'V1' ? 1 : 0;
             $aff += $info['affichage_custom'] ? 1 : 0;
             $trt += $info['traitement_custom'] ? 1 : 0;
+            $affValidated += !empty($info['affichage_all_validated']) ? 1 : 0;
+            $trtValidated += !empty($info['traitement_all_validated']) ? 1 : 0;
             if (!empty($info['gapp_version'])) {
                 $versions[] = (string) $info['gapp_version'];
             }
@@ -81,6 +171,7 @@ class CrudCustomizationAnalyzerService
         $result = [
             'gapp_version' => !empty($versions) ? end($versions) : null, 'models_count' => $pkg->eModels->count(),
             'v3_count' => $v3, 'v1_count' => $v1, 'affichage_custom_count' => $aff, 'traitement_custom_count' => $trt,
+            'affichage_validated_count' => $affValidated, 'traitement_validated_count' => $trtValidated,
         ];
         return $pkgId > 0 ? ($this->packageCache[$pkgId] = $result) : $result;
     }

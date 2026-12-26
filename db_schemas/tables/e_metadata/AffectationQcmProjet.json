@@ -447,5 +447,21 @@
         "value_boolean": 1,
         "e_data_field_reference": "AffectationQcmProjet_reference",
         "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "affectation_qcm_projets_entityActions",
+        "value_json": [
+            {
+                "icon": "fas fa-robot",
+                "route": "affectationQcmProjets.prompt",
+                "title": "Générer un prompt IA",
+                "visibleIf": "permissions.edit && canItem('update', item.id)",
+                "actionType": "link",
+                "buttonClass": "aui-btn-soft",
+                "generateBackend": false
+            }
+        ],
+        "e_model_reference": "affectation_qcm_projets",
+        "e_metadata_definition_reference": "entityActions"
     }
 ]

@@ -166,5 +166,21 @@
         "description": "Automatically generated package for PkgBlog",
         "created_at": null,
         "updated_at": null
+    },
+    {
+        "id": 22,
+        "reference": "PkgTmpValC19CY",
+        "name": "PkgTmpValC19CY",
+        "description": "",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 23,
+        "reference": "PkgTmpValSRNSI",
+        "name": "PkgTmpValSRNSI",
+        "description": "",
+        "created_at": null,
+        "updated_at": null
     }
 ]

@@ -9,6 +9,7 @@ use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgGapp\App\Enums\FieldTypeEnum;
 use Modules\PkgGapp\Controllers\GappStudio\Concerns\AuthorizesGappStudio;
 use Modules\PkgGapp\Services\GappStudio\StudioAccessService;
+use Modules\PkgGapp\Services\GappStudio\StudioAuditFileService;
 use Modules\PkgGapp\Services\GappStudio\StudioCatalogService;
 use Modules\PkgGapp\Services\GappStudio\StudioMetadataService;
 use Modules\PkgGapp\Services\MetadataGuideService;
@@ -23,6 +24,7 @@ class StudioWorkspaceController extends Controller
     public function __construct(
         private readonly StudioCatalogService $catalogService,
         private readonly StudioAccessService $accessService,
+        private readonly StudioAuditFileService $auditFileService,
         private readonly MetadataGuideService $guideService,
     ) {
     }
@@ -67,6 +69,31 @@ class StudioWorkspaceController extends Controller
             return response()->json([
                 'success' => true,
                 'workspace' => $this->catalogService->getModelWorkspace($id),
+            ]);
+        } catch (BlException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 404);
+        }
+    }
+
+    /**
+     * Lit en lecture seule un fichier custom/déverrouillé audité du modèle (liste blanche stricte).
+     *
+     * @DynamicPermissionIgnore
+     */
+    public function auditFile(Request $request, int $id): JsonResponse
+    {
+        if (!$this->authorizedStudioUser()) {
+            return response()->json(['message' => __("Accès refusé.")], 403);
+        }
+
+        $validated = $request->validate([
+            'path' => ['required', 'string', 'max:255'],
+        ]);
+
+        try {
+            return response()->json([
+                'success' => true,
+                'file' => $this->auditFileService->readModelAuditFile($id, (string) $validated['path']),
             ]);
         } catch (BlException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 404);

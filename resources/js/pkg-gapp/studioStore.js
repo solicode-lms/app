@@ -241,7 +241,17 @@ export function createStudioStore() {
         normalizeVal(type, val) {
             const t = String(type || '').toLowerCase();
             if (t === 'boolean') return Boolean(val);
-            if (t === 'json' && val && typeof val === 'object') return JSON.stringify(val, null, 2);
+            if (t === 'json') {
+                if (val === null || val === undefined || val === '') return '';
+                if (typeof val === 'object') return JSON.stringify(val, null, 2);
+                const raw = String(val).trim();
+                if (!raw) return '';
+                try {
+                    return JSON.stringify(JSON.parse(raw), null, 2);
+                } catch (e) {
+                    return raw;
+                }
+            }
             return val ?? '';
         },
 

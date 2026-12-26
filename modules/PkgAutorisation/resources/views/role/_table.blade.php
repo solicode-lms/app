@@ -3,6 +3,8 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'role';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 3;
 @endphp
 
 @section('role-table')
@@ -36,7 +38,7 @@
                 @section('role-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 3 : 3 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -103,6 +105,13 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('role-actions-secondary')
+                                    <template x-if="permissions.edit">
+                                        <a :href="'{{ route('roles.permissionsMatrix') }}?role_id=' + item.id"
+                                           title="Gérer les permissions"
+                                           class="aui-btn aui-btn-soft aui-btn-icon-sm">
+                                            <i class="fas fa-shield-alt"></i>
+                                        </a>
+                                    </template>
                                     @show
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

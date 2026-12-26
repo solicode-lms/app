@@ -239,15 +239,35 @@
     },
     {
         "reference": "users_entityActions",
-        "value_boolean": 1,
-        "value_float": 0,
         "value_json": [
             {
-                "icon": "fa-unlock-alt",
+                "icon": "fas fa-unlock-alt",
                 "title": "Initialiser le mot de passe",
                 "methode": "initPassword",
-                "actionType": "confirm",
-                "successMessage": "Le mot de passe a été modifier avec succès"
+                "eventName": "user:init-password",
+                "actionType": "event",
+                "extraClass": "btn-action-secondary",
+                "permission": "permissions.initPassword",
+                "buttonClass": "aui-btn-ghost",
+                "successMessage": "Le mot de passe a été modifier avec succès",
+                "eventDetailExpr": "{ user: item, channel: '{{ $channel ?? $channelSlug ?? \"user\" }}' }",
+                "generateBackend": true
+            },
+            {
+                "icon": "fas fa-user-secret",
+                "roles": [
+                    "root"
+                ],
+                "style": "color: var(--aui-status-warning-text);",
+                "title": "Lien temporaire (20 s)",
+                "eventName": "user:open-impersonation",
+                "visibleIf": "!item.is_root && Number(item.id) !== {{ (int) (auth()->id() ?? 0) }}",
+                "actionType": "event",
+                "extraClass": "btn-action-secondary",
+                "permission": "permissions.impersonate",
+                "buttonClass": "aui-btn-ghost",
+                "eventDetailExpr": "{ user: item }",
+                "generateBackend": false
             }
         ],
         "e_model_reference": "users",

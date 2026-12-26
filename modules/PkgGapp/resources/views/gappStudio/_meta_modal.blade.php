@@ -420,27 +420,44 @@
 
                                                     <template x-if="def.type === 'Json' || def.type === 'Text' || def.type === 'Object'">
                                                         <div class="space-y-1.5">
-                                                            <textarea class="aui-textarea font-mono text-xs"
-                                                                      rows="2"
+                                                            <textarea class="aui-textarea resize-y font-mono text-xs"
+                                                                      :rows="def.type === 'Json' ? 6 : 3"
+                                                                      :class="{ 'aui-input-error': def.type === 'Json' && !jsonValidation(def).valid }"
                                                                       x-model="$store.gappStudio.draftMetaValues[$store.gappStudio.draftKey(def.scope, def.reference)]"
                                                                       @input="$store.gappStudio.markDraftDirty(def.scope, def.reference)"
                                                                       @focus="focusMetaDef(def)"
                                                                       :placeholder="def.example_value || def.default_value || ''"></textarea>
-                                                            <div class="flex justify-end gap-1.5">
-                                                                <button type="button"
-                                                                        class="aui-btn aui-btn-secondary aui-btn-xs"
-                                                                        x-show="def.type === 'Json'"
-                                                                        @click.stop="formatJsonDraft(def)">
-                                                                    <i class="fas fa-code"></i>
-                                                                    <span>{{ __('Formater JSON') }}</span>
-                                                                </button>
-                                                                <button type="button"
-                                                                        class="aui-btn aui-btn-primary aui-btn-xs"
-                                                                        @click.stop="$store.gappStudio.saveDefinitionValue(def)"
-                                                                        :disabled="$store.gappStudio.savingKey === $store.gappStudio.draftKey(def.scope, def.reference)">
-                                                                    <i class="fas fa-save"></i>
-                                                                    <span>{{ __('Sauver') }}</span>
-                                                                </button>
+                                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                                <div class="text-[11px]" x-show="def.type === 'Json' && !jsonValidation(def).empty">
+                                                                    <span class="inline-flex items-center gap-1 font-medium"
+                                                                          style="color: var(--aui-status-success-text);"
+                                                                          x-show="jsonValidation(def).valid">
+                                                                        <i class="fas fa-check-circle"></i>
+                                                                        <span>{{ __('JSON valide') }}</span>
+                                                                    </span>
+                                                                    <span class="inline-flex items-center gap-1 font-medium"
+                                                                          style="color: var(--aui-status-danger-text);"
+                                                                          x-show="!jsonValidation(def).valid">
+                                                                        <i class="fas fa-exclamation-triangle"></i>
+                                                                        <span x-text="jsonValidation(def).message"></span>
+                                                                    </span>
+                                                                </div>
+                                                                <div class="ml-auto flex items-center gap-1.5">
+                                                                    <button type="button"
+                                                                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                                            x-show="def.type === 'Json'"
+                                                                            @click.stop="formatJsonDraft(def)">
+                                                                        <i class="fas fa-code"></i>
+                                                                        <span>{{ __('Formater JSON') }}</span>
+                                                                    </button>
+                                                                    <button type="button"
+                                                                            class="aui-btn aui-btn-primary aui-btn-xs"
+                                                                            @click.stop="$store.gappStudio.saveDefinitionValue(def)"
+                                                                            :disabled="$store.gappStudio.savingKey === $store.gappStudio.draftKey(def.scope, def.reference) || (def.type === 'Json' && !jsonValidation(def).valid)">
+                                                                        <i class="fas fa-save"></i>
+                                                                        <span>{{ __('Sauver') }}</span>
+                                                                    </button>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </template>

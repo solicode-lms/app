@@ -2,6 +2,7 @@
 
 namespace Modules\PkgGapp\Models;
 
+use Illuminate\Support\Str;
 use Modules\PkgGapp\App\Enums\FieldTypeEnum;
 use Modules\PkgGapp\Models\Base\BaseEMetadatum;
 
@@ -45,7 +46,7 @@ class EMetadatum extends BaseEMetadatum
             FieldTypeEnum::DATE->value => $this->value_date,
             FieldTypeEnum::DATETIME->value => $this->value_datetime,
             FieldTypeEnum::ENUM->value => $this->value_enum,
-            FieldTypeEnum::JSON->value => 'JSON',
+            FieldTypeEnum::JSON->value => $this->value_json,
             FieldTypeEnum::TEXT->value => $this->value_text,
             'Object' => $this->value_text,
             default => null,
@@ -54,6 +55,14 @@ class EMetadatum extends BaseEMetadatum
 
     public function __toString()
     {
-        return (string) $this->reference . ' : ' . (string) $this->getValue();
+        $raw = $this->getValue();
+        if (is_array($raw)) {
+            $raw = json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } elseif (is_bool($raw)) {
+            $raw = $raw ? '1' : '0';
+        }
+        $compact = trim((string) preg_replace('/\s+/', ' ', (string) ($raw ?? '')));
+
+        return (string) $this->reference . ' : ' . Str::limit($compact, 60);
     }
 }

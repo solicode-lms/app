@@ -94,13 +94,13 @@ class BaseRoleController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'permissions' => $this->permissionService->all(),
+            'permissions' => $this->permissionService->allForSelect(),
             'widgets' => Widget::with('sysColor')->orderBy('ordre')->get(),
-            'users' => $this->userService->all(),
-            'parents' => $this->menuItemService->all(),
-            'roles' => $this->roleService->all(),
+            'users' => $this->userService->allForSelect(),
+            'parents' => $this->menuItemService->allForSelect(),
             'sysModules' => SysModule::with('sysColor')->orderBy('ordre')->get(),
             'menuItemPermissions' => $this->buildEntityPermissions('menuItem'),
+            'roles' => $this->roleService->allForSelect(),
         ];
     }
 

@@ -413,5 +413,22 @@
         "value_string": "full_crud",
         "e_model_reference": "roles",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "roles_entityActions",
+        "value_json": [
+            {
+                "icon": "fas fa-shield-alt",
+                "route": "roles.permissionsMatrix",
+                "title": "Gérer les permissions",
+                "visibleIf": "permissions.edit",
+                "actionType": "link",
+                "queryParam": "role_id",
+                "buttonClass": "aui-btn-soft",
+                "generateBackend": false
+            }
+        ],
+        "e_model_reference": "roles",
+        "e_metadata_definition_reference": "entityActions"
     }
 ]

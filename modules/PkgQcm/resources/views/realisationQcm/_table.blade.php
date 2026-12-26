@@ -174,8 +174,8 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'qcm_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.qcm_titre" x-text="item.qcm_titre"></span>
-                                <span x-show="!item.qcm_titre" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.qcm_toString || item.qcm_titre)" x-text="item.qcm_toString || item.qcm_titre"></span>
+                                <span x-show="!(item.qcm_toString || item.qcm_titre)" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
                         @endif
@@ -207,8 +207,8 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'apprenant_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.apprenant_nom" x-text="item.apprenant_nom"></span>
-                                <span x-show="!item.apprenant_nom" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.apprenant_toString || item.apprenant_nom)" x-text="item.apprenant_toString || item.apprenant_nom"></span>
+                                <span x-show="!(item.apprenant_toString || item.apprenant_nom)" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
                         @endif
@@ -242,7 +242,7 @@
                             <template x-if="!isInlineEditing(item.id, 'etat_realisation_qcm_id')">
                                 <span class="inline-flex items-center gap-1.5"
                                       :style="item.etatRealisationQcm_color ? { borderLeft: '3px solid ' + item.etatRealisationQcm_color, paddingLeft: '0.5rem' } : {}"
-                                      x-text="item.etatRealisationQcm_titre || '—'"></span>
+                                      x-text="item.etatRealisationQcm_toString || item.etatRealisationQcm_titre || '—'"></span>
                             </template>
                         </td>
                         @endif
@@ -278,7 +278,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'note_obtenu')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.note_obtenu || '—'"></span>
+                                @if(view()->exists('PkgQcm::realisationQcm.custom.columns.note_obtenu'))
+                                    @include('PkgQcm::realisationQcm.custom.columns.note_obtenu')
+                                @else
+                                    <span x-text="item.note_obtenu || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -286,13 +290,27 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('realisationQcm-actions-secondary')
-                                    <template x-if="permissions.edit">
-                                        <a :href="'{{ route('realisationQcms.initQcm', ['id' => ':id']) }}'.replace(':id', item.id)"
-                                           title="Initialiser le QCM"
-                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm">
-                                            <i class="fas fa-redo"></i>
+                                    @if(auth()->user()?->can('passer-qcm'))
+                                    <template x-if="item.can_passer_qcm">
+                                        <a :href="'{{ route('passerQcm.index', ['realisation_qcm_id' => ':id']) }}'.replace(':id', item.id)"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           title="Passer le QCM"
+                                           class="aui-btn aui-btn-info aui-btn-icon-sm">
+                                            <i class="fas fa-play-circle"></i>
                                         </a>
                                     </template>
+                                    @endif
+                                    @if(auth()->user()?->can('initQcm-realisationQcm'))
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <button type="button"
+                                                title="Initialiser le QCM"
+                                                class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                                @click="if (window.confirm('Confirmer l\'action : Initialiser le QCM ?')) { fetch('{{ route('realisationQcms.initQcm', ['id' => ':id']) }}'.replace(':id', item.id), { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } }).then(async (r) => { const res = await r.json().catch(() => ({})); $store.activeUi?.notify({ type: r.ok ? 'success' : 'danger', message: r.ok ? (res.message || 'Le QCM a été réinitialisé avec succès') : (res.message || 'Erreur lors de l\'exécution de l\'action.') }); if (r.ok) { fetchItems(false); } }).catch(() => $store.activeUi?.notify({ type: 'danger', message: 'Erreur lors de l\'exécution de l\'action.' })); }">
+                                            <i class="fas fa-redo"></i>
+                                        </button>
+                                    </template>
+                                    @endif
                                     @show
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

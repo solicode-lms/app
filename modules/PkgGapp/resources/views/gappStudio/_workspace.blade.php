@@ -16,8 +16,21 @@
                         <span class="aui-badge" :class="$store.gappStudio.currentAudit.gapp_mode === 'V3' ? 'aui-badge-success' : 'aui-badge-warning'"
                               x-text="'Mode ' + $store.gappStudio.currentAudit.gapp_mode + ($store.gappStudio.currentAudit.gapp_version ? ' · ' + $store.gappStudio.currentAudit.gapp_version : '')"></span>
                         <span class="aui-badge aui-badge-neutral" x-text="'generationMode : ' + $store.gappStudio.currentModel.generation_mode"></span>
-                        <span class="aui-badge" :class="($store.gappStudio.currentAudit.affichage_count + $store.gappStudio.currentAudit.traitement_count) > 0 ? 'aui-badge-warning' : 'aui-badge-neutral'"
-                              x-text="($store.gappStudio.currentAudit.affichage_count + $store.gappStudio.currentAudit.traitement_count) > 0 ? (($store.gappStudio.currentAudit.affichage_count + $store.gappStudio.currentAudit.traitement_count) + ' custom/') : '100 % Natif'"></span>
+                        <span class="aui-badge"
+                              :class="($store.gappStudio.currentAudit.affichage_count + $store.gappStudio.currentAudit.traitement_count) === 0
+                                  ? 'aui-badge-neutral'
+                                  : ($store.gappStudio.currentAudit.all_custom_validated
+                                      ? 'aui-badge-success'
+                                      : 'aui-badge-warning')"
+                              x-text="(() => {
+                                  const audit = $store.gappStudio.currentAudit || {};
+                                  const total = (audit.affichage_count || 0) + (audit.traitement_count || 0);
+                                  if (total === 0) return '100 % Natif';
+                                  const validated = (audit.affichage_validated_count || 0) + (audit.traitement_validated_count || 0);
+                                  if (audit.all_custom_validated) return total + ' custom/ · Validé Concepteur';
+                                  if (validated > 0) return total + ' custom/ (' + validated + ' validé(s))';
+                                  return total + ' custom/';
+                              })()"></span>
                     </div>
                 </div>
 
@@ -132,7 +145,12 @@
                                         <code x-text="field.name"></code>
                                         <template x-if="field.db_unique"><span class="aui-badge aui-badge-neutral text-[10px]">Unique</span></template>
                                         <template x-if="field.calculable"><span class="aui-badge aui-badge-neutral text-[10px]">Calculé</span></template>
-                                        <template x-if="field.custom_ui?.has_custom"><span class="aui-badge aui-badge-info text-[10px]">Custom UI</span></template>
+                                        <template x-if="field.custom_ui?.has_custom">
+                                            <button type="button"
+                                                    class="aui-badge aui-badge-info cursor-pointer text-[10px]"
+                                                    @click.stop="openAuditFileFromField(field)"
+                                                    title="{{ __('Inspecter le code custom dans Audit Custom & Verrous') }}">Custom UI</button>
+                                        </template>
                                     </div>
                                 </td>
                                 <td><span class="aui-badge aui-badge-neutral" x-text="field.data_type"></span></td>
@@ -263,7 +281,12 @@
                                     </div>
                                 </td>
                                 <td class="text-xs" style="color: var(--aui-text-muted);" x-text="mm.groupe"></td>
-                                <td class="text-xs"><code style="color: var(--aui-text);" x-text="typeof mm.value === 'object' ? JSON.stringify(mm.value) : (mm.value ?? '—')"></code></td>
+                                <td class="text-xs">
+                                    <code class="inline-block max-w-md truncate align-bottom"
+                                          style="color: var(--aui-text);"
+                                          :title="typeof mm.value === 'object' ? JSON.stringify(mm.value) : (mm.value ?? '')"
+                                          x-text="mm.value_preview ?? (typeof mm.value === 'object' ? JSON.stringify(mm.value) : (mm.value ?? '—'))"></code>
+                                </td>
                                 <td class="whitespace-nowrap text-right">
                                     <div class="inline-flex items-center gap-1">
                                         <button type="button" class="aui-btn aui-btn-soft aui-btn-xs"
@@ -321,48 +344,9 @@
             </div>
         </div>
 
-        {{-- ONGLET 4 : AUDIT CUSTOM & VERROUS --}}
+        {{-- ONGLET 4 : AUDIT CUSTOM & VERROUS (Explorateur + Visionneuse) --}}
         <div x-show="!$store.gappStudio.loadingWorkspace && activeTab === 'audit'" x-cloak>
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div class="rounded-lg border p-3 text-xs" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <div class="mb-1.5 font-semibold" style="color: var(--aui-brand);">{{ __('Affichage personnalisé') }} (<span x-text="$store.gappStudio.currentAudit.affichage_count"></span>)</div>
-                    <template x-if="($store.gappStudio.currentAudit.affichage_files || []).length === 0">
-                        <span style="color: var(--aui-text-muted);">{{ __('Natif (aucune surcharge custom/)') }}</span>
-                    </template>
-                    <ul class="list-disc space-y-1 pl-4">
-                        <template x-for="f in ($store.gappStudio.currentAudit.affichage_files || [])" :key="f">
-                            <li><code x-text="f"></code></li>
-                        </template>
-                    </ul>
-                </div>
-
-                <div class="rounded-lg border p-3 text-xs" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <div class="mb-1.5 font-semibold" style="color: var(--aui-status-info-text);">{{ __('Traitement personnalisé') }} (<span x-text="$store.gappStudio.currentAudit.traitement_count"></span>)</div>
-                    <template x-if="($store.gappStudio.currentAudit.traitement_files || []).length === 0">
-                        <span style="color: var(--aui-text-muted);">{{ __('Natif (aucun fichier métier surchargé)') }}</span>
-                    </template>
-                    <ul class="list-disc space-y-1 pl-4">
-                        <template x-for="f in ($store.gappStudio.currentAudit.traitement_files || [])" :key="f">
-                            <li><code x-text="f"></code></li>
-                        </template>
-                    </ul>
-                </div>
-
-                <div class="rounded-lg border p-3 text-xs"
-                     :style="($store.gappStudio.currentAudit.unlocked_base_files || []).length > 0
-                         ? { borderColor: 'var(--aui-status-danger-border)', backgroundColor: 'var(--aui-status-danger-bg)' }
-                         : { borderColor: 'var(--aui-border)', backgroundColor: 'var(--aui-surface-subtle)' }">
-                    <div class="mb-1.5 font-semibold" style="color: var(--aui-text);">{{ __('Fichiers Base* déverrouillés') }} (<span x-text="($store.gappStudio.currentAudit.unlocked_base_files || []).length"></span>)</div>
-                    <template x-if="($store.gappStudio.currentAudit.unlocked_base_files || []).length === 0">
-                        <span style="color: var(--aui-text-muted);">{{ __('Tous les verrous Base* sont intacts.') }}</span>
-                    </template>
-                    <ul class="list-disc space-y-1 pl-4">
-                        <template x-for="f in ($store.gappStudio.currentAudit.unlocked_base_files || [])" :key="f">
-                            <li><code x-text="f"></code></li>
-                        </template>
-                    </ul>
-                </div>
-            </div>
+            @include('PkgGapp::gappStudio._audit_tab')
         </div>
     </div>
 

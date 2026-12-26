@@ -4,7 +4,7 @@
     "User": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T16:37:23.030Z",
+      "updated_at": "2026-12-26T22:20:33.403Z",
       "generation_mode": "full_crud"
     },
     "Permission": {
@@ -16,7 +16,7 @@
     "Role": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T12:19:15.064Z",
+      "updated_at": "2026-12-26T22:20:25.226Z",
       "generation_mode": "full_crud"
     },
     "Profile": {

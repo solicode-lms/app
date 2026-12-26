@@ -732,6 +732,56 @@ class PkgQcmV3Test extends TestCase
         $this->assertSame(trim((string) $affA), $optionA['label'] ?? null);
     }
 
+    public function test_realisation_qcm_table_uses_native_gapp_with_note_obtenu_partial_and_actions(): void
+    {
+        if (!Schema::hasTable('realisation_qcms') || !Schema::hasTable('users')) {
+            $this->markTestSkipped('Tables PkgQcm absentes.');
+        }
+
+        $customTablePath = base_path('modules/PkgQcm/resources/views/realisationQcm/custom/_table.blade.php');
+        $affCustomTablePath = base_path('modules/PkgQcm/resources/views/affectationQcmProjet/custom/_table.blade.php');
+        $notePartialPath = base_path('modules/PkgQcm/resources/views/realisationQcm/custom/columns/note_obtenu.blade.php');
+
+        $this->assertFileExists($customTablePath);
+        $this->assertFileExists($affCustomTablePath);
+        $this->assertFileExists($notePartialPath);
+
+        $customTableContent = trim(file_get_contents($customTablePath) ?: '');
+        $this->assertSame("@extends('PkgQcm::realisationQcm._table')", $customTableContent);
+
+        $affCustomTableContent = trim(file_get_contents($affCustomTablePath) ?: '');
+        $this->assertSame("@extends('PkgQcm::affectationQcmProjet._table')", $affCustomTableContent);
+
+        $notePartialContent = file_get_contents($notePartialPath) ?: '';
+        $this->assertStringContainsString('auto_note_details', $notePartialContent);
+        $this->assertStringContainsString('note_bareme', $notePartialContent);
+
+        $root = $this->createUserWithRole('root');
+        $html = $this->actingAs($root)
+            ->get(route('realisationQcms.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('auto_note_details', $html);
+        $this->assertStringContainsString('note_bareme', $html);
+        $this->assertStringContainsString('Passer le QCM', $html);
+        $this->assertStringContainsString('Initialiser le QCM', $html);
+
+        $affHtml = $this->actingAs($root)
+            ->get(route('affectationQcmProjets.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('Générer un prompt IA', $affHtml);
+        $this->assertStringContainsString('/affectationQcmProjets/', $affHtml);
+        $this->assertStringContainsString('/prompt', $affHtml);
+
+        $qcmHtml = $this->actingAs($root)
+            ->get(route('qcms.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('Générer un prompt IA', $qcmHtml);
+    }
+
     private function createUserWithRole(string $roleName): User
     {
         $uid = Str::lower(Str::random(6));

@@ -9,21 +9,32 @@ use Illuminate\Http\Request;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
+use Modules\PkgAbsences\Services\SeanceFormationService;
 use Modules\PkgApprenants\Services\GroupeService;
 use Modules\PkgApprenants\Services\NationaliteService;
 use Modules\PkgApprenants\Services\NiveauxScolaireService;
 use Modules\PkgApprenants\Services\SousGroupeService;
+use Modules\PkgApprentissage\Models\EtatRealisationCompetence;
+use Modules\PkgApprentissage\Models\EtatRealisationMicroCompetence;
+use Modules\PkgApprentissage\Models\EtatRealisationModule;
+use Modules\PkgApprentissage\Services\RealisationCompetenceService;
+use Modules\PkgApprentissage\Services\RealisationModuleService;
 use Modules\PkgAutorisation\App\Exports\UserExport;
 use Modules\PkgAutorisation\App\Imports\UserImport;
 use Modules\PkgAutorisation\App\Requests\UserRequest;
 use Modules\PkgAutorisation\Services\RoleService;
 use Modules\PkgAutorisation\Services\UserService;
+use Modules\PkgCompetences\Services\CompetenceService;
+use Modules\PkgCompetences\Services\MicroCompetenceService;
 use Modules\PkgCompetences\Services\UniteApprentissageService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
 use Modules\PkgEvaluateurs\Models\EtatEvaluationProjet;
 use Modules\PkgFormation\Services\AnneeFormationService;
 use Modules\PkgFormation\Services\ModuleService;
 use Modules\PkgFormation\Services\SpecialiteService;
+use Modules\PkgQcm\Models\EtatRealisationQcm;
+use Modules\PkgQcm\Services\AffectationQcmProjetService;
+use Modules\PkgQcm\Services\QcmService;
 use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Modules\PkgRealisationProjets\Services\RealisationProjetService;
 use Modules\PkgRealisationTache\Models\WorkflowTache;
@@ -67,12 +78,19 @@ class BaseUserController extends CrudController
     protected NiveauxScolaireService $niveauxScolaireService;
     protected SousGroupeService $sousGroupeService;
     protected GroupeService $groupeService;
+    protected SeanceFormationService $seanceFormationService;
+    protected CompetenceService $competenceService;
+    protected RealisationModuleService $realisationModuleService;
+    protected MicroCompetenceService $microCompetenceService;
+    protected RealisationCompetenceService $realisationCompetenceService;
+    protected ModuleService $moduleService;
+    protected AffectationQcmProjetService $affectationQcmProjetService;
+    protected QcmService $qcmService;
     protected SpecialiteService $specialiteService;
     protected UniteApprentissageService $uniteApprentissageService;
+    protected AnneeFormationService $anneeFormationService;
     protected SysColorService $sysColorService;
     protected RealisationTacheService $realisationTacheService;
-    protected ModuleService $moduleService;
-    protected AnneeFormationService $anneeFormationService;
     protected AffectationProjetService $affectationProjetService;
     protected RealisationProjetService $realisationProjetService;
 
@@ -86,12 +104,19 @@ class BaseUserController extends CrudController
         NiveauxScolaireService $niveauxScolaireService,
         SousGroupeService $sousGroupeService,
         GroupeService $groupeService,
+        SeanceFormationService $seanceFormationService,
+        CompetenceService $competenceService,
+        RealisationModuleService $realisationModuleService,
+        MicroCompetenceService $microCompetenceService,
+        RealisationCompetenceService $realisationCompetenceService,
+        ModuleService $moduleService,
+        AffectationQcmProjetService $affectationQcmProjetService,
+        QcmService $qcmService,
         SpecialiteService $specialiteService,
         UniteApprentissageService $uniteApprentissageService,
+        AnneeFormationService $anneeFormationService,
         SysColorService $sysColorService,
         RealisationTacheService $realisationTacheService,
-        ModuleService $moduleService,
-        AnneeFormationService $anneeFormationService,
         AffectationProjetService $affectationProjetService,
         RealisationProjetService $realisationProjetService
     ) {
@@ -103,12 +128,19 @@ class BaseUserController extends CrudController
         $this->niveauxScolaireService = $niveauxScolaireService;
         $this->sousGroupeService = $sousGroupeService;
         $this->groupeService = $groupeService;
+        $this->seanceFormationService = $seanceFormationService;
+        $this->competenceService = $competenceService;
+        $this->realisationModuleService = $realisationModuleService;
+        $this->microCompetenceService = $microCompetenceService;
+        $this->realisationCompetenceService = $realisationCompetenceService;
+        $this->moduleService = $moduleService;
+        $this->affectationQcmProjetService = $affectationQcmProjetService;
+        $this->qcmService = $qcmService;
         $this->specialiteService = $specialiteService;
         $this->uniteApprentissageService = $uniteApprentissageService;
+        $this->anneeFormationService = $anneeFormationService;
         $this->sysColorService = $sysColorService;
         $this->realisationTacheService = $realisationTacheService;
-        $this->moduleService = $moduleService;
-        $this->anneeFormationService = $anneeFormationService;
         $this->affectationProjetService = $affectationProjetService;
         $this->realisationProjetService = $realisationProjetService;
     }
@@ -144,17 +176,35 @@ class BaseUserController extends CrudController
             'sousGroupes' => $this->sousGroupeService->allForSelect(),
             'groupes' => $this->groupeService->allForSelect(),
             'apprenantPermissions' => $this->buildEntityPermissions('apprenant'),
+            'seanceFormations' => $this->seanceFormationService->allForSelect(),
+            'presencePermissions' => $this->buildEntityPermissions('presence'),
+            'competences' => $this->competenceService->allForSelect(),
+            'realisationModules' => $this->realisationModuleService->allForSelect(),
+            'etatRealisationCompetences' => EtatRealisationCompetence::with('sysColor')->orderBy('ordre')->get(),
+            'realisationCompetencePermissions' => $this->buildEntityPermissions('realisationCompetence'),
+            'microCompetences' => $this->microCompetenceService->allForSelect(),
+            'etatRealisationMicroCompetences' => EtatRealisationMicroCompetence::with('sysColor')->orderBy('ordre')->get(),
+            'realisationCompetences' => $this->realisationCompetenceService->allForSelect(),
+            'realisationMicroCompetencePermissions' => $this->buildEntityPermissions('realisationMicroCompetence'),
+            'modules' => $this->moduleService->allForSelect(),
+            'etatRealisationModules' => EtatRealisationModule::with('sysColor')->orderBy('ordre')->get(),
+            'realisationModulePermissions' => $this->buildEntityPermissions('realisationModule'),
+            'affectationQcmProjets' => $this->affectationQcmProjetService->allForSelect(),
+            'qcms' => $this->qcmService->allForSelect(),
+            'etatRealisationQcms' => EtatRealisationQcm::with('sysColor')->get(),
+            'realisationQcmPermissions' => $this->buildEntityPermissions('realisationQcm'),
             'specialites' => $this->specialiteService->allForSelect(),
             'formateurPermissions' => $this->buildEntityPermissions('formateur'),
             'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
             'chapitrePermissions' => $this->buildEntityPermissions('chapitre'),
+            'anneeFormations' => $this->anneeFormationService->allForSelect(),
+            'emploiTempPermissions' => $this->buildEntityPermissions('emploiTemp'),
             'workflowTaches' => WorkflowTache::with('sysColor')->orderBy('ordre')->get(),
             'sysColors' => $this->sysColorService->allForSelect(),
             'etatRealisationTachePermissions' => $this->buildEntityPermissions('etatRealisationTache'),
+            'qcmPermissions' => $this->buildEntityPermissions('qcm'),
             'realisationTaches' => $this->realisationTacheService->allForSelect(),
             'suiviAccompagnementPermissions' => $this->buildEntityPermissions('suiviAccompagnement'),
-            'modules' => $this->moduleService->allForSelect(),
-            'anneeFormations' => $this->anneeFormationService->allForSelect(),
             'bordereauxOfficielPermissions' => $this->buildEntityPermissions('bordereauxOfficiel'),
             'affectationProjets' => $this->affectationProjetService->allForSelect(),
             'evaluateurPermissions' => $this->buildEntityPermissions('evaluateur'),

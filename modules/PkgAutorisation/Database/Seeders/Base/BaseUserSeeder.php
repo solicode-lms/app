@@ -33,7 +33,6 @@ class BaseUserSeeder extends Seeder
             'Import' => ['import'],
             'Export' => ['export'],
             'initPassword' => ['initPassword'],
-            
         ];
 
     public function run(): void

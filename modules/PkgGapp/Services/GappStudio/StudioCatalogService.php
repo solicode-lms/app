@@ -2,6 +2,7 @@
 
 namespace Modules\PkgGapp\Services\GappStudio;
 
+use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgGapp\Models\EDataField;
 use Modules\PkgGapp\Models\EMetadataDefinition;
@@ -42,6 +43,11 @@ class StudioCatalogService
                     'generation_mode' => $this->resolveGenerationMode($model),
                     'affichage_custom' => (bool) $audit['affichage_custom'],
                     'traitement_custom' => (bool) $audit['traitement_custom'],
+                    'affichage_validated_count' => (int) ($audit['affichage_validated_count'] ?? 0),
+                    'traitement_validated_count' => (int) ($audit['traitement_validated_count'] ?? 0),
+                    'affichage_all_validated' => (bool) ($audit['affichage_all_validated'] ?? false),
+                    'traitement_all_validated' => (bool) ($audit['traitement_all_validated'] ?? false),
+                    'all_custom_validated' => (bool) ($audit['all_custom_validated'] ?? false),
                     'unlocked_count' => count($audit['unlocked_base_files'] ?? []),
                 ];
             })->values()->all();
@@ -220,14 +226,17 @@ class StudioCatalogService
     {
         $def = $m->eMetadataDefinition;
         $guide = $def ? $guideService->getGuideForDefinition($def) : null;
+        $type = ucfirst(strtolower((string) ($def?->type ?? 'String')));
+        $value = $m->getValue();
         $payload = [
             'id' => (int) $m->id,
             'definition_id' => (int) $m->e_metadata_definition_id,
             'definition_reference' => (string) ($def?->reference ?? ''),
             'title_fr' => (string) ($guide['title_fr'] ?? ($def?->reference ?? '')),
-            'type' => ucfirst(strtolower((string) ($def?->type ?? 'String'))),
+            'type' => $type,
             'groupe' => (string) ($def?->groupe ?? 'Autre'),
-            'value' => $m->getValue(),
+            'value' => $value,
+            'value_preview' => $this->formatMetadatumPreview($type, $value),
             'supported_v3' => (bool) ($guide['supported_v3'] ?? false),
         ];
         if ($withRaw) {
@@ -235,6 +244,28 @@ class StudioCatalogService
         }
 
         return $payload;
+    }
+
+    protected function formatMetadatumPreview(string $type, mixed $value): string
+    {
+        if ($type === 'Boolean') {
+            return $value ? __('Oui') : __('Non');
+        }
+        if ($type === 'Json') {
+            $raw = is_array($value)
+                ? json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                : (string) ($value ?? '');
+            $compact = trim((string) preg_replace('/\s+/', ' ', $raw));
+
+            return $compact !== '' ? Str::limit($compact, 90) : '—';
+        }
+        if ($type === 'Text' || $type === 'Object') {
+            $clean = trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($value ?? ''))));
+
+            return $clean !== '' ? Str::limit($clean, 90) : '—';
+        }
+
+        return ($value !== null && $value !== '') ? (string) $value : '—';
     }
 
     /**

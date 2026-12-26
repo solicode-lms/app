@@ -58,7 +58,10 @@
                                 <i class="fas mr-1 text-[11px]" style="color: var(--aui-text-muted);" :class="m.icone || 'fa-table'"></i>
                                 <span x-text="m.name"></span>
                                 <template x-if="m.affichage_custom || m.traitement_custom">
-                                    <i class="fas fa-sliders-h ml-1 text-[10px]" style="color: var(--aui-brand);" title="{{ __('Personnalisations custom/') }}"></i>
+                                    <i class="fas ml-1 text-[10px]"
+                                       :class="m.all_custom_validated ? 'fa-check-circle' : 'fa-sliders-h'"
+                                       :style="{ color: m.all_custom_validated ? 'var(--aui-status-success-text)' : 'var(--aui-brand)' }"
+                                       :title="m.all_custom_validated ? '{{ __('Custom validé par le Concepteur') }}' : '{{ __('Personnalisations custom/') }}'"></i>
                                 </template>
                             </div>
                             <span class="aui-badge shrink-0 text-[10px]"

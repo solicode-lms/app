@@ -34,7 +34,6 @@ class BaseRealisationQcmSeeder extends Seeder
             'Import' => ['import'],
             'Export' => ['export'],
             'initQcm' => ['initQcm'],
-            
         ];
 
     public function run(): void

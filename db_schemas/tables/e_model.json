@@ -5,9 +5,9 @@
         "name": "AffectationProjetEvaluateur",
         "table_name": "affectation_projet_evaluateur",
         "icon": "fa-table",
-        "description": "Automatically generated model for affectation_projet_evaluateur",
+        "description": "Description test studio V2",
         "e_package_id": 12,
-        "is_pivot_table": 1,
+        "is_pivot_table": 0,
         "created_at": null,
         "updated_at": null
     },
@@ -1339,6 +1339,18 @@
         "icon": "fa-table",
         "description": "Automatically generated model for workflow_taches",
         "e_package_id": 11,
+        "is_pivot_table": 0,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 113,
+        "reference": "demo_vals_SRNSI",
+        "name": "DemoVal",
+        "table_name": "demo_vals",
+        "icon": "",
+        "description": "",
+        "e_package_id": 23,
         "is_pivot_table": 0,
         "created_at": null,
         "updated_at": null

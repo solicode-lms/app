@@ -7,22 +7,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Services\ActiveRoleService;
-use Modules\Core\Services\SysColorService;
-use Modules\PkgApprenants\Services\GroupeService;
-use Modules\PkgApprenants\Services\NationaliteService;
-use Modules\PkgApprenants\Services\NiveauxScolaireService;
-use Modules\PkgApprenants\Services\SousGroupeService;
 use Modules\PkgAutorisation\Controllers\Base\BaseUserController;
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgAutorisation\Services\RoleService;
-use Modules\PkgAutorisation\Services\UserService;
-use Modules\PkgCompetences\Services\UniteApprentissageService;
-use Modules\PkgFormation\Services\AnneeFormationService;
-use Modules\PkgFormation\Services\ModuleService;
-use Modules\PkgFormation\Services\SpecialiteService;
-use Modules\PkgRealisationProjets\Services\AffectationProjetService;
-use Modules\PkgRealisationProjets\Services\RealisationProjetService;
-use Modules\PkgRealisationTache\Services\RealisationTacheService;
 
 /**
  * Contrôleur applicatif User — gère l'initialisation du mot de passe
@@ -30,46 +16,21 @@ use Modules\PkgRealisationTache\Services\RealisationTacheService;
  */
 class UserController extends BaseUserController
 {
-    public function __construct(
-        UserService $userService,
-        RoleService $roleService,
-        NationaliteService $nationaliteService,
-        NiveauxScolaireService $niveauxScolaireService,
-        SousGroupeService $sousGroupeService,
-        GroupeService $groupeService,
-        SpecialiteService $specialiteService,
-        UniteApprentissageService $uniteApprentissageService,
-        SysColorService $sysColorService,
-        RealisationTacheService $realisationTacheService,
-        ModuleService $moduleService,
-        AnneeFormationService $anneeFormationService,
-        AffectationProjetService $affectationProjetService,
-        RealisationProjetService $realisationProjetService
-    ) {
-        parent::__construct(
-            $userService,
-            $roleService,
-            $nationaliteService,
-            $niveauxScolaireService,
-            $sousGroupeService,
-            $groupeService,
-            $specialiteService,
-            $uniteApprentissageService,
-            $sysColorService,
-            $realisationTacheService,
-            $moduleService,
-            $anneeFormationService,
-            $affectationProjetService,
-            $realisationProjetService
-        );
-
-        // La consommation d'un lien temporaire est publique (sans session préalable)
-        foreach ($this->middleware as &$entry) {
+    /**
+     * La consommation d'un lien temporaire est publique (sans session préalable) :
+     * exclut `consumeImpersonationLink` sans figer la signature de `BaseUserController::__construct()`.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getMiddleware()
+    {
+        return array_map(static function (array $entry): array {
             $except = (array) ($entry['options']['except'] ?? []);
             $except[] = 'consumeImpersonationLink';
             $entry['options']['except'] = array_values(array_unique($except));
-        }
-        unset($entry);
+
+            return $entry;
+        }, parent::getMiddleware());
     }
 
     /**

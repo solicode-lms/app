@@ -280,7 +280,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgAutorisation::user._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgAutorisation::user._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -351,6 +351,68 @@
         'channel' => 'user.apprenants',
         'modalIdPrefix' => 'user-apprenants',
     ])
+    @include('PkgApprentissage::realisationCompetence._fields', [
+        'channel' => 'apprenant.realisationCompetences',
+        'modalIdPrefix' => 'apprenant-realisationCompetences',
+        'lockedFields' => ['apprenant_id'],
+        'editableFields' => [],
+        'competences' => $competences ?? collect(),
+        'realisationModules' => $realisationModules ?? collect(),
+        'etatRealisationCompetences' => $etatRealisationCompetences ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationCompetence._show', [
+        'channel' => 'apprenant.realisationCompetences',
+        'modalIdPrefix' => 'apprenant-realisationCompetences',
+    ])
+    @include('PkgApprentissage::realisationMicroCompetence._fields', [
+        'channel' => 'apprenant.realisationMicroCompetences',
+        'modalIdPrefix' => 'apprenant-realisationMicroCompetences',
+        'lockedFields' => ['apprenant_id'],
+        'editableFields' => [],
+        'microCompetences' => $microCompetences ?? collect(),
+        'etatRealisationMicroCompetences' => $etatRealisationMicroCompetences ?? collect(),
+        'realisationCompetences' => $realisationCompetences ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationMicroCompetence._show', [
+        'channel' => 'apprenant.realisationMicroCompetences',
+        'modalIdPrefix' => 'apprenant-realisationMicroCompetences',
+    ])
+    @include('PkgAbsences::presence._fields', [
+        'channel' => 'apprenant.presences',
+        'modalIdPrefix' => 'apprenant-presences',
+        'lockedFields' => ['apprenant_id'],
+        'editableFields' => [],
+        'seanceFormations' => $seanceFormations ?? collect(),
+    ])
+    @include('PkgAbsences::presence._show', [
+        'channel' => 'apprenant.presences',
+        'modalIdPrefix' => 'apprenant-presences',
+    ])
+    @include('PkgApprentissage::realisationModule._fields', [
+        'channel' => 'apprenant.realisationModules',
+        'modalIdPrefix' => 'apprenant-realisationModules',
+        'lockedFields' => ['apprenant_id'],
+        'editableFields' => [],
+        'modules' => $modules ?? collect(),
+        'etatRealisationModules' => $etatRealisationModules ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationModule._show', [
+        'channel' => 'apprenant.realisationModules',
+        'modalIdPrefix' => 'apprenant-realisationModules',
+    ])
+    @include('PkgQcm::realisationQcm._fields', [
+        'channel' => 'apprenant.realisationQcms',
+        'modalIdPrefix' => 'apprenant-realisationQcms',
+        'lockedFields' => ['apprenant_id'],
+        'editableFields' => [],
+        'affectationQcmProjets' => $affectationQcmProjets ?? collect(),
+        'qcms' => $qcms ?? collect(),
+        'etatRealisationQcms' => $etatRealisationQcms ?? collect(),
+    ])
+    @include('PkgQcm::realisationQcm._show', [
+        'channel' => 'apprenant.realisationQcms',
+        'modalIdPrefix' => 'apprenant-realisationQcms',
+    ])
     @include('PkgFormation::formateur._fields', [
         'channel' => 'user.formateurs',
         'modalIdPrefix' => 'user-formateurs',
@@ -385,6 +447,27 @@
     @include('PkgRealisationTache::etatRealisationTache._show', [
         'channel' => 'formateur.etatRealisationTaches',
         'modalIdPrefix' => 'formateur-etatRealisationTaches',
+    ])
+    @include('PkgAbsences::emploiTemp._fields', [
+        'channel' => 'formateur.emploiTemps',
+        'modalIdPrefix' => 'formateur-emploiTemps',
+        'lockedFields' => ['formateur_id'],
+        'editableFields' => [],
+        'anneeFormations' => $anneeFormations ?? collect(),
+    ])
+    @include('PkgAbsences::emploiTemp._show', [
+        'channel' => 'formateur.emploiTemps',
+        'modalIdPrefix' => 'formateur-emploiTemps',
+    ])
+    @include('PkgQcm::qcm._fields', [
+        'channel' => 'formateur.qcms',
+        'modalIdPrefix' => 'formateur-qcms',
+        'lockedFields' => ['formateur_id'],
+        'editableFields' => [],
+    ])
+    @include('PkgQcm::qcm._show', [
+        'channel' => 'formateur.qcms',
+        'modalIdPrefix' => 'formateur-qcms',
     ])
     @include('PkgTableauBord::suiviAccompagnement._fields', [
         'channel' => 'formateur.suiviAccompagnements',

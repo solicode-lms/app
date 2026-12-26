@@ -110,8 +110,8 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'qcm_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.qcm_titre" x-text="item.qcm_titre"></span>
-                                <span x-show="!item.qcm_titre" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.qcm_toString || item.qcm_titre)" x-text="item.qcm_toString || item.qcm_titre"></span>
+                                <span x-show="!(item.qcm_toString || item.qcm_titre)" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
                         @endif
@@ -153,6 +153,13 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('affectationQcmProjet-actions-secondary')
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <a :href="'{{ route('affectationQcmProjets.prompt', ['id' => ':id']) }}'.replace(':id', item.id)"
+                                           title="Générer un prompt IA"
+                                           class="aui-btn aui-btn-soft aui-btn-icon-sm">
+                                            <i class="fas fa-robot"></i>
+                                        </a>
+                                    </template>
                                     @show
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

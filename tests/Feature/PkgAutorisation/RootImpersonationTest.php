@@ -282,4 +282,31 @@ class RootImpersonationTest extends TestCase
             ->assertSee('Mode assistance Root actif', false)
             ->assertSee($root->name, false);
     }
+
+    public function test_role_and_user_custom_table_stubs_render_native_entity_actions(): void
+    {
+        $roleCustomPath = base_path('modules/PkgAutorisation/resources/views/role/custom/_table.blade.php');
+        $userCustomPath = base_path('modules/PkgAutorisation/resources/views/user/custom/_table.blade.php');
+
+        $this->assertSame("@extends('PkgAutorisation::role._table')", trim(file_get_contents($roleCustomPath) ?: ''));
+        $this->assertSame("@extends('PkgAutorisation::user._table')", trim(file_get_contents($userCustomPath) ?: ''));
+
+        $root = $this->createUserWithRole('root');
+
+        $rolesHtml = $this->actingAs($root)
+            ->get('/admin/PkgAutorisation/roles')
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('Gérer les permissions', $rolesHtml);
+        $this->assertStringContainsString('permissions-matrix', $rolesHtml);
+
+        $usersHtml = $this->actingAs($root)
+            ->get('/admin/PkgAutorisation/users')
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('Initialiser le mot de passe', $usersHtml);
+        $this->assertStringContainsString('user:init-password', $usersHtml);
+        $this->assertStringContainsString('Lien temporaire (20 s)', $usersHtml);
+        $this->assertStringContainsString('user:open-impersonation', $usersHtml);
+    }
 }

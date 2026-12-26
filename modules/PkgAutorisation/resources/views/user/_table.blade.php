@@ -3,6 +3,8 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'user';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 5;
 @endphp
 
 @section('user-table')
@@ -46,7 +48,7 @@
                 @section('user-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -159,13 +161,25 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('user-actions-secondary')
-                                    <template x-if="permissions.edit">
-                                        <a :href="'{{ route('users.initPassword', ['id' => ':id']) }}'.replace(':id', item.id)"
-                                           title="Initialiser le mot de passe"
-                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm">
-                                            <i class="fa-unlock-alt"></i>
-                                        </a>
+                                    <template x-if="permissions.initPassword">
+                                        <button type="button"
+                                                title="Initialiser le mot de passe"
+                                                class="aui-btn aui-btn-ghost aui-btn-icon-sm btn-action-secondary"
+                                                @click.prevent="window.dispatchEvent(new CustomEvent('user:init-password', { detail: { user: item, channel: '{{ $channel ?? $channelSlug ?? 'user' }}' } }))">
+                                            <i class="fas fa-unlock-alt"></i>
+                                        </button>
                                     </template>
+                                    @if(auth()->user()?->hasAnyRole(['root']))
+                                    <template x-if="permissions.impersonate && !item.is_root && Number(item.id) !== {{ (int) (auth()->id() ?? 0) }}">
+                                        <button type="button"
+                                                title="Lien temporaire (20 s)"
+                                                class="aui-btn aui-btn-ghost aui-btn-icon-sm btn-action-secondary"
+                                                style="color: var(--aui-status-warning-text);"
+                                                @click.prevent="window.dispatchEvent(new CustomEvent('user:open-impersonation', { detail: { user: item } }))">
+                                            <i class="fas fa-user-secret"></i>
+                                        </button>
+                                    </template>
+                                    @endif
                                     @show
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
