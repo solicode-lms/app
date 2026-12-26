@@ -10,6 +10,13 @@ export default {
         './resources/**/*.js',
         './resources/**/*.vue',
     ],
+    safelist: [
+        'md:col-span-3',
+        'md:col-span-4',
+        'md:col-span-6',
+        'md:col-span-8',
+        'md:col-span-12',
+    ],
     theme: {
         extend: {
             fontFamily: {
