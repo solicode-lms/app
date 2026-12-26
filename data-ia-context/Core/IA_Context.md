@@ -11,7 +11,7 @@ Socle technique universel partagé par tous les packages de Solicode LMS : class
   - Contrôleur technique autonome : `UserModelFilterController` (`extends Illuminate\Routing\Controller`, injection `UserModelFilterService`, méthodes `@DynamicPermissionIgnore` `pinFilter` / `unpinFilter` via `Routes/UserModelFilterRoute.custom.php`).
   - Modèle manuel : `UserPackageParametre` (`generationMode: none`, `.gapp.json` `mode: manual-core`, géré par `UserPackageParametreService` et `ActiveRoleService`).
 - **Socle V1 :** `BaseService`, `AdminController`, `ViewState`, `SessionState` (conservés pour compatibilité des packages encore en V1).
-- **Socle V3 :** `Base3Service` (`StatsTrait`, `StatelessQueryTrait`), `Admin3Controller`, `CrudController`, `JsonCrudControllerTrait`, `PollingTraitementController`.
+- **Socle V3 :** `Base3Service` (`StatsTrait`, `StatelessQueryTrait` ; `serializeItem()` expose `<relation>_toString` et `resolveInlineSelectOptions()` / `formatDisplayValues()` utilisent `(string) $item` quand `displayField === 'id'`), `Admin3Controller`, `CrudController`, `JsonCrudControllerTrait`, `PollingTraitementController`.
 
 ## 3. Cadre & Mécanismes Réutilisables
 - Porte les cadres communs : [cadre-gapp-service](../cadres/gapp-service/cadre-gapp-service.md), [cadre-gapp-crud-v1](../cadres/gapp-crud-v1/cadre-gapp-crud-v1.md), [cadre-gapp-crud-v3](../cadres/gapp-crud-v3/cadre-gapp-crud-v3.md).

@@ -745,6 +745,7 @@ abstract class Base3Service implements ServiceInterface
             $data["{$relation}_{$displayField}"] = $related
                 ? $this->resolveScalarOrEnumValue($related->getAttribute($displayField) ?? (string) $related, true)
                 : null;
+            $data["{$relation}_toString"] = $related ? trim((string) $related) : null;
 
             if ($related instanceof Model) {
                 if ($related->getAttribute('hex') !== null) {
@@ -1053,7 +1054,7 @@ abstract class Base3Service implements ServiceInterface
             ->map(static function (Model $item) use ($displayField) {
                 $option = [
                     'value' => (string) $item->getKey(),
-                    'label' => $displayField
+                    'label' => ($displayField && $displayField !== 'id')
                         ? (string) ($item->getAttribute($displayField) ?? (string) $item)
                         : (string) $item,
                 ];
@@ -1139,9 +1140,16 @@ abstract class Base3Service implements ServiceInterface
         foreach ($fields as $field) {
             $value = $serialized[$field] ?? null;
             if (str_ends_with($field, '_id')) {
-                $relation = substr($field, 0, -3);
+                $rawRelation = substr($field, 0, -3);
+                $relation = array_key_exists($rawRelation, $this->manyToOneMeta)
+                    ? $rawRelation
+                    : Str::camel($rawRelation);
                 $displayCol = $this->manyToOneMeta[$relation] ?? null;
-                $text = $displayCol ? ($serialized["{$relation}_{$displayCol}"] ?? '—') : (string) ($value ?? '—');
+                if ($displayCol === 'id') {
+                    $text = $serialized["{$relation}_toString"] ?? ($serialized["{$relation}_{$displayCol}"] ?? '—');
+                } else {
+                    $text = $displayCol ? ($serialized["{$relation}_{$displayCol}"] ?? '—') : (string) ($value ?? '—');
+                }
             } elseif (in_array($field, $this->booleanFields, true)) {
                 $text = $value ? __('Publié') : __('Brouillon');
             } else {
@@ -1153,7 +1161,10 @@ abstract class Base3Service implements ServiceInterface
                 'value' => $value,
             ];
             if (str_ends_with($field, '_id')) {
-                $relation = substr($field, 0, -3);
+                $rawRelation = substr($field, 0, -3);
+                $relation = array_key_exists($rawRelation, $this->manyToOneMeta)
+                    ? $rawRelation
+                    : Str::camel($rawRelation);
                 $hex = $serialized["{$relation}_hex"] ?? ($serialized["{$relation}_color"] ?? null);
                 if ($hex !== null) {
                     $entry['hex'] = $hex;

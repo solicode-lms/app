@@ -3,6 +3,14 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'affectationQcmProjet';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 2;
+    if (!in_array('qcm_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('affectation_projet_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('affectationQcmProjet-table')
@@ -22,7 +30,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('qcm_id', $lockedFields ?? [], true))
                     <th :class="sortClass('qcm_id')" @click="toggleSort('qcm_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgQcm::qcm.singular')) }}</span>
@@ -31,7 +39,7 @@
                         </span>
                     </th>
                     @endif
-                    @if(!$isMany)
+                    @if(!in_array('affectation_projet_id', $lockedFields ?? [], true))
                     <th :class="sortClass('affectation_projet_id')" @click="toggleSort('affectation_projet_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationProjets::affectationProjet.singular')) }}</span>
@@ -47,7 +55,7 @@
                 @section('affectationQcmProjet-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 2 : 4 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -75,7 +83,7 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('qcm_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'qcm_id') }"
                             data-gapp-inline-field="qcm_id"
@@ -108,7 +116,7 @@
                         </td>
                         @endif
 
-                        @if(!$isMany)
+                        @if(!in_array('affectation_projet_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'affectation_projet_id') }"
                             data-gapp-inline-field="affectation_projet_id"
@@ -135,8 +143,8 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'affectation_projet_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.affectationProjet_id" x-text="item.affectationProjet_id"></span>
-                                <span x-show="!item.affectationProjet_id" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.affectationProjet_toString || item.affectationProjet_id)" x-text="item.affectationProjet_toString || item.affectationProjet_id"></span>
+                                <span x-show="!(item.affectationProjet_toString || item.affectationProjet_id)" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
                         @endif

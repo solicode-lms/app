@@ -714,6 +714,22 @@ class PkgQcmV3Test extends TestCase
             'date_affectation' => now(),
         ]);
         $this->assertNotNull($created->id);
+
+        // 7. Sérialisation toString et formatDisplayValues pour affectationProjet (displayField = id)
+        $service = app(AffectationQcmProjetService::class);
+        $serialized = $service->serializeItem($created->fresh(['qcm', 'affectationProjet.projet', 'affectationProjet.groupe']));
+        $this->assertSame(trim((string) $affA), $serialized['affectationProjet_toString'] ?? null);
+        $display = $service->formatDisplayValues($created, ['affectation_projet_id']);
+        $this->assertSame(trim((string) $affA), $display['affectation_projet_id']['text'] ?? null);
+
+        // 8. Options inline de affectation_projet_id affichent le libellé métier et non l'ID brut
+        $metaResp = $this->actingAs($root)
+            ->getJson(route('affectationQcmProjets.field.meta', ['id' => $created->id, 'field' => 'affectation_projet_id']))
+            ->assertOk()
+            ->json();
+        $optionA = collect($metaResp['options'] ?? [])->firstWhere('value', (string) $affA->id);
+        $this->assertNotNull($optionA);
+        $this->assertSame(trim((string) $affA), $optionA['label'] ?? null);
     }
 
     private function createUserWithRole(string $roleName): User
