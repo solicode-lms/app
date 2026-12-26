@@ -16,10 +16,9 @@ export default defineConfig({
             input: [
                 'resources/css/public.css',
                 'resources/js/public.js',
-                'resources/css/admin.css',
-                'resources/js/admin.js',
                 'resources/css/admin-tw.css',
                 'resources/js/admin-tw.js',
+                'resources/js/passer-qcm.js',
                 ...findAllIndexJs(),
             ],
             refresh: true,
@@ -29,9 +28,6 @@ export default defineConfig({
         alias: {
             '$':'jQuery',
         }
-    },
-    optimizeDeps: {
-        include: ['izimodal/js/iziModal.min.js'] // Pré-charger iziModal
     },
     build: {
         sourcemap: true, // Générer les sourcemaps pour le débogage

@@ -21,6 +21,8 @@ use Modules\PkgWidgets\Services\WidgetUtilisateurService;
  */
 class BaseWidgetUtilisateurController extends CrudController
 {
+    public const GAPP_GENERATION_MODE = 'full_crud';
+
     protected string $entitySlug = 'widgetUtilisateur';
     protected string $viewPrefix = 'PkgWidgets::widgetUtilisateur';
     protected string $routePrefix = 'widgetUtilisateurs';
@@ -30,12 +32,15 @@ class BaseWidgetUtilisateurController extends CrudController
     protected string $pluralTranslationKey = 'PkgWidgets::widgetUtilisateur.plural';
 
     protected array $filterableFields = ['user_id', 'visible'];
-    protected array $booleanFields = ['visible'];
+    protected array $nullableFields = ['parametres'];
+    protected array $booleanFields = ['visible', 'is_expanded'];
     protected array $defaultFormValues = [
         'ordre' => '',
         'user_id' => '',
         'widget_id' => '',
         'visible' => false,
+        'is_expanded' => false,
+        'parametres' => '',
     ];
 
     protected ?string $exportClass = WidgetUtilisateurExport::class;
@@ -84,7 +89,7 @@ class BaseWidgetUtilisateurController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'users' => $this->userService->all(),
+            'users' => $this->userService->allForSelect(),
             'widgets' => Widget::with('sysColor')->orderBy('ordre')->get(),
         ];
     }

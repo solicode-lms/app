@@ -29,12 +29,15 @@ class BaseWidgetUtilisateurService extends Base3Service
         'titre',
         'sous_titre',
         'visible',
+        'is_expanded',
+        'parametres',
     ];
 
     protected array $index_with_relations = ['user', 'widget.sysColor'];
-    protected array $booleanFields = ['visible'];
+    protected array $booleanFields = ['visible', 'is_expanded'];
     protected array $manyToOneMeta = ['user' => 'name', 'widget' => 'name'];
     protected string $labelAttribute = 'titre';
+    protected array $readOnlyFields = ['widget_id'];
 
     protected array $inlineEditableFields = [
         'ordre',

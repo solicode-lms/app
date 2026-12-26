@@ -94,6 +94,8 @@ class BaseWidgetUtilisateurSeeder extends Seeder
                         'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
                         'sous_titre' => isset($row['sous_titre']) && $row['sous_titre'] !== '' ? $row['sous_titre'] : null,
                         'visible' => isset($row['visible']) && $row['visible'] !== '' ? (bool) $row['visible'] : false,
+                        'is_expanded' => isset($row['is_expanded']) && $row['is_expanded'] !== '' ? (bool) $row['is_expanded'] : false,
+                        'parametres' => isset($row['parametres']) && $row['parametres'] !== '' ? $row['parametres'] : null,
                     'reference' => $row['reference'] ?? null,
                 ];
 
@@ -108,6 +110,7 @@ class BaseWidgetUtilisateurSeeder extends Seeder
 
         fclose($csvFile);
     }
+
 
 
     public function addDefaultControllerDomainFeatures(): void

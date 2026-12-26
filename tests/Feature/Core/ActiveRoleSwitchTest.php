@@ -240,10 +240,10 @@ class ActiveRoleSwitchTest extends TestCase
         $this->assertStringContainsString('data-role-indicator="top"', $topBadgeHtml);
         $this->assertStringContainsString('Formateur', $topBadgeHtml);
 
-        // Left navbar n'affiche les liens formateur que si le rôle actif correspond
+        // La barre supérieure n'affiche les liens formateur que si le rôle actif correspond
         $activeRoleService->setActiveRole($multiUser, Role::ADMIN_ROLE);
-        $leftNavbarAdmin = $activeRoleService->withUiScope(static fn () => view('layouts.left-navbar')->render());
-        $this->assertStringNotContainsString('realisationUaPrototypes', $leftNavbarAdmin);
+        $topbarAdmin = $activeRoleService->withUiScope(static fn () => view('layouts.tw._topbar')->render());
+        $this->assertStringNotContainsString('realisationUaPrototypes', $topbarAdmin);
         $this->assertTrue($permAdmin->exists && $permApprenant->exists);
     }
 

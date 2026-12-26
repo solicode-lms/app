@@ -4,7 +4,7 @@ namespace Modules\PkgTableauBord\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Controllers\Base\AdminController;
+use Modules\Core\Controllers\Base\Admin3Controller;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprentissage\Services\RealisationMicroCompetenceService;
 use Modules\PkgAutorisation\Models\Role;
@@ -28,7 +28,7 @@ use Modules\PkgWidgets\Widgets\Recherche\RevisionRechercheWidget;
 use Modules\PkgWidgets\Widgets\Recherche\TrvsRechercheWidget;
 use Modules\PkgWidgets\Widgets\SuiviTaches\RemediationBlocageWidget;
 
-class IndicateurDetailController extends AdminController
+class IndicateurDetailController extends Admin3Controller
 {
     /** @var array<string, class-string<\Modules\PkgWidgets\Widgets\AbstractWidget>> */
     private const INDICATEUR_WIDGET_MAP = [

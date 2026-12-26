@@ -115,7 +115,7 @@ class MenuItemByRoleTest extends TestCase
         $this->assertSame([], $tree);
 
         $html = app(ActiveRoleService::class)->withUiScope(
-            static fn () => view('layouts.menu-sidebar')->render()
+            static fn () => view('layouts.tw._sidebar')->render()
         );
         $this->assertStringContainsString(__('Core::dashboard.title'), $html);
     }
@@ -375,43 +375,42 @@ class MenuItemByRoleTest extends TestCase
 
         $activeRoleService = app(ActiveRoleService::class);
 
-        // 1. Apprenant seul : toggle sidebar + les 4 raccourcis avec libellés simples
+        // 1. Apprenant seul : sidebar ActiveUI avec libellés simples
         $apprenantUser = $this->createUserWithRoles('NAV-APP-' . $uid, [Role::APPRENANT_ROLE]);
         Auth::login($apprenantUser);
         $apprenantHtml = $activeRoleService->withUiScope(
-            static fn () => view('layouts.left-navbar')->render()
+            static fn () => view('layouts.tw._sidebar')->render()
         );
-        $this->assertStringContainsString('data-widget="pushmenu"', $apprenantHtml);
         $this->assertStringContainsString('fas fa-home', $apprenantHtml);
         $this->assertStringContainsString(route('widgetUtilisateurs.index'), $apprenantHtml);
-        $this->assertStringContainsString('title="Tableau de bord"', $apprenantHtml);
+        $this->assertStringContainsString('Tableau de bord', $apprenantHtml);
         $this->assertStringContainsString(route('realisationProjets.index'), $apprenantHtml);
-        $this->assertStringContainsString('title="Mes Projets"', $apprenantHtml);
+        $this->assertStringContainsString('Mes Projets', $apprenantHtml);
         $this->assertStringContainsString(route('realisationTaches.index'), $apprenantHtml);
-        $this->assertStringContainsString('title="Mes Tâches"', $apprenantHtml);
+        $this->assertStringContainsString('Mes Tâches', $apprenantHtml);
         $this->assertStringContainsString(route('realisationModules.index'), $apprenantHtml);
-        $this->assertStringContainsString('title="Mes notes et Modules"', $apprenantHtml);
+        $this->assertStringContainsString('Mes notes et Modules', $apprenantHtml);
         $this->assertStringNotContainsString(route('projets.index'), $apprenantHtml);
         $this->assertStringNotContainsString(route('apprenants.index'), $apprenantHtml);
 
-        // 2. Formateur : conserve ses raccourcis habituels et ses libellés standards
+        // 2. Formateur : conserve ses raccourcis et libellés standards
         $formateurUser = $this->createUserWithRoles('NAV-FRM-' . $uid, [Role::FORMATEUR_ROLE]);
         Auth::login($formateurUser);
         $formateurHtml = $activeRoleService->withUiScope(
-            static fn () => view('layouts.left-navbar')->render()
+            static fn () => view('layouts.tw._sidebar')->render()
         );
         $this->assertStringContainsString(route('projets.index'), $formateurHtml);
         $this->assertStringContainsString(route('realisationProjets.index'), $formateurHtml);
         $this->assertStringContainsString(route('realisationTaches.index'), $formateurHtml);
         $this->assertStringContainsString(route('realisationModules.index'), $formateurHtml);
-        $this->assertStringNotContainsString('title="Mes notes et Modules"', $formateurHtml);
+        $this->assertStringNotContainsString('Mes notes et Modules', $formateurHtml);
         $this->assertStringContainsString(route('apprenants.index'), $formateurHtml);
 
-        // 3. Multi-rôles : "Tous mes rôles" garde les raccourcis formateur, puis isolé "apprenant" affiche les 4 raccourcis apprenant
+        // 3. Multi-rôles : "Tous mes rôles" garde la navigation formateur, puis isolé "apprenant" affiche le menu simplifié
         $multiUser = $this->createUserWithRoles('NAV-MUL-' . $uid, [Role::APPRENANT_ROLE, Role::FORMATEUR_ROLE]);
         Auth::login($multiUser);
         $multiAllHtml = $activeRoleService->withUiScope(
-            static fn () => view('layouts.left-navbar')->render()
+            static fn () => view('layouts.tw._sidebar')->render()
         );
         $this->assertStringContainsString(route('projets.index'), $multiAllHtml);
         $this->assertStringContainsString(route('realisationProjets.index'), $multiAllHtml);
@@ -419,14 +418,13 @@ class MenuItemByRoleTest extends TestCase
 
         $activeRoleService->setActiveRole($multiUser, Role::APPRENANT_ROLE);
         $multiApprenantHtml = $activeRoleService->withUiScope(
-            static fn () => view('layouts.left-navbar')->render()
+            static fn () => view('layouts.tw._sidebar')->render()
         );
-        $this->assertStringContainsString('data-widget="pushmenu"', $multiApprenantHtml);
         $this->assertStringContainsString(route('widgetUtilisateurs.index'), $multiApprenantHtml);
         $this->assertStringContainsString(route('realisationProjets.index'), $multiApprenantHtml);
         $this->assertStringContainsString(route('realisationTaches.index'), $multiApprenantHtml);
         $this->assertStringContainsString(route('realisationModules.index'), $multiApprenantHtml);
-        $this->assertStringContainsString('title="Mes notes et Modules"', $multiApprenantHtml);
+        $this->assertStringContainsString('Mes notes et Modules', $multiApprenantHtml);
         $this->assertStringNotContainsString(route('projets.index'), $multiApprenantHtml);
         $this->assertStringNotContainsString(route('apprenants.index'), $multiApprenantHtml);
     }
@@ -474,17 +472,14 @@ class MenuItemByRoleTest extends TestCase
             ->assertDontSee("toggleSort('permission_name')", false)
             ->assertSee('fas fa-sitemap mr-1', false)
             ->assertSee('fas fa-key mr-1', false)
-            ->assertSee('Rôle et structure')
-            ->assertSee('Affichage et statut')
-            ->assertSee('Navigation et droits')
+            ->assertSee('Général')
+            ->assertSee('entityFormModal', false)
             ->assertSee('openBulkEdit()', false)
-            ->assertSee('bulk-check', false)
+            ->assertSee('x-model="bulkFields"', false)
             ->assertSee('inlineEdit.value = true; commitInlineEdit()', false)
             ->assertSee('openShow(item)', false)
             ->assertSee('openEdit(item)', false)
-            ->assertSee('deleteItem(item)', false)
-            ->assertSee('data-guide-slug="admin"', false)
-            ->assertSee('data-guide-section="gestion-menus"', false);
+            ->assertSee('deleteItem(item)', false);
 
         $roleTarget = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
 

@@ -34,7 +34,9 @@ class BaseWidgetUtilisateurRequest extends FormRequest
             'widget_id' => 'required',
             'titre' => 'nullable|string|max:255',
             'sous_titre' => 'nullable|string|max:255',
-            'visible' => 'nullable|boolean'
+            'visible' => 'nullable|boolean',
+            'is_expanded' => 'required|boolean',
+            'parametres' => 'nullable'
         ];
     }
 
@@ -53,7 +55,9 @@ class BaseWidgetUtilisateurRequest extends FormRequest
             'titre.max' => __('validation.titreMax'),
             'sous_titre.required' => __('validation.required', ['attribute' => __('PkgWidgets::widgetUtilisateur.sous_titre')]),
             'sous_titre.max' => __('validation.sous_titreMax'),
-            'visible.required' => __('validation.required', ['attribute' => __('PkgWidgets::widgetUtilisateur.visible')])
+            'visible.required' => __('validation.required', ['attribute' => __('PkgWidgets::widgetUtilisateur.visible')]),
+            'is_expanded.required' => __('validation.required', ['attribute' => __('PkgWidgets::widgetUtilisateur.is_expanded')]),
+            'parametres.required' => __('validation.required', ['attribute' => __('PkgWidgets::widgetUtilisateur.parametres')])
         ];
     }
 

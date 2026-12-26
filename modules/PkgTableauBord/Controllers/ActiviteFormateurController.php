@@ -6,11 +6,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Modules\Core\Controllers\Base\AdminController;
+use Modules\Core\Controllers\Base\Admin3Controller;
 use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgTableauBord\Models\LogActiviteFormateur;
 
-class ActiviteFormateurController extends AdminController
+class ActiviteFormateurController extends Admin3Controller
 {
     /**
      * @DynamicPermissionIgnore

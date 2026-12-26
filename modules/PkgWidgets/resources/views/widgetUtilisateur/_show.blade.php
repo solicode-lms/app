@@ -17,85 +17,105 @@
 @endphp
 
 @section('widgetUtilisateur-show')
-<div id="{{ $modalIdPrefix }}-show-modal" class="iziModal" data-gapp-modal="{{ $modalIdPrefix }}-show">
-    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak>
-        <div class="px-1 pt-1 pb-2">
-            <div class="row no-gutters mb-3">
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.ordre')) }}</small>
-                        <strong x-text="item.ordre ?? '—'"></strong>
-                    </div>
+<x-ui.modal
+    id="{{ $modalIdPrefix }}-show-modal"
+    name="{{ $modalIdPrefix }}-show"
+    :title="__('PkgWidgets::widgetUtilisateur.singular')"
+    size="lg"
+    :flush="true"
+>
+    <div id="{{ $modalIdPrefix }}-crud-show" x-data='entityDetailModal(@json($detailModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
+        <div data-aui-modal-body class="flex-1 space-y-4 overflow-y-auto p-5">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.ordre')) }}</span>
+                    <strong class="aui-tabular text-sm" style="color: var(--aui-text);" x-text="item.ordre ?? '—'"></strong>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgAutorisation::user.singular')) }}</small>
-                        <span x-text="item.user_name || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgAutorisation::user.singular')) }}</span>
+                    <span class="text-sm font-medium" style="color: var(--aui-text);" x-text="item.user_name || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widget.singular')) }}</small>
-                        <span :style="item.widget_color ? ('border-left: 4px solid ' + item.widget_color + '; padding-left: 8px; display: inline-block;') : ''"
-                              x-text="item.widget_name || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widget.singular')) }}</span>
+                    <span class="inline-flex items-center text-sm font-medium"
+                          style="color: var(--aui-text);"
+                          :style="item.widget_color ? { borderLeft: '3px solid ' + item.widget_color, paddingLeft: '0.5rem' } : {}"
+                          x-text="item.widget_name || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.titre')) }}</small>
-                        <strong x-text="item.titre || '—'"></strong>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.titre')) }}</span>
+                    <strong class="text-sm" style="color: var(--aui-text);" x-text="item.titre || '—'"></strong>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.sous_titre')) }}</small>
-                        <span x-text="item.sous_titre || '—'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.sous_titre')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.sous_titre || '—'"></span>
                 </div>
 
 
-                <div class="show_group col-12 col-md-6 mb-3 px-2">
-                    <div class="border rounded p-2 h-100">
-                        <small class="text-muted d-block">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.visible')) }}</small>
-                        <span class="badge"
-                              :class="item.visible ? 'badge-success' : 'badge-secondary'"
-                              x-text="item.visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </div>
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.visible')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.visible ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.visible ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.is_expanded')) }}</span>
+                    <span class="aui-badge aui-badge-dot"
+                          :class="item.is_expanded ? 'aui-badge-success' : 'aui-badge-neutral'"
+                          x-text="item.is_expanded ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                </div>
+
+
+                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
+                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgWidgets::widgetUtilisateur.parametres')) }}</span>
+                    <span class="text-sm" style="color: var(--aui-text);" x-text="item.parametres || '—'"></span>
                 </div>
 
 
             </div>
         </div>
 
-        <div class="modal-footer px-0 pb-0 pt-3 mt-2 border-top d-flex justify-content-between align-items-center">
+        <div class="aui-modal-footer justify-between">
             <div>
                 <button type="button"
-                        class="btn btn-outline-danger"
+                        class="aui-btn aui-btn-danger-soft"
                         x-show="permissionsByItem.delete"
                         @click="deleteCurrent()">
-                    <i class="fas fa-trash mr-1"></i> {{ __('Core::msg.delete') }}
+                    <i class="fas fa-trash-alt"></i>
+                    <span>{{ __('Core::msg.delete') }}</span>
                 </button>
             </div>
-            <div>
-                <button type="button" class="btn btn-default" @click="close()">
-                    <i class="fas fa-times mr-1"></i> {{ __('Core::msg.cancel') }}
+            <div class="flex items-center gap-2">
+                <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
+                    <i class="fas fa-times"></i>
+                    <span>{{ __('Core::msg.cancel') }}</span>
                 </button>
                 <button type="button"
-                        class="btn btn-info ml-2"
+                        class="aui-btn aui-btn-primary"
                         x-show="permissionsByItem.update"
                         @click="editCurrent()">
-                    <i class="fas fa-pen-square mr-1"></i> {{ __('Core::msg.edit') }}
+                    <i class="fas fa-pen"></i>
+                    <span>{{ __('Core::msg.edit') }}</span>
                 </button>
             </div>
         </div>
     </div>
-</div>
+</x-ui.modal>
 @show
+@php
+    if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
+        (\Closure::bind(function () {
+            unset($this->sections['widgetUtilisateur-show']);
+        }, $__env, $__env))();
+    }
+@endphp

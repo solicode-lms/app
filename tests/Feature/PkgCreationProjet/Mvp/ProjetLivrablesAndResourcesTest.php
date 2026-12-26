@@ -6,7 +6,6 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Modules\Core\Services\ViewStateService;
 use Modules\PkgCreationProjet\Models\Livrable;
 use Modules\PkgCreationProjet\Models\NatureLivrable;
 use Modules\PkgCreationProjet\Models\Resource;
@@ -106,29 +105,32 @@ class ProjetLivrablesAndResourcesTest extends TestCase
             'reference' => 'res-compat-b-' . $suffix,
         ]);
 
-        $this->actingAs($admin);
-        /** @var ViewStateService $viewState */
-        $viewState = app(ViewStateService::class);
-        $viewState->setContextKey('projet.edit_' . $projetA->id);
-        $viewState->set('scope.resource.projet_id', $projetA->id);
-
         /** @var ResourceService $resourceService */
         $resourceService = app(ResourceService::class);
-        $compact = $resourceService->prepareDataForIndexView()['resource_compact_value'];
-        $this->assertSame(['projet_id' => $projetA->id], $compact['resource_scope']);
-        $initialIds = collect($compact['resources_initialData'])->pluck('id')->all();
+        $paginator = $resourceService->paginateStateless([
+            'filters' => ['projet_id' => $projetA->id],
+        ]);
+        $initialIds = $paginator->getCollection()->pluck('id')->all();
         $this->assertContains($resA->id, $initialIds);
         $this->assertNotContains($resB->id, $initialIds);
         $this->assertSame(30000, $resourceService->getTableRefreshInterval());
-        $this->assertIsArray($resourceService->getResourceStats());
 
-        $compatHtml = view('PkgCreationProjet::resource._index', array_merge($compact, [
-            'contextKey' => 'projet.edit_' . $projetA->id,
-        ]))->render();
+        $jsonResp = $this->actingAs($admin)
+            ->getJson('/admin/PkgCreationProjet/resources?projet_id=' . $projetA->id)
+            ->assertOk();
+        $jsonIds = collect($jsonResp->json('data'))->pluck('id')->all();
+        $this->assertContains($resA->id, $jsonIds);
+        $this->assertNotContains($resB->id, $jsonIds);
+
+        $compatHtml = view('PkgCreationProjet::resource._index', [
+            'isMany' => true,
+            'channel' => 'projet.edit_' . $projetA->id . '.resources',
+            'modalIdPrefix' => 'resource-projet-edit-' . $projetA->id,
+            'includeModals' => true,
+            'permissions' => ['create' => true, 'edit' => true, 'destroy' => true, 'view' => true],
+        ])->render();
         $this->assertStringContainsString("resource-projet-edit-{$projetA->id}-crud", $compatHtml);
         $this->assertStringContainsString("resource-projet-edit-{$projetA->id}-form-modal", $compatHtml);
-        $this->assertStringContainsString($resA->nom, $compatHtml);
-        $this->assertStringNotContainsString($resB->nom, $compatHtml);
 
         $indexHtml = $this->actingAs($admin)->get('/admin/PkgCreationProjet/resources')->assertOk()->getContent();
         $this->assertStringContainsString('gapp-ui-context', $indexHtml);

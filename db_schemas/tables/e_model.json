@@ -7,7 +7,7 @@
         "icon": "fa-table",
         "description": "Description test studio V2",
         "e_package_id": 12,
-        "is_pivot_table": 0,
+        "is_pivot_table": 1,
         "created_at": null,
         "updated_at": null
     },

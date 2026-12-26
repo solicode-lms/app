@@ -32,7 +32,7 @@ class BaseWidgetUtilisateurImport implements ToModel, WithHeadingRow
     public function model(array $row): ?WidgetUtilisateur
     {
         $values = array_values($row);
-        $reference = $values[6] ?? null;
+        $reference = $values[8] ?? null;
         $existingRecord = $this->findExistingRecord($reference);
 
         if ($existingRecord) {
@@ -43,6 +43,8 @@ class BaseWidgetUtilisateurImport implements ToModel, WithHeadingRow
                 'titre' => $values[3] ?? $existingRecord->titre,
                 'sous_titre' => $values[4] ?? $existingRecord->sous_titre,
                 'visible' => $values[5] ?? $existingRecord->visible,
+                'is_expanded' => $values[6] ?? $existingRecord->is_expanded,
+                'parametres' => $values[7] ?? $existingRecord->parametres,
             ]);
 
             Log::info("Mise à jour réussie pour la référence : {$reference}");
@@ -57,6 +59,8 @@ class BaseWidgetUtilisateurImport implements ToModel, WithHeadingRow
             'titre' => $values[3] ?? null,
             'sous_titre' => $values[4] ?? null,
             'visible' => $values[5] ?? null,
+            'is_expanded' => $values[6] ?? null,
+            'parametres' => $values[7] ?? null,
         ]);
     }
 }

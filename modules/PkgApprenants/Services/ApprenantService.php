@@ -3,7 +3,6 @@
 namespace Modules\PkgApprenants\Services;
 
 use Illuminate\Support\Facades\Hash;
-use Modules\Core\Services\Traits\V1CompatibilityTrait;
 use Modules\PkgApprenants\Models\Apprenant;
 use Modules\PkgApprenants\Services\ApprenantService\ApprenantServiceWidgets;
 use Modules\PkgApprenants\Services\Base\BaseApprenantService;
@@ -16,7 +15,6 @@ use Modules\PkgAutorisation\Services\UserService;
 class ApprenantService extends BaseApprenantService
 {
     use ApprenantServiceWidgets;
-    use V1CompatibilityTrait;
 
     protected array $index_with_relations = ['groupes', 'nationalite', 'niveauxScolaire', 'user'];
 

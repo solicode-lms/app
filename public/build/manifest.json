@@ -1,7 +1,7 @@
 {
-  "_registerAlpineCrud-BNMzWu96.js": {
-    "file": "assets/registerAlpineCrud-BNMzWu96.js",
-    "name": "registerAlpineCrud"
+  "_sweetalert2.esm.all-BtwzjEbl.js": {
+    "file": "assets/sweetalert2.esm.all-BtwzjEbl.js",
+    "name": "sweetalert2.esm.all"
   },
   "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-brands-400.eot": {
     "file": "assets/fa-brands-400-DnkPfk3o.eot",
@@ -63,30 +63,9 @@
     "file": "assets/fa-solid-900-BUswJgRo.woff2",
     "src": "node_modules/admin-lte/plugins/fontawesome-free/webfonts/fa-solid-900.woff2"
   },
-  "node_modules/admin-lte/plugins/summernote/font/summernote.eot": {
-    "file": "assets/summernote-CIJFJttR.eot",
-    "src": "node_modules/admin-lte/plugins/summernote/font/summernote.eot"
-  },
-  "node_modules/admin-lte/plugins/summernote/font/summernote.ttf": {
-    "file": "assets/summernote-BFwDdmZ-.ttf",
-    "src": "node_modules/admin-lte/plugins/summernote/font/summernote.ttf"
-  },
-  "node_modules/admin-lte/plugins/summernote/font/summernote.woff": {
-    "file": "assets/summernote-BpukxMI1.woff",
-    "src": "node_modules/admin-lte/plugins/summernote/font/summernote.woff"
-  },
-  "node_modules/admin-lte/plugins/summernote/font/summernote.woff2": {
-    "file": "assets/summernote-CG9AQWUQ.woff2",
-    "src": "node_modules/admin-lte/plugins/summernote/font/summernote.woff2"
-  },
   "resources/css/admin-tw.css": {
-    "file": "assets/admin-tw-jpJrMMpK.css",
+    "file": "assets/admin-tw-C1SGrJwZ.css",
     "src": "resources/css/admin-tw.css",
-    "isEntry": true
-  },
-  "resources/css/admin.css": {
-    "file": "assets/admin-Do7GHaCW.css",
-    "src": "resources/css/admin.css",
     "isEntry": true
   },
   "resources/css/font-adminlte/Source+Sans+Pro_300_normal.ttf": {
@@ -146,29 +125,26 @@
     "src": "resources/css/font-adminlte/Source+Sans+Pro_700_normal.woff2"
   },
   "resources/css/public.css": {
-    "file": "assets/public-Cl2b8c1D.css",
+    "file": "assets/public-BszeEtzk.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/admin-tw.js": {
-    "file": "assets/admin-tw-DlsIJzqA.js",
+    "file": "assets/admin-tw-D1UFefFr.js",
     "name": "admin-tw",
     "src": "resources/js/admin-tw.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-BNMzWu96.js"
+      "_sweetalert2.esm.all-BtwzjEbl.js"
     ]
   },
-  "resources/js/admin.js": {
-    "file": "assets/admin-DKOzrQTY.js",
-    "name": "admin",
-    "src": "resources/js/admin.js",
+  "resources/js/passer-qcm.js": {
+    "file": "assets/passer-qcm-BY4YTYq6.js",
+    "name": "passer-qcm",
+    "src": "resources/js/passer-qcm.js",
     "isEntry": true,
     "imports": [
-      "_registerAlpineCrud-BNMzWu96.js"
-    ],
-    "css": [
-      "assets/admin-C9kWgRmX.css"
+      "_sweetalert2.esm.all-BtwzjEbl.js"
     ]
   },
   "resources/js/public.js": {

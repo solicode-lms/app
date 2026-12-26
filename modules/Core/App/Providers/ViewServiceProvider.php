@@ -28,7 +28,7 @@ class ViewServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        View::composer(['layouts.admin-tw', 'layouts.admin', 'layouts.sidebar'], function ($view): void {
+        View::composer('layouts.admin-tw', function ($view): void {
             $view->with('uiContext', $this->resolveUiContext());
         });
 

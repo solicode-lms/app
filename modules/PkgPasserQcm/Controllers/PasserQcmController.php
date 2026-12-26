@@ -2,11 +2,11 @@
 
 namespace Modules\PkgPasserQcm\Controllers;
 
-use Modules\Core\Controllers\Base\AdminController;
+use Modules\Core\Controllers\Base\Admin3Controller;
 use Illuminate\Http\Request;
 use Modules\PkgQcm\Models\RealisationQcm;
 
-class PasserQcmController extends AdminController
+class PasserQcmController extends Admin3Controller
 {
     protected $realisationQcmService;
 

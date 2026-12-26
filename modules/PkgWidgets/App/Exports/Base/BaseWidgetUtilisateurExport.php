@@ -38,6 +38,8 @@ class BaseWidgetUtilisateurExport implements FromCollection, WithHeadings, Shoul
                 'titre' => 'titre',
                 'sous_titre' => 'sous_titre',
                 'visible' => 'visible',
+                'is_expanded' => 'is_expanded',
+                'parametres' => 'parametres',
             ];
         } else {
             return [
@@ -47,6 +49,8 @@ class BaseWidgetUtilisateurExport implements FromCollection, WithHeadings, Shoul
                 'titre' => __('PkgWidgets::widgetUtilisateur.titre'),
                 'sous_titre' => __('PkgWidgets::widgetUtilisateur.sous_titre'),
                 'visible' => __('PkgWidgets::widgetUtilisateur.visible'),
+                'is_expanded' => __('PkgWidgets::widgetUtilisateur.is_expanded'),
+                'parametres' => __('PkgWidgets::widgetUtilisateur.parametres'),
             ];
         }
     }
@@ -64,6 +68,8 @@ class BaseWidgetUtilisateurExport implements FromCollection, WithHeadings, Shoul
                 'titre' => $widgetUtilisateur->titre,
                 'sous_titre' => $widgetUtilisateur->sous_titre,
                 'visible' => $widgetUtilisateur->visible ? '1' : '0',
+                'is_expanded' => $widgetUtilisateur->is_expanded ? '1' : '0',
+                'parametres' => $widgetUtilisateur->parametres,
             ];
         });
     }

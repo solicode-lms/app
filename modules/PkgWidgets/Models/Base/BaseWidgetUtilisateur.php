@@ -46,7 +46,7 @@ class BaseWidgetUtilisateur extends BaseModel
      * @var array
      */
     protected $fillable = [
-        'ordre', 'user_id', 'widget_id', 'titre', 'sous_titre', 'visible'
+        'ordre', 'user_id', 'widget_id', 'titre', 'sous_titre', 'visible', 'is_expanded', 'parametres'
     ];
     public $manyToOne = [
         'user' => [

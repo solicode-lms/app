@@ -3,16 +3,13 @@
 namespace Modules\PkgApprenants\Services;
 
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Services\Traits\V1CompatibilityTrait;
 use Modules\PkgApprenants\Services\Base\BaseGroupeService;
 
 /**
- * Service métier Groupe — architecture V3 (Base3Service + V1CompatibilityTrait).
+ * Service métier Groupe — architecture V3 (Base3Service).
  */
 class GroupeService extends BaseGroupeService
 {
-    use V1CompatibilityTrait;
-
     protected array $index_with_relations = ['filiere', 'anneeFormation', 'formateurs'];
 
     /**

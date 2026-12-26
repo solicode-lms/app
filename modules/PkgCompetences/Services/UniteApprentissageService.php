@@ -4,16 +4,13 @@ namespace Modules\PkgCompetences\Services;
 
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Modules\Core\Services\Traits\V1CompatibilityTrait;
 use Modules\PkgCompetences\Services\Base\BaseUniteApprentissageService;
 
 /**
- * Service métier UniteApprentissage — architecture V3 (Base3Service + V1CompatibilityTrait).
+ * Service métier UniteApprentissage — architecture V3 (Base3Service).
  */
 class UniteApprentissageService extends BaseUniteApprentissageService
 {
-    use V1CompatibilityTrait;
-
     protected $dataSources = [
         'uaNonAlignee' => [
             'title' => "Unité d'apprentissage non alignée",

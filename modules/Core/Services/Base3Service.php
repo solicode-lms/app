@@ -36,9 +36,6 @@ use Modules\Core\Services\Traits\RelationTrait;
 use Modules\Core\Services\Traits\SortTrait;
 use Modules\Core\Services\Traits\StatelessQueryTrait;
 use Modules\Core\Services\Traits\StatsTrait;
-// [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
-use Modules\Core\Services\Traits\V1CompatibilityTrait;
-// [END] Compatibilité V1 -> V3
 
 /**
  * Socle abstrait des services métier V3, indépendant de BaseService et sans couplage ViewStateService,
@@ -68,9 +65,6 @@ abstract class Base3Service implements ServiceInterface
     use SortTrait;
     use StatelessQueryTrait;
     use StatsTrait;
-    // [START] Compatibilité V1 -> V3 : bloc à supprimer après migration complète de V1 vers V3
-    use V1CompatibilityTrait;
-    // [END] Compatibilité V1 -> V3
 
     protected Model $model;
     public string $modelName;

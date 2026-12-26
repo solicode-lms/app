@@ -450,4 +450,19 @@
         </div>
     </div>
 </div>
+
+@if($includeModals)
+    @include('PkgWidgets::widgetUtilisateur._fields', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+        'lockedFields' => $lockedFields,
+        'users' => $users ?? collect(),
+        'widgets' => $widgets ?? collect(),
+        'editableFields' => $editableFields ?? [],
+    ])
+    @include('PkgWidgets::widgetUtilisateur._show', [
+        'channel' => $channel,
+        'modalIdPrefix' => $modalIdPrefix,
+    ])
+@endif
 @endsection

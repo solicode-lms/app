@@ -56,6 +56,6 @@
     };
 </script>
 
-<!-- 2. Chargement du point d'entrée principal des composants Alpine (ES Modules) -->
-<script type="module" src="{{ asset('js/passer-qcm/app.js') }}?v={{ time() }}"></script>
+<!-- 2. Chargement du point d'entrée principal des composants Alpine via Vite local -->
+@vite(['resources/js/passer-qcm.js'])
 @endpush
