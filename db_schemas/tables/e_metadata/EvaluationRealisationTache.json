@@ -503,5 +503,23 @@
         "value_string": "embedded_crud",
         "e_model_reference": "evaluation_realisation_taches",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "EvaluationRealisationTache_realisation_tache_id_viewTableCustomView",
+        "value_string": "realisation_tache_id",
+        "e_data_field_reference": "EvaluationRealisationTache_realisation_tache_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "EvaluationRealisationTache_note_viewTableCustomView",
+        "value_string": "note",
+        "e_data_field_reference": "EvaluationRealisationTache_note",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "EvaluationRealisationTache-nombre_livrables_viewTableCustomView",
+        "value_string": "nombre_livrables",
+        "e_data_field_reference": "EvaluationRealisationTache-nombre_livrables",
+        "e_metadata_definition_reference": "viewTableCustomView"
     }
 ]

@@ -44,11 +44,13 @@ class BaseQuestionService extends Base3Service
 
     protected array $inlineEditableFields = [
         'enonce',
+        'type',
         'unite_apprentissage_id',
     ];
 
     protected array $inlineFieldTypes = [
         'enonce' => 'text',
+        'type' => 'string',
         'unite_apprentissage_id' => 'select',
     ];
 

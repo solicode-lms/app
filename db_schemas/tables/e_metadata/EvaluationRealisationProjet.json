@@ -586,5 +586,23 @@
         "value_string": "embedded_crud",
         "e_model_reference": "evaluation_realisation_projets",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_viewTableCustomView",
+        "value_string": "realisation_projet_id",
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_viewTableCustomView",
+        "value_string": "evaluateur_id",
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "viewTableCustomView"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-note_viewTableCustomView",
+        "value_string": "note",
+        "e_data_field_reference": "EvaluationRealisationProjet-note",
+        "e_metadata_definition_reference": "viewTableCustomView"
     }
 ]

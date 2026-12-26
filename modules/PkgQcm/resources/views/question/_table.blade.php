@@ -37,8 +37,12 @@
                     <th>
                         {{ ucfirst(__('PkgQcm::question.enonce')) }}
                     </th>
-                    <th>
-                        {{ ucfirst(__('PkgQcm::question.plural')) }}
+                    <th :class="sortClass('type')" @click="toggleSort('type')">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span>{{ ucfirst(__('PkgQcm::question.type')) }}</span>
+                            <i class="fas text-[10px] opacity-60"
+                               :class="sort === 'type' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
+                        </span>
                     </th>
                     @if(!in_array('unite_apprentissage_id', $lockedFields ?? [], true))
                     <th :class="sortClass('unite_apprentissage_id')" @click="toggleSort('unite_apprentissage_id')">
@@ -132,8 +136,43 @@
                             </template>
                         </td>
 
-                        <td>
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.PropositionReponse || '—'"></span>
+                        <td class="max-w-xs whitespace-normal"
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'type') }"
+                            data-gapp-inline-field="type"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'type')">
+                            <template x-if="isInlineEditing(item.id, 'type')">
+                                <div class="flex items-center gap-1">
+                                    <input type="text"
+                                           class="aui-input aui-input-sm flex-1"
+                                           :data-gapp-inline-input="item.id + '-type'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <button type="button"
+                                            class="aui-btn aui-btn-primary aui-btn-icon-sm"
+                                            @click="commitInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.save') }}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.cancel') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'type')">
+                                @if(view()->exists('PkgQcm::question.custom.columns.type'))
+                                    @include('PkgQcm::question.custom.columns.type')
+                                @else
+                                    <span x-text="item.type || '—'"></span>
+                                @endif
+                            </template>
                         </td>
 
                         @if(!in_array('unite_apprentissage_id', $lockedFields ?? [], true))

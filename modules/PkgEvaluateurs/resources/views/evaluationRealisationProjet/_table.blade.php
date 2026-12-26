@@ -3,6 +3,17 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'evaluationRealisationProjet';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 4;
+    if (!in_array('realisation_projet_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('evaluateur_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('etat_evaluation_projet_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('evaluationRealisationProjet-table')
@@ -22,6 +33,7 @@
                             >
                         </template>
                     </th>
+                    @if(!in_array('realisation_projet_id', $lockedFields ?? [], true))
                     <th :class="sortClass('realisation_projet_id')" @click="toggleSort('realisation_projet_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationProjets::realisationProjet.singular')) }}</span>
@@ -29,6 +41,7 @@
                                :class="sort === 'realisation_projet_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
+                    @endif
                     <th :class="sortClass('nomApprenant')" @click="toggleSort('nomApprenant')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgEvaluateurs::evaluationRealisationProjet.nomApprenant')) }}</span>
@@ -36,7 +49,7 @@
                                :class="sort === 'nomApprenant' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('evaluateur_id', $lockedFields ?? [], true))
                     <th :class="sortClass('evaluateur_id')" @click="toggleSort('evaluateur_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgEvaluateurs::evaluateur.singular')) }}</span>
@@ -45,7 +58,7 @@
                         </span>
                     </th>
                     @endif
-                    @if(!$isMany)
+                    @if(!in_array('etat_evaluation_projet_id', $lockedFields ?? [], true))
                     <th :class="sortClass('etat_evaluation_projet_id')" @click="toggleSort('etat_evaluation_projet_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgEvaluateurs::etatEvaluationProjet.singular')) }}</span>
@@ -68,7 +81,7 @@
                 @section('evaluationRealisationProjet-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 7 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -96,6 +109,7 @@
                             </template>
                         </td>
 
+                        @if(!in_array('realisation_projet_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'realisation_projet_id') }"
                             data-gapp-inline-field="realisation_projet_id"
@@ -122,16 +136,20 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'realisation_projet_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.realisationProjet_id" x-text="item.realisationProjet_id"></span>
-                                <span x-show="!item.realisationProjet_id" style="color: var(--aui-text-muted);">—</span>
+                                @if(view()->exists('PkgEvaluateurs::evaluationRealisationProjet.custom.columns.realisation_projet_id'))
+                                    @include('PkgEvaluateurs::evaluationRealisationProjet.custom.columns.realisation_projet_id')
+                                @else
+                                    <span x-text="item.realisation_projet_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
+                        @endif
 
                         <td class="max-w-xs whitespace-normal">
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.nomApprenant || '—'"></span>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('evaluateur_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'evaluateur_id') }"
                             data-gapp-inline-field="evaluateur_id"
@@ -158,13 +176,16 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'evaluateur_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.evaluateur_nom" x-text="item.evaluateur_nom"></span>
-                                <span x-show="!item.evaluateur_nom" style="color: var(--aui-text-muted);">—</span>
+                                @if(view()->exists('PkgEvaluateurs::evaluationRealisationProjet.custom.columns.evaluateur_id'))
+                                    @include('PkgEvaluateurs::evaluationRealisationProjet.custom.columns.evaluateur_id')
+                                @else
+                                    <span x-text="item.evaluateur_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
                         @endif
 
-                        @if(!$isMany)
+                        @if(!in_array('etat_evaluation_projet_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'etat_evaluation_projet_id') }"
                             data-gapp-inline-field="etat_evaluation_projet_id"
@@ -193,13 +214,17 @@
                             <template x-if="!isInlineEditing(item.id, 'etat_evaluation_projet_id')">
                                 <span class="inline-flex items-center gap-1.5"
                                       :style="item.etatEvaluationProjet_color ? { borderLeft: '3px solid ' + item.etatEvaluationProjet_color, paddingLeft: '0.5rem' } : {}"
-                                      x-text="item.etatEvaluationProjet_code || '—'"></span>
+                                      x-text="item.etatEvaluationProjet_toString || item.etatEvaluationProjet_code || '—'"></span>
                             </template>
                         </td>
                         @endif
 
                         <td>
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.note || '—'"></span>
+                                @if(view()->exists('PkgEvaluateurs::evaluationRealisationProjet.custom.columns.note'))
+                                    @include('PkgEvaluateurs::evaluationRealisationProjet.custom.columns.note')
+                                @else
+                                    <span x-text="item.note || '—'"></span>
+                                @endif
                         </td>
 
                         <td class="text-right crud-actions-cell">

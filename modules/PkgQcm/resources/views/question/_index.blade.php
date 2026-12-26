@@ -11,7 +11,7 @@
     $package = __('PkgQcm::PkgQcm.name');
     $titre = __('PkgQcm::question.singular');
     $questionPermissions = $questionPermissions ?? ($permissions ?? []);
-    $resolvedInlineFields = $inlineFields ?? ['enonce', 'unite_apprentissage_id'];
+    $resolvedInlineFields = $inlineFields ?? ['enonce', 'type', 'unite_apprentissage_id'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
     $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [

@@ -18,7 +18,7 @@
         ...(!$isMany ? [[
             'field' => 'realisation_tache_id',
             'placeholder' => __('PkgRealisationTache::realisationTache.plural'),
-            'options' => ($realisationTaches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($realisationTaches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
         [
             'field' => 'evaluateur_id',
@@ -28,7 +28,7 @@
         ...(!$isMany ? [[
             'field' => 'evaluation_realisation_projet_id',
             'placeholder' => __('PkgEvaluateurs::evaluationRealisationProjet.plural'),
-            'options' => ($evaluationRealisationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($evaluationRealisationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
     ];
 
@@ -297,7 +297,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgEvaluateurs::evaluationRealisationTache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgEvaluateurs::evaluationRealisationTache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

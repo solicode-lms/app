@@ -479,5 +479,11 @@
         "value_string": "full_crud",
         "e_model_reference": "livrables_realisations",
         "e_metadata_definition_reference": "generationMode"
+    },
+    {
+        "reference": "LivrablesRealisation_lien_viewTableCustomView",
+        "value_string": "lien",
+        "e_data_field_reference": "LivrablesRealisation_lien",
+        "e_metadata_definition_reference": "viewTableCustomView"
     }
 ]
