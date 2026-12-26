@@ -43,12 +43,15 @@ class StudioCatalogService
                     'generation_mode' => $this->resolveGenerationMode($model),
                     'affichage_custom' => (bool) $audit['affichage_custom'],
                     'traitement_custom' => (bool) $audit['traitement_custom'],
+                    'custom_view_count' => (int) ($audit['custom_view_count'] ?? $audit['affichage_count'] ?? 0),
+                    'custom_code_count' => (int) ($audit['custom_code_count'] ?? $audit['traitement_count'] ?? 0),
                     'affichage_validated_count' => (int) ($audit['affichage_validated_count'] ?? 0),
                     'traitement_validated_count' => (int) ($audit['traitement_validated_count'] ?? 0),
                     'affichage_all_validated' => (bool) ($audit['affichage_all_validated'] ?? false),
                     'traitement_all_validated' => (bool) ($audit['traitement_all_validated'] ?? false),
                     'all_custom_validated' => (bool) ($audit['all_custom_validated'] ?? false),
-                    'unlocked_count' => count($audit['unlocked_base_files'] ?? []),
+                    'unlocked_count' => (int) ($audit['unlocked_count'] ?? count($audit['unlocked_base_files'] ?? [])),
+                    'crud_execution_status' => (string) ($audit['crud_execution_summary']['status'] ?? 'full_gapp'),
                 ];
             })->values()->all();
 

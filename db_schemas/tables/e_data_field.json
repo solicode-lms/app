@@ -6,12 +6,11 @@
         "column_name": "affectation_projet_id",
         "data_type": "Integer",
         "field_order": 1,
-        "db_nullable": 1,
+        "db_nullable": 0,
         "db_primaryKey": 0,
         "db_unique": 0,
         "calculable": 0,
-        "default_value": "studio_def",
-        "description": "Note SQL studio V2"
+        "description": "Field in table affectation_projet_evaluateur"
     },
     {
         "id": 2,
@@ -17480,58 +17479,6 @@
         "db_unique": 0,
         "calculable": 1,
         "calculable_sql": "SELECT sm.name\r\n        FROM sys_models s\r\n        JOIN sys_modules sm ON s.sys_module_id = sm.id\r\n        WHERE s.id = widgets.model_id",
-        "description": ""
-    },
-    {
-        "id": 1336,
-        "reference": "AffectationProjetEvaluateur_studio_custom_col_hvpe",
-        "name": "studio_custom_col_hvpe",
-        "column_name": "studio_custom_col_hvpe",
-        "data_type": "String",
-        "field_order": 5,
-        "db_nullable": 1,
-        "db_primaryKey": 0,
-        "db_unique": 0,
-        "calculable": 0,
-        "description": ""
-    },
-    {
-        "id": 1337,
-        "reference": "AffectationProjetEvaluateur_studio_custom_col_ap4a",
-        "name": "studio_custom_col_ap4a",
-        "column_name": "studio_custom_col_ap4a",
-        "data_type": "String",
-        "field_order": 6,
-        "db_nullable": 1,
-        "db_primaryKey": 0,
-        "db_unique": 0,
-        "calculable": 0,
-        "description": ""
-    },
-    {
-        "id": 1338,
-        "reference": "AffectationProjetEvaluateur_studio_custom_col_oavz",
-        "name": "studio_custom_col_oavz",
-        "column_name": "studio_custom_col_oavz",
-        "data_type": "String",
-        "field_order": 7,
-        "db_nullable": 1,
-        "db_primaryKey": 0,
-        "db_unique": 0,
-        "calculable": 0,
-        "description": ""
-    },
-    {
-        "id": 1339,
-        "reference": "AffectationProjetEvaluateur_studio_custom_col_ymgq",
-        "name": "studio_custom_col_ymgq",
-        "column_name": "studio_custom_col_ymgq",
-        "data_type": "String",
-        "field_order": 8,
-        "db_nullable": 1,
-        "db_primaryKey": 0,
-        "db_unique": 0,
-        "calculable": 0,
         "description": ""
     }
 ]

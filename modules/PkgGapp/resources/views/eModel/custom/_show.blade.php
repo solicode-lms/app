@@ -76,8 +76,8 @@
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <div class="space-y-1.5">
                             <div class="flex flex-wrap items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
-                                <span>{{ __('PkgGapp::eModel.affichage_custom') }}</span>
-                                <span class="aui-badge aui-badge-brand aui-tabular" x-text="item.affichage_count ?? 0"></span>
+                                <span>Custom View (Blade)</span>
+                                <span class="aui-badge aui-badge-brand aui-tabular" x-text="item.custom_view_count ?? item.affichage_count ?? 0"></span>
                                 <template x-if="item.affichage_all_validated">
                                     <span class="aui-badge aui-badge-success text-[10px]">
                                         <i class="fas fa-check-circle mr-1"></i>
@@ -85,14 +85,20 @@
                                     </span>
                                 </template>
                             </div>
-                            <template x-if="(item.affichage_files || []).length === 0">
+                            <template x-if="(item.custom_view_files || item.affichage_files || []).length === 0">
                                 <span style="color: var(--aui-text-muted);">{{ __('Natif (aucune vue personnalisée)') }}</span>
                             </template>
-                            <ul class="space-y-1" x-show="(item.affichage_files || []).length > 0">
-                                <template x-for="file in (item.affichage_files || [])" :key="file">
+                            <ul class="space-y-1" x-show="(item.custom_view_files || item.affichage_files || []).length > 0">
+                                <template x-for="file in (item.custom_view_files || item.affichage_files || [])" :key="file">
                                     <li class="space-y-0.5">
                                         <div class="flex flex-wrap items-center gap-1.5">
                                             <code class="text-[11px] font-mono" style="color: var(--aui-text-secondary);" x-text="file"></code>
+                                            <template x-if="item.file_audit_meta && item.file_audit_meta[file]">
+                                                <span class="aui-badge text-[10px]"
+                                                      :class="item.file_audit_meta[file].execution_status === 'executed_with_parent' ? 'aui-badge-success' : (item.file_audit_meta[file].execution_status === 'orphan_not_executed' ? 'aui-badge-neutral' : 'aui-badge-warning')"
+                                                      :title="item.file_audit_meta[file].summary_fr"
+                                                      x-text="item.file_audit_meta[file].badge_label"></span>
+                                            </template>
                                             <template x-if="item.validated_files_meta && item.validated_files_meta[file]">
                                                 <span class="aui-badge aui-badge-success text-[10px]"
                                                       :title="[item.validated_files_meta[file].date, item.validated_files_meta[file].reason].filter(Boolean).join(' · ') || '{{ __('Validé Concepteur') }}'">
@@ -111,8 +117,8 @@
 
                         <div class="space-y-1.5">
                             <div class="flex flex-wrap items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
-                                <span>{{ __('PkgGapp::eModel.traitement_custom') }}</span>
-                                <span class="aui-badge aui-badge-info aui-tabular" x-text="item.traitement_count ?? 0"></span>
+                                <span>Custom Code (Override PHP)</span>
+                                <span class="aui-badge aui-badge-info aui-tabular" x-text="item.custom_code_count ?? item.traitement_count ?? 0"></span>
                                 <template x-if="item.traitement_all_validated">
                                     <span class="aui-badge aui-badge-success text-[10px]">
                                         <i class="fas fa-check-circle mr-1"></i>
@@ -120,14 +126,20 @@
                                     </span>
                                 </template>
                             </div>
-                            <template x-if="(item.traitement_files || []).length === 0">
-                                <span style="color: var(--aui-text-muted);">{{ __('Natif (aucun traitement personnalisé)') }}</span>
+                            <template x-if="(item.custom_code_files || item.traitement_files || []).length === 0">
+                                <span style="color: var(--aui-text-muted);">{{ __('Natif (aucun override développeur)') }}</span>
                             </template>
-                            <ul class="space-y-1" x-show="(item.traitement_files || []).length > 0">
-                                <template x-for="file in (item.traitement_files || [])" :key="file">
+                            <ul class="space-y-1" x-show="(item.custom_code_files || item.traitement_files || []).length > 0">
+                                <template x-for="file in (item.custom_code_files || item.traitement_files || [])" :key="file">
                                     <li class="space-y-0.5">
                                         <div class="flex flex-wrap items-center gap-1.5">
                                             <code class="text-[11px] font-mono" style="color: var(--aui-text-secondary);" x-text="file"></code>
+                                            <template x-if="item.file_audit_meta && item.file_audit_meta[file]">
+                                                <span class="aui-badge text-[10px]"
+                                                      :class="item.file_audit_meta[file].execution_status === 'executed_with_parent' ? 'aui-badge-success' : 'aui-badge-warning'"
+                                                      :title="item.file_audit_meta[file].summary_fr"
+                                                      x-text="item.file_audit_meta[file].badge_label"></span>
+                                            </template>
                                             <template x-if="item.validated_files_meta && item.validated_files_meta[file]">
                                                 <span class="aui-badge aui-badge-success text-[10px]"
                                                       :title="[item.validated_files_meta[file].date, item.validated_files_meta[file].reason].filter(Boolean).join(' · ') || '{{ __('Validé Concepteur') }}'">

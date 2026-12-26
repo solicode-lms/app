@@ -92,6 +92,7 @@ class StudioAuditFileService
             'is_custom_validated' => (bool) ($validationMeta['validated'] ?? false),
             'validation_date' => $validationMeta['date'] ?? null,
             'validation_reason' => $validationMeta['reason'] ?? null,
+            'audit_meta' => $audit['file_audit_meta'][$normalized] ?? null,
             'language' => $this->detectLanguage($normalized),
             'lines_count' => $linesCount,
             'size_bytes' => $sizeBytes,

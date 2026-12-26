@@ -16,21 +16,63 @@
                         <span class="aui-badge" :class="$store.gappStudio.currentAudit.gapp_mode === 'V3' ? 'aui-badge-success' : 'aui-badge-warning'"
                               x-text="'Mode ' + $store.gappStudio.currentAudit.gapp_mode + ($store.gappStudio.currentAudit.gapp_version ? ' · ' + $store.gappStudio.currentAudit.gapp_version : '')"></span>
                         <span class="aui-badge aui-badge-neutral" x-text="'generationMode : ' + $store.gappStudio.currentModel.generation_mode"></span>
-                        <span class="aui-badge"
-                              :class="($store.gappStudio.currentAudit.affichage_count + $store.gappStudio.currentAudit.traitement_count) === 0
-                                  ? 'aui-badge-neutral'
-                                  : ($store.gappStudio.currentAudit.all_custom_validated
-                                      ? 'aui-badge-success'
-                                      : 'aui-badge-warning')"
-                              x-text="(() => {
-                                  const audit = $store.gappStudio.currentAudit || {};
-                                  const total = (audit.affichage_count || 0) + (audit.traitement_count || 0);
-                                  if (total === 0) return '100 % Natif';
-                                  const validated = (audit.affichage_validated_count || 0) + (audit.traitement_validated_count || 0);
-                                  if (audit.all_custom_validated) return total + ' custom/ · Validé Concepteur';
-                                  if (validated > 0) return total + ' custom/ (' + validated + ' validé(s))';
-                                  return total + ' custom/';
-                              })()"></span>
+
+                        <template x-if="auditCategoryCount('affichage') === 0 && auditCategoryCount('traitement') === 0 && auditCategoryCount('unlocked') === 0">
+                            <span class="aui-badge aui-badge-success">
+                                <i class="fas fa-check-circle mr-1"></i>
+                                <span>{{ __('100 % Natif · CRUD Gapp exécuté') }}</span>
+                            </span>
+                        </template>
+
+                        <template x-if="auditCategoryCount('affichage') > 0">
+                            <button type="button"
+                                    class="aui-badge cursor-pointer"
+                                    :class="($store.gappStudio.currentAudit.execution_stats?.view_replaces_parent || 0) > 0
+                                        ? 'aui-badge-warning'
+                                        : ($store.gappStudio.currentAudit.affichage_all_validated ? 'aui-badge-success' : 'aui-badge-brand')"
+                                    @click="openAuditWithFilter('affichage')"
+                                    :title="($store.gappStudio.currentAudit.execution_stats?.view_keeps_parent || 0) + ' garde parent · ' + ($store.gappStudio.currentAudit.execution_stats?.view_replaces_parent || 0) + ' remplace parent · ' + ($store.gappStudio.currentAudit.execution_stats?.view_orphan || 0) + ' non exécuté(s)'">
+                                <i class="fas fa-palette mr-1"></i>
+                                <span x-text="auditCategoryCount('affichage') + ' Custom View'"></span>
+                            </button>
+                        </template>
+
+                        <template x-if="auditCategoryCount('traitement') > 0">
+                            <button type="button"
+                                    class="aui-badge cursor-pointer"
+                                    :class="$store.gappStudio.currentAudit.traitement_all_validated ? 'aui-badge-success' : 'aui-badge-info'"
+                                    @click="openAuditWithFilter('traitement')"
+                                    :title="($store.gappStudio.currentAudit.execution_stats?.code_keeps_parent || 0) + ' override + Base* · ' + ($store.gappStudio.currentAudit.execution_stats?.code_replaces_methods || 0) + ' remplace méthode(s) Base*'">
+                                <i class="fas fa-cogs mr-1"></i>
+                                <span x-text="auditCategoryCount('traitement') + ' Custom Code'"></span>
+                            </button>
+                        </template>
+
+                        <template x-if="auditCategoryCount('unlocked') > 0">
+                            <button type="button"
+                                    class="aui-badge aui-badge-danger cursor-pointer"
+                                    @click="openAuditWithFilter('unlocked')"
+                                    title="{{ __('Fichiers natifs/Base* dont le verrou Gapp a été retiré') }}">
+                                <i class="fas fa-unlock-alt mr-1"></i>
+                                <span x-text="auditCategoryCount('unlocked') + ' Lock ouvert'"></span>
+                            </button>
+                        </template>
+
+                        <template x-if="auditCategoryCount('affichage') > 0 || auditCategoryCount('traitement') > 0 || auditCategoryCount('unlocked') > 0">
+                            <button type="button"
+                                    class="aui-badge cursor-pointer"
+                                    :class="(() => {
+                                        const st = $store.gappStudio.currentAudit.crud_execution_summary?.status;
+                                        if (st === 'unlocked_warning') return 'aui-badge-danger';
+                                        if (st === 'shadowed_by_custom' || st === 'partial_gapp') return 'aui-badge-warning';
+                                        return 'aui-badge-success';
+                                    })()"
+                                    @click="openAuditWithFilter('blocked')">
+                                <i class="fas mr-1"
+                                   :class="($store.gappStudio.currentAudit.crud_execution_summary?.gapp_parent_executed ?? true) ? 'fa-play-circle' : 'fa-ban'"></i>
+                                <span x-text="$store.gappStudio.currentAudit.crud_execution_summary?.label || 'Parent Gapp exécuté'"></span>
+                            </button>
+                        </template>
                     </div>
                 </div>
 
@@ -74,6 +116,7 @@
         <button type="button" class="aui-tab" :class="{ 'is-active': activeTab === 'audit' }" @click="activeTab = 'audit'">
             <i class="fas fa-shield-alt mr-1.5"></i>
             <span>{{ __('Audit Custom & Verrous') }}</span>
+            <span class="aui-badge aui-badge-neutral aui-tabular ml-1.5 text-[10px]" x-show="totalAuditFiles > 0" x-text="totalAuditFiles"></span>
         </button>
     </div>
 

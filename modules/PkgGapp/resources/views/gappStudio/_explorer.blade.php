@@ -14,12 +14,20 @@
             <input type="text" class="aui-input aui-input-sm pl-7" x-model="search" placeholder="{{ __('Filtrer...') }}">
         </div>
 
-        <div class="grid grid-cols-4 gap-1" role="group">
+        <div class="grid grid-cols-3 gap-1" role="group">
             <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'all' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'all'">{{ __('Tous') }}</button>
             <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'V3' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'V3'">V3</button>
             <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'V1' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'V1'">V1</button>
-            <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'custom' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'custom'">Custom</button>
-            <button type="button" class="aui-btn aui-btn-xs col-span-4 justify-center" :class="explorerFilter === 'dirty' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'dirty'">
+            <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'view' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'view'" title="{{ __('Modèles avec Custom View Blade') }}">
+                <i class="fas fa-palette text-[10px]"></i><span>View</span>
+            </button>
+            <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'code' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'code'" title="{{ __('Modèles avec Custom Code PHP') }}">
+                <i class="fas fa-cogs text-[10px]"></i><span>Code</span>
+            </button>
+            <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'unlocked' ? 'aui-btn-danger' : 'aui-btn-secondary'" @click="explorerFilter = 'unlocked'" title="{{ __('Modèles avec verrou Base* ouvert') }}">
+                <i class="fas fa-unlock-alt text-[10px]"></i><span>Lock</span>
+            </button>
+            <button type="button" class="aui-btn aui-btn-xs col-span-3 justify-center" :class="explorerFilter === 'dirty' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'dirty'">
                 <i class="fas fa-dot-circle text-[10px]"></i>
                 <span x-text="$store.gappStudio.dirtyCount > 0 ? ('Modifiés (' + $store.gappStudio.dirtyCount + ')') : '{{ __('Modifiés (0)') }}'"></span>
             </button>
@@ -46,7 +54,7 @@
 
                 <div x-show="!collapsedPackages[pkg.id]">
                     <template x-for="m in pkg.models" :key="m.id">
-                        <div class="gapp-studio-model-item flex items-center justify-between gap-2 border-b px-2.5 py-2 text-xs"
+                        <div class="gapp-studio-model-item flex items-center justify-between gap-1.5 border-b px-2.5 py-2 text-xs"
                              style="border-color: var(--aui-border); color: var(--aui-text);"
                              :class="{ 'is-active': Number($store.gappStudio.selectedModelId) === Number(m.id) }"
                              @click="$store.gappStudio.selectModel(m.id)">
@@ -57,16 +65,29 @@
                                       title="{{ __('Modifications non exportées') }}"></span>
                                 <i class="fas mr-1 text-[11px]" style="color: var(--aui-text-muted);" :class="m.icone || 'fa-table'"></i>
                                 <span x-text="m.name"></span>
-                                <template x-if="m.affichage_custom || m.traitement_custom">
-                                    <i class="fas ml-1 text-[10px]"
-                                       :class="m.all_custom_validated ? 'fa-check-circle' : 'fa-sliders-h'"
-                                       :style="{ color: m.all_custom_validated ? 'var(--aui-status-success-text)' : 'var(--aui-brand)' }"
-                                       :title="m.all_custom_validated ? '{{ __('Custom validé par le Concepteur') }}' : '{{ __('Personnalisations custom/') }}'"></i>
-                                </template>
                             </div>
-                            <span class="aui-badge shrink-0 text-[10px]"
-                                  :class="m.gapp_mode === 'V3' ? 'aui-badge-success' : (m.gapp_mode === 'V1' ? 'aui-badge-warning' : 'aui-badge-neutral')"
-                                  x-text="m.gapp_mode"></span>
+                            <div class="flex shrink-0 items-center gap-1">
+                                <template x-if="(m.unlocked_count || 0) > 0">
+                                    <span class="aui-badge aui-badge-danger aui-tabular text-[10px]" :title="m.unlocked_count + ' fichier(s) Base* déverrouillé(s)'">
+                                        <i class="fas fa-unlock-alt"></i>
+                                    </span>
+                                </template>
+                                <template x-if="(m.custom_view_count || 0) > 0">
+                                    <span class="aui-badge aui-tabular text-[10px]"
+                                          :class="m.affichage_all_validated ? 'aui-badge-success' : 'aui-badge-brand'"
+                                          :title="m.custom_view_count + ' Custom View (Blade)'"
+                                          x-text="'V:' + m.custom_view_count"></span>
+                                </template>
+                                <template x-if="(m.custom_code_count || 0) > 0">
+                                    <span class="aui-badge aui-tabular text-[10px]"
+                                          :class="m.traitement_all_validated ? 'aui-badge-success' : 'aui-badge-info'"
+                                          :title="m.custom_code_count + ' Custom Code (PHP)'"
+                                          x-text="'C:' + m.custom_code_count"></span>
+                                </template>
+                                <span class="aui-badge text-[10px]"
+                                      :class="m.gapp_mode === 'V3' ? 'aui-badge-success' : (m.gapp_mode === 'V1' ? 'aui-badge-warning' : 'aui-badge-neutral')"
+                                      x-text="m.gapp_mode"></span>
+                            </div>
                         </div>
                     </template>
                 </div>

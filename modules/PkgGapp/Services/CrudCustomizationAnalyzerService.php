@@ -5,6 +5,7 @@ namespace Modules\PkgGapp\Services;
 use Modules\PkgGapp\Models\EDataField;
 use Modules\PkgGapp\Models\EModel;
 use Modules\PkgGapp\Models\EPackage;
+use Modules\PkgGapp\Services\GappStudio\CrudFileExecutionAnalyzer;
 
 /**
  * Analyse en lecture seule les fichiers réels d'un module Gapp (version, mode, verrous, customisations).
@@ -39,6 +40,15 @@ class CrudCustomizationAnalyzerService
                 'traitement_custom' => false, 'traitement_count' => 0, 'traitement_files' => [],
                 'traitement_validated_count' => 0, 'traitement_pending_count' => 0, 'traitement_all_validated' => false,
                 'unlocked_base_files' => [],
+                'custom_view_files' => [], 'custom_view_count' => 0,
+                'custom_code_files' => [], 'custom_code_count' => 0,
+                'unlocked_view_files' => [], 'unlocked_code_files' => [], 'unlocked_count' => 0,
+                'file_audit_meta' => [],
+                'execution_stats' => [
+                    'view_keeps_parent' => 0, 'view_partial_parent' => 0, 'view_replaces_parent' => 0, 'view_orphan' => 0,
+                    'code_keeps_parent' => 0, 'code_replaces_methods' => 0, 'unlocked_view' => 0, 'unlocked_code' => 0,
+                ],
+                'crud_execution_summary' => ['status' => 'full_gapp', 'label' => __('100 % Natif Gapp'), 'gapp_parent_executed' => true],
                 'validated_files_meta' => [],
                 'all_custom_validated' => false,
             ];
@@ -94,7 +104,18 @@ class CrudCustomizationAnalyzerService
             && $affPending === 0
             && $trtPending === 0;
 
-        return $this->modelCache[$cacheKey] = [
+        $executionDetails = app(CrudFileExecutionAnalyzer::class)->analyzeModelFiles(
+            $pkgName,
+            $modelName,
+            $modelCamel,
+            $moduleDir,
+            $gappMode,
+            $unlocked,
+            $affichage,
+            $traitement
+        );
+
+        return $this->modelCache[$cacheKey] = array_merge([
             'gapp_version' => $gappVersion, 'gapp_mode' => $gappMode,
             'affichage_custom' => $affCustom, 'affichage_count' => count($affichage), 'affichage_files' => $affichage,
             'affichage_validated_count' => $affValidated, 'affichage_pending_count' => $affPending, 'affichage_all_validated' => $affAllValidated,
@@ -103,7 +124,7 @@ class CrudCustomizationAnalyzerService
             'unlocked_base_files' => $unlocked,
             'validated_files_meta' => $validatedFilesMeta,
             'all_custom_validated' => $allCustomValidated,
-        ];
+        ], $executionDetails);
     }
 
     /**
@@ -275,7 +296,7 @@ class CrudCustomizationAnalyzerService
 
     protected function inspectCustomViews(string $dir, string $camel, array &$aff): void
     {
-        foreach (['index', '_index', '_table', '_fields', '_show', '_widgets'] as $view) {
+        foreach (['index', '_index', '_table', '_fields', '_show', '_widgets', '_secondary_actions'] as $view) {
             $rel = "resources/views/{$camel}/custom/{$view}.blade.php";
             $full = "{$dir}/{$rel}";
             if (is_file($full) && !$this->isExtendsStubOnly((string) file_get_contents($full))) {

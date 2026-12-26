@@ -24,25 +24,34 @@ class GappStudioTest extends TestCase
 {
     use DatabaseTransactions;
 
-    protected function setUp(): void
+    protected function setUpTraits()
     {
-        $this->afterApplicationCreated(function () {
-            try {
-                if (!Schema::hasTable('e_models') || !EModel::query()->exists()) {
-                    config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
-                    DB::purge('mysql');
-                }
-            } catch (\Throwable $e) {
+        try {
+            if (!Schema::hasTable('e_models') || !EModel::query()->exists()) {
                 config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
                 DB::purge('mysql');
             }
-        });
+        } catch (\Throwable $e) {
+            config(['database.connections.mysql.database' => env('TEST_MIGRATED_DB', 'solicode_2026')]);
+            DB::purge('mysql');
+        }
 
+        return parent::setUpTraits();
+    }
+
+    protected function setUp(): void
+    {
         parent::setUp();
 
         if (!Schema::hasTable('e_models') || !Schema::hasTable('e_metadata') || !EModel::query()->exists()) {
             $this->markTestSkipped('Les tables PkgGapp ne sont pas migrées ou peuplées sur la base de test.');
         }
+
+        $this->assertGreaterThanOrEqual(
+            1,
+            DB::connection()->transactionLevel(),
+            'Le test doit s\'exécuter dans une transaction active.'
+        );
     }
 
     private function createUserWithRole(string $roleName): User
@@ -561,7 +570,7 @@ class GappStudioTest extends TestCase
             ])->render();
             $this->assertStringContainsString('validated_files_meta', $eModelShowHtml);
             $this->assertStringContainsString('Validé Concepteur', $eModelShowHtml);
-        } finally {
+            } finally {
             if (is_dir($tmpDir)) {
                 $it = new \RecursiveIteratorIterator(
                     new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS),
@@ -572,6 +581,97 @@ class GappStudioTest extends TestCase
                 }
                 @rmdir($tmpDir);
             }
+        }
+    }
+
+    public function test_custom_view_vs_code_lock_and_parent_execution_visibility(): void
+    {
+        $analyzer = app(CrudCustomizationAnalyzerService::class);
+
+        // 1. Role : custom/_table.blade.php (hook -actions-secondary -> garde parent) vs custom/_fields.blade.php (sans @extends -> remplace parent)
+        $role = EModel::where('name', 'Role')->first();
+        if ($role) {
+            $roleAudit = $analyzer->inspectModel($role);
+            $this->assertGreaterThan(0, $roleAudit['custom_view_count']);
+            $this->assertGreaterThan(0, $roleAudit['custom_code_count']);
+            $this->assertSame(0, $roleAudit['unlocked_count']);
+
+            $tableMeta = $roleAudit['file_audit_meta']['resources/views/role/custom/_table.blade.php'] ?? null;
+            $fieldsMeta = $roleAudit['file_audit_meta']['resources/views/role/custom/_fields.blade.php'] ?? null;
+            $this->assertNotNull($tableMeta);
+            $this->assertSame('executed_with_parent', $tableMeta['execution_status']);
+            $this->assertSame('keeps_parent', $tableMeta['parent_behavior']);
+            $this->assertTrue($tableMeta['gapp_changes_executed']);
+
+            $this->assertNotNull($fieldsMeta);
+            $this->assertSame('replaces_parent', $fieldsMeta['execution_status']);
+            $this->assertFalse($fieldsMeta['gapp_changes_executed']);
+        }
+
+        // 2. AffectationProjet : custom/_fields.blade.php (@extends + @parent -> garde parent)
+        $affProjet = EModel::where('name', 'AffectationProjet')->first();
+        if ($affProjet) {
+            $affAudit = $analyzer->inspectModel($affProjet);
+            $affFieldsMeta = $affAudit['file_audit_meta']['resources/views/affectationProjet/custom/_fields.blade.php'] ?? null;
+            $this->assertNotNull($affFieldsMeta);
+            $this->assertSame('executed_with_parent', $affFieldsMeta['execution_status']);
+            $this->assertTrue($affFieldsMeta['details']['has_parent_directive']);
+        }
+
+        // 3. EMetadatum : custom/_fields.blade.php (@extends sans @parent sur section racine -> remplace parent) + fields/eMetadataDefinition.blade.php (orphelin V3)
+        $eMetadatum = EModel::where('name', 'EMetadatum')->first();
+        if ($eMetadatum) {
+            $metaAudit = $analyzer->inspectModel($eMetadatum);
+            $metaFields = $metaAudit['file_audit_meta']['resources/views/eMetadatum/custom/_fields.blade.php'] ?? null;
+            $metaOrphan = $metaAudit['file_audit_meta']['resources/views/eMetadatum/custom/fields/eMetadataDefinition.blade.php'] ?? null;
+            $this->assertNotNull($metaFields);
+            $this->assertSame('replaces_parent', $metaFields['execution_status']);
+            $this->assertNotNull($metaOrphan);
+            $this->assertSame('orphan_not_executed', $metaOrphan['execution_status']);
+
+            // Vérification via endpoint auditFile
+            $gappUser = $this->createUserWithRole(Role::GAPP_ROLE);
+            $fileRes = $this->actingAs($gappUser)
+                ->getJson(route('gappStudio.auditFile', [
+                    'id' => $eMetadatum->id,
+                    'path' => 'resources/views/eMetadatum/custom/_fields.blade.php',
+                ]))
+                ->assertStatus(200)
+                ->json('file');
+            $this->assertSame('replaces_parent', $fileRes['audit_meta']['execution_status'] ?? null);
+        }
+
+        // 4. Question : custom/_table.blade.php (sous-section -table-tbody sans @parent -> partiel parent)
+        $question = EModel::where('name', 'Question')->first();
+        if ($question) {
+            $qAudit = $analyzer->inspectModel($question);
+            $qTable = $qAudit['file_audit_meta']['resources/views/question/custom/_table.blade.php'] ?? null;
+            $this->assertNotNull($qTable);
+            $this->assertSame('partial_parent', $qTable['execution_status']);
+        }
+
+        // 5. EModelService : étend serializeItem / getIndexStats / filter avec parent::
+        $eModel = EModel::where('name', 'EModel')->first();
+        if ($eModel) {
+            $eModelAudit = $analyzer->inspectModel($eModel);
+            $svcMeta = $eModelAudit['file_audit_meta']['Services/EModelService.php'] ?? null;
+            $this->assertNotNull($svcMeta);
+            $this->assertSame('code', $svcMeta['layer']);
+            $this->assertSame('custom_override', $svcMeta['origin']);
+            $this->assertSame('executed_with_parent', $svcMeta['execution_status']);
+            $this->assertContains('serializeItem', $svcMeta['details']['extended_base_methods'] ?? []);
+        }
+
+        // 6. GroupeDashboardConfig : fichier natif déverrouillé séparé des custom_code_files
+        $gdc = EModel::where('name', 'GroupeDashboardConfig')->first();
+        if ($gdc) {
+            $gdcAudit = $analyzer->inspectModel($gdc);
+            $this->assertSame(0, $gdcAudit['custom_view_count']);
+            $this->assertGreaterThan(0, $gdcAudit['unlocked_count']);
+            $unlockedMeta = $gdcAudit['file_audit_meta']['resources/views/groupeDashboardConfig/index.blade.php'] ?? null;
+            $this->assertNotNull($unlockedMeta);
+            $this->assertSame('unlocked_base', $unlockedMeta['origin']);
+            $this->assertSame('unlocked_warning', $gdcAudit['crud_execution_summary']['status']);
         }
     }
 }

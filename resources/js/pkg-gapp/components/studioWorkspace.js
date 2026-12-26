@@ -1,6 +1,7 @@
 import { HttpClient } from '../../gapp-ui/core/HttpClient';
 import { Notifier } from '../../gapp-ui/core/Notifier';
 import { highlightCodeLines } from '../utils/codeHighlighter';
+import { buildAuditEntries, buildAuditGroups, executionBadgeClass } from '../utils/auditInspector';
 
 /**
  * Composant Alpine Workspace central (Champs + Drag & Drop, Synthèse Modèle, Relations, Explorateur Audit Custom, Création Champ).
@@ -55,93 +56,36 @@ export function studioWorkspace() {
             );
         },
 
-        buildAuditEntries() {
-            const audit = this.$store.gappStudio.currentAudit || {};
-            const unlocked = Array.isArray(audit.unlocked_base_files) ? audit.unlocked_base_files : [];
-            const unlockedSet = new Set(unlocked);
-            const affichage = (Array.isArray(audit.affichage_files) ? audit.affichage_files : []).filter((p) => !unlockedSet.has(p));
-            const traitement = (Array.isArray(audit.traitement_files) ? audit.traitement_files : []).filter((p) => !unlockedSet.has(p));
-            const validatedMeta = audit.validated_files_meta && typeof audit.validated_files_meta === 'object'
-                ? audit.validated_files_meta
-                : {};
-
-            const toEntry = (path, category) => {
-                const clean = String(path || '');
-                const idx = clean.lastIndexOf('/');
-                const basename = idx === -1 ? clean : clean.slice(idx + 1);
-                const dir = idx === -1 ? '' : clean.slice(0, idx);
-                const lower = clean.toLowerCase();
-                const lang = lower.endsWith('.blade.php') ? 'Blade' : (lower.endsWith('.php') ? 'PHP' : 'Code');
-                const meta = category !== 'unlocked' ? (validatedMeta[clean] || null) : null;
-                return {
-                    path: clean,
-                    basename,
-                    dir,
-                    category,
-                    lang,
-                    validated: Boolean(meta?.validated),
-                    validationDate: meta?.date || null,
-                    validationReason: meta?.reason || null,
-                };
-            };
-
-            return {
-                affichage: affichage.map((p) => toEntry(p, 'affichage')),
-                traitement: traitement.map((p) => toEntry(p, 'traitement')),
-                unlocked: unlocked.map((p) => toEntry(p, 'unlocked')),
-            };
+        auditBadgeClass(status) {
+            return executionBadgeClass(status);
         },
 
         auditCategoryCount(category) {
-            const entries = this.buildAuditEntries();
+            const entries = buildAuditEntries(this.$store.gappStudio.currentAudit || {});
             return (entries[category] || []).length;
         },
 
         get auditValidatedCount() {
-            const entries = this.buildAuditEntries();
+            const entries = buildAuditEntries(this.$store.gappStudio.currentAudit || {});
             return entries.affichage.filter((f) => f.validated).length
                 + entries.traitement.filter((f) => f.validated).length;
         },
 
+        get auditBlockedCount() {
+            const entries = buildAuditEntries(this.$store.gappStudio.currentAudit || {});
+            const isBlocked = (f) => ['replaces_parent', 'partial_parent', 'orphan_not_executed', 'unlocked_base'].includes(f.executionStatus);
+            return entries.affichage.filter(isBlocked).length
+                + entries.traitement.filter(isBlocked).length
+                + entries.unlocked.length;
+        },
+
         get totalAuditFiles() {
-            const entries = this.buildAuditEntries();
+            const entries = buildAuditEntries(this.$store.gappStudio.currentAudit || {});
             return entries.affichage.length + entries.traitement.length + entries.unlocked.length;
         },
 
         get auditFileGroups() {
-            const entries = this.buildAuditEntries();
-            const isValidatedFilter = this.auditFilter === 'validated';
-            const filterValidated = (files) => (isValidatedFilter ? files.filter((f) => f.validated) : files);
-
-            const groups = [
-                {
-                    key: 'affichage',
-                    label: 'Affichage (custom/)',
-                    icon: 'fa-palette',
-                    color: 'var(--aui-brand)',
-                    files: filterValidated(entries.affichage),
-                },
-                {
-                    key: 'traitement',
-                    label: 'Traitement (PHP)',
-                    icon: 'fa-cogs',
-                    color: 'var(--aui-status-info-text)',
-                    files: filterValidated(entries.traitement),
-                },
-                {
-                    key: 'unlocked',
-                    label: 'Verrous Base* ouverts',
-                    icon: 'fa-unlock-alt',
-                    color: 'var(--aui-status-danger-text)',
-                    files: isValidatedFilter ? [] : entries.unlocked,
-                },
-            ];
-
-            return groups.filter((g) => {
-                if (g.files.length === 0) return false;
-                if (this.auditFilter !== 'all' && !isValidatedFilter && g.key !== this.auditFilter) return false;
-                return true;
-            });
+            return buildAuditGroups(this.$store.gappStudio.currentAudit || {}, this.auditFilter);
         },
 
         get visibleAuditFilesCount() {
@@ -159,6 +103,20 @@ export function studioWorkspace() {
             if (visiblePaths.length > 0 && !visiblePaths.includes(this.selectedAuditPath)) {
                 this.selectAuditFile(visiblePaths[0]);
             }
+        },
+
+        openAuditWithFilter(filter = 'all') {
+            this.activeTab = 'audit';
+            this.auditFilter = filter;
+            this.$nextTick(() => {
+                const visiblePaths = this.auditFileGroups.flatMap((g) => g.files.map((f) => f.path));
+                if (visiblePaths.length > 0) {
+                    this.selectAuditFile(visiblePaths[0]);
+                } else {
+                    this.selectedAuditPath = '';
+                    this.auditFileData = null;
+                }
+            });
         },
 
         ensureDefaultAuditFileSelected() {

@@ -15,14 +15,21 @@
                     :class="auditFilter === 'affichage' ? 'aui-btn-primary' : 'aui-btn-secondary'"
                     @click="setAuditFilter('affichage')">
                 <i class="fas fa-palette"></i>
-                <span x-text="'{{ __('Affichage') }} (' + auditCategoryCount('affichage') + ')'"></span>
+                <span x-text="'Custom View (' + auditCategoryCount('affichage') + ')'"></span>
             </button>
             <button type="button"
                     class="aui-btn aui-btn-xs"
                     :class="auditFilter === 'traitement' ? 'aui-btn-primary' : 'aui-btn-secondary'"
                     @click="setAuditFilter('traitement')">
                 <i class="fas fa-cogs"></i>
-                <span x-text="'{{ __('Traitement') }} (' + auditCategoryCount('traitement') + ')'"></span>
+                <span x-text="'Custom Code (' + auditCategoryCount('traitement') + ')'"></span>
+            </button>
+            <button type="button"
+                    class="aui-btn aui-btn-xs"
+                    :class="auditFilter === 'blocked' ? 'aui-btn-warning' : 'aui-btn-secondary'"
+                    @click="setAuditFilter('blocked')">
+                <i class="fas fa-exclamation-circle"></i>
+                <span x-text="'Parent remplacé / Alerte (' + auditBlockedCount + ')'"></span>
             </button>
             <button type="button"
                     class="aui-btn aui-btn-xs"
@@ -36,7 +43,7 @@
                     :class="auditFilter === 'unlocked' ? 'aui-btn-danger' : (auditCategoryCount('unlocked') > 0 ? 'aui-btn-danger-soft' : 'aui-btn-secondary')"
                     @click="setAuditFilter('unlocked')">
                 <i class="fas fa-unlock-alt"></i>
-                <span x-text="'{{ __('Verrous ouverts') }} (' + auditCategoryCount('unlocked') + ')'"></span>
+                <span x-text="'Lock Base* ouverts (' + auditCategoryCount('unlocked') + ')'"></span>
             </button>
         </div>
 
@@ -51,10 +58,10 @@
              style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
             <i class="fas fa-shield-alt mb-2 text-2xl" style="color: var(--aui-status-success-text);"></i>
             <div class="text-xs font-semibold" style="color: var(--aui-text);">
-                {{ __('Modèle 100 % natif Gapp') }}
+                {{ __('Modèle 100 % natif Gapp — CRUD généré exécuté à 100 %') }}
             </div>
             <p class="mt-1 text-xs" style="color: var(--aui-text-muted);">
-                {{ __('Aucun fichier custom (Blade ou PHP) et tous les verrous Base* sont intacts.') }}
+                {{ __('Aucune vue custom, aucun override PHP et tous les verrous Base* sont intacts.') }}
             </p>
         </div>
     </template>
@@ -69,7 +76,7 @@
                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text);">
                     <span class="flex items-center gap-1.5">
                         <i class="fas fa-sitemap" style="color: var(--aui-brand);"></i>
-                        <span>{{ __('Fichiers custom') }}</span>
+                        <span>{{ __('Explorateur View / Code / Verrous') }}</span>
                     </span>
                     <span class="aui-badge aui-badge-neutral aui-tabular text-[10px]" x-text="visibleAuditFilesCount"></span>
                 </div>
@@ -100,7 +107,8 @@
                                                 ? { backgroundColor: 'var(--aui-brand-soft)', borderLeftColor: 'var(--aui-brand)' }
                                                 : { borderLeftColor: 'transparent' }"
                                             :class="selectedAuditPath === file.path ? 'font-semibold' : 'hover:bg-[var(--aui-surface-hover)]'"
-                                            @click="selectAuditFile(file.path)">
+                                            @click="selectAuditFile(file.path)"
+                                            :title="file.summaryFr">
                                         <div class="min-w-0 flex-1">
                                             <div class="flex items-center gap-1.5 text-xs" style="color: var(--aui-text);">
                                                 <i class="fas shrink-0 text-[11px]"
@@ -110,7 +118,10 @@
                                             </div>
                                             <div class="mt-0.5 truncate pl-4 font-mono text-[10px]" style="color: var(--aui-text-muted);" x-text="file.dir"></div>
                                         </div>
-                                        <div class="flex shrink-0 items-center gap-1">
+                                        <div class="flex shrink-0 flex-col items-end gap-1">
+                                            <span class="aui-badge text-[10px]"
+                                                  :class="auditBadgeClass(file.executionStatus)"
+                                                  x-text="file.badgeLabel"></span>
                                             <template x-if="file.validated">
                                                 <span class="aui-badge aui-badge-success text-[10px]"
                                                       :title="[file.validationDate, file.validationReason].filter(Boolean).join(' · ') || '{{ __('Validé Concepteur') }}'">
@@ -118,9 +129,6 @@
                                                     <span>{{ __('Validé') }}</span>
                                                 </span>
                                             </template>
-                                            <span class="aui-badge text-[10px]"
-                                                  :class="file.category === 'unlocked' ? 'aui-badge-danger' : (file.lang === 'Blade' ? 'aui-badge-brand' : 'aui-badge-info')"
-                                                  x-text="file.category === 'unlocked' ? 'Déverrouillé' : file.lang"></span>
                                         </div>
                                     </button>
                                 </template>
@@ -143,7 +151,12 @@
                                     <code class="truncate text-xs font-semibold" style="color: var(--aui-text);" x-text="auditFileData.full_relative_path"></code>
                                     <span class="aui-badge text-[10px]"
                                           :class="auditFileData.is_unlocked_base ? 'aui-badge-danger' : (auditFileData.category === 'affichage' ? 'aui-badge-brand' : 'aui-badge-info')"
-                                          x-text="auditFileData.is_unlocked_base ? 'Base* déverrouillé' : (auditFileData.category === 'affichage' ? 'Affichage' : 'Traitement')"></span>
+                                          x-text="auditFileData.is_unlocked_base ? 'Lock Base* retiré' : (auditFileData.category === 'affichage' ? 'Custom View' : 'Custom Code')"></span>
+                                    <template x-if="auditFileData.audit_meta?.badge_label">
+                                        <span class="aui-badge text-[10px]"
+                                              :class="auditBadgeClass(auditFileData.audit_meta.execution_status)"
+                                              x-text="auditFileData.audit_meta.badge_label"></span>
+                                    </template>
                                     <template x-if="auditFileData.is_custom_validated">
                                         <span class="aui-badge aui-badge-success text-[10px]">
                                             <i class="fas fa-check-circle mr-1"></i>
@@ -153,6 +166,7 @@
                                     <span class="aui-badge aui-badge-neutral aui-tabular text-[10px]" x-text="auditFileData.lines_count + ' lig.'"></span>
                                     <span class="aui-badge aui-badge-neutral aui-tabular text-[10px]" x-text="formatBytes(auditFileData.size_bytes)"></span>
                                 </div>
+
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px]"
                                      style="color: var(--aui-status-success-text);"
                                      x-show="auditFileData.is_custom_validated && (auditFileData.validation_date || auditFileData.validation_reason)">
@@ -161,6 +175,7 @@
                                     <span x-show="auditFileData.validation_date && auditFileData.validation_reason">·</span>
                                     <span x-show="auditFileData.validation_reason" x-text="auditFileData.validation_reason"></span>
                                 </div>
+
                                 <div class="mt-0.5 text-[11px]" style="color: var(--aui-text-muted);" x-show="auditFileData.updated_at">
                                     <span>{{ __('Modifié le') }} </span>
                                     <span x-text="auditFileData.updated_at"></span>
@@ -203,6 +218,49 @@
                         </button>
                     </div>
                 </div>
+
+                {{-- Encart Impact Exécution CRUD (Gapp parent / méthodes / orphelin) --}}
+                <template x-if="auditFileData && auditFileData.audit_meta">
+                    <div class="border-b px-3 py-2 text-xs"
+                         :style="{
+                             borderColor: 'var(--aui-border)',
+                             backgroundColor: auditFileData.audit_meta.execution_status === 'executed_with_parent'
+                                 ? 'var(--aui-status-success-bg)'
+                                 : (auditFileData.audit_meta.execution_status === 'unlocked_base'
+                                     ? 'var(--aui-status-danger-bg)'
+                                     : (auditFileData.audit_meta.execution_status === 'orphan_not_executed'
+                                         ? 'var(--aui-surface-subtle)'
+                                         : 'var(--aui-status-warning-bg)')),
+                             color: 'var(--aui-text)'
+                         }">
+                        <div class="flex flex-wrap items-center gap-2 font-semibold">
+                            <i class="fas"
+                               :class="auditFileData.audit_meta.gapp_changes_executed === true
+                                   ? 'fa-play-circle'
+                                   : (auditFileData.audit_meta.execution_status === 'orphan_not_executed' ? 'fa-eye-slash' : 'fa-exclamation-triangle')"></i>
+                            <span>{{ __('Impact Exécution CRUD :') }}</span>
+                            <span class="font-normal" x-text="auditFileData.audit_meta.summary_fr"></span>
+                        </div>
+
+                        <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px]" style="color: var(--aui-text-muted);">
+                            <template x-if="auditFileData.audit_meta.details?.extends">
+                                <span>@@extends : <code x-text="auditFileData.audit_meta.details.extends"></code></span>
+                            </template>
+                            <template x-if="(auditFileData.audit_meta.details?.replaced_root_sections || []).length > 0">
+                                <span>Sections écrasées sans @@parent : <code x-text="auditFileData.audit_meta.details.replaced_root_sections.join(', ')"></code></span>
+                            </template>
+                            <template x-if="(auditFileData.audit_meta.details?.extended_base_methods || []).length > 0">
+                                <span>Méthodes Base* avec parent:: : <code x-text="auditFileData.audit_meta.details.extended_base_methods.join(', ')"></code></span>
+                            </template>
+                            <template x-if="(auditFileData.audit_meta.details?.replaced_base_methods || []).length > 0">
+                                <span>Méthodes Base* remplacées sans parent:: : <code x-text="auditFileData.audit_meta.details.replaced_base_methods.join(', ')"></code></span>
+                            </template>
+                            <template x-if="(auditFileData.audit_meta.details?.added_methods || []).length > 0">
+                                <span>Méthodes/hooks ajoutés : <code x-text="auditFileData.audit_meta.details.added_methods.join(', ')"></code></span>
+                            </template>
+                        </div>
+                    </div>
+                </template>
 
                 {{-- Corps visionneuse --}}
                 <div class="relative min-h-[260px] max-h-[60vh] overflow-auto gapp-audit-code-panel"

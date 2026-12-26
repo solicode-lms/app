@@ -15,10 +15,14 @@ export function studioExplorer() {
                 .map((pkg) => {
                     const pkgMatches = pkg.name.toLowerCase().includes(q);
                     const models = (pkg.models || []).filter((m) => {
-                        const isCustom = m.affichage_custom || m.traitement_custom;
+                        const viewCount = Number(m.custom_view_count || 0);
+                        const codeCount = Number(m.custom_code_count || 0);
+                        const unlockedCount = Number(m.unlocked_count || 0);
                         if (this.explorerFilter === 'V3' && m.gapp_mode !== 'V3') return false;
                         if (this.explorerFilter === 'V1' && m.gapp_mode !== 'V1') return false;
-                        if (this.explorerFilter === 'custom' && !isCustom) return false;
+                        if (this.explorerFilter === 'view' && viewCount === 0) return false;
+                        if (this.explorerFilter === 'code' && codeCount === 0) return false;
+                        if (this.explorerFilter === 'unlocked' && unlockedCount === 0) return false;
                         if (this.explorerFilter === 'dirty' && !store.isModelDirty(m.id)) return false;
                         if (q && !pkgMatches && !m.name.toLowerCase().includes(q)) return false;
                         return true;
