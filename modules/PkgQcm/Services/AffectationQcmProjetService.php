@@ -5,9 +5,12 @@ namespace Modules\PkgQcm\Services;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgQcm\Models\EtatRealisationQcm;
+use Modules\PkgQcm\Models\Qcm;
 use Modules\PkgQcm\Models\RealisationQcm;
 use Modules\PkgQcm\Services\Base\BaseAffectationQcmProjetService;
+use Modules\PkgRealisationProjets\Models\AffectationProjet;
 
 /**
  * Service métier AffectationQcmProjet — architecture V3 stateless (`Base3Service`).
@@ -16,6 +19,58 @@ use Modules\PkgQcm\Services\Base\BaseAffectationQcmProjetService;
  */
 class AffectationQcmProjetService extends BaseAffectationQcmProjetService
 {
+    /**
+     * Vérifie que l'affectation de projet appartient bien au formateur du QCM.
+     *
+     * @param array<string, mixed> $data
+     * @throws BlException
+     */
+    protected function beforeCreateRules(array &$data): void
+    {
+        $this->assertSameFormateurAsQcm(
+            isset($data['qcm_id']) ? (int) $data['qcm_id'] : null,
+            isset($data['affectation_projet_id']) ? (int) $data['affectation_projet_id'] : null
+        );
+    }
+
+    /**
+     * Vérifie la cohérence formateur lors d'une mise à jour d'affectation QCM.
+     *
+     * @param array<string, mixed> $data
+     * @throws BlException
+     */
+    protected function beforeUpdateRules(array &$data, ?int $id = null): void
+    {
+        $existing = $id ? $this->find($id) : null;
+        $qcmId = array_key_exists('qcm_id', $data) ? (int) $data['qcm_id'] : ($existing?->qcm_id ? (int) $existing->qcm_id : null);
+        $affProjetId = array_key_exists('affectation_projet_id', $data)
+            ? (int) $data['affectation_projet_id']
+            : ($existing?->affectation_projet_id ? (int) $existing->affectation_projet_id : null);
+
+        $this->assertSameFormateurAsQcm($qcmId, $affProjetId);
+    }
+
+    /**
+     * @throws BlException
+     */
+    private function assertSameFormateurAsQcm(?int $qcmId, ?int $affectationProjetId): void
+    {
+        if (!$qcmId || !$affectationProjetId) {
+            return;
+        }
+
+        $qcm = Qcm::find($qcmId);
+        $affectationProjet = AffectationProjet::with('projet:id,formateur_id')->find($affectationProjetId);
+
+        if (
+            $qcm && $qcm->formateur_id
+            && $affectationProjet?->projet?->formateur_id
+            && (int) $qcm->formateur_id !== (int) $affectationProjet->projet->formateur_id
+        ) {
+            throw new BlException(__('Cette affectation de projet n\'appartient pas au formateur de ce QCM.'));
+        }
+    }
+
     /**
      * Génère automatiquement les réalisations QCM « À faire » pour chaque apprenant du groupe.
      *

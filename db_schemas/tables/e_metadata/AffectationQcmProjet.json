@@ -411,7 +411,7 @@
     },
     {
         "reference": "AffectationQcmProjet_affectation_projet_id_scopeDataInEditContext",
-        "value_boolean": 0,
+        "value_boolean": 1,
         "value_float": 0,
         "value_json": [
             {

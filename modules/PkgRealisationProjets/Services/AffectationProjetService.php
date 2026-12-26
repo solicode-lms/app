@@ -2,6 +2,7 @@
 
 namespace Modules\PkgRealisationProjets\Services;
 
+use Modules\PkgQcm\Models\Qcm;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
 use Modules\PkgRealisationProjets\Services\Base\BaseAffectationProjetService;
 use Modules\PkgRealisationProjets\Services\Traits\AffectationProjet\AffectationProjetCalculTrait;
@@ -45,5 +46,28 @@ class AffectationProjetService extends BaseAffectationProjetService
         }
 
         return $instance;
+    }
+
+    /**
+     * Filtre les affectations de projets pour un QCM donné selon le formateur propriétaire du QCM
+     * (utilisé par `scopeDataInEditContext` sur `AffectationQcmProjet.affectation_projet_id`).
+     */
+    public function getData(string $filter, $value)
+    {
+        if ($filter === 'qcm_id') {
+            return $this->model::withScope(function () use ($value) {
+                $query = $this->applyOwnershipScope($this->model->newQuery());
+                $qcm = Qcm::find((int) $value);
+                if ($qcm && $qcm->formateur_id) {
+                    $query->whereHas('projet', static function ($projetQuery) use ($qcm): void {
+                        $projetQuery->where('formateur_id', $qcm->formateur_id);
+                    });
+                }
+
+                return $this->defaultSort($query)->get();
+            });
+        }
+
+        return parent::getData($filter, $value);
     }
 }

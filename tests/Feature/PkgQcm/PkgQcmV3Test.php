@@ -13,8 +13,12 @@ use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Menus\MenuRegistry;
 use Modules\Core\Services\Base3Service;
 use Modules\PkgApprenants\Models\Apprenant;
+use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
+use Modules\PkgCreationProjet\Models\Projet;
+use Modules\PkgFormation\Models\AnneeFormation;
+use Modules\PkgFormation\Models\Filiere;
 use Modules\PkgFormation\Models\Formateur;
 use Modules\PkgQcm\Controllers\AffectationQcmProjetController;
 use Modules\PkgQcm\Controllers\PropositionReponseController;
@@ -36,6 +40,7 @@ use Modules\PkgQcm\Services\QuestionService;
 use Modules\PkgQcm\Services\RealisationQcmService;
 use Modules\PkgQcm\Services\ReponseQcmService;
 use Modules\PkgRealisationProjets\Models\AffectationProjet;
+use Modules\PkgRealisationProjets\Services\AffectationProjetService;
 use Tests\TestCase;
 
 class PkgQcmV3Test extends TestCase
@@ -572,6 +577,143 @@ class PkgQcmV3Test extends TestCase
             $realService->initQcm($realAvecRep->id);
             $this->assertCount(0, $realAvecRep->fresh()->reponseQcms);
         }
+    }
+
+    public function test_scope_data_in_edit_context_filters_affectation_projets_by_qcm_formateur(): void
+    {
+        if (!Schema::hasTable('qcms') || !Schema::hasTable('affectation_projets')) {
+            $this->markTestSkipped('Tables PkgQcm/PkgRealisationProjets absentes.');
+        }
+
+        // 1. Attributs scopeDataInEditContext générés nativement par gapp3 dans affectationQcmProjet/_fields.blade.php
+        $fieldsSource = file_get_contents(base_path('modules/PkgQcm/resources/views/affectationQcmProjet/_fields.blade.php')) ?: '';
+        $this->assertStringContainsString('data-scope-edit-source-field="qcm_id"', $fieldsSource);
+        $this->assertStringContainsString("route('affectationProjets.getData')", $fieldsSource);
+        $this->assertStringContainsString('data-scope-edit-filter="qcm_id"', $fieldsSource);
+
+        // 2. Créer deux formateurs distincts avec chacun son Projet + AffectationProjet (autonome)
+        $suffix = Str::upper(Str::random(6));
+        $formateurUserA = $this->createUserWithRole(Role::FORMATEUR_ROLE);
+        $formateurUserB = $this->createUserWithRole(Role::FORMATEUR_ROLE);
+        $formateurA = Formateur::create([
+            'nom' => 'ScopeA',
+            'prenom' => 'Test',
+            'matricule' => 'MAT-SA-' . $suffix,
+            'user_id' => $formateurUserA->id,
+            'reference' => 'FRM-SA-' . $suffix,
+        ]);
+        $formateurB = Formateur::create([
+            'nom' => 'ScopeB',
+            'prenom' => 'Test',
+            'matricule' => 'MAT-SB-' . $suffix,
+            'user_id' => $formateurUserB->id,
+            'reference' => 'FRM-SB-' . $suffix,
+        ]);
+
+        $filiere = Filiere::first() ?? Filiere::create([
+            'code' => 'FIL-SCP-' . $suffix,
+            'nom' => 'Filière Scope ' . $suffix,
+            'reference' => 'fil-scp-' . $suffix,
+        ]);
+        $annee = AnneeFormation::first() ?? AnneeFormation::create([
+            'titre' => '2026-2027-' . $suffix,
+            'date_debut' => now()->startOfYear(),
+            'date_fin' => now()->endOfYear(),
+            'reference' => 'af-scp-' . $suffix,
+        ]);
+        $groupe = Groupe::first() ?? Groupe::create([
+            'code' => 'GRP-SCP-' . $suffix,
+            'nom' => 'Groupe Scope ' . $suffix,
+            'filiere_id' => $filiere->id,
+            'annee_formation_id' => $annee->id,
+            'reference' => 'grp-scp-' . $suffix,
+        ]);
+
+        $projetA = Projet::withoutEvents(static fn () => Projet::create([
+            'titre' => 'Projet Scope A ' . $suffix,
+            'travail_a_faire' => '<p>A</p>',
+            'critere_de_travail' => '<p>A</p>',
+            'filiere_id' => $filiere->id,
+            'groupe_id' => $groupe->id,
+            'formateur_id' => $formateurA->id,
+            'reference' => 'proj-sa-' . $suffix,
+        ]));
+        $projetB = Projet::withoutEvents(static fn () => Projet::create([
+            'titre' => 'Projet Scope B ' . $suffix,
+            'travail_a_faire' => '<p>B</p>',
+            'critere_de_travail' => '<p>B</p>',
+            'filiere_id' => $filiere->id,
+            'groupe_id' => $groupe->id,
+            'formateur_id' => $formateurB->id,
+            'reference' => 'proj-sb-' . $suffix,
+        ]));
+
+        $affA = AffectationProjet::withoutEvents(static fn () => AffectationProjet::create([
+            'projet_id' => $projetA->id,
+            'groupe_id' => $groupe->id,
+            'annee_formation_id' => $annee->id,
+            'date_debut' => now()->format('Y-m-d H:i:s'),
+            'date_fin' => now()->addDays(7)->format('Y-m-d H:i:s'),
+            'seuil_blocage_minutes' => 30,
+            'seuil_live_coding' => 50,
+            'reference' => 'aff-sa-' . $suffix,
+        ]));
+        $affB = AffectationProjet::withoutEvents(static fn () => AffectationProjet::create([
+            'projet_id' => $projetB->id,
+            'groupe_id' => $groupe->id,
+            'annee_formation_id' => $annee->id,
+            'date_debut' => now()->format('Y-m-d H:i:s'),
+            'date_fin' => now()->addDays(7)->format('Y-m-d H:i:s'),
+            'seuil_blocage_minutes' => 30,
+            'seuil_live_coding' => 50,
+            'reference' => 'aff-sb-' . $suffix,
+        ]));
+
+        $qcmA = Qcm::create([
+            'reference' => 'QCM-SCP-' . $suffix,
+            'titre' => 'QCM Scope ' . $suffix,
+            'is_publie' => true,
+            'formateur_id' => $formateurA->id,
+        ]);
+
+        // 3. allForSelect() cloisonne AffectationProjet au formateur connecté
+        $this->actingAs($formateurUserA);
+        $selectIdsA = app(AffectationProjetService::class)->allForSelect()->pluck('id')->all();
+        $this->assertContains($affA->id, $selectIdsA);
+        $this->assertNotContains($affB->id, $selectIdsA);
+
+        // 4. GET /affectationProjets/getData?filter=qcm_id&value=<qcmA> filtre même en tant que root
+        $root = $this->createUserWithRole('root');
+        $getDataIds = collect($this->actingAs($root)
+            ->getJson(route('affectationProjets.getData', ['filter' => 'qcm_id', 'value' => $qcmA->id]))
+            ->assertOk()
+            ->json())
+            ->pluck('id')
+            ->all();
+        $this->assertContains($affA->id, $getDataIds);
+        $this->assertNotContains($affB->id, $getDataIds);
+
+        // 5. Validation serveur BlException si QCM formateur A lié à AffectationProjet formateur B
+        try {
+            app(AffectationQcmProjetService::class)->create([
+                'reference' => 'AQP-X-' . $suffix,
+                'qcm_id' => $qcmA->id,
+                'affectation_projet_id' => $affB->id,
+                'date_affectation' => now(),
+            ]);
+            $this->fail('AffectationQcmProjet inter-formateurs doit lever BlException');
+        } catch (BlException $e) {
+            $this->assertStringContainsString('formateur de ce QCM', $e->getMessage());
+        }
+
+        // 6. Création valide pour le même formateur
+        $created = app(AffectationQcmProjetService::class)->create([
+            'reference' => 'AQP-OK-' . $suffix,
+            'qcm_id' => $qcmA->id,
+            'affectation_projet_id' => $affA->id,
+            'date_affectation' => now(),
+        ]);
+        $this->assertNotNull($created->id);
     }
 
     private function createUserWithRole(string $roleName): User

@@ -162,6 +162,9 @@
                         class="aui-select select2"
                         :class="{ 'aui-input-error': errors.affectation_projet_id }"
                         :required="mode !== 'bulk'"
+                        data-scope-edit-source-field="qcm_id"
+                        data-scope-edit-api-url="{{ route('affectationProjets.getData') }}"
+                        data-scope-edit-filter="qcm_id"
                         :disabled="isLocked('affectation_projet_id') || isReadOnly('affectation_projet_id')"
                     >
                         <option value="">{{ __('Sélectionnez une option') }}</option>

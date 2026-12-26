@@ -82,6 +82,9 @@ export function entityFormModal(config = {}) {
                 if (this.isOpen && this.mode === 'create') {
                     this.handleDynamicDropdowns(fieldName, value);
                 }
+                if (this.isOpen && (this.mode === 'create' || this.mode === 'edit')) {
+                    this.handleScopeEditContexts(fieldName, value);
+                }
             };
 
             const formRoot = this.formRootEl();
@@ -95,6 +98,9 @@ export function entityFormModal(config = {}) {
                         Select2Adapter.cacheInitialOptions(targetEl);
                     }
                 });
+            });
+            formRoot?.querySelectorAll('[data-scope-edit-source-field]').forEach((targetEl) => {
+                Select2Adapter.cacheInitialOptions(targetEl);
             });
             this.bindDataCalculInputs();
 
@@ -259,6 +265,86 @@ export function entityFormModal(config = {}) {
                     if (!targetEl) return;
                     const targetField = (targetEl.getAttribute('name') || '').replace(/\[\]$/, '');
                     Select2Adapter.restoreInitialOptions(targetEl, targetField ? this.form[targetField] : '');
+                });
+            });
+            formRoot.querySelectorAll('[data-scope-edit-source-field]').forEach((targetEl) => {
+                const targetField = (targetEl.getAttribute('name') || '').replace(/\[\]$/, '');
+                Select2Adapter.restoreInitialOptions(targetEl, targetField ? this.form[targetField] : '');
+            });
+        },
+
+        async handleScopeEditContexts(sourceField, value, options = {}) {
+            const formRoot = this.formRootEl();
+            if (!formRoot || !sourceField) return;
+
+            const targets = Array.from(formRoot.querySelectorAll('[data-scope-edit-source-field]'))
+                .filter((el) => (el.dataset.scopeEditSourceField || '').trim() === sourceField);
+            if (!targets.length) return;
+
+            const normalizedSource = value === null || value === undefined ? '' : String(value).trim();
+
+            await Promise.all(targets.map(async (targetEl) => {
+                const targetField = (targetEl.getAttribute('name') || '').replace(/\[\]$/, '');
+                const apiUrl = (targetEl.dataset.scopeEditApiUrl || '').trim();
+                const filterParam = (targetEl.dataset.scopeEditFilter || sourceField).trim();
+                if (!targetField || !apiUrl || this.isLocked(targetField)) {
+                    return;
+                }
+
+                Select2Adapter.cacheInitialOptions(targetEl);
+                const isMultiple = targetEl.hasAttribute('multiple');
+
+                if (normalizedSource === '') {
+                    this._dropdownGenerations[targetField] = (this._dropdownGenerations[targetField] || 0) + 1;
+                    this.form[targetField] = isMultiple ? [] : '';
+                    Select2Adapter.updateOptions(targetEl, [], this.form[targetField]);
+                    return;
+                }
+
+                const gen = (this._dropdownGenerations[targetField] || 0) + 1;
+                this._dropdownGenerations[targetField] = gen;
+
+                const preservedValue = options.preserveTargetValue ? this.form[targetField] : (isMultiple ? [] : '');
+                if (!options.preserveTargetValue) {
+                    this.form[targetField] = isMultiple ? [] : '';
+                    Select2Adapter.updateOptions(targetEl, [], this.form[targetField]);
+                }
+
+                try {
+                    const response = await HttpClient.get(apiUrl, {
+                        filter: filterParam,
+                        value: normalizedSource,
+                    });
+                    if (gen !== this._dropdownGenerations[targetField] || !this.isOpen || (this.mode !== 'create' && this.mode !== 'edit')) {
+                        return;
+                    }
+                    const items = Array.isArray(response)
+                        ? response
+                        : (Array.isArray(response?.data) ? response.data : []);
+                    const applied = Select2Adapter.updateOptions(targetEl, items, preservedValue);
+                    this.form[targetField] = isMultiple
+                        ? applied
+                        : (applied === '' ? '' : (/^\d+$/.test(String(applied)) ? Number(applied) : applied));
+                } catch (_) {
+                    if (gen === this._dropdownGenerations[targetField]) {
+                        this.form[targetField] = isMultiple ? [] : '';
+                        Select2Adapter.updateOptions(targetEl, [], this.form[targetField]);
+                    }
+                }
+            }));
+        },
+
+        initializeScopeEditContexts() {
+            const formRoot = this.formRootEl();
+            if (!formRoot) return;
+            const seenSources = new Set();
+            formRoot.querySelectorAll('[data-scope-edit-source-field]').forEach((targetEl) => {
+                const sourceField = (targetEl.dataset.scopeEditSourceField || '').trim();
+                if (!sourceField || seenSources.has(sourceField)) return;
+                seenSources.add(sourceField);
+                this.handleScopeEditContexts(sourceField, this.form[sourceField], {
+                    initial: true,
+                    preserveTargetValue: true,
                 });
             });
         },
@@ -618,6 +704,7 @@ export function entityFormModal(config = {}) {
 
             this.$nextTick(() => {
                 this.initializeCreateDynamicDropdowns();
+                this.initializeScopeEditContexts();
             });
 
             IziModalAdapter.open(this.modalEl, {
@@ -663,6 +750,7 @@ export function entityFormModal(config = {}) {
 
             if (detail.item && Object.keys(defaultFields).every((k) => k in detail.item)) {
                 this.resetForm(detail.item);
+                this.$nextTick(() => this.initializeScopeEditContexts());
                 return;
             }
 
@@ -672,6 +760,7 @@ export function entityFormModal(config = {}) {
                     const payload = await HttpClient.get(this.urls.show.replace(':id', this.entityId));
                     const loaded = payload.item || payload;
                     this.resetForm(loaded);
+                    this.$nextTick(() => this.initializeScopeEditContexts());
                     const loadedLabel = loaded.label || loaded.code || loaded.nom || loaded.titre || `#${this.entityId}`;
                     IziModalAdapter.setTitle(this.modalEl, `${this.editTitlePrefix} : ${loadedLabel}`);
                     this.notifyChildScopes(this.entityId, loadedLabel);

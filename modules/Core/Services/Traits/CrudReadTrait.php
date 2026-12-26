@@ -38,7 +38,11 @@ trait CrudReadTrait
     public function allForSelect(int $limit = 1000): Collection
     {
         return $this->model->withScope(function () use ($limit) {
-            return $this->defaultSort($this->model::query())
+            $query = method_exists($this, 'applyOwnershipScope')
+                ? $this->applyOwnershipScope($this->model->newQuery())
+                : $this->model->newQuery();
+
+            return $this->defaultSort($query)
                 ->limit($limit)
                 ->get();
         });
