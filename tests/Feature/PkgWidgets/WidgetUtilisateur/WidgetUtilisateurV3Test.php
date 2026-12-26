@@ -535,8 +535,8 @@ class WidgetUtilisateurV3Test extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('class="check-all"', $html);
-        $this->assertStringContainsString('class="row-checkbox"', $html);
+        $this->assertStringContainsString('check-all', $html);
+        $this->assertStringContainsString('row-checkbox', $html);
         $this->assertStringContainsString(':value="item.id || (-1 * item.widget_id)"', $html);
 
         // Édition en masse sur une ligne déjà personnalisée (id > 0) + une ligne paresseuse (id null -> -widget_id)

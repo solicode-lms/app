@@ -375,7 +375,7 @@
                 </div>
             </div>
 
-            <div class="aui-widget-scroll overflow-x-auto {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
+            <div class="overflow-x-auto aui-widget-scroll gapp-widget-scroll-body {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
                 <table class="aui-table" x-show="activeTab === 'active'">
                     @if(!empty($payload['columns']))
                         <thead>

@@ -963,7 +963,7 @@ class WidgetIteration3FormateurTest extends TestCase
         $roleFormateur = Role::firstOrCreate(['name' => Role::FORMATEUR_ROLE, 'guard_name' => 'web'], ['reference' => Role::FORMATEUR_ROLE]);
         $widgetEncModel->roles()->syncWithoutDetaching([$roleFormateur->id]);
         $htmlEnc = $wEnc->render($widgetEncModel, null, $ctx['userFormateur1'], $filterCtx)['html'];
-        $this->assertStringContainsString('background-color: #6f42c1;', $htmlEnc);
+        $this->assertStringContainsString('background-color: var(--aui-brand);', $htmlEnc);
         $this->assertStringNotContainsString('bg-purple', $htmlEnc);
 
         $wKpi = app(EncadrementTacheKpiWidget::class);

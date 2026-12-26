@@ -14,7 +14,7 @@
                     <th class="w-10 text-center">
                         <template x-if="permissions.edit || permissions.destroy">
                             <input type="checkbox"
-                                   class="aui-checkbox"
+                                   class="aui-checkbox check-all"
                                    :checked="items.length > 0 && items.every(i => selectedIds.includes(i.id || (-1 * i.widget_id)))"
                                    @change="(items.length > 0 && items.every(i => selectedIds.includes(i.id || (-1 * i.widget_id)))) ? (selectedIds = []) : (selectedIds = items.map(i => i.id || (-1 * i.widget_id)))"
                                    title="{{ __('Tout sélectionner') }}">
@@ -48,7 +48,7 @@
                         @drop="dropOrdre($event, item)">
                         <td class="text-center">
                             <template x-if="permissions.edit || permissions.destroy">
-                                <input type="checkbox" class="aui-checkbox" :value="item.id || (-1 * item.widget_id)" x-model.number="selectedIds">
+                                <input type="checkbox" class="aui-checkbox row-checkbox" :value="item.id || (-1 * item.widget_id)" x-model.number="selectedIds">
                             </template>
                         </td>
 

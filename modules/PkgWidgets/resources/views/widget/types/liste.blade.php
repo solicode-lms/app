@@ -200,7 +200,7 @@
                 </div>
             @endif
 
-            <div class="aui-widget-scroll {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
+            <div class="aui-widget-scroll gapp-widget-scroll-body {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
                 <ul class="divide-y" style="border-color: var(--aui-border);">
                     @forelse($itemsList as $row)
                         <li class="px-3.5 py-2.5 text-xs transition hover:bg-[var(--aui-surface-hover)]"

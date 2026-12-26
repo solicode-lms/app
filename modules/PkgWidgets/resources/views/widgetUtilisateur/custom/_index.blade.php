@@ -372,8 +372,8 @@
                 <button type="button"
                         @click="resetFilters()"
                         class="aui-btn aui-btn-warning-soft aui-btn-icon-sm"
-                        title="{{ __('Supprimer le filtre') }}"
-                        aria-label="{{ __('Supprimer le filtre') }}">
+                        title="{{ __('Cliquer pour supprimer le filtre') }}"
+                        aria-label="{{ __('Cliquer pour supprimer le filtre') }}">
                     <i class="fas fa-times"></i>
                 </button>
 

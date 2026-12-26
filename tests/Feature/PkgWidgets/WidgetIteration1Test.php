@@ -360,7 +360,7 @@ class WidgetIteration1Test extends TestCase
         ]);
         $resW02 = $w02->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $resW02->etat);
-        $this->assertContains('table-danger', $resW02->payload['row_classes']);
+        $this->assertContains('aui-table-row-danger', $resW02->payload['row_classes']);
     }
 
     public function test_w03_taches_actives_and_reprise_depuis_absent(): void
@@ -662,7 +662,7 @@ class WidgetIteration1Test extends TestCase
         $res = $w04->getData($ctx['userFormateur1']);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
         $this->assertSame(1, $res->payload['count']);
-        $this->assertSame(['table-danger'], $res->payload['row_classes']);
+        $this->assertSame(['aui-table-row-danger'], $res->payload['row_classes']);
 
         // Un apprenant ne peut pas appeler passerEnEvaluation
         $this->actingAs($ctx['apprenants'][1]['user'])
@@ -871,7 +871,7 @@ class WidgetIteration1Test extends TestCase
         $this->assertSame('actions', $row0[2]['type']);
         $actionLabels0 = array_column($row0[2]['items'], 'label');
         $this->assertSame(['Appel', 'Clôturer'], $actionLabels0);
-        $this->assertSame('table-warning', $res0->payload['row_classes'][0]);
+        $this->assertSame('aui-table-row-warning', $res0->payload['row_classes'][0]);
 
         // Rendu HTML : lien Appel + bouton Clôturer + noms des non validés + compteur Validés : 0 / 2
         $widgetModel = Widget::where('reference', 'AbsentsJourWidget')->first() ?? new Widget([
