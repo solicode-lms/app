@@ -315,7 +315,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgApprentissage::realisationModule._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgApprentissage::realisationModule._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

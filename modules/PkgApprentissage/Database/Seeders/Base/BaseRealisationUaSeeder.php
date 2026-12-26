@@ -33,7 +33,6 @@ class BaseRealisationUaSeeder extends Seeder
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
-
         ];
 
     public function run(): void

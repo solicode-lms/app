@@ -3,6 +3,11 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationCompetence';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 4;
+    if (!in_array('competence_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('realisationCompetence-table')
@@ -22,7 +27,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('competence_id', $lockedFields ?? [], true))
                     <th :class="sortClass('competence_id')" @click="toggleSort('competence_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgCompetences::competence.singular')) }}</span>
@@ -52,7 +57,7 @@
                 @section('realisationCompetence-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 4 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -80,7 +85,7 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('competence_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'competence_id') }"
                             data-gapp-inline-field="competence_id"
@@ -107,8 +112,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'competence_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.competence_code" x-text="item.competence_code"></span>
-                                <span x-show="!item.competence_code" style="color: var(--aui-text-muted);">—</span>
+                                @if(view()->exists('PkgApprentissage::realisationCompetence.custom.columns.competence_id'))
+                                    @include('PkgApprentissage::realisationCompetence.custom.columns.competence_id')
+                                @else
+                                    <span x-text="item.competence_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
                         @endif
@@ -144,7 +152,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'progression_cache')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.progression_cache || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationCompetence.custom.columns.progression_cache'))
+                                    @include('PkgApprentissage::realisationCompetence.custom.columns.progression_cache')
+                                @else
+                                    <span x-text="item.progression_cache || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -179,7 +191,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'note_cache')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.note_cache || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationCompetence.custom.columns.note_cache'))
+                                    @include('PkgApprentissage::realisationCompetence.custom.columns.note_cache')
+                                @else
+                                    <span x-text="item.note_cache || '—'"></span>
+                                @endif
                             </template>
                         </td>
 

@@ -3,6 +3,11 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationModule';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 4;
+    if (!in_array('module_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('realisationModule-table')
@@ -22,7 +27,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('module_id', $lockedFields ?? [], true))
                     <th :class="sortClass('module_id')" @click="toggleSort('module_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgFormation::module.singular')) }}</span>
@@ -52,7 +57,7 @@
                 @section('realisationModule-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 4 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -80,7 +85,7 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('module_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'module_id') }"
                             data-gapp-inline-field="module_id"
@@ -107,8 +112,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'module_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.module_code" x-text="item.module_code"></span>
-                                <span x-show="!item.module_code" style="color: var(--aui-text-muted);">—</span>
+                                @if(view()->exists('PkgApprentissage::realisationModule.custom.columns.module_id'))
+                                    @include('PkgApprentissage::realisationModule.custom.columns.module_id')
+                                @else
+                                    <span x-text="item.module_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
                         @endif
@@ -144,7 +152,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'progression_cache')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.progression_cache || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationModule.custom.columns.progression_cache'))
+                                    @include('PkgApprentissage::realisationModule.custom.columns.progression_cache')
+                                @else
+                                    <span x-text="item.progression_cache || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -179,7 +191,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'note_cache')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.note_cache || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationModule.custom.columns.note_cache'))
+                                    @include('PkgApprentissage::realisationModule.custom.columns.note_cache')
+                                @else
+                                    <span x-text="item.note_cache || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -187,6 +203,13 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('realisationModule-actions-secondary')
+                                    <template x-if="permissions.edit && permissions.show && canItem('view', item.id) && item.drilldown_index_url">
+                                        <a :href="item.drilldown_index_url"
+                                           title="Ouvrir la compétence / micro-compétence associée"
+                                           class="aui-btn aui-btn-soft aui-btn-icon-sm">
+                                            <i class="fas fa-sitemap"></i>
+                                        </a>
+                                    </template>
                                     @show
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

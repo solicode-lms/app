@@ -23,7 +23,7 @@
         ...(!$isMany ? [[
             'field' => 'realisation_module_id',
             'placeholder' => __('PkgApprentissage::realisationModule.plural'),
-            'options' => ($realisationModules ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($realisationModules ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
         ...(!$isMany ? [[
             'field' => 'apprenant_id',
@@ -303,7 +303,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgApprentissage::realisationCompetence._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgApprentissage::realisationCompetence._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

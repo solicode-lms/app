@@ -23,7 +23,7 @@
         ...(!$isMany ? [[
             'field' => 'realisation_micro_competence_id',
             'placeholder' => __('PkgApprentissage::realisationMicroCompetence.plural'),
-            'options' => ($realisationMicroCompetences ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($realisationMicroCompetences ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
         [
             'field' => 'etat_realisation_ua_id',
@@ -297,7 +297,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgApprentissage::realisationUa._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgApprentissage::realisationUa._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

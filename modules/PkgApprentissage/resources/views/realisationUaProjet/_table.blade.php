@@ -3,6 +3,11 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationUaProjet';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 4;
+    if (!in_array('realisation_tache_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('realisationUaProjet-table')
@@ -22,7 +27,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('realisation_tache_id', $lockedFields ?? [], true))
                     <th :class="sortClass('realisation_tache_id')" @click="toggleSort('realisation_tache_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.singular')) }}</span>
@@ -48,7 +53,7 @@
                 @section('realisationUaProjet-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 4 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -76,7 +81,7 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('realisation_tache_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'realisation_tache_id') }"
                             data-gapp-inline-field="realisation_tache_id"
@@ -103,8 +108,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'realisation_tache_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.realisationTache_id" x-text="item.realisationTache_id"></span>
-                                <span x-show="!item.realisationTache_id" style="color: var(--aui-text-muted);">—</span>
+                                @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.columns.realisation_tache_id'))
+                                    @include('PkgApprentissage::realisationUaProjet.custom.columns.realisation_tache_id')
+                                @else
+                                    <span x-text="item.realisation_tache_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
                         @endif
@@ -140,12 +148,20 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'note')">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.note || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.columns.note'))
+                                    @include('PkgApprentissage::realisationUaProjet.custom.columns.note')
+                                @else
+                                    <span x-text="item.note || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
                         <td>
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.criteres_evaluation || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationUaProjet.custom.columns.criteres_evaluation'))
+                                    @include('PkgApprentissage::realisationUaProjet.custom.columns.criteres_evaluation')
+                                @else
+                                    <span x-text="item.criteres_evaluation || '—'"></span>
+                                @endif
                         </td>
 
                         <td class="text-right crud-actions-cell">

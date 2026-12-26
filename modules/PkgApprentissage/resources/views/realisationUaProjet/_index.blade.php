@@ -18,12 +18,12 @@
         ...(!$isMany ? [[
             'field' => 'realisation_tache_id',
             'placeholder' => __('PkgRealisationTache::realisationTache.plural'),
-            'options' => ($realisationTaches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($realisationTaches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
         ...(!$isMany ? [[
             'field' => 'realisation_ua_id',
             'placeholder' => __('PkgApprentissage::realisationUa.plural'),
-            'options' => ($realisationUas ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($realisationUas ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
     ];
 
@@ -291,7 +291,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgApprentissage::realisationUaProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgApprentissage::realisationUaProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

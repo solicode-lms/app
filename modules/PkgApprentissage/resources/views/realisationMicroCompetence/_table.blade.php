@@ -3,6 +3,11 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationMicroCompetence';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 5;
+    if (!in_array('micro_competence_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('realisationMicroCompetence-table')
@@ -22,7 +27,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('micro_competence_id', $lockedFields ?? [], true))
                     <th :class="sortClass('micro_competence_id')" @click="toggleSort('micro_competence_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgCompetences::microCompetence.singular')) }}</span>
@@ -59,7 +64,7 @@
                 @section('realisationMicroCompetence-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 6 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -87,7 +92,7 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('micro_competence_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'micro_competence_id') }"
                             data-gapp-inline-field="micro_competence_id"
@@ -114,18 +119,29 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'micro_competence_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.microCompetence_titre" x-text="item.microCompetence_titre"></span>
-                                <span x-show="!item.microCompetence_titre" style="color: var(--aui-text-muted);">—</span>
+                                @if(view()->exists('PkgApprentissage::realisationMicroCompetence.custom.columns.micro_competence_id'))
+                                    @include('PkgApprentissage::realisationMicroCompetence.custom.columns.micro_competence_id')
+                                @else
+                                    <span x-text="item.micro_competence_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
                         @endif
 
                         <td>
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.progression_cache || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationMicroCompetence.custom.columns.progression_cache'))
+                                    @include('PkgApprentissage::realisationMicroCompetence.custom.columns.progression_cache')
+                                @else
+                                    <span x-text="item.progression_cache || '—'"></span>
+                                @endif
                         </td>
 
                         <td>
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.note_cache || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationMicroCompetence.custom.columns.note_cache'))
+                                    @include('PkgApprentissage::realisationMicroCompetence.custom.columns.note_cache')
+                                @else
+                                    <span x-text="item.note_cache || '—'"></span>
+                                @endif
                         </td>
 
                         <td class="max-w-xs whitespace-normal"
@@ -159,14 +175,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'lien_livrable')">
-                                <template x-if="item.lien_livrable">
-                                    <a :href="item.lien_livrable" target="_blank" class="aui-btn aui-btn-ghost aui-btn-icon-sm">
-                                        <i class="fas fa-external-link-alt"></i>
-                                    </a>
-                                </template>
-                                <template x-if="!item.lien_livrable">
-                                    <span style="color: var(--aui-text-muted);">—</span>
-                                </template>
+                                @if(view()->exists('PkgApprentissage::realisationMicroCompetence.custom.columns.lien_livrable'))
+                                    @include('PkgApprentissage::realisationMicroCompetence.custom.columns.lien_livrable')
+                                @else
+                                    <span x-text="item.lien_livrable || '—'"></span>
+                                @endif
                             </template>
                         </td>
 

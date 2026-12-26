@@ -34,43 +34,43 @@
     "RealisationChapitre": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T17:31:00.005Z",
+      "updated_at": "2026-12-26T22:46:32.324Z",
       "generation_mode": "embedded_crud"
     },
     "RealisationUaProjet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T17:31:08.444Z",
+      "updated_at": "2026-12-26T22:46:42.565Z",
       "generation_mode": "embedded_crud"
     },
     "RealisationUaPrototype": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T17:31:16.578Z",
+      "updated_at": "2026-12-26T22:46:51.093Z",
       "generation_mode": "embedded_crud"
     },
     "RealisationUa": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T17:31:24.720Z",
+      "updated_at": "2026-12-26T22:47:00.013Z",
       "generation_mode": "embedded_crud"
     },
     "RealisationMicroCompetence": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T17:31:33.311Z",
+      "updated_at": "2026-12-26T22:47:09.369Z",
       "generation_mode": "full_crud"
     },
     "RealisationCompetence": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T17:31:43.663Z",
+      "updated_at": "2026-12-26T22:47:19.401Z",
       "generation_mode": "full_crud"
     },
     "RealisationModule": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T17:31:53.832Z",
+      "updated_at": "2026-12-26T22:47:29.051Z",
       "generation_mode": "full_crud"
     }
   }

@@ -3,6 +3,14 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationChapitre';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 3;
+    if (!in_array('chapitre_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('etat_realisation_chapitre_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('realisationChapitre-table')
@@ -22,6 +30,7 @@
                             >
                         </template>
                     </th>
+                    @if(!in_array('chapitre_id', $lockedFields ?? [], true))
                     <th :class="sortClass('chapitre_id')" @click="toggleSort('chapitre_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgCompetences::chapitre.singular')) }}</span>
@@ -29,6 +38,8 @@
                                :class="sort === 'chapitre_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
+                    @endif
+                    @if(!in_array('etat_realisation_chapitre_id', $lockedFields ?? [], true))
                     <th :class="sortClass('etat_realisation_chapitre_id')" @click="toggleSort('etat_realisation_chapitre_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgApprentissage::etatRealisationChapitre.singular')) }}</span>
@@ -36,6 +47,7 @@
                                :class="sort === 'etat_realisation_chapitre_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
+                    @endif
                     <th :class="sortClass('apprenant')" @click="toggleSort('apprenant')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgApprentissage::realisationChapitre.apprenant')) }}</span>
@@ -50,7 +62,7 @@
                 @section('realisationChapitre-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -78,6 +90,7 @@
                             </template>
                         </td>
 
+                        @if(!in_array('chapitre_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'chapitre_id') }"
                             data-gapp-inline-field="chapitre_id"
@@ -104,11 +117,16 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'chapitre_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.chapitre_code" x-text="item.chapitre_code"></span>
-                                <span x-show="!item.chapitre_code" style="color: var(--aui-text-muted);">—</span>
+                                @if(view()->exists('PkgApprentissage::realisationChapitre.custom.columns.chapitre_id'))
+                                    @include('PkgApprentissage::realisationChapitre.custom.columns.chapitre_id')
+                                @else
+                                    <span x-text="item.chapitre_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
+                        @endif
 
+                        @if(!in_array('etat_realisation_chapitre_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'etat_realisation_chapitre_id') }"
                             data-gapp-inline-field="etat_realisation_chapitre_id"
@@ -135,14 +153,21 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'etat_realisation_chapitre_id')">
-                                <span class="inline-flex items-center gap-1.5"
-                                      :style="item.etatRealisationChapitre_color ? { borderLeft: '3px solid ' + item.etatRealisationChapitre_color, paddingLeft: '0.5rem' } : {}"
-                                      x-text="item.etatRealisationChapitre_nom || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationChapitre.custom.columns.etat_realisation_chapitre_id'))
+                                    @include('PkgApprentissage::realisationChapitre.custom.columns.etat_realisation_chapitre_id')
+                                @else
+                                    <span x-text="item.etat_realisation_chapitre_id || '—'"></span>
+                                @endif
                             </template>
                         </td>
+                        @endif
 
                         <td class="max-w-xs whitespace-normal">
-                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.apprenant || '—'"></span>
+                                @if(view()->exists('PkgApprentissage::realisationChapitre.custom.columns.apprenant'))
+                                    @include('PkgApprentissage::realisationChapitre.custom.columns.apprenant')
+                                @else
+                                    <span x-text="item.apprenant || '—'"></span>
+                                @endif
                         </td>
 
                         <td class="text-right crud-actions-cell">
