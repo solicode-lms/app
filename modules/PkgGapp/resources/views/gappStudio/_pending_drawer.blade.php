@@ -150,6 +150,8 @@
                                 <span class="aui-badge text-[10px]"
                                       :class="ch.action === 'added' ? 'aui-badge-success' : (ch.action === 'deleted' ? 'aui-badge-danger' : (ch.action === 'external_yaml' ? 'aui-badge-info' : 'aui-badge-warning'))"
                                       x-text="ch.action === 'added' ? '{{ __('Ajoutée') }}' : (ch.action === 'deleted' ? '{{ __('Supprimée') }}' : (ch.action === 'external_yaml' ? '{{ __('YAML externe') }}' : '{{ __('Modifiée') }}'))"></span>
+                                <span class="aui-badge aui-badge-info text-[9px]"
+                                      x-show="ch.external && ch.action !== 'external_yaml'">{{ __('Hors Studio') }}</span>
                                 <span class="aui-badge aui-badge-neutral text-[10px]"
                                       x-text="ch.target_key ? (ch.scope + ' · ' + ch.target_key) : ch.scope"></span>
                                 <code class="text-[11px] font-semibold" style="color: var(--aui-text);" x-text="ch.slug"></code>

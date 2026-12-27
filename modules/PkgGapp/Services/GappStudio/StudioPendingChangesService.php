@@ -14,10 +14,13 @@ class StudioPendingChangesService
 {
     /** @var array<string, array<string, mixed>> */
     private array $gappJsonCache = [];
+    private StudioYamlDiffService $yamlDiffService;
 
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,
+        ?StudioYamlDiffService $yamlDiffService = null,
     ) {
+        $this->yamlDiffService = $yamlDiffService ?? app(StudioYamlDiffService::class);
     }
 
     /**
@@ -189,6 +192,36 @@ class StudioPendingChangesService
 
                 if ($lastGenTs !== null && $yamlMtime > ($lastGenTs + 3)) {
                     $groupKey = "{$pkg}::{$modelName}";
+                    $baselineDoc = $this->yamlDiffService->loadBaselineDoc($pkg, $modelName);
+                    $currentDoc = is_array($modelEntry['entity_doc'] ?? null) ? $modelEntry['entity_doc'] : [];
+
+                    $externalChanges = [];
+                    if ($baselineDoc !== null) {
+                        $externalChanges = $this->yamlDiffService->diffEntityDocs($baselineDoc, $currentDoc, $modelEntry, $yamlMtime);
+                        if ($externalChanges === []) {
+                            continue;
+                        }
+                    } else {
+                        $externalChanges = [[
+                            'change_key' => "external:{$pkg}:{$modelName}",
+                            'scope' => 'entity',
+                            'package_name' => $pkg,
+                            'model_name' => $modelName,
+                            'model_id' => (int) $modelEntry['id'],
+                            'field_id' => null,
+                            'target_key' => null,
+                            'slug' => "{$modelName}.yaml",
+                            'title_fr' => __('Fichier YAML modifié hors Studio'),
+                            'is_implemented' => true,
+                            'action' => 'external_yaml',
+                            'external' => true,
+                            'can_revert' => false,
+                            'old_preview' => 'Généré : ' . date('Y-m-d H:i', $lastGenTs),
+                            'new_preview' => 'Modifié : ' . date('Y-m-d H:i', $yamlMtime),
+                            'updated_at' => date('c', $yamlMtime),
+                        ]];
+                    }
+
                     if (!isset($groupsByKey[$groupKey])) {
                         $groupsByKey[$groupKey] = [
                             'group_key' => $groupKey,
@@ -199,25 +232,19 @@ class StudioPendingChangesService
                             'last_generated_at' => date('Y-m-d H:i', $lastGenTs),
                             'external_modified' => true,
                             'latest_updated_at' => date('c', $yamlMtime),
-                            'changes' => [[
-                                'change_key' => "external:{$pkg}:{$modelName}",
-                                'scope' => 'entity',
-                                'package_name' => $pkg,
-                                'model_name' => $modelName,
-                                'model_id' => (int) $modelEntry['id'],
-                                'field_id' => null,
-                                'target_key' => null,
-                                'slug' => 'yaml_externe',
-                                'title_fr' => __('Fichier YAML modifié hors Studio'),
-                                'is_implemented' => true,
-                                'action' => 'external_yaml',
-                                'can_revert' => false,
-                                'old_preview' => date('Y-m-d H:i', $lastGenTs),
-                                'new_preview' => date('Y-m-d H:i', $yamlMtime),
-                                'updated_at' => date('c', $yamlMtime),
-                            ]],
+                            'changes' => $externalChanges,
                         ];
                     } else {
+                        $existingSigs = [];
+                        foreach ($groupsByKey[$groupKey]['changes'] as $existingCh) {
+                            $existingSigs[] = ($existingCh['scope'] ?? '') . ':' . ($existingCh['target_key'] ?? '') . ':' . ($existingCh['slug'] ?? '');
+                        }
+                        foreach ($externalChanges as $extCh) {
+                            $sig = ($extCh['scope'] ?? '') . ':' . ($extCh['target_key'] ?? '') . ':' . ($extCh['slug'] ?? '');
+                            if (!in_array($sig, $existingSigs, true)) {
+                                $groupsByKey[$groupKey]['changes'][] = $extCh;
+                            }
+                        }
                         $groupsByKey[$groupKey]['external_modified'] = true;
                     }
                 }
@@ -253,6 +280,10 @@ class StudioPendingChangesService
      */
     public function revertChange(string $changeKey): array
     {
+        if (str_starts_with($changeKey, 'external:')) {
+            return $this->revertExternalChange($changeKey);
+        }
+
         $entries = $this->readRawEntries();
         if (!isset($entries[$changeKey])) {
             throw new BlException(__('Modification en attente introuvable (:key).', ['key' => $changeKey]));
@@ -324,6 +355,15 @@ class StudioPendingChangesService
             return;
         }
 
+        // Mettre à jour les snapshots de référence après génération réussie
+        $index = $this->yamlRepo->getIndex();
+        foreach ($targets as $modelName) {
+            $m = $index['models_by_name'][$modelName] ?? null;
+            if ($m) {
+                $this->yamlDiffService->saveSnapshot((string) $m['package_name'], (string) $m['name']);
+            }
+        }
+
         $entries = $this->readRawEntries();
         $changed = false;
         foreach ($entries as $key => $entry) {
@@ -336,6 +376,58 @@ class StudioPendingChangesService
         if ($changed) {
             $this->writeRawEntries($entries);
         }
+    }
+
+    /**
+     * Annule une directive modifiée hors Studio (`external:<scope>:<pkg>:<model>:[<target>:]<slug>`)
+     * en restaurant sa valeur depuis le snapshot généré ou `git show HEAD:`.
+     *
+     * @return array<string, mixed>
+     * @throws BlException
+     */
+    protected function revertExternalChange(string $changeKey): array
+    {
+        $parts = explode(':', $changeKey);
+        // entity: external:entity:<pkg>:<model>:<slug> (5 parts)
+        // attr/rel: external:attribute:<pkg>:<model>:<target>:<slug> (6 parts)
+        if (count($parts) < 5) {
+            throw new BlException(__('Clé de modification externe invalide (:key).', ['key' => $changeKey]));
+        }
+        $scope = $parts[1];
+        $pkg = $parts[2];
+        $model = $parts[3];
+        $targetKey = $scope === 'entity' ? null : ($parts[4] ?? null);
+        $slug = $scope === 'entity' ? ($parts[4] ?? '') : ($parts[5] ?? '');
+
+        $baseline = $this->yamlDiffService->loadBaselineDoc($pkg, $model);
+        if ($baseline === null || $slug === '') {
+            throw new BlException(__('Impossible de restaurer :key : aucune version de référence trouvée.', ['key' => $changeKey]));
+        }
+
+        $doc = $this->yamlRepo->readEntityYaml($pkg, $model);
+        if ($scope === 'entity') {
+            $baseMap = is_array($baseline['entity'] ?? null) ? $baseline['entity'] : [];
+            $doc['entity'] = is_array($doc['entity'] ?? null) ? $doc['entity'] : [];
+            if (array_key_exists($slug, $baseMap)) {
+                $doc['entity'][$slug] = $baseMap[$slug];
+            } else {
+                unset($doc['entity'][$slug]);
+            }
+        } else {
+            $section = $scope === 'relation' ? 'relations' : 'attributes';
+            $baseMap = is_array($baseline[$section][$targetKey] ?? null) ? $baseline[$section][$targetKey] : [];
+            $doc[$section] = is_array($doc[$section] ?? null) ? $doc[$section] : [];
+            $doc[$section][$targetKey] = is_array($doc[$section][$targetKey] ?? null) ? $doc[$section][$targetKey] : [];
+            if (array_key_exists($slug, $baseMap)) {
+                $doc[$section][$targetKey][$slug] = $baseMap[$slug];
+            } else {
+                unset($doc[$section][$targetKey][$slug]);
+            }
+        }
+
+        $this->yamlRepo->writeEntityYaml($pkg, $model, $doc);
+
+        return $this->getPendingSummary();
     }
 
     protected function buildChangeKey(string $scope, ?string $pkg, ?string $model, ?string $targetKey, string $slug): string

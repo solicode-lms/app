@@ -13,6 +13,8 @@ use Modules\PkgAutorisation\Models\User;
 use Modules\PkgGapp\Services\CrudCustomizationAnalyzerService;
 use Modules\PkgGapp\Services\GappStudio\StudioAuditFileService;
 use Modules\PkgGapp\Services\GappStudio\StudioCatalogService;
+use Modules\PkgGapp\Services\GappStudio\StudioPendingChangesService;
+use Modules\PkgGapp\Services\GappStudio\StudioYamlDiffService;
 use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
@@ -644,5 +646,29 @@ class GappStudioTest extends TestCase
             ->deleteJson(route('gappStudio.clearPendingChanges'))
             ->assertStatus(200)
             ->assertJsonPath('pending_changes.total_changes', 0);
+
+        // 6. Édition externe hors Studio (VS Code / CLI) -> diff exact directive par directive + revert
+        $diffService = app(StudioYamlDiffService::class);
+        $pendingService = app(StudioPendingChangesService::class);
+        $diffService->saveSnapshot('PkgBlog', 'Article');
+
+        $artDoc = $repo->readEntityYaml('PkgBlog', 'Article');
+        $artDoc['attributes']['titre']['suffix'] = 'EDIT-EXTERNE';
+        $repo->writeEntityYaml('PkgBlog', 'Article', $artDoc);
+        @touch($repo->getEntityYamlPath('PkgBlog', 'Article'), time() + 60);
+
+        $extSummary = $pendingService->getPendingSummary(true);
+        $artGroup = collect($extSummary['groups'])->firstWhere('model_name', 'Article');
+        $this->assertNotNull($artGroup);
+        $suffixChange = collect($artGroup['changes'])->firstWhere('slug', 'suffix');
+        $this->assertNotNull($suffixChange);
+        $this->assertTrue((bool) ($suffixChange['external'] ?? false));
+        $this->assertSame('added', $suffixChange['action']);
+        $this->assertSame('EDIT-EXTERNE', $suffixChange['new_preview']);
+
+        // Annuler cette directive modifiée hors Studio restaure le YAML proprement
+        $pendingService->revertChange($suffixChange['change_key']);
+        $afterExtRevert = $repo->readEntityYaml('PkgBlog', 'Article');
+        $this->assertArrayNotHasKey('suffix', $afterExtRevert['attributes']['titre'] ?? []);
     }
 }
