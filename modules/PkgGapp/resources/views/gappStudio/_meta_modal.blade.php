@@ -378,7 +378,7 @@
                                                                 <span class="aui-badge aui-badge-neutral text-[10px]" x-text="def.type"></span>
                                                                 <span class="aui-badge text-[10px]"
                                                                       :class="def.is_implemented ? 'aui-badge-success' : 'aui-badge-warning'"
-                                                                      x-text="def.is_implemented ? '{{ __('Implémenté') }}' : '{{ __("N'est pas implémenté") }}'"></span>
+                                                                      x-text="def.is_implemented ? '{{ addslashes(__('Implémenté')) }}' : '{{ addslashes(__("N'est pas implémenté")) }}'"></span>
                                                                 <span class="aui-badge aui-badge-warning text-[10px]"
                                                                       x-show="$store.gappStudio.isDraftDirty(def.scope, def.reference)">{{ __('Modifié') }}</span>
                                                             </div>
@@ -518,7 +518,7 @@
                                                     <div class="text-[11px]" style="color: var(--aui-text-muted);">
                                                         <code x-text="focusedMetaDef.reference"></code> ·
                                                         <span x-text="focusedMetaDef.type"></span> ·
-                                                        <span x-text="focusedMetaDef.is_implemented ? '{{ __('Implémenté') }}' : '{{ __("N'est pas implémenté") }}'"></span>
+                                                        <span x-text="focusedMetaDef.is_implemented ? '{{ addslashes(__('Implémenté')) }}' : '{{ addslashes(__("N'est pas implémenté")) }}'"></span>
                                                     </div>
                                                 </div>
                                             </div>

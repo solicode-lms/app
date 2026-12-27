@@ -2,7 +2,7 @@
 entity:
   generation: full_crud
   creation_order: 125
-  icon: fas fa-table
+  icon: 'fas fa-table'
   hidden_in_menu: false
   table_column_groups:
     article:
@@ -30,6 +30,7 @@ attributes:
     widget: richtext
     col_span: 12
     display_order: 3
+    table_visible: true
   est_publie:
     col_span: 6
     table_visible: true

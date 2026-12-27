@@ -19,7 +19,7 @@
             <div class="flex items-center justify-between gap-2">
                 <code class="text-xs font-semibold" style="color: var(--aui-brand);" x-text="$store.gappStudio.currentGuide.name"></code>
                 <span class="aui-badge" :class="$store.gappStudio.currentGuide.is_implemented ? 'aui-badge-success' : 'aui-badge-warning'"
-                      x-text="$store.gappStudio.currentGuide.is_implemented ? '{{ __('Implémenté') }}' : '{{ __("N'est pas implémenté") }}'"></span>
+                      x-text="$store.gappStudio.currentGuide.is_implemented ? '{{ addslashes(__('Implémenté')) }}' : '{{ addslashes(__("N'est pas implémenté")) }}'"></span>
             </div>
             <div class="text-xs" style="color: var(--aui-text-muted);"
                  x-text="($store.gappStudio.currentGuide.scope || '') + ' · ' + ($store.gappStudio.currentGuide.groupe || '') + ' · ' + ($store.gappStudio.currentGuide.type || '')"></div>

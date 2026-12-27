@@ -320,7 +320,7 @@
                                     <div class="mt-0.5 flex items-center gap-1.5">
                                         <code class="text-[11px]" style="color: var(--aui-text-muted);" x-text="mm.definition_reference"></code>
                                         <span class="aui-badge text-[10px]" :class="mm.is_implemented ? 'aui-badge-success' : 'aui-badge-warning'"
-                                              x-text="mm.is_implemented ? '{{ __('Implémenté') }}' : '{{ __("N'est pas implémenté") }}'"></span>
+                                              x-text="mm.is_implemented ? '{{ addslashes(__('Implémenté')) }}' : '{{ addslashes(__("N'est pas implémenté")) }}'"></span>
                                     </div>
                                 </td>
                                 <td class="text-xs" style="color: var(--aui-text-muted);" x-text="mm.groupe"></td>
