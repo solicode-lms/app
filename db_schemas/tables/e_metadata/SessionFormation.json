@@ -952,22 +952,6 @@
         "e_metadata_definition_reference": "displayInTable"
     },
     {
-        "reference": "session_formations_entityActions",
-        "value_boolean": 1,
-        "value_float": 0,
-        "value_json": [
-            {
-                "icon": "fas fa-folder-plus",
-                "title": "Ajouter le projet",
-                "methode": "add_projet",
-                "actionType": "confirm",
-                "successMessage": "Le projet a été ajouté avec succès"
-            }
-        ],
-        "e_model_reference": "session_formations",
-        "e_metadata_definition_reference": "entityActions"
-    },
-    {
         "reference": "session_formations_hasMany_projets_session_formation_id_editHasMany",
         "value_boolean": 1,
         "e_data_field_reference": "session_formations_hasMany_projets_session_formation_id",

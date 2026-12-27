@@ -5,8 +5,6 @@
 
 namespace Modules\PkgSessions\Controllers\Base;
 
-use Illuminate\Http\Request;
-use Modules\Core\App\Helpers\JsonResponseHelper;
 use Modules\Core\Controllers\Base\CrudController;
 use Modules\Core\Services\SysColorService;
 use Modules\PkgApprenants\Services\ApprenantService;
@@ -193,17 +191,5 @@ class BaseSessionFormationController extends CrudController
     protected function showRelations($item): array
     {
         return $this->sessionFormationService->getRelationsSummary($item);
-    }
-
-    public function add_projet(Request $request, string $id)
-    {
-        $this->sessionFormationService->add_projet($id);
-        if ($request->ajax()) {
-            return JsonResponseHelper::success('Le projet a été ajouté avec succès');
-        }
-        return redirect()->route('sessionFormations.index')->with(
-            'success',
-            'Le projet a été ajouté avec succès'
-        );
     }
 }

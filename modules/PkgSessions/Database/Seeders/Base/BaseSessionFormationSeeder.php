@@ -33,8 +33,6 @@ class BaseSessionFormationSeeder extends Seeder
             'Extraction' => ['import', 'export'],
             'Import' => ['import'],
             'Export' => ['export'],
-            'add_projet' => ['add_projet'],
-            
         ];
 
     public function run(): void

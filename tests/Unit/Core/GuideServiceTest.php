@@ -208,6 +208,9 @@ class GuideServiceTest extends TestCase
             $this->assertNotEmpty($rendered['toc']);
 
             foreach ($rendered['steps'] as $step) {
+                $this->assertArrayHasKey('imageUrl', $step);
+                $this->assertArrayHasKey('imageAlt', $step);
+                $this->assertSame($step['title'], $step['imageAlt']);
                 $this->assertStringContainsString('<section class="solilms-guide-step" id="step-' . $step['slug'] . '"', $rendered['html']);
                 $this->assertStringContainsString('data-step-order="' . $step['order'] . '"', $rendered['html']);
                 $this->assertStringContainsString('id="' . $step['anchor'] . '"', $rendered['html']);
@@ -335,6 +338,14 @@ class GuideServiceTest extends TestCase
         $this->assertSame('formateur', $ctxFormateur['guide']);
         $this->assertSame('affectation-projet-groupe', $ctxFormateur['anchor']);
         $this->assertSame('affectation-projet-groupe', $ctxFormateur['stepSlug']);
+
+        $ctxFormateurLivrables = $this->guideService->resolveContextForRoute($formateur, 'livrablesRealisation.index');
+        $this->assertSame('formateur', $ctxFormateurLivrables['guide']);
+        $this->assertSame('affectation-projet-groupe', $ctxFormateurLivrables['anchor']);
+
+        $ctxFormateurDashboardConfig = $this->guideService->resolveContextForRoute($formateur, 'widgetUtilisateurs.groupeDashboard.index');
+        $this->assertSame('formateur', $ctxFormateurDashboardConfig['guide']);
+        $this->assertSame('usage-ethique-engagement', $ctxFormateurDashboardConfig['anchor']);
 
         $apprenant = $this->makeUser('APP-' . $uid, [Role::APPRENANT_ROLE]);
         $ctxApprenant = $this->guideService->resolveContextForRoute($apprenant, 'realisationTaches.index');

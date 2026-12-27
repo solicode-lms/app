@@ -69,13 +69,22 @@ class GuideController extends AppController
             $context['guide'] === $selectedSlug ? ($context['stepSlug'] ?? null) : null
         );
 
+        $hasLiveRouteContext = ($routeName !== null && $routeName !== '' && !str_starts_with($routeName, 'core.guides.'))
+            || $request->filled('viewType')
+            || $request->filled('apprenant_id');
+
+        $resolvedContextLabel = ($hasLiveRouteContext && $context['guide'] === $selectedSlug)
+            ? ($context['contextLabel'] ?? null)
+            : null;
+
         return view('Core::guides.index', [
             'accessibleGuides' => array_values($accessibleGuides),
             'selectedSlug' => $selectedSlug,
             'renderedGuide' => $renderedGuide,
             'activeAnchor' => $activeAnchor,
             'activeStepSlug' => $activeStepSlug,
-            'contextLabel' => $context['guide'] === $selectedSlug ? ($context['contextLabel'] ?? null) : null,
+            'contextLabel' => $resolvedContextLabel,
+            'currentRouteName' => $routeName,
         ]);
     }
 

@@ -12,7 +12,7 @@ use Tests\DuskTestCase;
 
 class GuideAideUiTest extends DuskTestCase
 {
-    public function test_guide_modal_and_full_page_render_without_vertical_scrollbar_in_single_step_mode(): void
+    public function test_guide_modal_contextual_step_fullpage_and_no_vertical_scrollbar(): void
     {
         $suffix = Str::lower(Str::random(6));
         $password = 'GuideDusk!' . $suffix;
@@ -37,19 +37,21 @@ class GuideAideUiTest extends DuskTestCase
                 (new Login())->loginAs($browser, $user->email, $password);
 
                 // 1. Page dédiée /admin/guides en mode Étape courante par défaut
-                $browser->visit('/admin/guides?guide=formateur')
+                $browser->visit('/admin/guides?guide=formateur&anchor=affectation-projet-groupe')
                     ->waitFor('#guide-page-workspace.is-single-mode', 15)
-                    ->waitFor('#guide-page-content .solilms-guide-cards-grid', 15);
+                    ->waitFor('#guide-page-content .solilms-guide-step.is-active-step .solilms-guide-cards-grid', 15);
 
                 $pageMetrics = $browser->script("
                     var ws = document.getElementById('guide-page-workspace');
                     var pane = ws ? ws.querySelector('.solilms-guide-content-pane') : null;
-                    var visibleSteps = Array.from(document.querySelectorAll('#guide-page-content .solilms-guide-step:not(.d-none)'));
+                    var visibleSteps = Array.from(document.querySelectorAll('#guide-page-content .solilms-guide-step:not(.hidden)'));
                     var firstGrid = visibleSteps[0] ? visibleSteps[0].querySelector('.solilms-guide-cards-grid') : null;
                     var cards = firstGrid ? firstGrid.querySelectorAll('.solilms-guide-card').length : 0;
                     var cols = firstGrid ? getComputedStyle(firstGrid).gridTemplateColumns.split(' ').length : 0;
                     return {
                         visibleStepCount: visibleSteps.length,
+                        activeStepSlug: visibleSteps[0] ? visibleSteps[0].dataset.stepSlug : null,
+                        counter: document.getElementById('guide-page-step-counter')?.textContent?.trim() || '',
                         cards: cards,
                         cols: cols,
                         paneOverflowY: pane ? (pane.scrollHeight - pane.clientHeight) : -1,
@@ -58,6 +60,8 @@ class GuideAideUiTest extends DuskTestCase
                 ")[0];
 
                 $this->assertSame(1, $pageMetrics['visibleStepCount']);
+                $this->assertSame('affectation-projet-groupe', $pageMetrics['activeStepSlug']);
+                $this->assertStringContainsString('2 / 8', $pageMetrics['counter']);
                 $this->assertSame(2, $pageMetrics['cards']);
                 $this->assertSame(2, $pageMetrics['cols']);
                 $this->assertLessThanOrEqual(2, $pageMetrics['paneOverflowY'], 'Pas de scrollbar interne en mode Étape courante.');
@@ -66,42 +70,53 @@ class GuideAideUiTest extends DuskTestCase
 
                 // Navigation Étape suivante & bascule Workflow complet
                 $browser->click('#guide-page-next')
-                    ->waitUntil("document.getElementById('guide-page-step-counter')?.textContent?.includes('2 / 8')", 5);
+                    ->waitUntil("document.getElementById('guide-page-step-counter')?.textContent?.includes('3 / 8')", 5);
 
                 $browser->click('#guide-page-mode-toggle')
                     ->waitFor('#guide-page-workspace.is-full-mode', 5);
 
-                // 2. Modale ? depuis le bouton navbar
-                $browser->click('button[data-guide-button="navbar"]')
-                    ->waitFor('#gapp-guide-modal.show', 15)
-                    ->waitFor('#gapp-guide-layout.is-single-mode', 15)
-                    ->waitFor('#gapp-guide-content .solilms-guide-cards-grid', 15)
+                // 2. Modale ActiveUI contextuelle depuis le bouton ? de la topbar sur la page Projets (sans bouton custom dans le CRUD)
+                $browser->visit('/admin/PkgCreationProjet/projets')
+                    ->waitFor('button[data-guide-button="navbar"]', 15)
+                    ->click('button[data-guide-button="navbar"]')
+                    ->waitFor('#aui-guide-layout.is-single-mode', 15)
+                    ->waitFor('#aui-guide-content .solilms-guide-step.is-active-step .solilms-guide-cards-grid', 15)
                     ->pause(350);
 
                 $modalMetrics = $browser->script("
-                    var col = document.getElementById('gapp-guide-content-col');
-                    var modalBody = document.getElementById('gapp-guide-modal-body');
-                    var visibleSteps = Array.from(document.querySelectorAll('#gapp-guide-content .solilms-guide-step:not(.d-none)'));
+                    var col = document.getElementById('aui-guide-content-col');
+                    var visibleSteps = Array.from(document.querySelectorAll('#aui-guide-content .solilms-guide-step:not(.hidden)'));
                     var firstGrid = visibleSteps[0] ? visibleSteps[0].querySelector('.solilms-guide-cards-grid') : null;
                     var cards = firstGrid ? firstGrid.querySelectorAll('.solilms-guide-card').length : 0;
                     var cols = firstGrid ? getComputedStyle(firstGrid).gridTemplateColumns.split(' ').length : 0;
+                    var fullHref = document.getElementById('aui-guide-fullpage-link')?.getAttribute('href') || '';
                     return {
                         visibleStepCount: visibleSteps.length,
+                        activeStepSlug: visibleSteps[0] ? visibleSteps[0].dataset.stepSlug : null,
+                        counter: document.getElementById('aui-guide-step-counter')?.textContent?.trim() || '',
                         cards: cards,
                         cols: cols,
                         colOverflowY: col ? (col.scrollHeight - col.clientHeight) : -1,
-                        bodyOverflowY: modalBody ? (modalBody.scrollHeight - modalBody.clientHeight) : -1,
-                        modeAttr: document.getElementById('gapp-guide-mode-toggle')?.dataset?.guideMode || null
+                        modeAttr: document.getElementById('aui-guide-mode-toggle')?.dataset?.guideMode || null,
+                        fullHref: fullHref
                     };
                 ")[0];
 
                 $this->assertSame('single', $modalMetrics['modeAttr']);
                 $this->assertSame(1, $modalMetrics['visibleStepCount']);
+                $this->assertSame('affectation-projet-groupe', $modalMetrics['activeStepSlug']);
+                $this->assertStringContainsString('2 / 8', $modalMetrics['counter']);
                 $this->assertGreaterThanOrEqual(2, $modalMetrics['cards']);
                 $this->assertSame(2, $modalMetrics['cols']);
                 $this->assertLessThanOrEqual(2, $modalMetrics['colOverflowY'], 'Pas de scrollbar vertical dans la zone contenu de la modale.');
-                $this->assertLessThanOrEqual(2, $modalMetrics['bodyOverflowY'], 'Pas de scrollbar vertical dans le corps de la modale.');
+                $this->assertStringContainsString('/admin/guides', $modalMetrics['fullHref']);
+                $this->assertStringNotContainsString('/admin/guides/show', $modalMetrics['fullHref']);
                 $browser->screenshot('guide-modal-single-step');
+
+                // 3. Clic sur Pleine page ouvre bien la page HTML /admin/guides (pas du JSON)
+                $browser->click('#aui-guide-fullpage-link')
+                    ->waitFor('#guide-page-workspace.is-single-mode', 15)
+                    ->assertPathIs('/admin/guides');
             });
         } finally {
             $user->delete();

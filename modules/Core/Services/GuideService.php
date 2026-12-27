@@ -147,6 +147,7 @@ class GuideService
             'projets.' => 'affectation-projet-groupe',
             'affectationProjets.' => 'affectation-projet-groupe',
             'realisationProjets.' => 'affectation-projet-groupe',
+            'livrablesRealisation.' => 'affectation-projet-groupe',
             'emploiTemps.' => 'ouverture-seance-et-presences',
             'seanceFormations.' => 'ouverture-seance-et-presences',
             'presences.' => 'ouverture-seance-et-presences',
@@ -162,6 +163,7 @@ class GuideService
             'realisationModules.' => 'evaluation-n2-n3-competences',
             'realisationUaPrototypes.' => 'evaluation-n2-n3-competences',
             'realisationUaProjets.' => 'evaluation-n2-n3-competences',
+            'widgetUtilisateurs.groupeDashboard.' => 'usage-ethique-engagement',
             'widgetUtilisateurs.' => 'suivi-accompagnement-vs-besoin-aide',
             'dashbaord' => 'suivi-accompagnement-vs-besoin-aide',
             'dashboard' => 'suivi-accompagnement-vs-besoin-aide',
@@ -173,7 +175,9 @@ class GuideService
             'presences.' => 'demarrage-et-absence',
             'seanceFormations.' => 'demarrage-et-absence',
             'realisationProjets.' => 'prompts-ia-tutoriels',
+            'livrablesRealisation.' => 'prompts-ia-tutoriels',
             'liveCodings.' => 'live-coding-n1',
+            'realisationQcms.' => 'live-coding-n2-et-n3',
             'realisationCompetences.' => 'live-coding-n2-et-n3',
             'realisationModules.' => 'live-coding-n2-et-n3',
             'profiles.' => 'progression-et-profil',
@@ -194,6 +198,7 @@ class GuideService
             'competences.' => 'methode-anti-trous',
             'apprenants.' => 'retours-terrain-ua',
             'realisationProjets.' => 'retours-terrain-ua',
+            'livrablesRealisation.' => 'retours-terrain-ua',
             'projets.' => 'referentiel-et-import',
             'widgets.' => 'referentiel-et-import',
             'widgetUtilisateurs.' => 'referentiel-et-import',
@@ -254,6 +259,7 @@ class GuideService
         'evaluateur' => [
             'evaluationRealisationProjets.' => 'evaluation-consultation-projets',
             'realisationProjets.' => 'evaluation-consultation-projets',
+            'livrablesRealisation.' => 'evaluation-consultation-projets',
             'evaluationRealisationTaches.' => 'evaluation-grilles-soutenance',
             'realisationTaches.' => 'evaluation-grilles-soutenance',
             'profiles.' => 'evaluation-consultation-projets',
@@ -449,11 +455,18 @@ class GuideService
                     $parsed['toc']
                 );
 
+                $relativeImagePath = 'images/guides/' . self::AVAILABLE_GUIDES[$slug]['directory'] . '/' . $filenameBase . '.jpg';
+                $imageUrl = File::exists(public_path($relativeImagePath))
+                    ? asset($relativeImagePath)
+                    : null;
+
                 $steps[] = [
                     'order' => $order,
                     'slug' => $stepSlug,
                     'anchor' => $primaryAnchor,
                     'title' => $stepTitle,
+                    'imageUrl' => $imageUrl,
+                    'imageAlt' => $stepTitle,
                     'html' => $parsed['html'],
                     'toc' => $stepToc,
                     'anchors' => $parsed['anchors'],
@@ -546,6 +559,8 @@ class GuideService
                 'slug' => $stepSlug,
                 'anchor' => $primaryAnchor,
                 'title' => $step['title'],
+                'imageUrl' => $step['imageUrl'] ?? null,
+                'imageAlt' => $step['imageAlt'] ?? $step['title'],
                 'html' => $step['html'],
                 'anchors' => $step['anchors'],
             ];

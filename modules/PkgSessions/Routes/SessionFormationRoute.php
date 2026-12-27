@@ -36,8 +36,5 @@ Route::middleware('auth')->group(function () {
                 ->where('format', 'csv|xlsx')
                 ->name('sessionFormations.export');
         });
-
-        Route::get('sessionFormations/add_projet/{id}', [SessionFormationController::class, 'add_projet'])
-            ->name('sessionFormations.add_projet');
     });
 });

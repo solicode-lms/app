@@ -2,6 +2,7 @@
 
 namespace Modules\PkgGapp\App\Providers;
 
+use Modules\PkgGapp\App\Console\Commands\GappMetaDeleteCommand;
 use Modules\PkgGapp\App\Console\Commands\GappMetaSetCommand;
 use Modules\PkgGapp\App\Providers\Base\BasePkgGappServiceProvider;
 
@@ -13,6 +14,7 @@ class PkgGappServiceProvider extends BasePkgGappServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([
+                GappMetaDeleteCommand::class,
                 GappMetaSetCommand::class,
             ]);
         }

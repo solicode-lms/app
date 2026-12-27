@@ -2,6 +2,7 @@
 
 namespace Modules\PkgCreationProjet\Services;
 
+use App\Helpers\TextHelper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -360,9 +361,10 @@ class ProjetService extends BaseProjetService
                     break;
 
                 case 'PROTOTYPE':
+                    $descriptionPrototype = TextHelper::markdownToRichHtml(optional($session)->description_prototype);
                     $tasksConfig[] = [
                         'titre' => optional($session)->titre_prototype ? 'Prototype : ' . optional($session)->titre_prototype : 'Prototype',
-                        'description' => trim((optional($session)->description_prototype ?? '') . '</br><b>Contraintes</b>' . (optional($session)->contraintes_prototype ?? '')),
+                        'description' => trim(($descriptionPrototype ?? '') . '</br><b>Contraintes</b>' . (optional($session)->contraintes_prototype ?? '')),
                         'phase_evaluation_id' => null,
                         'phase_projet_id' => $phase->id,
                     ];
@@ -378,9 +380,10 @@ class ProjetService extends BaseProjetService
                     break;
 
                 case 'REALISATION':
+                    $descriptionProjet = TextHelper::markdownToRichHtml(optional($session)->description_projet);
                     $tasksConfig[] = [
                         'titre' => 'Réalisation',
-                        'description' => trim((optional($session)->description_projet ?? '') . '</br><b>Contraintes</b>' . (optional($session)->contraintes_projet ?? '')),
+                        'description' => trim(($descriptionProjet ?? '') . '</br><b>Contraintes</b>' . (optional($session)->contraintes_projet ?? '')),
                         'phase_evaluation_id' => $phasesEval['N3'] ?? null,
                         'phase_projet_id' => $phase->id,
                     ];

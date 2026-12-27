@@ -154,15 +154,4 @@ class BaseSessionFormationService extends Base3Service
             'projets_preview' => $projetsPreview,
         ];
     }
-
-    public function add_projet(int $sessionFormationId)
-    {
-        $sessionFormation = $this->find($sessionFormationId);
-        if (!$sessionFormation) {
-            return false;
-        }
-        $value = $sessionFormation->save();
-        $this->pushServiceMessage('info', 'Traitement', 'Résultat du traitement');
-        return $value;
-    }
 }

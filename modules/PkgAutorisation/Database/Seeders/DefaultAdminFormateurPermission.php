@@ -67,7 +67,7 @@ class DefaultAdminFormateurPermission extends Seeder
             'realisationCompetence' => 'Lecture',
             'realisationModule' => 'Lecture',
             'etatRealisationMicroCompetence' => 'Lecture',
-            'sessionFormation' => 'Édition sans Ajouter,Extraction',
+            'sessionFormation' => 'Édition,Extraction',
             'etatRealisationUa' => 'Afficher',
             'etatRealisationChapitre' => 'Afficher',
             'realisationUa' => 'Lecture',

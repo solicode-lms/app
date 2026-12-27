@@ -264,11 +264,14 @@ class GuideAideAccessTest extends TestCase
         $this->assertStringContainsString('aria-label="Aide"', $htmlV3);
         $this->assertStringNotContainsString('<span>Aide</span>', $htmlV3);
         $this->assertStringContainsString('aui-guide-modal', $htmlV3);
+        $this->assertStringContainsString('aui-guide-fullpage-link', $htmlV3);
+        $this->assertStringContainsString('aui-guide-prev-step', $htmlV3);
+        $this->assertStringContainsString('aui-guide-next-step', $htmlV3);
+        $this->assertStringContainsString('aui-guide-mode-toggle', $htmlV3);
+        $this->assertStringNotContainsString('/admin/guides/show/', $htmlV3);
         $this->assertStringContainsString('solilms-guide-cards-grid', $htmlV3);
         $this->assertStringContainsString('window.enhanceSoliLmsGuideCards', $htmlV3);
         $this->assertStringContainsString('window.openSoliLmsGuide', $htmlV3);
-
-        $this->assertTrue(true);
 
         // Évaluateur voit le bouton ? avec son propre guide
         Auth::login($evaluateur);
@@ -276,15 +279,32 @@ class GuideAideAccessTest extends TestCase
         $this->assertStringContainsString('data-guide-button="navbar"', $htmlEvaluateur);
         $this->assertStringContainsString('data-guide-slug="evaluateur"', $htmlEvaluateur);
 
-        // Composant inline avec section explicite visible pour formateur mais masqué pour apprenant
+        // Composant inline migré ActiveUI (zéro classe Bootstrap)
         Auth::login($formateur);
         $formateurBtn = Blade::render('<x-guide-aide-button guide="formateur" section="affectation-projet-groupe" />');
         $this->assertStringContainsString('data-guide-slug="formateur"', $formateurBtn);
         $this->assertStringContainsString('data-guide-section="affectation-projet-groupe"', $formateurBtn);
+        $this->assertStringContainsString('aui-btn', $formateurBtn);
+        $this->assertStringNotContainsString('btn-outline-info', $formateurBtn);
         $this->assertStringContainsString('<i class="far fa-question-circle"></i>', $formateurBtn);
         $this->assertStringContainsString('aria-label="Aide"', $formateurBtn);
         $this->assertStringContainsString('title="Aide"', $formateurBtn);
         $this->assertStringNotContainsString('<span>Aide</span>', $formateurBtn);
+
+        // Variante bouton avec libellé (ActiveUI)
+        $guideButton = Blade::render('<x-guide-aide-button variant="button" label="Guide utilisateur" />');
+        $this->assertStringContainsString('aui-btn-soft', $guideButton);
+        $this->assertStringContainsString('<span>Guide utilisateur</span>', $guideButton);
+
+        // Aucun bouton Guide utilisateur custom dans les CRUD métier
+        foreach ([
+            base_path('modules/PkgCreationProjet/resources/views/projet/custom/_secondary_actions.blade.php'),
+            base_path('modules/PkgRealisationProjets/resources/views/affectationProjet/custom/_secondary_actions.blade.php'),
+            base_path('modules/PkgRealisationProjets/resources/views/livrablesRealisation/custom/_secondary_actions.blade.php'),
+            base_path('modules/PkgRealisationProjets/resources/views/realisationProjet/custom/_secondary_actions.blade.php'),
+        ] as $crudSecondaryPath) {
+            $this->assertFileDoesNotExist($crudSecondaryPath);
+        }
 
         Auth::login($apprenant);
         $hiddenBtn = Blade::render('<x-guide-aide-button guide="formateur" section="affectation-projet-groupe" />');

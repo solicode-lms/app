@@ -2,6 +2,7 @@
 
 namespace Modules\PkgSessions\Services\Traits\SessionFormation;
 
+use App\Helpers\TextHelper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -227,6 +228,13 @@ trait SessionFormationWebImportTrait
             $payload[$field] = ($val !== null && $val !== '') ? $val : ($schema['defaults'][$field] ?? null);
             if ($payload[$field] !== null && isset($schema['enums'][$field]) && !in_array($payload[$field], $schema['enums'][$field], true)) {
                 $errors[] = ['file' => $schema['file'], 'line' => $line, 'reference' => $ref, 'message' => "Valeur invalide '{$payload[$field]}' pour '{$field}'."];
+            }
+        }
+        if ($schema['model'] === SessionFormation::class) {
+            foreach (['description_prototype', 'description_projet'] as $richField) {
+                if (isset($payload[$richField]) && is_string($payload[$richField])) {
+                    $payload[$richField] = TextHelper::markdownToRichHtml($payload[$richField]);
+                }
             }
         }
         foreach ($schema['relations'] as $csvCol => [$targetCol, $relModel]) {

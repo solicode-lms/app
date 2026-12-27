@@ -22,6 +22,7 @@ class GuideAideButton extends Component
     public ?array $extraContext;
     public ?string $resolvedGuide = null;
     public ?string $resolvedSection = null;
+    public ?string $fallbackUrl = null;
 
     /**
      * @param array<string, mixed>|null $extraContext
@@ -77,23 +78,37 @@ class GuideAideButton extends Component
 
             $this->resolvedGuide = $this->guide;
             $this->resolvedSection = $this->section;
+            $this->fallbackUrl = Route::has('core.guides.index')
+                ? route('core.guides.index', array_filter([
+                    'guide' => $this->resolvedGuide,
+                    'anchor' => $this->resolvedSection,
+                ]))
+                : null;
 
             return;
         }
 
         $request = request();
+        $routeName = Route::currentRouteName();
         $routeContext = array_merge([
             'viewType' => $request->query('viewType'),
             'apprenant_id' => $request->query('apprenant_id'),
             'path' => $request->path(),
         ], $this->extraContext ?? []);
 
-        $context = $guideService->resolveContextForRoute($user, Route::currentRouteName(), $routeContext);
+        $context = $guideService->resolveContextForRoute($user, $routeName, $routeContext);
         if ($context['guide'] === null) {
             return;
         }
 
         $this->resolvedGuide = $context['guide'];
         $this->resolvedSection = $this->section ?? $context['anchor'];
+        $this->fallbackUrl = Route::has('core.guides.index')
+            ? route('core.guides.index', array_filter([
+                'guide' => $this->resolvedGuide,
+                'anchor' => $this->resolvedSection,
+                'route' => $routeName,
+            ]))
+            : null;
     }
 }

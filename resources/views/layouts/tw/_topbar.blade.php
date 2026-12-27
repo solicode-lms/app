@@ -213,7 +213,7 @@
                 <button type="button"
                         data-guide-button="navbar"
                         @if ($topbarDefaultGuide) data-guide-slug="{{ $topbarDefaultGuide }}" @endif
-                        onclick="if (window.openSoliLmsGuide) { window.openSoliLmsGuide(); } else { window.location.href = @js(route('core.guides.index')); }"
+                        onclick="if (window.openSoliLmsGuide) { window.openSoliLmsGuide(); } else { window.location.href = @js(route('core.guides.index', array_filter(['route' => request()->route()?->getName()]))); }"
                         class="aui-btn aui-btn-ghost aui-btn-icon"
                         aria-label="{{ __('Aide') }}"
                         title="{{ __('Aide') }}">

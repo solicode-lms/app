@@ -1039,10 +1039,76 @@
         padding-left: 1.25rem;
     }
 
+    .aui-richtext-editor h1 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin: 0.5rem 0 0.35rem;
+    }
+
+    .aui-richtext-editor h2 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin: 0.45rem 0 0.3rem;
+    }
+
     .aui-richtext-editor h3 {
         font-size: 1rem;
         font-weight: 600;
         margin: 0.35rem 0;
+    }
+
+    .aui-richtext-editor h4 {
+        font-size: 0.92rem;
+        font-weight: 600;
+        margin: 0.3rem 0;
+    }
+
+    .aui-richtext-editor p {
+        margin: 0.25rem 0;
+    }
+
+    .aui-richtext-editor strong,
+    .aui-richtext-editor b {
+        font-weight: 700;
+    }
+
+    .aui-richtext-editor em,
+    .aui-richtext-editor i {
+        font-style: italic;
+    }
+
+    .aui-richtext-editor blockquote {
+        border-left: 3px solid var(--aui-border-strong);
+        padding-left: 0.75rem;
+        margin: 0.4rem 0;
+        color: var(--aui-text-secondary);
+    }
+
+    .aui-richtext-editor code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8em;
+        padding: 0.1rem 0.3rem;
+        border-radius: var(--aui-radius-sm);
+        background-color: var(--aui-surface-subtle);
+    }
+
+    .aui-richtext-editor pre {
+        margin: 0.4rem 0;
+        padding: 0.55rem 0.75rem;
+        border-radius: var(--aui-radius-sm);
+        background-color: var(--aui-surface-subtle);
+        overflow-x: auto;
+    }
+
+    .aui-richtext-editor pre code {
+        padding: 0;
+        background-color: transparent;
+    }
+
+    .aui-richtext-editor hr {
+        border: 0;
+        border-top: 1px solid var(--aui-border);
+        margin: 0.5rem 0;
     }
 
     .aui-richtext-editor a {

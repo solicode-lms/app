@@ -40,5 +40,29 @@ class TextHelper
         return $html;
     }
 
-     
+    /**
+     * Convertit un contenu Markdown en HTML riche sauf s'il est vide ou déjà structuré en HTML.
+     */
+    public static function markdownToRichHtml(?string $value): ?string
+    {
+        if ($value === null || trim($value) === '') {
+            return $value;
+        }
+
+        if (preg_match('/<\s*(p|div|ul|ol|li|h[1-6]|table|thead|tbody|tr|td|th|blockquote|pre|br|hr|strong|b|em|i|u|a)\b[^>]*>/i', $value) === 1) {
+            return $value;
+        }
+
+        $normalized = str_replace(["\r\n", "\r"], "\n", $value);
+
+        $html = Str::markdown($normalized, [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+            'renderer' => [
+                'soft_break' => "<br>\n",
+            ],
+        ]);
+
+        return trim($html);
+    }
 }

@@ -3,6 +3,8 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'sessionFormation';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 6;
 @endphp
 
 @section('sessionFormation-table')
@@ -49,7 +51,7 @@
                 @section('sessionFormation-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 6 : 6 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -199,13 +201,6 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('sessionFormation-actions-secondary')
-                                    <template x-if="permissions.edit">
-                                        <a :href="'{{ route('sessionFormations.add_projet', ['id' => ':id']) }}'.replace(':id', item.id)"
-                                           title="Ajouter le projet"
-                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm">
-                                            <i class="fas fa-folder-plus"></i>
-                                        </a>
-                                    </template>
                                     @show
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

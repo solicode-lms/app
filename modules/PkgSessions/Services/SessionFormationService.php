@@ -47,17 +47,6 @@ class SessionFormationService extends BaseSessionFormationService
 
     }
 
-    public function add_projet(int $sessionFormationId)
-    {
-        $sessionFormation = $this->find($sessionFormationId);
-        if (!$sessionFormation) {
-            return false; 
-        }
-        $value =  $sessionFormation->save();
-        $this->pushServiceMessage("info","Traitement title", "message : résultat de traitement");
-        return $value;
-    }
-
     /**
      * Surcharge du tri par défaut :
      * Trie d'abord par filière (pour regrouper les sessions), puis par ordre.

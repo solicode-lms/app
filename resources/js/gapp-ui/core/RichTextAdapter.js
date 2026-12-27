@@ -1,3 +1,5 @@
+import { MarkdownConverter } from './MarkdownConverter';
+
 /**
  * Adaptateur générique éditeur riche pour les champs `.richText` dans les modales gapp-ui.
  * Utilise Summernote sur admin-v3 (jQuery) et un éditeur natif ActiveUI léger sans jQuery sur admin-tw.
@@ -32,6 +34,8 @@ export class RichTextAdapter {
             const $textarea = $(textarea);
             const fieldName = textarea.getAttribute('name');
             if (!fieldName) return;
+
+            textarea._summernoteOnChange = onChange;
 
             if ($textarea.data('summernote')) {
                 return;
@@ -84,6 +88,7 @@ export class RichTextAdapter {
             { cmd: 'createLink', icon: 'fa-link', title: 'Insérer un lien' },
             { cmd: 'removeFormat', icon: 'fa-eraser', title: 'Effacer le format' },
             { sep: true },
+            { cmd: 'convertMarkdown', icon: 'fa-wand-magic-sparkles', title: 'Convertir le Markdown en texte riche' },
             { cmd: 'toggleSource', icon: 'fa-code', title: 'Afficher le code HTML' },
         ];
 
@@ -171,6 +176,15 @@ export class RichTextAdapter {
                         return;
                     }
 
+                    if (item.cmd === 'convertMarkdown') {
+                        if (state.sourceMode) return;
+                        const plainText = (editor.innerText || '').replace(/\r\n|\r/g, '\n');
+                        if (!plainText.trim()) return;
+                        editor.innerHTML = MarkdownConverter.toHtml(plainText);
+                        pushValue(editor.innerHTML);
+                        return;
+                    }
+
                     if (state.sourceMode) return;
                     editor.focus();
 
@@ -192,6 +206,26 @@ export class RichTextAdapter {
 
             editor.addEventListener('input', () => pushValue(editor.innerHTML));
             editor.addEventListener('blur', () => pushValue(editor.innerHTML));
+            editor.addEventListener('paste', (e) => {
+                if (textarea.disabled || textarea.readOnly || state.sourceMode) return;
+                const clipboard = e.clipboardData || window.clipboardData;
+                if (!clipboard) return;
+
+                const plain = clipboard.getData('text/plain') || '';
+                if (!plain.trim() || MarkdownConverter.hasHtmlMarkup(plain)) return;
+
+                const htmlClip = clipboard.getData('text/html') || '';
+                const hasExplicitMarkdown = /(^\s{0,3}(#{1,6}|[-*+]|\d+\.|>)\s+\S)|(\*\*[^\s*](?:[^*\n]*[^\s*])?\*\*)|(__[^\s_](?:[^_\n]*[^\s_])?__)|(~~[^\s~](?:[^~\n]*[^\s~])?~~)|(`[^`\n]+`)|(\[[^\]]+\]\((https?:\/\/|mailto:|\/)[^)\s]+\))/m.test(plain);
+
+                if (!hasExplicitMarkdown && (MarkdownConverter.hasHtmlMarkup(htmlClip) || !MarkdownConverter.looksLikeMarkdown(plain))) {
+                    return;
+                }
+
+                e.preventDefault();
+                const html = MarkdownConverter.toHtml(plain);
+                RichTextAdapter.insertHtmlAtCursor(editor, html);
+                pushValue(editor.innerHTML);
+            });
             sourceArea.addEventListener('input', () => {
                 editor.innerHTML = sourceArea.value;
                 pushValue(sourceArea.value);
@@ -219,7 +253,8 @@ export class RichTextAdapter {
                 const state = textarea._auiRichText;
                 if (!fieldName || !state) return;
 
-                const value = form[fieldName] ?? '';
+                const rawValue = form[fieldName] ?? '';
+                const { html: value, converted } = MarkdownConverter.normalizeForRichText(rawValue);
                 const isReadOnly = Boolean(textarea.disabled || textarea.readOnly);
 
                 textarea.dataset.gappSyncing = '1';
@@ -230,6 +265,13 @@ export class RichTextAdapter {
                 state.sourceArea.disabled = isReadOnly;
                 state.wrapper.classList.toggle('aui-richtext-disabled', isReadOnly);
                 delete textarea.dataset.gappSyncing;
+
+                if (converted && String(rawValue).trim() !== '' && !isReadOnly) {
+                    form[fieldName] = value;
+                    if (typeof state.onChange === 'function') {
+                        state.onChange(fieldName, value);
+                    }
+                }
             });
             return;
         }
@@ -245,10 +287,20 @@ export class RichTextAdapter {
             const fieldName = textarea.getAttribute('name');
             if (!fieldName || !$textarea.data('summernote')) return;
 
-            const value = form[fieldName] ?? '';
+            const rawValue = form[fieldName] ?? '';
+            const { html: value, converted } = MarkdownConverter.normalizeForRichText(rawValue);
+            const isReadOnly = Boolean(textarea.disabled || textarea.readOnly);
+
             textarea.dataset.gappSyncing = '1';
             $textarea.summernote('code', value || '');
             delete textarea.dataset.gappSyncing;
+
+            if (converted && String(rawValue).trim() !== '' && !isReadOnly) {
+                form[fieldName] = value;
+                if (typeof textarea._summernoteOnChange === 'function') {
+                    textarea._summernoteOnChange(fieldName, value);
+                }
+            }
         });
     }
 
@@ -279,6 +331,35 @@ export class RichTextAdapter {
                 editor.classList.remove('richText_is_invalid');
             }
         });
+    }
+
+    static insertHtmlAtCursor(editor, html) {
+        editor.focus();
+        if (typeof document.execCommand === 'function') {
+            const inserted = document.execCommand('insertHTML', false, html);
+            if (inserted) return;
+        }
+
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0) {
+            editor.insertAdjacentHTML('beforeend', html);
+            return;
+        }
+
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        const fragment = template.content;
+        const lastNode = fragment.lastChild;
+        range.insertNode(fragment);
+        if (lastNode) {
+            const nextRange = document.createRange();
+            nextRange.setStartAfter(lastNode);
+            nextRange.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(nextRange);
+        }
     }
 
     static normalizeEmpty(html) {
