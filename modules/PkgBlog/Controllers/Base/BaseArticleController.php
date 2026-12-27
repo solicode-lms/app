@@ -30,13 +30,13 @@ class BaseArticleController extends CrudController
     protected string $singularTranslationKey = 'PkgBlog::article.singular';
     protected string $pluralTranslationKey = 'PkgBlog::article.plural';
 
-    protected array $filterableFields = ['categorie_id'];
+    protected array $filterableFields = ['titre', 'categorie_id'];
     protected array $nullableFields = ['contenu', 'date_publication'];
     protected array $booleanFields = ['est_publie'];
     protected array $defaultFormValues = [
-        'titre' => '',
         'contenu' => '',
         'est_publie' => false,
+        'titre' => '',
         'date_publication' => '',
         'categorie_id' => '',
         'tags' => [],

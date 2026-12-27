@@ -32,9 +32,9 @@ class BaseArticleExport implements FromCollection, WithHeadings, ShouldAutoSize,
     {
         if ($this->format === 'csv') {
             return [
-                'titre' => 'titre',
                 'contenu' => 'contenu',
                 'est_publie' => 'est_publie',
+                'titre' => 'titre',
                 'date_publication' => 'date_publication',
                 'categorie_reference' => 'categorie_reference',
                 'reference' => 'reference',
@@ -42,9 +42,9 @@ class BaseArticleExport implements FromCollection, WithHeadings, ShouldAutoSize,
             ];
         } else {
             return [
-                'titre' => __('PkgBlog::article.titre'),
                 'contenu' => __('PkgBlog::article.contenu'),
                 'est_publie' => __('PkgBlog::article.est_publie'),
+                'titre' => __('PkgBlog::article.titre'),
                 'date_publication' => __('PkgBlog::article.date_publication'),
                 'categorie_reference' => __('PkgBlog::categorie.singular'),
                 'reference' => __('Core::msg.reference'),
@@ -60,9 +60,9 @@ class BaseArticleExport implements FromCollection, WithHeadings, ShouldAutoSize,
     {
         return $this->data->map(function ($article) {
             return [
-                'titre' => $article->titre,
                 'contenu' => $article->contenu,
                 'est_publie' => $article->est_publie ? '1' : '0',
+                'titre' => $article->titre,
                 'date_publication' => $article->date_publication,
                 'categorie_reference' => $article->categorie?->reference,
                 'reference' => $article->reference,

@@ -82,9 +82,9 @@ class BaseArticleSeeder extends Seeder
 
 
                 $articleData = [
-                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
                         'contenu' => isset($row['contenu']) && $row['contenu'] !== '' ? $row['contenu'] : null,
                         'est_publie' => isset($row['est_publie']) && $row['est_publie'] !== '' ? (bool) $row['est_publie'] : false,
+                        'titre' => isset($row['titre']) && $row['titre'] !== '' ? $row['titre'] : null,
                         'date_publication' => isset($row['date_publication']) && $row['date_publication'] !== '' ? $row['date_publication'] : null,
                         'categorie_id' => $categorie_id,
                     'reference' => $row['reference'] ?? null,

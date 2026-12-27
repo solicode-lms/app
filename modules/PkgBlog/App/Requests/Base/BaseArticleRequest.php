@@ -29,9 +29,9 @@ class BaseArticleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'titre' => 'required|string|max:255',
             'contenu' => 'nullable|string',
             'est_publie' => 'required|boolean',
+            'titre' => 'required|string|max:255',
             'date_publication' => 'nullable',
             'categorie_id' => 'required',
             'tags' => 'nullable|array'
@@ -46,10 +46,10 @@ class BaseArticleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'titre.required' => __('validation.required', ['attribute' => __('PkgBlog::article.titre')]),
-            'titre.max' => __('validation.titreMax'),
             'contenu.required' => __('validation.required', ['attribute' => __('PkgBlog::article.contenu')]),
             'est_publie.required' => __('validation.required', ['attribute' => __('PkgBlog::article.est_publie')]),
+            'titre.required' => __('validation.required', ['attribute' => __('PkgBlog::article.titre')]),
+            'titre.max' => __('validation.titreMax'),
             'date_publication.required' => __('validation.required', ['attribute' => __('PkgBlog::article.date_publication')]),
             'categorie_id.required' => __('validation.required', ['attribute' => __('PkgBlog::article.categorie_id')]),
             'tags.required' => __('validation.required', ['attribute' => __('PkgBlog::tag.plural')]),

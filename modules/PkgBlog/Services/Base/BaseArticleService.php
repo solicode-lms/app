@@ -23,9 +23,9 @@ class BaseArticleService extends Base3Service
      * @var array<int, string>
      */
     protected array $fieldsSearchable = [
-        'titre',
         'contenu',
         'est_publie',
+        'titre',
         'date_publication',
         'categorie_id',
         'reference',
@@ -40,14 +40,14 @@ class BaseArticleService extends Base3Service
     protected string $labelAttribute = 'titre';
 
     protected array $inlineEditableFields = [
-        'titre',
         'est_publie',
+        'titre',
         'categorie_id',
     ];
 
     protected array $inlineFieldTypes = [
-        'titre' => 'string',
         'est_publie' => 'boolean',
+        'titre' => 'string',
         'categorie_id' => 'select',
     ];
 
@@ -66,6 +66,13 @@ class BaseArticleService extends Base3Service
     public function initFieldsFilterable(): void
     {
         $this->fieldsFilterable = [];
+
+        $this->fieldsFilterable[] = [
+            'label' => ucfirst(__('PkgBlog::article.titre')),
+            'field' => 'titre',
+            'type' => 'String',
+            'options' => [],
+        ];
 
         $categorieService = new CategorieService();
         $categorieIds = $this->getAvailableFilterValues('categorie_id');

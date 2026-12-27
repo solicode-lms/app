@@ -28,7 +28,7 @@ attributes:
   titre:
     table_visible: true
     sortable: true
-    display_order: 3
+    display_order: 4
     table_column_group: article
     table_column_order: 10
     required: true
@@ -43,7 +43,7 @@ attributes:
     col_span: 6
     table_visible: true
     sortable: true
-    display_order: 4
+    display_order: 3
     required: true
     help: 'Active la publication et pré-remplit la date si elle est vide.'
     on_change: 'server:suggest_publication_date'
