@@ -53,6 +53,18 @@ class DefaultGappPermission extends Seeder
             }
         }
 
+        // Retirer les anciennes permissions des 6 CRUDs SQL Gapp supprimés
+        $legacyModels = ['edatafield', 'emetadatadefinition', 'emetadatum', 'emodel', 'epackage', 'erelationship'];
+        $gappRole->permissions()->get()->each(function (Permission $perm) use ($gappRole, $legacyModels): void {
+            $lower = strtolower((string) $perm->name);
+            foreach ($legacyModels as $legacy) {
+                if (str_ends_with($lower, '-' . $legacy)) {
+                    $gappRole->revokePermissionTo($perm);
+                    break;
+                }
+            }
+        });
+
         $this->command?->info('Permissions associées au rôle "gapp" avec succès.');
     }
 }

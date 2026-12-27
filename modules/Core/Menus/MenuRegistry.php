@@ -207,7 +207,7 @@ class MenuRegistry
     }
 
     /**
-     * Menu du rôle Gapp (Gapp Studio + Gapp Web CRUD).
+     * Menu direct du rôle Gapp (Gapp Studio + CRUDs YAML Gapp).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -216,11 +216,8 @@ class MenuRegistry
         return [
             self::item('menu:gapp:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
             self::item('menu:gapp:studio', 'Gapp Studio', 'fas fa-cubes', 'gappStudio.index', null, 'admin/PkgGapp/studio*', 15, 'PkgGapp'),
-
-            self::group('menu:gapp:pkg-gapp', 'Gapp YAML CRUD', 'fas fa-file-code', 'admin/PkgGapp/*', 20, 'PkgGapp'),
-            self::item('menu:gapp:catalogue-directives', 'Catalogue de Directives', 'fas fa-book-open', 'catalogueDirectives.index', 'index-catalogueDirective', 'admin/PkgGapp/catalogueDirectives*', 21, 'PkgGapp', 'menu:gapp:pkg-gapp'),
-            self::item('menu:gapp:gapp-entities', 'Entités Gapp', 'fas fa-cubes', 'gappEntities.index', 'index-gappEntity', 'admin/PkgGapp/gappEntities*', 22, 'PkgGapp', 'menu:gapp:pkg-gapp'),
-
+            self::item('menu:gapp:catalogue-directives', 'Catalogue de Directives', 'fas fa-book-open', 'catalogueDirectives.index', 'index-catalogueDirective', 'admin/PkgGapp/catalogueDirectives*', 20, 'PkgGapp'),
+            self::item('menu:gapp:gapp-entities', 'Entités Gapp', 'fas fa-layer-group', 'gappEntities.index', 'index-gappEntity', 'admin/PkgGapp/gappEntities*', 25, 'PkgGapp'),
             self::item('menu:gapp:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 40, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
     }
@@ -326,7 +323,7 @@ class MenuRegistry
 
         foreach (app('router')->getRoutes() as $route) {
             $name = $route->getName();
-            if (!is_string($name) || !str_ends_with($name, '.index')) {
+            if (!is_string($name) || !str_ends_with($name, '.index') || $name === 'gappStudio.index') {
                 continue;
             }
 
@@ -492,6 +489,8 @@ class MenuRegistry
             'presence' => 'fas fa-user-check',
             'seanceFormation' => 'fas fa-chalkboard-teacher',
             'emploiTemp' => 'fas fa-calendar-alt',
+            'catalogueDirective' => 'fas fa-book-open',
+            'gappEntity' => 'fas fa-layer-group',
             default => 'fas fa-circle',
         };
     }

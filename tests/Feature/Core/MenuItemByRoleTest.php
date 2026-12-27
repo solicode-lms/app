@@ -870,6 +870,91 @@ class MenuItemByRoleTest extends TestCase
         $this->assertTrue($pkgEntries->contains('route_name', 'fullDemos.index'));
         $this->assertFalse($pkgEntries->contains('route_name', 'embeddedDemos.index'));
     }
+
+    public function test_gapp_menu_has_no_studio_duplicate_cleans_legacy_routes_and_exposes_yaml_cruds(): void
+    {
+        $this->requireMenuItemsTable();
+
+        // 1. MenuRegistry ne contient aucun doublon StudioWorkspace ni ancienne route SQL e_*
+        $registry = MenuRegistry::all();
+        foreach (['root', Role::ADMIN_ROLE, Role::GAPP_ROLE] as $roleKey) {
+            $entries = collect($registry[$roleKey] ?? []);
+            $this->assertFalse($entries->contains('label', 'StudioWorkspace'), "Doublon StudioWorkspace trouvé pour {$roleKey}");
+            $this->assertFalse($entries->contains('route_name', 'eModels.index'), "Route legacy eModels.index trouvée pour {$roleKey}");
+            $this->assertSame(1, $entries->where('route_name', 'gappStudio.index')->count(), "Nombre de Gapp Studio attendu = 1 pour {$roleKey}");
+            $this->assertTrue($entries->contains('route_name', 'catalogueDirectives.index'));
+            $this->assertTrue($entries->contains('route_name', 'gappEntities.index'));
+        }
+
+        // 2. Simuler des lignes obsolètes actives pour root et gapp
+        $rootRole = Role::firstOrCreate(['name' => 'root', 'guard_name' => 'web'], ['reference' => 'root']);
+        $gappRole = Role::firstOrCreate(['name' => Role::GAPP_ROLE, 'guard_name' => 'web'], ['reference' => Role::GAPP_ROLE]);
+
+        MenuItem::updateOrCreate(
+            ['reference' => 'menu:root:gappstudioindex'],
+            [
+                'role_id' => $rootRole->id,
+                'label' => 'StudioWorkspace',
+                'icon' => 'fas fa-circle',
+                'route_name' => 'gappStudio.index',
+                'permission_name' => 'index-studioWorkspace',
+                'ordre' => 50,
+                'is_active' => true,
+                'is_custom' => false,
+            ]
+        );
+        MenuItem::updateOrCreate(
+            ['reference' => 'menu:root:emodelsindex'],
+            [
+                'role_id' => $rootRole->id,
+                'label' => 'Entités',
+                'icon' => 'fas fa-table',
+                'route_name' => 'eModels.index',
+                'permission_name' => 'index-eModel',
+                'ordre' => 51,
+                'is_active' => true,
+                'is_custom' => false,
+            ]
+        );
+
+        // 3. Synchronisation -> désactive les anciennes entrées et accorde les permissions Gapp
+        $this->menuItemService->syncFromCode();
+
+        $this->assertFalse((bool) MenuItem::where('reference', 'menu:root:gappstudioindex')->value('is_active'));
+        $this->assertFalse((bool) MenuItem::where('reference', 'menu:root:emodelsindex')->value('is_active'));
+        $this->assertTrue($gappRole->fresh('permissions')->hasPermissionTo('index-catalogueDirective'));
+        $this->assertTrue($gappRole->fresh('permissions')->hasPermissionTo('index-gappEntity'));
+
+        // 4. Rôle gapp : menu direct (Tableau de bord, Gapp Studio, Catalogue de Directives, Entités Gapp, Mon Profil)
+        $this->grantPermissions($gappRole, ['index-widgetUtilisateur', 'index-profile']);
+        $uid = Str::upper(Str::random(6));
+        $gappUser = $this->createUserWithRoles('GAPP-' . $uid, [Role::GAPP_ROLE]);
+        Auth::login($gappUser);
+
+        $gappTree = $this->menuItemService->getSidebarTreeForUser($gappUser);
+        $this->assertCount(1, $gappTree);
+        $gappLabels = collect($gappTree[0]['items'])->pluck('label')->all();
+        $this->assertSame([
+            'Tableau de bord',
+            'Gapp Studio',
+            'Catalogue de Directives',
+            'Entités Gapp',
+            'Mon Profil',
+        ], $gappLabels);
+
+        // 5. Rôle root : groupe Gapp contient uniquement Gapp Studio, Catalogue de Directives, Entités Gapp
+        $rootUser = $this->createUserWithRoles('ROOT-' . $uid, ['root']);
+        Auth::login($rootUser);
+        $rootTree = $this->menuItemService->getSidebarTreeForUser($rootUser);
+        $gappGroup = collect($rootTree[0]['items'] ?? [])->firstWhere('label', 'Gapp');
+        $this->assertNotNull($gappGroup);
+        $childLabels = collect($gappGroup['children'] ?? [])->pluck('label')->all();
+        $this->assertSame([
+            'Gapp Studio',
+            'Catalogue de Directives',
+            'Entités Gapp',
+        ], $childLabels);
+    }
 }
 
 class EmbeddedCrudMenuFixtureController

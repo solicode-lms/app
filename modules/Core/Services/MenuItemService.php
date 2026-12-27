@@ -249,6 +249,7 @@ class MenuItemService extends BaseMenuItemService
     {
         $this->ensureAdminMenuPermissions();
         $this->ensureApprenantModulePermission();
+        $this->ensureGappMenuPermissions();
 
         $sysModulesBySlug = $this->loadSysModuleIdsBySlug();
 
@@ -304,6 +305,8 @@ class MenuItemService extends BaseMenuItemService
             $this->ensureAdminMenuPermissions();
         } elseif ($role->name === Role::APPRENANT_ROLE) {
             $this->ensureApprenantModulePermission();
+        } elseif ($role->name === Role::GAPP_ROLE) {
+            $this->ensureGappMenuPermissions();
         }
 
         $entries = MenuRegistry::forRole($role->name);
@@ -320,6 +323,9 @@ class MenuItemService extends BaseMenuItemService
             Role::EVALUATEUR_ROLE,
             Role::SURVEILLANT_GENERAL_ROLE,
             Role::CHERCHEUR_ROLE,
+            Role::GAPP_ROLE,
+            Role::ADMIN_ROLE,
+            'root',
         ];
 
         $existingItemsByRef = MenuItem::query()
@@ -398,9 +404,17 @@ class MenuItemService extends BaseMenuItemService
 
         if ($resetCustom || in_array($role->name, $explicitCleanupRoles, true)) {
             $staleItems = $existingItemsByRef->filter(
-                static fn (MenuItem $item) => ($resetCustom || !(bool) $item->is_custom)
-                    && (bool) $item->is_active
-                    && !in_array((string) $item->reference, $registryRefs, true)
+                static function (MenuItem $item) use ($resetCustom, $registryRefs): bool {
+                    if (!(bool) $item->is_active) {
+                        return false;
+                    }
+                    $routeMissing = !empty($item->route_name) && !Route::has((string) $item->route_name);
+                    if ($routeMissing) {
+                        return true;
+                    }
+                    return ($resetCustom || !(bool) $item->is_custom)
+                        && !in_array((string) $item->reference, $registryRefs, true);
+                }
             );
 
             foreach ($staleItems as $staleItem) {
@@ -827,6 +841,32 @@ class MenuItemService extends BaseMenuItemService
 
         if (!$apprenantRole->hasPermissionTo($permission)) {
             $apprenantRole->givePermissionTo($permission);
+        }
+    }
+
+    protected function ensureGappMenuPermissions(): void
+    {
+        if (!Schema::hasTable('permissions') || !Schema::hasTable('roles')) {
+            return;
+        }
+
+        $gappRole = Role::where('name', Role::GAPP_ROLE)->first();
+        if (!$gappRole) {
+            return;
+        }
+
+        $actions = ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'dataCalcul', 'getData', 'patchInline', 'fieldMeta', 'bulkDelete', 'bulkUpdate'];
+        foreach (['catalogueDirective', 'gappEntity'] as $entity) {
+            foreach ($actions as $action) {
+                $permissionName = "{$action}-{$entity}";
+                $permission = Permission::firstOrCreate(
+                    ['name' => $permissionName, 'guard_name' => 'web'],
+                    ['reference' => $permissionName]
+                );
+                if (!$gappRole->hasPermissionTo($permission)) {
+                    $gappRole->givePermissionTo($permission);
+                }
+            }
         }
     }
 
