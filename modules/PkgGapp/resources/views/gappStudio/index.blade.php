@@ -210,6 +210,13 @@
             </span>
 
             <button type="button"
+                    class="aui-badge aui-badge-warning gapp-hdr-ctrl cursor-pointer px-2.5"
+                    x-show="$store.gappStudio.dirtyCount > 0"
+                    @click="$store.gappStudio.dirtyCount === 1 ? $store.gappStudio.requestCli('make:crud') : $store.gappStudio.openBatchModal()"
+                    :title="$store.gappStudio.canExecuteCli ? '{{ __('Cliquez pour exécuter gapp make:crud') }}' : '{{ __('Exécution CLI réservée aux rôles root ou gapp') }}'"
+                    x-text="'À régénérer (' + $store.gappStudio.dirtyCount + ')'"></button>
+
+            <button type="button"
                     class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl"
                     @click="$store.gappStudio.openProjectMetaModal()"
                     title="{{ __('Directives globales du projet (gapp/project.yaml)') }}">
@@ -228,9 +235,11 @@
 
             <div class="relative inline-flex items-center" x-data="{ genMenuOpen: false }" @click.outside="genMenuOpen = false">
                 <button type="button"
-                        class="aui-btn aui-btn-primary aui-btn-sm gapp-hdr-ctrl rounded-r-none"
+                        class="aui-btn aui-btn-sm gapp-hdr-ctrl rounded-r-none"
+                        :class="$store.gappStudio.isModelDirty($store.gappStudio.currentModel?.id) ? 'aui-btn-success' : 'aui-btn-primary'"
                         @click="$store.gappStudio.requestCli('make:crud')"
-                        :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning || !$store.gappStudio.currentModel">
+                        :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning || !$store.gappStudio.currentModel"
+                        :title="$store.gappStudio.canExecuteCli ? '{{ __('Exécuter gapp make:crud sur cette entité') }}' : '{{ __('Exécution CLI réservée aux rôles root ou gapp') }}'">
                     <i class="fas fa-bolt"></i>
                     <span x-text="$store.gappStudio.currentModel ? ('Générer ' + $store.gappStudio.currentModel.name) : '{{ __('Générer') }}'"></span>
                 </button>

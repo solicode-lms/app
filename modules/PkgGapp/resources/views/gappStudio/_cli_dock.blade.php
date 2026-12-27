@@ -132,6 +132,15 @@
                     <button type="button" class="rounded border border-slate-600 px-1.5 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700" @click="setConsoleHeight(440)">L</button>
                 </div>
                 <button type="button"
+                        class="inline-flex items-center gap-1 rounded-md border border-emerald-500/70 bg-emerald-600/20 px-2.5 py-1 text-xs font-medium text-emerald-200 hover:bg-emerald-600/35 disabled:opacity-40"
+                        x-show="$store.gappStudio.currentModel"
+                        @click="requestCli('make:crud')"
+                        :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning"
+                        :title="$store.gappStudio.canExecuteCli ? '{{ __('Exécuter gapp make:crud') }}' : '{{ __('Exécution CLI réservée aux rôles root ou gapp') }}'">
+                    <i class="fas fa-bolt"></i>
+                    <span x-text="'make:crud ' + ($store.gappStudio.currentModel?.name || '')"></span>
+                </button>
+                <button type="button"
                         class="inline-flex items-center gap-1 rounded-md border border-sky-500/60 px-2 py-1 text-xs text-sky-300 hover:bg-sky-500/15 disabled:opacity-40"
                         @click="requestCli('sync')"
                         :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning">

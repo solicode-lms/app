@@ -573,6 +573,16 @@
                                 <i class="fas fa-save"></i>
                                 <span>{{ __("Enregistrer l'onglet") }}</span>
                             </button>
+                            <button type="button"
+                                    class="aui-btn aui-btn-sm gapp-hdr-ctrl"
+                                    :class="$store.gappStudio.isModelDirty($store.gappStudio.currentModel?.id) ? 'aui-btn-success' : 'aui-btn-soft'"
+                                    x-show="metaModalScope !== 'project' && $store.gappStudio.currentModel"
+                                    @click="close(); $store.gappStudio.requestCli('make:crud')"
+                                    :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning"
+                                    :title="$store.gappStudio.canExecuteCli ? '{{ __('Exécuter gapp make:crud pour appliquer les directives YAML') }}' : '{{ __('Exécution CLI réservée aux rôles root ou gapp') }}'">
+                                <i class="fas fa-bolt"></i>
+                                <span x-text="'Générer ' + ($store.gappStudio.currentModel?.name || '') + ' (make:crud)'"></span>
+                            </button>
                         </div>
                     </div>
                 </div>

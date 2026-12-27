@@ -30,7 +30,7 @@ attributes:
     widget: richtext
     col_span: 12
     display_order: 3
-    table_visible: true
+    table_visible: false
   est_publie:
     col_span: 6
     table_visible: true
