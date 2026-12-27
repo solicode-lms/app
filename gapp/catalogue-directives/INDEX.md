@@ -1,0 +1,164 @@
+# Index Compact des Directives Gapp (SSOT IA)
+
+> Total : `152` directives (`56` Implémenté, `96` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
+> Détail d'une directive : `gapp directive:show <scope.slug> .` | Appliquer : `gapp directive:set <slug> <valeur> [--project | --entity <E> [--attribute <A> | --relation <R>]] .`
+
+## Projet (`project` — 7 directives, 0 implémentées)
+- `locale` [Non impl.] (String) — Définit la langue des libellés et messages générés.
+- `currency` [Non impl.] (String) — Devise appliquée aux champs monétaires sans surcharge locale.
+- `date_format` [Non impl.] (String) — Format d'affichage standard des dates et heures.
+- `theme` [Non impl.] (String) — Dictionnaire global des classes CSS (boutons, badges, tableaux).
+- `stubs_preset` [Non impl.] (String) — Sélectionne le jeu de stubs cible (ex. Tailwind + Preline + Alpine).
+- `default_per_page` [Non impl.] (Integer) — Nombre d'éléments affichés par page sur toutes les listes.
+- `generation_strategy` [Non impl.] (String) — Politique par défaut (generation_gap, overwrite, skip_existing).
+
+## Entité (`entity` — 50 directives, 20 implémentées)
+- `label` [Non impl.] (String) — Nom affiché dans les boutons et titres d'édition.
+- `plural_label` [Non impl.] (String) — Nom affiché dans les menus, listes et fils d'Ariane.
+- `description` [Non impl.] (String) — Sous-titre ou texte d'aide affiché en en-tête de page.
+- `icon` [Implémenté] (String) — Identifiant d'icône pour le menu et l'en-tête.
+- `navigation_group` [Non impl.] (String) — Regroupe l'entité dans une section de la barre latérale.
+- `navigation_order` [Non impl.] (Integer) — Position numérique du lien dans son groupe de navigation.
+- `hidden_in_menu` [Implémenté] (Boolean) — Génère le CRUD sans créer d'entrée dans la barre latérale.
+- `nav_badge` [Non impl.] (Json) — Badge dynamique affiché sur le lien (ex. éléments en attente).
+- `record_title_field` [Implémenté] (String) — Attribut représentant l'objet dans les titres et sélecteurs distants.
+- `views` [Implémenté] (Json) — Active plusieurs modes d'affichage (table, cards, widgets, kanban, calendar).
+- `default_view` [Implémenté] (String) — Mode d'affichage ouvert initialement sur la page liste.
+- `table_columns` [Non impl.] (Json) — Liste et ordre explicite des colonnes visibles.
+- `default_sort` [Non impl.] (Json) — Colonne et sens de tri (asc / desc) appliqués à l'ouverture.
+- `per_page` [Non impl.] (Integer) — Nombre de lignes chargées par page pour cette entité.
+- `per_page_options` [Non impl.] (Json) — Choix proposés à l'utilisateur (ex. 15, 30, 50, 100).
+- `density` [Non impl.] (String) — Espacement des lignes (compact, normal, relaxed).
+- `search` [Non impl.] (Json) — Active la barre de recherche et liste les champs interrogés.
+- `quick_tabs` [Non impl.] (Json) — Onglets prédéfinis au-dessus du tableau avec compteurs optionnels.
+- `filters` [Non impl.] (Json) — Définit le panneau de filtres multicritères.
+- `row_click_action` [Non impl.] (String) — Comportement au clic (view, edit, none).
+- `reorderable` [Non impl.] (Json) — Active le drag-and-drop des lignes sur une colonne de position.
+- `soft_deletes_ui` [Non impl.] (Boolean) — Ajoute le filtre Corbeille et les actions de restauration.
+- `table_column_groups` [Implémenté] (Json) — Regroupe plusieurs attributs dans une seule colonne de tableau avec rendu partiel.
+- `form_mode` [Implémenté] (String) — Affichage en page, modal, fullscreen ou tiroir latéral (drawer).
+- `form_layout` [Non impl.] (String) — Organisation en vue simple (single), sections, tabs ou wizard.
+- `grid_columns` [Non impl.] (Integer) — Nombre de colonnes CSS de la grille du formulaire (ex. 12).
+- `sections` [Implémenté] (Json) — Déclare les blocs visuels regroupant les champs.
+- `tabs` [Implémenté] (Json) — Déclare les onglets et leurs sections rattachées.
+- `custom_blocks` [Non impl.] (Json) — Insère des vues Blade personnalisées dans la grille du formulaire.
+- `autosave_draft` [Non impl.] (Boolean) — Préserve la saisie en cours contre les pertes accidentelles.
+- `save_and_create_another` [Implémenté] (String) — Définit le comportement après création (close, edit, create_another).
+- `confirm_unsaved_changes` [Non impl.] (Boolean) — Alerte si l'utilisateur quitte avec des modifications non enregistrées.
+- `show_sections` [Implémenté] (Json) — Organise la fiche détail (_show.blade.php) en blocs ordonnés.
+- `show_tabs` [Implémenté] (Json) — Déclare les grands onglets ou sections de la fiche détail (_show.blade.php).
+- `standard_actions` [Non impl.] (Json) — Active ou désactive create, view, edit, delete, restore.
+- `custom_actions` [Implémenté] (Json) — Boutons d'en-tête (header), de ligne (row) ou de masse (bulk).
+- `workflow` [Non impl.] (Json) — Définit les transitions autorisées, permissions et motifs obligatoires.
+- `notifications` [Non impl.] (Json) — Déclenche des alertes (email/application) sur événements CRUD.
+- `permissions` [Non impl.] (Json) — Préfixe, capacités (abilities) et matrice d'accès par rôle.
+- `data_scope` [Implémenté] (Json) — Restreint les requêtes au propriétaire (owner) ou au rôle connecté.
+- `system_context_scope` [Implémenté] (Json) — Déclare les scopes contextuels globaux (ex. annee_formation_id) filtrés et pré-remplis automatiquement.
+- `analytics` [Implémenté] (Json) — Cartes statistiques dynamiques affichées au-dessus de la liste.
+- `data_exchange` [Non impl.] (Json) — Configuration CSV/Excel/PDF, clé de déduplication et modèle d'import.
+- `audit` [Non impl.] (Json) — Suivi des modifications avant/après et onglet Historique.
+- `slots` [Non impl.] (Json) — Chemins de vues injectées aux crochets @includeIf de l'écran.
+- `mixins` [Non impl.] (Json) — Liste des fragments de métadonnées fusionnés dans l'entité.
+- `generation` [Implémenté] (String) — Mode de génération de l'entité (full_crud, embedded_crud, business_only, none).
+- `creation_order` [Implémenté] (Integer) — Ordre de génération des seeders et exports du modèle dans son package.
+- `storage_driver` [Implémenté] (String) — Stockage de l'entité : sql (Eloquent MySQL par défaut) ou yaml (YamlBase3Service sans table SQL).
+- `storage_file` [Implémenté] (String) — Chemin relatif du fichier ou dossier YAML utilisé lorsque storage_driver vaut yaml.
+
+## Attribut (`attribute` — 71 directives, 33 implémentées)
+- `label` [Non impl.] (String) — Intitulé principal du champ dans le formulaire et la fiche détail.
+- `short_label` [Non impl.] (String) — Intitulé compact utilisé dans les en-têtes de colonnes.
+- `placeholder` [Implémenté] (String) — Exemple ou consigne affiché dans le champ vide.
+- `help` [Non impl.] (String) — Explication affichée sous le champ de saisie.
+- `tooltip` [Implémenté] (String) — Précision contextuelle au survol du libellé.
+- `prefix` [Non impl.] (String) — Texte ou symbole accolé avant la saisie (ex. https://).
+- `suffix` [Non impl.] (String) — Unité ou symbole accolé après la saisie (ex. MAD, %).
+- `icon` [Implémenté] (String) — Icône affichée à l'intérieur du contrôle de saisie ou devant la valeur.
+- `in_record_title` [Implémenté] (Boolean) — Inclut l'attribut dans la représentation texte __toString() du modèle.
+- `widget` [Implémenté] (String) — Type d'interface choisi dans le Field Registry (text, richtext, select, password, email, url, toggle).
+- `widget_props` [Implémenté] (Json) — Paramètres spécifiques passés au composant UI (options, disk, accept, step, rows).
+- `default_value` [Implémenté] (String) — Valeur initiale ou jeton dynamique ($today, $current_user_id).
+- `section` [Implémenté] (String) — Clé de la section de formulaire où placer le champ.
+- `tab` [Implémenté] (String) — Clé de l'onglet où placer le champ.
+- `col_span` [Implémenté] (Integer) — Nombre de colonnes occupées par le champ (de 1 à 12).
+- `order` [Implémenté] (Integer) — Position relative du champ dans sa section de formulaire.
+- `input_mask` [Non impl.] (String) — Formatage guidé pendant la frappe (téléphone, CIN, date).
+- `autofocus` [Non impl.] (Boolean) — Place le curseur sur ce champ à l'ouverture du formulaire.
+- `autocomplete` [Non impl.] (String) — Contrôle l'attribut HTML autocomplete.
+- `translatable` [Non impl.] (Boolean) — Génère une saisie par langue pour un champ JSON traduit.
+- `persist_on_create` [Implémenté] (Boolean) — Mémorise la dernière saisie dans localStorage lors de la création suivante.
+- `show_section` [Implémenté] (String) — Rattache le champ à une section de la fiche détail (show_sections).
+- `show_tab` [Implémenté] (String) — Rattache le champ à un onglet de la fiche détail (show_tabs).
+- `show_order` [Implémenté] (Integer) — Fixe l'ordre d'affichage du champ dans la fiche détail.
+- `hidden_on` [Implémenté] (Json) — Liste des écrans où le champ est absent (create, edit, view, table, export).
+- `readonly_on` [Implémenté] (Json) — Affiche la valeur sans permettre la modification (create, edit).
+- `disabled_on` [Non impl.] (Json) — Grise le champ dans les contextes indiqués.
+- `copyable` [Non impl.] (Boolean) — Ajoute un bouton de copie dans le presse-papiers.
+- `sensitive` [Non impl.] (Boolean) — Masque la valeur à l'écran et évite son exposition dans les journaux.
+- `table_visible` [Implémenté] (Boolean) — Affiche ou masque la colonne par défaut dans la liste.
+- `toggleable` [Non impl.] (Boolean) — Autorise l'utilisateur à afficher/masquer la colonne dynamiquement.
+- `sortable` [Implémenté] (Boolean) — Active le tri au clic sur l'en-tête de colonne.
+- `searchable` [Non impl.] (Boolean) — Inclut l'attribut dans la recherche globale du tableau.
+- `filterable` [Implémenté] (Boolean) — Génère automatiquement un filtre dans le panneau de filtres.
+- `filter_type` [Non impl.] (String) — Force le widget du filtre (select, date_range, number_range, etc.).
+- `format` [Implémenté] (String) — Rendu de cellule (badge, currency, date, image, boolean, progress).
+- `format_options` [Non impl.] (Json) — Paramètres du formateur (décimales, devise, format de date).
+- `badge_colors` [Implémenté] (Json) — Associe une couleur ou chaque valeur discrète à une couleur de badge.
+- `badge_icons` [Non impl.] (Json) — Associe chaque valeur discrète à une icône.
+- `truncate` [Non impl.] (Integer) — Limite le nombre de caractères affichés avec infobulle complète.
+- `wrap` [Non impl.] (Boolean) — Autorise le texte long à s'étendre sur plusieurs lignes.
+- `align` [Non impl.] (String) — Aligne la cellule à gauche, au centre ou à droite.
+- `width` [Non impl.] (String) — Fixe une largeur minimale ou maximale CSS.
+- `inline_edit` [Non impl.] (Boolean) — Autorise la modification rapide depuis la cellule via Fetch API.
+- `footer_aggregate` [Non impl.] (String) — Affiche un total ou une moyenne (sum, avg, min, max, count).
+- `display_order` [Implémenté] (Integer) — Position générale de l'attribut dans le tableau et les vues.
+- `nature` [Implémenté] (Json) — Rendu spécialisé dans le tableau et le détail (ordre, icone, lien, couleur).
+- `sort_by_path` [Implémenté] (Json) — Définit un chemin Eloquent pointé pour trier via une table liée.
+- `table_column_group` [Implémenté] (String) — Rattache l'attribut à une colonne groupée déclarée dans table_column_groups.
+- `table_column_order` [Implémenté] (Integer) — Ordre d'affichage de l'attribut dans sa colonne groupée.
+- `options_source` [Implémenté] (Json) — Filtre dynamiquement un select selon un autre champ ou le contexte d'édition.
+- `on_change` [Non impl.] (Json) — Liste d'effets déclenchés (reset, set_value, fetch_fill, call_handler).
+- `visible_when` [Non impl.] (Json) — Affiche ou masque le champ selon des conditions sur d'autres champs.
+- `disabled_when` [Non impl.] (Json) — Active ou désactive le champ dynamiquement.
+- `required_when` [Non impl.] (Json) — Rend le champ requis côté client et serveur selon condition.
+- `computed` [Implémenté] (Json) — Recalcule automatiquement les champs cibles lorsque ce champ change.
+- `auto_slug_from` [Non impl.] (String) — Dérive un slug URL depuis un champ source (ex. name).
+- `transform` [Non impl.] (Json) — Normalise la valeur (trim, uppercase, lowercase) avant validation.
+- `debounce_ms` [Non impl.] (Integer) — Temps d'attente en millisecondes avant appel AJAX ou recalcul.
+- `required` [Implémenté] (Boolean) — Rend le champ obligatoire en validation FormRequest et affiche l'astérisque.
+- `validation` [Implémenté] (Json) — Règles FormRequest communes ou distinctes (create / update).
+- `confirmed` [Non impl.] (Boolean) — Génère automatiquement le second champ <attribut>_confirmation.
+- `visible_for` [Non impl.] (Json) — Contrôle d'accès fin sur la visibilité du champ.
+- `editable_for` [Implémenté] (Json) — Contrôle d'accès fin sur la modification du champ.
+- `audit_track` [Non impl.] (Boolean) — Active ou exclut explicitement le champ du journal d'historique.
+- `exportable` [Non impl.] (Boolean) — Autorise la présence du champ dans les fichiers exportés.
+- `importable` [Non impl.] (Boolean) — Autorise l'alimentation du champ lors d'un import.
+- `import_alias` [Non impl.] (String) — Nom d'en-tête attendu dans les fichiers CSV/Excel importés.
+- `pii` [Non impl.] (Boolean) — Marque le champ pour anonymisation ou règles de confidentialité.
+- `override_view` [Implémenté] (String) — Remplace le template du champ dans le tableau par une vue Blade spécifique (custom/columns/<nom>).
+- `css_class` [Non impl.] (String) — Ajoute des classes utilitaires sur le conteneur ou le champ.
+
+## Relation (`relation` — 24 directives, 3 implémentées)
+- `label` [Non impl.] (String) — Intitulé affiché sur le champ, l'onglet ou le bloc Maître-Détail.
+- `display` [Implémenté] (String) — Type d'interface (searchable_select, tags, repeater_table, relation_manager_tab).
+- `label_field` [Non impl.] (String) — Attribut affiché dans les options de sélection.
+- `subtitle_field` [Non impl.] (String) — Information secondaire affichée sous le libellé dans le sélecteur.
+- `avatar_field` [Non impl.] (String) — Image ou avatar affiché à côté de chaque option.
+- `search_fields` [Non impl.] (Json) — Colonnes interrogées lors de la recherche AJAX dans la relation.
+- `allow_quick_create` [Non impl.] (Boolean) — Ajoute un bouton + ouvrant une mini-modale de création.
+- `in_table` [Non impl.] (Boolean) — Affiche le libellé lié ou un compteur d'éléments dans la liste.
+- `link_to_record` [Non impl.] (Boolean) — Rend la valeur cliquable vers l'écran de l'entité liée.
+- `show_count_badge` [Non impl.] (Boolean) — Affiche le nombre d'enregistrements liés sur l'onglet correspondant.
+- `select_one` [Implémenté] (Json) — Génère un sélecteur ManyToOne sur une colonne entière pointant vers une entité.
+- `eager_load` [Non impl.] (Boolean) — Ajoute la relation au with([...]) pour éviter les requêtes N+1.
+- `scope` [Non impl.] (String) — Restreint les options ou enfants via un scope nommé (ex. active).
+- `order_by` [Non impl.] (Json) — Ordre de présentation des options ou lignes enfants.
+- `relation_filter` [Implémenté] (Json) — Ajoute un filtre via une chaîne BelongsTo parente dans la barre de filtres.
+- `section` [Non impl.] (String) — Place le sélecteur ou le bloc lié dans une section précise.
+- `tab` [Non impl.] (String) — Place le repeater ou la table liée dans un onglet dédié.
+- `inline_fields` [Non impl.] (Json) — Colonnes de l'entité enfant saisies dans un formulaire Maître-Détail.
+- `pivot_fields` [Non impl.] (Json) — Colonnes supplémentaires éditables sur une relation belongsToMany.
+- `min_items` [Non impl.] (Integer) — Seuil minimal de lignes dans un repeater.
+- `max_items` [Non impl.] (Integer) — Plafond de lignes autorisées dans un repeater.
+- `add_button_label` [Non impl.] (String) — Texte personnalisé du bouton d'ajout d'une ligne enfant.
+- `sortable_field` [Non impl.] (String) — Active le glisser-déposer des lignes à l'intérieur du repeater.
+- `cascade_delete_warning` [Non impl.] (String) — Message d'alerte affiché avant suppression d'un parent ayant des enfants.

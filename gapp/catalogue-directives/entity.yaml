@@ -1,0 +1,658 @@
+# Catalogue des Directives Gapp — Portée `entity` (Entité)
+version: '1.0'
+scope: entity
+label: Entité
+level: 1
+categories:
+  - key: entity.navigation
+    scope: entity
+    label: Identité & Navigation
+    order: 10
+  - key: entity.list
+    scope: entity
+    label: Liste, Tableau & Vues
+    order: 20
+  - key: entity.form
+    scope: entity
+    label: Formulaire & Mise en page
+    order: 30
+  - key: entity.workflow
+    scope: entity
+    label: Actions & Workflow
+    order: 40
+  - key: entity.security
+    scope: entity
+    label: Sécurité & Cloisonnement
+    order: 50
+  - key: entity.operations
+    scope: entity
+    label: Pilotage, Audit & Échange de données
+    order: 60
+  - key: entity.generation
+    scope: entity
+    label: Extensibilité & Génération
+    order: 70
+directives:
+  - id: entity.label
+    slug: label
+    scope: entity
+    category: entity.navigation
+    title_fr: Libellé singulier
+    type: String
+    is_implemented: false
+    description: Nom affiché dans les boutons et titres d'édition.
+    default_value: null
+    example_value: Projet
+  - id: entity.plural_label
+    slug: plural_label
+    scope: entity
+    category: entity.navigation
+    title_fr: Libellé pluriel
+    type: String
+    is_implemented: false
+    description: Nom affiché dans les menus, listes et fils d'Ariane.
+    default_value: null
+    example_value: Projets
+  - id: entity.description
+    slug: description
+    scope: entity
+    category: entity.navigation
+    title_fr: Description de l'entité
+    type: String
+    is_implemented: false
+    description: Sous-titre ou texte d'aide affiché en en-tête de page.
+    default_value: null
+    example_value: Gestion des projets pédagogiques
+  - id: entity.icon
+    slug: icon
+    scope: entity
+    category: entity.navigation
+    title_fr: Icône de navigation
+    type: String
+    is_implemented: true
+    description: Identifiant d'icône pour le menu et l'en-tête.
+    default_value: fas fa-table
+    example_value: fas fa-rocket
+    legacy_keys:
+      - iconModel
+  - id: entity.navigation_group
+    slug: navigation_group
+    scope: entity
+    category: entity.navigation
+    title_fr: Groupe de menu
+    type: String
+    is_implemented: false
+    description: Regroupe l'entité dans une section de la barre latérale.
+    default_value: null
+    example_value: Pédagogie
+  - id: entity.navigation_order
+    slug: navigation_order
+    scope: entity
+    category: entity.navigation
+    title_fr: Ordre dans le menu
+    type: Integer
+    is_implemented: false
+    description: Position numérique du lien dans son groupe de navigation.
+    default_value: null
+    example_value: 10
+  - id: entity.hidden_in_menu
+    slug: hidden_in_menu
+    scope: entity
+    category: entity.navigation
+    title_fr: Masquer dans le menu
+    type: Boolean
+    is_implemented: true
+    description: Génère le CRUD sans créer d'entrée dans la barre latérale.
+    default_value: false
+    example_value: false
+    legacy_keys:
+      - displayInSideBar
+  - id: entity.nav_badge
+    slug: nav_badge
+    scope: entity
+    category: entity.navigation
+    title_fr: Compteur de menu
+    type: Json
+    is_implemented: false
+    description: Badge dynamique affiché sur le lien (ex. éléments en attente).
+    default_value: null
+    example_value:
+      scope: pending
+      color: warning
+  - id: entity.record_title_field
+    slug: record_title_field
+    scope: entity
+    category: entity.navigation
+    title_fr: Champ titre de l'enregistrement
+    type: String
+    is_implemented: true
+    description: Attribut représentant l'objet dans les titres et sélecteurs distants.
+    default_value: null
+    example_value: titre
+    legacy_keys:
+      - displayField
+  - id: entity.views
+    slug: views
+    scope: entity
+    category: entity.list
+    title_fr: Vues disponibles
+    type: Json
+    is_implemented: true
+    description: Active plusieurs modes d'affichage (table, cards, widgets, kanban, calendar).
+    default_value: null
+    example_value:
+      - type: table
+        label: Vue Tableau
+        icon: fas fa-table
+    legacy_keys:
+      - viewType
+  - id: entity.default_view
+    slug: default_view
+    scope: entity
+    category: entity.list
+    title_fr: Vue par défaut
+    type: String
+    is_implemented: true
+    description: Mode d'affichage ouvert initialement sur la page liste.
+    default_value: table
+    example_value: table
+    legacy_keys:
+      - viewType
+  - id: entity.table_columns
+    slug: table_columns
+    scope: entity
+    category: entity.list
+    title_fr: Colonnes du tableau
+    type: Json
+    is_implemented: false
+    description: Liste et ordre explicite des colonnes visibles.
+    default_value: null
+    example_value:
+      - titre
+      - statut
+      - date_debut
+  - id: entity.default_sort
+    slug: default_sort
+    scope: entity
+    category: entity.list
+    title_fr: Tri par défaut
+    type: Json
+    is_implemented: false
+    description: Colonne et sens de tri (asc / desc) appliqués à l'ouverture.
+    default_value: null
+    example_value:
+      field: created_at
+      direction: desc
+  - id: entity.per_page
+    slug: per_page
+    scope: entity
+    category: entity.list
+    title_fr: Éléments par page
+    type: Integer
+    is_implemented: false
+    description: Nombre de lignes chargées par page pour cette entité.
+    default_value: 25
+    example_value: 25
+  - id: entity.per_page_options
+    slug: per_page_options
+    scope: entity
+    category: entity.list
+    title_fr: Options de pagination
+    type: Json
+    is_implemented: false
+    description: Choix proposés à l'utilisateur (ex. 15, 30, 50, 100).
+    default_value: null
+    example_value:
+      - 15
+      - 30
+      - 50
+      - 100
+  - id: entity.density
+    slug: density
+    scope: entity
+    category: entity.list
+    title_fr: Densité d'affichage
+    type: String
+    is_implemented: false
+    description: Espacement des lignes (compact, normal, relaxed).
+    default_value: normal
+    example_value: compact
+  - id: entity.search
+    slug: search
+    scope: entity
+    category: entity.list
+    title_fr: Recherche globale
+    type: Json
+    is_implemented: false
+    description: Active la barre de recherche et liste les champs interrogés.
+    default_value: null
+    example_value:
+      enabled: true
+      fields:
+        - titre
+        - code
+  - id: entity.quick_tabs
+    slug: quick_tabs
+    scope: entity
+    category: entity.list
+    title_fr: Onglets de filtrage rapide
+    type: Json
+    is_implemented: false
+    description: Onglets prédéfinis au-dessus du tableau avec compteurs optionnels.
+    default_value: null
+    example_value:
+      - key: all
+        label: Tous
+      - key: active
+        label: Actifs
+  - id: entity.filters
+    slug: filters
+    scope: entity
+    category: entity.list
+    title_fr: Filtres de liste
+    type: Json
+    is_implemented: false
+    description: Définit le panneau de filtres multicritères.
+    default_value: null
+    example_value:
+      layout: inline
+  - id: entity.row_click_action
+    slug: row_click_action
+    scope: entity
+    category: entity.list
+    title_fr: Action au clic sur ligne
+    type: String
+    is_implemented: false
+    description: Comportement au clic (view, edit, none).
+    default_value: none
+    example_value: view
+  - id: entity.reorderable
+    slug: reorderable
+    scope: entity
+    category: entity.list
+    title_fr: Réordonnancement glisser-déposer
+    type: Json
+    is_implemented: false
+    description: Active le drag-and-drop des lignes sur une colonne de position.
+    default_value: null
+    example_value:
+      field: ordre
+  - id: entity.soft_deletes_ui
+    slug: soft_deletes_ui
+    scope: entity
+    category: entity.list
+    title_fr: Interface de corbeille
+    type: Boolean
+    is_implemented: false
+    description: Ajoute le filtre Corbeille et les actions de restauration.
+    default_value: false
+    example_value: true
+  - id: entity.table_column_groups
+    slug: table_column_groups
+    scope: entity
+    category: entity.list
+    title_fr: Colonnes groupées du tableau
+    type: Json
+    is_implemented: true
+    description: Regroupe plusieurs attributs dans une seule colonne de tableau avec rendu partiel.
+    default_value: null
+    example_value:
+      menu_principal:
+        label: Menu
+        order: 3
+        sortable: label
+    legacy_keys:
+      - viewTableGroups
+  - id: entity.form_mode
+    slug: form_mode
+    scope: entity
+    category: entity.form
+    title_fr: Mode d'ouverture du formulaire
+    type: String
+    is_implemented: true
+    description: Affichage en page, modal, fullscreen ou tiroir latéral (drawer).
+    default_value: modal
+    example_value: fullscreen
+    legacy_keys:
+      - editOnFullScreen
+  - id: entity.form_layout
+    slug: form_layout
+    scope: entity
+    category: entity.form
+    title_fr: Style de mise en page
+    type: String
+    is_implemented: false
+    description: Organisation en vue simple (single), sections, tabs ou wizard.
+    default_value: single
+    example_value: sections
+    legacy_keys:
+      - viewFormVariant
+  - id: entity.grid_columns
+    slug: grid_columns
+    scope: entity
+    category: entity.form
+    title_fr: Colonnes de la grille
+    type: Integer
+    is_implemented: false
+    description: Nombre de colonnes CSS de la grille du formulaire (ex. 12).
+    default_value: 12
+    example_value: 12
+    legacy_keys:
+      - viewFormGrid
+  - id: entity.sections
+    slug: sections
+    scope: entity
+    category: entity.form
+    title_fr: Sections du formulaire
+    type: Json
+    is_implemented: true
+    description: Déclare les blocs visuels regroupant les champs.
+    default_value: null
+    example_value:
+      infos:
+        label: Infos générales
+        order: 10
+        icon: fas fa-info-circle
+    legacy_keys:
+      - viewFormGroups
+  - id: entity.tabs
+    slug: tabs
+    scope: entity
+    category: entity.form
+    title_fr: Onglets du formulaire
+    type: Json
+    is_implemented: true
+    description: Déclare les onglets et leurs sections rattachées.
+    default_value: null
+    example_value:
+      tab_details:
+        label: Détails
+        order: 10
+    legacy_keys:
+      - viewFormSections
+  - id: entity.custom_blocks
+    slug: custom_blocks
+    scope: entity
+    category: entity.form
+    title_fr: Blocs HTML libres
+    type: Json
+    is_implemented: false
+    description: Insère des vues Blade personnalisées dans la grille du formulaire.
+    default_value: null
+    example_value:
+      - view: custom._preview
+        section: infos
+  - id: entity.autosave_draft
+    slug: autosave_draft
+    scope: entity
+    category: entity.form
+    title_fr: Sauvegarde automatique en brouillon
+    type: Boolean
+    is_implemented: false
+    description: Préserve la saisie en cours contre les pertes accidentelles.
+    default_value: false
+    example_value: true
+  - id: entity.save_and_create_another
+    slug: save_and_create_another
+    scope: entity
+    category: entity.form
+    title_fr: Action après création / Enchaînement
+    type: String
+    is_implemented: true
+    description: Définit le comportement après création (close, edit, create_another).
+    default_value: close
+    example_value: edit
+    legacy_keys:
+      - afterCreateAction
+  - id: entity.confirm_unsaved_changes
+    slug: confirm_unsaved_changes
+    scope: entity
+    category: entity.form
+    title_fr: Confirmation avant départ
+    type: Boolean
+    is_implemented: false
+    description: Alerte si l'utilisateur quitte avec des modifications non enregistrées.
+    default_value: false
+    example_value: true
+  - id: entity.show_sections
+    slug: show_sections
+    scope: entity
+    category: entity.form
+    title_fr: Sections de la fiche détail
+    type: Json
+    is_implemented: true
+    description: Organise la fiche détail (_show.blade.php) en blocs ordonnés.
+    default_value: null
+    example_value:
+      infos:
+        label: Infos générales
+        order: 1
+    legacy_keys:
+      - viewShowGroups
+  - id: entity.show_tabs
+    slug: show_tabs
+    scope: entity
+    category: entity.form
+    title_fr: Onglets de la fiche détail
+    type: Json
+    is_implemented: true
+    description: Déclare les grands onglets ou sections de la fiche détail (_show.blade.php).
+    default_value: null
+    example_value:
+      tab_details:
+        label: Détails
+        order: 10
+    legacy_keys:
+      - viewShowSections
+  - id: entity.standard_actions
+    slug: standard_actions
+    scope: entity
+    category: entity.workflow
+    title_fr: Actions CRUD standard
+    type: Json
+    is_implemented: false
+    description: Active ou désactive create, view, edit, delete, restore.
+    default_value: null
+    example_value:
+      create: true
+      view: true
+      edit: true
+      delete: true
+  - id: entity.custom_actions
+    slug: custom_actions
+    scope: entity
+    category: entity.workflow
+    title_fr: Actions personnalisées
+    type: Json
+    is_implemented: true
+    description: Boutons d'en-tête (header), de ligne (row) ou de masse (bulk).
+    default_value: null
+    example_value:
+      header: []
+      row: []
+    legacy_keys:
+      - entityActions
+      - indexActions
+      - linksAction
+  - id: entity.workflow
+    slug: workflow
+    scope: entity
+    category: entity.workflow
+    title_fr: Machine à états et transitions
+    type: Json
+    is_implemented: false
+    description: Définit les transitions autorisées, permissions et motifs obligatoires.
+    default_value: null
+    example_value:
+      field: statut
+      transitions: []
+  - id: entity.notifications
+    slug: notifications
+    scope: entity
+    category: entity.workflow
+    title_fr: Notifications métier
+    type: Json
+    is_implemented: false
+    description: Déclenche des alertes (email/application) sur événements CRUD.
+    default_value: null
+    example_value:
+      - event: created
+        channels:
+          - database
+  - id: entity.permissions
+    slug: permissions
+    scope: entity
+    category: entity.security
+    title_fr: Permissions et rôles
+    type: Json
+    is_implemented: false
+    description: Préfixe, capacités (abilities) et matrice d'accès par rôle.
+    default_value: null
+    example_value:
+      prefix: projet
+      abilities:
+        - index
+        - create
+        - edit
+        - destroy
+  - id: entity.data_scope
+    slug: data_scope
+    scope: entity
+    category: entity.security
+    title_fr: Cloisonnement des données
+    type: Json
+    is_implemented: true
+    description: Restreint les requêtes au propriétaire (owner) ou au rôle connecté.
+    default_value: null
+    example_value:
+      - role: formateur
+        dataScope: scope
+        userModelName: Formateur
+        ownerRelationPath: formateur.user
+    legacy_keys:
+      - ownedByUser
+      - scopeDataByRole
+  - id: entity.system_context_scope
+    slug: system_context_scope
+    scope: entity
+    category: entity.security
+    title_fr: Portée contextuelle système
+    type: Json
+    is_implemented: true
+    description: Déclare les scopes contextuels globaux (ex. annee_formation_id) filtrés et pré-remplis automatiquement.
+    default_value: null
+    example_value:
+      - key: annee_formation
+        column: annee_formation_id
+        autoFilter: true
+    legacy_keys:
+      - systemContextScope
+  - id: entity.analytics
+    slug: analytics
+    scope: entity
+    category: entity.operations
+    title_fr: Indicateurs et KPI
+    type: Json
+    is_implemented: true
+    description: Cartes statistiques dynamiques affichées au-dessus de la liste.
+    default_value: null
+    example_value:
+      - field: filiere_id
+        modelName: Filiere
+        relation: modules
+        icon: fas fa-chart-pie
+    legacy_keys:
+      - relationStats
+  - id: entity.data_exchange
+    slug: data_exchange
+    scope: entity
+    category: entity.operations
+    title_fr: Import et export de données
+    type: Json
+    is_implemented: false
+    description: Configuration CSV/Excel/PDF, clé de déduplication et modèle d'import.
+    default_value: null
+    example_value:
+      export:
+        - xlsx
+        - csv
+      import: true
+  - id: entity.audit
+    slug: audit
+    scope: entity
+    category: entity.operations
+    title_fr: Journal d'audit
+    type: Json
+    is_implemented: false
+    description: Suivi des modifications avant/après et onglet Historique.
+    default_value: null
+    example_value:
+      enabled: true
+      tab: true
+  - id: entity.slots
+    slug: slots
+    scope: entity
+    category: entity.generation
+    title_fr: Slots d'injection HTML
+    type: Json
+    is_implemented: false
+    description: Chemins de vues injectées aux crochets @includeIf de l'écran.
+    default_value: null
+    example_value:
+      before_table: custom._banner
+  - id: entity.mixins
+    slug: mixins
+    scope: entity
+    category: entity.generation
+    title_fr: Mixins réutilisables
+    type: Json
+    is_implemented: false
+    description: Liste des fragments de métadonnées fusionnés dans l'entité.
+    default_value: null
+    example_value:
+      - auditable
+      - sortable
+  - id: entity.generation
+    slug: generation
+    scope: entity
+    category: entity.generation
+    title_fr: Options de génération
+    type: String
+    is_implemented: true
+    description: Mode de génération de l'entité (full_crud, embedded_crud, business_only, none).
+    default_value: business_only
+    example_value: full_crud
+    legacy_keys:
+      - generationMode
+  - id: entity.creation_order
+    slug: creation_order
+    scope: entity
+    category: entity.generation
+    title_fr: Ordre de création et migration
+    type: Integer
+    is_implemented: true
+    description: Ordre de génération des seeders et exports du modèle dans son package.
+    default_value: 0
+    example_value: 10
+    legacy_keys:
+      - creationOrder
+  - id: entity.storage_driver
+    slug: storage_driver
+    scope: entity
+    category: entity.generation
+    title_fr: Moteur de stockage
+    type: String
+    is_implemented: true
+    description: 'Stockage de l''entité : sql (Eloquent MySQL par défaut) ou yaml (YamlBase3Service sans table SQL).'
+    default_value: sql
+    example_value: yaml
+  - id: entity.storage_file
+    slug: storage_file
+    scope: entity
+    category: entity.generation
+    title_fr: Fichier ou dossier YAML source
+    type: String
+    is_implemented: true
+    description: Chemin relatif du fichier ou dossier YAML utilisé lorsque storage_driver vaut yaml.
+    default_value: null
+    example_value: modules/PkgBlog/Database/data/tags.yaml

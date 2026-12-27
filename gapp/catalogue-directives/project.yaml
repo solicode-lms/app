@@ -1,0 +1,81 @@
+# Catalogue des Directives Gapp — Portée `project` (Projet)
+version: '1.0'
+scope: project
+label: Projet
+level: 0
+categories:
+  - key: project.global
+    scope: project
+    label: Conventions globales
+    order: 1
+directives:
+  - id: project.locale
+    slug: locale
+    scope: project
+    category: project.global
+    title_fr: Langue par défaut
+    type: String
+    is_implemented: false
+    description: Définit la langue des libellés et messages générés.
+    default_value: fr
+    example_value: fr
+  - id: project.currency
+    slug: currency
+    scope: project
+    category: project.global
+    title_fr: Devise par défaut
+    type: String
+    is_implemented: false
+    description: Devise appliquée aux champs monétaires sans surcharge locale.
+    default_value: MAD
+    example_value: MAD
+  - id: project.date_format
+    slug: date_format
+    scope: project
+    category: project.global
+    title_fr: Format de date global
+    type: String
+    is_implemented: false
+    description: Format d'affichage standard des dates et heures.
+    default_value: d/m/Y
+    example_value: d/m/Y
+  - id: project.theme
+    slug: theme
+    scope: project
+    category: project.global
+    title_fr: Thème et tokens UI
+    type: String
+    is_implemented: false
+    description: Dictionnaire global des classes CSS (boutons, badges, tableaux).
+    default_value: indigo
+    example_value: indigo
+  - id: project.stubs_preset
+    slug: stubs_preset
+    scope: project
+    category: project.global
+    title_fr: Jeu de templates par défaut
+    type: String
+    is_implemented: false
+    description: Sélectionne le jeu de stubs cible (ex. Tailwind + Preline + Alpine).
+    default_value: activeui-tailwind-alpine
+    example_value: activeui-tailwind-alpine
+  - id: project.default_per_page
+    slug: default_per_page
+    scope: project
+    category: project.global
+    title_fr: Pagination par défaut
+    type: Integer
+    is_implemented: false
+    description: Nombre d'éléments affichés par page sur toutes les listes.
+    default_value: 25
+    example_value: 25
+  - id: project.generation_strategy
+    slug: generation_strategy
+    scope: project
+    category: project.global
+    title_fr: Stratégie de génération
+    type: String
+    is_implemented: false
+    description: Politique par défaut (generation_gap, overwrite, skip_existing).
+    default_value: generation_gap
+    example_value: generation_gap

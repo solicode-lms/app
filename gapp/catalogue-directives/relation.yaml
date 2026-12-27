@@ -1,0 +1,279 @@
+# Catalogue des Directives Gapp — Portée `relation` (Relation)
+version: '1.0'
+scope: relation
+label: Relation
+level: 3
+categories:
+  - key: relation.display
+    scope: relation
+    label: Affichage & Sélection
+    order: 200
+  - key: relation.query
+    scope: relation
+    label: Requêtage & Performance
+    order: 210
+  - key: relation.nested
+    scope: relation
+    label: Édition Maître-Détail & Pivot
+    order: 220
+directives:
+  - id: relation.label
+    slug: label
+    scope: relation
+    category: relation.display
+    title_fr: Libellé de la relation
+    type: String
+    is_implemented: false
+    description: Intitulé affiché sur le champ, l'onglet ou le bloc Maître-Détail.
+    default_value: null
+    example_value: Tags associés
+  - id: relation.display
+    slug: display
+    scope: relation
+    category: relation.display
+    title_fr: Mode d'affichage
+    type: String
+    is_implemented: true
+    description: Type d'interface (searchable_select, tags, repeater_table, relation_manager_tab).
+    default_value: null
+    example_value: relation_manager_tab
+    legacy_keys:
+      - editHasMany
+  - id: relation.label_field
+    slug: label_field
+    scope: relation
+    category: relation.display
+    title_fr: Champ libellé distant
+    type: String
+    is_implemented: false
+    description: Attribut affiché dans les options de sélection.
+    default_value: null
+    example_value: nom
+  - id: relation.subtitle_field
+    slug: subtitle_field
+    scope: relation
+    category: relation.display
+    title_fr: Champ sous-titre distant
+    type: String
+    is_implemented: false
+    description: Information secondaire affichée sous le libellé dans le sélecteur.
+    default_value: null
+    example_value: email
+  - id: relation.avatar_field
+    slug: avatar_field
+    scope: relation
+    category: relation.display
+    title_fr: Champ miniature distant
+    type: String
+    is_implemented: false
+    description: Image ou avatar affiché à côté de chaque option.
+    default_value: null
+    example_value: photo_url
+  - id: relation.search_fields
+    slug: search_fields
+    scope: relation
+    category: relation.display
+    title_fr: Champs de recherche distants
+    type: Json
+    is_implemented: false
+    description: Colonnes interrogées lors de la recherche AJAX dans la relation.
+    default_value: null
+    example_value:
+      - nom
+      - prenom
+  - id: relation.allow_quick_create
+    slug: allow_quick_create
+    scope: relation
+    category: relation.display
+    title_fr: Création rapide intégrée
+    type: Boolean
+    is_implemented: false
+    description: Ajoute un bouton + ouvrant une mini-modale de création.
+    default_value: false
+    example_value: true
+  - id: relation.in_table
+    slug: in_table
+    scope: relation
+    category: relation.display
+    title_fr: Affichage dans le tableau parent
+    type: Boolean
+    is_implemented: false
+    description: Affiche le libellé lié ou un compteur d'éléments dans la liste.
+    default_value: false
+    example_value: true
+  - id: relation.link_to_record
+    slug: link_to_record
+    scope: relation
+    category: relation.display
+    title_fr: Lien vers la fiche liée
+    type: Boolean
+    is_implemented: false
+    description: Rend la valeur cliquable vers l'écran de l'entité liée.
+    default_value: false
+    example_value: true
+  - id: relation.show_count_badge
+    slug: show_count_badge
+    scope: relation
+    category: relation.display
+    title_fr: Badge de comptage
+    type: Boolean
+    is_implemented: false
+    description: Affiche le nombre d'enregistrements liés sur l'onglet correspondant.
+    default_value: false
+    example_value: true
+  - id: relation.select_one
+    slug: select_one
+    scope: relation
+    category: relation.display
+    title_fr: Sélecteur relation unique
+    type: Json
+    is_implemented: true
+    description: Génère un sélecteur ManyToOne sur une colonne entière pointant vers une entité.
+    default_value: null
+    example_value:
+      type: Entity
+      iModelName: Filiere
+      functionName: all
+    legacy_keys:
+      - selectOne
+  - id: relation.eager_load
+    slug: eager_load
+    scope: relation
+    category: relation.query
+    title_fr: Chargement anticipé
+    type: Boolean
+    is_implemented: false
+    description: Ajoute la relation au with([...]) pour éviter les requêtes N+1.
+    default_value: false
+    example_value: true
+  - id: relation.scope
+    slug: scope
+    scope: relation
+    category: relation.query
+    title_fr: Filtre Eloquent par défaut
+    type: String
+    is_implemented: false
+    description: Restreint les options ou enfants via un scope nommé (ex. active).
+    default_value: null
+    example_value: active
+  - id: relation.order_by
+    slug: order_by
+    scope: relation
+    category: relation.query
+    title_fr: Tri par défaut des liés
+    type: Json
+    is_implemented: false
+    description: Ordre de présentation des options ou lignes enfants.
+    default_value: null
+    example_value:
+      field: ordre
+      direction: asc
+  - id: relation.relation_filter
+    slug: relation_filter
+    scope: relation
+    category: relation.query
+    title_fr: Filtre via relation parente indirecte
+    type: Json
+    is_implemented: true
+    description: Ajoute un filtre via une chaîne BelongsTo parente dans la barre de filtres.
+    default_value: null
+    example_value:
+      - path: UniteApprentissage.Micro_competence_id
+        iModelName: MicroCompetence
+        relationType: ManyToOne
+    legacy_keys:
+      - relationFilter
+  - id: relation.section
+    slug: section
+    scope: relation
+    category: relation.nested
+    title_fr: Section d'emplacement
+    type: String
+    is_implemented: false
+    description: Place le sélecteur ou le bloc lié dans une section précise.
+    default_value: null
+    example_value: relations
+  - id: relation.tab
+    slug: tab
+    scope: relation
+    category: relation.nested
+    title_fr: Onglet d'emplacement
+    type: String
+    is_implemented: false
+    description: Place le repeater ou la table liée dans un onglet dédié.
+    default_value: null
+    example_value: tab_enfants
+  - id: relation.inline_fields
+    slug: inline_fields
+    scope: relation
+    category: relation.nested
+    title_fr: Champs éditables en ligne
+    type: Json
+    is_implemented: false
+    description: Colonnes de l'entité enfant saisies dans un formulaire Maître-Détail.
+    default_value: null
+    example_value:
+      - titre
+      - ordre
+  - id: relation.pivot_fields
+    slug: pivot_fields
+    scope: relation
+    category: relation.nested
+    title_fr: Champs de table pivot
+    type: Json
+    is_implemented: false
+    description: Colonnes supplémentaires éditables sur une relation belongsToMany.
+    default_value: null
+    example_value:
+      - coefficient
+      - role
+  - id: relation.min_items
+    slug: min_items
+    scope: relation
+    category: relation.nested
+    title_fr: Nombre minimal d'éléments
+    type: Integer
+    is_implemented: false
+    description: Seuil minimal de lignes dans un repeater.
+    default_value: null
+    example_value: 1
+  - id: relation.max_items
+    slug: max_items
+    scope: relation
+    category: relation.nested
+    title_fr: Nombre maximal d'éléments
+    type: Integer
+    is_implemented: false
+    description: Plafond de lignes autorisées dans un repeater.
+    default_value: null
+    example_value: 20
+  - id: relation.add_button_label
+    slug: add_button_label
+    scope: relation
+    category: relation.nested
+    title_fr: Libellé du bouton d'ajout
+    type: String
+    is_implemented: false
+    description: Texte personnalisé du bouton d'ajout d'une ligne enfant.
+    default_value: null
+    example_value: Ajouter une ligne
+  - id: relation.sortable_field
+    slug: sortable_field
+    scope: relation
+    category: relation.nested
+    title_fr: Champ d'ordre des lignes
+    type: String
+    is_implemented: false
+    description: Active le glisser-déposer des lignes à l'intérieur du repeater.
+    default_value: null
+    example_value: ordre
+  - id: relation.cascade_delete_warning
+    slug: cascade_delete_warning
+    scope: relation
+    category: relation.nested
+    title_fr: Avertissement de suppression
+    type: String
+    is_implemented: false
+    description: Message d'alerte affiché avant suppression d'un parent ayant des enfants.
+    default_value: null
+    example_value: Les éléments liés seront également supprimés.
