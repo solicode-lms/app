@@ -1,0 +1,20 @@
+# Données YAML gérées par Gapp (`tag`)
+items:
+  - id: 1
+    nom: Laravel
+    description: Framework PHP moderne pour le back-end de SoliLMS.
+    reference: tag-laravel
+    created_at: "2026-12-27T00:00:00Z"
+    updated_at: "2026-12-27T00:00:00Z"
+  - id: 2
+    nom: Tailwind CSS
+    description: Design System utilitaire ActiveUI.
+    reference: tag-tailwind-css
+    created_at: "2026-12-27T00:00:00Z"
+    updated_at: "2026-12-27T00:00:00Z"
+  - id: 3
+    nom: Alpine.js
+    description: Interactivité front-end légère sans jQuery.
+    reference: tag-alpine-js
+    created_at: "2026-12-27T00:00:00Z"
+    updated_at: "2026-12-27T00:00:00Z"

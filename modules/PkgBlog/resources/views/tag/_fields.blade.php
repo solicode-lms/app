@@ -23,7 +23,6 @@
         'defaultFields' => [
             'nom' => '',
             'description' => '',
-            'articles' => [],
         ],
         'urls' => [
             'store' => route('tags.store'),
@@ -130,41 +129,6 @@
                     ></textarea>
 
                     <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
-                </div>
-
-
-                <div class="md:col-span-6" x-show="canEditField('articles')">
-                    <div class="mb-1 flex items-center gap-2">
-                        <input
-                            x-show="mode === 'bulk'"
-                            x-cloak
-                            type="checkbox"
-                            class="aui-checkbox"
-                            value="articles"
-                            x-model="bulkFields"
-                            id="{{ $modalIdPrefix }}_bulk_field_articles"
-                            title="{{ __('Appliquer ce champ à tous les éléments sélectionnés') }}"
-                        >
-                        <label for="{{ $modalIdPrefix }}_articles" class="aui-label mb-0">
-                            <span>{{ ucfirst(__('PkgBlog::article.plural')) }}</span>
-                        </label>
-                    </div>
-                    <select
-                        id="{{ $modalIdPrefix }}_articles"
-                        name="articles[]"
-                        class="aui-select select2"
-                        :class="{ 'aui-input-error': errors.articles }"
-                        :disabled="isLocked('articles') || isReadOnly('articles')"
-                        multiple="multiple"
-                    >
-                        @foreach(($articles ?? collect()) as $article)
-                            <option value="{{ $article->id }}">
-                                {{ $article }}
-                            </option>
-                        @endforeach
-                    </select>
-
-                    <p class="aui-error" x-show="errors.articles" x-text="errors.articles?.[0]"></p>
                 </div>
 
 

@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['nom'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
     ];
 
     $resolvedInitialFilters = $isMany
@@ -78,7 +78,6 @@
             $includeModals = true;
         }
         $editableFields = $editableFields ?? ($tag_editableFields ?? []);
-        $articles = $articles ?? ($tag_relationData['articles'] ?? collect());
 
         $gridConfig['channel'] = $channel;
         $gridConfig['scope'] = $v1Scope;
@@ -102,7 +101,7 @@
     @if(!$isMany)
         <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
-            icon="fas fa-table"
+            icon="fas fa-tags"
             title="{{ $tag_title ?? __('PkgBlog::tag.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],
@@ -280,7 +279,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgBlog::tag._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgBlog::tag._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -327,7 +326,6 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
         'lockedFields' => $lockedFields,
-        'articles' => $articles ?? collect(),
         'editableFields' => $editableFields ?? [],
     ])
     @include('PkgBlog::tag._show', [

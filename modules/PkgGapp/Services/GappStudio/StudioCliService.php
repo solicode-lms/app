@@ -147,7 +147,7 @@ class StudioCliService
     protected function runRawGappCommand(array $args, ?array $modelEntry): array
     {
         $audit = $modelEntry
-            ? app(CrudCustomizationAnalyzerService::class)->inspectModel($this->yamlRepo->toVirtualEModel($modelEntry))
+            ? app(CrudCustomizationAnalyzerService::class)->inspectModel($modelEntry)
             : null;
 
         if (app()->runningUnitTests()) {

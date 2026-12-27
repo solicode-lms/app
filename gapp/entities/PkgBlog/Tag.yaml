@@ -1,8 +1,10 @@
 # Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
 entity:
   generation: full_crud
+  storage_driver: yaml
+  storage_file: modules/PkgBlog/Database/data/tags.yaml
   creation_order: 124
-  icon: fas fa-table
+  icon: fas fa-tags
   hidden_in_menu: false
   record_title_field: nom
 attributes:
@@ -34,7 +36,3 @@ attributes:
     col_span: 6
     sortable: true
     display_order: 6
-relations:
-  articles:
-    col_span: 6
-    display_order: 7

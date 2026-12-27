@@ -1,7 +1,9 @@
-# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+# Schéma YAML autonome (`storage_driver: yaml` — ignoré par `gapp sync`)
 entity: Tag
 module: PkgBlog
 table: tags
+storage_driver: yaml
+storage_file: modules/PkgBlog/Database/data/tags.yaml
 is_pivot: false
 columns:
   id:
@@ -36,14 +38,3 @@ columns:
     type: Date
     nullable: true
     field_order: 6
-relations:
-  articles:
-    reference: tags_articles_article_tag_m2m
-    field_reference: tags_articles_article_tag_m2m_m2m
-    field_name: Article
-    type: ManyToMany
-    target: Article
-    column_name: tag_id
-    through: article_tag
-    with_column: article_id
-    field_order: 7

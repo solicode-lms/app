@@ -2,24 +2,22 @@
 
 namespace Modules\PkgGapp\Services\GappStudio;
 
-use Illuminate\Support\Collection;
 use Modules\Core\App\Exceptions\BlException;
-use Modules\PkgGapp\Models\EDataField;
-use Modules\PkgGapp\Models\EModel;
-use Modules\PkgGapp\Models\EPackage;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Dépôt YAML-First SSOT (`gapp/`) pour Gapp Studio (100 % symfony/yaml, zéro requête BDD Gapp).
+ * Dépôt YAML-First SSOT (`gapp/`) pour Gapp Studio et les CRUDs YAML `PkgGapp` (100 % symfony/yaml, zéro SQL Gapp).
  *
  * Structure lue/écrite :
- * - `gapp/catalogue-directives.yaml` (lecture)
- * - `gapp/project.yaml` (lecture / écriture directives globales `project.global`)
- * - `gapp/schemas/<Module>/<Entity>.schema.yaml` (lecture ; création champ calculable uniquement)
- * - `gapp/entities/<Module>/<Entity>.yaml` (lecture / écriture directe des directives appliquées)
+ * - `gapp/catalogue-directives/{project,entity,attribute,relation}.yaml` + `INDEX.md` (catalogue de directives)
+ * - `gapp/project.yaml` (directives globales `project.global` + modules)
+ * - `gapp/schemas/<Module>/<Entity>.schema.yaml` (schéma physique SQL / YAML)
+ * - `gapp/entities/<Module>/<Entity>.yaml` (directives appliquées)
  */
 class YamlGappRepository
 {
+    public const CATALOG_SCOPES = ['project', 'entity', 'attribute', 'relation'];
+
     private string $gappDir;
 
     /** @var array<string, mixed>|null */
@@ -89,13 +87,28 @@ class YamlGappRepository
         $this->indexCache = null;
     }
 
+    public function getCatalogDir(): string
+    {
+        return $this->gappDir . DIRECTORY_SEPARATOR . 'catalogue-directives';
+    }
+
+    public function getCatalogScopeFilePath(string $scope): string
+    {
+        $norm = $this->normalizeScope($scope);
+        return $this->getCatalogDir() . DIRECTORY_SEPARATOR . "{$norm}.yaml";
+    }
+
     public function hasYamlStore(): bool
     {
-        return is_file($this->gappDir . DIRECTORY_SEPARATOR . 'catalogue-directives.yaml')
-            && is_dir($this->gappDir . DIRECTORY_SEPARATOR . 'schemas');
+        $hasCatalog = is_dir($this->getCatalogDir())
+            || is_file($this->gappDir . DIRECTORY_SEPARATOR . 'catalogue-directives.yaml');
+
+        return $hasCatalog && is_dir($this->gappDir . DIRECTORY_SEPARATOR . 'schemas');
     }
 
     /**
+     * Charge les 4 fichiers du catalogue (`gapp/catalogue-directives/{project,entity,attribute,relation}.yaml`).
+     *
      * @return array<string, mixed>
      */
     public function getCatalog(): array
@@ -104,31 +117,67 @@ class YamlGappRepository
             return $this->catalogCache;
         }
 
-        $path = $this->gappDir . DIRECTORY_SEPARATOR . 'catalogue-directives.yaml';
-        if (!is_file($path)) {
-            return $this->catalogCache = ['version' => '1.0', 'scopes' => [], 'categories' => [], 'directives' => []];
-        }
+        $version = '1.0';
+        $scopes = self::CATALOG_SCOPES;
+        $categories = [];
+        $rawDirectives = [];
 
-        $parsed = Yaml::parseFile($path);
-        if (!is_array($parsed)) {
-            return $this->catalogCache = ['version' => '1.0', 'scopes' => [], 'categories' => [], 'directives' => []];
+        $catalogDir = $this->getCatalogDir();
+        if (is_dir($catalogDir)) {
+            foreach (self::CATALOG_SCOPES as $scopeName) {
+                $scopePath = $catalogDir . DIRECTORY_SEPARATOR . "{$scopeName}.yaml";
+                if (!is_file($scopePath)) {
+                    continue;
+                }
+                $parsed = Yaml::parseFile($scopePath);
+                if (!is_array($parsed)) {
+                    continue;
+                }
+                if (!empty($parsed['version'])) {
+                    $version = (string) $parsed['version'];
+                }
+                foreach (($parsed['categories'] ?? []) as $cat) {
+                    $catStr = (string) $cat;
+                    if ($catStr !== '' && !in_array($catStr, $categories, true)) {
+                        $categories[] = $catStr;
+                    }
+                }
+                foreach (($parsed['directives'] ?? []) as $entry) {
+                    if (is_array($entry) && !empty($entry['slug'])) {
+                        $entry['scope'] = (string) ($entry['scope'] ?? $scopeName);
+                        $rawDirectives[] = $entry;
+                    }
+                }
+            }
+        } else {
+            // Repli rétro-compatible si fichier monolithique présent dans un dossier de test
+            $legacyPath = $this->gappDir . DIRECTORY_SEPARATOR . 'catalogue-directives.yaml';
+            if (is_file($legacyPath)) {
+                $parsed = Yaml::parseFile($legacyPath);
+                if (is_array($parsed)) {
+                    $version = (string) ($parsed['version'] ?? '1.0');
+                    $scopes = is_array($parsed['scopes'] ?? null) ? $parsed['scopes'] : self::CATALOG_SCOPES;
+                    $categories = is_array($parsed['categories'] ?? null) ? $parsed['categories'] : [];
+                    $rawDirectives = is_array($parsed['directives'] ?? null) ? $parsed['directives'] : [];
+                }
+            }
         }
 
         $directives = [];
         $byId = [];
         $byScopeSlug = [];
-        foreach (array_values($parsed['directives'] ?? []) as $idx => $entry) {
+        foreach (array_values($rawDirectives) as $idx => $entry) {
             if (!is_array($entry) || empty($entry['slug'])) {
                 continue;
             }
             $numId = $idx + 1;
-            $scope = (string) ($entry['scope'] ?? 'attribute');
+            $scope = $this->normalizeScope((string) ($entry['scope'] ?? 'attribute'));
             $slug = (string) $entry['slug'];
             $item = [
                 'id' => $numId,
                 'key' => "{$scope}.{$slug}",
                 'slug' => $slug,
-                'reference' => $slug,
+                'reference' => "{$scope}.{$slug}",
                 'name' => $slug,
                 'scope' => $scope,
                 'category' => (string) ($entry['category'] ?? ''),
@@ -146,13 +195,187 @@ class YamlGappRepository
         }
 
         return $this->catalogCache = [
-            'version' => (string) ($parsed['version'] ?? '1.0'),
-            'scopes' => $parsed['scopes'] ?? [],
-            'categories' => $parsed['categories'] ?? [],
+            'version' => $version,
+            'scopes' => $scopes,
+            'categories' => $categories,
             'directives' => $directives,
             'by_id' => $byId,
             'by_scope_slug' => $byScopeSlug,
         ];
+    }
+
+    /**
+     * Enregistre ou met à jour une définition de directive dans `gapp/catalogue-directives/<scope>.yaml` et régénère `INDEX.md`.
+     *
+     * @param array<string, mixed> $entry
+     * @return array<string, mixed>
+     * @throws BlException
+     */
+    public function saveDirectiveDefinition(array $entry, ?string $previousScope = null, ?string $previousSlug = null): array
+    {
+        $scope = $this->normalizeScope((string) ($entry['scope'] ?? 'attribute'));
+        if (!in_array($scope, self::CATALOG_SCOPES, true)) {
+            throw new BlException(__('Portée de directive invalide (:scope).', ['scope' => $scope]));
+        }
+
+        $slug = trim((string) ($entry['slug'] ?? ''));
+        if (!preg_match('/^[a-z][a-z0-9_]*$/', $slug)) {
+            throw new BlException(__('Le slug de directive doit être en snake_case (a-z, 0-9, _).'));
+        }
+
+        // Si la portée ou le slug a changé, supprimer l'ancienne entrée
+        if ($previousScope !== null && $previousSlug !== null) {
+            $normPrevScope = $this->normalizeScope($previousScope);
+            if ($normPrevScope !== $scope || $previousSlug !== $slug) {
+                $this->removeFromScopeFile($normPrevScope, $previousSlug);
+            }
+        }
+
+        $scopePath = $this->getCatalogScopeFilePath($scope);
+        $doc = is_file($scopePath) ? (Yaml::parseFile($scopePath) ?: []) : [];
+        if (!is_array($doc)) {
+            $doc = [];
+        }
+
+        $directives = is_array($doc['directives'] ?? null) ? array_values($doc['directives']) : [];
+        $cleanEntry = [
+            'slug' => $slug,
+            'scope' => $scope,
+            'category' => trim((string) ($entry['category'] ?? "{$scope}.custom")),
+            'title_fr' => trim((string) ($entry['title_fr'] ?? $slug)),
+            'type' => ucfirst(strtolower(trim((string) ($entry['type'] ?? 'String')))),
+            'is_implemented' => filter_var($entry['is_implemented'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'description' => trim((string) ($entry['description'] ?? '')),
+        ];
+
+        if (array_key_exists('default_value', $entry) && $entry['default_value'] !== null && $entry['default_value'] !== '') {
+            $cleanEntry['default_value'] = $entry['default_value'];
+        }
+        if (array_key_exists('example_value', $entry) && $entry['example_value'] !== null && $entry['example_value'] !== '') {
+            $cleanEntry['example_value'] = $entry['example_value'];
+        }
+
+        $replaced = false;
+        foreach ($directives as $idx => $existing) {
+            if (is_array($existing) && ($existing['slug'] ?? null) === $slug) {
+                if (!empty($existing['legacy_keys']) && is_array($existing['legacy_keys'])) {
+                    $cleanEntry['legacy_keys'] = $existing['legacy_keys'];
+                }
+                $directives[$idx] = $cleanEntry;
+                $replaced = true;
+                break;
+            }
+        }
+        if (!$replaced) {
+            $directives[] = $cleanEntry;
+        }
+
+        $categories = array_values(array_unique(array_filter(array_map(
+            static fn ($d): string => is_array($d) ? (string) ($d['category'] ?? '') : '',
+            $directives
+        ))));
+
+        $this->writeYamlFile(
+            $scopePath,
+            [
+                'version' => (string) ($doc['version'] ?? '1.0'),
+                'scope' => $scope,
+                'categories' => $categories,
+                'directives' => $directives,
+            ],
+            "# Catalogue des directives Gapp — Portée `{$scope}` (SSOT YAML)"
+        );
+
+        $this->clearCache();
+        $this->rebuildCatalogIndex();
+
+        return $this->findDirectiveDefinition($scope, $slug) ?? $cleanEntry;
+    }
+
+    /**
+     * Supprime une directive de `gapp/catalogue-directives/<scope>.yaml` et régénère `INDEX.md`.
+     *
+     * @throws BlException
+     */
+    public function deleteDirectiveDefinition(string $scope, string $slug): void
+    {
+        $normScope = $this->normalizeScope($scope);
+        $this->removeFromScopeFile($normScope, $slug);
+        $this->clearCache();
+        $this->rebuildCatalogIndex();
+    }
+
+    protected function removeFromScopeFile(string $scope, string $slug): void
+    {
+        $scopePath = $this->getCatalogScopeFilePath($scope);
+        if (!is_file($scopePath)) {
+            return;
+        }
+        $doc = Yaml::parseFile($scopePath);
+        if (!is_array($doc)) {
+            return;
+        }
+        $directives = array_values(array_filter(
+            is_array($doc['directives'] ?? null) ? $doc['directives'] : [],
+            static fn ($d): bool => is_array($d) && ($d['slug'] ?? null) !== $slug
+        ));
+        $categories = array_values(array_unique(array_filter(array_map(
+            static fn ($d): string => (string) ($d['category'] ?? ''),
+            $directives
+        ))));
+
+        $this->writeYamlFile(
+            $scopePath,
+            [
+                'version' => (string) ($doc['version'] ?? '1.0'),
+                'scope' => $scope,
+                'categories' => $categories,
+                'directives' => $directives,
+            ],
+            "# Catalogue des directives Gapp — Portée `{$scope}` (SSOT YAML)"
+        );
+    }
+
+    /**
+     * Régénère l'index IA compact `gapp/catalogue-directives/INDEX.md` (1 ligne par directive).
+     */
+    public function rebuildCatalogIndex(): void
+    {
+        $catalog = $this->getCatalog();
+        $directives = $catalog['directives'] ?? [];
+        $implementedCount = count(array_filter($directives, static fn (array $d): bool => !empty($d['is_implemented'])));
+        $totalCount = count($directives);
+
+        $scopeTitles = [
+            'project' => 'Niveau 0 — Projet (`project.yaml`)',
+            'entity' => 'Niveau 1 — Entité (`entities/<Module>/<Entity>.yaml -> entity`)',
+            'attribute' => 'Niveau 2 — Attribut (`entities/<Module>/<Entity>.yaml -> attributes.<col>`)',
+            'relation' => 'Niveau 3 — Relation (`entities/<Module>/<Entity>.yaml -> relations.<rel>`)',
+        ];
+
+        $lines = [
+            '# Index IA Compact — Catalogue des Directives Gapp',
+            '',
+            "> Fichier généré automatiquement depuis `gapp/catalogue-directives/{project,entity,attribute,relation}.yaml` — **{$totalCount} directives** ({$implementedCount} `Implémenté`, " . ($totalCount - $implementedCount) . " `N'est pas implémenté`).",
+            '> Usage IA : parcourir cet index léger, puis exécuter `gapp directive:show <slug> .` pour le détail d’une directive ou `gapp directive:set` pour l’appliquer.',
+            '',
+        ];
+
+        foreach (self::CATALOG_SCOPES as $scope) {
+            $scopeItems = array_values(array_filter($directives, static fn (array $d): bool => $d['scope'] === $scope));
+            $lines[] = '## ' . ($scopeTitles[$scope] ?? $scope) . ' (' . count($scopeItems) . ')';
+            foreach ($scopeItems as $d) {
+                $status = !empty($d['is_implemented']) ? 'Implémenté' : "N'est pas implémenté";
+                $desc = preg_replace('/\s+/', ' ', trim((string) ($d['description'] ?: $d['title_fr'])));
+                $lines[] = "- `{$d['slug']}` ({$d['type']}, {$status}) : {$desc}";
+            }
+            $lines[] = '';
+        }
+
+        $indexPath = $this->getCatalogDir() . DIRECTORY_SEPARATOR . 'INDEX.md';
+        if (is_dir($this->getCatalogDir())) {
+            file_put_contents($indexPath, implode("\n", $lines));
+        }
     }
 
     /**
@@ -306,7 +529,7 @@ class YamlGappRepository
                     $fieldsById[$fId] = $fieldEntry;
                 }
 
-                // 2. Relations virtuelles (ManyToMany, HasMany, HasManyPolymorphic, Polymorphic)
+                // 2. Relations virtuelles
                 foreach (($schemaDoc['relations'] ?? []) as $relKey => $relDef) {
                     if (!is_array($relDef)) {
                         continue;
@@ -344,6 +567,12 @@ class YamlGappRepository
                     $fieldsById[$fId] = $fieldEntry;
                 }
 
+                $entityDirs = is_array($entityDoc['entity'] ?? null) ? $entityDoc['entity'] : [];
+                $storageDriver = strtolower(trim((string) ($entityDirs['storage_driver'] ?? $schemaDoc['storage_driver'] ?? 'sql')));
+                if ($storageDriver === '') {
+                    $storageDriver = 'sql';
+                }
+
                 $modelEntry = [
                     'id' => $curModelId,
                     'package_id' => $pkgId,
@@ -352,11 +581,13 @@ class YamlGappRepository
                     'table_name' => (string) ($schemaDoc['table'] ?? ''),
                     'reference' => (string) ($schemaDoc['table'] ?? $entityName),
                     'is_pivot_table' => (bool) ($schemaDoc['is_pivot'] ?? false),
+                    'storage_driver' => $storageDriver,
+                    'storage_file' => (string) ($entityDirs['storage_file'] ?? $schemaDoc['storage_file'] ?? ''),
                     'schema_path' => $schemaPath,
                     'entity_path' => $entityPath,
                     'schema' => $schemaDoc,
                     'entity_doc' => $entityDoc,
-                    'entity_directives' => is_array($entityDoc['entity'] ?? null) ? $entityDoc['entity'] : [],
+                    'entity_directives' => $entityDirs,
                     'attributes_directives' => is_array($entityDoc['attributes'] ?? null) ? $entityDoc['attributes'] : [],
                     'relations_directives' => is_array($entityDoc['relations'] ?? null) ? $entityDoc['relations'] : [],
                     'fields' => $fields,
@@ -419,8 +650,6 @@ class YamlGappRepository
     }
 
     /**
-     * Lit le fichier `gapp/entities/<Module>/<Entity>.yaml`.
-     *
      * @return array<string, mixed>
      */
     public function readEntityYaml(string $module, string $entity): array
@@ -434,8 +663,6 @@ class YamlGappRepository
     }
 
     /**
-     * Écrit le fichier `gapp/entities/<Module>/<Entity>.yaml` (zéro écriture dans `gapp/schemas/`).
-     *
      * @param array<string, mixed> $doc
      */
     public function writeEntityYaml(string $module, string $entity, array $doc): void
@@ -464,8 +691,6 @@ class YamlGappRepository
     }
 
     /**
-     * Met à jour un fichier `.schema.yaml` (uniquement pour métadonnées structurelles explicites / champ calculable).
-     *
      * @param array<string, mixed> $schemaDoc
      */
     public function writeSchemaYaml(string $module, string $entity, array $schemaDoc): void
@@ -478,77 +703,6 @@ class YamlGappRepository
         $this->clearCache();
     }
 
-    /**
-     * Crée un objet EModel non persisté pour l'analyse disque `CrudCustomizationAnalyzerService` (zéro SQL).
-     *
-     * @param array<string, mixed> $modelEntry
-     */
-    public function toVirtualEModel(array $modelEntry): EModel
-    {
-        $pkg = new EPackage();
-        $pkg->id = (int) $modelEntry['package_id'];
-        $pkg->name = (string) $modelEntry['package_name'];
-        $pkg->reference = (string) $modelEntry['package_name'];
-
-        $model = new EModel();
-        $model->id = (int) $modelEntry['id'];
-        $model->name = (string) $modelEntry['name'];
-        $model->table_name = (string) $modelEntry['table_name'];
-        $model->reference = (string) $modelEntry['reference'];
-        $model->e_package_id = (int) $modelEntry['package_id'];
-        $model->is_pivot_table = (bool) $modelEntry['is_pivot_table'];
-        $model->icon = (string) ($modelEntry['entity_directives']['icon'] ?? 'fa-table');
-        $model->setRelation('ePackage', $pkg);
-
-        return $model;
-    }
-
-    /**
-     * Crée un objet EPackage non persisté avec ses EModel pour `CrudCustomizationAnalyzerService::inspectPackage()`.
-     *
-     * @param array<string, mixed> $pkgEntry
-     */
-    public function toVirtualEPackage(array $pkgEntry): EPackage
-    {
-        $pkg = new EPackage();
-        $pkg->id = (int) $pkgEntry['id'];
-        $pkg->name = (string) $pkgEntry['name'];
-        $pkg->reference = (string) $pkgEntry['reference'];
-
-        $models = new Collection();
-        foreach (($pkgEntry['models'] ?? []) as $m) {
-            $virtual = $this->toVirtualEModel($m);
-            $virtual->setRelation('ePackage', $pkg);
-            $models->push($virtual);
-        }
-        $pkg->setRelation('eModels', $models);
-
-        return $pkg;
-    }
-
-    /**
-     * Crée un objet EDataField non persisté pour `CrudCustomizationAnalyzerService::inspectFieldCustomization()`.
-     *
-     * @param array<string, mixed> $fieldEntry
-     * @param array<string, mixed> $modelEntry
-     */
-    public function toVirtualEDataField(array $fieldEntry, array $modelEntry): EDataField
-    {
-        $field = new EDataField();
-        $field->id = (int) $fieldEntry['id'];
-        $field->name = (string) $fieldEntry['name'];
-        $field->column_name = (string) $fieldEntry['column_name'];
-        $field->data_type = (string) $fieldEntry['data_type'];
-        $field->reference = (string) $fieldEntry['reference'];
-        $field->e_model_id = (int) $modelEntry['id'];
-        $field->setRelation('eModel', $this->toVirtualEModel($modelEntry));
-
-        return $field;
-    }
-
-    /**
-     * Encode un identifiant entier déterministe pour une directive appliquée (pour DELETE /api/.../{id}).
-     */
     public function encodeAppliedId(string $scope, int $targetId, int $definitionId): int
     {
         $scopeCode = match ($this->normalizeScope($scope)) {
@@ -562,8 +716,6 @@ class YamlGappRepository
     }
 
     /**
-     * Décode un identifiant généré par `encodeAppliedId()`.
-     *
      * @return array{scope: string, target_id: int, definition_id: int}|null
      */
     public function decodeAppliedId(int $appliedId): ?array

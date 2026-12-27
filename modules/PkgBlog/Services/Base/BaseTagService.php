@@ -5,16 +5,20 @@
 
 namespace Modules\PkgBlog\Services\Base;
 
-use Modules\Core\Services\Base3Service;
-use Modules\PkgBlog\Models\Tag;
+use Modules\Core\Services\YamlBase3Service;
 
 /**
  * Service de base généré par Gapp pour l'entité Tag.
  *
  * @gapp-version V3
  */
-class BaseTagService extends Base3Service
+class BaseTagService extends YamlBase3Service
 {
+    protected string $storageFile = 'modules/PkgBlog/Database/data/tags.yaml';
+    public string $modelName = 'tag';
+    public ?string $moduleName = 'PkgBlog';
+    protected array $yamlFields = ['nom', 'description', 'reference'];
+
     /**
      * Colonnes recherchables et éditables par défaut pour Tag.
      *
@@ -26,9 +30,6 @@ class BaseTagService extends Base3Service
         'reference',
     ];
 
-    protected array $index_with_relations = ['articles'];
-    protected array $manyToManyFields = ['articles'];
-    protected array $manyToManyMeta = ['articles' => 'titre'];
     protected string $labelAttribute = 'nom';
 
     protected array $inlineEditableFields = [
@@ -44,7 +45,7 @@ class BaseTagService extends Base3Service
      */
     public function __construct()
     {
-        parent::__construct(new Tag());
+        parent::__construct();
         $this->title = __('PkgBlog::tag.plural');
     }
 }

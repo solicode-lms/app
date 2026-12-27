@@ -2,14 +2,11 @@
 
 namespace Modules\PkgGapp\Services;
 
-use Modules\PkgGapp\Models\EDataField;
-use Modules\PkgGapp\Models\EModel;
-use Modules\PkgGapp\Models\EPackage;
 use Modules\PkgGapp\Services\GappStudio\CrudCodeExecutionAnalyzer;
 use Modules\PkgGapp\Services\GappStudio\CrudFileExecutionAnalyzer;
 
 /**
- * Analyse en lecture seule les fichiers réels d'un module Gapp (version, mode, verrous, customisations).
+ * Analyse en lecture seule les fichiers réels d'un module Gapp (version, verrous, customisations) depuis les entrées YAML.
  */
 class CrudCustomizationAnalyzerService
 {
@@ -22,12 +19,14 @@ class CrudCustomizationAnalyzerService
     /** @var array<string, array<string, mixed>|null> */
     protected array $gappJsonCache = [];
 
-    /** @return array<string, mixed> */
-    public function inspectModel(EModel $model): array
+    /**
+     * @param array<string, mixed> $modelEntry
+     * @return array<string, mixed>
+     */
+    public function inspectModel(array $modelEntry): array
     {
-        $model->loadMissing('ePackage');
-        $pkgName = (string) ($model->ePackage?->name ?? '');
-        $modelName = (string) $model->name;
+        $pkgName = (string) ($modelEntry['package_name'] ?? '');
+        $modelName = (string) ($modelEntry['name'] ?? '');
         $cacheKey = "{$pkgName}::{$modelName}";
         if (isset($this->modelCache[$cacheKey])) {
             return $this->modelCache[$cacheKey];
@@ -167,20 +166,21 @@ class CrudCustomizationAnalyzerService
         return is_string($content) ? $this->extractValidatedCustomMetadata($content) : null;
     }
 
-    /** @return array<string, mixed> */
-    public function inspectPackage(EPackage $pkg): array
+    /**
+     * @param array<string, mixed> $pkgEntry
+     * @return array<string, mixed>
+     */
+    public function inspectPackage(array $pkgEntry): array
     {
-        $pkgId = (int) $pkg->id;
+        $pkgId = (int) ($pkgEntry['id'] ?? 0);
         if ($pkgId > 0 && isset($this->packageCache[$pkgId])) {
             return $this->packageCache[$pkgId];
         }
-        $pkg->loadMissing('eModels.ePackage');
-        $v3 = $v1 = $aff = $trt = $affValidated = $trtValidated = 0;
+        $models = is_array($pkgEntry['models'] ?? null) ? $pkgEntry['models'] : [];
+        $aff = $trt = $affValidated = $trtValidated = 0;
         $versions = [];
-        foreach ($pkg->eModels as $model) {
-            $info = $this->inspectModel($model);
-            $v3 += $info['gapp_mode'] === 'V3' ? 1 : 0;
-            $v1 += $info['gapp_mode'] === 'V1' ? 1 : 0;
+        foreach ($models as $modelEntry) {
+            $info = $this->inspectModel($modelEntry);
             $aff += $info['affichage_custom'] ? 1 : 0;
             $trt += $info['traitement_custom'] ? 1 : 0;
             $affValidated += !empty($info['affichage_all_validated']) ? 1 : 0;
@@ -191,24 +191,29 @@ class CrudCustomizationAnalyzerService
         }
         usort($versions, 'version_compare');
         $result = [
-            'gapp_version' => !empty($versions) ? end($versions) : null, 'models_count' => $pkg->eModels->count(),
-            'v3_count' => $v3, 'v1_count' => $v1, 'affichage_custom_count' => $aff, 'traitement_custom_count' => $trt,
-            'affichage_validated_count' => $affValidated, 'traitement_validated_count' => $trtValidated,
+            'gapp_version' => !empty($versions) ? end($versions) : null,
+            'models_count' => count($models),
+            'affichage_custom_count' => $aff,
+            'traitement_custom_count' => $trt,
+            'affichage_validated_count' => $affValidated,
+            'traitement_validated_count' => $trtValidated,
         ];
+
         return $pkgId > 0 ? ($this->packageCache[$pkgId] = $result) : $result;
     }
 
     /**
-     * Détecte si un champ EDataField possède des fichiers UI custom ou métadonnées de tableau dédiées.
+     * Détecte si un champ possède des fichiers UI custom ou des directives de tableau dédiées.
      *
+     * @param array<string, mixed> $fieldEntry
+     * @param array<string, mixed> $modelEntry
      * @return array<string, mixed>
      */
-    public function inspectFieldCustomization(EDataField $field): array
+    public function inspectFieldCustomization(array $fieldEntry, array $modelEntry): array
     {
-        $field->loadMissing('eModel.ePackage', 'eMetadata.eMetadataDefinition');
-        $pkgName = (string) ($field->eModel?->ePackage?->name ?? '');
-        $modelName = (string) ($field->eModel?->name ?? '');
-        $fieldName = (string) $field->name;
+        $pkgName = (string) ($modelEntry['package_name'] ?? '');
+        $modelName = (string) ($modelEntry['name'] ?? '');
+        $fieldName = (string) ($fieldEntry['name'] ?? '');
         $files = [];
 
         if ($pkgName !== '' && $modelName !== '' && $fieldName !== '') {
@@ -221,14 +226,13 @@ class CrudCustomizationAnalyzerService
             }
         }
 
+        $directives = is_array($fieldEntry['directives'] ?? null) ? $fieldEntry['directives'] : [];
         $metadataKeys = [];
-        foreach ($field->eMetadata as $meta) {
-            $ref = (string) ($meta->eMetadataDefinition?->reference ?? '');
-            if (in_array($ref, ['viewTableCustomView', 'viewTableFieldGroup', 'viewTableFieldOrder'], true)) {
-                $metadataKeys[] = $ref;
+        foreach (['override_view', 'table_column_group', 'table_column_order'] as $key) {
+            if (array_key_exists($key, $directives)) {
+                $metadataKeys[] = $key;
             }
         }
-        $metadataKeys = array_values(array_unique($metadataKeys));
 
         return [
             'has_custom' => count($files) > 0 || count($metadataKeys) > 0,

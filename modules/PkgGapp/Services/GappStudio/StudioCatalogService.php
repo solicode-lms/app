@@ -10,7 +10,7 @@ use Modules\PkgGapp\Services\MetadataGuideService;
 
 /**
  * Lecture et consolidation du catalogue Package -> Entité -> Attributs/Relations -> Directives
- * directement depuis `gapp/` (`catalogue-directives.yaml`, `project.yaml`, `schemas/`, `entities/`).
+ * directement depuis `gapp/` (`catalogue-directives/`, `project.yaml`, `schemas/`, `entities/`).
  */
 class StudioCatalogService
 {
@@ -29,19 +29,18 @@ class StudioCatalogService
 
         $tree = [];
         foreach ($index['packages'] as $pkgEntry) {
-            $virtualPkg = $this->yamlRepo->toVirtualEPackage($pkgEntry);
-            $pkgStats = $analyzer->inspectPackage($virtualPkg);
+            $pkgStats = $analyzer->inspectPackage($pkgEntry);
             $models = [];
 
             foreach ($pkgEntry['models'] as $modelEntry) {
-                $virtualModel = $this->yamlRepo->toVirtualEModel($modelEntry);
-                $audit = $analyzer->inspectModel($virtualModel);
+                $audit = $analyzer->inspectModel($modelEntry);
                 $models[] = [
                     'id' => (int) $modelEntry['id'],
                     'name' => (string) $modelEntry['name'],
                     'table_name' => (string) $modelEntry['table_name'],
                     'reference' => (string) $modelEntry['reference'],
                     'icone' => (string) ($modelEntry['entity_directives']['icon'] ?? 'fa-table'),
+                    'storage_driver' => (string) ($modelEntry['storage_driver'] ?? 'sql'),
                     'gapp_mode' => $audit['gapp_mode'],
                     'gapp_version' => $audit['gapp_version'],
                     'generation_mode' => $this->resolveGenerationMode($modelEntry),
@@ -176,7 +175,6 @@ class StudioCatalogService
         }
 
         $analyzer = app(CrudCustomizationAnalyzerService::class);
-        $virtualModel = $this->yamlRepo->toVirtualEModel($modelEntry);
 
         $sortedFields = $modelEntry['fields'];
         usort($sortedFields, static function (array $a, array $b): int {
@@ -243,6 +241,7 @@ class StudioCatalogService
                 'package_id' => (int) $modelEntry['package_id'],
                 'package_name' => (string) $modelEntry['package_name'],
                 'generation_mode' => $this->resolveGenerationMode($modelEntry),
+                'storage_driver' => (string) ($modelEntry['storage_driver'] ?? 'sql'),
                 'schema_file' => "gapp/schemas/{$modelEntry['package_name']}/{$modelEntry['name']}.schema.yaml",
                 'entity_file' => "gapp/entities/{$modelEntry['package_name']}/{$modelEntry['name']}.yaml",
             ],
@@ -250,7 +249,7 @@ class StudioCatalogService
             'model_metadata' => $entityMetadata,
             'relationships' => $relationships,
             'project_metadata' => $this->getProjectDirectives(),
-            'audit' => $analyzer->inspectModel($virtualModel),
+            'audit' => $analyzer->inspectModel($modelEntry),
         ];
     }
 
@@ -274,7 +273,6 @@ class StudioCatalogService
         ];
 
         $scope = !empty($fieldEntry['is_relation']) ? 'relation' : 'attribute';
-        $virtualField = $this->yamlRepo->toVirtualEDataField($fieldEntry, $modelEntry);
 
         return [
             'id' => (int) $fieldEntry['id'],
@@ -294,7 +292,7 @@ class StudioCatalogService
             'calculable' => (bool) $fieldEntry['calculable'],
             'calculable_sql' => (string) $fieldEntry['calculable_sql'],
             'description' => (string) $fieldEntry['description'],
-            'custom_ui' => $analyzer->inspectFieldCustomization($virtualField),
+            'custom_ui' => $analyzer->inspectFieldCustomization($fieldEntry, $modelEntry),
             'toggles' => $toggles,
             'metadata' => $this->formatAppliedDirectivesMap($scope, (int) $fieldEntry['id'], $dirs, false),
         ];

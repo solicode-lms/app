@@ -47,19 +47,6 @@
                 </div>
 
 
-                <div class="md:col-span-6 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <span class="mb-1.5 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgBlog::article.plural')) }}</span>
-                    <template x-if="(item.articles_items || []).length === 0">
-                        <span class="text-sm" style="color: var(--aui-text-muted);">—</span>
-                    </template>
-                    <div class="flex flex-wrap gap-1.5" x-show="(item.articles_items || []).length > 0">
-                        <template x-for="relItem in (item.articles_items || [])" :key="relItem.id">
-                            <span class="aui-badge aui-badge-brand" x-text="relItem.titre"></span>
-                        </template>
-                    </div>
-                </div>
-
-
             </div>
         </div>
 

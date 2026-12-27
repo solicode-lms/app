@@ -39,15 +39,14 @@ class StudioAuditFileService
             throw new BlException(__('Chemin de fichier invalide.'));
         }
 
-        $model = $this->yamlRepo->toVirtualEModel($modelEntry);
-        $audit = $this->analyzer->inspectModel($model);
+        $audit = $this->analyzer->inspectModel($modelEntry);
         $unlockedFiles = $audit['unlocked_base_files'] ?? [];
         $affichageFiles = $audit['affichage_files'] ?? [];
         $traitementFiles = $audit['traitement_files'] ?? [];
         $allowedFiles = array_values(array_unique(array_merge($affichageFiles, $traitementFiles, $unlockedFiles)));
 
         if (!in_array($normalized, $allowedFiles, true)) {
-            throw new BlException(__("Ce fichier ne fait pas partie des fichiers audités du modèle :name.", ['name' => $model->name]));
+            throw new BlException(__("Ce fichier ne fait pas partie des fichiers audités du modèle :name.", ['name' => $modelEntry['name']]));
         }
 
         $moduleRoot = realpath(base_path("modules/{$pkgName}"));

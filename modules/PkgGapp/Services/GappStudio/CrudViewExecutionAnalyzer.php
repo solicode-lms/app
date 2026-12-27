@@ -3,8 +3,8 @@
 namespace Modules\PkgGapp\Services\GappStudio;
 
 /**
- * Analyse en lecture seule des fichiers Blade personnalisés d'un EModel
- * (garde du parent vs remplacement partiel/total vs partiel V1 non exécuté).
+ * Analyse en lecture seule des fichiers Blade personnalisés d'une entité Gapp
+ * (garde du parent vs remplacement partiel/total vs partiel orphelin non exécuté).
  */
 class CrudViewExecutionAnalyzer
 {
@@ -193,10 +193,9 @@ class CrudViewExecutionAnalyzer
             'execution_status' => 'orphan_not_executed',
             'parent_behavior' => 'not_referenced',
             'gapp_changes_executed' => null,
-            'badge_label' => __('Non exécuté V3'),
-            'summary_fr' => __('Partiel non référencé dans le module :pkg (:mode) — vestige V1 probable qui ne s’exécute plus à l’écran.', [
+            'badge_label' => __('Non exécuté'),
+            'summary_fr' => __('Partiel non référencé dans le module :pkg — fichier orphelin qui ne s’exécute pas à l’écran.', [
                 'pkg' => $pkgName,
-                'mode' => $gappMode,
             ]),
             'details' => [
                 'extends' => null, 'has_parent_directive' => false,

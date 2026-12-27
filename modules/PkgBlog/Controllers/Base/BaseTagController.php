@@ -6,10 +6,7 @@
 namespace Modules\PkgBlog\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
-use Modules\PkgBlog\App\Exports\TagExport;
-use Modules\PkgBlog\App\Imports\TagImport;
 use Modules\PkgBlog\App\Requests\TagRequest;
-use Modules\PkgBlog\Services\ArticleService;
 use Modules\PkgBlog\Services\TagService;
 
 /**
@@ -33,26 +30,22 @@ class BaseTagController extends CrudController
     protected array $defaultFormValues = [
         'nom' => '',
         'description' => '',
-        'articles' => [],
     ];
 
-    protected ?string $exportClass = TagExport::class;
-    protected ?string $importClass = TagImport::class;
+    protected ?string $exportClass = null;
+    protected ?string $importClass = null;
 
     protected TagService $tagService;
-    protected ArticleService $articleService;
 
     /**
      * Initialise les services nécessaires à l'entité Tag et à ses sélecteurs relationnels.
      */
     public function __construct(
-        TagService $tagService,
-        ArticleService $articleService
+        TagService $tagService
     ) {
         parent::__construct();
         $this->service = $tagService;
         $this->tagService = $tagService;
-        $this->articleService = $articleService;
     }
 
     /**
@@ -69,17 +62,5 @@ class BaseTagController extends CrudController
     public function update(TagRequest $request, string $id)
     {
         return $this->handleUpdate($request->validated(), $id);
-    }
-
-    /**
-     * Fournit les collections relationnelles nécessaires aux filtres Select2 et modales.
-     *
-     * @return array<string, mixed>
-     */
-    protected function indexViewData(): array
-    {
-        return [
-            'articles' => $this->articleService->allForSelect(),
-        ];
     }
 }

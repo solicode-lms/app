@@ -27,7 +27,7 @@
             <li class="nav-item" id="menu-tags">
                 <a href="{{ route('tags.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgBlog/tags') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
+                    <i class="nav-icon fas fa-tags"></i>
                     <p>{{__('PkgBlog::tag.plural')}}</p>
                 </a>
             </li>
@@ -62,7 +62,7 @@
             @can('index-tag') 
             <li class="nav-item" id="menu-tags">
                 <a href="{{ route('tags.index') }}" class="nav-link {{ Request::is('admin/PkgBlog/tags') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
+                    <i class="nav-icon fas fa-tags"></i>
                     <p>{{__('PkgBlog::tag.plural')}}</p>
                 </a>
             </li>

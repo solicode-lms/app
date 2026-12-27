@@ -30,8 +30,7 @@ class BaseTagRequest extends FormRequest
     {
         return [
             'nom' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'articles' => 'nullable|array'
+            'description' => 'nullable|string'
         ];
     }
 
@@ -45,24 +44,8 @@ class BaseTagRequest extends FormRequest
         return [
             'nom.required' => __('validation.required', ['attribute' => __('PkgBlog::tag.nom')]),
             'nom.max' => __('validation.nomMax'),
-            'description.required' => __('validation.required', ['attribute' => __('PkgBlog::tag.description')]),
-            'articles.required' => __('validation.required', ['attribute' => __('PkgBlog::article.plural')]),
-            'articles.array' => __('validation.array', ['attribute' => __('PkgBlog::article.plural')])
+            'description.required' => __('validation.required', ['attribute' => __('PkgBlog::tag.description')])
         ];
     }
 
-    /**
-     * Prépare et sanitize les données avant la validation.
-     *
-     * - Pour les relations ManyToMany, on s'assure que le champ est toujours un tableau (vide si non fourni).
-     * - Pour les champs éditables par rôles, on délègue au service la sanitation en fonction de l'utilisateur.
-     *
-     * @return void
-     */
-    protected function prepareForValidation()
-    {
-        $this->merge([
-            'articles' => $this->has('articles') ? $this->articles : []
-        ]);
-    }
 }

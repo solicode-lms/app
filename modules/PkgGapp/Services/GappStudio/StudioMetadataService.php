@@ -61,7 +61,7 @@ class StudioMetadataService
             ?? ($scope === 'attribute' ? $this->yamlRepo->findDirectiveDefinition('relation', $rawRef) : null);
 
         if (!$def) {
-            throw new BlException(__("Directive « :ref » introuvable dans catalogue-directives.yaml (portée :scope).", [
+            throw new BlException(__("Directive « :ref » introuvable dans gapp/catalogue-directives/ (portée :scope).", [
                 'ref' => $rawRef,
                 'scope' => $scope,
             ]));

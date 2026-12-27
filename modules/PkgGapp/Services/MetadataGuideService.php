@@ -2,11 +2,10 @@
 
 namespace Modules\PkgGapp\Services;
 
-use Modules\PkgGapp\Models\EMetadataDefinition;
 use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
 
 /**
- * Fournit le catalogue documenté des directives Gapp depuis `gapp/catalogue-directives.yaml` (SSOT YAML).
+ * Fournit le catalogue documenté des directives Gapp depuis `gapp/catalogue-directives/` (SSOT YAML).
  */
 class MetadataGuideService
 {
@@ -20,39 +19,11 @@ class MetadataGuideService
     /**
      * Retourne la fiche complète d'une directive depuis le catalogue YAML.
      *
-     * @param array<string, mixed>|EMetadataDefinition $def
+     * @param array<string, mixed> $def
      * @return array<string, mixed>
      */
-    public function getGuideForDefinition(array|EMetadataDefinition $def): array
+    public function getGuideForDefinition(array $def): array
     {
-        if ($def instanceof EMetadataDefinition) {
-            $slug = (string) ($def->reference ?: $def->name);
-            $scope = $this->yamlRepo->normalizeScope((string) $def->scope);
-            $yamlEntry = $this->yamlRepo->findDirectiveDefinition($scope, $slug);
-            if ($yamlEntry !== null) {
-                return $this->formatYamlEntry($yamlEntry);
-            }
-
-            $titleFr = trim((string) ($def->title_fr ?? '')) ?: $slug;
-            $example = (string) ($def->example_value ?? $def->default_value ?? '');
-            return [
-                'id' => (int) $def->id,
-                'reference' => $slug,
-                'slug' => $slug,
-                'name' => $slug,
-                'title_fr' => $titleFr,
-                'type' => ucfirst(strtolower((string) $def->type)),
-                'scope' => $scope,
-                'category' => (string) ($def->groupe ?? ''),
-                'groupe' => (string) ($def->groupe ?? ''),
-                'is_implemented' => (bool) ($def->supported_v3 ?? false),
-                'description' => trim((string) ($def->description ?? '')),
-                'aide_saisie' => trim((string) ($def->aide_saisie ?? '')) ?: $this->buildFallbackAideSaisie($scope, (string) $def->type),
-                'example_value' => $example,
-                'default_value' => $def->default_value,
-            ];
-        }
-
         return $this->formatYamlEntry($def);
     }
 
