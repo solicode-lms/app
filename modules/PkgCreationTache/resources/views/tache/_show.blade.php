@@ -149,30 +149,6 @@
                         </ul>
                     </div>
                 </template>
-                <div class="md:col-span-4 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                    <span class="mb-1 block text-xs" style="color: var(--aui-text-muted);">{{ ucfirst(__('PkgRealisationTache::realisationTache.plural')) }}</span>
-                    <span class="aui-badge aui-badge-info aui-tabular" x-text="relations.realisationTaches_count ?? 0"></span>
-                </div>
-
-                <template x-if="(relations.realisationTaches_preview || []).length > 0">
-                    <div class="md:col-span-12 rounded-lg border p-3" style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-                        <span class="mb-2 block text-xs font-medium" style="color: var(--aui-text-muted);">
-                            {{ ucfirst(__('PkgRealisationTache::realisationTache.plural')) }} ({{ __('aperçu') }})
-                        </span>
-                        <ul class="divide-y" style="border-color: var(--aui-border);">
-                            <template x-for="realisationTache in relations.realisationTaches_preview" :key="realisationTache.id">
-                                <li class="flex items-center justify-between gap-2 py-2 text-xs">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <strong style="color: var(--aui-text);" x-text="realisationTache.id || ('#' + realisationTache.id)"></strong>
-                                    </div>
-                                    <span class="aui-badge aui-badge-dot shrink-0"
-                                          :class="realisationTache.is_live_coding ? 'aui-badge-success' : 'aui-badge-neutral'"
-                                          x-text="realisationTache.is_live_coding ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                                </li>
-                            </template>
-                        </ul>
-                    </div>
-                </template>
             </div>
         </div>
 

@@ -55,6 +55,7 @@ class DefaultFormateurPermission extends Seeder
             'etatRealisationTache' => 'Édition',
             'historiqueRealisationTache' => 'Lecture',
             'realisationTache' => 'Édition sans Ajouter',
+            'tacheAffectation' => 'Édition sans Ajouter',
             'workflowTache' => 'Afficher',
             'tache' => 'Édition',
             'notification' => 'Lecture',

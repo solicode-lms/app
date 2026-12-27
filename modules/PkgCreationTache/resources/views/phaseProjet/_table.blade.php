@@ -3,6 +3,8 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'phaseProjet';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 5;
 @endphp
 
 @section('phaseProjet-table')
@@ -50,7 +52,7 @@
                 @section('phaseProjet-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">

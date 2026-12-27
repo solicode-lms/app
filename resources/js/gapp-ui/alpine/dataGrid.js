@@ -547,6 +547,10 @@ export function dataGrid(config = {}) {
         async fetchItems(syncUrl = this.syncUrl, options = {}) {
             const silent = Boolean(options?.silent);
             if (this.isMany) {
+                if (this.permissions && this.permissions.index === false) {
+                    this.items = [];
+                    return;
+                }
                 const hasScope = Object.values(this.scope || {}).some(
                     (v) => v !== null && v !== undefined && v !== ''
                 );

@@ -3,6 +3,8 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'equipeProjet';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 4;
 @endphp
 
 @section('equipeProjet-table')
@@ -39,7 +41,7 @@
                 @section('equipeProjet-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 4 : 4 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">

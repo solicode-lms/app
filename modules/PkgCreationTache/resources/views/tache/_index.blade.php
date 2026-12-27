@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['ordre', 'priorite', 'titre', 'note'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'equipe_projet_id',
             'placeholder' => __('PkgCreationProjet::equipeProjet.plural'),
@@ -299,7 +299,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgCreationTache::tache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgCreationTache::tache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -359,60 +359,6 @@
     @include('PkgCreationTache::tache._show', [
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
-    ])
-
-    {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
-    @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'tache.realisationTaches',
-        'modalIdPrefix' => 'tache-realisationTaches',
-        'lockedFields' => ['tache_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
-        'tacheAffectations' => $tacheAffectations ?? collect(),
-    ])
-    @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'tache.realisationTaches',
-        'modalIdPrefix' => 'tache-realisationTaches',
-    ])
-    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
-        'lockedFields' => ['realisation_tache_id'],
-        'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
-        'users' => $users ?? collect(),
-    ])
-    @include('PkgRealisationTache::historiqueRealisationTache._show', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
-    ])
-    @include('PkgRealisationTache::tacheAffectation._fields', [
-        'channel' => 'tache.tacheAffectations',
-        'modalIdPrefix' => 'tache-tacheAffectations',
-        'lockedFields' => ['tache_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'affectationProjets' => $affectationProjets ?? collect(),
-    ])
-    @include('PkgRealisationTache::tacheAffectation._show', [
-        'channel' => 'tache.tacheAffectations',
-        'modalIdPrefix' => 'tache-tacheAffectations',
-    ])
-    @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'tacheAffectation.realisationTaches',
-        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
-        'lockedFields' => ['tache_affectation_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
-        'tacheAffectations' => $tacheAffectations ?? collect(),
-    ])
-    @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'tacheAffectation.realisationTaches',
-        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
     ])
 @endif
 @show

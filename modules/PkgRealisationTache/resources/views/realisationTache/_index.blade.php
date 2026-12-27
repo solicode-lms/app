@@ -14,12 +14,12 @@
     $resolvedInlineFields = $inlineFields ?? ['etat_realisation_tache_id'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
-        ...(!$isMany ? [[
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
+        [
             'field' => 'tache_id',
             'placeholder' => __('PkgCreationTache::tache.plural'),
             'options' => ($taches ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->titre])->all(),
-        ]] : []),
+        ],
         [
             'field' => 'etat_realisation_tache_id',
             'placeholder' => __('PkgRealisationTache::etatRealisationTache.plural'),
@@ -28,12 +28,12 @@
         ...(!$isMany ? [[
             'field' => 'realisation_projet_id',
             'placeholder' => __('PkgRealisationProjets::realisationProjet.plural'),
-            'options' => ($realisationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($realisationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
         ...(!$isMany ? [[
             'field' => 'tache_affectation_id',
             'placeholder' => __('PkgRealisationTache::tacheAffectation.plural'),
-            'options' => ($tacheAffectations ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($tacheAffectations ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
     ];
 
@@ -304,7 +304,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgRealisationTache::realisationTache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgRealisationTache::realisationTache._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -363,6 +363,7 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-evaluationRealisationTache')
     @include('PkgEvaluateurs::evaluationRealisationTache._fields', [
         'channel' => 'realisationTache.evaluationRealisationTaches',
         'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
@@ -375,6 +376,8 @@
         'channel' => 'realisationTache.evaluationRealisationTaches',
         'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
     ])
+    @endcan
+    @can('index-historiqueRealisationTache')
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
         'channel' => 'realisationTache.historiqueRealisationTaches',
         'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
@@ -386,6 +389,8 @@
         'channel' => 'realisationTache.historiqueRealisationTaches',
         'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
     ])
+    @endcan
+    @can('index-realisationChapitre')
     @include('PkgApprentissage::realisationChapitre._fields', [
         'channel' => 'realisationTache.realisationChapitres',
         'modalIdPrefix' => 'realisationTache-realisationChapitres',
@@ -399,6 +404,8 @@
         'channel' => 'realisationTache.realisationChapitres',
         'modalIdPrefix' => 'realisationTache-realisationChapitres',
     ])
+    @endcan
+    @can('index-realisationUaProjet')
     @include('PkgApprentissage::realisationUaProjet._fields', [
         'channel' => 'realisationTache.realisationUaProjets',
         'modalIdPrefix' => 'realisationTache-realisationUaProjets',
@@ -410,6 +417,8 @@
         'channel' => 'realisationTache.realisationUaProjets',
         'modalIdPrefix' => 'realisationTache-realisationUaProjets',
     ])
+    @endcan
+    @can('index-realisationUaPrototype')
     @include('PkgApprentissage::realisationUaPrototype._fields', [
         'channel' => 'realisationTache.realisationUaPrototypes',
         'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
@@ -422,6 +431,7 @@
         'channel' => 'realisationTache.realisationUaPrototypes',
         'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
     ])
+    @endcan
 @endif
 @show
 @php

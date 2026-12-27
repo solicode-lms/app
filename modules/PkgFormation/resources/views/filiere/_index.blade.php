@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['code', 'nom'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
     ];
 
     $resolvedInitialFilters = $isMany
@@ -279,7 +279,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgFormation::filiere._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgFormation::filiere._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -334,6 +334,7 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-groupe')
     @include('PkgApprenants::groupe._fields', [
         'channel' => 'filiere.groupes',
         'modalIdPrefix' => 'filiere-groupes',
@@ -347,9 +348,11 @@
         'channel' => 'filiere.groupes',
         'modalIdPrefix' => 'filiere-groupes',
     ])
+    @endcan
+    @can('index-affectationProjet')
     @include('PkgRealisationProjets::affectationProjet._fields', [
-        'channel' => 'groupe.affectationProjets',
-        'modalIdPrefix' => 'groupe-affectationProjets',
+        'channel' => 'filiere.groupes.affectationProjets',
+        'modalIdPrefix' => 'filiere-groupes-affectationProjets',
         'lockedFields' => ['groupe_id'],
         'editableFields' => [],
         'projets' => $projets ?? collect(),
@@ -357,12 +360,29 @@
         'evaluateurs' => $evaluateurs ?? collect(),
     ])
     @include('PkgRealisationProjets::affectationProjet._show', [
-        'channel' => 'groupe.affectationProjets',
-        'modalIdPrefix' => 'groupe-affectationProjets',
+        'channel' => 'filiere.groupes.affectationProjets',
+        'modalIdPrefix' => 'filiere-groupes-affectationProjets',
     ])
+    @endcan
+    @can('index-bordereauxOfficiel')
+    @include('PkgTableauBord::bordereauxOfficiel._fields', [
+        'channel' => 'filiere.groupes.bordereauxOfficiels',
+        'modalIdPrefix' => 'filiere-groupes-bordereauxOfficiels',
+        'lockedFields' => ['groupe_id'],
+        'editableFields' => [],
+        'modules' => $modules ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'genereParUsers' => $genereParUsers ?? collect(),
+    ])
+    @include('PkgTableauBord::bordereauxOfficiel._show', [
+        'channel' => 'filiere.groupes.bordereauxOfficiels',
+        'modalIdPrefix' => 'filiere-groupes-bordereauxOfficiels',
+    ])
+    @endcan
+    @can('index-projet')
     @include('PkgCreationProjet::projet._fields', [
-        'channel' => 'groupe.projets',
-        'modalIdPrefix' => 'groupe-projets',
+        'channel' => 'filiere.groupes.projets',
+        'modalIdPrefix' => 'filiere-groupes-projets',
         'lockedFields' => ['groupe_id'],
         'editableFields' => [],
         'filieres' => $filieres ?? collect(),
@@ -370,9 +390,24 @@
         'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgCreationProjet::projet._show', [
-        'channel' => 'groupe.projets',
-        'modalIdPrefix' => 'groupe-projets',
+        'channel' => 'filiere.groupes.projets',
+        'modalIdPrefix' => 'filiere-groupes-projets',
     ])
+    @endcan
+    @can('index-seancePlanning')
+    @include('PkgAbsences::seancePlanning._fields', [
+        'channel' => 'filiere.groupes.seancePlannings',
+        'modalIdPrefix' => 'filiere-groupes-seancePlannings',
+        'lockedFields' => ['groupe_id'],
+        'editableFields' => [],
+        'emploiTemps' => $emploiTemps ?? collect(),
+    ])
+    @include('PkgAbsences::seancePlanning._show', [
+        'channel' => 'filiere.groupes.seancePlannings',
+        'modalIdPrefix' => 'filiere-groupes-seancePlannings',
+    ])
+    @endcan
+    @can('index-module')
     @include('PkgFormation::module._fields', [
         'channel' => 'filiere.modules',
         'modalIdPrefix' => 'filiere-modules',
@@ -383,16 +418,49 @@
         'channel' => 'filiere.modules',
         'modalIdPrefix' => 'filiere-modules',
     ])
+    @endcan
+    @can('index-competence')
     @include('PkgCompetences::competence._fields', [
-        'channel' => 'module.competences',
-        'modalIdPrefix' => 'module-competences',
+        'channel' => 'filiere.modules.competences',
+        'modalIdPrefix' => 'filiere-modules-competences',
         'lockedFields' => ['module_id'],
         'editableFields' => [],
     ])
     @include('PkgCompetences::competence._show', [
-        'channel' => 'module.competences',
-        'modalIdPrefix' => 'module-competences',
+        'channel' => 'filiere.modules.competences',
+        'modalIdPrefix' => 'filiere-modules-competences',
     ])
+    @endcan
+    @can('index-realisationModule')
+    @include('PkgApprentissage::realisationModule._fields', [
+        'channel' => 'filiere.modules.realisationModules',
+        'modalIdPrefix' => 'filiere-modules-realisationModules',
+        'lockedFields' => ['module_id'],
+        'editableFields' => [],
+        'apprenants' => $apprenants ?? collect(),
+        'etatRealisationModules' => $etatRealisationModules ?? collect(),
+    ])
+    @include('PkgApprentissage::realisationModule._show', [
+        'channel' => 'filiere.modules.realisationModules',
+        'modalIdPrefix' => 'filiere-modules-realisationModules',
+    ])
+    @endcan
+    @can('index-bordereauxOfficiel')
+    @include('PkgTableauBord::bordereauxOfficiel._fields', [
+        'channel' => 'filiere.modules.bordereauxOfficiels',
+        'modalIdPrefix' => 'filiere-modules-bordereauxOfficiels',
+        'lockedFields' => ['module_id'],
+        'editableFields' => [],
+        'groupes' => $groupes ?? collect(),
+        'anneeFormations' => $anneeFormations ?? collect(),
+        'genereParUsers' => $genereParUsers ?? collect(),
+    ])
+    @include('PkgTableauBord::bordereauxOfficiel._show', [
+        'channel' => 'filiere.modules.bordereauxOfficiels',
+        'modalIdPrefix' => 'filiere-modules-bordereauxOfficiels',
+    ])
+    @endcan
+    @can('index-projet')
     @include('PkgCreationProjet::projet._fields', [
         'channel' => 'filiere.projets',
         'modalIdPrefix' => 'filiere-projets',
@@ -406,9 +474,11 @@
         'channel' => 'filiere.projets',
         'modalIdPrefix' => 'filiere-projets',
     ])
+    @endcan
+    @can('index-affectationProjet')
     @include('PkgRealisationProjets::affectationProjet._fields', [
-        'channel' => 'projet.affectationProjets',
-        'modalIdPrefix' => 'projet-affectationProjets',
+        'channel' => 'filiere.projets.affectationProjets',
+        'modalIdPrefix' => 'filiere-projets-affectationProjets',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'groupes' => $groupes ?? collect(),
@@ -416,35 +486,41 @@
         'evaluateurs' => $evaluateurs ?? collect(),
     ])
     @include('PkgRealisationProjets::affectationProjet._show', [
-        'channel' => 'projet.affectationProjets',
-        'modalIdPrefix' => 'projet-affectationProjets',
+        'channel' => 'filiere.projets.affectationProjets',
+        'modalIdPrefix' => 'filiere-projets-affectationProjets',
     ])
+    @endcan
+    @can('index-mobilisationUa')
     @include('PkgCreationProjet::mobilisationUa._fields', [
-        'channel' => 'projet.mobilisationUas',
-        'modalIdPrefix' => 'projet-mobilisationUas',
+        'channel' => 'filiere.projets.mobilisationUas',
+        'modalIdPrefix' => 'filiere-projets-mobilisationUas',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'uniteApprentissages' => $uniteApprentissages ?? collect(),
     ])
     @include('PkgCreationProjet::mobilisationUa._show', [
-        'channel' => 'projet.mobilisationUas',
-        'modalIdPrefix' => 'projet-mobilisationUas',
+        'channel' => 'filiere.projets.mobilisationUas',
+        'modalIdPrefix' => 'filiere-projets-mobilisationUas',
     ])
+    @endcan
+    @can('index-equipeProjet')
     @include('PkgCreationProjet::equipeProjet._fields', [
-        'channel' => 'projet.equipeProjets',
-        'modalIdPrefix' => 'projet-equipeProjets',
+        'channel' => 'filiere.projets.equipeProjets',
+        'modalIdPrefix' => 'filiere-projets-equipeProjets',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'sysColors' => $sysColors ?? collect(),
         'apprenants' => $apprenants ?? collect(),
     ])
     @include('PkgCreationProjet::equipeProjet._show', [
-        'channel' => 'projet.equipeProjets',
-        'modalIdPrefix' => 'projet-equipeProjets',
+        'channel' => 'filiere.projets.equipeProjets',
+        'modalIdPrefix' => 'filiere-projets-equipeProjets',
     ])
+    @endcan
+    @can('index-tache')
     @include('PkgCreationTache::tache._fields', [
-        'channel' => 'projet.taches',
-        'modalIdPrefix' => 'projet-taches',
+        'channel' => 'filiere.projets.taches',
+        'modalIdPrefix' => 'filiere-projets-taches',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'equipeProjets' => $equipeProjets ?? collect(),
@@ -456,31 +532,37 @@
         'livrables' => $livrables ?? collect(),
     ])
     @include('PkgCreationTache::tache._show', [
-        'channel' => 'projet.taches',
-        'modalIdPrefix' => 'projet-taches',
+        'channel' => 'filiere.projets.taches',
+        'modalIdPrefix' => 'filiere-projets-taches',
     ])
+    @endcan
+    @can('index-livrable')
     @include('PkgCreationProjet::livrable._fields', [
-        'channel' => 'projet.livrables',
-        'modalIdPrefix' => 'projet-livrables',
+        'channel' => 'filiere.projets.livrables',
+        'modalIdPrefix' => 'filiere-projets-livrables',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'natureLivrables' => $natureLivrables ?? collect(),
         'taches' => $taches ?? collect(),
     ])
     @include('PkgCreationProjet::livrable._show', [
-        'channel' => 'projet.livrables',
-        'modalIdPrefix' => 'projet-livrables',
+        'channel' => 'filiere.projets.livrables',
+        'modalIdPrefix' => 'filiere-projets-livrables',
     ])
+    @endcan
+    @can('index-resource')
     @include('PkgCreationProjet::resource._fields', [
-        'channel' => 'projet.resources',
-        'modalIdPrefix' => 'projet-resources',
+        'channel' => 'filiere.projets.resources',
+        'modalIdPrefix' => 'filiere-projets-resources',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
     ])
     @include('PkgCreationProjet::resource._show', [
-        'channel' => 'projet.resources',
-        'modalIdPrefix' => 'projet-resources',
+        'channel' => 'filiere.projets.resources',
+        'modalIdPrefix' => 'filiere-projets-resources',
     ])
+    @endcan
+    @can('index-sessionFormation')
     @include('PkgSessions::sessionFormation._fields', [
         'channel' => 'filiere.sessionFormations',
         'modalIdPrefix' => 'filiere-sessionFormations',
@@ -492,31 +574,37 @@
         'channel' => 'filiere.sessionFormations',
         'modalIdPrefix' => 'filiere-sessionFormations',
     ])
+    @endcan
+    @can('index-alignementUa')
     @include('PkgSessions::alignementUa._fields', [
-        'channel' => 'sessionFormation.alignementUas',
-        'modalIdPrefix' => 'sessionFormation-alignementUas',
+        'channel' => 'filiere.sessionFormations.alignementUas',
+        'modalIdPrefix' => 'filiere-sessionFormations-alignementUas',
         'lockedFields' => ['session_formation_id'],
         'editableFields' => [],
         'uniteApprentissages' => $uniteApprentissages ?? collect(),
     ])
     @include('PkgSessions::alignementUa._show', [
-        'channel' => 'sessionFormation.alignementUas',
-        'modalIdPrefix' => 'sessionFormation-alignementUas',
+        'channel' => 'filiere.sessionFormations.alignementUas',
+        'modalIdPrefix' => 'filiere-sessionFormations-alignementUas',
     ])
+    @endcan
+    @can('index-livrableSession')
     @include('PkgSessions::livrableSession._fields', [
-        'channel' => 'sessionFormation.livrableSessions',
-        'modalIdPrefix' => 'sessionFormation-livrableSessions',
+        'channel' => 'filiere.sessionFormations.livrableSessions',
+        'modalIdPrefix' => 'filiere-sessionFormations-livrableSessions',
         'lockedFields' => ['session_formation_id'],
         'editableFields' => [],
         'natureLivrables' => $natureLivrables ?? collect(),
     ])
     @include('PkgSessions::livrableSession._show', [
-        'channel' => 'sessionFormation.livrableSessions',
-        'modalIdPrefix' => 'sessionFormation-livrableSessions',
+        'channel' => 'filiere.sessionFormations.livrableSessions',
+        'modalIdPrefix' => 'filiere-sessionFormations-livrableSessions',
     ])
+    @endcan
+    @can('index-projet')
     @include('PkgCreationProjet::projet._fields', [
-        'channel' => 'sessionFormation.projets',
-        'modalIdPrefix' => 'sessionFormation-projets',
+        'channel' => 'filiere.sessionFormations.projets',
+        'modalIdPrefix' => 'filiere-sessionFormations-projets',
         'lockedFields' => ['session_formation_id'],
         'editableFields' => [],
         'filieres' => $filieres ?? collect(),
@@ -524,9 +612,10 @@
         'formateurs' => $formateurs ?? collect(),
     ])
     @include('PkgCreationProjet::projet._show', [
-        'channel' => 'sessionFormation.projets',
-        'modalIdPrefix' => 'sessionFormation-projets',
+        'channel' => 'filiere.sessionFormations.projets',
+        'modalIdPrefix' => 'filiere-sessionFormations-projets',
     ])
+    @endcan
 @endif
 @show
 @php

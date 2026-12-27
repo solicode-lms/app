@@ -5,24 +5,25 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-realisationTache') ? [
+            'channel' => $channel . '.realisationTaches',
+            'foreignKey' => 'realisation_projet_id',
+            'tab' => 'realisationTaches',
+        ] : null),
+        (auth()->user()?->can('index-livrablesRealisation') ? [
+            'channel' => $channel . '.livrablesRealisations',
+            'foreignKey' => 'realisation_projet_id',
+            'tab' => 'livrablesRealisations',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'realisationProjet',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'realisationProjet.realisationTaches',
-                'foreignKey' => 'realisation_projet_id',
-                'tab' => 'realisationTaches',
-            ],
-            [
-                'channel' => 'realisationProjet.livrablesRealisations',
-                'foreignKey' => 'realisation_projet_id',
-                'tab' => 'livrablesRealisations',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationProjets::realisationProjet.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationProjets::realisationProjet.singular'),
@@ -64,6 +65,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -77,6 +79,7 @@
                 <i class="fas fa-laptop"></i>
                 <span>{{ __('PkgRealisationProjets::realisationProjet.singular') }}</span>
             </button>
+            @can('index-realisationTache')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'realisationTaches'
@@ -86,6 +89,8 @@
                 <i class="fas fa-laptop-code"></i>
                 <span>{{ __('PkgRealisationTache::realisationTache.plural') }}</span>
             </button>
+            @endcan
+            @can('index-livrablesRealisation')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'livrablesRealisations'
@@ -95,7 +100,9 @@
                 <i class="fas fa-file-code"></i>
                 <span>{{ __('PkgRealisationProjets::livrablesRealisation.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -406,12 +413,13 @@
         </form>
         </div>
 
+        @can('index-realisationTache')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'realisationTaches'" x-cloak>
             @include('PkgRealisationTache::realisationTache._index', [
                 'isMany' => true,
-                'channel' => 'realisationProjet.realisationTaches',
-                'modalIdPrefix' => 'realisationProjet-realisationTaches',
+                'channel' => $channel . '.realisationTaches',
+                'modalIdPrefix' => $modalIdPrefix . '-realisationTaches',
                 'includeModals' => false,
                 'lockedFields' => ['realisation_projet_id'],
                 'taches' => $taches ?? collect(),
@@ -421,12 +429,14 @@
                 'realisationTachePermissions' => $realisationTachePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-livrablesRealisation')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'livrablesRealisations'" x-cloak>
             @include('PkgRealisationProjets::livrablesRealisation._index', [
                 'isMany' => true,
-                'channel' => 'realisationProjet.livrablesRealisations',
-                'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+                'channel' => $channel . '.livrablesRealisations',
+                'modalIdPrefix' => $modalIdPrefix . '-livrablesRealisations',
                 'includeModals' => false,
                 'lockedFields' => ['realisation_projet_id'],
                 'livrables' => $livrables ?? collect(),
@@ -434,6 +444,7 @@
                 'livrablesRealisationPermissions' => $livrablesRealisationPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

@@ -5,29 +5,30 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-realisationProjet') ? [
+            'channel' => $channel . '.realisationProjets',
+            'foreignKey' => 'affectation_projet_id',
+            'tab' => 'realisationProjets',
+        ] : null),
+        (auth()->user()?->can('index-affectationQcmProjet') ? [
+            'channel' => $channel . '.affectationQcmProjets',
+            'foreignKey' => 'affectation_projet_id',
+            'tab' => 'affectationQcmProjets',
+        ] : null),
+        (auth()->user()?->can('index-tacheAffectation') ? [
+            'channel' => $channel . '.tacheAffectations',
+            'foreignKey' => 'affectation_projet_id',
+            'tab' => 'tacheAffectations',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'affectationProjet',
         'channel' => $channel,
         'afterCreateAction' => 'close',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'affectationProjet.realisationProjets',
-                'foreignKey' => 'affectation_projet_id',
-                'tab' => 'realisationProjets',
-            ],
-            [
-                'channel' => 'affectationProjet.affectationQcmProjets',
-                'foreignKey' => 'affectation_projet_id',
-                'tab' => 'affectationQcmProjets',
-            ],
-            [
-                'channel' => 'affectationProjet.tacheAffectations',
-                'foreignKey' => 'affectation_projet_id',
-                'tab' => 'tacheAffectations',
-            ],
-        ],
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationProjets::affectationProjet.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationProjets::affectationProjet.singular'),
@@ -44,8 +45,8 @@
             'groupe_id' => '',
             'date_debut' => '',
             'date_fin' => '',
-            'seuil_blocage_minutes' => '',
-            'seuil_live_coding' => '',
+            'seuil_blocage_minutes' => 10,
+            'seuil_live_coding' => 50,
             'echelle_note_cible' => '',
             'evaluateurs' => [],
             'description' => '',
@@ -70,6 +71,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -83,6 +85,7 @@
                 <i class="fas fa-calendar-check"></i>
                 <span>{{ __('PkgRealisationProjets::affectationProjet.singular') }}</span>
             </button>
+            @can('index-realisationProjet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'realisationProjets'
@@ -92,6 +95,8 @@
                 <i class="fas fa-laptop"></i>
                 <span>{{ __('PkgRealisationProjets::realisationProjet.plural') }}</span>
             </button>
+            @endcan
+            @can('index-affectationQcmProjet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'affectationQcmProjets'
@@ -101,6 +106,8 @@
                 <i class="fas fa-link"></i>
                 <span>{{ __('PkgQcm::affectationQcmProjet.plural') }}</span>
             </button>
+            @endcan
+            @can('index-tacheAffectation')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'tacheAffectations'
@@ -110,7 +117,9 @@
                 <i class="fas fa-table"></i>
                 <span>{{ __('PkgRealisationTache::tacheAffectation.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -455,12 +464,13 @@
         </form>
         </div>
 
+        @can('index-realisationProjet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'realisationProjets'" x-cloak>
             @include('PkgRealisationProjets::realisationProjet._index', [
                 'isMany' => true,
-                'channel' => 'affectationProjet.realisationProjets',
-                'modalIdPrefix' => 'affectationProjet-realisationProjets',
+                'channel' => $channel . '.realisationProjets',
+                'modalIdPrefix' => $modalIdPrefix . '-realisationProjets',
                 'includeModals' => false,
                 'lockedFields' => ['affectation_projet_id'],
                 'affectationProjets' => $affectationProjets ?? collect(),
@@ -469,12 +479,14 @@
                 'realisationProjetPermissions' => $realisationProjetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-affectationQcmProjet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'affectationQcmProjets'" x-cloak>
             @include('PkgQcm::affectationQcmProjet._index', [
                 'isMany' => true,
-                'channel' => 'affectationProjet.affectationQcmProjets',
-                'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
+                'channel' => $channel . '.affectationQcmProjets',
+                'modalIdPrefix' => $modalIdPrefix . '-affectationQcmProjets',
                 'includeModals' => false,
                 'lockedFields' => ['affectation_projet_id'],
                 'qcms' => $qcms ?? collect(),
@@ -482,12 +494,14 @@
                 'affectationQcmProjetPermissions' => $affectationQcmProjetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-tacheAffectation')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'tacheAffectations'" x-cloak>
             @include('PkgRealisationTache::tacheAffectation._index', [
                 'isMany' => true,
-                'channel' => 'affectationProjet.tacheAffectations',
-                'modalIdPrefix' => 'affectationProjet-tacheAffectations',
+                'channel' => $channel . '.tacheAffectations',
+                'modalIdPrefix' => $modalIdPrefix . '-tacheAffectations',
                 'includeModals' => false,
                 'lockedFields' => ['affectation_projet_id'],
                 'taches' => $taches ?? collect(),
@@ -495,6 +509,7 @@
                 'tacheAffectationPermissions' => $tacheAffectationPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

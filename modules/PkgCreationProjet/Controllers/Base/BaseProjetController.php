@@ -30,10 +30,6 @@ use Modules\PkgFormation\Services\FiliereService;
 use Modules\PkgFormation\Services\FormateurService;
 use Modules\PkgQcm\Services\QcmService;
 use Modules\PkgRealisationProjets\Models\EtatsRealisationProjet;
-use Modules\PkgRealisationProjets\Services\AffectationProjetService;
-use Modules\PkgRealisationProjets\Services\RealisationProjetService;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Services\TacheAffectationService;
 use Modules\PkgSessions\Services\SessionFormationService;
 
 /**
@@ -89,9 +85,6 @@ class BaseProjetController extends CrudController
     protected ChapitreService $chapitreService;
     protected MobilisationUaService $mobilisationUaService;
     protected LivrableService $livrableService;
-    protected RealisationProjetService $realisationProjetService;
-    protected TacheAffectationService $tacheAffectationService;
-    protected AffectationProjetService $affectationProjetService;
     protected NatureLivrableService $natureLivrableService;
 
     /**
@@ -115,9 +108,6 @@ class BaseProjetController extends CrudController
         ChapitreService $chapitreService,
         MobilisationUaService $mobilisationUaService,
         LivrableService $livrableService,
-        RealisationProjetService $realisationProjetService,
-        TacheAffectationService $tacheAffectationService,
-        AffectationProjetService $affectationProjetService,
         NatureLivrableService $natureLivrableService
     ) {
         parent::__construct();
@@ -139,9 +129,6 @@ class BaseProjetController extends CrudController
         $this->chapitreService = $chapitreService;
         $this->mobilisationUaService = $mobilisationUaService;
         $this->livrableService = $livrableService;
-        $this->realisationProjetService = $realisationProjetService;
-        $this->tacheAffectationService = $tacheAffectationService;
-        $this->affectationProjetService = $affectationProjetService;
         $this->natureLivrableService = $natureLivrableService;
     }
 
@@ -196,11 +183,6 @@ class BaseProjetController extends CrudController
             'livrables' => $this->livrableService->allForSelect(),
             'tachePermissions' => $this->buildEntityPermissions('tache'),
             'equipeProjets' => EquipeProjet::with('sysColor')->get(),
-            'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'realisationProjets' => $this->realisationProjetService->allForSelect(),
-            'tacheAffectations' => $this->tacheAffectationService->allForSelect(),
-            'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
-            'affectationProjets' => $this->affectationProjetService->allForSelect(),
             'natureLivrables' => $this->natureLivrableService->allForSelect(),
             'livrablePermissions' => $this->buildEntityPermissions('livrable'),
             'resourcePermissions' => $this->buildEntityPermissions('resource'),

@@ -3,6 +3,14 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'tacheAffectation';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 3;
+    if (!in_array('tache_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('affectation_projet_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('tacheAffectation-table')
@@ -22,7 +30,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('tache_id', $lockedFields ?? [], true))
                     <th :class="sortClass('tache_id')" @click="toggleSort('tache_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgCreationTache::tache.singular')) }}</span>
@@ -31,7 +39,7 @@
                         </span>
                     </th>
                     @endif
-                    @if(!$isMany)
+                    @if(!in_array('affectation_projet_id', $lockedFields ?? [], true))
                     <th :class="sortClass('affectation_projet_id')" @click="toggleSort('affectation_projet_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationProjets::affectationProjet.singular')) }}</span>
@@ -54,7 +62,7 @@
                 @section('tacheAffectation-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 3 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -82,7 +90,7 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('tache_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'tache_id') }"
                             data-gapp-inline-field="tache_id"
@@ -109,13 +117,13 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'tache_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.tache_titre" x-text="item.tache_titre"></span>
-                                <span x-show="!item.tache_titre" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.tache_toString || item.tache_titre)" x-text="item.tache_toString || item.tache_titre"></span>
+                                <span x-show="!(item.tache_toString || item.tache_titre)" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
                         @endif
 
-                        @if(!$isMany)
+                        @if(!in_array('affectation_projet_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'affectation_projet_id') }"
                             data-gapp-inline-field="affectation_projet_id"
@@ -142,8 +150,8 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'affectation_projet_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.affectationProjet_id" x-text="item.affectationProjet_id"></span>
-                                <span x-show="!item.affectationProjet_id" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.affectationProjet_toString || item.affectationProjet_id)" x-text="item.affectationProjet_toString || item.affectationProjet_id"></span>
+                                <span x-show="!(item.affectationProjet_toString || item.affectationProjet_id)" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
                         @endif

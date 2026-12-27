@@ -48,7 +48,7 @@ class BaseSessionFormationController extends CrudController
     protected array $filterableFields = ['filiere_id'];
     protected array $nullableFields = ['code', 'thematique', 'filiere_id', 'contraintes_prototype', 'contraintes_projet', 'remarques', 'date_debut', 'date_fin', 'jour_feries_vacances'];
     protected array $defaultFormValues = [
-        'ordre' => '',
+        'ordre' => 0,
         'titre' => '',
         'code' => '',
         'thematique' => '',

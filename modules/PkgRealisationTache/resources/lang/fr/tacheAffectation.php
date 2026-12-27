@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'singular' => 'Réalisation des tâches',
-    'plural' => 'Réalisation des tâches',
+    'singular' => 'Affectation de tâche',
+    'plural' => 'Affectations par groupe',
     'tache_id' => 'Tâche',
     'affectation_projet_id' => 'Affectation au projet',
     'pourcentage_realisation_cache' => 'Pourcentage de réalisation',

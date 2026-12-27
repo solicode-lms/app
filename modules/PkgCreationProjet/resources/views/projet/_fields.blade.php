@@ -5,44 +5,45 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-affectationProjet') ? [
+            'channel' => $channel . '.affectationProjets',
+            'foreignKey' => 'projet_id',
+            'tab' => 'affectationProjets',
+        ] : null),
+        (auth()->user()?->can('index-mobilisationUa') ? [
+            'channel' => $channel . '.mobilisationUas',
+            'foreignKey' => 'projet_id',
+            'tab' => 'mobilisationUas',
+        ] : null),
+        (auth()->user()?->can('index-equipeProjet') ? [
+            'channel' => $channel . '.equipeProjets',
+            'foreignKey' => 'projet_id',
+            'tab' => 'equipeProjets',
+        ] : null),
+        (auth()->user()?->can('index-tache') ? [
+            'channel' => $channel . '.taches',
+            'foreignKey' => 'projet_id',
+            'tab' => 'taches',
+        ] : null),
+        (auth()->user()?->can('index-livrable') ? [
+            'channel' => $channel . '.livrables',
+            'foreignKey' => 'projet_id',
+            'tab' => 'livrables',
+        ] : null),
+        (auth()->user()?->can('index-resource') ? [
+            'channel' => $channel . '.resources',
+            'foreignKey' => 'projet_id',
+            'tab' => 'resources',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'projet',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'projet.affectationProjets',
-                'foreignKey' => 'projet_id',
-                'tab' => 'affectationProjets',
-            ],
-            [
-                'channel' => 'projet.mobilisationUas',
-                'foreignKey' => 'projet_id',
-                'tab' => 'mobilisationUas',
-            ],
-            [
-                'channel' => 'projet.equipeProjets',
-                'foreignKey' => 'projet_id',
-                'tab' => 'equipeProjets',
-            ],
-            [
-                'channel' => 'projet.taches',
-                'foreignKey' => 'projet_id',
-                'tab' => 'taches',
-            ],
-            [
-                'channel' => 'projet.livrables',
-                'foreignKey' => 'projet_id',
-                'tab' => 'livrables',
-            ],
-            [
-                'channel' => 'projet.resources',
-                'foreignKey' => 'projet_id',
-                'tab' => 'resources',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCreationProjet::projet.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgCreationProjet::projet.singular'),
@@ -90,6 +91,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -103,6 +105,7 @@
                 <i class="fas fa-rocket"></i>
                 <span>{{ __('PkgCreationProjet::projet.singular') }}</span>
             </button>
+            @can('index-affectationProjet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'affectationProjets'
@@ -112,6 +115,8 @@
                 <i class="fas fa-calendar-check"></i>
                 <span>{{ __('PkgRealisationProjets::affectationProjet.plural') }}</span>
             </button>
+            @endcan
+            @can('index-mobilisationUa')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'mobilisationUas'
@@ -121,6 +126,8 @@
                 <i class="fas  fa-seedling"></i>
                 <span>{{ __('PkgCreationProjet::mobilisationUa.plural') }}</span>
             </button>
+            @endcan
+            @can('index-equipeProjet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'equipeProjets'
@@ -130,6 +137,8 @@
                 <i class="fas fa-users"></i>
                 <span>{{ __('PkgCreationProjet::equipeProjet.plural') }}</span>
             </button>
+            @endcan
+            @can('index-tache')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'taches'
@@ -139,6 +148,8 @@
                 <i class="fas fa-tasks"></i>
                 <span>{{ __('PkgCreationTache::tache.plural') }}</span>
             </button>
+            @endcan
+            @can('index-livrable')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'livrables'
@@ -148,6 +159,8 @@
                 <i class="fas fa-file-alt"></i>
                 <span>{{ __('PkgCreationProjet::livrable.plural') }}</span>
             </button>
+            @endcan
+            @can('index-resource')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'resources'
@@ -157,7 +170,9 @@
                 <i class="fas fa-book"></i>
                 <span>{{ __('PkgCreationProjet::resource.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -542,12 +557,13 @@
         </form>
         </div>
 
+        @can('index-affectationProjet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'affectationProjets'" x-cloak>
             @include('PkgRealisationProjets::affectationProjet._index', [
                 'isMany' => true,
-                'channel' => 'projet.affectationProjets',
-                'modalIdPrefix' => 'projet-affectationProjets',
+                'channel' => $channel . '.affectationProjets',
+                'modalIdPrefix' => $modalIdPrefix . '-affectationProjets',
                 'includeModals' => false,
                 'lockedFields' => ['projet_id'],
                 'projets' => $projets ?? collect(),
@@ -557,12 +573,14 @@
                 'affectationProjetPermissions' => $affectationProjetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-mobilisationUa')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'mobilisationUas'" x-cloak>
             @include('PkgCreationProjet::mobilisationUa._index', [
                 'isMany' => true,
-                'channel' => 'projet.mobilisationUas',
-                'modalIdPrefix' => 'projet-mobilisationUas',
+                'channel' => $channel . '.mobilisationUas',
+                'modalIdPrefix' => $modalIdPrefix . '-mobilisationUas',
                 'includeModals' => false,
                 'lockedFields' => ['projet_id'],
                 'uniteApprentissages' => $uniteApprentissages ?? collect(),
@@ -570,12 +588,14 @@
                 'mobilisationUaPermissions' => $mobilisationUaPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-equipeProjet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'equipeProjets'" x-cloak>
             @include('PkgCreationProjet::equipeProjet._index', [
                 'isMany' => true,
-                'channel' => 'projet.equipeProjets',
-                'modalIdPrefix' => 'projet-equipeProjets',
+                'channel' => $channel . '.equipeProjets',
+                'modalIdPrefix' => $modalIdPrefix . '-equipeProjets',
                 'includeModals' => false,
                 'lockedFields' => ['projet_id'],
                 'sysColors' => $sysColors ?? collect(),
@@ -584,12 +604,14 @@
                 'equipeProjetPermissions' => $equipeProjetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-tache')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'taches'" x-cloak>
             @include('PkgCreationTache::tache._index', [
                 'isMany' => true,
-                'channel' => 'projet.taches',
-                'modalIdPrefix' => 'projet-taches',
+                'channel' => $channel . '.taches',
+                'modalIdPrefix' => $modalIdPrefix . '-taches',
                 'includeModals' => false,
                 'lockedFields' => ['projet_id'],
                 'projets' => $projets ?? collect(),
@@ -603,12 +625,14 @@
                 'tachePermissions' => $tachePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-livrable')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'livrables'" x-cloak>
             @include('PkgCreationProjet::livrable._index', [
                 'isMany' => true,
-                'channel' => 'projet.livrables',
-                'modalIdPrefix' => 'projet-livrables',
+                'channel' => $channel . '.livrables',
+                'modalIdPrefix' => $modalIdPrefix . '-livrables',
                 'includeModals' => false,
                 'lockedFields' => ['projet_id'],
                 'natureLivrables' => $natureLivrables ?? collect(),
@@ -617,18 +641,21 @@
                 'livrablePermissions' => $livrablePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-resource')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'resources'" x-cloak>
             @include('PkgCreationProjet::resource._index', [
                 'isMany' => true,
-                'channel' => 'projet.resources',
-                'modalIdPrefix' => 'projet-resources',
+                'channel' => $channel . '.resources',
+                'modalIdPrefix' => $modalIdPrefix . '-resources',
                 'includeModals' => false,
                 'lockedFields' => ['projet_id'],
                 'projets' => $projets ?? collect(),
                 'resourcePermissions' => $resourcePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

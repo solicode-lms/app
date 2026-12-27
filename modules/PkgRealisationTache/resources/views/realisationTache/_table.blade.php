@@ -3,6 +3,14 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationTache';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 3;
+    if (!in_array('tache_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('etat_realisation_tache_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('realisationTache-table')
@@ -22,7 +30,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('tache_id', $lockedFields ?? [], true))
                     <th :class="sortClass('tache_id')" @click="toggleSort('tache_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgCreationTache::tache.singular')) }}</span>
@@ -31,6 +39,7 @@
                         </span>
                     </th>
                     @endif
+                    @if(!in_array('etat_realisation_tache_id', $lockedFields ?? [], true))
                     <th :class="sortClass('etat_realisation_tache_id')" @click="toggleSort('etat_realisation_tache_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationTache::etatRealisationTache.singular')) }}</span>
@@ -38,6 +47,7 @@
                                :class="sort === 'etat_realisation_tache_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
+                    @endif
                     <th :class="sortClass('nombre_livrables')" @click="toggleSort('nombre_livrables')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationTache::realisationTache.nombre_livrables')) }}</span>
@@ -52,7 +62,7 @@
                 @section('realisationTache-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 4 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -80,13 +90,14 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('tache_id', $lockedFields ?? [], true))
                         <td>
-                                <span class="aui-badge aui-badge-neutral" x-show="item.tache_titre" x-text="item.tache_titre"></span>
-                                <span x-show="!item.tache_titre" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.tache_toString || item.tache_titre)" x-text="item.tache_toString || item.tache_titre"></span>
+                                <span x-show="!(item.tache_toString || item.tache_titre)" style="color: var(--aui-text-muted);">—</span>
                         </td>
                         @endif
 
+                        @if(!in_array('etat_realisation_tache_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'etat_realisation_tache_id') }"
                             data-gapp-inline-field="etat_realisation_tache_id"
@@ -115,9 +126,10 @@
                             <template x-if="!isInlineEditing(item.id, 'etat_realisation_tache_id')">
                                 <span class="inline-flex items-center gap-1.5"
                                       :style="item.etatRealisationTache_color ? { borderLeft: '3px solid ' + item.etatRealisationTache_color, paddingLeft: '0.5rem' } : {}"
-                                      x-text="item.etatRealisationTache_nom || '—'"></span>
+                                      x-text="item.etatRealisationTache_toString || item.etatRealisationTache_nom || '—'"></span>
                             </template>
                         </td>
+                        @endif
 
                         <td>
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.nombre_livrables || '—'"></span>

@@ -9,21 +9,7 @@
     $formModalConfig = [
         'entity' => 'tache',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'tache.realisationTaches',
-                'foreignKey' => 'tache_id',
-                'tab' => 'realisationTaches',
-            ],
-            [
-                'channel' => 'tache.tacheAffectations',
-                'foreignKey' => 'tache_id',
-                'tab' => 'tacheAffectations',
-            ],
-        ],
-        'width' => 1050,
+        'afterCreateAction' => 'close',
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCreationTache::tache.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgCreationTache::tache.singular'),
         'bulkTitlePrefix' => __('PkgCreationTache::tache.singular') . ' : ' . __('Core::msg.edition_en_masse'),
@@ -44,7 +30,7 @@
             'dateFin' => '',
             'note' => '',
             'equipe_projet_id' => '',
-            'is_live_coding_task' => false,
+            'is_live_coding_task' => true,
             'phase_evaluation_id' => '',
             'chapitre_id' => '',
             'seuil_live_coding' => '',
@@ -67,46 +53,11 @@
     id="{{ $modalIdPrefix }}-form-modal"
     name="{{ $modalIdPrefix }}-form"
     :title="__('Core::msg.add') . ' : ' . __('PkgCreationTache::tache.singular')"
-    size="xl"
+    size="lg"
     :flush="true"
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
-        {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
-        <div x-show="mode === 'edit'"
-             x-cloak
-             class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
-             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-            <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'main'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
-                    @click="activeTab = 'main'">
-                <i class="fas fa-tasks"></i>
-                <span>{{ __('PkgCreationTache::tache.singular') }}</span>
-            </button>
-            <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'realisationTaches'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
-                    @click="activeTab = 'realisationTaches'">
-                <i class="fas fa-laptop-code"></i>
-                <span>{{ __('PkgRealisationTache::realisationTache.plural') }}</span>
-            </button>
-            <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'tacheAffectations'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
-                    @click="activeTab = 'tacheAffectations'">
-                <i class="fas fa-table"></i>
-                <span>{{ __('PkgRealisationTache::tacheAffectation.plural') }}</span>
-            </button>
-        </div>
-
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
-        <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
@@ -474,6 +425,9 @@
                         name="livrables[]"
                         class="aui-select select2"
                         :class="{ 'aui-input-error': errors.livrables }"
+                        data-scope-edit-source-field="projet_id"
+                        data-scope-edit-api-url="{{ \Illuminate\Support\Facades\Route::has('livrables.getData') ? route('livrables.getData') : '' }}"
+                        data-scope-edit-filter="projet_id"
                         :disabled="isLocked('livrables') || isReadOnly('livrables')"
                         multiple="multiple"
                     >
@@ -509,6 +463,9 @@
                         name="mobilisation_ua_id"
                         class="aui-select select2"
                         :class="{ 'aui-input-error': errors.mobilisation_ua_id }"
+                        data-scope-edit-source-field="projet_id"
+                        data-scope-edit-api-url="{{ \Illuminate\Support\Facades\Route::has('mobilisationUas.getData') ? route('mobilisationUas.getData') : '' }}"
+                        data-scope-edit-filter="projet_id"
                         :disabled="isLocked('mobilisation_ua_id') || isReadOnly('mobilisation_ua_id')"
                     >
                         <option value="">{{ __('Sélectionnez une option') }}</option>
@@ -706,37 +663,7 @@
         </form>
         </div>
 
-        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'realisationTaches'" x-cloak>
-            @include('PkgRealisationTache::realisationTache._index', [
-                'isMany' => true,
-                'channel' => 'tache.realisationTaches',
-                'modalIdPrefix' => 'tache-realisationTaches',
-                'includeModals' => false,
-                'lockedFields' => ['tache_id'],
-                'taches' => $taches ?? collect(),
-                'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-                'realisationProjets' => $realisationProjets ?? collect(),
-                'tacheAffectations' => $tacheAffectations ?? collect(),
-                'realisationTachePermissions' => $realisationTachePermissions ?? ($permissions ?? []),
-            ])
-        </div>
-        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'tacheAffectations'" x-cloak>
-            @include('PkgRealisationTache::tacheAffectation._index', [
-                'isMany' => true,
-                'channel' => 'tache.tacheAffectations',
-                'modalIdPrefix' => 'tache-tacheAffectations',
-                'includeModals' => false,
-                'lockedFields' => ['tache_id'],
-                'taches' => $taches ?? collect(),
-                'affectationProjets' => $affectationProjets ?? collect(),
-                'tacheAffectationPermissions' => $tacheAffectationPermissions ?? ($permissions ?? []),
-            ])
-        </div>
-        </div>
-
-        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
+        <div class="aui-modal-footer justify-between">
             <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
                 <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
                 <span>{{ __('pour enregistrer') }}</span>
@@ -752,13 +679,6 @@
                     <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
-        </div>
-
-        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab !== 'main'" x-cloak>
-            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
-                <i class="fas fa-times"></i>
-                <span>{{ __('Fermer') }}</span>
-            </button>
         </div>
     </div>
 </x-ui.modal>

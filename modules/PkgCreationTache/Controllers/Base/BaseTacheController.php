@@ -6,7 +6,6 @@
 namespace Modules\PkgCreationTache\Controllers\Base;
 
 use Modules\Core\Controllers\Base\CrudController;
-use Modules\PkgAutorisation\Services\UserService;
 use Modules\PkgCompetences\Services\ChapitreService;
 use Modules\PkgCompetences\Services\PhaseEvaluationService;
 use Modules\PkgCreationProjet\Models\EquipeProjet;
@@ -19,11 +18,6 @@ use Modules\PkgCreationTache\App\Imports\TacheImport;
 use Modules\PkgCreationTache\App\Requests\TacheRequest;
 use Modules\PkgCreationTache\Services\PhaseProjetService;
 use Modules\PkgCreationTache\Services\TacheService;
-use Modules\PkgRealisationProjets\Services\AffectationProjetService;
-use Modules\PkgRealisationProjets\Services\RealisationProjetService;
-use Modules\PkgRealisationTache\Models\EtatRealisationTache;
-use Modules\PkgRealisationTache\Services\RealisationTacheService;
-use Modules\PkgRealisationTache\Services\TacheAffectationService;
 
 /**
  * Contrôleur de base généré par Gapp pour l'entité Tache.
@@ -42,7 +36,7 @@ class BaseTacheController extends CrudController
     protected string $singularTranslationKey = 'PkgCreationTache::tache.singular';
     protected string $pluralTranslationKey = 'PkgCreationTache::tache.plural';
 
-    protected array $filterableFields = ['equipe_projet_id', 'phase_evaluation_id', 'projet_id', 'phase_projet_id', 'mobilisation_ua_id', 'projet_origine_note_id'];
+    protected array $filterableFields = ['equipe_projet_id', 'phase_evaluation_id', 'projet_id', 'phase_projet_id', 'projet_origine_note_id'];
     protected array $nullableFields = ['ordre', 'priorite', 'description', 'dateDebut', 'dateFin', 'note', 'equipe_projet_id', 'phase_evaluation_id', 'chapitre_id', 'seuil_live_coding', 'mobilisation_ua_id', 'projet_origine_note_id'];
     protected array $booleanFields = ['is_live_coding_task'];
     protected array $defaultFormValues = [
@@ -55,7 +49,7 @@ class BaseTacheController extends CrudController
         'dateFin' => '',
         'note' => '',
         'equipe_projet_id' => '',
-        'is_live_coding_task' => false,
+        'is_live_coding_task' => true,
         'phase_evaluation_id' => '',
         'chapitre_id' => '',
         'seuil_live_coding' => '',
@@ -75,11 +69,6 @@ class BaseTacheController extends CrudController
     protected ChapitreService $chapitreService;
     protected LivrableService $livrableService;
     protected MobilisationUaService $mobilisationUaService;
-    protected RealisationProjetService $realisationProjetService;
-    protected TacheAffectationService $tacheAffectationService;
-    protected RealisationTacheService $realisationTacheService;
-    protected UserService $userService;
-    protected AffectationProjetService $affectationProjetService;
 
     /**
      * Initialise les services nécessaires à l'entité Tache et à ses sélecteurs relationnels.
@@ -92,12 +81,7 @@ class BaseTacheController extends CrudController
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
         LivrableService $livrableService,
-        MobilisationUaService $mobilisationUaService,
-        RealisationProjetService $realisationProjetService,
-        TacheAffectationService $tacheAffectationService,
-        RealisationTacheService $realisationTacheService,
-        UserService $userService,
-        AffectationProjetService $affectationProjetService
+        MobilisationUaService $mobilisationUaService
     ) {
         parent::__construct();
         $this->service = $tacheService;
@@ -109,11 +93,6 @@ class BaseTacheController extends CrudController
         $this->chapitreService = $chapitreService;
         $this->livrableService = $livrableService;
         $this->mobilisationUaService = $mobilisationUaService;
-        $this->realisationProjetService = $realisationProjetService;
-        $this->tacheAffectationService = $tacheAffectationService;
-        $this->realisationTacheService = $realisationTacheService;
-        $this->userService = $userService;
-        $this->affectationProjetService = $affectationProjetService;
     }
 
     /**
@@ -140,24 +119,14 @@ class BaseTacheController extends CrudController
     protected function indexViewData(): array
     {
         return [
-            'projets' => $this->projetService->all(),
+            'projets' => $this->projetService->allForSelect(),
             'equipeProjets' => EquipeProjet::with('sysColor')->get(),
-            'phaseProjets' => $this->phaseProjetService->all(),
-            'phaseEvaluations' => $this->phaseEvaluationService->all(),
-            'chapitres' => $this->chapitreService->all(),
-            'mobilisationUas' => $this->mobilisationUaService->all(),
-            'projetOrigineNotes' => $this->projetService->all(),
-            'livrables' => $this->livrableService->all(),
-            'taches' => $this->tacheService->all(),
-            'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
-            'realisationProjets' => $this->realisationProjetService->all(),
-            'tacheAffectations' => $this->tacheAffectationService->all(),
-            'realisationTachePermissions' => $this->buildEntityPermissions('realisationTache'),
-            'realisationTaches' => $this->realisationTacheService->all(),
-            'users' => $this->userService->all(),
-            'historiqueRealisationTachePermissions' => $this->buildEntityPermissions('historiqueRealisationTache'),
-            'affectationProjets' => $this->affectationProjetService->all(),
-            'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
+            'phaseProjets' => $this->phaseProjetService->allForSelect(),
+            'phaseEvaluations' => $this->phaseEvaluationService->allForSelect(),
+            'chapitres' => $this->chapitreService->allForSelect(),
+            'mobilisationUas' => $this->mobilisationUaService->allForSelect(),
+            'projetOrigineNotes' => $this->projetService->allForSelect(),
+            'livrables' => $this->livrableService->allForSelect(),
         ];
     }
 

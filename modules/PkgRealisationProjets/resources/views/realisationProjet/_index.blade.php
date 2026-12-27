@@ -14,11 +14,11 @@
     $resolvedInlineFields = $inlineFields ?? ['etats_realisation_projet_id'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'affectation_projet_id',
             'placeholder' => __('PkgRealisationProjets::affectationProjet.plural'),
-            'options' => ($affectationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => $item->id])->all(),
+            'options' => ($affectationProjets ?? collect())->map(fn ($item) => ['id' => $item->id, 'label' => trim((string) $item)])->all(),
         ]] : []),
         [
             'field' => 'apprenant_id',
@@ -297,7 +297,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgRealisationProjets::realisationProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgRealisationProjets::realisationProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -355,6 +355,7 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-realisationTache')
     @include('PkgRealisationTache::realisationTache._fields', [
         'channel' => 'realisationProjet.realisationTaches',
         'modalIdPrefix' => 'realisationProjet-realisationTaches',
@@ -368,32 +369,38 @@
         'channel' => 'realisationProjet.realisationTaches',
         'modalIdPrefix' => 'realisationProjet-realisationTaches',
     ])
+    @endcan
+    @can('index-evaluationRealisationTache')
     @include('PkgEvaluateurs::evaluationRealisationTache._fields', [
-        'channel' => 'realisationTache.evaluationRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
+        'channel' => 'realisationProjet.realisationTaches.evaluationRealisationTaches',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-evaluationRealisationTaches',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'evaluateurs' => $evaluateurs ?? collect(),
         'evaluationRealisationProjets' => $evaluationRealisationProjets ?? collect(),
     ])
     @include('PkgEvaluateurs::evaluationRealisationTache._show', [
-        'channel' => 'realisationTache.evaluationRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
+        'channel' => 'realisationProjet.realisationTaches.evaluationRealisationTaches',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-evaluationRealisationTaches',
     ])
+    @endcan
+    @can('index-historiqueRealisationTache')
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'channel' => 'realisationProjet.realisationTaches.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-historiqueRealisationTaches',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'users' => $users ?? collect(),
     ])
     @include('PkgRealisationTache::historiqueRealisationTache._show', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'channel' => 'realisationProjet.realisationTaches.historiqueRealisationTaches',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-historiqueRealisationTaches',
     ])
+    @endcan
+    @can('index-realisationChapitre')
     @include('PkgApprentissage::realisationChapitre._fields', [
-        'channel' => 'realisationTache.realisationChapitres',
-        'modalIdPrefix' => 'realisationTache-realisationChapitres',
+        'channel' => 'realisationProjet.realisationTaches.realisationChapitres',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-realisationChapitres',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'chapitres' => $chapitres ?? collect(),
@@ -401,32 +408,38 @@
         'realisationUas' => $realisationUas ?? collect(),
     ])
     @include('PkgApprentissage::realisationChapitre._show', [
-        'channel' => 'realisationTache.realisationChapitres',
-        'modalIdPrefix' => 'realisationTache-realisationChapitres',
+        'channel' => 'realisationProjet.realisationTaches.realisationChapitres',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-realisationChapitres',
     ])
+    @endcan
+    @can('index-realisationUaProjet')
     @include('PkgApprentissage::realisationUaProjet._fields', [
-        'channel' => 'realisationTache.realisationUaProjets',
-        'modalIdPrefix' => 'realisationTache-realisationUaProjets',
+        'channel' => 'realisationProjet.realisationTaches.realisationUaProjets',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-realisationUaProjets',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'realisationUas' => $realisationUas ?? collect(),
     ])
     @include('PkgApprentissage::realisationUaProjet._show', [
-        'channel' => 'realisationTache.realisationUaProjets',
-        'modalIdPrefix' => 'realisationTache-realisationUaProjets',
+        'channel' => 'realisationProjet.realisationTaches.realisationUaProjets',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-realisationUaProjets',
     ])
+    @endcan
+    @can('index-realisationUaPrototype')
     @include('PkgApprentissage::realisationUaPrototype._fields', [
-        'channel' => 'realisationTache.realisationUaPrototypes',
-        'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
+        'channel' => 'realisationProjet.realisationTaches.realisationUaPrototypes',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-realisationUaPrototypes',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'realisationUas' => $realisationUas ?? collect(),
         'reponseQcms' => $reponseQcms ?? collect(),
     ])
     @include('PkgApprentissage::realisationUaPrototype._show', [
-        'channel' => 'realisationTache.realisationUaPrototypes',
-        'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
+        'channel' => 'realisationProjet.realisationTaches.realisationUaPrototypes',
+        'modalIdPrefix' => 'realisationProjet-realisationTaches-realisationUaPrototypes',
     ])
+    @endcan
+    @can('index-livrablesRealisation')
     @include('PkgRealisationProjets::livrablesRealisation._fields', [
         'channel' => 'realisationProjet.livrablesRealisations',
         'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
@@ -438,6 +451,7 @@
         'channel' => 'realisationProjet.livrablesRealisations',
         'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
     ])
+    @endcan
 @endif
 @show
 @php

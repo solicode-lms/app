@@ -10,7 +10,7 @@
     "Projet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-27T17:46:56.802Z",
+      "updated_at": "2026-12-27T18:17:13.245Z",
       "generation_mode": "full_crud"
     },
     "Livrable": {
@@ -28,7 +28,7 @@
     "EquipeProjet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T12:21:54.057Z",
+      "updated_at": "2026-12-27T18:16:20.315Z",
       "generation_mode": "full_crud"
     },
     "NatureLivrable": {

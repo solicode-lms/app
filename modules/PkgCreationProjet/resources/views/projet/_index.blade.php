@@ -364,6 +364,7 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-affectationProjet')
     @include('PkgRealisationProjets::affectationProjet._fields', [
         'channel' => 'projet.affectationProjets',
         'modalIdPrefix' => 'projet-affectationProjets',
@@ -377,40 +378,48 @@
         'channel' => 'projet.affectationProjets',
         'modalIdPrefix' => 'projet-affectationProjets',
     ])
+    @endcan
+    @can('index-realisationProjet')
     @include('PkgRealisationProjets::realisationProjet._fields', [
-        'channel' => 'affectationProjet.realisationProjets',
-        'modalIdPrefix' => 'affectationProjet-realisationProjets',
+        'channel' => 'projet.affectationProjets.realisationProjets',
+        'modalIdPrefix' => 'projet-affectationProjets-realisationProjets',
         'lockedFields' => ['affectation_projet_id'],
         'editableFields' => [],
         'apprenants' => $apprenants ?? collect(),
         'etatsRealisationProjets' => $etatsRealisationProjets ?? collect(),
     ])
     @include('PkgRealisationProjets::realisationProjet._show', [
-        'channel' => 'affectationProjet.realisationProjets',
-        'modalIdPrefix' => 'affectationProjet-realisationProjets',
+        'channel' => 'projet.affectationProjets.realisationProjets',
+        'modalIdPrefix' => 'projet-affectationProjets-realisationProjets',
     ])
+    @endcan
+    @can('index-affectationQcmProjet')
     @include('PkgQcm::affectationQcmProjet._fields', [
-        'channel' => 'affectationProjet.affectationQcmProjets',
-        'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
+        'channel' => 'projet.affectationProjets.affectationQcmProjets',
+        'modalIdPrefix' => 'projet-affectationProjets-affectationQcmProjets',
         'lockedFields' => ['affectation_projet_id'],
         'editableFields' => [],
         'qcms' => $qcms ?? collect(),
     ])
     @include('PkgQcm::affectationQcmProjet._show', [
-        'channel' => 'affectationProjet.affectationQcmProjets',
-        'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
+        'channel' => 'projet.affectationProjets.affectationQcmProjets',
+        'modalIdPrefix' => 'projet-affectationProjets-affectationQcmProjets',
     ])
+    @endcan
+    @can('index-tacheAffectation')
     @include('PkgRealisationTache::tacheAffectation._fields', [
-        'channel' => 'affectationProjet.tacheAffectations',
-        'modalIdPrefix' => 'affectationProjet-tacheAffectations',
+        'channel' => 'projet.affectationProjets.tacheAffectations',
+        'modalIdPrefix' => 'projet-affectationProjets-tacheAffectations',
         'lockedFields' => ['affectation_projet_id'],
         'editableFields' => [],
         'taches' => $taches ?? collect(),
     ])
     @include('PkgRealisationTache::tacheAffectation._show', [
-        'channel' => 'affectationProjet.tacheAffectations',
-        'modalIdPrefix' => 'affectationProjet-tacheAffectations',
+        'channel' => 'projet.affectationProjets.tacheAffectations',
+        'modalIdPrefix' => 'projet-affectationProjets-tacheAffectations',
     ])
+    @endcan
+    @can('index-mobilisationUa')
     @include('PkgCreationProjet::mobilisationUa._fields', [
         'channel' => 'projet.mobilisationUas',
         'modalIdPrefix' => 'projet-mobilisationUas',
@@ -422,6 +431,8 @@
         'channel' => 'projet.mobilisationUas',
         'modalIdPrefix' => 'projet-mobilisationUas',
     ])
+    @endcan
+    @can('index-equipeProjet')
     @include('PkgCreationProjet::equipeProjet._fields', [
         'channel' => 'projet.equipeProjets',
         'modalIdPrefix' => 'projet-equipeProjets',
@@ -434,9 +445,11 @@
         'channel' => 'projet.equipeProjets',
         'modalIdPrefix' => 'projet-equipeProjets',
     ])
+    @endcan
+    @can('index-tache')
     @include('PkgCreationTache::tache._fields', [
-        'channel' => 'equipeProjet.taches',
-        'modalIdPrefix' => 'equipeProjet-taches',
+        'channel' => 'projet.equipeProjets.taches',
+        'modalIdPrefix' => 'projet-equipeProjets-taches',
         'lockedFields' => ['equipe_projet_id'],
         'editableFields' => [],
         'projets' => $projets ?? collect(),
@@ -448,9 +461,11 @@
         'livrables' => $livrables ?? collect(),
     ])
     @include('PkgCreationTache::tache._show', [
-        'channel' => 'equipeProjet.taches',
-        'modalIdPrefix' => 'equipeProjet-taches',
+        'channel' => 'projet.equipeProjets.taches',
+        'modalIdPrefix' => 'projet-equipeProjets-taches',
     ])
+    @endcan
+    @can('index-tache')
     @include('PkgCreationTache::tache._fields', [
         'channel' => 'projet.taches',
         'modalIdPrefix' => 'projet-taches',
@@ -468,30 +483,8 @@
         'channel' => 'projet.taches',
         'modalIdPrefix' => 'projet-taches',
     ])
-    @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'tache.realisationTaches',
-        'modalIdPrefix' => 'tache-realisationTaches',
-        'lockedFields' => ['tache_id'],
-        'editableFields' => [],
-        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
-        'tacheAffectations' => $tacheAffectations ?? collect(),
-    ])
-    @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'tache.realisationTaches',
-        'modalIdPrefix' => 'tache-realisationTaches',
-    ])
-    @include('PkgRealisationTache::tacheAffectation._fields', [
-        'channel' => 'tache.tacheAffectations',
-        'modalIdPrefix' => 'tache-tacheAffectations',
-        'lockedFields' => ['tache_id'],
-        'editableFields' => [],
-        'affectationProjets' => $affectationProjets ?? collect(),
-    ])
-    @include('PkgRealisationTache::tacheAffectation._show', [
-        'channel' => 'tache.tacheAffectations',
-        'modalIdPrefix' => 'tache-tacheAffectations',
-    ])
+    @endcan
+    @can('index-livrable')
     @include('PkgCreationProjet::livrable._fields', [
         'channel' => 'projet.livrables',
         'modalIdPrefix' => 'projet-livrables',
@@ -504,6 +497,8 @@
         'channel' => 'projet.livrables',
         'modalIdPrefix' => 'projet-livrables',
     ])
+    @endcan
+    @can('index-resource')
     @include('PkgCreationProjet::resource._fields', [
         'channel' => 'projet.resources',
         'modalIdPrefix' => 'projet-resources',
@@ -514,6 +509,7 @@
         'channel' => 'projet.resources',
         'modalIdPrefix' => 'projet-resources',
     ])
+    @endcan
 @endif
 @show
 @php

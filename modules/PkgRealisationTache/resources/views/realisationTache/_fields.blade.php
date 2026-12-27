@@ -5,39 +5,40 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-evaluationRealisationTache') ? [
+            'channel' => $channel . '.evaluationRealisationTaches',
+            'foreignKey' => 'realisation_tache_id',
+            'tab' => 'evaluationRealisationTaches',
+        ] : null),
+        (auth()->user()?->can('index-historiqueRealisationTache') ? [
+            'channel' => $channel . '.historiqueRealisationTaches',
+            'foreignKey' => 'realisation_tache_id',
+            'tab' => 'historiqueRealisationTaches',
+        ] : null),
+        (auth()->user()?->can('index-realisationChapitre') ? [
+            'channel' => $channel . '.realisationChapitres',
+            'foreignKey' => 'realisation_tache_id',
+            'tab' => 'realisationChapitres',
+        ] : null),
+        (auth()->user()?->can('index-realisationUaProjet') ? [
+            'channel' => $channel . '.realisationUaProjets',
+            'foreignKey' => 'realisation_tache_id',
+            'tab' => 'realisationUaProjets',
+        ] : null),
+        (auth()->user()?->can('index-realisationUaPrototype') ? [
+            'channel' => $channel . '.realisationUaPrototypes',
+            'foreignKey' => 'realisation_tache_id',
+            'tab' => 'realisationUaPrototypes',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'realisationTache',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'realisationTache.evaluationRealisationTaches',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'evaluationRealisationTaches',
-            ],
-            [
-                'channel' => 'realisationTache.historiqueRealisationTaches',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'historiqueRealisationTaches',
-            ],
-            [
-                'channel' => 'realisationTache.realisationChapitres',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'realisationChapitres',
-            ],
-            [
-                'channel' => 'realisationTache.realisationUaProjets',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'realisationUaProjets',
-            ],
-            [
-                'channel' => 'realisationTache.realisationUaPrototypes',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'realisationUaPrototypes',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationTache::realisationTache.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationTache::realisationTache.singular'),
@@ -78,6 +79,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -91,6 +93,7 @@
                 <i class="fas fa-laptop-code"></i>
                 <span>{{ __('PkgRealisationTache::realisationTache.singular') }}</span>
             </button>
+            @can('index-evaluationRealisationTache')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'evaluationRealisationTaches'
@@ -100,6 +103,8 @@
                 <i class="fas fa-clipboard-list"></i>
                 <span>{{ __('PkgEvaluateurs::evaluationRealisationTache.plural') }}</span>
             </button>
+            @endcan
+            @can('index-historiqueRealisationTache')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'historiqueRealisationTaches'
@@ -109,6 +114,8 @@
                 <i class="fas fa-history"></i>
                 <span>{{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}</span>
             </button>
+            @endcan
+            @can('index-realisationChapitre')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'realisationChapitres'
@@ -118,6 +125,8 @@
                 <i class="fas fa-code"></i>
                 <span>{{ __('PkgApprentissage::realisationChapitre.plural') }}</span>
             </button>
+            @endcan
+            @can('index-realisationUaProjet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'realisationUaProjets'
@@ -127,6 +136,8 @@
                 <i class="fas fa-cogs"></i>
                 <span>{{ __('PkgApprentissage::realisationUaProjet.plural') }}</span>
             </button>
+            @endcan
+            @can('index-realisationUaPrototype')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'realisationUaPrototypes'
@@ -136,7 +147,9 @@
                 <i class="fas fa-cog"></i>
                 <span>{{ __('PkgApprentissage::realisationUaPrototype.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -231,7 +244,7 @@
                         :class="{ 'aui-input-error': errors.etat_realisation_tache_id }"
                         :required="mode !== 'bulk'"
                         data-scope-edit-source-field="tache_id"
-                        data-scope-edit-api-url="{{ route('etatRealisationTaches.getData') }}"
+                        data-scope-edit-api-url="{{ \Illuminate\Support\Facades\Route::has('etatRealisationTaches.getData') ? route('etatRealisationTaches.getData') : '' }}"
                         data-scope-edit-filter="tache_id"
                         :disabled="isLocked('etat_realisation_tache_id') || isReadOnly('etat_realisation_tache_id')"
                     >
@@ -427,12 +440,13 @@
         </form>
         </div>
 
+        @can('index-evaluationRealisationTache')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'evaluationRealisationTaches'" x-cloak>
             @include('PkgEvaluateurs::evaluationRealisationTache._index', [
                 'isMany' => true,
-                'channel' => 'realisationTache.evaluationRealisationTaches',
-                'modalIdPrefix' => 'realisationTache-evaluationRealisationTaches',
+                'channel' => $channel . '.evaluationRealisationTaches',
+                'modalIdPrefix' => $modalIdPrefix . '-evaluationRealisationTaches',
                 'includeModals' => false,
                 'lockedFields' => ['realisation_tache_id'],
                 'realisationTaches' => $realisationTaches ?? collect(),
@@ -441,12 +455,14 @@
                 'evaluationRealisationTachePermissions' => $evaluationRealisationTachePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-historiqueRealisationTache')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'historiqueRealisationTaches'" x-cloak>
             @include('PkgRealisationTache::historiqueRealisationTache._index', [
                 'isMany' => true,
-                'channel' => 'realisationTache.historiqueRealisationTaches',
-                'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+                'channel' => $channel . '.historiqueRealisationTaches',
+                'modalIdPrefix' => $modalIdPrefix . '-historiqueRealisationTaches',
                 'includeModals' => false,
                 'lockedFields' => ['realisation_tache_id'],
                 'realisationTaches' => $realisationTaches ?? collect(),
@@ -454,12 +470,14 @@
                 'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-realisationChapitre')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'realisationChapitres'" x-cloak>
             @include('PkgApprentissage::realisationChapitre._index', [
                 'isMany' => true,
-                'channel' => 'realisationTache.realisationChapitres',
-                'modalIdPrefix' => 'realisationTache-realisationChapitres',
+                'channel' => $channel . '.realisationChapitres',
+                'modalIdPrefix' => $modalIdPrefix . '-realisationChapitres',
                 'includeModals' => false,
                 'lockedFields' => ['realisation_tache_id'],
                 'chapitres' => $chapitres ?? collect(),
@@ -469,12 +487,14 @@
                 'realisationChapitrePermissions' => $realisationChapitrePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-realisationUaProjet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'realisationUaProjets'" x-cloak>
             @include('PkgApprentissage::realisationUaProjet._index', [
                 'isMany' => true,
-                'channel' => 'realisationTache.realisationUaProjets',
-                'modalIdPrefix' => 'realisationTache-realisationUaProjets',
+                'channel' => $channel . '.realisationUaProjets',
+                'modalIdPrefix' => $modalIdPrefix . '-realisationUaProjets',
                 'includeModals' => false,
                 'lockedFields' => ['realisation_tache_id'],
                 'realisationTaches' => $realisationTaches ?? collect(),
@@ -482,12 +502,14 @@
                 'realisationUaProjetPermissions' => $realisationUaProjetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-realisationUaPrototype')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'realisationUaPrototypes'" x-cloak>
             @include('PkgApprentissage::realisationUaPrototype._index', [
                 'isMany' => true,
-                'channel' => 'realisationTache.realisationUaPrototypes',
-                'modalIdPrefix' => 'realisationTache-realisationUaPrototypes',
+                'channel' => $channel . '.realisationUaPrototypes',
+                'modalIdPrefix' => $modalIdPrefix . '-realisationUaPrototypes',
                 'includeModals' => false,
                 'lockedFields' => ['realisation_tache_id'],
                 'realisationTaches' => $realisationTaches ?? collect(),
@@ -496,6 +518,7 @@
                 'realisationUaPrototypePermissions' => $realisationUaPrototypePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

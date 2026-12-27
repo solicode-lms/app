@@ -5,34 +5,35 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-affectationProjet') ? [
+            'channel' => $channel . '.affectationProjets',
+            'foreignKey' => 'groupe_id',
+            'tab' => 'affectationProjets',
+        ] : null),
+        (auth()->user()?->can('index-bordereauxOfficiel') ? [
+            'channel' => $channel . '.bordereauxOfficiels',
+            'foreignKey' => 'groupe_id',
+            'tab' => 'bordereauxOfficiels',
+        ] : null),
+        (auth()->user()?->can('index-projet') ? [
+            'channel' => $channel . '.projets',
+            'foreignKey' => 'groupe_id',
+            'tab' => 'projets',
+        ] : null),
+        (auth()->user()?->can('index-seancePlanning') ? [
+            'channel' => $channel . '.seancePlannings',
+            'foreignKey' => 'groupe_id',
+            'tab' => 'seancePlannings',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'groupe',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'groupe.affectationProjets',
-                'foreignKey' => 'groupe_id',
-                'tab' => 'affectationProjets',
-            ],
-            [
-                'channel' => 'groupe.bordereauxOfficiels',
-                'foreignKey' => 'groupe_id',
-                'tab' => 'bordereauxOfficiels',
-            ],
-            [
-                'channel' => 'groupe.projets',
-                'foreignKey' => 'groupe_id',
-                'tab' => 'projets',
-            ],
-            [
-                'channel' => 'groupe.seancePlannings',
-                'foreignKey' => 'groupe_id',
-                'tab' => 'seancePlannings',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgApprenants::groupe.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgApprenants::groupe.singular'),
@@ -72,6 +73,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -85,6 +87,7 @@
                 <i class="fas fa-users"></i>
                 <span>{{ __('PkgApprenants::groupe.singular') }}</span>
             </button>
+            @can('index-affectationProjet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'affectationProjets'
@@ -94,6 +97,8 @@
                 <i class="fas fa-calendar-check"></i>
                 <span>{{ __('PkgRealisationProjets::affectationProjet.plural') }}</span>
             </button>
+            @endcan
+            @can('index-bordereauxOfficiel')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'bordereauxOfficiels'
@@ -103,6 +108,8 @@
                 <i class="fas fa-table"></i>
                 <span>{{ __('PkgTableauBord::bordereauxOfficiel.plural') }}</span>
             </button>
+            @endcan
+            @can('index-projet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'projets'
@@ -112,6 +119,8 @@
                 <i class="fas fa-rocket"></i>
                 <span>{{ __('PkgCreationProjet::projet.plural') }}</span>
             </button>
+            @endcan
+            @can('index-seancePlanning')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'seancePlannings'
@@ -121,7 +130,9 @@
                 <i class="fas fa-clock"></i>
                 <span>{{ __('PkgAbsences::seancePlanning.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -356,12 +367,13 @@
         </form>
         </div>
 
+        @can('index-affectationProjet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'affectationProjets'" x-cloak>
             @include('PkgRealisationProjets::affectationProjet._index', [
                 'isMany' => true,
-                'channel' => 'groupe.affectationProjets',
-                'modalIdPrefix' => 'groupe-affectationProjets',
+                'channel' => $channel . '.affectationProjets',
+                'modalIdPrefix' => $modalIdPrefix . '-affectationProjets',
                 'includeModals' => false,
                 'lockedFields' => ['groupe_id'],
                 'projets' => $projets ?? collect(),
@@ -371,12 +383,14 @@
                 'affectationProjetPermissions' => $affectationProjetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-bordereauxOfficiel')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'bordereauxOfficiels'" x-cloak>
             @include('PkgTableauBord::bordereauxOfficiel._index', [
                 'isMany' => true,
-                'channel' => 'groupe.bordereauxOfficiels',
-                'modalIdPrefix' => 'groupe-bordereauxOfficiels',
+                'channel' => $channel . '.bordereauxOfficiels',
+                'modalIdPrefix' => $modalIdPrefix . '-bordereauxOfficiels',
                 'includeModals' => false,
                 'lockedFields' => ['groupe_id'],
                 'modules' => $modules ?? collect(),
@@ -386,12 +400,14 @@
                 'bordereauxOfficielPermissions' => $bordereauxOfficielPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-projet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'projets'" x-cloak>
             @include('PkgCreationProjet::projet._index', [
                 'isMany' => true,
-                'channel' => 'groupe.projets',
-                'modalIdPrefix' => 'groupe-projets',
+                'channel' => $channel . '.projets',
+                'modalIdPrefix' => $modalIdPrefix . '-projets',
                 'includeModals' => false,
                 'lockedFields' => ['groupe_id'],
                 'filieres' => $filieres ?? collect(),
@@ -401,12 +417,14 @@
                 'projetPermissions' => $projetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-seancePlanning')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'seancePlannings'" x-cloak>
             @include('PkgAbsences::seancePlanning._index', [
                 'isMany' => true,
-                'channel' => 'groupe.seancePlannings',
-                'modalIdPrefix' => 'groupe-seancePlannings',
+                'channel' => $channel . '.seancePlannings',
+                'modalIdPrefix' => $modalIdPrefix . '-seancePlannings',
                 'includeModals' => false,
                 'lockedFields' => ['groupe_id'],
                 'emploiTemps' => $emploiTemps ?? collect(),
@@ -414,6 +432,7 @@
                 'seancePlanningPermissions' => $seancePlanningPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

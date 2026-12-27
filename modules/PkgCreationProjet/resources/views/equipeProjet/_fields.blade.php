@@ -5,19 +5,20 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-tache') ? [
+            'channel' => $channel . '.taches',
+            'foreignKey' => 'equipe_projet_id',
+            'tab' => 'taches',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'equipeProjet',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'equipeProjet.taches',
-                'foreignKey' => 'equipe_projet_id',
-                'tab' => 'taches',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCreationProjet::equipeProjet.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgCreationProjet::equipeProjet.singular'),
@@ -56,6 +57,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -69,6 +71,7 @@
                 <i class="fas fa-users"></i>
                 <span>{{ __('PkgCreationProjet::equipeProjet.singular') }}</span>
             </button>
+            @can('index-tache')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'taches'
@@ -78,7 +81,9 @@
                 <i class="fas fa-tasks"></i>
                 <span>{{ __('PkgCreationTache::tache.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -282,12 +287,13 @@
         </form>
         </div>
 
+        @can('index-tache')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'taches'" x-cloak>
             @include('PkgCreationTache::tache._index', [
                 'isMany' => true,
-                'channel' => 'equipeProjet.taches',
-                'modalIdPrefix' => 'equipeProjet-taches',
+                'channel' => $channel . '.taches',
+                'modalIdPrefix' => $modalIdPrefix . '-taches',
                 'includeModals' => false,
                 'lockedFields' => ['equipe_projet_id'],
                 'projets' => $projets ?? collect(),
@@ -301,6 +307,7 @@
                 'tachePermissions' => $tachePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

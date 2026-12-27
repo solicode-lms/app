@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['ordre', 'titre', 'objectifs_pedagogique'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'filiere_id',
             'placeholder' => __('PkgFormation::filiere.plural'),
@@ -343,6 +343,7 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-alignementUa')
     @include('PkgSessions::alignementUa._fields', [
         'channel' => 'sessionFormation.alignementUas',
         'modalIdPrefix' => 'sessionFormation-alignementUas',
@@ -354,6 +355,8 @@
         'channel' => 'sessionFormation.alignementUas',
         'modalIdPrefix' => 'sessionFormation-alignementUas',
     ])
+    @endcan
+    @can('index-livrableSession')
     @include('PkgSessions::livrableSession._fields', [
         'channel' => 'sessionFormation.livrableSessions',
         'modalIdPrefix' => 'sessionFormation-livrableSessions',
@@ -365,6 +368,8 @@
         'channel' => 'sessionFormation.livrableSessions',
         'modalIdPrefix' => 'sessionFormation-livrableSessions',
     ])
+    @endcan
+    @can('index-projet')
     @include('PkgCreationProjet::projet._fields', [
         'channel' => 'sessionFormation.projets',
         'modalIdPrefix' => 'sessionFormation-projets',
@@ -378,9 +383,11 @@
         'channel' => 'sessionFormation.projets',
         'modalIdPrefix' => 'sessionFormation-projets',
     ])
+    @endcan
+    @can('index-affectationProjet')
     @include('PkgRealisationProjets::affectationProjet._fields', [
-        'channel' => 'projet.affectationProjets',
-        'modalIdPrefix' => 'projet-affectationProjets',
+        'channel' => 'sessionFormation.projets.affectationProjets',
+        'modalIdPrefix' => 'sessionFormation-projets-affectationProjets',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'groupes' => $groupes ?? collect(),
@@ -388,35 +395,41 @@
         'evaluateurs' => $evaluateurs ?? collect(),
     ])
     @include('PkgRealisationProjets::affectationProjet._show', [
-        'channel' => 'projet.affectationProjets',
-        'modalIdPrefix' => 'projet-affectationProjets',
+        'channel' => 'sessionFormation.projets.affectationProjets',
+        'modalIdPrefix' => 'sessionFormation-projets-affectationProjets',
     ])
+    @endcan
+    @can('index-mobilisationUa')
     @include('PkgCreationProjet::mobilisationUa._fields', [
-        'channel' => 'projet.mobilisationUas',
-        'modalIdPrefix' => 'projet-mobilisationUas',
+        'channel' => 'sessionFormation.projets.mobilisationUas',
+        'modalIdPrefix' => 'sessionFormation-projets-mobilisationUas',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'uniteApprentissages' => $uniteApprentissages ?? collect(),
     ])
     @include('PkgCreationProjet::mobilisationUa._show', [
-        'channel' => 'projet.mobilisationUas',
-        'modalIdPrefix' => 'projet-mobilisationUas',
+        'channel' => 'sessionFormation.projets.mobilisationUas',
+        'modalIdPrefix' => 'sessionFormation-projets-mobilisationUas',
     ])
+    @endcan
+    @can('index-equipeProjet')
     @include('PkgCreationProjet::equipeProjet._fields', [
-        'channel' => 'projet.equipeProjets',
-        'modalIdPrefix' => 'projet-equipeProjets',
+        'channel' => 'sessionFormation.projets.equipeProjets',
+        'modalIdPrefix' => 'sessionFormation-projets-equipeProjets',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'sysColors' => $sysColors ?? collect(),
         'apprenants' => $apprenants ?? collect(),
     ])
     @include('PkgCreationProjet::equipeProjet._show', [
-        'channel' => 'projet.equipeProjets',
-        'modalIdPrefix' => 'projet-equipeProjets',
+        'channel' => 'sessionFormation.projets.equipeProjets',
+        'modalIdPrefix' => 'sessionFormation-projets-equipeProjets',
     ])
+    @endcan
+    @can('index-tache')
     @include('PkgCreationTache::tache._fields', [
-        'channel' => 'projet.taches',
-        'modalIdPrefix' => 'projet-taches',
+        'channel' => 'sessionFormation.projets.taches',
+        'modalIdPrefix' => 'sessionFormation-projets-taches',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'equipeProjets' => $equipeProjets ?? collect(),
@@ -428,31 +441,36 @@
         'livrables' => $livrables ?? collect(),
     ])
     @include('PkgCreationTache::tache._show', [
-        'channel' => 'projet.taches',
-        'modalIdPrefix' => 'projet-taches',
+        'channel' => 'sessionFormation.projets.taches',
+        'modalIdPrefix' => 'sessionFormation-projets-taches',
     ])
+    @endcan
+    @can('index-livrable')
     @include('PkgCreationProjet::livrable._fields', [
-        'channel' => 'projet.livrables',
-        'modalIdPrefix' => 'projet-livrables',
+        'channel' => 'sessionFormation.projets.livrables',
+        'modalIdPrefix' => 'sessionFormation-projets-livrables',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
         'natureLivrables' => $natureLivrables ?? collect(),
         'taches' => $taches ?? collect(),
     ])
     @include('PkgCreationProjet::livrable._show', [
-        'channel' => 'projet.livrables',
-        'modalIdPrefix' => 'projet-livrables',
+        'channel' => 'sessionFormation.projets.livrables',
+        'modalIdPrefix' => 'sessionFormation-projets-livrables',
     ])
+    @endcan
+    @can('index-resource')
     @include('PkgCreationProjet::resource._fields', [
-        'channel' => 'projet.resources',
-        'modalIdPrefix' => 'projet-resources',
+        'channel' => 'sessionFormation.projets.resources',
+        'modalIdPrefix' => 'sessionFormation-projets-resources',
         'lockedFields' => ['projet_id'],
         'editableFields' => [],
     ])
     @include('PkgCreationProjet::resource._show', [
-        'channel' => 'projet.resources',
-        'modalIdPrefix' => 'projet-resources',
+        'channel' => 'sessionFormation.projets.resources',
+        'modalIdPrefix' => 'sessionFormation-projets-resources',
     ])
+    @endcan
 @endif
 @show
 @php

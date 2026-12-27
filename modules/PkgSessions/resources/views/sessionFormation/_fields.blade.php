@@ -5,29 +5,30 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-alignementUa') ? [
+            'channel' => $channel . '.alignementUas',
+            'foreignKey' => 'session_formation_id',
+            'tab' => 'alignementUas',
+        ] : null),
+        (auth()->user()?->can('index-livrableSession') ? [
+            'channel' => $channel . '.livrableSessions',
+            'foreignKey' => 'session_formation_id',
+            'tab' => 'livrableSessions',
+        ] : null),
+        (auth()->user()?->can('index-projet') ? [
+            'channel' => $channel . '.projets',
+            'foreignKey' => 'session_formation_id',
+            'tab' => 'projets',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'sessionFormation',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'sessionFormation.alignementUas',
-                'foreignKey' => 'session_formation_id',
-                'tab' => 'alignementUas',
-            ],
-            [
-                'channel' => 'sessionFormation.livrableSessions',
-                'foreignKey' => 'session_formation_id',
-                'tab' => 'livrableSessions',
-            ],
-            [
-                'channel' => 'sessionFormation.projets',
-                'foreignKey' => 'session_formation_id',
-                'tab' => 'projets',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgSessions::sessionFormation.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgSessions::sessionFormation.singular'),
@@ -40,7 +41,7 @@
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => true,
         'defaultFields' => [
-            'ordre' => '',
+            'ordre' => 0,
             'titre' => '',
             'code' => '',
             'thematique' => '',
@@ -77,6 +78,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -90,6 +92,7 @@
                 <i class="fas fa-map"></i>
                 <span>{{ __('PkgSessions::sessionFormation.singular') }}</span>
             </button>
+            @can('index-alignementUa')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'alignementUas'
@@ -99,6 +102,8 @@
                 <i class="fas fa-road"></i>
                 <span>{{ __('PkgSessions::alignementUa.plural') }}</span>
             </button>
+            @endcan
+            @can('index-livrableSession')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'livrableSessions'
@@ -108,6 +113,8 @@
                 <i class="fas fa-folder"></i>
                 <span>{{ __('PkgSessions::livrableSession.plural') }}</span>
             </button>
+            @endcan
+            @can('index-projet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'projets'
@@ -117,7 +124,9 @@
                 <i class="fas fa-rocket"></i>
                 <span>{{ __('PkgCreationProjet::projet.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -708,12 +717,13 @@
         </form>
         </div>
 
+        @can('index-alignementUa')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'alignementUas'" x-cloak>
             @include('PkgSessions::alignementUa._index', [
                 'isMany' => true,
-                'channel' => 'sessionFormation.alignementUas',
-                'modalIdPrefix' => 'sessionFormation-alignementUas',
+                'channel' => $channel . '.alignementUas',
+                'modalIdPrefix' => $modalIdPrefix . '-alignementUas',
                 'includeModals' => false,
                 'lockedFields' => ['session_formation_id'],
                 'uniteApprentissages' => $uniteApprentissages ?? collect(),
@@ -721,12 +731,14 @@
                 'alignementUaPermissions' => $alignementUaPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-livrableSession')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'livrableSessions'" x-cloak>
             @include('PkgSessions::livrableSession._index', [
                 'isMany' => true,
-                'channel' => 'sessionFormation.livrableSessions',
-                'modalIdPrefix' => 'sessionFormation-livrableSessions',
+                'channel' => $channel . '.livrableSessions',
+                'modalIdPrefix' => $modalIdPrefix . '-livrableSessions',
                 'includeModals' => false,
                 'lockedFields' => ['session_formation_id'],
                 'sessionFormations' => $sessionFormations ?? collect(),
@@ -734,12 +746,14 @@
                 'livrableSessionPermissions' => $livrableSessionPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-projet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'projets'" x-cloak>
             @include('PkgCreationProjet::projet._index', [
                 'isMany' => true,
-                'channel' => 'sessionFormation.projets',
-                'modalIdPrefix' => 'sessionFormation-projets',
+                'channel' => $channel . '.projets',
+                'modalIdPrefix' => $modalIdPrefix . '-projets',
                 'includeModals' => false,
                 'lockedFields' => ['session_formation_id'],
                 'filieres' => $filieres ?? collect(),
@@ -749,6 +763,7 @@
                 'projetPermissions' => $projetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

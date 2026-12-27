@@ -23,7 +23,7 @@ export function shouldRefreshFromChildEvent(detail, gridContext) {
     }
 
     if (typeof detail.channel === 'string' && detail.channel.includes('.')) {
-        const dotIdx = detail.channel.indexOf('.');
+        const dotIdx = detail.channel.lastIndexOf('.');
         const parentPrefix = detail.channel.slice(0, dotIdx);
         const hasValidScope = Object.values(gridContext.scope || {}).some(
             (v) => v !== null && v !== undefined && v !== ''
@@ -40,6 +40,7 @@ export function shouldRefreshFromChildEvent(detail, gridContext) {
             Boolean(gridContext.isMany)
             && gridContext.channel !== detail.channel
             && gridContext.channel.startsWith(`${parentPrefix}.`)
+            && !gridContext.channel.slice(parentPrefix.length + 1).includes('.')
             && hasValidScope
         ) {
             return 'sibling';

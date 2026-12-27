@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['nom'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'sys_color_id',
             'placeholder' => __('Core::sysColor.plural'),
@@ -292,7 +292,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgCreationProjet::equipeProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgCreationProjet::equipeProjet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -350,13 +350,13 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-tache')
     @include('PkgCreationTache::tache._fields', [
         'channel' => 'equipeProjet.taches',
         'modalIdPrefix' => 'equipeProjet-taches',
         'lockedFields' => ['equipe_projet_id'],
         'editableFields' => [],
         'projets' => $projets ?? collect(),
-        'equipeProjets' => $equipeProjets ?? collect(),
         'phaseProjets' => $phaseProjets ?? collect(),
         'phaseEvaluations' => $phaseEvaluations ?? collect(),
         'chapitres' => $chapitres ?? collect(),
@@ -368,58 +368,7 @@
         'channel' => 'equipeProjet.taches',
         'modalIdPrefix' => 'equipeProjet-taches',
     ])
-    @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'tache.realisationTaches',
-        'modalIdPrefix' => 'tache-realisationTaches',
-        'lockedFields' => ['tache_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
-        'tacheAffectations' => $tacheAffectations ?? collect(),
-    ])
-    @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'tache.realisationTaches',
-        'modalIdPrefix' => 'tache-realisationTaches',
-    ])
-    @include('PkgRealisationTache::historiqueRealisationTache._fields', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
-        'lockedFields' => ['realisation_tache_id'],
-        'editableFields' => [],
-        'realisationTaches' => $realisationTaches ?? collect(),
-        'users' => $users ?? collect(),
-    ])
-    @include('PkgRealisationTache::historiqueRealisationTache._show', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
-    ])
-    @include('PkgRealisationTache::tacheAffectation._fields', [
-        'channel' => 'tache.tacheAffectations',
-        'modalIdPrefix' => 'tache-tacheAffectations',
-        'lockedFields' => ['tache_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'affectationProjets' => $affectationProjets ?? collect(),
-    ])
-    @include('PkgRealisationTache::tacheAffectation._show', [
-        'channel' => 'tache.tacheAffectations',
-        'modalIdPrefix' => 'tache-tacheAffectations',
-    ])
-    @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'tacheAffectation.realisationTaches',
-        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
-        'lockedFields' => ['tache_affectation_id'],
-        'editableFields' => [],
-        'taches' => $taches ?? collect(),
-        'etatRealisationTaches' => $etatRealisationTaches ?? collect(),
-        'realisationProjets' => $realisationProjets ?? collect(),
-        'tacheAffectations' => $tacheAffectations ?? collect(),
-    ])
-    @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'tacheAffectation.realisationTaches',
-        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
-    ])
+    @endcan
 @endif
 @show
 @php

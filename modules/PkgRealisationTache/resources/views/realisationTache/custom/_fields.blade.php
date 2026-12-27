@@ -11,18 +11,20 @@
     $resolvedIsEvaluateur = $isEvaluateur
         ?? (bool) (auth()->user() && auth()->user()->hasRole(\Modules\PkgAutorisation\Models\Role::EVALUATEUR_ROLE));
 
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-historiqueRealisationTache') ? [
+            'channel' => $channel . '.historiqueRealisationTaches',
+            'foreignKey' => 'realisation_tache_id',
+            'tab' => 'historiqueRealisationTaches',
+        ] : null),
+    ]));
+
     $formModalConfig = [
         'entity' => 'realisationTache',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'realisationTache.historiqueRealisationTaches',
-                'foreignKey' => 'realisation_tache_id',
-                'tab' => 'historiqueRealisationTaches',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1200,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationTache::realisationTache.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationTache::realisationTache.singular'),
@@ -639,6 +641,7 @@
             </div>
         </div>
 
+        @can('index-historiqueRealisationTache')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'historiqueRealisationTaches'"
              x-cloak
@@ -646,8 +649,8 @@
             <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
                 @include('PkgRealisationTache::historiqueRealisationTache._index', [
                     'isMany' => true,
-                    'channel' => 'realisationTache.historiqueRealisationTaches',
-                    'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+                    'channel' => $channel . '.historiqueRealisationTaches',
+                    'modalIdPrefix' => $modalIdPrefix . '-historiqueRealisationTaches',
                     'includeModals' => false,
                     'lockedFields' => ['realisation_tache_id'],
                     'realisationTaches' => $realisationTaches ?? collect(),
@@ -663,6 +666,7 @@
                 </button>
             </div>
         </div>
+        @endcan
     </div>
 </x-ui.modal>
 

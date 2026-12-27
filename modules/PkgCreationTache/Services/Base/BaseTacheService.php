@@ -133,43 +133,9 @@ class BaseTacheService extends Base3Service
             ->values()
             ->all();
 
-        $realisationTachesCount = $tache->realisationTaches()->toBase()->count();
-        $realisationTachesPreview = $tache->realisationTaches()
-            ->latest('id')
-            ->take($limit)
-            ->get(['id', 'tache_id', 'etat_realisation_tache_id', 'realisation_projet_id', 'dateDebut', 'dateFin', 'remarque_evaluateur', 'note', 'is_live_coding', 'cache_nombre_revisions', 'cache_date_entree_file', 'remarques_formateur', 'cache_date_debut_live_coding', 'remarques_apprenant', 'cache_delai_attente_minutes', 'cache_session_live_coding_id', 'tache_affectation_id', 'reference'])
-            ->map(static fn ($realisationTache) => [
-                'id' => $realisationTache->id,
-                'remarque_evaluateur' => $realisationTache->remarque_evaluateur,
-                'note' => $realisationTache->note,
-                'cache_nombre_revisions' => $realisationTache->cache_nombre_revisions,
-                'remarques_formateur' => $realisationTache->remarques_formateur,
-                'remarques_apprenant' => $realisationTache->remarques_apprenant,
-                'cache_delai_attente_minutes' => $realisationTache->cache_delai_attente_minutes,
-                'cache_session_live_coding_id' => $realisationTache->cache_session_live_coding_id,
-                'reference' => $realisationTache->reference,
-                'is_live_coding' => (bool) $realisationTache->is_live_coding,
-                'dateDebut' => $realisationTache->dateDebut
-                    ? Carbon::parse($realisationTache->dateDebut)->format('Y-m-d H:i')
-                    : null,
-                'dateFin' => $realisationTache->dateFin
-                    ? Carbon::parse($realisationTache->dateFin)->format('Y-m-d H:i')
-                    : null,
-                'cache_date_entree_file' => $realisationTache->cache_date_entree_file
-                    ? Carbon::parse($realisationTache->cache_date_entree_file)->format('Y-m-d H:i')
-                    : null,
-                'cache_date_debut_live_coding' => $realisationTache->cache_date_debut_live_coding
-                    ? Carbon::parse($realisationTache->cache_date_debut_live_coding)->format('Y-m-d H:i')
-                    : null,
-            ])
-            ->values()
-            ->all();
-
         return [
             'tacheAffectations_count' => $tacheAffectationsCount,
             'tacheAffectations_preview' => $tacheAffectationsPreview,
-            'realisationTaches_count' => $realisationTachesCount,
-            'realisationTaches_preview' => $realisationTachesPreview,
         ];
     }
 }

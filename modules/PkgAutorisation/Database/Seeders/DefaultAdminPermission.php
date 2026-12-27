@@ -54,6 +54,7 @@ class DefaultAdminPermission extends Seeder
             'etatRealisationTache' => 'Afficher',
             'historiqueRealisationTache' => 'Lecture',
             'realisationTache' => 'Lecture',
+            'tacheAffectation' => 'Lecture',
             'workflowTache' => 'Afficher',
             'tache' => 'Lecture',
             'notification' => 'Lecture',

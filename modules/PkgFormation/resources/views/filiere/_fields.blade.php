@@ -5,34 +5,35 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-groupe') ? [
+            'channel' => $channel . '.groupes',
+            'foreignKey' => 'filiere_id',
+            'tab' => 'groupes',
+        ] : null),
+        (auth()->user()?->can('index-module') ? [
+            'channel' => $channel . '.modules',
+            'foreignKey' => 'filiere_id',
+            'tab' => 'modules',
+        ] : null),
+        (auth()->user()?->can('index-projet') ? [
+            'channel' => $channel . '.projets',
+            'foreignKey' => 'filiere_id',
+            'tab' => 'projets',
+        ] : null),
+        (auth()->user()?->can('index-sessionFormation') ? [
+            'channel' => $channel . '.sessionFormations',
+            'foreignKey' => 'filiere_id',
+            'tab' => 'sessionFormations',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'filiere',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'filiere.groupes',
-                'foreignKey' => 'filiere_id',
-                'tab' => 'groupes',
-            ],
-            [
-                'channel' => 'filiere.modules',
-                'foreignKey' => 'filiere_id',
-                'tab' => 'modules',
-            ],
-            [
-                'channel' => 'filiere.projets',
-                'foreignKey' => 'filiere_id',
-                'tab' => 'projets',
-            ],
-            [
-                'channel' => 'filiere.sessionFormations',
-                'foreignKey' => 'filiere_id',
-                'tab' => 'sessionFormations',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgFormation::filiere.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgFormation::filiere.singular'),
@@ -69,6 +70,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -82,6 +84,7 @@
                 <i class="fas fa-book"></i>
                 <span>{{ __('PkgFormation::filiere.singular') }}</span>
             </button>
+            @can('index-groupe')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'groupes'
@@ -91,6 +94,8 @@
                 <i class="fas fa-users"></i>
                 <span>{{ __('PkgApprenants::groupe.plural') }}</span>
             </button>
+            @endcan
+            @can('index-module')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'modules'
@@ -100,6 +105,8 @@
                 <i class="fas fa-puzzle-piece"></i>
                 <span>{{ __('PkgFormation::module.plural') }}</span>
             </button>
+            @endcan
+            @can('index-projet')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'projets'
@@ -109,6 +116,8 @@
                 <i class="fas fa-rocket"></i>
                 <span>{{ __('PkgCreationProjet::projet.plural') }}</span>
             </button>
+            @endcan
+            @can('index-sessionFormation')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'sessionFormations'
@@ -118,7 +127,9 @@
                 <i class="fas fa-map"></i>
                 <span>{{ __('PkgSessions::sessionFormation.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -248,12 +259,13 @@
         </form>
         </div>
 
+        @can('index-groupe')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'groupes'" x-cloak>
             @include('PkgApprenants::groupe._index', [
                 'isMany' => true,
-                'channel' => 'filiere.groupes',
-                'modalIdPrefix' => 'filiere-groupes',
+                'channel' => $channel . '.groupes',
+                'modalIdPrefix' => $modalIdPrefix . '-groupes',
                 'includeModals' => false,
                 'lockedFields' => ['filiere_id'],
                 'filieres' => $filieres ?? collect(),
@@ -263,24 +275,28 @@
                 'groupePermissions' => $groupePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-module')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'modules'" x-cloak>
             @include('PkgFormation::module._index', [
                 'isMany' => true,
-                'channel' => 'filiere.modules',
-                'modalIdPrefix' => 'filiere-modules',
+                'channel' => $channel . '.modules',
+                'modalIdPrefix' => $modalIdPrefix . '-modules',
                 'includeModals' => false,
                 'lockedFields' => ['filiere_id'],
                 'filieres' => $filieres ?? collect(),
                 'modulePermissions' => $modulePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-projet')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'projets'" x-cloak>
             @include('PkgCreationProjet::projet._index', [
                 'isMany' => true,
-                'channel' => 'filiere.projets',
-                'modalIdPrefix' => 'filiere-projets',
+                'channel' => $channel . '.projets',
+                'modalIdPrefix' => $modalIdPrefix . '-projets',
                 'includeModals' => false,
                 'lockedFields' => ['filiere_id'],
                 'filieres' => $filieres ?? collect(),
@@ -290,12 +306,14 @@
                 'projetPermissions' => $projetPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
+        @can('index-sessionFormation')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'sessionFormations'" x-cloak>
             @include('PkgSessions::sessionFormation._index', [
                 'isMany' => true,
-                'channel' => 'filiere.sessionFormations',
-                'modalIdPrefix' => 'filiere-sessionFormations',
+                'channel' => $channel . '.sessionFormations',
+                'modalIdPrefix' => $modalIdPrefix . '-sessionFormations',
                 'includeModals' => false,
                 'lockedFields' => ['filiere_id'],
                 'filieres' => $filieres ?? collect(),
@@ -303,6 +321,7 @@
                 'sessionFormationPermissions' => $sessionFormationPermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

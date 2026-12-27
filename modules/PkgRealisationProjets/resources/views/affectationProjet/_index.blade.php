@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['date_debut', 'date_fin'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'projet_id',
             'placeholder' => __('PkgCreationProjet::projet.plural'),
@@ -350,6 +350,7 @@
     ])
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-realisationProjet')
     @include('PkgRealisationProjets::realisationProjet._fields', [
         'channel' => 'affectationProjet.realisationProjets',
         'modalIdPrefix' => 'affectationProjet-realisationProjets',
@@ -362,9 +363,11 @@
         'channel' => 'affectationProjet.realisationProjets',
         'modalIdPrefix' => 'affectationProjet-realisationProjets',
     ])
+    @endcan
+    @can('index-realisationTache')
     @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'realisationProjet.realisationTaches',
-        'modalIdPrefix' => 'realisationProjet-realisationTaches',
+        'channel' => 'affectationProjet.realisationProjets.realisationTaches',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets-realisationTaches',
         'lockedFields' => ['realisation_projet_id'],
         'editableFields' => [],
         'taches' => $taches ?? collect(),
@@ -372,20 +375,24 @@
         'tacheAffectations' => $tacheAffectations ?? collect(),
     ])
     @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'realisationProjet.realisationTaches',
-        'modalIdPrefix' => 'realisationProjet-realisationTaches',
+        'channel' => 'affectationProjet.realisationProjets.realisationTaches',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets-realisationTaches',
     ])
+    @endcan
+    @can('index-livrablesRealisation')
     @include('PkgRealisationProjets::livrablesRealisation._fields', [
-        'channel' => 'realisationProjet.livrablesRealisations',
-        'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+        'channel' => 'affectationProjet.realisationProjets.livrablesRealisations',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets-livrablesRealisations',
         'lockedFields' => ['realisation_projet_id'],
         'editableFields' => [],
         'livrables' => $livrables ?? collect(),
     ])
     @include('PkgRealisationProjets::livrablesRealisation._show', [
-        'channel' => 'realisationProjet.livrablesRealisations',
-        'modalIdPrefix' => 'realisationProjet-livrablesRealisations',
+        'channel' => 'affectationProjet.realisationProjets.livrablesRealisations',
+        'modalIdPrefix' => 'affectationProjet-realisationProjets-livrablesRealisations',
     ])
+    @endcan
+    @can('index-affectationQcmProjet')
     @include('PkgQcm::affectationQcmProjet._fields', [
         'channel' => 'affectationProjet.affectationQcmProjets',
         'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
@@ -397,9 +404,11 @@
         'channel' => 'affectationProjet.affectationQcmProjets',
         'modalIdPrefix' => 'affectationProjet-affectationQcmProjets',
     ])
+    @endcan
+    @can('index-realisationQcm')
     @include('PkgQcm::realisationQcm._fields', [
-        'channel' => 'affectationQcmProjet.realisationQcms',
-        'modalIdPrefix' => 'affectationQcmProjet-realisationQcms',
+        'channel' => 'affectationProjet.affectationQcmProjets.realisationQcms',
+        'modalIdPrefix' => 'affectationProjet-affectationQcmProjets-realisationQcms',
         'lockedFields' => ['affectation_qcm_projet_id'],
         'editableFields' => [],
         'qcms' => $qcms ?? collect(),
@@ -407,9 +416,11 @@
         'etatRealisationQcms' => $etatRealisationQcms ?? collect(),
     ])
     @include('PkgQcm::realisationQcm._show', [
-        'channel' => 'affectationQcmProjet.realisationQcms',
-        'modalIdPrefix' => 'affectationQcmProjet-realisationQcms',
+        'channel' => 'affectationProjet.affectationQcmProjets.realisationQcms',
+        'modalIdPrefix' => 'affectationProjet-affectationQcmProjets-realisationQcms',
     ])
+    @endcan
+    @can('index-tacheAffectation')
     @include('PkgRealisationTache::tacheAffectation._fields', [
         'channel' => 'affectationProjet.tacheAffectations',
         'modalIdPrefix' => 'affectationProjet-tacheAffectations',
@@ -421,9 +432,11 @@
         'channel' => 'affectationProjet.tacheAffectations',
         'modalIdPrefix' => 'affectationProjet-tacheAffectations',
     ])
+    @endcan
+    @can('index-realisationTache')
     @include('PkgRealisationTache::realisationTache._fields', [
-        'channel' => 'tacheAffectation.realisationTaches',
-        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+        'channel' => 'affectationProjet.tacheAffectations.realisationTaches',
+        'modalIdPrefix' => 'affectationProjet-tacheAffectations-realisationTaches',
         'lockedFields' => ['tache_affectation_id'],
         'editableFields' => [],
         'taches' => $taches ?? collect(),
@@ -431,9 +444,10 @@
         'realisationProjets' => $realisationProjets ?? collect(),
     ])
     @include('PkgRealisationTache::realisationTache._show', [
-        'channel' => 'tacheAffectation.realisationTaches',
-        'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+        'channel' => 'affectationProjet.tacheAffectations.realisationTaches',
+        'modalIdPrefix' => 'affectationProjet-tacheAffectations-realisationTaches',
     ])
+    @endcan
 @endif
 @show
 @php

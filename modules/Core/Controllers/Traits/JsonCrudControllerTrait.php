@@ -54,6 +54,7 @@ trait JsonCrudControllerTrait
         $user = Auth::user();
         if (!$user) {
             return [
+                'index' => false,
                 'create' => false,
                 'edit' => false,
                 'destroy' => false,
@@ -64,6 +65,7 @@ trait JsonCrudControllerTrait
         }
 
         return [
+            'index' => $user->can("index-{$entitySlug}"),
             'create' => $user->can("create-{$entitySlug}"),
             'edit' => $user->can("edit-{$entitySlug}"),
             'destroy' => $user->can("destroy-{$entitySlug}"),

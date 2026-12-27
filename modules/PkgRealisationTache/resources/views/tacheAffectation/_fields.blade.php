@@ -5,19 +5,20 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-realisationTache') ? [
+            'channel' => $channel . '.realisationTaches',
+            'foreignKey' => 'tache_affectation_id',
+            'tab' => 'realisationTaches',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'tacheAffectation',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'tacheAffectation.realisationTaches',
-                'foreignKey' => 'tache_affectation_id',
-                'tab' => 'realisationTaches',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgRealisationTache::tacheAffectation.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgRealisationTache::tacheAffectation.singular'),
@@ -32,7 +33,7 @@
         'defaultFields' => [
             'tache_id' => '',
             'affectation_projet_id' => '',
-            'pourcentage_realisation_cache' => '',
+            'pourcentage_realisation_cache' => 0,
             'seuil_live_coding' => '',
             'apprenant_live_coding_cache' => '',
             'date_fin_live_coding_collectif' => '',
@@ -57,6 +58,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -70,6 +72,7 @@
                 <i class="fas fa-table"></i>
                 <span>{{ __('PkgRealisationTache::tacheAffectation.singular') }}</span>
             </button>
+            @can('index-realisationTache')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'realisationTaches'
@@ -79,7 +82,9 @@
                 <i class="fas fa-laptop-code"></i>
                 <span>{{ __('PkgRealisationTache::realisationTache.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -315,12 +320,13 @@
         </form>
         </div>
 
+        @can('index-realisationTache')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'realisationTaches'" x-cloak>
             @include('PkgRealisationTache::realisationTache._index', [
                 'isMany' => true,
-                'channel' => 'tacheAffectation.realisationTaches',
-                'modalIdPrefix' => 'tacheAffectation-realisationTaches',
+                'channel' => $channel . '.realisationTaches',
+                'modalIdPrefix' => $modalIdPrefix . '-realisationTaches',
                 'includeModals' => false,
                 'lockedFields' => ['tache_affectation_id'],
                 'taches' => $taches ?? collect(),
@@ -330,6 +336,7 @@
                 'realisationTachePermissions' => $realisationTachePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

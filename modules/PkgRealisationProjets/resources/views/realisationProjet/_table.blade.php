@@ -3,6 +3,14 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'realisationProjet';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 3;
+    if (!in_array('affectation_projet_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
+    if (!in_array('etats_realisation_projet_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('realisationProjet-table')
@@ -22,7 +30,7 @@
                             >
                         </template>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('affectation_projet_id', $lockedFields ?? [], true))
                     <th :class="sortClass('affectation_projet_id')" @click="toggleSort('affectation_projet_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationProjets::affectationProjet.singular')) }}</span>
@@ -31,6 +39,7 @@
                         </span>
                     </th>
                     @endif
+                    @if(!in_array('etats_realisation_projet_id', $lockedFields ?? [], true))
                     <th :class="sortClass('etats_realisation_projet_id')" @click="toggleSort('etats_realisation_projet_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgRealisationProjets::etatsRealisationProjet.singular')) }}</span>
@@ -38,6 +47,7 @@
                                :class="sort === 'etats_realisation_projet_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
+                    @endif
                     <th>
                         {{ ucfirst(__('PkgRealisationProjets::realisationProjet.plural')) }}
                     </th>
@@ -48,7 +58,7 @@
                 @section('realisationProjet-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 4 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -76,13 +86,14 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('affectation_projet_id', $lockedFields ?? [], true))
                         <td>
-                                <span class="aui-badge aui-badge-neutral" x-show="item.affectationProjet_id" x-text="item.affectationProjet_id"></span>
-                                <span x-show="!item.affectationProjet_id" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.affectationProjet_toString || item.affectationProjet_id)" x-text="item.affectationProjet_toString || item.affectationProjet_id"></span>
+                                <span x-show="!(item.affectationProjet_toString || item.affectationProjet_id)" style="color: var(--aui-text-muted);">—</span>
                         </td>
                         @endif
 
+                        @if(!in_array('etats_realisation_projet_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'etats_realisation_projet_id') }"
                             data-gapp-inline-field="etats_realisation_projet_id"
@@ -111,9 +122,10 @@
                             <template x-if="!isInlineEditing(item.id, 'etats_realisation_projet_id')">
                                 <span class="inline-flex items-center gap-1.5"
                                       :style="item.etatsRealisationProjet_color ? { borderLeft: '3px solid ' + item.etatsRealisationProjet_color, paddingLeft: '0.5rem' } : {}"
-                                      x-text="item.etatsRealisationProjet_code || '—'"></span>
+                                      x-text="item.etatsRealisationProjet_toString || item.etatsRealisationProjet_code || '—'"></span>
                             </template>
                         </td>
+                        @endif
 
                         <td>
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.LivrablesRealisation || '—'"></span>

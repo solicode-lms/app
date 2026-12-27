@@ -248,7 +248,7 @@ class TacheV3CrudTest extends TestCase
             ->get('/admin/PkgCreationProjet/mobilisationUas')
             ->assertOk()
             ->getContent();
-        $this->assertStringContainsString('mobilisationUa.taches', $mobHtml);
+        $this->assertStringNotContainsString('mobilisationUa.taches', $mobHtml);
 
         $eqHtml = $this->actingAs($user)
             ->get('/admin/PkgCreationProjet/equipeProjets')

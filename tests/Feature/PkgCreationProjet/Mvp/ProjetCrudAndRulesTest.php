@@ -296,17 +296,16 @@ class ProjetCrudAndRulesTest extends TestCase
         $htmlResp->assertSee('localStorageFields', false);
         $htmlResp->assertSee('data-target-dynamic-dropdown="#session_formation_id, #groupe_id"', false);
         $htmlResp->assertSee('session_formation_id', false);
-        $htmlResp->assertSee('affectationProjet-realisationProjets-form-modal', false);
-        $htmlResp->assertSee('tache-realisationTaches-form-modal', false);
+        $htmlResp->assertSee('projet-affectationProjets-realisationProjets-form-modal', false);
 
         $renderedHtml = $htmlResp->getContent();
         foreach ([
             'projettaches-crud',
-            'equipeprojettaches-crud',
+            'projetequipeprojetstaches-crud',
             'projet-taches-form-modal',
             'projet-taches-show-modal',
-            'equipeProjet-taches-form-modal',
-            'equipeProjet-taches-show-modal',
+            'projet-equipeProjets-taches-form-modal',
+            'projet-equipeProjets-taches-show-modal',
         ] as $uniqueId) {
             $this->assertSame(1, substr_count($renderedHtml, 'id="' . $uniqueId . '"'), "L'ID {$uniqueId} doit apparaître exactement 1 fois.");
         }
@@ -314,6 +313,8 @@ class ProjetCrudAndRulesTest extends TestCase
             'mobilisationuataches-crud',
             'mobilisationUa-taches-form-modal',
             'mobilisationUa-taches-show-modal',
+            'tache-realisationTaches-form-modal',
+            'tache-tacheAffectations-form-modal',
         ] as $removedId) {
             $this->assertSame(0, substr_count($renderedHtml, 'id="' . $removedId . '"'), "L'ID {$removedId} ne doit plus apparaître.");
         }
