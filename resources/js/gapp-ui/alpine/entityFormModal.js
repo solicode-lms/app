@@ -4,6 +4,7 @@ import { Notifier } from '../core/Notifier';
 import { RichTextAdapter } from '../core/RichTextAdapter';
 import { Select2Adapter } from '../core/Select2Adapter';
 import { DateTimeAdapter } from '../core/DateTimeAdapter';
+import { FieldHandlerRegistry } from '../core/FieldHandlerRegistry';
 
 /**
  * Composant Alpine.js générique pour les formulaires Création / Édition / Édition en masse
@@ -84,6 +85,11 @@ export function entityFormModal(config = {}) {
                 }
                 if (this.isOpen && (this.mode === 'create' || this.mode === 'edit')) {
                     this.handleScopeEditContexts(fieldName, value);
+                    const fieldEl = this.formRootEl()?.querySelector(`[name="${fieldName}"], [name="${fieldName}[]"]`);
+                    const onChangeHandler = fieldEl?.dataset?.gappOnChange;
+                    if (onChangeHandler) {
+                        this.triggerFieldHandler(onChangeHandler, fieldName, value);
+                    }
                 }
             };
 
@@ -538,6 +544,65 @@ export function entityFormModal(config = {}) {
                     }, 500);
                 });
             });
+        },
+
+        async triggerFieldHandler(handlerName, field, value) {
+            const name = typeof handlerName === 'string' ? handlerName.trim() : '';
+            if (!name) return;
+
+            if (name.startsWith('server:')) {
+                const serverHandler = name.slice('server:'.length).trim();
+                if (serverHandler) {
+                    await this.callServerHandler(serverHandler, { __field: field });
+                }
+                return;
+            }
+
+            if (FieldHandlerRegistry.has(name)) {
+                await FieldHandlerRegistry.invoke(name, {
+                    entity: this.entity,
+                    channel: this.channel,
+                    mode: this.mode,
+                    field,
+                    value,
+                    form: this.form,
+                    modal: this,
+                    callServerHandler: (srv, extra = {}) => this.callServerHandler(srv, extra),
+                });
+                this.syncFormAdapters();
+            }
+        },
+
+        async callServerHandler(handlerName, extra = {}) {
+            if (!this.urls.dataCalcul || this.mode === 'bulk' || !handlerName) return;
+            const generation = ++this._calculGeneration;
+            this.calculating = true;
+            try {
+                const response = await HttpClient.post(this.urls.dataCalcul, {
+                    id: this.entityId,
+                    ...this.form,
+                    ...extra,
+                    __handler: handlerName,
+                });
+                if (generation !== this._calculGeneration || !this.isOpen) {
+                    return;
+                }
+                const computed = response?.entity;
+                if (computed && typeof computed === 'object') {
+                    Object.keys(defaultFields).forEach((key) => {
+                        if (computed[key] !== undefined && computed[key] !== null) {
+                            this.form[key] = computed[key];
+                        }
+                    });
+                    this.syncFormAdapters();
+                }
+            } catch (_) {
+                // Erreur silencieuse sur traitement nommé
+            } finally {
+                if (generation === this._calculGeneration) {
+                    this.calculating = false;
+                }
+            }
         },
 
         async runDataCalcul(targetKeys = null) {

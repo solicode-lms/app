@@ -8,6 +8,7 @@ import { RichTextAdapter } from './core/RichTextAdapter';
 import { Select2Adapter } from './core/Select2Adapter';
 import { DateTimeAdapter } from './core/DateTimeAdapter';
 import { UrlQuerySync } from './core/UrlQuerySync';
+import { FieldHandlerRegistry } from './core/FieldHandlerRegistry';
 
 /**
  * Enregistre le store `context` et les composants réutilisables gapp-ui auprès d'Alpine.js.
@@ -30,6 +31,7 @@ export function registerAlpineCrud(Alpine) {
     Alpine.data('entityFormModal', entityFormModal);
     Alpine.data('entityDetailModal', entityDetailModal);
 
+    window.GappHandlers = FieldHandlerRegistry;
     window.GappUI = {
         HttpClient,
         IziModalAdapter,
@@ -38,5 +40,6 @@ export function registerAlpineCrud(Alpine) {
         Select2Adapter,
         DateTimeAdapter,
         UrlQuerySync,
+        Handlers: FieldHandlerRegistry,
     };
 }

@@ -127,19 +127,12 @@
                     @if(view()->exists('PkgBlog::categorie.custom.fields.nom'))
                         @include('PkgBlog::categorie.custom.fields.nom')
                     @else
-                    <input
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_nom"
                         name="nom"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.nom }"
-                        :required="mode !== 'bulk'"
-                        :readonly="isReadOnly('nom')"
-                        :disabled="isLocked('nom')"
-                        placeholder="{{ __('PkgBlog::categorie.nom') }}"
-                        x-model="form.nom"
-                        @input="markBulkField('nom')"
-                    >
+                        :required="true"
+                        :placeholder="__('PkgBlog::categorie.nom')"
+                    />
 
                     @endif
                     <p class="aui-error" x-show="errors.nom" x-text="errors.nom?.[0]"></p>
@@ -165,17 +158,12 @@
                     @if(view()->exists('PkgBlog::categorie.custom.fields.description'))
                         @include('PkgBlog::categorie.custom.fields.description')
                     @else
-                    <textarea
+                    <x-ui.field.textarea
                         id="{{ $modalIdPrefix }}_description"
                         name="description"
-                        rows="4"
-                        class="aui-textarea richText"
-                        :class="{ 'aui-input-error': errors.description }"
-                        :readonly="isReadOnly('description')"
-                        :disabled="isLocked('description')"
-                        x-model="form.description"
-                        @input="markBulkField('description')"
-                    ></textarea>
+                        :richtext="true"
+                        :required="false"
+                    />
 
                     @endif
                     <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>

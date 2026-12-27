@@ -69,8 +69,8 @@ directives:
     category: attribute.identity
     title_fr: Texte d'aide
     type: String
-    is_implemented: false
-    description: Explication affichée sous le champ de saisie.
+    is_implemented: true
+    description: Explication affichée sous le champ de saisie via le registre <x-ui.field.*>.
     default_value: null
     example_value: Utiliser un intitulé court et explicite.
     legacy_keys:
@@ -93,8 +93,8 @@ directives:
     category: attribute.identity
     title_fr: Préfixe visuel
     type: String
-    is_implemented: false
-    description: Texte ou symbole accolé avant la saisie (ex. https://).
+    is_implemented: true
+    description: Texte ou symbole accolé avant la saisie via <x-ui.field.*> (ex. https://).
     default_value: null
     example_value: https://
   - id: attribute.suffix
@@ -103,8 +103,8 @@ directives:
     category: attribute.identity
     title_fr: Suffixe visuel
     type: String
-    is_implemented: false
-    description: Unité ou symbole accolé après la saisie (ex. MAD, %).
+    is_implemented: true
+    description: Unité ou symbole accolé après la saisie via <x-ui.field.*> (ex. MAD, %).
     default_value: null
     example_value: '%'
   - id: attribute.icon
@@ -637,12 +637,10 @@ directives:
     category: attribute.reactive
     title_fr: Actions au changement
     type: Json
-    is_implemented: false
-    description: Liste d'effets déclenchés (reset, set_value, fetch_fill, call_handler).
+    is_implemented: true
+    description: Nom de traitement nommé (client FieldHandlerRegistry / window.GappHandlers ou server:<nom> via $namedHandlers).
     default_value: null
-    example_value:
-      - action: reset
-        target: sous_groupe_id
+    example_value: autoSlugTitre
   - id: attribute.visible_when
     slug: visible_when
     scope: attribute

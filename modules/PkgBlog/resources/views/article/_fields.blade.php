@@ -91,19 +91,12 @@
                     @if(view()->exists('PkgBlog::article.custom.fields.titre'))
                         @include('PkgBlog::article.custom.fields.titre')
                     @else
-                    <input
+                    <x-ui.field.text
                         id="{{ $modalIdPrefix }}_titre"
                         name="titre"
-                        type="text"
-                        class="aui-input"
-                        :class="{ 'aui-input-error': errors.titre }"
-                        :required="mode !== 'bulk'"
-                        :readonly="isReadOnly('titre')"
-                        :disabled="isLocked('titre')"
-                        placeholder="{{ __('PkgBlog::article.titre') }}"
-                        x-model="form.titre"
-                        @input="markBulkField('titre')"
-                    >
+                        :required="true"
+                        :placeholder="__('PkgBlog::article.titre')"
+                    />
 
                     @endif
                     <p class="aui-error" x-show="errors.titre" x-text="errors.titre?.[0]"></p>
@@ -129,17 +122,12 @@
                     @if(view()->exists('PkgBlog::article.custom.fields.contenu'))
                         @include('PkgBlog::article.custom.fields.contenu')
                     @else
-                    <textarea
+                    <x-ui.field.textarea
                         id="{{ $modalIdPrefix }}_contenu"
                         name="contenu"
-                        rows="4"
-                        class="aui-textarea richText"
-                        :class="{ 'aui-input-error': errors.contenu }"
-                        :readonly="isReadOnly('contenu')"
-                        :disabled="isLocked('contenu')"
-                        x-model="form.contenu"
-                        @input="markBulkField('contenu')"
-                    ></textarea>
+                        :richtext="true"
+                        :required="false"
+                    />
 
                     @endif
                     <p class="aui-error" x-show="errors.contenu" x-text="errors.contenu?.[0]"></p>
@@ -166,21 +154,10 @@
                     @if(view()->exists('PkgBlog::article.custom.fields.est_publie'))
                         @include('PkgBlog::article.custom.fields.est_publie')
                     @else
-                    <label for="{{ $modalIdPrefix }}_est_publie" class="aui-switch mt-1">
-                        <input
-                            type="checkbox"
-                            class="aui-switch-input"
-                            id="{{ $modalIdPrefix }}_est_publie"
-                            name="est_publie"
-                            :disabled="isLocked('est_publie') || isReadOnly('est_publie')"
-                            x-model="form.est_publie"
-                            @change="markBulkField('est_publie')"
-                        >
-                        <span class="aui-switch-track"></span>
-                        <span class="text-xs font-medium"
-                              style="color: var(--aui-text-secondary);"
-                              x-text="form.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
-                    </label>
+                    <x-ui.field.boolean
+                        id="{{ $modalIdPrefix }}_est_publie"
+                        name="est_publie"
+                    />
 
                     @endif
                     <p class="aui-error" x-show="errors.est_publie" x-text="errors.est_publie?.[0]"></p>
@@ -206,18 +183,12 @@
                     @if(view()->exists('PkgBlog::article.custom.fields.date_publication'))
                         @include('PkgBlog::article.custom.fields.date_publication')
                     @else
-                    <input
+                    <x-ui.field.datetime
                         id="{{ $modalIdPrefix }}_date_publication"
                         name="date_publication"
-                        type="text"
-                        class="aui-input datetimepicker"
-                        :class="{ 'aui-input-error': errors.date_publication }"
-                        :readonly="isReadOnly('date_publication')"
-                        :disabled="isLocked('date_publication')"
+                        :required="false"
                         placeholder="YYYY-MM-DD HH:mm"
-                        x-model="form.date_publication"
-                        @input="markBulkField('date_publication')"
-                    >
+                    />
 
                     @endif
                     <p class="aui-error" x-show="errors.date_publication" x-text="errors.date_publication?.[0]"></p>

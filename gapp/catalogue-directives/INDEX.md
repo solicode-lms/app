@@ -1,6 +1,6 @@
 # Index Compact des Directives Gapp (SSOT IA)
 
-> Total : `152` directives (`58` Implémenté, `94` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
+> Total : `152` directives (`63` Implémenté, `89` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
 > Détail d'une directive : `gapp directive:show <scope.slug> .` | Appliquer : `gapp directive:set <slug> <valeur> [--project | --entity <E> [--attribute <A> | --relation <R>]] .`
 
 ## Projet (`project` — 7 directives, 0 implémentées)
@@ -12,7 +12,7 @@
 - `default_per_page` [Non impl.] (Integer) — Nombre d'éléments affichés par page sur toutes les listes.
 - `generation_strategy` [Non impl.] (String) — Politique par défaut (generation_gap, overwrite, skip_existing).
 
-## Entité (`entity` — 50 directives, 22 implémentées)
+## Entité (`entity` — 50 directives, 23 implémentées)
 - `label` [Non impl.] (String) — Nom affiché dans les boutons et titres d'édition.
 - `plural_label` [Non impl.] (String) — Nom affiché dans les menus, listes et fils d'Ariane.
 - `description` [Non impl.] (String) — Sous-titre ou texte d'aide affiché en en-tête de page.
@@ -58,20 +58,20 @@
 - `data_exchange` [Non impl.] (Json) — Configuration CSV/Excel/PDF, clé de déduplication et modèle d'import.
 - `audit` [Non impl.] (Json) — Suivi des modifications avant/après et onglet Historique.
 - `slots` [Implémenté] (Json) — Chemins de vues injectées aux crochets @includeIf de l'écran (header_actions, before_table, after_table, modals, row_actions, form_top, form_bottom, show_bottom).
-- `mixins` [Non impl.] (Json) — Liste des fragments de métadonnées fusionnés dans l'entité.
+- `mixins` [Implémenté] (Json) — Liste des fragments de directives YAML (gapp/mixins/<nom>.yaml) fusionnés dans l'entité avant génération.
 - `generation` [Implémenté] (String) — Mode de génération de l'entité (full_crud, embedded_crud, business_only, none).
 - `creation_order` [Implémenté] (Integer) — Ordre de génération des seeders et exports du modèle dans son package.
 - `storage_driver` [Implémenté] (String) — Stockage de l'entité : sql (Eloquent MySQL par défaut) ou yaml (YamlBase3Service sans table SQL).
 - `storage_file` [Implémenté] (String) — Chemin relatif du fichier ou dossier YAML utilisé lorsque storage_driver vaut yaml.
 
-## Attribut (`attribute` — 71 directives, 33 implémentées)
+## Attribut (`attribute` — 71 directives, 37 implémentées)
 - `label` [Non impl.] (String) — Intitulé principal du champ dans le formulaire et la fiche détail.
 - `short_label` [Non impl.] (String) — Intitulé compact utilisé dans les en-têtes de colonnes.
 - `placeholder` [Implémenté] (String) — Exemple ou consigne affiché dans le champ vide.
-- `help` [Non impl.] (String) — Explication affichée sous le champ de saisie.
+- `help` [Implémenté] (String) — Explication affichée sous le champ de saisie via le registre <x-ui.field.*>.
 - `tooltip` [Implémenté] (String) — Précision contextuelle au survol du libellé.
-- `prefix` [Non impl.] (String) — Texte ou symbole accolé avant la saisie (ex. https://).
-- `suffix` [Non impl.] (String) — Unité ou symbole accolé après la saisie (ex. MAD, %).
+- `prefix` [Implémenté] (String) — Texte ou symbole accolé avant la saisie via <x-ui.field.*> (ex. https://).
+- `suffix` [Implémenté] (String) — Unité ou symbole accolé après la saisie via <x-ui.field.*> (ex. MAD, %).
 - `icon` [Implémenté] (String) — Icône affichée à l'intérieur du contrôle de saisie ou devant la valeur.
 - `in_record_title` [Implémenté] (Boolean) — Inclut l'attribut dans la représentation texte __toString() du modèle.
 - `widget` [Implémenté] (String) — Type d'interface choisi dans le Field Registry (text, richtext, select, password, email, url, toggle).
@@ -116,7 +116,7 @@
 - `table_column_group` [Implémenté] (String) — Rattache l'attribut à une colonne groupée déclarée dans table_column_groups.
 - `table_column_order` [Implémenté] (Integer) — Ordre d'affichage de l'attribut dans sa colonne groupée.
 - `options_source` [Implémenté] (Json) — Filtre dynamiquement un select selon un autre champ ou le contexte d'édition.
-- `on_change` [Non impl.] (Json) — Liste d'effets déclenchés (reset, set_value, fetch_fill, call_handler).
+- `on_change` [Implémenté] (Json) — Nom de traitement nommé (client FieldHandlerRegistry / window.GappHandlers ou server:<nom> via $namedHandlers).
 - `visible_when` [Non impl.] (Json) — Affiche ou masque le champ selon des conditions sur d'autres champs.
 - `disabled_when` [Non impl.] (Json) — Active ou désactive le champ dynamiquement.
 - `required_when` [Non impl.] (Json) — Rend le champ requis côté client et serveur selon condition.

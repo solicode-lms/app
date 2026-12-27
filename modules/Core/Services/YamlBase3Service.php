@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\Core\Events\EntityLifecycleEvent;
 use Modules\Core\Models\YamlRecord;
 use Symfony\Component\Yaml\Yaml;
 
@@ -50,6 +51,11 @@ abstract class YamlBase3Service
 
     /** @var array<int, array<string, mixed>> */
     protected array $fieldsFilterable = [];
+
+    protected bool $emitLifecycleEvents = false;
+
+    /** @var array<string, string> */
+    protected array $namedHandlers = [];
 
     public function __construct()
     {
@@ -217,12 +223,58 @@ abstract class YamlBase3Service
         ]);
     }
 
+    // -------------------------------------------------------------------------
+    // Lifecycle Hooks typés (alignés sur Base3Service)
+    // -------------------------------------------------------------------------
+
+    /** @param array<string, mixed> $data */
+    protected function beforeCreate(array &$data): void
+    {
+    }
+
+    /** @param array<string, mixed> $data */
+    protected function afterCreate(YamlRecord $entity, array $data): void
+    {
+    }
+
+    /** @param array<string, mixed> $data */
+    protected function beforeUpdate(YamlRecord $entity, array &$data): void
+    {
+    }
+
+    /** @param array<string, mixed> $data */
+    protected function afterUpdate(YamlRecord $entity, array $data): void
+    {
+    }
+
+    protected function beforeDelete(YamlRecord $entity): void
+    {
+    }
+
+    protected function afterDelete(YamlRecord $entity): void
+    {
+    }
+
+    /**
+     * @param 'created'|'updated'|'deleted' $action
+     * @param array<string, mixed> $payload
+     */
+    protected function dispatchLifecycleEvent(string $action, YamlRecord $entity, array $payload = []): void
+    {
+        if (!$this->emitLifecycleEvents) {
+            return;
+        }
+        event(new EntityLifecycleEvent($action, $this->modelName, $this->moduleName, $entity, $payload));
+    }
+
     /**
      * @param array<string, mixed> $data
      */
     public function create(array|object $data): YamlRecord
     {
         $payload = is_object($data) ? (array) $data : $data;
+        $this->beforeCreate($payload);
+
         $items = $this->loadRawItems();
 
         $maxId = 0;
@@ -245,7 +297,11 @@ abstract class YamlBase3Service
         $items[] = $newRow;
         $this->saveRawItems($items);
 
-        return $this->hydrateRecord($newRow);
+        $record = $this->hydrateRecord($newRow);
+        $this->afterCreate($record, $payload);
+        $this->dispatchLifecycleEvent('created', $record, $payload);
+
+        return $record;
     }
 
     /**
@@ -258,28 +314,36 @@ abstract class YamlBase3Service
             : (string) $idOrItem;
 
         $items = $this->loadRawItems();
-        $normalized = $this->normalizeBooleans($data);
-        $updatedRow = null;
-
+        $existingRecord = null;
+        $targetIdx = null;
         foreach ($items as $idx => $row) {
             if ((string) ($row['id'] ?? '') === $targetId) {
-                $merged = array_merge($row, $normalized, [
-                    'id' => $row['id'],
-                    'updated_at' => now()->toIso8601String(),
-                ]);
-                $items[$idx] = $merged;
-                $updatedRow = $merged;
+                $existingRecord = $this->hydrateRecord($row);
+                $targetIdx = $idx;
                 break;
             }
         }
 
-        if ($updatedRow === null) {
+        if ($existingRecord === null || $targetIdx === null) {
             throw new BlException("Enregistrement YAML introuvable (#{$targetId}).");
         }
 
+        $this->beforeUpdate($existingRecord, $data);
+        $normalized = $this->normalizeBooleans($data);
+
+        $merged = array_merge($items[$targetIdx], $normalized, [
+            'id' => $items[$targetIdx]['id'],
+            'updated_at' => now()->toIso8601String(),
+        ]);
+        $items[$targetIdx] = $merged;
+
         $this->saveRawItems($items);
 
-        return $this->hydrateRecord($updatedRow);
+        $updatedRecord = $this->hydrateRecord($merged);
+        $this->afterUpdate($updatedRecord, $data);
+        $this->dispatchLifecycleEvent('updated', $updatedRecord, $data);
+
+        return $updatedRecord;
     }
 
     /**
@@ -295,14 +359,29 @@ abstract class YamlBase3Service
     {
         $targetId = (string) $id;
         $items = $this->loadRawItems();
-        $before = count($items);
-        $kept = array_values(array_filter($items, static fn (array $row): bool => (string) ($row['id'] ?? '') !== $targetId));
+        $deletedRow = null;
+        $kept = [];
 
-        if (count($kept) === $before) {
+        foreach ($items as $row) {
+            if ((string) ($row['id'] ?? '') === $targetId) {
+                $deletedRow = $row;
+            } else {
+                $kept[] = $row;
+            }
+        }
+
+        if ($deletedRow === null) {
             return false;
         }
 
+        $deletedRecord = $this->hydrateRecord($deletedRow);
+        $this->beforeDelete($deletedRecord);
+
         $this->saveRawItems($kept);
+
+        $this->afterDelete($deletedRecord);
+        $this->dispatchLifecycleEvent('deleted', $deletedRecord);
+
         return true;
     }
 
@@ -431,6 +510,18 @@ abstract class YamlBase3Service
      */
     public function dataCalcul(array $data): array
     {
+        $requestedHandler = isset($data['__handler']) ? trim((string) $data['__handler']) : '';
+        if ($requestedHandler !== '' && isset($this->namedHandlers[$requestedHandler])) {
+            $method = $this->namedHandlers[$requestedHandler];
+            if (method_exists($this, $method)) {
+                $record = !empty($data['id']) ? ($this->find($data['id']) ?? $this->createInstance($data)) : $this->createInstance($data);
+                $result = $this->{$method}($data, $record, $data);
+                if (is_array($result)) {
+                    return array_merge($data, $result);
+                }
+            }
+        }
+
         return $data;
     }
 

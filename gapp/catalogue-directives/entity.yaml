@@ -608,12 +608,12 @@ directives:
     category: entity.generation
     title_fr: Mixins réutilisables
     type: Json
-    is_implemented: false
-    description: Liste des fragments de métadonnées fusionnés dans l'entité.
+    is_implemented: true
+    description: Liste des fragments de directives YAML (gapp/mixins/<nom>.yaml) fusionnés dans l'entité avant génération.
     default_value: null
     example_value:
+      - annee_formation
       - auditable
-      - sortable
   - id: entity.generation
     slug: generation
     scope: entity
