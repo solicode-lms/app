@@ -211,7 +211,7 @@
                 }
             }">
 
-            <x-ui.modal name="aui-guide-modal" title="{{ __('Guide Utilisateur') }}" size="xl" :flush="true">
+            <x-ui.modal name="aui-guide-modal" title="{{ __('Guide Utilisateur') }}" size="2xl" :flush="true">
                 {{-- Barre d'outils contextuelle --}}
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2.5"
                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">

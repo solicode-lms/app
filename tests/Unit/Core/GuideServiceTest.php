@@ -211,6 +211,10 @@ class GuideServiceTest extends TestCase
                 $this->assertArrayHasKey('imageUrl', $step);
                 $this->assertArrayHasKey('imageAlt', $step);
                 $this->assertSame($step['title'], $step['imageAlt']);
+                if ($slug === 'formateur' && $step['order'] <= 4) {
+                    $this->assertNotNull($step['imageUrl'], "Illustration pilote manquante pour formateur étape {$step['order']}");
+                    $this->assertStringContainsString('/images/guides/formateur/', (string) $step['imageUrl']);
+                }
                 $this->assertStringContainsString('<section class="solilms-guide-step" id="step-' . $step['slug'] . '"', $rendered['html']);
                 $this->assertStringContainsString('data-step-order="' . $step['order'] . '"', $rendered['html']);
                 $this->assertStringContainsString('id="' . $step['anchor'] . '"', $rendered['html']);

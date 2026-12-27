@@ -89,31 +89,29 @@
             margin-bottom: 0;
             padding-bottom: 0;
         }
-        .solilms-guide-step-hero {
-            display: flex;
-            flex-direction: column;
-            gap: 0.65rem;
+        .solilms-guide-step-header {
             margin-bottom: 0.85rem;
-            padding-bottom: 0.75rem;
+            padding-bottom: 0.6rem;
             border-bottom: 1px solid var(--aui-border);
         }
-        .solilms-guide-step-hero.has-media {
+        .solilms-guide-cards-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 290px;
-            align-items: center;
-            gap: 1rem;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.9rem;
+            align-items: stretch;
         }
-        .solilms-guide-step-hero-text {
-            min-width: 0;
+        .solilms-guide-cards-grid.has-media {
+            grid-template-columns: minmax(0, 1.25fr) minmax(270px, 340px);
         }
         .solilms-guide-step-media {
             aspect-ratio: 16 / 9;
             width: 100%;
+            align-self: center;
             overflow: hidden;
-            border-radius: 0.65rem;
+            border-radius: 0.75rem;
             border: 1px solid var(--aui-border);
             background-color: var(--aui-surface-subtle);
-            box-shadow: var(--aui-shadow-xs);
+            box-shadow: var(--aui-shadow-sm);
         }
         .solilms-guide-step-media img {
             width: 100%;
@@ -128,39 +126,29 @@
             margin: 0;
             line-height: 1.35;
         }
-        .solilms-guide-step-hero:not(.has-media) h1 {
-            padding-bottom: 0.1rem;
-        }
         .solilms-guide-markdown blockquote {
             display: none;
-        }
-        .solilms-guide-cards-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0.9rem;
         }
         .solilms-guide-card {
             background-color: var(--aui-surface-subtle);
             border: 1px solid var(--aui-border);
             border-top: 3px solid var(--aui-brand);
             border-radius: 0.65rem;
-            padding: 0.85rem 1rem;
+            padding: 0.8rem 0.95rem;
         }
         .solilms-guide-card.is-secondary {
             border-top-color: var(--aui-status-info);
         }
         .solilms-guide-card.is-wide {
             grid-column: 1 / -1;
-            border-top-color: var(--aui-brand);
-            background-color: var(--aui-brand-soft);
-            padding: 0.7rem 1rem;
+            border-top-color: var(--aui-status-info);
         }
         .solilms-guide-card h2,
         .solilms-guide-card h3 {
             font-size: 0.92rem;
             font-weight: 700;
             color: var(--aui-text);
-            margin: 0 0 0.5rem;
+            margin: 0 0 0.45rem;
             padding: 0;
             border: 0;
             background: transparent;
@@ -183,18 +171,18 @@
         }
         .solilms-guide-card li {
             font-size: 0.84rem;
-            line-height: 1.46;
+            line-height: 1.44;
             color: var(--aui-text-secondary);
-            margin-bottom: 0.38rem;
+            margin-bottom: 0.32rem;
         }
         .solilms-guide-card li:last-child {
             margin-bottom: 0;
         }
         .solilms-guide-card p {
             font-size: 0.84rem;
-            line-height: 1.46;
+            line-height: 1.44;
             color: var(--aui-text-secondary);
-            margin-bottom: 0.45rem;
+            margin-bottom: 0.4rem;
         }
         .solilms-guide-card p:last-child {
             margin-bottom: 0;
@@ -217,10 +205,8 @@
                 border-right: 0;
                 border-bottom: 1px solid var(--aui-border);
             }
-            .solilms-guide-step-hero.has-media {
-                grid-template-columns: 1fr;
-            }
-            .solilms-guide-cards-grid {
+            .solilms-guide-cards-grid,
+            .solilms-guide-cards-grid.has-media {
                 grid-template-columns: 1fr;
             }
         }
@@ -242,27 +228,11 @@
                 const imageAlt = step.dataset.imageAlt || meta.imageAlt || '';
 
                 const h1El = Array.from(step.children).find((el) => el.tagName === 'H1');
-                if (h1El && !step.querySelector('.solilms-guide-step-hero')) {
-                    const hero = document.createElement('div');
-                    hero.className = 'solilms-guide-step-hero' + (imageUrl ? ' has-media' : '');
-
-                    const textWrap = document.createElement('div');
-                    textWrap.className = 'solilms-guide-step-hero-text';
-                    textWrap.appendChild(h1El);
-                    hero.appendChild(textWrap);
-
-                    if (imageUrl) {
-                        const mediaWrap = document.createElement('div');
-                        mediaWrap.className = 'solilms-guide-step-media';
-                        const img = document.createElement('img');
-                        img.src = imageUrl;
-                        img.alt = imageAlt || h1El.textContent.trim();
-                        img.loading = 'lazy';
-                        mediaWrap.appendChild(img);
-                        hero.appendChild(mediaWrap);
-                    }
-
-                    step.insertBefore(hero, step.firstChild);
+                if (h1El && !step.querySelector('.solilms-guide-step-header')) {
+                    const header = document.createElement('div');
+                    header.className = 'solilms-guide-step-header';
+                    header.appendChild(h1El);
+                    step.insertBefore(header, step.firstChild);
                 }
 
                 const h2List = Array.from(step.children).filter((el) => el.tagName === 'H2');
@@ -272,7 +242,7 @@
                 }
 
                 const grid = document.createElement('div');
-                grid.className = 'solilms-guide-cards-grid';
+                grid.className = 'solilms-guide-cards-grid' + (imageUrl ? ' has-media' : '');
 
                 const firstH2 = h2List[0];
                 const children = Array.from(step.children);
@@ -290,15 +260,35 @@
                             currentCard.classList.add('is-secondary');
                         }
                         cards.push(currentCard);
-                        grid.appendChild(currentCard);
                     }
                     if (currentCard) {
                         currentCard.appendChild(node);
                     }
                 }
 
-                if (cards.length >= 3 && cards.length % 2 === 1) {
-                    cards[cards.length - 1].classList.add('is-wide');
+                if (imageUrl && cards.length > 0) {
+                    grid.appendChild(cards[0]);
+
+                    const mediaWrap = document.createElement('div');
+                    mediaWrap.className = 'solilms-guide-step-media';
+                    const img = document.createElement('img');
+                    img.src = imageUrl;
+                    img.alt = imageAlt || (h1El ? h1El.textContent.trim() : '');
+                    img.loading = 'lazy';
+                    mediaWrap.appendChild(img);
+                    grid.appendChild(mediaWrap);
+
+                    for (let j = 1; j < cards.length; j++) {
+                        if (cards.length === 2 || (cards.length > 2 && j === cards.length - 1 && cards.length % 2 === 0)) {
+                            cards[j].classList.add('is-wide');
+                        }
+                        grid.appendChild(cards[j]);
+                    }
+                } else {
+                    cards.forEach((card) => grid.appendChild(card));
+                    if (cards.length >= 3 && cards.length % 2 === 1) {
+                        cards[cards.length - 1].classList.add('is-wide');
+                    }
                 }
 
                 step.appendChild(grid);

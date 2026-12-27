@@ -39,18 +39,22 @@ class GuideAideUiTest extends DuskTestCase
                 // 1. Page dédiée /admin/guides en mode Étape courante par défaut
                 $browser->visit('/admin/guides?guide=formateur&anchor=affectation-projet-groupe')
                     ->waitFor('#guide-page-workspace.is-single-mode', 15)
-                    ->waitFor('#guide-page-content .solilms-guide-step.is-active-step .solilms-guide-cards-grid', 15);
+                    ->waitFor('#guide-page-content .solilms-guide-step.is-active-step .solilms-guide-cards-grid', 15)
+                    ->waitFor('#guide-page-content .solilms-guide-step.is-active-step .solilms-guide-step-media img', 15)
+                    ->waitUntil("document.querySelector('#guide-page-content .solilms-guide-step.is-active-step .solilms-guide-step-media img')?.complete === true", 10);
 
                 $pageMetrics = $browser->script("
                     var ws = document.getElementById('guide-page-workspace');
                     var pane = ws ? ws.querySelector('.solilms-guide-content-pane') : null;
                     var visibleSteps = Array.from(document.querySelectorAll('#guide-page-content .solilms-guide-step:not(.hidden)'));
+                    var activeImg = visibleSteps[0] ? visibleSteps[0].querySelector('.solilms-guide-step-media img') : null;
                     var firstGrid = visibleSteps[0] ? visibleSteps[0].querySelector('.solilms-guide-cards-grid') : null;
                     var cards = firstGrid ? firstGrid.querySelectorAll('.solilms-guide-card').length : 0;
                     var cols = firstGrid ? getComputedStyle(firstGrid).gridTemplateColumns.split(' ').length : 0;
                     return {
                         visibleStepCount: visibleSteps.length,
                         activeStepSlug: visibleSteps[0] ? visibleSteps[0].dataset.stepSlug : null,
+                        imageLoaded: Boolean(activeImg && activeImg.complete && activeImg.naturalWidth > 0),
                         counter: document.getElementById('guide-page-step-counter')?.textContent?.trim() || '',
                         cards: cards,
                         cols: cols,
@@ -61,6 +65,7 @@ class GuideAideUiTest extends DuskTestCase
 
                 $this->assertSame(1, $pageMetrics['visibleStepCount']);
                 $this->assertSame('affectation-projet-groupe', $pageMetrics['activeStepSlug']);
+                $this->assertTrue($pageMetrics['imageLoaded'], 'L\'image de l\'étape doit être chargée.');
                 $this->assertStringContainsString('2 / 8', $pageMetrics['counter']);
                 $this->assertSame(2, $pageMetrics['cards']);
                 $this->assertSame(2, $pageMetrics['cols']);
@@ -81,11 +86,14 @@ class GuideAideUiTest extends DuskTestCase
                     ->click('button[data-guide-button="navbar"]')
                     ->waitFor('#aui-guide-layout.is-single-mode', 15)
                     ->waitFor('#aui-guide-content .solilms-guide-step.is-active-step .solilms-guide-cards-grid', 15)
+                    ->waitFor('#aui-guide-content .solilms-guide-step.is-active-step .solilms-guide-step-media img', 15)
+                    ->waitUntil("document.querySelector('#aui-guide-content .solilms-guide-step.is-active-step .solilms-guide-step-media img')?.complete === true", 10)
                     ->pause(350);
 
                 $modalMetrics = $browser->script("
                     var col = document.getElementById('aui-guide-content-col');
                     var visibleSteps = Array.from(document.querySelectorAll('#aui-guide-content .solilms-guide-step:not(.hidden)'));
+                    var activeImg = visibleSteps[0] ? visibleSteps[0].querySelector('.solilms-guide-step-media img') : null;
                     var firstGrid = visibleSteps[0] ? visibleSteps[0].querySelector('.solilms-guide-cards-grid') : null;
                     var cards = firstGrid ? firstGrid.querySelectorAll('.solilms-guide-card').length : 0;
                     var cols = firstGrid ? getComputedStyle(firstGrid).gridTemplateColumns.split(' ').length : 0;
@@ -93,6 +101,7 @@ class GuideAideUiTest extends DuskTestCase
                     return {
                         visibleStepCount: visibleSteps.length,
                         activeStepSlug: visibleSteps[0] ? visibleSteps[0].dataset.stepSlug : null,
+                        imageLoaded: Boolean(activeImg && activeImg.complete && activeImg.naturalWidth > 0),
                         counter: document.getElementById('aui-guide-step-counter')?.textContent?.trim() || '',
                         cards: cards,
                         cols: cols,
@@ -105,6 +114,7 @@ class GuideAideUiTest extends DuskTestCase
                 $this->assertSame('single', $modalMetrics['modeAttr']);
                 $this->assertSame(1, $modalMetrics['visibleStepCount']);
                 $this->assertSame('affectation-projet-groupe', $modalMetrics['activeStepSlug']);
+                $this->assertTrue($modalMetrics['imageLoaded'], 'L\'image de l\'étape dans la modale doit être chargée.');
                 $this->assertStringContainsString('2 / 8', $modalMetrics['counter']);
                 $this->assertGreaterThanOrEqual(2, $modalMetrics['cards']);
                 $this->assertSame(2, $modalMetrics['cols']);
