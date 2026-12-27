@@ -5,10 +5,12 @@ Moteur interne de **Directives** et de génération de code **Gapp** en architec
 
 ## 2. Architecture YAML-First SSOT (`gapp/`)
 - **`gapp/catalogue-directives/{project,entity,attribute,relation}.yaml`** : Source Unique de Vérité (`SSOT`) des `152` directives (`slug`, `scope`, `category`, `title_fr`, `type`, `is_implemented: true | false`, `description`, `default_value`, `example_value`).
-- **`gapp/catalogue-directives/INDEX.md`** : Index IA compact (1 ligne par directive), régénéré automatiquement à chaque modification.
+- **`gapp/catalogue-directives/INDEX.md`** : Index IA compact (1 ligne par directive, `63` `Implémenté` / `89` `N'est pas implémenté`), régénéré automatiquement à chaque modification.
 - **`gapp/project.yaml`** : Directives globales de Niveau 0 (`project.global`) et déclaration `modules:` (tables par module).
+- **`gapp/mixins/<nom>.yaml`** : Mixins réutilisables (`annee_formation`, `yaml_crud`, `auditable`) fusionnés en cascade (`mixin_1 ➔ mixin_N ➔ entité`) par `YamlSchemaLoader.js`.
 - **`gapp/schemas/<Module>/<Entity>.schema.yaml`** : Schéma SQL généré en sens unique par **`gapp sync .`** (`table`, `columns`, `relations`). Les entités `storage_driver: yaml` sont autonomes et préservées par `gapp sync .`.
 - **`gapp/entities/<Module>/<Entity>.yaml`** : **Directives appliquées** (`entity`, `attributes`, `relations`), éditées par Gapp Studio / CLI / CRUDs YAML, jamais écrasées par `gapp sync .`.
+- **Stratégie de personnalisation `Zero-Stub` :** `gapp make:crud` (avec ou sans `-i`) supprime automatiquement les stubs `custom/` vides et génère `8` slots silencieux `@includeIf`, les overrides unitaires `custom/fields/<col>` & `custom/columns/<col>`, `custom_blocks`, et les champs `<x-ui.field.*>`.
 - *(Anciens fichiers `db_schemas/` archivés dans `_archive/db_schemas/` ; migration `2026_12_27_200000_drop_legacy_gapp_tables.php` prête pour supprimer les 6 tables MySQL `e_*`.)*
 
 ## 3. Cadre & Mécanismes Réutilisables
