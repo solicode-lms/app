@@ -10,13 +10,7 @@ directives:
 modules:
   PkgGapp:
     name: PkgGapp
-    tables:
-      - e_metadata_definitions
-      - e_packages
-      - e_models
-      - e_data_fields
-      - e_metadata
-      - e_relationships
+    tables: []
   Core:
     name: Core
     tables:

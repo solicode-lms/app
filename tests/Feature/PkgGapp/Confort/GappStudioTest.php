@@ -43,7 +43,7 @@ class GappStudioTest extends TestCase
         parent::setUp();
 
         $sourceGapp = base_path('gapp');
-        if (!is_file("{$sourceGapp}/catalogue-directives.yaml")) {
+        if (!is_dir("{$sourceGapp}/catalogue-directives")) {
             $this->markTestSkipped('Le dossier gapp/ YAML-First est absent.');
         }
 
@@ -139,7 +139,7 @@ class GappStudioTest extends TestCase
         $this->assertNotNull($article);
 
         $defs = app(StudioCatalogService::class)->getDefinitionsCatalog();
-        $this->assertCount(150, $defs);
+        $this->assertCount(152, $defs);
 
         $response = $this->actingAs($gappUser)
             ->getJson(route('gappStudio.workspace', ['id' => $article['id']]));
@@ -404,10 +404,10 @@ class GappStudioTest extends TestCase
         $apprenant = $this->createUserWithRole(Role::APPRENANT_ROLE);
         $gappUser = $this->createUserWithRole(Role::GAPP_ROLE);
         $repo = app(YamlGappRepository::class);
-        $model = $repo->findModelByName('EMetadatum') ?? $repo->findModelByName('Article');
+        $model = $repo->findModelByName('Projet') ?? $repo->findModelByName('Article');
 
         $this->actingAs($apprenant)
-            ->getJson(route('gappStudio.auditFile', ['id' => $model['id'], 'path' => 'Services/EMetadatumService.php']))
+            ->getJson(route('gappStudio.auditFile', ['id' => $model['id'], 'path' => 'Services/ProjetService.php']))
             ->assertStatus(403);
 
         $this->actingAs($gappUser)

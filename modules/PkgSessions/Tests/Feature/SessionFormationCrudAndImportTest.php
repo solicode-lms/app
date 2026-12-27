@@ -14,11 +14,6 @@ use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgCreationProjet\Services\ProjetService;
 use Modules\PkgFormation\Models\Filiere;
 use Modules\PkgFormation\Models\Formateur;
-use Modules\PkgGapp\Models\EDataField;
-use Modules\PkgGapp\Models\EMetadataDefinition;
-use Modules\PkgGapp\Models\EMetadatum;
-use Modules\PkgGapp\Models\EModel;
-use Modules\PkgGapp\Models\EPackage;
 use Modules\PkgSessions\App\Imports\SessionFormationImport;
 use Modules\PkgSessions\Database\Seeders\Base\BaseSessionFormationSeeder;
 use Modules\PkgSessions\Models\SessionFormation;
@@ -386,113 +381,5 @@ class SessionFormationCrudAndImportTest extends TestCase
         $response->assertStatus(200);
         $response->assertDontSee('add_projet', false);
         $response->assertDontSee('Ajouter le projet', false);
-    }
-
-    public function test_gapp_meta_delete_command_handles_model_field_and_errors(): void
-    {
-        $package = EPackage::firstOrCreate(
-            ['reference' => 'PkgSessions'],
-            ['name' => 'PkgSessions']
-        );
-
-        $model = EModel::firstOrCreate(
-            ['name' => 'SessionFormation'],
-            [
-                'reference' => 'session_formations',
-                'table_name' => 'session_formations',
-                'is_pivot_table' => false,
-                'e_package_id' => $package->id,
-            ]
-        );
-
-        $field = EDataField::firstOrCreate(
-            ['e_model_id' => $model->id, 'name' => 'titre'],
-            [
-                'reference' => 'session_formations_titre',
-                'column_name' => 'titre',
-                'data_type' => 'string',
-                'field_order' => 1,
-                'db_nullable' => false,
-                'db_primaryKey' => false,
-                'db_unique' => false,
-            ]
-        );
-
-        $modelDef = EMetadataDefinition::firstOrCreate(
-            ['reference' => 'entityActions'],
-            [
-                'name' => 'entityActions',
-                'groupe' => 'crud',
-                'type' => 'json',
-                'scope' => 'model',
-            ]
-        );
-
-        $fieldDef = EMetadataDefinition::firstOrCreate(
-            ['reference' => 'metaLabel'],
-            [
-                'name' => 'metaLabel',
-                'groupe' => 'ui',
-                'type' => 'string',
-                'scope' => 'field',
-            ]
-        );
-
-        EMetadatum::updateOrCreate(
-            [
-                'e_model_id' => $model->id,
-                'e_data_field_id' => null,
-                'e_metadata_definition_id' => $modelDef->id,
-            ],
-            [
-                'reference' => 'TEST-META-DEL-MODEL-' . uniqid(),
-                'value_json' => json_encode([]),
-            ]
-        );
-
-        EMetadatum::updateOrCreate(
-            [
-                'e_model_id' => null,
-                'e_data_field_id' => $field->id,
-                'e_metadata_definition_id' => $fieldDef->id,
-            ],
-            [
-                'reference' => 'TEST-META-DEL-FIELD-' . uniqid(),
-                'value_string' => 'Label test',
-            ]
-        );
-
-        $this->artisan('gapp:meta-delete', [
-            '--model' => 'SessionFormation',
-            '--def' => $modelDef->reference,
-        ])->assertExitCode(0);
-
-        $this->assertDatabaseMissing('e_metadata', [
-            'e_model_id' => $model->id,
-            'e_data_field_id' => null,
-            'e_metadata_definition_id' => $modelDef->id,
-        ]);
-
-        $this->artisan('gapp:meta-delete', [
-            '--model' => 'SessionFormation',
-            '--def' => $fieldDef->reference,
-            '--field' => $field->name,
-        ])->assertExitCode(0);
-
-        $this->assertDatabaseMissing('e_metadata', [
-            'e_model_id' => null,
-            'e_data_field_id' => $field->id,
-            'e_metadata_definition_id' => $fieldDef->id,
-        ]);
-
-        $this->artisan('gapp:meta-delete', [
-            '--model' => 'ModeleInexistantTest',
-            '--def' => $modelDef->reference,
-        ])->assertExitCode(1);
-
-        $this->artisan('gapp:meta-delete', [
-            '--model' => 'SessionFormation',
-            '--def' => 'definition_inexistante_test',
-        ])->assertExitCode(1);
     }
 }

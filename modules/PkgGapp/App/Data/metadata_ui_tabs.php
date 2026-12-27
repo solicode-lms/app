@@ -2,7 +2,7 @@
 
 /**
  * Référentiel visuel des onglets et sous-groupes SVG pour Gapp Studio (4 portées, 17 catégories).
- * Le catalogue des directives (title_fr, category, is_implemented, description, example_value) vit dans `gapp/catalogue-directives.yaml`.
+ * Le catalogue des directives (title_fr, category, is_implemented, description, example_value) vit dans `gapp/catalogue-directives/{project,entity,attribute,relation}.yaml`.
  */
 return [
     'project_tabs' => [

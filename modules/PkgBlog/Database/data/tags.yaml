@@ -3,10 +3,10 @@ items:
   -
     id: 1
     nom: Laravel
-    description: 'Framework PHP moderne pour le back-end de SoliLMS. s'
+    description: 'Framework PHP moderne pour le back-end de SoliLMS.'
     reference: tag-laravel
     created_at: '2026-12-27T00:00:00Z'
-    updated_at: '2026-12-27T20:03:25+00:00'
+    updated_at: '2026-12-27T20:03:48+00:00'
   -
     id: 2
     nom: 'Tailwind CSS'
@@ -21,3 +21,10 @@ items:
     reference: tag-alpine-js
     created_at: '2026-12-27T00:00:00Z'
     updated_at: '2026-12-27T00:00:00Z'
+  -
+    id: 4
+    reference: aa
+    nom: aa
+    description: null
+    created_at: '2026-12-27T20:04:40+00:00'
+    updated_at: '2026-12-27T20:04:40+00:00'

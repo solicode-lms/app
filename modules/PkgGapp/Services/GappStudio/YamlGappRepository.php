@@ -137,9 +137,16 @@ class YamlGappRepository
                     $version = (string) $parsed['version'];
                 }
                 foreach (($parsed['categories'] ?? []) as $cat) {
-                    $catStr = (string) $cat;
-                    if ($catStr !== '' && !in_array($catStr, $categories, true)) {
-                        $categories[] = $catStr;
+                    if (is_array($cat)) {
+                        $catKey = (string) ($cat['key'] ?? '');
+                        if ($catKey !== '' && !isset($categories[$catKey])) {
+                            $categories[$catKey] = $cat;
+                        }
+                    } else {
+                        $catStr = (string) $cat;
+                        if ($catStr !== '' && !isset($categories[$catStr])) {
+                            $categories[$catStr] = ['key' => $catStr, 'scope' => $scopeName, 'label' => $catStr];
+                        }
                     }
                 }
                 foreach (($parsed['directives'] ?? []) as $entry) {
@@ -197,7 +204,7 @@ class YamlGappRepository
         return $this->catalogCache = [
             'version' => $version,
             'scopes' => $scopes,
-            'categories' => $categories,
+            'categories' => array_values($categories),
             'directives' => $directives,
             'by_id' => $byId,
             'by_scope_slug' => $byScopeSlug,
@@ -239,6 +246,7 @@ class YamlGappRepository
 
         $directives = is_array($doc['directives'] ?? null) ? array_values($doc['directives']) : [];
         $cleanEntry = [
+            'id' => "{$scope}.{$slug}",
             'slug' => $slug,
             'scope' => $scope,
             'category' => trim((string) ($entry['category'] ?? "{$scope}.custom")),
@@ -270,20 +278,35 @@ class YamlGappRepository
             $directives[] = $cleanEntry;
         }
 
-        $categories = array_values(array_unique(array_filter(array_map(
-            static fn ($d): string => is_array($d) ? (string) ($d['category'] ?? '') : '',
-            $directives
-        ))));
+        $existingCategories = is_array($doc['categories'] ?? null) ? array_values($doc['categories']) : [];
+        $knownKeys = array_map(static fn ($c): string => is_array($c) ? (string) ($c['key'] ?? '') : (string) $c, $existingCategories);
+        if ($cleanEntry['category'] !== '' && !in_array($cleanEntry['category'], $knownKeys, true)) {
+            $existingCategories[] = [
+                'key' => $cleanEntry['category'],
+                'scope' => $scope,
+                'label' => $cleanEntry['category'],
+                'order' => count($existingCategories) + 1,
+            ];
+        }
+
+        $scopeMeta = [
+            'project' => ['label' => 'Projet', 'level' => 0],
+            'entity' => ['label' => 'Entité', 'level' => 1],
+            'attribute' => ['label' => 'Attribut', 'level' => 2],
+            'relation' => ['label' => 'Relation', 'level' => 3],
+        ][$scope] ?? ['label' => $scope, 'level' => 9];
 
         $this->writeYamlFile(
             $scopePath,
             [
                 'version' => (string) ($doc['version'] ?? '1.0'),
                 'scope' => $scope,
-                'categories' => $categories,
+                'label' => (string) ($doc['label'] ?? $scopeMeta['label']),
+                'level' => (int) ($doc['level'] ?? $scopeMeta['level']),
+                'categories' => $existingCategories,
                 'directives' => $directives,
             ],
-            "# Catalogue des directives Gapp — Portée `{$scope}` (SSOT YAML)"
+            "# Catalogue des Directives Gapp — Portée `{$scope}` ({$scopeMeta['label']})"
         );
 
         $this->clearCache();
@@ -319,20 +342,24 @@ class YamlGappRepository
             is_array($doc['directives'] ?? null) ? $doc['directives'] : [],
             static fn ($d): bool => is_array($d) && ($d['slug'] ?? null) !== $slug
         ));
-        $categories = array_values(array_unique(array_filter(array_map(
-            static fn ($d): string => (string) ($d['category'] ?? ''),
-            $directives
-        ))));
+        $scopeMeta = [
+            'project' => ['label' => 'Projet', 'level' => 0],
+            'entity' => ['label' => 'Entité', 'level' => 1],
+            'attribute' => ['label' => 'Attribut', 'level' => 2],
+            'relation' => ['label' => 'Relation', 'level' => 3],
+        ][$scope] ?? ['label' => $scope, 'level' => 9];
 
         $this->writeYamlFile(
             $scopePath,
             [
                 'version' => (string) ($doc['version'] ?? '1.0'),
                 'scope' => $scope,
-                'categories' => $categories,
+                'label' => (string) ($doc['label'] ?? $scopeMeta['label']),
+                'level' => (int) ($doc['level'] ?? $scopeMeta['level']),
+                'categories' => is_array($doc['categories'] ?? null) ? array_values($doc['categories']) : [],
                 'directives' => $directives,
             ],
-            "# Catalogue des directives Gapp — Portée `{$scope}` (SSOT YAML)"
+            "# Catalogue des Directives Gapp — Portée `{$scope}` ({$scopeMeta['label']})"
         );
     }
 

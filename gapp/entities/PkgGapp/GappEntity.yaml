@@ -1,0 +1,64 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  storage_driver: yaml
+  storage_file: gapp/entities
+  creation_order: 2
+  icon: fas fa-cubes
+  hidden_in_menu: false
+  record_title_field: name
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  name:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  package_name:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    required: true
+  table_name:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 4
+  generation:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 5
+    required: true
+  storage_driver:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 6
+    required: true
+  icon:
+    col_span: 6
+    display_order: 7
+  directives_count:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 8
+  reference:
+    col_span: 6
+    hidden_on:
+      - create
+      - edit
+    display_order: 9
