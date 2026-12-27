@@ -3,7 +3,7 @@
     <div class="flex items-center gap-2">
         <span class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--aui-text);">
             <i class="fas fa-book" style="color: var(--aui-brand);"></i>
-            <span>{{ __('Guide MetaData') }}</span>
+            <span>{{ __('Catalogue de directives') }}</span>
         </span>
         <span class="aui-badge aui-badge-info" x-text="$store.gappStudio.currentGuide?.scope || '—'"></span>
     </div>
@@ -18,8 +18,8 @@
             <div class="text-sm font-semibold" style="color: var(--aui-text);" x-text="$store.gappStudio.currentGuide.title_fr || $store.gappStudio.currentGuide.name"></div>
             <div class="flex items-center justify-between gap-2">
                 <code class="text-xs font-semibold" style="color: var(--aui-brand);" x-text="$store.gappStudio.currentGuide.name"></code>
-                <span class="aui-badge" :class="$store.gappStudio.currentGuide.supported_v3 ? 'aui-badge-success' : 'aui-badge-warning'"
-                      x-text="$store.gappStudio.currentGuide.supported_v3 ? 'Natif V3' : 'Non câblé V3'"></span>
+                <span class="aui-badge" :class="$store.gappStudio.currentGuide.is_implemented ? 'aui-badge-success' : 'aui-badge-warning'"
+                      x-text="$store.gappStudio.currentGuide.is_implemented ? '{{ __('Implémenté') }}' : '{{ __("N'est pas implémenté") }}'"></span>
             </div>
             <div class="text-xs" style="color: var(--aui-text-muted);"
                  x-text="($store.gappStudio.currentGuide.scope || '') + ' · ' + ($store.gappStudio.currentGuide.groupe || '') + ' · ' + ($store.gappStudio.currentGuide.type || '')"></div>

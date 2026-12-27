@@ -7,6 +7,7 @@
     $studioConfig = [
         'catalog' => $catalog,
         'initialWorkspace' => $initialWorkspace,
+        'projectMetadata' => $projectMetadata ?? [],
         'definitionsCatalog' => $definitionsCatalog,
         'uiTabsConfig' => $uiTabsConfig,
         'metadataGuides' => $metadataGuides,
@@ -204,18 +205,25 @@
                 <i class="fas fa-terminal mr-1"></i>env={{ $appEnv }} · {{ $canExecuteCli ? __('CLI actif') : __('Lecture seule') }}
             </span>
 
-            <span class="aui-badge gapp-hdr-ctrl px-2.5"
-                  :class="$store.gappStudio.dirtyCount > 0 ? 'aui-badge-warning' : 'aui-badge-success'"
-                  x-text="$store.gappStudio.dirtyCount > 0 ? ('Modifiés (' + $store.gappStudio.dirtyCount + ')') : 'SYNCED'"></span>
+            <span class="aui-badge aui-badge-info gapp-hdr-ctrl px-2.5">
+                <i class="fas fa-file-code mr-1"></i>YAML SSOT
+            </span>
 
             <button type="button"
-                    class="aui-btn aui-btn-sm gapp-hdr-ctrl"
-                    :class="$store.gappStudio.dirtyCount > 0 ? 'aui-btn-primary' : 'aui-btn-secondary'"
-                    @click="$store.gappStudio.requestCli('meta:export')"
-                    :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning || $store.gappStudio.dirtyCount === 0"
-                    title="{{ __('Exporter les métadonnées vers db_schemas/*.json (gapp meta:export .)') }}">
-                <i class="fas fa-file-export"></i>
-                <span x-text="$store.gappStudio.dirtyCount > 0 ? ('Exporter (' + $store.gappStudio.dirtyCount + ')') : 'Exporter'"></span>
+                    class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl"
+                    @click="$store.gappStudio.openProjectMetaModal()"
+                    title="{{ __('Directives globales du projet (gapp/project.yaml)') }}">
+                <i class="fas fa-globe"></i>
+                <span>{{ __('Projet') }}</span>
+            </button>
+
+            <button type="button"
+                    class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl"
+                    @click="$store.gappStudio.requestCli('sync')"
+                    :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning"
+                    title="{{ __('Introspecter MySQL et mettre à jour gapp/schemas/ sans toucher gapp/entities/ (gapp sync .)') }}">
+                <i class="fas fa-sync-alt"></i>
+                <span>{{ __('Synchroniser schéma SQL') }}</span>
             </button>
 
             <div class="relative inline-flex items-center" x-data="{ genMenuOpen: false }" @click.outside="genMenuOpen = false">
@@ -258,9 +266,9 @@
                     <button type="button"
                             class="flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
                             style="color: var(--aui-text);"
-                            @click="genMenuOpen = false; $store.gappStudio.requestCli('meta:status')">
+                            @click="genMenuOpen = false; $store.gappStudio.requestCli('sync')">
                         <i class="fas fa-sync-alt" style="color: var(--aui-text-muted);"></i>
-                        <span>{{ __('Vérifier l\'état Git/BDD (meta:status)') }}</span>
+                        <span>{{ __('Synchroniser schéma SQL (gapp sync)') }}</span>
                     </button>
                 </div>
             </div>
@@ -309,7 +317,7 @@
                    x-transition:leave-end="translate-x-full"
                    class="fixed inset-y-0 right-0 flex w-full max-w-md flex-col border-l"
                    style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);"
-                   aria-label="{{ __('Guide MetaData') }}">
+                   aria-label="{{ __('Guide Directives') }}">
                 @include('PkgGapp::gappStudio._inspector')
             </aside>
         </div>

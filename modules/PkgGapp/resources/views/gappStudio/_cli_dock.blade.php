@@ -45,7 +45,7 @@
 
                 <label for="gapp-batch-export-after" class="inline-flex cursor-pointer items-center gap-2 font-medium" style="color: var(--aui-text);">
                     <input type="checkbox" class="aui-checkbox" id="gapp-batch-export-after" x-model="exportAfterGenerate">
-                    <span>{{ __('Exporter db_schemas/ (gapp meta:export .) après la génération') }}</span>
+                    <span>{{ __('Synchroniser le schéma SQL (gapp sync .) avant la génération') }}</span>
                 </label>
             </div>
 
@@ -121,7 +121,7 @@
                 </span>
                 <span class="hidden text-xs text-slate-400 md:inline" x-show="!$store.gappStudio.cliRunning && $store.gappStudio.dirtyCount > 0">
                     <i class="fas fa-info-circle mr-1 text-amber-400"></i>
-                    <span x-text="$store.gappStudio.dirtyCount + ' modèle(s) modifié(s) en base — cliquez Exporter ou Générer.'"></span>
+                    <span x-text="$store.gappStudio.dirtyCount + ' entité(s) modifiée(s) dans gapp/entities/ — cliquez Générer.'"></span>
                 </span>
             </div>
 
@@ -133,10 +133,10 @@
                 </div>
                 <button type="button"
                         class="inline-flex items-center gap-1 rounded-md border border-sky-500/60 px-2 py-1 text-xs text-sky-300 hover:bg-sky-500/15 disabled:opacity-40"
-                        @click="requestCli('meta:status')"
+                        @click="requestCli('sync')"
                         :disabled="!$store.gappStudio.canExecuteCli || $store.gappStudio.cliRunning">
                     <i class="fas fa-sync-alt"></i>
-                    <span>meta:status</span>
+                    <span>gapp sync</span>
                 </button>
                 <button type="button"
                         class="rounded-md border border-slate-600 px-2 py-1 text-xs text-slate-200 hover:bg-slate-700"

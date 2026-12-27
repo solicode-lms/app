@@ -15,7 +15,7 @@
                     <div class="flex flex-wrap items-center gap-1.5">
                         <span class="aui-badge" :class="$store.gappStudio.currentAudit.gapp_mode === 'V3' ? 'aui-badge-success' : 'aui-badge-warning'"
                               x-text="'Mode ' + $store.gappStudio.currentAudit.gapp_mode + ($store.gappStudio.currentAudit.gapp_version ? ' · ' + $store.gappStudio.currentAudit.gapp_version : '')"></span>
-                        <span class="aui-badge aui-badge-neutral" x-text="'generationMode : ' + $store.gappStudio.currentModel.generation_mode"></span>
+                        <span class="aui-badge aui-badge-neutral" x-text="'generation : ' + $store.gappStudio.currentModel.generation_mode"></span>
 
                         <template x-if="auditCategoryCount('affichage') === 0 && auditCategoryCount('traitement') === 0 && auditCategoryCount('unlocked') === 0">
                             <span class="aui-badge aui-badge-success">
@@ -81,7 +81,7 @@
                             class="aui-btn aui-btn-primary aui-btn-sm gapp-hdr-ctrl"
                             @click="$store.gappStudio.openModelMetaModal('identity')">
                         <i class="fas fa-sliders-h"></i>
-                        <span x-text="'Meta Modèle (' + ($store.gappStudio.workspace?.model_metadata || []).length + ')'"></span>
+                        <span x-text="'Directives Entité (' + ($store.gappStudio.workspace?.model_metadata || []).length + ')'"></span>
                     </button>
                     <a :href="'{{ route('eDataFields.index') }}?e_model_id=' + $store.gappStudio.currentModel.id" class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl">
                         <i class="fas fa-external-link-alt"></i>
@@ -105,7 +105,7 @@
         </button>
         <button type="button" class="aui-tab" :class="{ 'is-active': activeTab === 'model' }" @click="activeTab = 'model'">
             <i class="fas fa-sliders-h mr-1.5"></i>
-            <span>{{ __('Entité & Métadonnées Modèle') }}</span>
+            <span>{{ __('Entité & Directives appliquées') }}</span>
             <span class="aui-badge aui-badge-neutral aui-tabular ml-1.5 text-[10px]" x-text="($store.gappStudio.workspace?.model_metadata || []).length"></span>
         </button>
         <button type="button" class="aui-tab" :class="{ 'is-active': activeTab === 'relations' }" @click="activeTab = 'relations'">
@@ -139,7 +139,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="hidden text-xs md:inline" style="color: var(--aui-text-muted);">
-                        <i class="fas fa-grip-vertical mr-1"></i>{{ __('Glisser-déposer les lignes pour modifier displayOrder') }}
+                        <i class="fas fa-grip-vertical mr-1"></i>{{ __('Glisser-déposer les lignes pour modifier display_order') }}
                     </span>
                     <button type="button" class="aui-btn aui-btn-success aui-btn-sm gapp-hdr-ctrl" @click="openNewFieldModal()" :disabled="!$store.gappStudio.currentModel">
                         <i class="fas fa-plus"></i>
@@ -155,8 +155,8 @@
                             <th class="w-14">#</th>
                             <th>{{ __('Champ') }}</th>
                             <th>{{ __('Type') }}</th>
-                            <th class="text-center">InTable <button type="button" class="ml-1 opacity-75 hover:opacity-100" style="color: var(--aui-brand);" @click.stop="$store.gappStudio.openGuide('displayInTable')" title="Guide"><i class="fas fa-question-circle"></i></button></th>
-                            <th class="text-center">Form <button type="button" class="ml-1 opacity-75 hover:opacity-100" style="color: var(--aui-brand);" @click.stop="$store.gappStudio.openGuide('displayInForm')" title="Guide"><i class="fas fa-question-circle"></i></button></th>
+                            <th class="text-center">InTable <button type="button" class="ml-1 opacity-75 hover:opacity-100" style="color: var(--aui-brand);" @click.stop="$store.gappStudio.openGuide('table_visible')" title="Guide"><i class="fas fa-question-circle"></i></button></th>
+                            <th class="text-center">Form <button type="button" class="ml-1 opacity-75 hover:opacity-100" style="color: var(--aui-brand);" @click.stop="$store.gappStudio.openGuide('hidden_on')" title="Guide"><i class="fas fa-question-circle"></i></button></th>
                             <th class="text-center">Sortable <button type="button" class="ml-1 opacity-75 hover:opacity-100" style="color: var(--aui-brand);" @click.stop="$store.gappStudio.openGuide('sortable')" title="Guide"><i class="fas fa-question-circle"></i></button></th>
                             <th class="text-center">Filter <button type="button" class="ml-1 opacity-75 hover:opacity-100" style="color: var(--aui-brand);" @click.stop="$store.gappStudio.openGuide('filterable')" title="Guide"><i class="fas fa-question-circle"></i></button></th>
                             <th class="text-center">Required <button type="button" class="ml-1 opacity-75 hover:opacity-100" style="color: var(--aui-brand);" @click.stop="$store.gappStudio.openGuide('required')" title="Guide"><i class="fas fa-question-circle"></i></button></th>
@@ -197,7 +197,7 @@
                                     </div>
                                 </td>
                                 <td><span class="aui-badge aui-badge-neutral" x-text="field.data_type"></span></td>
-                                <template x-for="key in ['displayInTable', 'displayInForm', 'sortable', 'filterable', 'required']" :key="key">
+                                <template x-for="key in ['table_visible', 'in_form', 'sortable', 'filterable', 'required']" :key="key">
                                     <td class="text-center">
                                         <button type="button"
                                                 class="aui-btn aui-btn-xs"
@@ -211,7 +211,7 @@
                                             class="aui-btn aui-btn-soft aui-btn-xs"
                                             @click.stop="$store.gappStudio.openFieldMetaModal(field)">
                                         <i class="fas fa-sliders-h"></i>
-                                        <span x-text="'Meta (' + (field.metadata || []).length + ')'"></span>
+                                        <span x-text="'Directives (' + (field.metadata || []).length + ')'"></span>
                                     </button>
                                 </td>
                             </tr>
@@ -240,8 +240,8 @@
                 <div class="space-y-3 p-3.5">
                     <div>
                         <div class="mb-1.5 flex items-center justify-between">
-                            <span class="text-xs font-semibold" style="color: var(--aui-text);">generationMode</span>
-                            <button type="button" class="aui-btn aui-btn-ghost aui-btn-xs" @click="$store.gappStudio.openGuide('generationMode')">
+                            <span class="text-xs font-semibold" style="color: var(--aui-text);">generation</span>
+                            <button type="button" class="aui-btn aui-btn-ghost aui-btn-xs" @click="$store.gappStudio.openGuide('generation')">
                                 <i class="fas fa-book"></i>
                                 <span>{{ __('Guide') }}</span>
                             </button>
@@ -287,11 +287,11 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <strong class="text-xs font-semibold" style="color: var(--aui-text);">
-                    {{ __('Métadonnées actives du Modèle') }} (<span x-text="($store.gappStudio.workspace?.model_metadata || []).length"></span>)
+                    {{ __('Directives appliquées sur l’Entité') }} (<span x-text="($store.gappStudio.workspace?.model_metadata || []).length"></span>)
                 </strong>
                 <button type="button" class="aui-btn aui-btn-soft aui-btn-sm" @click="$store.gappStudio.openModelMetaModal('form')">
                     <i class="fas fa-layer-group"></i>
-                    <span>{{ __('Configurer par onglets dans la Modale') }}</span>
+                    <span>{{ __('Ouvrir le Catalogue de directives') }}</span>
                 </button>
             </div>
 
@@ -319,8 +319,8 @@
                                     <div class="text-xs font-semibold" style="color: var(--aui-text);" x-text="mm.title_fr || mm.definition_reference"></div>
                                     <div class="mt-0.5 flex items-center gap-1.5">
                                         <code class="text-[11px]" style="color: var(--aui-text-muted);" x-text="mm.definition_reference"></code>
-                                        <span class="aui-badge text-[10px]" :class="mm.supported_v3 ? 'aui-badge-success' : 'aui-badge-warning'"
-                                              x-text="mm.supported_v3 ? 'V3' : 'Legacy'"></span>
+                                        <span class="aui-badge text-[10px]" :class="mm.is_implemented ? 'aui-badge-success' : 'aui-badge-warning'"
+                                              x-text="mm.is_implemented ? '{{ __('Implémenté') }}' : '{{ __("N'est pas implémenté") }}'"></span>
                                     </div>
                                 </td>
                                 <td class="text-xs" style="color: var(--aui-text-muted);" x-text="mm.groupe"></td>
@@ -362,23 +362,33 @@
                             <th>{{ __('Relation') }}</th>
                             <th>{{ __('Type') }}</th>
                             <th>{{ __('Sens') }}</th>
-                            <th>{{ __('Modèle lié') }}</th>
-                            <th>EditHasMany</th>
+                            <th>{{ __('Entité liée') }}</th>
+                            <th>{{ __('Sous-grille') }}</th>
+                            <th class="text-right">{{ __('Directives') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         <template x-if="($store.gappStudio.workspace?.relationships || []).length === 0">
-                            <tr><td colspan="5" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune relation détectée.') }}</td></tr>
+                            <tr><td colspan="6" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">{{ __('Aucune relation détectée.') }}</td></tr>
                         </template>
-                        <template x-for="rel in ($store.gappStudio.workspace?.relationships || [])" :key="rel.id + '-' + rel.direction">
+                        <template x-for="rel in ($store.gappStudio.workspace?.relationships || [])" :key="rel.key + '-' + rel.direction">
                             <tr>
-                                <td class="text-xs font-semibold" style="color: var(--aui-text);" x-text="rel.name"></td>
+                                <td class="text-xs font-semibold" style="color: var(--aui-text);" x-text="rel.key || rel.name"></td>
                                 <td><span class="aui-badge aui-badge-info" x-text="rel.type"></span></td>
                                 <td class="text-xs" style="color: var(--aui-text-muted);" x-text="rel.direction"></td>
                                 <td><code class="text-xs" style="color: var(--aui-text);" x-text="rel.related_model"></code></td>
                                 <td>
                                     <span class="aui-badge" :class="rel.edit_has_many ? 'aui-badge-success' : 'aui-badge-neutral'"
                                           x-text="rel.edit_has_many ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                </td>
+                                <td class="whitespace-nowrap text-right">
+                                    <button type="button"
+                                            class="aui-btn aui-btn-soft aui-btn-xs"
+                                            x-show="rel.id > 0"
+                                            @click="$store.gappStudio.openRelationMetaModal(rel)">
+                                        <i class="fas fa-sliders-h"></i>
+                                        <span x-text="'Directives (' + (rel.directives || []).length + ')'"></span>
+                                    </button>
                                 </td>
                             </tr>
                         </template>

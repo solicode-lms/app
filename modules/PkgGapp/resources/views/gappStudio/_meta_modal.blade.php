@@ -38,12 +38,12 @@
                          style="border-color: var(--aui-border); background-color: var(--aui-surface);">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="aui-badge gapp-hdr-ctrl px-2.5"
-                                  :class="metaModalScope === 'field' ? 'aui-badge-brand' : 'aui-badge-info'"
-                                  x-text="metaModalScope === 'field' ? '{{ __('Champ') }}' : '{{ __('Modèle') }}'"></span>
+                                  :class="metaModalScope === 'attribute' ? 'aui-badge-brand' : (metaModalScope === 'relation' ? 'aui-badge-warning' : 'aui-badge-info')"
+                                  x-text="scopeBadgeLabel"></span>
 
-                            <div class="flex items-center gap-1.5" x-show="metaModalScope === 'field'">
+                            <div class="flex items-center gap-1.5" x-show="metaModalScope === 'attribute' || metaModalScope === 'relation'">
                                 <div class="w-64">
-                                    <select x-ref="modalFieldSelect2" class="aui-select aui-select-sm select2" data-placeholder="{{ __('Choisir un champ...') }}">
+                                    <select x-ref="modalFieldSelect2" class="aui-select aui-select-sm select2" data-placeholder="{{ __('Choisir un attribut ou une relation...') }}">
                                         <template x-for="f in ($store.gappStudio.workspace?.fields || [])" :key="'mfopt-' + f.id">
                                             <option :value="f.id"
                                                     :selected="Number($store.gappStudio.selectedFieldId) === Number(f.id)"
@@ -56,22 +56,27 @@
                                             class="aui-btn aui-btn-secondary aui-btn-icon-sm gapp-hdr-ctrl"
                                             @click="navigateFieldModal(-1)"
                                             :disabled="!canNavigateField(-1)"
-                                            title="{{ __('Champ précédent') }}">
+                                            title="{{ __('Précédent') }}">
                                         <i class="fas fa-chevron-left"></i>
                                     </button>
                                     <button type="button"
                                             class="aui-btn aui-btn-secondary aui-btn-icon-sm gapp-hdr-ctrl"
                                             @click="navigateFieldModal(1)"
                                             :disabled="!canNavigateField(1)"
-                                            title="{{ __('Champ suivant') }}">
+                                            title="{{ __('Suivant') }}">
                                         <i class="fas fa-chevron-right"></i>
                                     </button>
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-2" x-show="metaModalScope === 'model'">
+                            <div class="flex items-center gap-2" x-show="metaModalScope === 'entity'">
                                 <h3 class="gapp-hdr-ctrl text-sm font-semibold" style="color: var(--aui-text);" x-text="$store.gappStudio.currentModel?.name || ''"></h3>
                                 <code class="rounded px-1.5 py-0.5 text-xs" style="background-color: var(--aui-surface-subtle); color: var(--aui-text-muted);" x-text="$store.gappStudio.currentModel?.table_name || ''"></code>
+                            </div>
+
+                            <div class="flex items-center gap-2" x-show="metaModalScope === 'project'">
+                                <h3 class="gapp-hdr-ctrl text-sm font-semibold" style="color: var(--aui-text);">{{ __('Conventions globales') }}</h3>
+                                <code class="rounded px-1.5 py-0.5 text-xs" style="background-color: var(--aui-surface-subtle); color: var(--aui-text-muted);">gapp/project.yaml</code>
                             </div>
                         </div>
 
@@ -81,8 +86,11 @@
                                         :class="{ 'is-active': metaModalFilterMode === 'all' }"
                                         @click="metaModalFilterMode = 'all'">{{ __('Toutes') }}</button>
                                 <button type="button" class="aui-segmented-btn gapp-hdr-ctrl"
-                                        :class="{ 'is-active': metaModalFilterMode === 'v3' }"
-                                        @click="metaModalFilterMode = 'v3'">{{ __('Natif V3') }}</button>
+                                        :class="{ 'is-active': metaModalFilterMode === 'implemented' }"
+                                        @click="metaModalFilterMode = 'implemented'">{{ __('Implémentées') }}</button>
+                                <button type="button" class="aui-segmented-btn gapp-hdr-ctrl"
+                                        :class="{ 'is-active': metaModalFilterMode === 'unimplemented' }"
+                                        @click="metaModalFilterMode = 'unimplemented'">{{ __('Non implémentées') }}</button>
                             </div>
 
                             <div class="relative w-52">
@@ -210,7 +218,7 @@
                                 {{-- Bloc SQL (Onglet Base SQL d'un Champ) --}}
                                 <div class="rounded-xl border"
                                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
-                                     x-show="metaModalScope === 'field' && metaModalTab === 'base_sql' && !metaModalSearch.trim() && $store.gappStudio.currentField">
+                                     x-show="metaModalScope === 'attribute' && metaModalTab === 'base_sql' && !metaModalSearch.trim() && $store.gappStudio.currentField">
                                     <div class="flex items-center justify-between gap-2 border-b px-3 py-2" style="border-color: var(--aui-border);">
                                         <strong class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--aui-text);">
                                             <i class="fas fa-database" style="color: var(--aui-brand);"></i>
@@ -268,7 +276,7 @@
                                 {{-- Bloc Identité EModel (Onglet Identité d'un Modèle) --}}
                                 <div class="rounded-xl border"
                                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
-                                     x-show="metaModalScope === 'model' && metaModalTab === 'identity' && !metaModalSearch.trim() && $store.gappStudio.currentModel">
+                                     x-show="metaModalScope === 'entity' && metaModalTab === 'identity' && !metaModalSearch.trim() && $store.gappStudio.currentModel">
                                     <div class="flex items-center justify-between gap-2 border-b px-3 py-2" style="border-color: var(--aui-border);">
                                         <strong class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--aui-text);">
                                             <i class="fas fa-cube" style="color: var(--aui-brand);"></i>
@@ -321,7 +329,7 @@
                                      x-show="!metaModalSearch.trim() && metaModalSubgroup === 'active' && visibleMetaModalDefinitions.length === 0">
                                     <div class="text-xs" style="color: var(--aui-text-muted);">
                                         <i class="fas fa-info-circle mr-1" style="color: var(--aui-brand);"></i>
-                                        {{ __('Aucune métadonnée active dans ce groupe pour le moment. Choisissez un sous-groupe ci-dessous pour en activer :') }}
+                                        {{ __('Aucune directive appliquée dans cette catégorie pour le moment. Choisissez une catégorie ci-dessous pour en activer :') }}
                                     </div>
                                     <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
                                         <template x-for="sg in availableSubgroups" :key="'empty-sg-' + sg.key">
@@ -369,8 +377,8 @@
                                                                 <code class="text-[11px]" style="color: var(--aui-text-muted);" x-text="def.reference"></code>
                                                                 <span class="aui-badge aui-badge-neutral text-[10px]" x-text="def.type"></span>
                                                                 <span class="aui-badge text-[10px]"
-                                                                      :class="def.supported_v3 ? 'aui-badge-success' : 'aui-badge-warning'"
-                                                                      x-text="def.supported_v3 ? 'V3' : 'Legacy'"></span>
+                                                                      :class="def.is_implemented ? 'aui-badge-success' : 'aui-badge-warning'"
+                                                                      x-text="def.is_implemented ? '{{ __('Implémenté') }}' : '{{ __("N'est pas implémenté") }}'"></span>
                                                                 <span class="aui-badge aui-badge-warning text-[10px]"
                                                                       x-show="$store.gappStudio.isDraftDirty(def.scope, def.reference)">{{ __('Modifié') }}</span>
                                                             </div>
@@ -488,7 +496,7 @@
                                 <template x-if="(metaModalSearch.trim() || metaModalSubgroup !== 'active') && visibleMetaModalDefinitions.length === 0">
                                     <div class="rounded-lg border py-8 text-center text-xs"
                                          style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-text-muted);">
-                                        {{ __('Aucune métadonnée ne correspond au filtre actif. Essayez « Toutes » ou modifiez la recherche.') }}
+                                        {{ __('Aucune directive ne correspond au filtre actif. Essayez « Toutes » ou modifiez la recherche.') }}
                                     </div>
                                 </template>
                             </div>
@@ -510,7 +518,7 @@
                                                     <div class="text-[11px]" style="color: var(--aui-text-muted);">
                                                         <code x-text="focusedMetaDef.reference"></code> ·
                                                         <span x-text="focusedMetaDef.type"></span> ·
-                                                        <span x-text="focusedMetaDef.supported_v3 ? 'Natif V3' : 'Legacy'"></span>
+                                                        <span x-text="focusedMetaDef.is_implemented ? '{{ __('Implémenté') }}' : '{{ __("N'est pas implémenté") }}'"></span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -539,7 +547,7 @@
                                     <template x-if="!focusedMetaDef">
                                         <div class="py-12 text-center text-xs" style="color: var(--aui-text-muted);">
                                             <i class="fas fa-mouse-pointer mb-2 block text-2xl opacity-60" style="color: var(--aui-brand);"></i>
-                                            <div>{{ __('Cliquez sur un sous-groupe ou une métadonnée à gauche pour afficher son schéma SVG, son aide à la saisie et son exemple.') }}</div>
+                                            <div>{{ __('Cliquez sur une catégorie ou une directive à gauche pour afficher son schéma SVG, son aide à la saisie et son exemple.') }}</div>
                                         </div>
                                     </template>
                                 </div>

@@ -2,15 +2,16 @@ import { HttpClient } from '../gapp-ui/core/HttpClient';
 import { Notifier } from '../gapp-ui/core/Notifier';
 
 /**
- * Store Alpine partagé entre les 5 composants de Gapp Studio.
+ * Store Alpine partagé entre les composants de Gapp Studio (YAML-First SSOT · 4 portées : project, entity, attribute, relation).
  */
 export function createStudioStore() {
     return {
         _bootstrapped: false,
         catalog: [],
         workspace: null,
+        projectMetadata: [],
         definitionsCatalog: [],
-        uiTabsConfig: { field_tabs: {}, model_tabs: {} },
+        uiTabsConfig: { project_tabs: {}, model_tabs: {}, field_tabs: {}, relation_tabs: {} },
         metadataGuides: {},
         urls: {},
         canExecuteCli: false,
@@ -22,7 +23,7 @@ export function createStudioStore() {
         selectedFieldId: null,
         explorerOpen: true,
         drawerOpen: false,
-        activeGuideRef: 'displayInTable',
+        activeGuideRef: 'table_visible',
         consoleOpen: false,
         consoleHeight: 240,
 
@@ -30,7 +31,7 @@ export function createStudioStore() {
         loadingWorkspace: false,
         savingKey: '',
         cliRunning: false,
-        cliLogs: '$ gapp meta:status .\n[OK] Studio V2 prêt — modifications différées jusqu’à génération / export.',
+        cliLogs: '$ gapp sync .\n[OK] Gapp Studio YAML-First prêt — modifications enregistrées directement dans gapp/.',
 
         draftMetaValues: {},
         dirtyDraftKeys: [],
@@ -43,8 +44,11 @@ export function createStudioStore() {
 
             this.catalog = Array.isArray(config.catalog) ? config.catalog : [];
             this.workspace = config.initialWorkspace || null;
+            this.projectMetadata = Array.isArray(config.projectMetadata)
+                ? config.projectMetadata
+                : (Array.isArray(config.initialWorkspace?.project_metadata) ? config.initialWorkspace.project_metadata : []);
             this.definitionsCatalog = Array.isArray(config.definitionsCatalog) ? config.definitionsCatalog : [];
-            this.uiTabsConfig = config.uiTabsConfig || { field_tabs: {}, model_tabs: {} };
+            this.uiTabsConfig = config.uiTabsConfig || { project_tabs: {}, model_tabs: {}, field_tabs: {}, relation_tabs: {} };
             this.metadataGuides = config.metadataGuides || {};
             this.urls = config.urls || {};
             this.canExecuteCli = Boolean(config.canExecuteCli);
@@ -91,7 +95,7 @@ export function createStudioStore() {
 
         get currentGuide() {
             const guides = Object.values(this.metadataGuides || {});
-            return guides.find((g) => g.reference === this.activeGuideRef || g.name === this.activeGuideRef) || guides[0] || null;
+            return guides.find((g) => g.reference === this.activeGuideRef || g.slug === this.activeGuideRef || g.name === this.activeGuideRef) || guides[0] || null;
         },
 
         get dirtyCount() {
@@ -108,7 +112,7 @@ export function createStudioStore() {
                 this.dirtyModelIds = [...this.dirtyModelIds, id];
                 try { localStorage.setItem('gapp_studio_dirty_models', JSON.stringify(this.dirtyModelIds)); } catch (e) {}
             }
-            if (note) this.appendLog(`[DEFER] ${note}`);
+            if (note) this.appendLog(`[YAML] ${note}`);
         },
 
         clearDirtyModels(ids = null) {
@@ -130,17 +134,34 @@ export function createStudioStore() {
             this.drawerOpen = false;
         },
 
+        openProjectMetaModal(focusRef = null) {
+            window.dispatchEvent(new CustomEvent('gapp-open-meta-modal', {
+                detail: { scope: 'project', tab: 'identity', focusRef },
+            }));
+        },
+
         openFieldMetaModal(field, tab = null, focusRef = null) {
             if (field) this.selectField(field);
+            const targetScope = field?.is_relation ? 'relation' : 'attribute';
             window.dispatchEvent(new CustomEvent('gapp-open-meta-modal', {
-                detail: { scope: 'field', tab, focusRef },
+                detail: { scope: targetScope, tab, focusRef },
+            }));
+        },
+
+        openRelationMetaModal(rel, focusRef = null) {
+            if (rel?.id) {
+                const match = (this.workspace?.fields || []).find((f) => Number(f.id) === Number(rel.id));
+                if (match) this.selectField(match);
+            }
+            window.dispatchEvent(new CustomEvent('gapp-open-meta-modal', {
+                detail: { scope: 'relation', tab: 'relations', focusRef },
             }));
         },
 
         openModelMetaModal(tab = null, focusRef = null) {
             if (!this.currentModel) return;
             window.dispatchEvent(new CustomEvent('gapp-open-meta-modal', {
-                detail: { scope: 'model', tab, focusRef },
+                detail: { scope: 'entity', tab, focusRef },
             }));
         },
 
@@ -161,6 +182,9 @@ export function createStudioStore() {
                 const res = await HttpClient.request(url, { method: 'GET' });
                 if (res?.workspace) {
                     this.workspace = res.workspace;
+                    if (Array.isArray(res.workspace.project_metadata)) {
+                        this.projectMetadata = res.workspace.project_metadata;
+                    }
                     this.selectedModelId = numericId;
                     this.selectedFieldId = res.workspace.fields?.[0]?.id || null;
                     this.syncDraftsFromWorkspace();
@@ -171,7 +195,7 @@ export function createStudioStore() {
                     }
                 }
             } catch (e) {
-                Notifier.error(e.message || 'Erreur lors du chargement du modèle.');
+                Notifier.error(e.message || 'Erreur lors du chargement de l’entité.');
             } finally {
                 this.loadingWorkspace = false;
             }
@@ -183,6 +207,9 @@ export function createStudioStore() {
             const res = await HttpClient.request(url, { method: 'GET' });
             if (res?.workspace) {
                 this.workspace = res.workspace;
+                if (Array.isArray(res.workspace.project_metadata)) {
+                    this.projectMetadata = res.workspace.project_metadata;
+                }
                 this.syncDraftsFromWorkspace();
             }
         },
@@ -205,9 +232,13 @@ export function createStudioStore() {
                 };
             }
             const next = { ...this.draftMetaValues };
-            for (const d of this.definitionsCatalog.filter((x) => x.scope === 'model')) {
+            for (const d of this.definitionsCatalog.filter((x) => x.scope === 'project')) {
+                const active = (this.projectMetadata || []).find((m) => m.definition_reference === d.reference);
+                next[`project:${d.reference}`] = active ? this.normalizeVal(d.type, active.value) : (d.type === 'Boolean' ? false : '');
+            }
+            for (const d of this.definitionsCatalog.filter((x) => x.scope === 'entity')) {
                 const active = (this.workspace?.model_metadata || []).find((m) => m.definition_reference === d.reference);
-                next[`model:${d.reference}`] = active ? this.normalizeVal(d.type, active.value) : (d.type === 'Boolean' ? false : '');
+                next[`entity:${d.reference}`] = active ? this.normalizeVal(d.type, active.value) : (d.type === 'Boolean' ? false : '');
             }
             this.draftMetaValues = next;
             if (this.currentField) {
@@ -231,9 +262,9 @@ export function createStudioStore() {
 
         syncFieldMetaDrafts(field) {
             const next = { ...this.draftMetaValues };
-            for (const d of this.definitionsCatalog.filter((x) => x.scope === 'field')) {
+            for (const d of this.definitionsCatalog.filter((x) => x.scope === 'attribute' || x.scope === 'relation')) {
                 const active = (field.metadata || []).find((m) => m.definition_reference === d.reference);
-                next[`field:${field.id}:${d.reference}`] = active ? this.normalizeVal(d.type, active.value) : (d.type === 'Boolean' ? false : '');
+                next[`${d.scope}:${field.id}:${d.reference}`] = active ? this.normalizeVal(d.type, active.value) : (d.type === 'Boolean' ? false : '');
             }
             this.draftMetaValues = next;
         },
@@ -256,12 +287,19 @@ export function createStudioStore() {
         },
 
         draftKey(scope, ref) {
-            return scope === 'field' ? `field:${this.selectedFieldId}:${ref}` : `model:${ref}`;
+            if (scope === 'project') return `project:${ref}`;
+            if (scope === 'entity' || scope === 'model') return `entity:${ref}`;
+            return `${scope}:${this.selectedFieldId}:${ref}`;
         },
 
         findActiveMetadatum(scope, ref) {
-            const list = scope === 'field' ? (this.currentField?.metadata || []) : (this.workspace?.model_metadata || []);
-            return list.find((m) => m.definition_reference === ref) || null;
+            if (scope === 'project') {
+                return (this.projectMetadata || []).find((m) => m.definition_reference === ref) || null;
+            }
+            if (scope === 'entity' || scope === 'model') {
+                return (this.workspace?.model_metadata || []).find((m) => m.definition_reference === ref) || null;
+            }
+            return (this.currentField?.metadata || []).find((m) => m.definition_reference === ref) || null;
         },
 
         markDraftDirty(scope, ref) {
@@ -279,11 +317,13 @@ export function createStudioStore() {
         },
 
         async saveDefinitionValue(def, valueOverride = undefined) {
-            if (!this.currentModel) return;
-            if (def.scope === 'field' && !this.selectedFieldId) return;
-            const key = this.draftKey(def.scope, def.reference);
+            const scope = def.scope;
+            if (scope !== 'project' && !this.currentModel) return;
+            if ((scope === 'attribute' || scope === 'relation') && !this.selectedFieldId) return;
+
+            const key = this.draftKey(scope, def.reference);
             let value = valueOverride !== undefined ? valueOverride : this.draftMetaValues[key];
-            if (def.type.toLowerCase() === 'boolean') {
+            if (String(def.type || '').toLowerCase() === 'boolean') {
                 value = Boolean(value);
                 this.draftMetaValues[key] = value;
             }
@@ -293,15 +333,20 @@ export function createStudioStore() {
                     method: 'POST',
                     body: JSON.stringify({
                         definition_reference: def.reference,
-                        e_model_id: def.scope === 'model' ? this.currentModel.id : null,
-                        e_data_field_id: def.scope === 'field' ? this.selectedFieldId : null,
+                        scope,
+                        e_model_id: scope === 'entity' ? this.currentModel.id : null,
+                        e_data_field_id: (scope === 'attribute' || scope === 'relation') ? this.selectedFieldId : null,
                         value,
                     }),
                 });
-                this.clearDraftDirty(def.scope, def.reference);
-                this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.${def.reference} mis à jour`);
+                this.clearDraftDirty(scope, def.reference);
+                if (scope !== 'project') {
+                    this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.${def.reference} enregistré dans YAML`);
+                } else {
+                    this.appendLog(`[YAML] project.${def.reference} enregistré dans gapp/project.yaml`);
+                }
                 await this.reloadWorkspace();
-                Notifier.success(`${def.reference} enregistré.`);
+                Notifier.success(`Directive ${def.reference} enregistrée dans YAML.`);
             } catch (e) {
                 Notifier.error(e.message || `Erreur sur ${def.reference}.`);
             } finally {
@@ -313,11 +358,11 @@ export function createStudioStore() {
             if (!metadatumId) return;
             try {
                 await HttpClient.request(String(this.urls.deleteMetadata || '').replace(':id', String(metadatumId)), { method: 'DELETE' });
-                this.markModelDirty(this.currentModel?.id, `Métadonnée ${label || metadatumId} supprimée`);
+                this.markModelDirty(this.currentModel?.id, `Directive ${label || metadatumId} retirée du YAML`);
                 await this.reloadWorkspace();
-                Notifier.success('Métadonnée effacée.');
+                Notifier.success('Directive effacée du fichier YAML.');
             } catch (e) {
-                Notifier.error(e.message || 'Impossible de supprimer la métadonnée.');
+                Notifier.error(e.message || 'Impossible de supprimer la directive.');
             }
         },
 
@@ -327,15 +372,20 @@ export function createStudioStore() {
             const next = !prev;
             field.toggles[defRef] = next;
             this.selectedFieldId = field.id;
-            this.activeGuideRef = defRef;
+            this.activeGuideRef = defRef === 'in_form' ? 'hidden_on' : defRef;
             this.savingKey = `${field.id}:${defRef}`;
             try {
                 await HttpClient.request(this.urls.toggleMetadata, {
                     method: 'POST',
-                    body: JSON.stringify({ definition_reference: defRef, e_data_field_id: field.id, value: next }),
+                    body: JSON.stringify({
+                        definition_reference: defRef,
+                        scope: field.is_relation ? 'relation' : 'attribute',
+                        e_data_field_id: field.id,
+                        value: next,
+                    }),
                 });
-                this.draftMetaValues[`field:${field.id}:${defRef}`] = next;
-                this.markModelDirty(this.currentModel?.id, `${this.currentModel?.name}.${field.name}.${defRef} = ${next}`);
+                this.draftMetaValues[`${field.is_relation ? 'relation' : 'attribute'}:${field.id}:${defRef}`] = next;
+                this.markModelDirty(this.currentModel?.id, `${this.currentModel?.name}.${field.key || field.name}.${defRef} = ${next}`);
                 await this.reloadWorkspace();
                 Notifier.success(`${field.translated_label || field.name} · ${defRef} = ${next ? 'Oui' : 'Non'}`);
             } catch (e) {
@@ -355,16 +405,21 @@ export function createStudioStore() {
             try {
                 await HttpClient.request(this.urls.toggleMetadata, {
                     method: 'POST',
-                    body: JSON.stringify({ definition_reference: 'generationMode', e_model_id: this.currentModel.id, value: mode }),
+                    body: JSON.stringify({
+                        definition_reference: 'generation',
+                        scope: 'entity',
+                        e_model_id: this.currentModel.id,
+                        value: mode,
+                    }),
                 });
                 this.syncTreeModelMode(this.currentModel.id, mode);
-                this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.generationMode = ${mode}`);
+                this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.generation = ${mode}`);
                 await this.reloadWorkspace();
-                Notifier.success(`generationMode : ${mode}`);
+                Notifier.success(`generation : ${mode}`);
             } catch (e) {
                 this.currentModel.generation_mode = prev;
                 this.entityForm.generation_mode = prev;
-                Notifier.error(e.message || 'Impossible de modifier generationMode.');
+                Notifier.error(e.message || 'Impossible de modifier generation.');
             }
         },
 
@@ -377,9 +432,9 @@ export function createStudioStore() {
                     body: JSON.stringify(this.entityForm),
                 });
                 this.syncTreeModelMode(this.currentModel.id, this.entityForm.generation_mode);
-                this.markModelDirty(this.currentModel.id, `Entité ${this.currentModel.name} mise à jour`);
+                this.markModelDirty(this.currentModel.id, `Entité ${this.currentModel.name} enregistrée dans YAML`);
                 await this.reloadWorkspace();
-                Notifier.success('Propriétés du modèle enregistrées.');
+                Notifier.success('Propriétés de l’entité enregistrées.');
             } catch (e) {
                 Notifier.error(e.message || "Erreur lors de l'enregistrement de l'entité.");
             } finally {
@@ -396,7 +451,7 @@ export function createStudioStore() {
                     method: 'POST',
                     body: JSON.stringify(this.fieldForm),
                 });
-                this.markModelDirty(this.currentModel?.id, `Champ ${field.name} (SQL/Eloquent) mis à jour`);
+                this.markModelDirty(this.currentModel?.id, `Champ ${field.name} mis à jour dans YAML`);
                 await this.reloadWorkspace();
                 Notifier.success(`Champ ${this.fieldForm.name} enregistré.`);
             } catch (e) {
@@ -408,10 +463,11 @@ export function createStudioStore() {
 
         async applyGuideExample(target = null) {
             const item = target || this.currentGuide;
-            if (!item || !this.currentModel) return;
-            const scope = String(item.scope || '').toLowerCase();
-            if (scope === 'field' && !this.selectedFieldId) {
-                Notifier.warning('Sélectionnez un champ dans la liste.');
+            if (!item) return;
+            const scope = String(item.scope || 'attribute').toLowerCase();
+            if (scope !== 'project' && !this.currentModel) return;
+            if ((scope === 'attribute' || scope === 'relation') && !this.selectedFieldId) {
+                Notifier.warning('Sélectionnez un attribut ou une relation dans la liste.');
                 return;
             }
             let val = item.example_value ?? item.default_value ?? '';
@@ -419,7 +475,7 @@ export function createStudioStore() {
                 val = ['1', 'true', 'oui', 'yes'].includes(String(val).trim().toLowerCase());
             }
             await this.saveDefinitionValue({
-                reference: item.reference || item.name,
+                reference: item.reference || item.slug || item.name,
                 scope,
                 type: item.type || 'String',
             }, val);

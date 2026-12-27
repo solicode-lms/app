@@ -69,7 +69,12 @@ export function studioCliDock() {
                 const result = res?.result || {};
                 if (result.output) store.appendLog(result.output);
                 if (result.error_output) store.appendLog(`[ERR] ${result.error_output}`);
-                if (action === 'meta:export' && res?.success) store.clearDirtyModels(null);
+                if (action === 'sync' && res?.success) {
+                    await store.reloadWorkspace();
+                }
+                if (action === 'make:crud' && res?.success && store.currentModel?.id) {
+                    store.clearDirtyModels([store.currentModel.id]);
+                }
                 if (result.audit && store.workspace) store.workspace.audit = result.audit;
                 res?.success ? Notifier.success(res?.message || `Commande ${action} terminée.`) : Notifier.warning(res?.message || `Commande ${action} avec avertissement.`);
             } catch (e) {
@@ -134,16 +139,16 @@ export function studioCliDock() {
 
             store.cliRunning = true;
             store.consoleOpen = true;
-            store.appendLog(`$ batch make:crud (${this.selectedBatchModelIds.length} modèles)${this.exportAfterGenerate ? ' + meta:export' : ''}`);
+            store.appendLog(`$ batch make:crud (${this.selectedBatchModelIds.length} entités)${this.exportAfterGenerate ? ' + sync' : ''}`);
 
             try {
                 const res = await HttpClient.request(store.urls.runBatch, {
                     method: 'POST',
-                    body: JSON.stringify({ e_model_ids: this.selectedBatchModelIds, export_after: this.exportAfterGenerate }),
+                    body: JSON.stringify({ e_model_ids: this.selectedBatchModelIds, sync_before: this.exportAfterGenerate }),
                 });
                 const result = res?.result || {};
                 if (result.output) store.appendLog(result.output);
-                if (result.exported && res?.success) store.clearDirtyModels(null);
+                if (res?.success) store.clearDirtyModels(this.selectedBatchModelIds);
                 await store.reloadWorkspace();
                 res?.success ? Notifier.success(res?.message || 'Génération par lot terminée.') : Notifier.warning(res?.message || 'Génération par lot avec erreurs.');
             } catch (e) {
