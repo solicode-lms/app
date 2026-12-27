@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\PkgApprenants\Models\Groupe;
+use Modules\PkgAutorisation\Database\Seeders\DefaultAdminFormateurPermission;
+use Modules\PkgAutorisation\Database\Seeders\DefaultAdminPermission;
+use Modules\PkgAutorisation\Database\Seeders\DefaultFormateurPermission;
 use Modules\PkgAutorisation\Models\Permission;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
@@ -124,10 +127,12 @@ class TacheCreationAndHasManyPermissionsTest extends TestCase
         $this->assertSame('Affectations par groupe', $affectationPlural);
     }
 
-    public function test_formateur_can_create_tache_and_access_tache_affectations_after_permission_migration(): void
+    public function test_formateur_can_create_tache_and_access_tache_affectations_after_permission_seeders(): void
     {
-        $migration = require base_path('modules/PkgAutorisation/Database/Migrations/2026_12_27_000001_add_tache_affectation_permissions_to_roles.php');
-        $migration->up();
+        $this->artisan('db:seed', ['--class' => DefaultFormateurPermission::class])->assertExitCode(0);
+        $this->artisan('db:seed', ['--class' => DefaultAdminPermission::class])->assertExitCode(0);
+        $this->artisan('db:seed', ['--class' => DefaultAdminFormateurPermission::class])->assertExitCode(0);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $formateurRole = Role::where('name', Role::FORMATEUR_ROLE)->firstOrFail();
         foreach (['index-tache', 'create-tache', 'store-tache', 'show-tache', 'edit-tache', 'update-tache'] as $permName) {
@@ -199,8 +204,8 @@ class TacheCreationAndHasManyPermissionsTest extends TestCase
         $this->assertStringNotContainsString('projet.affectationProjets.tacheAffectations', $htmlApprenant);
         $this->assertStringNotContainsString("activeTab === 'tacheAffectations'", $htmlApprenant);
 
-        $migration = require base_path('modules/PkgAutorisation/Database/Migrations/2026_12_27_000001_add_tache_affectation_permissions_to_roles.php');
-        $migration->up();
+        $this->artisan('db:seed', ['--class' => DefaultFormateurPermission::class])->assertExitCode(0);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $formateur = $this->createUserWithRole(Role::FORMATEUR_ROLE);
         $this->actingAs($formateur);
