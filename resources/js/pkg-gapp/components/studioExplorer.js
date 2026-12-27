@@ -18,8 +18,8 @@ export function studioExplorer() {
                         const viewCount = Number(m.custom_view_count || 0);
                         const codeCount = Number(m.custom_code_count || 0);
                         const unlockedCount = Number(m.unlocked_count || 0);
-                        if (this.explorerFilter === 'V3' && m.gapp_mode !== 'V3') return false;
-                        if (this.explorerFilter === 'V1' && m.gapp_mode !== 'V1') return false;
+                        if (this.explorerFilter === 'crud' && m.generation_mode !== 'full_crud' && m.generation_mode !== 'embedded_crud') return false;
+                        if (this.explorerFilter === 'yaml' && m.storage_driver !== 'yaml') return false;
                         if (this.explorerFilter === 'view' && viewCount === 0) return false;
                         if (this.explorerFilter === 'code' && codeCount === 0) return false;
                         if (this.explorerFilter === 'unlocked' && unlockedCount === 0) return false;

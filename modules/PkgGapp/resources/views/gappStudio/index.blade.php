@@ -190,7 +190,7 @@
                         <optgroup label="{{ $pkg['name'] }}">
                             @foreach($pkg['models'] as $m)
                                 <option value="{{ $m['id'] }}" @selected(($initialWorkspace['model']['id'] ?? null) == $m['id'])>
-                                    {{ $m['name'] }} ({{ $m['gapp_mode'] }} · {{ $pkg['name'] }})
+                                    {{ $m['name'] }} ({{ $m['generation_mode'] }} · {{ $pkg['name'] }})
                                 </option>
                             @endforeach
                         </optgroup>
@@ -286,10 +286,18 @@
                 <i class="fas fa-book"></i>
                 <span>{{ __('Guide') }}</span>
             </button>
-            <a href="{{ route('eModels.index') }}" class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl">
-                <i class="fas fa-table"></i>
-                <span>{{ __('CRUD EModels') }}</span>
-            </a>
+            @if(\Illuminate\Support\Facades\Route::has('catalogueDirectives.index'))
+                <a href="{{ route('catalogueDirectives.index') }}" class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl">
+                    <i class="fas fa-book-open"></i>
+                    <span>{{ __('Catalogue Directives') }}</span>
+                </a>
+            @endif
+            @if(\Illuminate\Support\Facades\Route::has('gappEntities.index'))
+                <a href="{{ route('gappEntities.index') }}" class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl">
+                    <i class="fas fa-cubes"></i>
+                    <span>{{ __('Entités Gapp') }}</span>
+                </a>
+            @endif
         </div>
     </div>
 

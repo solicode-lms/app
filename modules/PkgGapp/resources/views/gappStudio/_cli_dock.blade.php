@@ -15,7 +15,7 @@
                             <i class="fas fa-dot-circle"></i>
                             <span x-text="'Modèles modifiés (' + $store.gappStudio.dirtyCount + ')'"></span>
                         </button>
-                        <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" @click="selectBatchPreset('v3')">{{ __('Tous les V3') }}</button>
+                        <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" @click="selectBatchPreset('crud')">{{ __('Tous les CRUDs') }}</button>
                         <button type="button" class="aui-btn aui-btn-ghost aui-btn-xs" @click="selectBatchPreset('none')">{{ __('Tout décocher') }}</button>
                     </div>
                     <span class="aui-badge aui-badge-brand aui-tabular" x-text="selectedBatchModelIds.length + ' sélectionné(s)'"></span>

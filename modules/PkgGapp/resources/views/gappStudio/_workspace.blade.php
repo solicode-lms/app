@@ -13,9 +13,13 @@
                         <code class="rounded px-1.5 py-0.5 text-xs" style="background-color: var(--aui-surface-subtle); color: var(--aui-text-muted);" x-text="$store.gappStudio.currentModel.table_name"></code>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="aui-badge" :class="$store.gappStudio.currentAudit.gapp_mode === 'V3' ? 'aui-badge-success' : 'aui-badge-warning'"
-                              x-text="'Mode ' + $store.gappStudio.currentAudit.gapp_mode + ($store.gappStudio.currentAudit.gapp_version ? ' · ' + $store.gappStudio.currentAudit.gapp_version : '')"></span>
+                        <template x-if="$store.gappStudio.currentAudit.gapp_version">
+                            <span class="aui-badge aui-badge-success" x-text="'Gapp ' + $store.gappStudio.currentAudit.gapp_version"></span>
+                        </template>
                         <span class="aui-badge aui-badge-neutral" x-text="'generation : ' + $store.gappStudio.currentModel.generation_mode"></span>
+                        <template x-if="$store.gappStudio.currentModel.storage_driver === 'yaml'">
+                            <span class="aui-badge aui-badge-info">storage : yaml</span>
+                        </template>
 
                         <template x-if="auditCategoryCount('affichage') === 0 && auditCategoryCount('traitement') === 0 && auditCategoryCount('unlocked') === 0">
                             <span class="aui-badge aui-badge-success">
@@ -83,14 +87,6 @@
                         <i class="fas fa-sliders-h"></i>
                         <span x-text="'Directives Entité (' + ($store.gappStudio.workspace?.model_metadata || []).length + ')'"></span>
                     </button>
-                    <a :href="'{{ route('eDataFields.index') }}?e_model_id=' + $store.gappStudio.currentModel.id" class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl">
-                        <i class="fas fa-external-link-alt"></i>
-                        <span>{{ __('CRUD Champs') }}</span>
-                    </a>
-                    <a :href="'{{ route('eMetadata.index') }}?e_model_id=' + $store.gappStudio.currentModel.id" class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl">
-                        <i class="fas fa-list-ul"></i>
-                        <span>{{ __('CRUD Métadonnées') }}</span>
-                    </a>
                 </div>
             </div>
         </template>

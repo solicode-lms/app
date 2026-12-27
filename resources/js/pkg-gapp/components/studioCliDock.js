@@ -112,14 +112,14 @@ export function studioCliDock() {
             if (preset === 'dirty') {
                 this.selectedBatchModelIds = [...store.dirtyModelIds];
                 this.exportAfterGenerate = true;
-            } else if (preset === 'v3') {
-                const v3 = [];
+            } else if (preset === 'crud') {
+                const cruds = [];
                 for (const pkg of store.catalog || []) {
                     for (const m of pkg.models || []) {
-                        if (m.gapp_mode === 'V3') v3.push(Number(m.id));
+                        if (m.generation_mode === 'full_crud' || m.generation_mode === 'embedded_crud') cruds.push(Number(m.id));
                     }
                 }
-                this.selectedBatchModelIds = v3;
+                this.selectedBatchModelIds = cruds;
             } else {
                 this.selectedBatchModelIds = [];
             }

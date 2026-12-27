@@ -16,8 +16,8 @@
 
         <div class="grid grid-cols-3 gap-1" role="group">
             <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'all' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'all'">{{ __('Tous') }}</button>
-            <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'V3' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'V3'">V3</button>
-            <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'V1' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'V1'">V1</button>
+            <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'crud' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'crud'" title="{{ __('Entités avec CRUD généré (full_crud / embedded_crud)') }}">CRUD</button>
+            <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'yaml' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'yaml'" title="{{ __('Entités stockées en YAML (storage_driver: yaml)') }}">YAML</button>
             <button type="button" class="aui-btn aui-btn-xs justify-center" :class="explorerFilter === 'view' ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="explorerFilter = 'view'" title="{{ __('Modèles avec Custom View Blade') }}">
                 <i class="fas fa-palette text-[10px]"></i><span>View</span>
             </button>
@@ -84,9 +84,12 @@
                                           :title="m.custom_code_count + ' Custom Code (PHP)'"
                                           x-text="'C:' + m.custom_code_count"></span>
                                 </template>
+                                <template x-if="m.storage_driver === 'yaml'">
+                                    <span class="aui-badge aui-badge-info text-[10px]" title="{{ __('Stockage YAML natif') }}">YAML</span>
+                                </template>
                                 <span class="aui-badge text-[10px]"
-                                      :class="m.gapp_mode === 'V3' ? 'aui-badge-success' : (m.gapp_mode === 'V1' ? 'aui-badge-warning' : 'aui-badge-neutral')"
-                                      x-text="m.gapp_mode"></span>
+                                      :class="m.generation_mode === 'full_crud' ? 'aui-badge-success' : (m.generation_mode === 'embedded_crud' ? 'aui-badge-brand' : 'aui-badge-neutral')"
+                                      x-text="m.generation_mode === 'full_crud' ? 'CRUD' : (m.generation_mode === 'embedded_crud' ? 'Emb.' : (m.generation_mode === 'business_only' ? 'Métier' : '—'))"></span>
                             </div>
                         </div>
                     </template>
