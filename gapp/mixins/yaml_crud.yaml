@@ -1,0 +1,5 @@
+# Mixin réutilisable Gapp — CRUD autonome stocké en YAML (`YamlBase3Service`)
+entity:
+  generation: full_crud
+  storage_driver: yaml
+  per_page: 25

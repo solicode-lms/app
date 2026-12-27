@@ -1,0 +1,11 @@
+# Mixin réutilisable Gapp — Filtrage automatique par Année de Formation active
+entity:
+  system_context_scope:
+    - key: annee_formation
+      column: annee_formation_id
+      resolver: Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId
+      autoFilter: true
+      autoAssignOnCreate: true
+      immutableOnUpdate: true
+      hideInFilters: true
+      hideInForm: true

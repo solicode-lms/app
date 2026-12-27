@@ -1,0 +1,6 @@
+# Mixin réutilisable Gapp — Journal d'audit et suivi des événements de cycle de vie
+entity:
+  audit:
+    enabled: true
+  notifications:
+    lifecycle_events: true

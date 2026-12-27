@@ -43,6 +43,9 @@ trait StatelessQueryTrait
             if (method_exists($this, 'applySystemContextScope')) {
                 $this->applySystemContextScope($query);
             }
+            if (method_exists($this, 'scopeIndexQuery')) {
+                $this->scopeIndexQuery($query, $params);
+            }
             $table = $this->model->getTable();
 
             // 1) Recherche globale sur les champs déclarés searchables

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
+use Modules\Core\Events\EntityLifecycleEvent;
 use Modules\PkgAutorisation\Models\User;
 use Modules\Core\App\Helpers\ValidationRuleConverter;
 use Modules\Core\App\Manager\JobManager;
@@ -49,7 +50,9 @@ abstract class Base3Service implements ServiceInterface
     use CrudCreateTrait {
         create as protected crudCreate;
     }
-    use CrudDeleteTrait;
+    use CrudDeleteTrait {
+        destroy as protected crudDestroy;
+    }
     use CrudEditTrait;
     use CrudReadTrait;
     use CrudTrait;
@@ -171,6 +174,18 @@ abstract class Base3Service implements ServiceInterface
      * @var array<int, string>
      */
     protected array $immutableOnEditFields = [];
+
+    /**
+     * Active l'émission d'`EntityLifecycleEvent` après création/mise à jour/suppression.
+     */
+    protected bool $emitLifecycleEvents = false;
+
+    /**
+     * Table des traitements nommés (`handler_name => 'methodName'`) invoqués par `dataCalcul()`.
+     *
+     * @var array<string, string>
+     */
+    protected array $namedHandlers = [];
 
     /**
      * Initialise le service stateless sans instancier ViewStateService.
@@ -915,29 +930,133 @@ abstract class Base3Service implements ServiceInterface
         }
     }
 
+    // -------------------------------------------------------------------------
+    // Lifecycle Hooks typés (surchargeables dans les classes `*Service` enfants)
+    // -------------------------------------------------------------------------
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    protected function beforeCreate(array &$data): void
+    {
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    protected function afterCreate(Model $entity, array $data): void
+    {
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    protected function beforeUpdate(Model $entity, array &$data): void
+    {
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    protected function afterUpdate(Model $entity, array $data): void
+    {
+    }
+
+    protected function beforeDelete(Model $entity): void
+    {
+    }
+
+    protected function afterDelete(Model $entity): void
+    {
+    }
+
+    /**
+     * Point d'accroche typé appelé sur la requête d'index stateless avant recherche/tri/pagination.
+     *
+     * @param array<string, mixed> $params
+     */
+    protected function scopeIndexQuery(Builder $query, array $params): void
+    {
+    }
+
+    /**
+     * Émet `EntityLifecycleEvent` uniquement si `$this->emitLifecycleEvents === true`.
+     *
+     * @param 'created'|'updated'|'deleted' $action
+     * @param array<string, mixed> $payload
+     */
+    protected function dispatchLifecycleEvent(string $action, mixed $entity, array $payload = []): void
+    {
+        if (!$this->emitLifecycleEvents || !$entity) {
+            return;
+        }
+        event(new EntityLifecycleEvent($action, $this->modelName, $this->moduleName, $entity, $payload));
+    }
+
     public function create(array $data)
     {
         $data = $this->enforceSystemContextOnCreate($data);
+        $this->beforeCreate($data);
 
-        return $this->crudCreate($data);
+        $entity = $this->crudCreate($data);
+        if ($entity instanceof Model) {
+            $this->afterCreate($entity, $data);
+            $this->dispatchLifecycleEvent('created', $entity, $data);
+        }
+
+        return $entity;
     }
 
     public function update($idOrItem, array $data)
     {
-        $entity = is_object($idOrItem) ? $idOrItem : null;
+        $entity = is_object($idOrItem) ? $idOrItem : $this->find((int) $idOrItem);
         $data = $this->enforceSystemContextOnUpdate($data, $entity);
         $this->assertImmutableOnEditFields($idOrItem, $data);
+        if ($entity instanceof Model) {
+            $this->beforeUpdate($entity, $data);
+        }
 
-        return $this->crudUpdate($idOrItem, $data);
+        $updated = $this->crudUpdate($idOrItem, $data);
+        if ($updated instanceof Model) {
+            $this->afterUpdate($updated, $data);
+            $this->dispatchLifecycleEvent('updated', $updated, $data);
+        }
+
+        return $updated;
     }
 
     public function updateOnlyExistanteAttribute($idOrItem, array $data)
     {
-        $entity = is_object($idOrItem) ? $idOrItem : null;
+        $entity = is_object($idOrItem) ? $idOrItem : $this->find((int) $idOrItem);
         $data = $this->enforceSystemContextOnUpdate($data, $entity);
         $this->assertImmutableOnEditFields($idOrItem, $data);
+        if ($entity instanceof Model) {
+            $this->beforeUpdate($entity, $data);
+        }
 
-        return $this->crudUpdateOnlyExistanteAttribute($idOrItem, $data);
+        $updated = $this->crudUpdateOnlyExistanteAttribute($idOrItem, $data);
+        if ($updated instanceof Model) {
+            $this->afterUpdate($updated, $data);
+            $this->dispatchLifecycleEvent('updated', $updated, $data);
+        }
+
+        return $updated;
+    }
+
+    public function destroy($id)
+    {
+        $entity = is_object($id) ? $id : $this->find((int) $id);
+        if ($entity instanceof Model) {
+            $this->beforeDelete($entity);
+        }
+
+        $deleted = $this->crudDestroy(is_object($id) ? $id->getKey() : $id);
+        if ($deleted instanceof Model) {
+            $this->afterDelete($deleted);
+            $this->dispatchLifecycleEvent('deleted', $deleted);
+        }
+
+        return $deleted;
     }
 
     /**
@@ -1192,7 +1311,21 @@ abstract class Base3Service implements ServiceInterface
         $fillableData = array_intersect_key($data, array_flip($entity->getFillable()));
         $entity->fill($fillableData);
 
-        return array_intersect_key($entity->toArray(), array_flip($entity->getFillable()));
+        $computed = array_intersect_key($entity->toArray(), array_flip($entity->getFillable()));
+
+        // Délégation vers un traitement nommé (`namedHandlers` ou `__handler`)
+        $requestedHandler = isset($data['__handler']) ? trim((string) $data['__handler']) : '';
+        if ($requestedHandler !== '' && isset($this->namedHandlers[$requestedHandler])) {
+            $method = $this->namedHandlers[$requestedHandler];
+            if (method_exists($this, $method)) {
+                $result = $this->{$method}($computed, $entity, $data);
+                if (is_array($result)) {
+                    $computed = array_merge($computed, $result);
+                }
+            }
+        }
+
+        return $computed;
     }
 
     /**
