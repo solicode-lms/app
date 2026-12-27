@@ -1,1 +1,0 @@
-@extends('PkgSessions::livrableSession._show')

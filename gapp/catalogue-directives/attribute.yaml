@@ -850,7 +850,9 @@ directives:
     title_fr: Surcharge de vue
     type: String
     is_implemented: true
-    description: Remplace le template du champ dans le tableau par une vue Blade spécifique (custom/columns/<nom>).
+    description: >-
+      Remplace le rendu du champ dans le tableau (custom/columns/<nom>) ou le formulaire (custom/fields/<nom>) en
+      gardant le conteneur généré.
     default_value: null
     example_value: titre
     legacy_keys:

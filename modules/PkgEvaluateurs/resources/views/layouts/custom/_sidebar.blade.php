@@ -1,1 +1,0 @@
-@extends('PkgEvaluateurs::layouts._sidebar')

@@ -4,19 +4,19 @@
     "Article": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-27T20:26:08.816Z",
+      "updated_at": "2026-12-27T20:52:21.610Z",
       "generation_mode": "full_crud"
     },
     "Categorie": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T18:57:44.460Z",
+      "updated_at": "2026-12-27T20:52:22.879Z",
       "generation_mode": "full_crud"
     },
     "Tag": {
       "version": "0.5.0",
       "mode": "yaml",
-      "updated_at": "2026-12-27T20:25:59.988Z",
+      "updated_at": "2026-12-27T20:52:23.811Z",
       "generation_mode": "full_crud"
     }
   }

@@ -1,1 +1,0 @@
-@extends('PkgRealisationProjets::realisationProjet._fields')

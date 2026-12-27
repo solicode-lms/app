@@ -3,6 +3,8 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'categorie';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 3;
 @endphp
 
 @section('categorie-table')
@@ -36,7 +38,7 @@
                 @section('categorie-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 3 : 3 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -95,7 +97,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'nom')">
+                                @if(view()->exists('PkgBlog::categorie.custom.columns.nom'))
+                                    @include('PkgBlog::categorie.custom.columns.nom')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.nom || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -104,6 +110,7 @@
                                 <div class="flex items-center gap-1">
                                     @section('categorie-actions-secondary')
                                     @show
+                                    @includeIf('PkgBlog::categorie.custom.slots.row_actions')
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
                                             (\Closure::bind(function () {

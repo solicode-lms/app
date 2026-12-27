@@ -161,9 +161,13 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'est_publie')">
+                                @if(view()->exists('PkgBlog::article.custom.columns.est_publie'))
+                                    @include('PkgBlog::article.custom.columns.est_publie')
+                                @else
                                 <span class="aui-badge aui-badge-dot"
                                       :class="item.est_publie ? 'aui-badge-success' : 'aui-badge-neutral'"
                                       x-text="item.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -194,8 +198,12 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'categorie_id')">
+                                @if(view()->exists('PkgBlog::article.custom.columns.categorie_id'))
+                                    @include('PkgBlog::article.custom.columns.categorie_id')
+                                @else
                                 <span class="aui-badge aui-badge-neutral" x-show="(item.categorie_toString || item.categorie_nom)" x-text="item.categorie_toString || item.categorie_nom"></span>
                                 <span x-show="!(item.categorie_toString || item.categorie_nom)" style="color: var(--aui-text-muted);">—</span>
+                                @endif
                             </template>
                         </td>
                         @endif
@@ -205,6 +213,7 @@
                                 <div class="flex items-center gap-1">
                                     @section('article-actions-secondary')
                                     @show
+                                    @includeIf('PkgBlog::article.custom.slots.row_actions')
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
                                             (\Closure::bind(function () {

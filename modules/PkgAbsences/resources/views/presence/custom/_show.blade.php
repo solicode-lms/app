@@ -1,1 +1,0 @@
-@extends('PkgAbsences::presence._show')

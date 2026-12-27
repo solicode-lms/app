@@ -1,1 +1,0 @@
-@extends('PkgTableauBord::suiviAccompagnement._show')

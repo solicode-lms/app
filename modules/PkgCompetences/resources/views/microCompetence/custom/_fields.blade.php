@@ -1,1 +1,0 @@
-@extends('PkgCompetences::microCompetence._fields')

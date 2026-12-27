@@ -206,6 +206,7 @@
                             </div>
                         </template>
                     @endif
+                    @includeIf('PkgBlog::article.custom.slots.header_actions')
                 </div>
             </div>
 
@@ -285,6 +286,8 @@
                 </div>
             </div>
 
+            @includeIf('PkgBlog::article.custom.slots.before_table')
+
             <div x-show="viewType === 'table'">
                 @include('PkgBlog::article._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
@@ -292,6 +295,8 @@
             <div x-show="viewType === 'widgets'" x-cloak>
                 @include('PkgBlog::article._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
             </div>
+
+            @includeIf('PkgBlog::article.custom.slots.after_table')
 
             {{-- Barre d'actions groupées (sticky au scroll) --}}
             <div class="crud-bulk-action aui-bulk-bar"
@@ -341,6 +346,7 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+    @includeIf('PkgBlog::article.custom.slots.modals')
 @endif
 @show
 @php

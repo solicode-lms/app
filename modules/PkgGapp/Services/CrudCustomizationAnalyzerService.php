@@ -308,7 +308,7 @@ class CrudCustomizationAnalyzerService
                 $aff[] = $rel;
             }
         }
-        foreach (['columns', 'fields', 'forms', 'actions'] as $sub) {
+        foreach (['columns', 'fields', 'slots', 'blocks', 'forms', 'actions'] as $sub) {
             foreach (glob("{$dir}/resources/views/{$camel}/custom/{$sub}/*.blade.php") ?: [] as $file) {
                 $base = basename($file);
                 if ($base !== '.gitkeep') {

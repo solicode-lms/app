@@ -376,8 +376,8 @@ directives:
     category: entity.form
     title_fr: Blocs HTML libres
     type: Json
-    is_implemented: false
-    description: Insère des vues Blade personnalisées dans la grille du formulaire.
+    is_implemented: true
+    description: Insère des vues Blade personnalisées dans la grille du formulaire (view, col_span, section, group, order).
     default_value: null
     example_value:
       - view: custom._preview
@@ -595,8 +595,10 @@ directives:
     category: entity.generation
     title_fr: Slots d'injection HTML
     type: Json
-    is_implemented: false
-    description: Chemins de vues injectées aux crochets @includeIf de l'écran.
+    is_implemented: true
+    description: >-
+      Chemins de vues injectées aux crochets @includeIf de l'écran (header_actions, before_table, after_table, modals,
+      row_actions, form_top, form_bottom, show_bottom).
     default_value: null
     example_value:
       before_table: custom._banner

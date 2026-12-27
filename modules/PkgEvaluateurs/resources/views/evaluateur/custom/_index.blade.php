@@ -1,1 +1,0 @@
-@extends('PkgEvaluateurs::evaluateur._index')

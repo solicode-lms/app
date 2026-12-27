@@ -218,7 +218,7 @@ class CrudViewExecutionAnalyzer
                 continue;
             }
             $norm = str_replace('\\', '/', $file->getPathname());
-            if (preg_match('#/custom/(columns|fields|forms|actions)/#', $norm)) {
+            if (preg_match('#/custom/(columns|fields|slots|blocks|forms|actions)/#', $norm)) {
                 continue;
             }
             $buf .= "\n" . (string) file_get_contents($file->getPathname());

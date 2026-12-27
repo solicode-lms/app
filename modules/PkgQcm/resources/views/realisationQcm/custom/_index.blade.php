@@ -1,1 +1,0 @@
-@extends('PkgQcm::realisationQcm._index')

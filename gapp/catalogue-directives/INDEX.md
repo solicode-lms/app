@@ -1,6 +1,6 @@
 # Index Compact des Directives Gapp (SSOT IA)
 
-> Total : `152` directives (`56` Implémenté, `96` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
+> Total : `152` directives (`58` Implémenté, `94` Non impl.) — Généré automatiquement depuis `gapp/catalogue-directives/*.yaml`.
 > Détail d'une directive : `gapp directive:show <scope.slug> .` | Appliquer : `gapp directive:set <slug> <valeur> [--project | --entity <E> [--attribute <A> | --relation <R>]] .`
 
 ## Projet (`project` — 7 directives, 0 implémentées)
@@ -12,7 +12,7 @@
 - `default_per_page` [Non impl.] (Integer) — Nombre d'éléments affichés par page sur toutes les listes.
 - `generation_strategy` [Non impl.] (String) — Politique par défaut (generation_gap, overwrite, skip_existing).
 
-## Entité (`entity` — 50 directives, 20 implémentées)
+## Entité (`entity` — 50 directives, 22 implémentées)
 - `label` [Non impl.] (String) — Nom affiché dans les boutons et titres d'édition.
 - `plural_label` [Non impl.] (String) — Nom affiché dans les menus, listes et fils d'Ariane.
 - `description` [Non impl.] (String) — Sous-titre ou texte d'aide affiché en en-tête de page.
@@ -41,7 +41,7 @@
 - `grid_columns` [Non impl.] (Integer) — Nombre de colonnes CSS de la grille du formulaire (ex. 12).
 - `sections` [Implémenté] (Json) — Déclare les blocs visuels regroupant les champs.
 - `tabs` [Implémenté] (Json) — Déclare les onglets et leurs sections rattachées.
-- `custom_blocks` [Non impl.] (Json) — Insère des vues Blade personnalisées dans la grille du formulaire.
+- `custom_blocks` [Implémenté] (Json) — Insère des vues Blade personnalisées dans la grille du formulaire (view, col_span, section, group, order).
 - `autosave_draft` [Non impl.] (Boolean) — Préserve la saisie en cours contre les pertes accidentelles.
 - `save_and_create_another` [Implémenté] (String) — Définit le comportement après création (close, edit, create_another).
 - `confirm_unsaved_changes` [Non impl.] (Boolean) — Alerte si l'utilisateur quitte avec des modifications non enregistrées.
@@ -57,7 +57,7 @@
 - `analytics` [Implémenté] (Json) — Cartes statistiques dynamiques affichées au-dessus de la liste.
 - `data_exchange` [Non impl.] (Json) — Configuration CSV/Excel/PDF, clé de déduplication et modèle d'import.
 - `audit` [Non impl.] (Json) — Suivi des modifications avant/après et onglet Historique.
-- `slots` [Non impl.] (Json) — Chemins de vues injectées aux crochets @includeIf de l'écran.
+- `slots` [Implémenté] (Json) — Chemins de vues injectées aux crochets @includeIf de l'écran (header_actions, before_table, after_table, modals, row_actions, form_top, form_bottom, show_bottom).
 - `mixins` [Non impl.] (Json) — Liste des fragments de métadonnées fusionnés dans l'entité.
 - `generation` [Implémenté] (String) — Mode de génération de l'entité (full_crud, embedded_crud, business_only, none).
 - `creation_order` [Implémenté] (Integer) — Ordre de génération des seeders et exports du modèle dans son package.
@@ -134,7 +134,7 @@
 - `importable` [Non impl.] (Boolean) — Autorise l'alimentation du champ lors d'un import.
 - `import_alias` [Non impl.] (String) — Nom d'en-tête attendu dans les fichiers CSV/Excel importés.
 - `pii` [Non impl.] (Boolean) — Marque le champ pour anonymisation ou règles de confidentialité.
-- `override_view` [Implémenté] (String) — Remplace le template du champ dans le tableau par une vue Blade spécifique (custom/columns/<nom>).
+- `override_view` [Implémenté] (String) — Remplace le rendu du champ dans le tableau (custom/columns/<nom>) ou le formulaire (custom/fields/<nom>) en gardant le conteneur généré.
 - `css_class` [Non impl.] (String) — Ajoute des classes utilitaires sur le conteneur ou le champ.
 
 ## Relation (`relation` — 24 directives, 3 implémentées)

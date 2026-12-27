@@ -64,6 +64,8 @@
                 <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
             </div>
 
+            @includeIf('PkgBlog::tag.custom.slots.form_top')
+
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
                 <div class="md:col-span-6" x-show="canEditField('nom')">
                     <div class="mb-1 flex items-center gap-2">
@@ -82,6 +84,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::tag.custom.fields.nom'))
+                        @include('PkgBlog::tag.custom.fields.nom')
+                    @else
                     <input
                         id="{{ $modalIdPrefix }}_nom"
                         name="nom"
@@ -96,6 +101,7 @@
                         @input="markBulkField('nom')"
                     >
 
+                    @endif
                     <p class="aui-error" x-show="errors.nom" x-text="errors.nom?.[0]"></p>
                 </div>
 
@@ -116,6 +122,9 @@
                             <span>{{ ucfirst(__('PkgBlog::tag.description')) }}</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::tag.custom.fields.description'))
+                        @include('PkgBlog::tag.custom.fields.description')
+                    @else
                     <textarea
                         id="{{ $modalIdPrefix }}_description"
                         name="description"
@@ -128,12 +137,15 @@
                         @input="markBulkField('description')"
                     ></textarea>
 
+                    @endif
                     <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
                 </div>
 
 
 
             </div>
+
+            @includeIf('PkgBlog::tag.custom.slots.form_bottom')
         </form>
         </div>
 

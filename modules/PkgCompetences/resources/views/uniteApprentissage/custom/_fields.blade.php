@@ -1,1 +1,0 @@
-@extends('PkgCompetences::uniteApprentissage._fields')

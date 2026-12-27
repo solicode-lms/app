@@ -100,7 +100,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'nom')">
+                                @if(view()->exists('PkgBlog::tag.custom.columns.nom'))
+                                    @include('PkgBlog::tag.custom.columns.nom')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.nom || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -135,7 +139,11 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'description')">
+                                @if(view()->exists('PkgBlog::tag.custom.columns.description'))
+                                    @include('PkgBlog::tag.custom.columns.description')
+                                @else
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.description || '—'"></span>
+                                @endif
                             </template>
                         </td>
 
@@ -144,6 +152,7 @@
                                 <div class="flex items-center gap-1">
                                     @section('tag-actions-secondary')
                                     @show
+                                    @includeIf('PkgBlog::tag.custom.slots.row_actions')
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {
                                             (\Closure::bind(function () {

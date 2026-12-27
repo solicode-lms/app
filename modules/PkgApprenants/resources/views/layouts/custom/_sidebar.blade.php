@@ -1,1 +1,0 @@
-@extends('PkgApprenants::layouts._sidebar')

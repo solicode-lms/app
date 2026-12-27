@@ -1,1 +1,0 @@
-@extends('Core::layouts._sidebar')

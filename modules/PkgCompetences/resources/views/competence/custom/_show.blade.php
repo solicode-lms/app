@@ -1,1 +1,0 @@
-@extends('PkgCompetences::competence._show')

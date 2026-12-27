@@ -5,19 +5,20 @@
     $channelSlug = \Illuminate\Support\Str::slug($channel, '-');
     $modalIdPrefix = $modalIdPrefix ?? $channelSlug;
     $lockedFields = $lockedFields ?? [];
+    $resolvedHasMany = array_values(array_filter([
+        (auth()->user()?->can('index-article') ? [
+            'channel' => $channel . '.articles',
+            'foreignKey' => 'categorie_id',
+            'tab' => 'articles',
+        ] : null),
+    ]));
 
     $formModalConfig = [
         'entity' => 'categorie',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'categorie.articles',
-                'foreignKey' => 'categorie_id',
-                'tab' => 'articles',
-            ],
-        ],
+        'afterCreateAction' => count($resolvedHasMany) > 0 ? 'edit' : 'close',
+        'editHasMany' => count($resolvedHasMany) > 0,
+        'hasMany' => $resolvedHasMany,
         'width' => 1050,
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgBlog::categorie.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgBlog::categorie.singular'),
@@ -53,6 +54,7 @@
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
         {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
+        @if(count($resolvedHasMany) > 0)
         <div x-show="mode === 'edit'"
              x-cloak
              class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
@@ -66,6 +68,7 @@
                 <i class="fas fa-table"></i>
                 <span>{{ __('PkgBlog::categorie.singular') }}</span>
             </button>
+            @can('index-article')
             <button type="button"
                     class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
                     :style="activeTab === 'articles'
@@ -75,7 +78,9 @@
                 <i class="fas fa-table"></i>
                 <span>{{ __('PkgBlog::article.plural') }}</span>
             </button>
+            @endcan
         </div>
+        @endif
 
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
         <div x-show="activeTab === 'main'">
@@ -99,6 +104,8 @@
                 <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
             </div>
 
+            @includeIf('PkgBlog::categorie.custom.slots.form_top')
+
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
                 <div class="md:col-span-6" x-show="canEditField('nom')">
                     <div class="mb-1 flex items-center gap-2">
@@ -117,6 +124,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::categorie.custom.fields.nom'))
+                        @include('PkgBlog::categorie.custom.fields.nom')
+                    @else
                     <input
                         id="{{ $modalIdPrefix }}_nom"
                         name="nom"
@@ -131,6 +141,7 @@
                         @input="markBulkField('nom')"
                     >
 
+                    @endif
                     <p class="aui-error" x-show="errors.nom" x-text="errors.nom?.[0]"></p>
                 </div>
 
@@ -151,6 +162,9 @@
                             <span>{{ ucfirst(__('PkgBlog::categorie.description')) }}</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::categorie.custom.fields.description'))
+                        @include('PkgBlog::categorie.custom.fields.description')
+                    @else
                     <textarea
                         id="{{ $modalIdPrefix }}_description"
                         name="description"
@@ -163,21 +177,25 @@
                         @input="markBulkField('description')"
                     ></textarea>
 
+                    @endif
                     <p class="aui-error" x-show="errors.description" x-text="errors.description?.[0]"></p>
                 </div>
 
 
 
             </div>
+
+            @includeIf('PkgBlog::categorie.custom.slots.form_bottom')
         </form>
         </div>
 
+        @can('index-article')
         {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
         <div x-show="mode === 'edit' && activeTab === 'articles'" x-cloak>
             @include('PkgBlog::article._index', [
                 'isMany' => true,
-                'channel' => 'categorie.articles',
-                'modalIdPrefix' => 'categorie-articles',
+                'channel' => $channel . '.articles',
+                'modalIdPrefix' => $modalIdPrefix . '-articles',
                 'includeModals' => false,
                 'lockedFields' => ['categorie_id'],
                 'categories' => $categories ?? collect(),
@@ -185,6 +203,7 @@
                 'articlePermissions' => $articlePermissions ?? ($permissions ?? []),
             ])
         </div>
+        @endcan
         </div>
 
         <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">

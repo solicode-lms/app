@@ -31,7 +31,9 @@ class ArticleService extends BaseArticleService
         );
 
         $tagIds = $this->getAvailableFilterValues('tags.id');
-        $tags = app(TagService::class)->getByIds($tagIds);
+        $tags = !empty($tagIds)
+            ? Tag::query()->whereIn('id', $tagIds)->orderBy('nom')->get()
+            : collect();
         $this->fieldsFilterable[] = $this->generateManyToManyFilter(
             __('PkgBlog::tag.plural'),
             'tag_id',

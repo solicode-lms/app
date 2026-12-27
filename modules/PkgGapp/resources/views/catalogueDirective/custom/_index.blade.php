@@ -1,1 +1,0 @@
-@extends('PkgGapp::catalogueDirective._index')

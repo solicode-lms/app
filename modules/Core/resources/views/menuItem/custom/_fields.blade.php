@@ -1,1 +1,0 @@
-@extends('Core::menuItem._fields')

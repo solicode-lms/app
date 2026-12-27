@@ -48,6 +48,7 @@
 
 
             </div>
+            @includeIf('PkgBlog::tag.custom.slots.show_bottom')
         </div>
 
         <div class="aui-modal-footer justify-between">

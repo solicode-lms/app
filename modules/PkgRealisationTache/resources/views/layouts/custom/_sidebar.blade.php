@@ -1,1 +1,0 @@
-@extends('PkgRealisationTache::layouts._sidebar')

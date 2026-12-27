@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['nom'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
     ];
 
     $resolvedInitialFilters = $isMany
@@ -199,6 +199,7 @@
                             </div>
                         </template>
                     @endif
+                    @includeIf('PkgBlog::categorie.custom.slots.header_actions')
                 </div>
             </div>
 
@@ -278,13 +279,17 @@
                 </div>
             </div>
 
+            @includeIf('PkgBlog::categorie.custom.slots.before_table')
+
             <div x-show="viewType === 'table'">
-                @include('PkgBlog::categorie._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgBlog::categorie._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
                 @include('PkgBlog::categorie._widgets', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
             </div>
+
+            @includeIf('PkgBlog::categorie.custom.slots.after_table')
 
             {{-- Barre d'actions groupées (sticky au scroll) --}}
             <div class="crud-bulk-action aui-bulk-bar"
@@ -332,8 +337,10 @@
         'channel' => $channel,
         'modalIdPrefix' => $modalIdPrefix,
     ])
+    @includeIf('PkgBlog::categorie.custom.slots.modals')
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
+    @can('index-article')
     @include('PkgBlog::article._fields', [
         'channel' => 'categorie.articles',
         'modalIdPrefix' => 'categorie-articles',
@@ -345,6 +352,7 @@
         'channel' => 'categorie.articles',
         'modalIdPrefix' => 'categorie-articles',
     ])
+    @endcan
 @endif
 @show
 @php

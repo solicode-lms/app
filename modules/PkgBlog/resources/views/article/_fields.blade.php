@@ -68,6 +68,8 @@
                 <span>{{ __('Saisissez ou sélectionnez directement les valeurs à appliquer aux éléments choisis (chaque champ modifié est coché automatiquement).') }}</span>
             </div>
 
+            @includeIf('PkgBlog::article.custom.slots.form_top')
+
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
                 <div class="md:col-span-12" x-show="canEditField('titre')">
                     <div class="mb-1 flex items-center gap-2">
@@ -86,6 +88,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::article.custom.fields.titre'))
+                        @include('PkgBlog::article.custom.fields.titre')
+                    @else
                     <input
                         id="{{ $modalIdPrefix }}_titre"
                         name="titre"
@@ -100,6 +105,7 @@
                         @input="markBulkField('titre')"
                     >
 
+                    @endif
                     <p class="aui-error" x-show="errors.titre" x-text="errors.titre?.[0]"></p>
                 </div>
 
@@ -120,6 +126,9 @@
                             <span>{{ ucfirst(__('PkgBlog::article.contenu')) }}</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::article.custom.fields.contenu'))
+                        @include('PkgBlog::article.custom.fields.contenu')
+                    @else
                     <textarea
                         id="{{ $modalIdPrefix }}_contenu"
                         name="contenu"
@@ -132,6 +141,7 @@
                         @input="markBulkField('contenu')"
                     ></textarea>
 
+                    @endif
                     <p class="aui-error" x-show="errors.contenu" x-text="errors.contenu?.[0]"></p>
                 </div>
 
@@ -153,6 +163,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::article.custom.fields.est_publie'))
+                        @include('PkgBlog::article.custom.fields.est_publie')
+                    @else
                     <label for="{{ $modalIdPrefix }}_est_publie" class="aui-switch mt-1">
                         <input
                             type="checkbox"
@@ -169,6 +182,7 @@
                               x-text="form.est_publie ? '{{ __('Oui') }}' : '{{ __('Non') }}'"></span>
                     </label>
 
+                    @endif
                     <p class="aui-error" x-show="errors.est_publie" x-text="errors.est_publie?.[0]"></p>
                 </div>
 
@@ -189,6 +203,9 @@
                             <span>{{ ucfirst(__('PkgBlog::article.date_publication')) }}</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::article.custom.fields.date_publication'))
+                        @include('PkgBlog::article.custom.fields.date_publication')
+                    @else
                     <input
                         id="{{ $modalIdPrefix }}_date_publication"
                         name="date_publication"
@@ -202,6 +219,7 @@
                         @input="markBulkField('date_publication')"
                     >
 
+                    @endif
                     <p class="aui-error" x-show="errors.date_publication" x-text="errors.date_publication?.[0]"></p>
                 </div>
 
@@ -223,6 +241,9 @@
                             <span style="color: var(--aui-status-danger);" x-show="mode !== 'bulk'">*</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::article.custom.fields.categorie_id'))
+                        @include('PkgBlog::article.custom.fields.categorie_id')
+                    @else
                     <select
                         id="{{ $modalIdPrefix }}_categorie_id"
                         name="categorie_id"
@@ -239,6 +260,7 @@
                         @endforeach
                     </select>
 
+                    @endif
                     <p class="aui-error" x-show="errors.categorie_id" x-text="errors.categorie_id?.[0]"></p>
                 </div>
 
@@ -259,6 +281,9 @@
                             <span>{{ ucfirst(__('PkgBlog::tag.plural')) }}</span>
                         </label>
                     </div>
+                    @if(view()->exists('PkgBlog::article.custom.fields.tags'))
+                        @include('PkgBlog::article.custom.fields.tags')
+                    @else
                     <select
                         id="{{ $modalIdPrefix }}_tags"
                         name="tags[]"
@@ -274,12 +299,15 @@
                         @endforeach
                     </select>
 
+                    @endif
                     <p class="aui-error" x-show="errors.tags" x-text="errors.tags?.[0]"></p>
                 </div>
 
 
 
             </div>
+
+            @includeIf('PkgBlog::article.custom.slots.form_bottom')
         </form>
         </div>
 
