@@ -1,0 +1,120 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RealisationChapitre
+module: PkgApprentissage
+table: realisation_chapitres
+is_pivot: false
+columns:
+  id:
+    reference: RealisationChapitre_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: RealisationChapitre_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  date_debut:
+    reference: RealisationChapitre_date_debut
+    type: Date
+    nullable: true
+    field_order: 3
+  date_fin:
+    reference: RealisationChapitre_date_fin
+    type: Date
+    nullable: true
+    field_order: 4
+  commentaire_formateur:
+    reference: RealisationChapitre_commentaire_formateur
+    type: Text
+    nullable: true
+    field_order: 5
+  dernier_update:
+    reference: RealisationChapitre_dernier_update
+    type: Date
+    nullable: true
+    field_order: 6
+  realisation_ua_id:
+    reference: RealisationChapitre_realisation_ua_id
+    type: ManyToOne
+    nullable: false
+    field_order: 7
+    relation: realisation_ua
+  realisation_tache_id:
+    reference: RealisationChapitre_realisation_tache_id
+    type: ManyToOne
+    nullable: true
+    field_order: 8
+    relation: realisation_tache
+  chapitre_id:
+    reference: RealisationChapitre_chapitre_id
+    type: ManyToOne
+    nullable: false
+    field_order: 9
+    relation: chapitre
+  etat_realisation_chapitre_id:
+    reference: RealisationChapitre_etat_realisation_chapitre_id
+    type: ManyToOne
+    nullable: true
+    field_order: 10
+    relation: etat_realisation_chapitre
+  created_at:
+    reference: RealisationChapitre_created_at
+    type: Date
+    nullable: true
+    field_order: 11
+  updated_at:
+    reference: RealisationChapitre_updated_at
+    type: Date
+    nullable: true
+    field_order: 12
+  apprenant:
+    reference: RealisationChapitre_apprenant
+    type: String
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT CONCAT(a.nom, ' ', a.prenom)\r\nFROM realisation_chapitres rc\r\nJOIN realisation_uas rua ON rc.realisation_ua_id = rua.id\r\nJOIN realisation_micro_competences rmc ON rua.realisation_micro_competence_id = rmc.id\r\nJOIN apprenants a ON rmc.apprenant_id = a.id\r\nWHERE rc.id = realisation_chapitres.id"
+    field_order: 2
+relations:
+  realisation_ua:
+    reference: realisation_chapitres_realisation_uas_realisation_ua_id_m2o
+    field_reference: RealisationChapitre_realisation_ua_id
+    field_name: realisation_ua_id
+    type: ManyToOne
+    target: RealisationUa
+    column_name: realisation_ua_id
+    referenced_table: realisation_uas
+    referenced_column: id
+    field_order: 7
+  realisation_tache:
+    reference: realisation_chapitres_realisation_taches_realisation_tache_id_m2o
+    field_reference: RealisationChapitre_realisation_tache_id
+    field_name: realisation_tache_id
+    type: ManyToOne
+    target: RealisationTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 8
+  chapitre:
+    reference: realisation_chapitres_chapitres_chapitre_id_m2o
+    field_reference: RealisationChapitre_chapitre_id
+    field_name: chapitre_id
+    type: ManyToOne
+    target: Chapitre
+    column_name: chapitre_id
+    referenced_table: chapitres
+    referenced_column: id
+    field_order: 9
+  etat_realisation_chapitre:
+    reference: realisation_chapitres_etat_realisation_chapitres_etat_realisation_chapitre_id_m2o
+    field_reference: RealisationChapitre_etat_realisation_chapitre_id
+    field_name: etat_realisation_chapitre_id
+    type: ManyToOne
+    target: EtatRealisationChapitre
+    column_name: etat_realisation_chapitre_id
+    referenced_table: etat_realisation_chapitres
+    referenced_column: id
+    field_order: 10

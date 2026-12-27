@@ -1,0 +1,18 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RoleHasPermission
+module: PkgAutorisation
+table: role_has_permissions
+is_pivot: true
+columns:
+  permission_id:
+    reference: RoleHasPermission_permission_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  role_id:
+    reference: RoleHasPermission_role_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 2

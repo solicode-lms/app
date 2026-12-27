@@ -1,0 +1,279 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 50
+  hidden_in_menu: false
+  form_mode: fullscreen
+  data_scope: true
+  system_context_scope:
+    - key: annee_formation
+      column: annee_formation_id
+      resolver: Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId
+      autoFilter: true
+      hideInForm: false
+      relationPath: realisationProjet.affectationProjet
+      hideInFilters: false
+      immutableOnUpdate: false
+      autoAssignOnCreate: false
+  sections: true
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 0
+    required: true
+  dateDebut:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    section: true
+    sortable: true
+    display_order: 0
+    required: true
+    editable_for: true
+  dateFin:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    section: true
+    sortable: true
+    display_order: 0
+    editable_for: true
+  nombre_livrables:
+    hidden_on:
+      - create
+      - edit
+      - view
+    table_visible: true
+    sortable: true
+    display_order: 0
+    required: true
+  is_live_coding:
+    col_span: 6
+    section: true
+    sortable: true
+    display_order: 11
+    editable_for: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 0
+    required: true
+  nom_prenom_apprenant:
+    hidden_on:
+      - create
+      - edit
+      - view
+    sortable: true
+    display_order: 0
+    required: true
+  projet_title:
+    hidden_on:
+      - create
+      - edit
+      - view
+    section: true
+    sortable: true
+    display_order: 1
+    required: true
+  tache_id:
+    readonly_on:
+      - create
+      - edit
+    col_span: 6
+    section: true
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 0
+    sort_by_path: true
+    required: true
+    editable_for: true
+  note:
+    hidden_on:
+      - view
+    col_span: 6
+    section: true
+    sortable: true
+    display_order: 10
+    editable_for: true
+  remarque_evaluateur:
+    hidden_on:
+      - view
+    widget: richtext
+    col_span: 12
+    display_order: 9
+  realisation_projet_id:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    section: true
+    sortable: true
+    filterable: true
+    display_order: 0
+    required: true
+    editable_for: true
+  etat_realisation_tache_id:
+    col_span: 6
+    section: true
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    nature:
+      nature: badge
+    sort_by_path: true
+    options_source:
+      edit_context: true
+    required: true
+    editable_for: true
+  deadline:
+    hidden_on:
+      - create
+      - edit
+      - view
+    sortable: true
+    display_order: 14
+    nature: true
+  travail_a_faire:
+    hidden_on:
+      - create
+      - edit
+    widget: richtext
+    col_span: 1
+    show_section: true
+    display_order: 10
+  cache_nombre_revisions:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 11
+    required: true
+  cache_date_entree_file:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 12
+  cache_date_debut_live_coding:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 13
+  cache_delai_attente_minutes:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 14
+  cache_session_live_coding_id:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 15
+  remarques_formateur:
+    widget: richtext
+    col_span: 0
+    section: true
+    sortable: true
+    display_order: 12
+    editable_for: true
+  remarques_apprenant:
+    widget: richtext
+    col_span: 0
+    section: true
+    sortable: true
+    display_order: 13
+    editable_for: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 0
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 0
+  tache_affectation_id:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 15
+    required: true
+    editable_for: true
+relations:
+  commentaire_realisation_taches:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 19
+  evaluation_realisation_taches:
+    col_span: 0
+    display_order: 16
+  historique_realisation_taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    sortable: true
+    display_order: 17
+    display: relation_manager_tab
+  live_codings:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 25
+  presence_tache_absences:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 26
+  realisation_chapitres:
+    col_span: 0
+    section: true
+    display_order: 18
+  realisation_ua_projets:
+    col_span: 0
+    section: true
+    display_order: 20
+  realisation_ua_prototypes:
+    col_span: 0
+    section: true
+    display_order: 21
+  revision_taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 30
+  suivi_accompagnements:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 30

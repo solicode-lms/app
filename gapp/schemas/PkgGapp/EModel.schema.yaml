@@ -1,0 +1,117 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: EModel
+module: PkgGapp
+table: e_models
+is_pivot: false
+columns:
+  id:
+    reference: EModel_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: EModel_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  name:
+    reference: EModel_name
+    type: String
+    nullable: false
+    field_order: 3
+  table_name:
+    reference: EModel_table_name
+    type: String
+    nullable: false
+    field_order: 4
+  icon:
+    reference: EModel_icon
+    type: String
+    nullable: true
+    field_order: 5
+  is_pivot_table:
+    reference: EModel_is_pivot_table
+    type: Boolean
+    nullable: false
+    field_order: 6
+  description:
+    reference: EModel_description
+    type: Text
+    nullable: true
+    field_order: 7
+  e_package_id:
+    reference: EModel_e_package_id
+    type: ManyToOne
+    nullable: false
+    field_order: 8
+    relation: e_package
+  created_at:
+    reference: EModel_created_at
+    type: Date
+    nullable: true
+    field_order: 9
+  updated_at:
+    reference: EModel_updated_at
+    type: Date
+    nullable: true
+    field_order: 10
+  icone:
+    reference: EModel-icone
+    type: String
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT em.value_string\r\nFROM e_metadata em\r\nJOIN e_metadata_definitions emd ON em.e_metadata_definition_id = emd.id\r\nWHERE em.e_model_id = e_models.id AND emd.reference = 'iconModel'"
+    field_order: 1
+relations:
+  e_package:
+    reference: e_models_e_packages_e_package_id_m2o
+    field_reference: EModel_e_package_id
+    field_name: e_package_id
+    type: ManyToOne
+    target: EPackage
+    column_name: e_package_id
+    referenced_table: e_packages
+    referenced_column: id
+    field_order: 8
+  e_data_fields:
+    reference: e_data_fields_e_models_e_model_id_m2o
+    field_reference: e_models_hasMany_e_data_fields_e_model_id
+    field_name: EDataField
+    type: HasMany
+    target: EDataField
+    column_name: e_model_id
+    referenced_table: e_models
+    referenced_column: id
+    field_order: 11
+  e_metadata:
+    reference: e_metadata_e_models_e_model_id_m2o
+    field_reference: e_models_hasMany_e_metadata_e_model_id
+    field_name: EMetadatum
+    type: HasMany
+    target: EMetadatum
+    column_name: e_model_id
+    referenced_table: e_models
+    referenced_column: id
+    field_order: 12
+  e_relationships:
+    reference: e_relationships_e_models_source_e_model_id_m2o
+    field_reference: e_models_hasMany_e_relationships_source_e_model_id
+    field_name: ERelationship
+    type: HasMany
+    target: ERelationship
+    column_name: source_e_model_id
+    referenced_table: e_models
+    referenced_column: id
+    field_order: 13
+  e_relationships_by_target_e_model:
+    reference: e_relationships_e_models_target_e_model_id_m2o
+    field_reference: e_models_hasMany_e_relationships_target_e_model_id
+    field_name: ERelationship
+    type: HasMany
+    target: ERelationship
+    column_name: target_e_model_id
+    referenced_table: e_models
+    referenced_column: id
+    field_order: 14

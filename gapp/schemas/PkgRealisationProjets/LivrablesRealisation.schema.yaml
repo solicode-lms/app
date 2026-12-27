@@ -1,0 +1,76 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: LivrablesRealisation
+module: PkgRealisationProjets
+table: livrables_realisations
+is_pivot: false
+columns:
+  id:
+    reference: LivrablesRealisation_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  titre:
+    reference: LivrablesRealisation_titre
+    type: String
+    nullable: false
+    field_order: 2
+  description:
+    reference: LivrablesRealisation_description
+    type: Text
+    nullable: true
+    field_order: 3
+  lien:
+    reference: LivrablesRealisation_lien
+    type: String
+    nullable: true
+    field_order: 4
+  livrable_id:
+    reference: LivrablesRealisation_livrable_id
+    type: ManyToOne
+    nullable: false
+    field_order: 5
+    relation: livrable
+  realisation_projet_id:
+    reference: LivrablesRealisation_realisation_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 6
+    relation: realisation_projet
+  reference:
+    reference: LivrablesRealisation_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 7
+  created_at:
+    reference: LivrablesRealisation_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: LivrablesRealisation_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  livrable:
+    reference: livrables_realisations_livrables_livrable_id_m2o
+    field_reference: LivrablesRealisation_livrable_id
+    field_name: livrable_id
+    type: ManyToOne
+    target: Livrable
+    column_name: livrable_id
+    referenced_table: livrables
+    referenced_column: id
+    field_order: 5
+  realisation_projet:
+    reference: livrables_realisations_realisation_projets_realisation_projet_id_m2o
+    field_reference: LivrablesRealisation_realisation_projet_id
+    field_name: realisation_projet_id
+    type: ManyToOne
+    target: RealisationProjet
+    column_name: realisation_projet_id
+    referenced_table: realisation_projets
+    referenced_column: id
+    field_order: 6

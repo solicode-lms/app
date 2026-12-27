@@ -1,0 +1,121 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: BordereauxOfficiel
+module: PkgTableauBord
+table: bordereaux_officiels
+is_pivot: false
+columns:
+  id:
+    reference: BordereauxOfficiel_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: BordereauxOfficiel_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  module_id:
+    reference: BordereauxOfficiel_module_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: module
+  groupe_id:
+    reference: BordereauxOfficiel_groupe_id
+    type: ManyToOne
+    nullable: false
+    field_order: 4
+    relation: groupe
+  annee_formation_id:
+    reference: BordereauxOfficiel_annee_formation_id
+    type: ManyToOne
+    nullable: true
+    field_order: 5
+    relation: annee_formation
+  nb_apprenants:
+    reference: BordereauxOfficiel_nb_apprenants
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 6
+  taux_conformite_calcul:
+    reference: BordereauxOfficiel_taux_conformite_calcul
+    type: Float
+    nullable: false
+    default: '100.00'
+    field_order: 7
+  statut:
+    reference: BordereauxOfficiel_statut
+    type: String
+    nullable: false
+    default: VALIDE_SANS_ANOMALIE
+    field_order: 8
+  date_scellement:
+    reference: BordereauxOfficiel_date_scellement
+    type: Date
+    nullable: true
+    field_order: 9
+  hash_signature:
+    reference: BordereauxOfficiel_hash_signature
+    type: String
+    nullable: true
+    field_order: 10
+  genere_par_user_id:
+    reference: BordereauxOfficiel_genere_par_user_id
+    type: ManyToOne
+    nullable: true
+    field_order: 11
+    relation: genere_par_user
+  created_at:
+    reference: BordereauxOfficiel_created_at
+    type: Date
+    nullable: true
+    field_order: 12
+  updated_at:
+    reference: BordereauxOfficiel_updated_at
+    type: Date
+    nullable: true
+    field_order: 13
+relations:
+  module:
+    reference: bordereaux_officiels_modules_module_id_m2o
+    field_reference: BordereauxOfficiel_module_id
+    field_name: module_id
+    type: ManyToOne
+    target: Module
+    column_name: module_id
+    referenced_table: modules
+    referenced_column: id
+    field_order: 3
+  groupe:
+    reference: bordereaux_officiels_groupes_groupe_id_m2o
+    field_reference: BordereauxOfficiel_groupe_id
+    field_name: groupe_id
+    type: ManyToOne
+    target: Groupe
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 4
+  annee_formation:
+    reference: bordereaux_officiels_annee_formations_annee_formation_id_m2o
+    field_reference: BordereauxOfficiel_annee_formation_id
+    field_name: annee_formation_id
+    type: ManyToOne
+    target: AnneeFormation
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 5
+  genere_par_user:
+    reference: bordereaux_officiels_users_genere_par_user_id_m2o
+    field_reference: BordereauxOfficiel_genere_par_user_id
+    field_name: genere_par_user_id
+    type: ManyToOne
+    target: User
+    column_name: genere_par_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 11

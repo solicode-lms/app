@@ -1,0 +1,60 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 117
+  icon: fas fa-table
+  hidden_in_menu: false
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 2
+    required: true
+  realisation_tache_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    required: true
+  tentative:
+    col_span: 6
+    sortable: true
+    display_order: 4
+    required: true
+  date_demande:
+    col_span: 6
+    sortable: true
+    display_order: 5
+    required: true
+  message_formateur:
+    widget: richtext
+    col_span: 12
+    display_order: 6
+  date_soumission:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  date_validation:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 8
+  est_valide:
+    col_span: 6
+    sortable: true
+    display_order: 9
+    required: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 10
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 11

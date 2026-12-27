@@ -1,0 +1,136 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: MenuItem
+module: Core
+table: menu_items
+is_pivot: false
+columns:
+  id:
+    reference: MenuItem_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  role_id:
+    reference: MenuItem_role_id
+    type: ManyToOne
+    nullable: false
+    field_order: 2
+    relation: role
+  parent_id:
+    reference: MenuItem_parent_id
+    type: ManyToOne
+    nullable: true
+    field_order: 3
+    relation: parent
+  sys_module_id:
+    reference: MenuItem_sys_module_id
+    type: ManyToOne
+    nullable: true
+    field_order: 4
+    relation: sys_module
+  label:
+    reference: MenuItem_label
+    type: String
+    nullable: false
+    field_order: 5
+  icon:
+    reference: MenuItem_icon
+    type: String
+    nullable: false
+    default: fas fa-circle
+    field_order: 6
+  route_name:
+    reference: MenuItem_route_name
+    type: String
+    nullable: true
+    field_order: 7
+  route_params:
+    reference: MenuItem_route_params
+    type: JSON
+    nullable: true
+    field_order: 8
+  url_pattern:
+    reference: MenuItem_url_pattern
+    type: String
+    nullable: true
+    field_order: 9
+  permission_name:
+    reference: MenuItem_permission_name
+    type: String
+    nullable: true
+    field_order: 10
+  ordre:
+    reference: MenuItem_ordre
+    type: Integer
+    nullable: false
+    default: '100'
+    field_order: 11
+  is_active:
+    reference: MenuItem_is_active
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 12
+  is_custom:
+    reference: MenuItem_is_custom
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 13
+  reference:
+    reference: MenuItem_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 14
+  created_at:
+    reference: MenuItem_created_at
+    type: Date
+    nullable: true
+    field_order: 15
+  updated_at:
+    reference: MenuItem_updated_at
+    type: Date
+    nullable: true
+    field_order: 16
+relations:
+  role:
+    reference: menu_items_roles_role_id_m2o
+    field_reference: MenuItem_role_id
+    field_name: role_id
+    type: ManyToOne
+    target: Role
+    column_name: role_id
+    referenced_table: roles
+    referenced_column: id
+    field_order: 2
+  parent:
+    reference: menu_items_menu_items_parent_id_m2o
+    field_reference: MenuItem_parent_id
+    field_name: parent_id
+    type: ManyToOne
+    target: MenuItem
+    column_name: parent_id
+    referenced_table: menu_items
+    referenced_column: id
+    field_order: 3
+  sys_module:
+    reference: menu_items_sys_modules_sys_module_id_m2o
+    field_reference: MenuItem_sys_module_id
+    field_name: sys_module_id
+    type: ManyToOne
+    target: SysModule
+    column_name: sys_module_id
+    referenced_table: sys_modules
+    referenced_column: id
+    field_order: 4
+  menu_items:
+    reference: menu_items_menu_items_parent_id_m2o
+    field_reference: menu_items_hasMany_menu_items_parent_id
+    field_name: MenuItem
+    type: HasMany
+    target: MenuItem
+    column_name: parent_id
+    referenced_table: menu_items
+    referenced_column: id
+    field_order: 17

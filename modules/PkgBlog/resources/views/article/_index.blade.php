@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['titre', 'est_publie', 'categorie_id'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'categorie_id',
             'placeholder' => __('PkgBlog::categorie.plural'),
@@ -286,7 +286,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgBlog::article._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgBlog::article._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>

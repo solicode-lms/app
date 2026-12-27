@@ -1,0 +1,86 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: embedded_crud
+  creation_order: 85
+  hidden_in_menu: false
+  form_mode: fullscreen
+  data_scope: false
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 8
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 9
+    required: true
+  note:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    override_view: note
+  criteres_evaluation:
+    hidden_on:
+      - create
+      - edit
+      - view
+    table_visible: true
+    display_order: 3
+    required: true
+    override_view: criteres_evaluation
+  bareme:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 4
+    required: true
+    editable_for: true
+  remarque_formateur:
+    widget: richtext
+    col_span: 12
+    display_order: 5
+  date_debut:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 6
+    editable_for: true
+  date_fin:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 7
+    editable_for: true
+  realisation_ua_id:
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+    editable_for: true
+  realisation_tache_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 1
+    required: true
+    editable_for: true
+    override_view: realisation_tache_id
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 11
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 10

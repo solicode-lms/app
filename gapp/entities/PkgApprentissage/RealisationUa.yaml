@@ -1,0 +1,138 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: embedded_crud
+  creation_order: 82
+  hidden_in_menu: true
+  form_mode: fullscreen
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 15
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 14
+    required: true
+  date_debut:
+    col_span: 6
+    sortable: true
+    display_order: 10
+  date_fin:
+    col_span: 6
+    sortable: true
+    display_order: 11
+  progression_cache:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 4
+    nature: true
+    required: true
+    override_view: progression_cache
+  note_cache:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 5
+    override_view: note_cache
+  bareme_cache:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 6
+  bareme_non_evalue_cache:
+    col_span: 6
+    sortable: true
+    display_order: 8
+    required: true
+  note_cc_cache:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 9
+    override_view: note_cc_cache
+  bareme_cc_cache:
+    col_span: 6
+    sortable: true
+    display_order: 10
+  commentaire_formateur:
+    hidden_on:
+      - view
+    widget: richtext
+    col_span: 12
+    display_order: 13
+  dernier_update:
+    col_span: 6
+    sortable: true
+    display_order: 12
+  realisation_micro_competence_id:
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+  unite_apprentissage_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 1
+    required: true
+    override_view: unite_apprentissage_id
+  etat_realisation_ua_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    nature:
+      nature: badge
+    override_view: etat_realisation_ua_id
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 19
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 17
+  progression_ideal_cache:
+    col_span: 6
+    sortable: true
+    display_order: 16
+    required: true
+  taux_rythme_cache:
+    col_span: 6
+    sortable: true
+    display_order: 18
+    required: true
+  pourcentage_non_valide_cache:
+    col_span: 6
+    sortable: true
+    display_order: 17
+    required: true
+relations:
+  realisation_chapitres:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    display_order: 7
+    display: relation_manager_tab
+  realisation_ua_projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    display_order: 9
+    display: relation_manager_tab
+  realisation_ua_prototypes:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    display_order: 8
+    display: relation_manager_tab

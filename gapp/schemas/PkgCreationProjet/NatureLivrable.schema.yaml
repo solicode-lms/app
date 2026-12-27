@@ -1,0 +1,59 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: NatureLivrable
+module: PkgCreationProjet
+table: nature_livrables
+is_pivot: false
+columns:
+  id:
+    reference: NatureLivrable_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  nom:
+    reference: NatureLivrable_nom
+    type: String
+    nullable: false
+    field_order: 2
+  description:
+    reference: NatureLivrable_description
+    type: Text
+    nullable: true
+    field_order: 3
+  reference:
+    reference: NatureLivrable_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 4
+  created_at:
+    reference: NatureLivrable_created_at
+    type: Date
+    nullable: true
+    field_order: 5
+  updated_at:
+    reference: NatureLivrable_updated_at
+    type: Date
+    nullable: true
+    field_order: 6
+relations:
+  livrable_sessions:
+    reference: livrable_sessions_nature_livrables_nature_livrable_id_m2o
+    field_reference: nature_livrables_hasMany_livrable_sessions_nature_livrable_id
+    field_name: LivrableSession
+    type: HasMany
+    target: LivrableSession
+    column_name: nature_livrable_id
+    referenced_table: nature_livrables
+    referenced_column: id
+    field_order: 7
+  livrables:
+    reference: livrables_nature_livrables_nature_livrable_id_m2o
+    field_reference: nature_livrables_hasMany_livrables_nature_livrable_id
+    field_name: Livrable
+    type: HasMany
+    target: Livrable
+    column_name: nature_livrable_id
+    referenced_table: nature_livrables
+    referenced_column: id
+    field_order: 8

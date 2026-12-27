@@ -1,0 +1,26 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: PropositionReponseReponseQcm
+module: PkgQcm
+table: proposition_reponse_reponse_qcm
+is_pivot: true
+columns:
+  proposition_reponse_id:
+    reference: PropositionReponseReponseQcm_proposition_reponse_id
+    type: Integer
+    nullable: false
+    field_order: 1
+  reponse_qcm_id:
+    reference: PropositionReponseReponseQcm_reponse_qcm_id
+    type: Integer
+    nullable: false
+    field_order: 2
+  created_at:
+    reference: PropositionReponseReponseQcm_created_at
+    type: Date
+    nullable: true
+    field_order: 3
+  updated_at:
+    reference: PropositionReponseReponseQcm_updated_at
+    type: Date
+    nullable: true
+    field_order: 4

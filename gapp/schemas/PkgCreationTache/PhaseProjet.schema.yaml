@@ -1,0 +1,58 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: PhaseProjet
+module: PkgCreationTache
+table: phase_projets
+is_pivot: false
+columns:
+  id:
+    reference: PhaseProjet_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  ordre:
+    reference: PhaseProjet_ordre
+    type: Integer
+    nullable: false
+    field_order: 2
+  nom:
+    reference: PhaseProjet_nom
+    type: String
+    nullable: false
+    field_order: 3
+  description:
+    reference: PhaseProjet_description
+    type: Text
+    nullable: false
+    field_order: 4
+  code:
+    reference: PhaseProjet_code
+    type: String
+    nullable: false
+    field_order: 5
+  reference:
+    reference: PhaseProjet_reference
+    type: String
+    nullable: false
+    field_order: 6
+  created_at:
+    reference: PhaseProjet_created_at
+    type: Date
+    nullable: true
+    field_order: 7
+  updated_at:
+    reference: PhaseProjet_updated_at
+    type: Date
+    nullable: true
+    field_order: 8
+relations:
+  taches:
+    reference: taches_phase_projets_phase_projet_id_m2o
+    field_reference: phase_projets_hasMany_taches_phase_projet_id
+    field_name: Tache
+    type: HasMany
+    target: Tache
+    column_name: phase_projet_id
+    referenced_table: phase_projets
+    referenced_column: id
+    field_order: 9

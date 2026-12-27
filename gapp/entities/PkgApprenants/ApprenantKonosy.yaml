@@ -1,0 +1,106 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  creation_order: 14
+  hidden_in_menu: false
+  record_title_field: Nom
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  MatriculeEtudiant:
+    col_span: 6
+    sortable: true
+    display_order: 2
+    required: true
+  Nom:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+  Prenom:
+    col_span: 6
+    sortable: true
+    display_order: 4
+    required: true
+  Sexe:
+    col_span: 6
+    sortable: true
+    display_order: 5
+    required: true
+  EtudiantActif:
+    col_span: 6
+    sortable: true
+    display_order: 6
+    required: true
+  Diplome:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  Principale:
+    col_span: 6
+    sortable: true
+    display_order: 8
+  LibelleLong:
+    col_span: 6
+    sortable: true
+    display_order: 9
+  CodeDiplome:
+    col_span: 6
+    sortable: true
+    display_order: 10
+  DateNaissance:
+    col_span: 6
+    sortable: true
+    display_order: 11
+  DateInscription:
+    col_span: 6
+    sortable: true
+    display_order: 12
+  LieuNaissance:
+    col_span: 6
+    sortable: true
+    display_order: 13
+  CIN:
+    col_span: 6
+    sortable: true
+    display_order: 14
+  NTelephone:
+    col_span: 6
+    sortable: true
+    display_order: 15
+  Adresse:
+    widget: richtext
+    col_span: 12
+    sortable: true
+    display_order: 16
+  Nationalite:
+    col_span: 6
+    sortable: true
+    display_order: 17
+  Nom_Arabe:
+    col_span: 6
+    sortable: true
+    display_order: 18
+  Prenom_Arabe:
+    col_span: 6
+    sortable: true
+    display_order: 19
+  NiveauScolaire:
+    col_span: 6
+    sortable: true
+    display_order: 20
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 21
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 22
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 23

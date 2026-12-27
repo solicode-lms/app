@@ -1,0 +1,68 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 34
+  hidden_in_menu: true
+  data_scope: true
+  record_title_field: titre
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  titre:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  nature_livrable_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 0
+    required: true
+  projet_id:
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+  description:
+    widget: richtext
+    col_span: 12
+    sortable: true
+    display_order: 5
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 6
+  is_affichable_seulement_par_formateur:
+    col_span: 6
+    persist_on_create: true
+    sortable: true
+    display_order: 7
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 8
+relations:
+  taches:
+    col_span: 6
+    sortable: true
+    display_order: 9
+    options_source:
+      edit_context: true
+  livrables_realisations:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 9

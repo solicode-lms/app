@@ -1,0 +1,77 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: PhaseEvaluation
+module: PkgCompetences
+table: phase_evaluations
+is_pivot: false
+columns:
+  id:
+    reference: PhaseEvaluation_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: PhaseEvaluation_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  code:
+    reference: PhaseEvaluation_code
+    type: String
+    nullable: false
+    unique: true
+    field_order: 3
+  libelle:
+    reference: PhaseEvaluation_libelle
+    type: String
+    nullable: false
+    field_order: 4
+  coefficient:
+    reference: PhaseEvaluation_coefficient
+    type: Float
+    nullable: false
+    default: '1'
+    field_order: 5
+  ordre:
+    reference: PhaseEvaluation_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 6
+  description:
+    reference: PhaseEvaluation_description
+    type: Text
+    nullable: true
+    field_order: 7
+  created_at:
+    reference: PhaseEvaluation_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: PhaseEvaluation_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  critere_evaluations:
+    reference: critere_evaluations_phase_evaluations_phase_evaluation_id_m2o
+    field_reference: phase_evaluations_hasMany_critere_evaluations_phase_evaluation_id
+    field_name: CritereEvaluation
+    type: HasMany
+    target: CritereEvaluation
+    column_name: phase_evaluation_id
+    referenced_table: phase_evaluations
+    referenced_column: id
+    field_order: 10
+  taches:
+    reference: taches_phase_evaluations_phase_evaluation_id_m2o
+    field_reference: phase_evaluations_hasMany_taches_phase_evaluation_id
+    field_name: Tache
+    type: HasMany
+    target: Tache
+    column_name: phase_evaluation_id
+    referenced_table: phase_evaluations
+    referenced_column: id
+    field_order: 11

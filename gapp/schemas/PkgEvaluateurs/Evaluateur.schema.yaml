@@ -1,0 +1,101 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Evaluateur
+module: PkgEvaluateurs
+table: evaluateurs
+is_pivot: false
+columns:
+  id:
+    reference: Evaluateur_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: Evaluateur_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  user_id:
+    reference: Evaluateur_user_id
+    type: ManyToOne
+    nullable: true
+    field_order: 3
+    relation: user
+  nom:
+    reference: Evaluateur_nom
+    type: String
+    nullable: false
+    field_order: 4
+  prenom:
+    reference: Evaluateur_prenom
+    type: String
+    nullable: false
+    field_order: 5
+  email:
+    reference: Evaluateur_email
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6
+  telephone:
+    reference: Evaluateur_telephone
+    type: String
+    nullable: true
+    field_order: 7
+  organism:
+    reference: Evaluateur_organism
+    type: String
+    nullable: true
+    field_order: 8
+  created_at:
+    reference: Evaluateur_created_at
+    type: Date
+    nullable: true
+    field_order: 9
+  updated_at:
+    reference: Evaluateur_updated_at
+    type: Date
+    nullable: true
+    field_order: 10
+relations:
+  user:
+    reference: evaluateurs_users_user_id_m2o
+    field_reference: Evaluateur_user_id
+    field_name: user_id
+    type: ManyToOne
+    target: User
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 3
+  affectation_projets:
+    reference: evaluateurs_affectation_projets_affectation_projet_evaluateur_m2m
+    field_reference: evaluateurs_affectation_projets_affectation_projet_evaluateur_m2m_m2m
+    field_name: AffectationProjet
+    type: ManyToMany
+    target: AffectationProjet
+    column_name: evaluateur_id
+    through: affectation_projet_evaluateur
+    with_column: affectation_projet_id
+    field_order: 11
+  evaluation_realisation_projets:
+    reference: evaluation_realisation_projets_evaluateurs_evaluateur_id_m2o
+    field_reference: evaluateurs_hasMany_evaluation_realisation_projets_evaluateur_id
+    field_name: EvaluationRealisationProjet
+    type: HasMany
+    target: EvaluationRealisationProjet
+    column_name: evaluateur_id
+    referenced_table: evaluateurs
+    referenced_column: id
+    field_order: 12
+  evaluation_realisation_taches:
+    reference: evaluation_realisation_taches_evaluateurs_evaluateur_id_m2o
+    field_reference: evaluateurs_hasMany_evaluation_realisation_taches_evaluateur_id
+    field_name: EvaluationRealisationTache
+    type: HasMany
+    target: EvaluationRealisationTache
+    column_name: evaluateur_id
+    referenced_table: evaluateurs
+    referenced_column: id
+    field_order: 13

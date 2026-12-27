@@ -1,0 +1,94 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: embedded_crud
+  creation_order: 83
+  hidden_in_menu: true
+  form_mode: fullscreen
+  data_scope: true
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 12
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 11
+    required: true
+  apprenant:
+    hidden_on:
+      - create
+      - edit
+      - view
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+    editable_for: true
+    override_view: apprenant
+    relation_filter: true
+  date_debut:
+    col_span: 6
+    sortable: true
+    display_order: 4
+    editable_for: true
+  date_fin:
+    col_span: 6
+    sortable: true
+    display_order: 5
+    editable_for: true
+  commentaire_formateur:
+    hidden_on:
+      - view
+    widget: richtext
+    col_span: 12
+    display_order: 8
+    editable_for: true
+  dernier_update:
+    col_span: 6
+    sortable: true
+    display_order: 6
+  realisation_ua_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 6
+    required: true
+    editable_for: true
+  realisation_tache_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 7
+    editable_for: true
+  chapitre_id:
+    col_span: 0
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 0
+    required: true
+    editable_for: true
+    override_view: chapitre_id
+    relation_filter: true
+  etat_realisation_chapitre_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 2
+    nature:
+      nature: badge
+    override_view: etat_realisation_chapitre_id
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 9
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 10

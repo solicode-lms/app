@@ -1,0 +1,171 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 1
+  hidden_in_menu: false
+  custom_actions:
+    row:
+      - icon: fas fa-unlock-alt
+        title: Initialiser le mot de passe
+        methode: initPassword
+        eventName: user:init-password
+        actionType: event
+        extraClass: btn-action-secondary
+        permission: permissions.initPassword
+        buttonClass: aui-btn-ghost
+        successMessage: Le mot de passe a été modifier avec succès
+        eventDetailExpr: '{ user: item, channel: ''{{ $channel ?? $channelSlug ?? "user" }}'' }'
+        generateBackend: true
+      - icon: fas fa-user-secret
+        roles:
+          - root
+        style: 'color: var(--aui-status-warning-text);'
+        title: Lien temporaire (20 s)
+        eventName: user:open-impersonation
+        visibleIf: '!item.is_root && Number(item.id) !== {{ (int) (auth()->id() ?? 0) }}'
+        actionType: event
+        extraClass: btn-action-secondary
+        permission: permissions.impersonate
+        buttonClass: aui-btn-ghost
+        eventDetailExpr: '{ user: item }'
+        generateBackend: false
+  record_title_field: name
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  name:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  email:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+  email_verified_at:
+    col_span: 6
+    sortable: true
+    display_order: 4
+  password:
+    col_span: 6
+    sortable: true
+    display_order: 5
+    required: true
+  must_change_password:
+    col_span: 6
+    sortable: true
+    display_order: 6
+  remember_token:
+    col_span: 6
+    sortable: true
+    display_order: 6
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 8
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 9
+relations:
+  apprenants:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 10
+    display: relation_manager_tab
+  bordereaux_officiels:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 12
+    display: relation_manager_tab
+  evaluateurs:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 12
+    display: relation_manager_tab
+  formateurs:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 11
+    display: relation_manager_tab
+  groupe_dashboard_configs:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 15
+    display: relation_manager_tab
+  groupe_dashboard_widgets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 16
+    display: relation_manager_tab
+  historique_realisation_taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 13
+  notifications:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 14
+    display: relation_manager_tab
+  profiles:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 12
+    display: relation_manager_tab
+  user_model_filters:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 14
+  user_package_parametres:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 19
+    display: relation_manager_tab
+  widget_utilisateurs:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 14
+  roles:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 14

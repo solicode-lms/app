@@ -1,0 +1,86 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: ReponseQcm
+module: PkgQcm
+table: reponse_qcms
+is_pivot: false
+columns:
+  id:
+    reference: ReponseQcm_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: ReponseQcm_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  realisation_qcm_id:
+    reference: ReponseQcm_realisation_qcm_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: realisation_qcm
+  question_id:
+    reference: ReponseQcm_question_id
+    type: ManyToOne
+    nullable: false
+    field_order: 4
+    relation: question
+  date_reponse:
+    reference: ReponseQcm_date_reponse
+    type: Date
+    nullable: false
+    field_order: 5
+  created_at:
+    reference: ReponseQcm_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: ReponseQcm_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+relations:
+  realisation_qcm:
+    reference: reponse_qcms_realisation_qcms_realisation_qcm_id_m2o
+    field_reference: ReponseQcm_realisation_qcm_id
+    field_name: realisation_qcm_id
+    type: ManyToOne
+    target: RealisationQcm
+    column_name: realisation_qcm_id
+    referenced_table: realisation_qcms
+    referenced_column: id
+    field_order: 3
+  question:
+    reference: reponse_qcms_questions_question_id_m2o
+    field_reference: ReponseQcm_question_id
+    field_name: question_id
+    type: ManyToOne
+    target: Question
+    column_name: question_id
+    referenced_table: questions
+    referenced_column: id
+    field_order: 4
+  proposition_reponses:
+    reference: reponse_qcms_proposition_reponses_proposition_reponse_reponse_qcm_m2m
+    field_reference: reponse_qcms_proposition_reponses_proposition_reponse_reponse_qcm_m2m_m2m
+    field_name: PropositionReponse
+    type: ManyToMany
+    target: PropositionReponse
+    column_name: reponse_qcm_id
+    through: proposition_reponse_reponse_qcm
+    with_column: proposition_reponse_id
+    field_order: 8
+  realisation_ua_prototypes:
+    reference: reponse_qcms_realisation_ua_prototypes_realisation_ua_prototype_reponse_qcm_m2m
+    field_reference: reponse_qcms_realisation_ua_prototypes_realisation_ua_prototype_reponse_qcm_m2m_m2m
+    field_name: RealisationUaPrototype
+    type: ManyToMany
+    target: RealisationUaPrototype
+    column_name: reponse_qcm_id
+    through: realisation_ua_prototype_reponse_qcm
+    with_column: realisation_ua_prototype_id
+    field_order: 9

@@ -34,7 +34,7 @@ class StudioCliController extends Controller
 
         $validated = $request->validate([
             'action' => ['required', 'string', 'max:50'],
-            'e_model_id' => ['nullable', 'integer', 'exists:e_models,id'],
+            'e_model_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         try {
@@ -70,14 +70,15 @@ class StudioCliController extends Controller
 
         $validated = $request->validate([
             'e_model_ids' => ['required', 'array', 'min:1'],
-            'e_model_ids.*' => ['integer', 'exists:e_models,id'],
+            'e_model_ids.*' => ['integer', 'min:1'],
             'export_after' => ['nullable', 'boolean'],
+            'sync_before' => ['nullable', 'boolean'],
         ]);
 
         try {
             $result = $this->cliService->executeBatchGenerate(
                 $validated['e_model_ids'],
-                (bool) ($validated['export_after'] ?? false),
+                (bool) ($validated['sync_before'] ?? false),
                 $user
             );
 

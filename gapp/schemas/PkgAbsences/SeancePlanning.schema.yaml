@@ -1,0 +1,92 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: SeancePlanning
+module: PkgAbsences
+table: seance_plannings
+is_pivot: false
+columns:
+  id:
+    reference: SeancePlanning_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: SeancePlanning_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  emploi_temps_id:
+    reference: SeancePlanning_emploi_temps_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: emploi_temps
+  groupe_id:
+    reference: SeancePlanning_groupe_id
+    type: ManyToOne
+    nullable: false
+    field_order: 4
+    relation: groupe
+  jour_semaine:
+    reference: SeancePlanning_jour_semaine
+    type: Boolean
+    nullable: false
+    field_order: 5
+  code_seance:
+    reference: SeancePlanning_code_seance
+    type: String
+    nullable: false
+    field_order: 6
+  est_confirmee:
+    reference: SeancePlanning_est_confirmee
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 7
+  remarque:
+    reference: SeancePlanning_remarque
+    type: Text
+    nullable: true
+    field_order: 8
+  created_at:
+    reference: SeancePlanning_created_at
+    type: Date
+    nullable: true
+    field_order: 9
+  updated_at:
+    reference: SeancePlanning_updated_at
+    type: Date
+    nullable: true
+    field_order: 10
+relations:
+  emploi_temps:
+    reference: seance_plannings_emploi_temps_emploi_temps_id_m2o
+    field_reference: SeancePlanning_emploi_temps_id
+    field_name: emploi_temps_id
+    type: ManyToOne
+    target: EmploiTemp
+    column_name: emploi_temps_id
+    referenced_table: emploi_temps
+    referenced_column: id
+    field_order: 3
+  groupe:
+    reference: seance_plannings_groupes_groupe_id_m2o
+    field_reference: SeancePlanning_groupe_id
+    field_name: groupe_id
+    type: ManyToOne
+    target: Groupe
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 4
+  seance_formations:
+    reference: seance_formations_seance_plannings_seance_planning_id_m2o
+    field_reference: seance_plannings_hasMany_seance_formations_seance_planning_id
+    field_name: SeanceFormation
+    type: HasMany
+    target: SeanceFormation
+    column_name: seance_planning_id
+    referenced_table: seance_plannings
+    referenced_column: id
+    field_order: 11

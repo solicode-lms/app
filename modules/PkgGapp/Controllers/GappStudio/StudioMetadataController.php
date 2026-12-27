@@ -32,15 +32,17 @@ class StudioMetadataController extends Controller
 
         $validated = $request->validate([
             'definition_reference' => ['required', 'string', 'max:120'],
-            'e_model_id' => ['nullable', 'integer', 'exists:e_models,id'],
-            'e_data_field_id' => ['nullable', 'integer', 'exists:e_data_fields,id'],
+            'scope' => ['nullable', 'string', 'max:40'],
+            'e_model_id' => ['nullable', 'integer', 'min:1'],
+            'e_data_field_id' => ['nullable', 'integer', 'min:1'],
+            'relation_key' => ['nullable', 'string', 'max:120'],
             'value' => ['present'],
         ]);
 
         try {
             return response()->json([
                 'success' => true,
-                'message' => __('Métadonnée enregistrée (export Gapp en attente).'),
+                'message' => __('Directive enregistrée dans le fichier YAML.'),
                 'data' => $this->metadataService->toggleQuickMetadata($validated),
             ]);
         } catch (BlException $e) {
@@ -60,7 +62,7 @@ class StudioMetadataController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'message' => __('Métadonnée supprimée (export Gapp en attente).'),
+                'message' => __('Directive supprimée du fichier YAML.'),
                 'data' => $this->metadataService->deleteMetadata($id),
             ]);
         } catch (BlException $e) {

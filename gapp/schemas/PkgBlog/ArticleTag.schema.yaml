@@ -1,0 +1,28 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: ArticleTag
+module: PkgBlog
+table: article_tag
+is_pivot: true
+columns:
+  created_at:
+    reference: ArticleTag_created_at
+    type: Date
+    nullable: true
+    field_order: 1
+  updated_at:
+    reference: ArticleTag_updated_at
+    type: Date
+    nullable: true
+    field_order: 2
+  article_id:
+    reference: ArticleTag_article_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 3
+  tag_id:
+    reference: ArticleTag_tag_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 4

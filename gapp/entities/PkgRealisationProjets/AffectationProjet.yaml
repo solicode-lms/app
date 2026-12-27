@@ -1,0 +1,154 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 42
+  hidden_in_menu: true
+  form_mode: fullscreen
+  save_and_create_another: close
+  custom_actions:
+    row:
+      - icon: fas fa-file-excel
+        title: Exporter PV en Excel
+        methode: exportPV
+        actionType: downloadMode
+        extraClass: btn-action-secondary
+        permission: permissions.exportPV
+        successMessage: Le fichier Excel a été généré avec succès
+  data_scope: true
+  system_context_scope:
+    - key: annee_formation
+      column: annee_formation_id
+      resolver: Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId
+      autoFilter: true
+      hideInForm: true
+      relationPath: null
+      hideInFilters: true
+      immutableOnUpdate: true
+      autoAssignOnCreate: true
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 11
+    required: true
+  date_debut:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 5
+    required: true
+  date_fin:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 6
+  cache_date_lancement:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 4
+  date_fin_live_coding_collectif:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 5
+  seuil_blocage_minutes:
+    col_span: 6
+    sortable: true
+    display_order: 6
+    required: true
+  seuil_live_coding:
+    col_span: 6
+    sortable: true
+    display_order: 7
+    required: true
+  annee_formation_id:
+    col_span: 0
+    sortable: true
+    display_order: 4
+    required: true
+  groupe_id:
+    readonly_on:
+      - create
+      - edit
+    col_span: 0
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 2
+    options_source:
+      edit_context: true
+    required: true
+    editable_for: true
+  projet_id:
+    readonly_on:
+      - create
+      - edit
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 0
+    required: true
+    editable_for: true
+  is_formateur_evaluateur:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 7
+  description:
+    widget: richtext
+    col_span: 12
+    sortable: true
+    display_order: 15
+  echelle_note_cible:
+    col_span: 6
+    sortable: true
+    display_order: 12
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 10
+    required: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 8
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 9
+relations:
+  evaluateurs:
+    col_span: 6
+    table_visible: true
+    display_order: 13
+  affectation_qcm_projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 15
+    display: relation_manager_tab
+  realisation_projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    sortable: true
+    display_order: 14
+    display: relation_manager_tab
+  tache_affectations:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 16
+    display: relation_manager_tab

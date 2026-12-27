@@ -1,0 +1,49 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: EPackage
+module: PkgGapp
+table: e_packages
+is_pivot: false
+columns:
+  id:
+    reference: EPackage_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: EPackage_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  name:
+    reference: EPackage_name
+    type: String
+    nullable: false
+    field_order: 3
+  description:
+    reference: EPackage_description
+    type: Text
+    nullable: true
+    field_order: 4
+  created_at:
+    reference: EPackage_created_at
+    type: Date
+    nullable: true
+    field_order: 5
+  updated_at:
+    reference: EPackage_updated_at
+    type: Date
+    nullable: true
+    field_order: 6
+relations:
+  e_models:
+    reference: e_models_e_packages_e_package_id_m2o
+    field_reference: e_packages_hasMany_e_models_e_package_id
+    field_name: EModel
+    type: HasMany
+    target: EModel
+    column_name: e_package_id
+    referenced_table: e_packages
+    referenced_column: id
+    field_order: 7

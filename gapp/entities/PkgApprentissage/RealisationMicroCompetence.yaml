@@ -1,0 +1,175 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 81
+  hidden_in_menu: false
+  form_mode: fullscreen
+  data_scope: true
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 13
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 14
+    required: true
+  date_debut:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 9
+    editable_for: true
+  date_fin:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 10
+    editable_for: true
+  progression_cache:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    nature: true
+    required: true
+    editable_for: true
+    override_view: progression_cache
+  note_cache:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 4
+    editable_for: true
+    override_view: note_cache
+  bareme_cache:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 6
+    editable_for: true
+  bareme_non_evalue_cache:
+    col_span: 6
+    sortable: true
+    display_order: 8
+    required: true
+  commentaire_formateur:
+    hidden_on:
+      - create
+      - edit
+      - view
+    widget: richtext
+    col_span: 12
+    display_order: 8
+    editable_for: true
+  dernier_update:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 11
+    editable_for: true
+  apprenant_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+    editable_for: true
+  realisation_competence_id:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 12
+    required: true
+    editable_for: true
+  micro_competence_id:
+    col_span: 0
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 1
+    required: true
+    editable_for: true
+    override_view: micro_competence_id
+  etat_realisation_micro_competence_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 5
+    nature:
+      nature: badge
+    editable_for: true
+  lien_livrable:
+    col_span: 0
+    table_visible: true
+    sortable: true
+    display_order: 15
+    nature:
+      nature: lien
+    override_view: lien_livrable
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 17
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 16
+  progression_ideal_cache:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 18
+    editable_for: true
+  taux_rythme_cache:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 19
+    editable_for: true
+  pourcentage_non_valide_cache:
+    col_span: 6
+    sortable: true
+    display_order: 19
+    required: true
+relations:
+  realisation_uas:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    display_order: 7
+    editable_for: true
+    display: relation_manager_tab

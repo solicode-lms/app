@@ -5,18 +5,14 @@ namespace Modules\PkgGapp\Services\GappStudio;
 use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgGapp\App\Enums\FieldTypeEnum;
-use Modules\PkgGapp\Models\EDataField;
-use Modules\PkgGapp\Models\EMetadatum;
-use Modules\PkgGapp\Models\EModel;
-use Modules\PkgGapp\Services\EDataFieldService;
-use Modules\PkgGapp\Services\EModelService;
 
 /**
- * Édition structurelle EModel / EDataField et réordonnancement displayOrder depuis Gapp Studio.
+ * Édition YAML-First des propriétés d'entité, champs calculables et réordonnancement `display_order` depuis Gapp Studio.
  */
 class StudioSchemaService
 {
     public function __construct(
+        private readonly YamlGappRepository $yamlRepo,
         private readonly StudioMetadataService $metadataService,
     ) {
     }
@@ -28,158 +24,229 @@ class StudioSchemaService
      */
     public function saveModelAttributes(int $eModelId, array $data): array
     {
-        $model = EModel::query()->with('eMetadata.eMetadataDefinition')->find($eModelId);
+        $model = $this->yamlRepo->findModelById($eModelId);
         if (!$model) {
-            throw new BlException(__('Modèle EModel introuvable (:id).', ['id' => $eModelId]));
+            throw new BlException(__('Entité YAML introuvable (:id).', ['id' => $eModelId]));
         }
 
-        $modelPayload = [];
-        if (array_key_exists('is_pivot_table', $data)) {
-            $modelPayload['is_pivot_table'] = filter_var($data['is_pivot_table'], FILTER_VALIDATE_BOOLEAN);
-        }
-        if (array_key_exists('description', $data)) {
-            $modelPayload['description'] = $data['description'] !== null ? (string) $data['description'] : null;
-        }
-        if ($modelPayload !== []) {
-            app(EModelService::class)->updateOnlyExistanteAttribute($eModelId, $modelPayload);
-        }
+        $entityDoc = $this->yamlRepo->readEntityYaml($model['package_name'], $model['name']);
+        $entityDoc['entity'] = is_array($entityDoc['entity'] ?? null) ? $entityDoc['entity'] : [];
 
         if (!empty($data['generation_mode'])) {
-            $this->metadataService->toggleQuickMetadata([
-                'definition_reference' => 'generationMode',
-                'e_model_id' => $eModelId,
-                'value' => (string) $data['generation_mode'],
-            ]);
+            $mode = (string) $data['generation_mode'];
+            if (!in_array($mode, StudioMetadataService::ALLOWED_GENERATION_MODES, true)) {
+                throw new BlException(__('Valeur generation invalide (:val).', ['val' => $mode]));
+            }
+            $entityDoc['entity']['generation'] = $mode;
+        }
+
+        if (array_key_exists('description', $data)) {
+            $desc = trim((string) ($data['description'] ?? ''));
+            if ($desc === '') {
+                unset($entityDoc['entity']['description']);
+            } else {
+                $entityDoc['entity']['description'] = $desc;
+            }
         }
 
         if (array_key_exists('icon_model', $data)) {
             $iconValue = trim((string) ($data['icon_model'] ?? ''));
-            $existingIcon = $model->eMetadata->first(
-                static fn (EMetadatum $m): bool => $m->eMetadataDefinition?->reference === 'iconModel'
-            );
-            if ($iconValue === '' && $existingIcon) {
-                $this->metadataService->deleteMetadata((int) $existingIcon->id);
-            } elseif ($iconValue !== '') {
-                $this->metadataService->toggleQuickMetadata([
-                    'definition_reference' => 'iconModel',
-                    'e_model_id' => $eModelId,
-                    'value' => $iconValue,
-                ]);
+            if ($iconValue === '') {
+                unset($entityDoc['entity']['icon']);
+            } else {
+                $entityDoc['entity']['icon'] = $iconValue;
             }
         }
 
-        return ['e_model_id' => $eModelId, 'pending_export' => true];
+        $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $entityDoc);
+
+        return ['e_model_id' => $eModelId, 'saved_to_yaml' => true, 'pending_export' => false];
     }
 
     /**
+     * Met à jour les propriétés d'un champ (principalement description / calculable).
+     *
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      * @throws BlException
      */
     public function saveFieldAttributes(int $eDataFieldId, array $data): array
     {
-        $field = EDataField::query()->find($eDataFieldId);
+        $field = $this->yamlRepo->findFieldById($eDataFieldId);
         if (!$field) {
-            throw new BlException(__('Champ EDataField introuvable (:id).', ['id' => $eDataFieldId]));
+            throw new BlException(__('Attribut YAML introuvable (:id).', ['id' => $eDataFieldId]));
         }
 
-        $payload = [];
-        if (array_key_exists('name', $data)) {
-            $name = trim((string) $data['name']);
-            if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', $name)) {
-                throw new BlException(__('Nom de champ invalide (:name).', ['name' => $name]));
-            }
-            $payload['name'] = $name;
-        }
-        foreach (['data_type', 'default_value', 'calculable_sql', 'description'] as $strAttr) {
-            if (array_key_exists($strAttr, $data)) {
-                $payload[$strAttr] = $data[$strAttr] !== '' ? $data[$strAttr] : null;
-            }
-        }
-        foreach (['db_nullable', 'db_unique', 'calculable'] as $boolAttr) {
-            if (array_key_exists($boolAttr, $data)) {
-                $payload[$boolAttr] = filter_var($data[$boolAttr], FILTER_VALIDATE_BOOLEAN);
-            }
+        $model = $this->yamlRepo->findModelById((int) $field['model_id']);
+        if (!$model) {
+            throw new BlException(__('Entité parente introuvable.'));
         }
 
-        if ($payload !== []) {
-            EDataFieldService::withoutGappCommands(
-                fn () => app(EDataFieldService::class)->updateOnlyExistanteAttribute($eDataFieldId, $payload)
-            );
+        $schemaDoc = $model['schema'];
+        $colKey = (string) $field['key'];
+
+        if (!empty($field['is_relation'])) {
+            return ['e_data_field_id' => $eDataFieldId, 'e_model_id' => (int) $model['id'], 'saved_to_yaml' => true, 'pending_export' => false];
         }
 
-        return ['e_data_field_id' => $eDataFieldId, 'e_model_id' => (int) $field->e_model_id, 'pending_export' => true];
+        if (isset($schemaDoc['columns'][$colKey]) && is_array($schemaDoc['columns'][$colKey])) {
+            foreach (['data_type' => 'type', 'default_value' => 'default', 'calculable_sql' => 'calculable_sql', 'description' => 'description'] as $inKey => $yamlKey) {
+                if (array_key_exists($inKey, $data)) {
+                    $val = $data[$inKey];
+                    if ($val === '' || $val === null) {
+                        unset($schemaDoc['columns'][$colKey][$yamlKey]);
+                    } else {
+                        $schemaDoc['columns'][$colKey][$yamlKey] = (string) $val;
+                    }
+                }
+            }
+            foreach (['db_nullable' => 'nullable', 'db_unique' => 'unique', 'calculable' => 'calculable'] as $inKey => $yamlKey) {
+                if (array_key_exists($inKey, $data)) {
+                    $schemaDoc['columns'][$colKey][$yamlKey] = filter_var($data[$inKey], FILTER_VALIDATE_BOOLEAN);
+                }
+            }
+            $this->yamlRepo->writeSchemaYaml($model['package_name'], $model['name'], $schemaDoc);
+        }
+
+        return ['e_data_field_id' => $eDataFieldId, 'e_model_id' => (int) $model['id'], 'saved_to_yaml' => true, 'pending_export' => false];
     }
 
     /**
+     * Crée un champ (ex. champ calculable) dans le schéma YAML et ses directives initiales.
+     *
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      * @throws BlException
      */
     public function createField(int $eModelId, array $data): array
     {
-        $model = EModel::query()->with('eDataFields.eMetadata.eMetadataDefinition')->find($eModelId);
+        $model = $this->yamlRepo->findModelById($eModelId);
         if (!$model) {
-            throw new BlException(__('Modèle EModel introuvable (:id).', ['id' => $eModelId]));
+            throw new BlException(__('Entité YAML introuvable (:id).', ['id' => $eModelId]));
         }
 
         $name = trim((string) ($data['name'] ?? ''));
         if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', $name)) {
             throw new BlException(__('Le nom technique du champ doit commencer par une lettre (a-z, 0-9, _).'));
         }
-        if ($model->eDataFields->contains(static fn (EDataField $f): bool => strcasecmp((string) $f->name, $name) === 0)) {
-            throw new BlException(__('Un champ nommé « :name » existe déjà sur ce modèle.', ['name' => $name]));
+
+        $columnName = trim((string) ($data['column_name'] ?? '')) ?: Str::snake($name);
+        $schemaDoc = $model['schema'];
+        $schemaDoc['columns'] = is_array($schemaDoc['columns'] ?? null) ? $schemaDoc['columns'] : [];
+
+        if (isset($schemaDoc['columns'][$columnName])) {
+            throw new BlException(__('Un champ nommé « :name » existe déjà sur cette entité.', ['name' => $columnName]));
         }
 
-        $nextOrder = ((int) $model->eDataFields->max(static fn (EDataField $f): int => (int) ($f->displayOrder ?? $f->getOrder() ?? 0))) + 1;
-        $columnName = trim((string) ($data['column_name'] ?? '')) ?: Str::snake($name);
+        $nextOrder = count($model['fields']) + 1;
         $dataType = trim((string) ($data['data_type'] ?? FieldTypeEnum::STRING->value));
 
-        $field = EDataFieldService::withoutGappCommands(function () use ($model, $name, $columnName, $dataType, $data, $nextOrder) {
-            return app(EDataFieldService::class)->create([
-                'e_model_id' => (int) $model->id,
-                'name' => $name,
-                'column_name' => $columnName,
-                'data_type' => $dataType,
-                'default_value' => ($data['default_value'] ?? '') !== '' ? (string) $data['default_value'] : null,
-                'db_primaryKey' => filter_var($data['db_primaryKey'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                'db_nullable' => filter_var($data['db_nullable'] ?? true, FILTER_VALIDATE_BOOLEAN),
-                'db_unique' => filter_var($data['db_unique'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                'calculable' => filter_var($data['calculable'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                'calculable_sql' => ($data['calculable_sql'] ?? '') !== '' ? (string) $data['calculable_sql'] : null,
-                'description' => ($data['description'] ?? '') !== '' ? (string) $data['description'] : null,
-                'field_order' => $nextOrder,
-            ]);
-        });
+        $colDef = [
+            'reference' => "{$model['name']}_{$columnName}",
+            'type' => $dataType,
+            'nullable' => filter_var($data['db_nullable'] ?? true, FILTER_VALIDATE_BOOLEAN),
+            'field_order' => $nextOrder,
+        ];
+        if (filter_var($data['db_unique'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $colDef['unique'] = true;
+        }
+        if (($data['default_value'] ?? '') !== '') {
+            $colDef['default'] = (string) $data['default_value'];
+        }
+        if (filter_var($data['calculable'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $colDef['calculable'] = true;
+            if (($data['calculable_sql'] ?? '') !== '') {
+                $colDef['calculable_sql'] = (string) $data['calculable_sql'];
+            }
+        }
+        if (($data['description'] ?? '') !== '') {
+            $colDef['description'] = (string) $data['description'];
+        }
 
-        $this->metadataService->toggleQuickMetadata([
-            'definition_reference' => 'displayOrder',
-            'e_data_field_id' => (int) $field->id,
-            'value' => $nextOrder,
-        ]);
+        $schemaDoc['columns'][$columnName] = $colDef;
+        $this->yamlRepo->writeSchemaYaml($model['package_name'], $model['name'], $schemaDoc);
 
-        foreach (['displayInTable', 'displayInForm', 'required'] as $flag) {
-            if (array_key_exists($flag, $data) && $data[$flag] !== null) {
-                $this->metadataService->toggleQuickMetadata([
-                    'definition_reference' => $flag,
-                    'e_data_field_id' => (int) $field->id,
-                    'value' => filter_var($data[$flag], FILTER_VALIDATE_BOOLEAN),
-                ]);
+        // Directives initiales dans gapp/entities/<Module>/<Entity>.yaml
+        $entityDoc = $this->yamlRepo->readEntityYaml($model['package_name'], $model['name']);
+        $entityDoc['attributes'] = is_array($entityDoc['attributes'] ?? null) ? $entityDoc['attributes'] : [];
+        $attrs = ['display_order' => $nextOrder];
+
+        $inTable = $data['table_visible'] ?? $data['displayInTable'] ?? null;
+        if ($inTable !== null && filter_var($inTable, FILTER_VALIDATE_BOOLEAN)) {
+            $attrs['table_visible'] = true;
+        }
+        $inForm = $data['in_form'] ?? $data['displayInForm'] ?? true;
+        if (!filter_var($inForm, FILTER_VALIDATE_BOOLEAN)) {
+            $attrs['hidden_on'] = ['create', 'edit'];
+        }
+        if (array_key_exists('required', $data) && filter_var($data['required'], FILTER_VALIDATE_BOOLEAN)) {
+            $attrs['required'] = true;
+        }
+
+        $entityDoc['attributes'][$columnName] = $attrs;
+        $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $entityDoc);
+
+        $reloadedModel = $this->yamlRepo->findModelById($eModelId);
+        $createdFieldId = 0;
+        foreach (($reloadedModel['fields'] ?? []) as $f) {
+            if ($f['key'] === $columnName) {
+                $createdFieldId = (int) $f['id'];
+                break;
             }
         }
 
-        return ['e_data_field_id' => (int) $field->id, 'e_model_id' => $eModelId, 'pending_export' => true];
+        return ['e_data_field_id' => $createdFieldId, 'e_model_id' => $eModelId, 'saved_to_yaml' => true, 'pending_export' => false];
     }
 
     /**
+     * Réordonne tous les champs/relations d'une entité dans `gapp/entities/<Module>/<Entity>.yaml` (`display_order`).
+     *
      * @throws BlException
      */
     public function reorderField(int $eDataFieldId, int $ordre): array
     {
-        $updated = EDataFieldService::withoutGappCommands(
-            fn () => app(EDataFieldService::class)->updateOnlyExistanteAttribute($eDataFieldId, ['ordre' => max(1, $ordre)])
-        );
+        $field = $this->yamlRepo->findFieldById($eDataFieldId);
+        if (!$field) {
+            throw new BlException(__('Attribut introuvable (:id).', ['id' => $eDataFieldId]));
+        }
 
-        return ['e_model_id' => $updated?->e_model_id, 'ordre' => max(1, $ordre)];
+        $model = $this->yamlRepo->findModelById((int) $field['model_id']);
+        if (!$model) {
+            throw new BlException(__('Entité parente introuvable.'));
+        }
+
+        $fields = $model['fields'];
+        usort($fields, static function (array $a, array $b): int {
+            $orderA = (int) ($a['directives']['display_order'] ?? $a['field_order'] ?? 9999);
+            $orderB = (int) ($b['directives']['display_order'] ?? $b['field_order'] ?? 9999);
+            return [$orderA, $a['id']] <=> [$orderB, $b['id']];
+        });
+
+        $currentIdx = null;
+        foreach ($fields as $idx => $f) {
+            if ((int) $f['id'] === $eDataFieldId) {
+                $currentIdx = $idx;
+                break;
+            }
+        }
+        if ($currentIdx === null) {
+            throw new BlException(__('Attribut introuvable dans l\'entité.'));
+        }
+
+        $moved = array_splice($fields, $currentIdx, 1)[0];
+        $targetIdx = max(0, min(count($fields), $ordre - 1));
+        array_splice($fields, $targetIdx, 0, [$moved]);
+
+        $entityDoc = $this->yamlRepo->readEntityYaml($model['package_name'], $model['name']);
+        foreach ($fields as $pos => $f) {
+            $sec = !empty($f['is_relation']) ? 'relations' : 'attributes';
+            $key = (string) $f['key'];
+            $entityDoc[$sec][$key] = is_array($entityDoc[$sec][$key] ?? null) ? $entityDoc[$sec][$key] : [];
+            $entityDoc[$sec][$key]['display_order'] = $pos + 1;
+        }
+
+        $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $entityDoc);
+
+        return ['e_model_id' => (int) $model['id'], 'ordre' => $targetIdx + 1, 'saved_to_yaml' => true];
     }
 }

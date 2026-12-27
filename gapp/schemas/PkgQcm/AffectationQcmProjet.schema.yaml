@@ -1,0 +1,82 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: AffectationQcmProjet
+module: PkgQcm
+table: affectation_qcm_projets
+is_pivot: false
+columns:
+  id:
+    reference: AffectationQcmProjet_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: AffectationQcmProjet_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  qcm_id:
+    reference: AffectationQcmProjet_qcm_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: qcm
+  affectation_projet_id:
+    reference: AffectationQcmProjet_affectation_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 4
+    relation: affectation_projet
+  date_affectation:
+    reference: AffectationQcmProjet_date_affectation
+    type: Date
+    nullable: true
+    field_order: 5
+  created_at:
+    reference: AffectationQcmProjet_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: AffectationQcmProjet_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+  saise_automatique_note_qcm:
+    reference: AffectationQcmProjet_saise_automatique_note_qcm
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 8
+relations:
+  qcm:
+    reference: affectation_qcm_projets_qcms_qcm_id_m2o
+    field_reference: AffectationQcmProjet_qcm_id
+    field_name: qcm_id
+    type: ManyToOne
+    target: Qcm
+    column_name: qcm_id
+    referenced_table: qcms
+    referenced_column: id
+    field_order: 3
+  affectation_projet:
+    reference: affectation_qcm_projets_affectation_projets_affectation_projet_id_m2o
+    field_reference: AffectationQcmProjet_affectation_projet_id
+    field_name: affectation_projet_id
+    type: ManyToOne
+    target: AffectationProjet
+    column_name: affectation_projet_id
+    referenced_table: affectation_projets
+    referenced_column: id
+    field_order: 4
+  realisation_qcms:
+    reference: realisation_qcms_affectation_qcm_projets_affectation_qcm_projet_id_m2o
+    field_reference: affectation_qcm_projets_hasMany_realisation_qcms_affectation_qcm_projet_id
+    field_name: RealisationQcm
+    type: HasMany
+    target: RealisationQcm
+    column_name: affectation_qcm_projet_id
+    referenced_table: affectation_qcm_projets
+    referenced_column: id
+    field_order: 9

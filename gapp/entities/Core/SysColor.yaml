@@ -1,0 +1,161 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 6
+  hidden_in_menu: false
+  custom_actions:
+    header: true
+  record_title_field: name
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  name:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  hex:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 4
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 5
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 6
+relations:
+  equipe_projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 7
+    display: relation_manager_tab
+  etat_evaluation_projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 8
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  etat_realisation_chapitres:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 8
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  etat_realisation_competences:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 9
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  etat_realisation_micro_competences:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 9
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  etat_realisation_modules:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 11
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  etat_realisation_qcms:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 12
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  etat_realisation_taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 7
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  etat_realisation_uas:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 11
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  etats_realisation_projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 10
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  sys_models:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 7
+    display: relation_manager_tab
+  sys_modules:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 8
+    display: relation_manager_tab
+  widgets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 13
+    display: relation_manager_tab
+  workflow_taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 19
+    display: relation_manager_tab

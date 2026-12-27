@@ -46,6 +46,7 @@ class StudioWorkspaceController extends Controller
         return view('PkgGapp::gappStudio.index', [
             'catalog' => $catalog,
             'initialWorkspace' => $initialWorkspace,
+            'projectMetadata' => $this->catalogService->getProjectDirectives(),
             'definitionsCatalog' => $this->catalogService->getDefinitionsCatalog(),
             'uiTabsConfig' => $this->catalogService->getUiTabsConfig(),
             'metadataGuides' => $this->guideService->getAllGuidesKeyedByDefinitionId(),

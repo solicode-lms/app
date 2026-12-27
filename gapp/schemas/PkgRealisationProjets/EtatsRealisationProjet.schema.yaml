@@ -1,0 +1,83 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: EtatsRealisationProjet
+module: PkgRealisationProjets
+table: etats_realisation_projets
+is_pivot: false
+columns:
+  id:
+    reference: EtatsRealisationProjet_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  ordre:
+    reference: EtatsRealisationProjet_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 2
+  code:
+    reference: EtatsRealisationProjet_code
+    type: String
+    nullable: false
+    unique: true
+    field_order: 3
+  titre:
+    reference: EtatsRealisationProjet_titre
+    type: String
+    nullable: false
+    field_order: 4
+  description:
+    reference: EtatsRealisationProjet_description
+    type: Text
+    nullable: true
+    field_order: 5
+  reference:
+    reference: EtatsRealisationProjet_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6
+  sys_color_id:
+    reference: EtatsRealisationProjet_sys_color_id
+    type: ManyToOne
+    nullable: true
+    field_order: 7
+    relation: sys_color
+  is_editable_by_formateur:
+    reference: EtatsRealisationProjet_is_editable_by_formateur
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 8
+  created_at:
+    reference: EtatsRealisationProjet_created_at
+    type: Date
+    nullable: true
+    field_order: 9
+  updated_at:
+    reference: EtatsRealisationProjet_updated_at
+    type: Date
+    nullable: true
+    field_order: 10
+relations:
+  sys_color:
+    reference: etats_realisation_projets_sys_colors_sys_color_id_m2o
+    field_reference: EtatsRealisationProjet_sys_color_id
+    field_name: sys_color_id
+    type: ManyToOne
+    target: SysColor
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 7
+  realisation_projets:
+    reference: realisation_projets_etats_realisation_projets_etats_realisation_projet_id_m2o
+    field_reference: etats_realisation_projets_hasMany_realisation_projets_etats_realisation_projet_id
+    field_name: RealisationProjet
+    type: HasMany
+    target: RealisationProjet
+    column_name: etats_realisation_projet_id
+    referenced_table: etats_realisation_projets
+    referenced_column: id
+    field_order: 11

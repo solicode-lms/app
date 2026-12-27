@@ -1,0 +1,78 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: CritereEvaluation
+module: PkgCompetences
+table: critere_evaluations
+is_pivot: false
+columns:
+  id:
+    reference: CritereEvaluation_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: CritereEvaluation_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  intitule:
+    reference: CritereEvaluation_intitule
+    type: Text
+    nullable: false
+    field_order: 3
+  bareme:
+    reference: CritereEvaluation_bareme
+    type: Float
+    nullable: false
+    default: '1'
+    field_order: 4
+  ordre:
+    reference: CritereEvaluation_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 5
+  phase_evaluation_id:
+    reference: CritereEvaluation_phase_evaluation_id
+    type: ManyToOne
+    nullable: false
+    field_order: 6
+    relation: phase_evaluation
+  unite_apprentissage_id:
+    reference: CritereEvaluation_unite_apprentissage_id
+    type: ManyToOne
+    nullable: false
+    field_order: 7
+    relation: unite_apprentissage
+  created_at:
+    reference: CritereEvaluation_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: CritereEvaluation_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  phase_evaluation:
+    reference: critere_evaluations_phase_evaluations_phase_evaluation_id_m2o
+    field_reference: CritereEvaluation_phase_evaluation_id
+    field_name: phase_evaluation_id
+    type: ManyToOne
+    target: PhaseEvaluation
+    column_name: phase_evaluation_id
+    referenced_table: phase_evaluations
+    referenced_column: id
+    field_order: 6
+  unite_apprentissage:
+    reference: critere_evaluations_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: CritereEvaluation_unite_apprentissage_id
+    field_name: unite_apprentissage_id
+    type: ManyToOne
+    target: UniteApprentissage
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 7

@@ -1,0 +1,32 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: FeaturePermission
+module: Core
+table: feature_permission
+is_pivot: true
+columns:
+  id:
+    reference: FeaturePermission_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  feature_id:
+    reference: FeaturePermission_feature_id
+    type: Integer
+    nullable: false
+    field_order: 2
+  permission_id:
+    reference: FeaturePermission_permission_id
+    type: Integer
+    nullable: false
+    field_order: 3
+  created_at:
+    reference: FeaturePermission_created_at
+    type: Date
+    nullable: true
+    field_order: 4
+  updated_at:
+    reference: FeaturePermission_updated_at
+    type: Date
+    nullable: true
+    field_order: 5

@@ -1,0 +1,94 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: AnneeFormation
+module: PkgFormation
+table: annee_formations
+is_pivot: false
+columns:
+  id:
+    reference: AnneeFormation_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  titre:
+    reference: AnneeFormation_titre
+    type: String
+    nullable: false
+    field_order: 2
+  date_debut:
+    reference: AnneeFormation_date_debut
+    type: Date
+    nullable: false
+    field_order: 3
+  date_fin:
+    reference: AnneeFormation_date_fin
+    type: Date
+    nullable: false
+    field_order: 4
+  reference:
+    reference: AnneeFormation_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 5
+  created_at:
+    reference: AnneeFormation_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: AnneeFormation_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+relations:
+  affectation_projets:
+    reference: affectation_projets_annee_formations_annee_formation_id_m2o
+    field_reference: annee_formations_hasMany_affectation_projets_annee_formation_id
+    field_name: AffectationProjet
+    type: HasMany
+    target: AffectationProjet
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 8
+  bordereaux_officiels:
+    reference: bordereaux_officiels_annee_formations_annee_formation_id_m2o
+    field_reference: annee_formations_hasMany_bordereaux_officiels_annee_formation_id
+    field_name: BordereauxOfficiel
+    type: HasMany
+    target: BordereauxOfficiel
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 9
+  emploi_temps:
+    reference: emploi_temps_annee_formations_annee_formation_id_m2o
+    field_reference: annee_formations_hasMany_emploi_temps_annee_formation_id
+    field_name: EmploiTemp
+    type: HasMany
+    target: EmploiTemp
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 10
+  groupes:
+    reference: groupes_annee_formations_annee_formation_id_m2o
+    field_reference: annee_formations_hasMany_groupes_annee_formation_id
+    field_name: Groupe
+    type: HasMany
+    target: Groupe
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 11
+  session_formations:
+    reference: session_formations_annee_formations_annee_formation_id_m2o
+    field_reference: annee_formations_hasMany_session_formations_annee_formation_id
+    field_name: SessionFormation
+    type: HasMany
+    target: SessionFormation
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 12

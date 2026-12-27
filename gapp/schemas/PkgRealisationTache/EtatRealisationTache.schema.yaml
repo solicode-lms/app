@@ -1,0 +1,119 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: EtatRealisationTache
+module: PkgRealisationTache
+table: etat_realisation_taches
+is_pivot: false
+columns:
+  id:
+    reference: EtatRealisationTache_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  nom:
+    reference: EtatRealisationTache_nom
+    type: String
+    nullable: false
+    field_order: 2
+  description:
+    reference: EtatRealisationTache_description
+    type: Text
+    nullable: true
+    field_order: 3
+  is_editable_only_by_formateur:
+    reference: EtatRealisationTache_is_editable_only_by_formateur
+    type: Boolean
+    nullable: true
+    default: '0'
+    field_order: 4
+  reference:
+    reference: EtatRealisationTache_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 5
+  formateur_id:
+    reference: EtatRealisationTache_formateur_id
+    type: ManyToOne
+    nullable: false
+    field_order: 6
+    relation: formateur
+  sys_color_id:
+    reference: EtatRealisationTache_sys_color_id
+    type: ManyToOne
+    nullable: false
+    field_order: 7
+    relation: sys_color
+  created_at:
+    reference: EtatRealisationTache_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: EtatRealisationTache_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+  workflow_tache_id:
+    reference: EtatRealisationTache_workflow_tache_id
+    type: ManyToOne
+    nullable: false
+    field_order: 10
+    relation: workflow_tache
+  ordre:
+    reference: EtatRealisationTache_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 11
+relations:
+  formateur:
+    reference: etat_realisation_taches_formateurs_formateur_id_m2o
+    field_reference: EtatRealisationTache_formateur_id
+    field_name: formateur_id
+    type: ManyToOne
+    target: Formateur
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 6
+  sys_color:
+    reference: etat_realisation_taches_sys_colors_sys_color_id_m2o
+    field_reference: EtatRealisationTache_sys_color_id
+    field_name: sys_color_id
+    type: ManyToOne
+    target: SysColor
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 7
+  workflow_tache:
+    reference: etat_realisation_taches_workflow_taches_workflow_tache_id_m2o
+    field_reference: EtatRealisationTache_workflow_tache_id
+    field_name: workflow_tache_id
+    type: ManyToOne
+    target: WorkflowTache
+    column_name: workflow_tache_id
+    referenced_table: workflow_taches
+    referenced_column: id
+    field_order: 10
+  presence_tache_absences:
+    reference: presence_tache_absences_etat_realisation_taches_ancien_etat_realisation_tache_id_m2o
+    field_reference: etat_realisation_taches_hasMany_presence_tache_absences_ancien_etat_realisation_tache_id
+    field_name: PresenceTacheAbsence
+    type: HasMany
+    target: PresenceTacheAbsence
+    column_name: ancien_etat_realisation_tache_id
+    referenced_table: etat_realisation_taches
+    referenced_column: id
+    field_order: 12
+  realisation_taches:
+    reference: realisation_taches_etat_realisation_taches_etat_realisation_tache_id_m2o
+    field_reference: etat_realisation_taches_hasMany_realisation_taches_etat_realisation_tache_id
+    field_name: RealisationTache
+    type: HasMany
+    target: RealisationTache
+    column_name: etat_realisation_tache_id
+    referenced_table: etat_realisation_taches
+    referenced_column: id
+    field_order: 13

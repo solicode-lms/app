@@ -1,0 +1,217 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Tache
+module: PkgCreationTache
+table: taches
+is_pivot: false
+columns:
+  id:
+    reference: Tache_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  titre:
+    reference: Tache_titre
+    type: String
+    nullable: false
+    field_order: 2
+  description:
+    reference: Tache_description
+    type: Text
+    nullable: true
+    field_order: 3
+  dateDebut:
+    reference: Tache_dateDebut
+    type: Date
+    nullable: true
+    field_order: 4
+  dateFin:
+    reference: Tache_dateFin
+    type: Date
+    nullable: true
+    field_order: 5
+  reference:
+    reference: Tache_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6
+  ordre:
+    reference: Tache_ordre
+    type: Integer
+    nullable: true
+    field_order: 7
+  priorite:
+    reference: Tache_priorite
+    type: Integer
+    nullable: true
+    field_order: 8
+  projet_id:
+    reference: Tache_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 9
+    relation: projet
+  equipe_projet_id:
+    reference: Tache_equipe_projet_id
+    type: ManyToOne
+    nullable: true
+    field_order: 10
+    relation: equipe_projet
+  phase_projet_id:
+    reference: Tache_phase_projet_id
+    type: ManyToOne
+    nullable: true
+    field_order: 11
+    relation: phase_projet
+  note:
+    reference: Tache_note
+    type: Float
+    nullable: true
+    field_order: 12
+  is_live_coding_task:
+    reference: Tache_is_live_coding_task
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 13
+  seuil_live_coding:
+    reference: Tache_seuil_live_coding
+    type: Integer
+    nullable: true
+    field_order: 14
+  created_at:
+    reference: Tache_created_at
+    type: Date
+    nullable: true
+    field_order: 15
+  updated_at:
+    reference: Tache_updated_at
+    type: Date
+    nullable: true
+    field_order: 16
+  phase_evaluation_id:
+    reference: Tache_phase_evaluation_id
+    type: ManyToOne
+    nullable: true
+    field_order: 17
+    relation: phase_evaluation
+  chapitre_id:
+    reference: Tache_chapitre_id
+    type: ManyToOne
+    nullable: true
+    field_order: 18
+    relation: chapitre
+  mobilisation_ua_id:
+    reference: Tache_mobilisation_ua_id
+    type: ManyToOne
+    nullable: true
+    field_order: 19
+    relation: mobilisation_ua
+  projet_origine_note_id:
+    reference: Tache_projet_origine_note_id
+    type: ManyToOne
+    nullable: true
+    field_order: 20
+    relation: projet_origine_note
+relations:
+  projet:
+    reference: taches_projets_projet_id_m2o
+    field_reference: Tache_projet_id
+    field_name: projet_id
+    type: ManyToOne
+    target: Projet
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 9
+  equipe_projet:
+    reference: taches_equipe_projets_equipe_projet_id_m2o
+    field_reference: Tache_equipe_projet_id
+    field_name: equipe_projet_id
+    type: ManyToOne
+    target: EquipeProjet
+    column_name: equipe_projet_id
+    referenced_table: equipe_projets
+    referenced_column: id
+    field_order: 10
+  phase_projet:
+    reference: taches_phase_projets_phase_projet_id_m2o
+    field_reference: Tache_phase_projet_id
+    field_name: phase_projet_id
+    type: ManyToOne
+    target: PhaseProjet
+    column_name: phase_projet_id
+    referenced_table: phase_projets
+    referenced_column: id
+    field_order: 11
+  phase_evaluation:
+    reference: taches_phase_evaluations_phase_evaluation_id_m2o
+    field_reference: Tache_phase_evaluation_id
+    field_name: phase_evaluation_id
+    type: ManyToOne
+    target: PhaseEvaluation
+    column_name: phase_evaluation_id
+    referenced_table: phase_evaluations
+    referenced_column: id
+    field_order: 17
+  chapitre:
+    reference: taches_chapitres_chapitre_id_m2o
+    field_reference: Tache_chapitre_id
+    field_name: chapitre_id
+    type: ManyToOne
+    target: Chapitre
+    column_name: chapitre_id
+    referenced_table: chapitres
+    referenced_column: id
+    field_order: 18
+  mobilisation_ua:
+    reference: taches_mobilisation_uas_mobilisation_ua_id_m2o
+    field_reference: Tache_mobilisation_ua_id
+    field_name: mobilisation_ua_id
+    type: ManyToOne
+    target: MobilisationUa
+    column_name: mobilisation_ua_id
+    referenced_table: mobilisation_uas
+    referenced_column: id
+    field_order: 19
+  projet_origine_note:
+    reference: taches_projets_projet_origine_note_id_m2o
+    field_reference: Tache_projet_origine_note_id
+    field_name: projet_origine_note_id
+    type: ManyToOne
+    target: Projet
+    column_name: projet_origine_note_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 20
+  livrables:
+    reference: taches_livrables_livrable_tache_m2m
+    field_reference: taches_livrables_livrable_tache_m2m_m2m
+    field_name: Livrable
+    type: ManyToMany
+    target: Livrable
+    column_name: tache_id
+    through: livrable_tache
+    with_column: livrable_id
+    field_order: 21
+  realisation_taches:
+    reference: realisation_taches_taches_tache_id_m2o
+    field_reference: taches_hasMany_realisation_taches_tache_id
+    field_name: RealisationTache
+    type: HasMany
+    target: RealisationTache
+    column_name: tache_id
+    referenced_table: taches
+    referenced_column: id
+    field_order: 22
+  tache_affectations:
+    reference: tache_affectations_taches_tache_id_m2o
+    field_reference: taches_hasMany_tache_affectations_tache_id
+    field_name: TacheAffectation
+    type: HasMany
+    target: TacheAffectation
+    column_name: tache_id
+    referenced_table: taches
+    referenced_column: id
+    field_order: 23

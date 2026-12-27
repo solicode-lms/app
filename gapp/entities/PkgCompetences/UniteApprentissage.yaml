@@ -1,0 +1,121 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 74
+  hidden_in_menu: true
+  form_mode: fullscreen
+  record_title_field: code
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 13
+    required: true
+  code:
+    col_span: 6
+    sortable: true
+    display_order: 2
+  type_ua:
+    col_span: 6
+    sortable: true
+    display_order: 3
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 14
+    required: true
+  nom:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+  lien:
+    col_span: 0
+    table_visible: true
+    sortable: true
+    display_order: 6
+    nature: false
+  description:
+    widget: richtext
+    col_span: 12
+    display_order: 12
+  ordre:
+    hidden_on:
+      - view
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 1
+    nature:
+      nature: ordre
+    required: true
+  micro_competence_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 5
+    required: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 15
+  nom_filiere:
+    hidden_on:
+      - create
+      - edit
+      - view
+    sortable: true
+    display_order: 4
+    required: true
+    relation_filter: true
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 16
+relations:
+  alignement_uas:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    display_order: 7
+  chapitres:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    table_visible: true
+    display_order: 8
+    display: relation_manager_tab
+  critere_evaluations:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    display_order: 9
+    display: relation_manager_tab
+  mobilisation_uas:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    display_order: 11
+  questions:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 15
+    display: relation_manager_tab
+  realisation_uas:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    display_order: 10

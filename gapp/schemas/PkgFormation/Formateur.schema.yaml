@@ -1,0 +1,206 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Formateur
+module: PkgFormation
+table: formateurs
+is_pivot: false
+columns:
+  id:
+    reference: Formateur_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  matricule:
+    reference: Formateur_matricule
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  nom:
+    reference: Formateur_nom
+    type: String
+    nullable: false
+    field_order: 3
+  prenom:
+    reference: Formateur_prenom
+    type: String
+    nullable: false
+    field_order: 4
+  prenom_arab:
+    reference: Formateur_prenom_arab
+    type: String
+    nullable: true
+    field_order: 5
+  nom_arab:
+    reference: Formateur_nom_arab
+    type: String
+    nullable: true
+    field_order: 6
+  email:
+    reference: Formateur_email
+    type: String
+    nullable: true
+    field_order: 7
+  tele_num:
+    reference: Formateur_tele_num
+    type: String
+    nullable: true
+    field_order: 8
+  adresse:
+    reference: Formateur_adresse
+    type: String
+    nullable: true
+    field_order: 9
+  diplome:
+    reference: Formateur_diplome
+    type: String
+    nullable: true
+    field_order: 10
+  echelle:
+    reference: Formateur_echelle
+    type: Integer
+    nullable: true
+    field_order: 11
+  echelon:
+    reference: Formateur_echelon
+    type: Integer
+    nullable: true
+    field_order: 12
+  profile_image:
+    reference: Formateur_profile_image
+    type: String
+    nullable: true
+    field_order: 13
+  user_id:
+    reference: Formateur_user_id
+    type: ManyToOne
+    nullable: true
+    field_order: 14
+    relation: user
+  reference:
+    reference: Formateur_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 15
+  created_at:
+    reference: Formateur_created_at
+    type: Date
+    nullable: true
+    field_order: 16
+  updated_at:
+    reference: Formateur_updated_at
+    type: Date
+    nullable: true
+    field_order: 17
+relations:
+  user:
+    reference: formateurs_users_user_id_m2o
+    field_reference: Formateur_user_id
+    field_name: user_id
+    type: ManyToOne
+    target: User
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 14
+  chapitres:
+    reference: chapitres_formateurs_formateur_id_m2o
+    field_reference: formateurs_hasMany_chapitres_formateur_id
+    field_name: Chapitre
+    type: HasMany
+    target: Chapitre
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 18
+  commentaire_realisation_taches:
+    reference: commentaire_realisation_taches_formateurs_formateur_id_m2o
+    field_reference: formateurs_hasMany_commentaire_realisation_taches_formateur_id
+    field_name: CommentaireRealisationTache
+    type: HasMany
+    target: CommentaireRealisationTache
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 19
+  emploi_temps:
+    reference: emploi_temps_formateurs_formateur_id_m2o
+    field_reference: formateurs_hasMany_emploi_temps_formateur_id
+    field_name: EmploiTemp
+    type: HasMany
+    target: EmploiTemp
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 20
+  etat_realisation_taches:
+    reference: etat_realisation_taches_formateurs_formateur_id_m2o
+    field_reference: formateurs_hasMany_etat_realisation_taches_formateur_id
+    field_name: EtatRealisationTache
+    type: HasMany
+    target: EtatRealisationTache
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 21
+  groupes:
+    reference: formateurs_groupes_formateur_groupe_m2m
+    field_reference: formateurs_groupes_formateur_groupe_m2m_m2m
+    field_name: Groupe
+    type: ManyToMany
+    target: Groupe
+    column_name: formateur_id
+    through: formateur_groupe
+    with_column: groupe_id
+    field_order: 22
+  specialites:
+    reference: formateurs_specialites_formateur_specialite_m2m
+    field_reference: formateurs_specialites_formateur_specialite_m2m_m2m
+    field_name: Specialite
+    type: ManyToMany
+    target: Specialite
+    column_name: formateur_id
+    through: formateur_specialite
+    with_column: specialite_id
+    field_order: 23
+  log_activite_formateurs:
+    reference: log_activite_formateurs_formateurs_formateur_id_m2o
+    field_reference: formateurs_hasMany_log_activite_formateurs_formateur_id
+    field_name: LogActiviteFormateur
+    type: HasMany
+    target: LogActiviteFormateur
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 24
+  projets:
+    reference: projets_formateurs_formateur_id_m2o
+    field_reference: formateurs_hasMany_projets_formateur_id
+    field_name: Projet
+    type: HasMany
+    target: Projet
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 25
+  qcms:
+    reference: qcms_formateurs_formateur_id_m2o
+    field_reference: formateurs_hasMany_qcms_formateur_id
+    field_name: Qcm
+    type: HasMany
+    target: Qcm
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 26
+  suivi_accompagnements:
+    reference: suivi_accompagnements_formateurs_formateur_id_m2o
+    field_reference: formateurs_hasMany_suivi_accompagnements_formateur_id
+    field_name: SuiviAccompagnement
+    type: HasMany
+    target: SuiviAccompagnement
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 27

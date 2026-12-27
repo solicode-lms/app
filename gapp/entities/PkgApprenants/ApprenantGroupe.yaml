@@ -1,0 +1,24 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  creation_order: 27
+  icon: fas fa-table
+  hidden_in_menu: false
+attributes:
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 1
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 2
+  groupe_id:
+    col_span: 6
+    sortable: true
+    display_order: 3
+    required: true
+  apprenant_id:
+    col_span: 6
+    sortable: true
+    display_order: 4
+    required: true

@@ -1,0 +1,216 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Projet
+module: PkgCreationProjet
+table: projets
+is_pivot: false
+columns:
+  id:
+    reference: Projet_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  titre:
+    reference: Projet_titre
+    type: String
+    nullable: false
+    field_order: 2
+  groupe_id:
+    reference: Projet_groupe_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: groupe
+  travail_a_faire:
+    reference: Projet_travail_a_faire
+    type: Text
+    nullable: false
+    field_order: 4
+  critere_de_travail:
+    reference: Projet_critere_de_travail
+    type: Text
+    nullable: false
+    field_order: 5
+  description:
+    reference: Projet_description
+    type: Text
+    nullable: true
+    field_order: 6
+  formateur_id:
+    reference: Projet_formateur_id
+    type: ManyToOne
+    nullable: false
+    field_order: 7
+    relation: formateur
+  filiere_id:
+    reference: Projet_filiere_id
+    type: ManyToOne
+    nullable: false
+    field_order: 8
+    relation: filiere
+  session_formation_id:
+    reference: Projet_session_formation_id
+    type: ManyToOne
+    nullable: true
+    field_order: 9
+    relation: session_formation
+  reference:
+    reference: Projet_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 10
+  ordre:
+    reference: Projet_ordre
+    type: Integer
+    nullable: true
+    field_order: 11
+  created_at:
+    reference: Projet_created_at
+    type: Date
+    nullable: true
+    field_order: 12
+  updated_at:
+    reference: Projet_updated_at
+    type: Date
+    nullable: true
+    field_order: 13
+  is_auto_insert_chapitres:
+    reference: Projet_is_auto_insert_chapitres
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 14
+  is_auto_calcule_note_realisation:
+    reference: Projet_is_auto_calcule_note_realisation
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 15
+  is_session_formation:
+    reference: Projet_is_session_formation
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 16
+relations:
+  groupe:
+    reference: projets_groupes_groupe_id_m2o
+    field_reference: Projet_groupe_id
+    field_name: groupe_id
+    type: ManyToOne
+    target: Groupe
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 3
+  formateur:
+    reference: projets_formateurs_formateur_id_m2o
+    field_reference: Projet_formateur_id
+    field_name: formateur_id
+    type: ManyToOne
+    target: Formateur
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 7
+  filiere:
+    reference: projets_filieres_filiere_id_m2o
+    field_reference: Projet_filiere_id
+    field_name: filiere_id
+    type: ManyToOne
+    target: Filiere
+    column_name: filiere_id
+    referenced_table: filieres
+    referenced_column: id
+    field_order: 8
+  session_formation:
+    reference: projets_session_formations_session_formation_id_m2o
+    field_reference: Projet_session_formation_id
+    field_name: session_formation_id
+    type: ManyToOne
+    target: SessionFormation
+    column_name: session_formation_id
+    referenced_table: session_formations
+    referenced_column: id
+    field_order: 9
+  affectation_projets:
+    reference: affectation_projets_projets_projet_id_m2o
+    field_reference: projets_hasMany_affectation_projets_projet_id
+    field_name: AffectationProjet
+    type: HasMany
+    target: AffectationProjet
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 17
+  equipe_projets:
+    reference: equipe_projets_projets_projet_id_m2o
+    field_reference: projets_hasMany_equipe_projets_projet_id
+    field_name: EquipeProjet
+    type: HasMany
+    target: EquipeProjet
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 18
+  groupe_dashboard_configs:
+    reference: groupe_dashboard_configs_projets_projet_actif_id_m2o
+    field_reference: projets_hasMany_groupe_dashboard_configs_projet_actif_id
+    field_name: GroupeDashboardConfig
+    type: HasMany
+    target: GroupeDashboardConfig
+    column_name: projet_actif_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 19
+  livrables:
+    reference: livrables_projets_projet_id_m2o
+    field_reference: projets_hasMany_livrables_projet_id
+    field_name: Livrable
+    type: HasMany
+    target: Livrable
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 20
+  mobilisation_uas:
+    reference: mobilisation_uas_projets_projet_id_m2o
+    field_reference: projets_hasMany_mobilisation_uas_projet_id
+    field_name: MobilisationUa
+    type: HasMany
+    target: MobilisationUa
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 21
+  resources:
+    reference: resources_projets_projet_id_m2o
+    field_reference: projets_hasMany_resources_projet_id
+    field_name: Resource
+    type: HasMany
+    target: Resource
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 22
+  taches:
+    reference: taches_projets_projet_id_m2o
+    field_reference: projets_hasMany_taches_projet_id
+    field_name: Tache
+    type: HasMany
+    target: Tache
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 23
+  taches_by_projet_origine_note:
+    reference: taches_projets_projet_origine_note_id_m2o
+    field_reference: projets_hasMany_taches_projet_origine_note_id
+    field_name: Tache
+    type: HasMany
+    target: Tache
+    column_name: projet_origine_note_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 24

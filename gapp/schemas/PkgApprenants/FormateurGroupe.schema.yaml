@@ -1,0 +1,26 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: FormateurGroupe
+module: PkgApprenants
+table: formateur_groupe
+is_pivot: true
+columns:
+  created_at:
+    reference: FormateurGroupe_created_at
+    type: Date
+    nullable: true
+    field_order: 1
+  updated_at:
+    reference: FormateurGroupe_updated_at
+    type: Date
+    nullable: true
+    field_order: 2
+  groupe_id:
+    reference: FormateurGroupe_groupe_id
+    type: Integer
+    nullable: false
+    field_order: 3
+  formateur_id:
+    reference: FormateurGroupe_formateur_id
+    type: Integer
+    nullable: false
+    field_order: 4

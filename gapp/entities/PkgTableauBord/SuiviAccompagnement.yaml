@@ -1,0 +1,153 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 10
+  icon: fas fa-table
+  hidden_in_menu: false
+  data_scope:
+    - role: formateur
+      dataScope: scope
+      userModelName: Formateur
+      ownerRelationPath: formateur.user
+  system_context_scope:
+    - key: annee_formation
+      column: annee_formation_id
+      resolver: Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId
+      autoFilter: true
+      hideInForm: false
+      relationPath: realisationTache.realisationProjet.affectationProjet
+      hideInFilters: false
+      immutableOnUpdate: false
+      autoAssignOnCreate: false
+  sections:
+    cible:
+      label: Cible
+      order: 1
+    accompagnement:
+      label: Accompagnement
+      order: 2
+  table_column_groups:
+    suivi_notes:
+      label: Diagnostic / Constat
+      order: 3
+      wrapText: true
+    apprenant_tache:
+      label: Apprenant / Tâche
+      order: 1
+      wrapText: true
+attributes:
+  id:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  realisation_tache_id:
+    col_span: 6
+    section: cible
+    order: 1
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 2
+    table_column_group: apprenant_tache
+    table_column_order: 1
+    required: true
+    editable_for:
+      roles: formateur
+  formateur_id:
+    col_span: 6
+    section: cible
+    order: 2
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    table_column_group: apprenant_tache
+    table_column_order: 2
+    required: true
+    editable_for:
+      roles: formateur
+  type_remediation:
+    col_span: 4
+    section: accompagnement
+    order: 1
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+    editable_for:
+      roles: formateur
+  diagnostic:
+    widget: richtext
+    col_span: 6
+    section: accompagnement
+    order: 4
+    display_order: 5
+    table_column_group: suivi_notes
+    table_column_order: 1
+    editable_for:
+      roles: formateur
+  constat_accompagnement:
+    widget: richtext
+    col_span: 6
+    section: accompagnement
+    order: 5
+    display_order: 6
+    table_column_group: suivi_notes
+    table_column_order: 2
+    editable_for:
+      roles: formateur
+  est_resolu:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 7
+    required: true
+  est_traite:
+    col_span: 4
+    section: accompagnement
+    order: 2
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+    editable_for:
+      roles: formateur
+  traite_le:
+    col_span: 4
+    section: accompagnement
+    order: 3
+    table_visible: true
+    sortable: true
+    display_order: 5
+    editable_for:
+      roles: formateur
+  reference:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 10
+    required: true
+  created_at:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 11
+  updated_at:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 12

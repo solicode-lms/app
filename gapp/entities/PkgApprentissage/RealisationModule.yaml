@@ -1,0 +1,149 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 93
+  hidden_in_menu: false
+  form_mode: fullscreen
+  custom_actions:
+    header: false
+    row:
+      - icon: fas fa-sitemap
+        title: Ouvrir la compétence / micro-compétence associée
+        urlField: drilldown_index_url
+        visibleIf: permissions.show && canItem('view', item.id) && item.drilldown_index_url
+        actionType: link
+        buttonClass: aui-btn-soft
+        generateBackend: false
+  data_scope: true
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 12
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 13
+    required: true
+  date_debut:
+    col_span: 6
+    sortable: true
+    display_order: 9
+  date_fin:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 10
+  progression_cache:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    nature: true
+    required: true
+    override_view: progression_cache
+  note_cache:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 5
+    override_view: note_cache
+  bareme_cache:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 6
+  bareme_non_evalue_cache:
+    col_span: 6
+    sortable: true
+    display_order: 8
+    required: true
+  note_cc_officielle:
+    col_span: 6
+    sortable: true
+    display_order: 9
+  note_efm_officielle:
+    col_span: 6
+    sortable: true
+    display_order: 10
+  statut_docimologique:
+    col_span: 6
+    sortable: true
+    display_order: 11
+    required: true
+  commentaire_formateur:
+    hidden_on:
+      - view
+    widget: richtext
+    col_span: 12
+    display_order: 8
+  dernier_update:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  apprenant_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+    relation_filter: false
+  module_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 1
+    required: true
+    override_view: module_id
+    relation_filter: false
+  etat_realisation_module_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 4
+    nature:
+      nature: badge
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 14
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 15
+  progression_ideal_cache:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 15
+    required: true
+  taux_rythme_cache:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 16
+    nature: true
+    required: true
+  pourcentage_non_valide_cache:
+    col_span: 6
+    sortable: true
+    display_order: 17
+    required: true
+relations:
+  realisation_competences:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 11
+    display: relation_manager_tab

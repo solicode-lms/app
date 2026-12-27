@@ -1,0 +1,168 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 86
+  hidden_in_menu: false
+  form_mode: fullscreen
+  system_context_scope:
+    - key: annee_formation
+      column: annee_formation_id
+      resolver: Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId
+      autoFilter: true
+      hideInForm: true
+      relationPath: null
+      hideInFilters: true
+      immutableOnUpdate: true
+      autoAssignOnCreate: true
+  sections: true
+  record_title_field: code
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 20
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 16
+    required: true
+  code:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 3
+  titre:
+    col_span: 0
+    section: true
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  ordre:
+    hidden_on:
+      - view
+    col_span: 0
+    table_visible: true
+    sortable: true
+    display_order: 1
+    nature:
+      nature: ordre
+    required: true
+  date_debut:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 13
+  date_fin:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 14
+  jour_feries_vacances:
+    hidden_on:
+      - view
+    widget: richtext
+    col_span: 12
+    display_order: 15
+  thematique:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 3
+  objectifs_pedagogique:
+    widget: richtext
+    col_span: 12
+    section: true
+    table_visible: true
+    display_order: 5
+    required: true
+  remarques:
+    widget: richtext
+    col_span: 12
+    section: true
+    display_order: 12
+  titre_prototype:
+    col_span: 6
+    section: true
+    sortable: true
+    display_order: 6
+    required: true
+  description_prototype:
+    widget: richtext
+    col_span: 12
+    section: true
+    display_order: 7
+    required: true
+  contraintes_prototype:
+    widget: richtext
+    col_span: 12
+    section: true
+    display_order: 8
+  titre_projet:
+    col_span: 6
+    section: true
+    sortable: true
+    display_order: 9
+    required: true
+  description_projet:
+    widget: richtext
+    col_span: 12
+    section: true
+    display_order: 10
+    required: true
+  contraintes_projet:
+    widget: richtext
+    col_span: 12
+    section: true
+    display_order: 11
+  filiere_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 4
+  annee_formation_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 19
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 17
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 18
+relations:
+  alignement_uas:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    section: true
+    table_visible: true
+    display_order: 21
+    display: relation_manager_tab
+  livrable_sessions:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 22
+    display: relation_manager_tab
+  projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 23
+    display: relation_manager_tab

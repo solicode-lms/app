@@ -1,0 +1,72 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: AlignementUa
+module: PkgSessions
+table: alignement_uas
+is_pivot: false
+columns:
+  id:
+    reference: AlignementUa_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: AlignementUa_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  description:
+    reference: AlignementUa_description
+    type: Text
+    nullable: true
+    field_order: 3
+  ordre:
+    reference: AlignementUa_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 4
+  unite_apprentissage_id:
+    reference: AlignementUa_unite_apprentissage_id
+    type: ManyToOne
+    nullable: false
+    field_order: 5
+    relation: unite_apprentissage
+  session_formation_id:
+    reference: AlignementUa_session_formation_id
+    type: ManyToOne
+    nullable: true
+    field_order: 6
+    relation: session_formation
+  created_at:
+    reference: AlignementUa_created_at
+    type: Date
+    nullable: true
+    field_order: 7
+  updated_at:
+    reference: AlignementUa_updated_at
+    type: Date
+    nullable: true
+    field_order: 8
+relations:
+  unite_apprentissage:
+    reference: alignement_uas_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: AlignementUa_unite_apprentissage_id
+    field_name: unite_apprentissage_id
+    type: ManyToOne
+    target: UniteApprentissage
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 5
+  session_formation:
+    reference: alignement_uas_session_formations_session_formation_id_m2o
+    field_reference: AlignementUa_session_formation_id
+    field_name: session_formation_id
+    type: ManyToOne
+    target: SessionFormation
+    column_name: session_formation_id
+    referenced_table: session_formations
+    referenced_column: id
+    field_order: 6

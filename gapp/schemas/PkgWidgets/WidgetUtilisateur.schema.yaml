@@ -1,0 +1,88 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: WidgetUtilisateur
+module: PkgWidgets
+table: widget_utilisateurs
+is_pivot: false
+columns:
+  id:
+    reference: WidgetUtilisateur_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  user_id:
+    reference: WidgetUtilisateur_user_id
+    type: ManyToOne
+    nullable: false
+    field_order: 2
+    relation: user
+  widget_id:
+    reference: WidgetUtilisateur_widget_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: widget
+  ordre:
+    reference: WidgetUtilisateur_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 4
+  titre:
+    reference: WidgetUtilisateur_titre
+    type: String
+    nullable: true
+    field_order: 5
+  sous_titre:
+    reference: WidgetUtilisateur_sous_titre
+    type: String
+    nullable: true
+    field_order: 6
+  visible:
+    reference: WidgetUtilisateur_visible
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 7
+  is_expanded:
+    reference: WidgetUtilisateur_is_expanded
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 8
+  parametres:
+    reference: WidgetUtilisateur_parametres
+    type: JSON
+    nullable: true
+    field_order: 9
+  created_at:
+    reference: WidgetUtilisateur_created_at
+    type: Date
+    nullable: true
+    field_order: 10
+  updated_at:
+    reference: WidgetUtilisateur_updated_at
+    type: Date
+    nullable: true
+    field_order: 11
+relations:
+  user:
+    reference: widget_utilisateurs_users_user_id_m2o
+    field_reference: WidgetUtilisateur_user_id
+    field_name: user_id
+    type: ManyToOne
+    target: User
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 2
+  widget:
+    reference: widget_utilisateurs_widgets_widget_id_m2o
+    field_reference: WidgetUtilisateur_widget_id
+    field_name: widget_id
+    type: ManyToOne
+    target: Widget
+    column_name: widget_id
+    referenced_table: widgets
+    referenced_column: id
+    field_order: 3

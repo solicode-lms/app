@@ -1,0 +1,86 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Presence
+module: PkgAbsences
+table: presences
+is_pivot: false
+columns:
+  id:
+    reference: Presence_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: Presence_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  seance_formation_id:
+    reference: Presence_seance_formation_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: seance_formation
+  apprenant_id:
+    reference: Presence_apprenant_id
+    type: ManyToOne
+    nullable: false
+    field_order: 4
+    relation: apprenant
+  confirme_apprenant_at:
+    reference: Presence_confirme_apprenant_at
+    type: Date
+    nullable: true
+    field_order: 5
+  est_present:
+    reference: Presence_est_present
+    type: Boolean
+    nullable: true
+    field_order: 6
+  remarque:
+    reference: Presence_remarque
+    type: Text
+    nullable: true
+    field_order: 7
+  created_at:
+    reference: Presence_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: Presence_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  seance_formation:
+    reference: presences_seance_formations_seance_formation_id_m2o
+    field_reference: Presence_seance_formation_id
+    field_name: seance_formation_id
+    type: ManyToOne
+    target: SeanceFormation
+    column_name: seance_formation_id
+    referenced_table: seance_formations
+    referenced_column: id
+    field_order: 3
+  apprenant:
+    reference: presences_apprenants_apprenant_id_m2o
+    field_reference: Presence_apprenant_id
+    field_name: apprenant_id
+    type: ManyToOne
+    target: Apprenant
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 4
+  presence_tache_absences:
+    reference: presence_tache_absences_presences_presence_id_m2o
+    field_reference: presences_hasMany_presence_tache_absences_presence_id
+    field_name: PresenceTacheAbsence
+    type: HasMany
+    target: PresenceTacheAbsence
+    column_name: presence_id
+    referenced_table: presences
+    referenced_column: id
+    field_order: 10

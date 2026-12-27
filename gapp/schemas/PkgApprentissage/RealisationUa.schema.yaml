@@ -1,0 +1,176 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RealisationUa
+module: PkgApprentissage
+table: realisation_uas
+is_pivot: false
+columns:
+  id:
+    reference: RealisationUa_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: RealisationUa_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  date_debut:
+    reference: RealisationUa_date_debut
+    type: Date
+    nullable: true
+    field_order: 3
+  date_fin:
+    reference: RealisationUa_date_fin
+    type: Date
+    nullable: true
+    field_order: 4
+  progression_cache:
+    reference: RealisationUa_progression_cache
+    type: Float
+    nullable: false
+    default: '0'
+    field_order: 5
+  note_cache:
+    reference: RealisationUa_note_cache
+    type: Float
+    nullable: true
+    field_order: 6
+  bareme_cache:
+    reference: RealisationUa_bareme_cache
+    type: Float
+    nullable: true
+    field_order: 7
+  bareme_non_evalue_cache:
+    reference: RealisationUa_bareme_non_evalue_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 8
+  note_cc_cache:
+    reference: RealisationUa_note_cc_cache
+    type: Float
+    nullable: true
+    field_order: 9
+  bareme_cc_cache:
+    reference: RealisationUa_bareme_cc_cache
+    type: Float
+    nullable: true
+    field_order: 10
+  commentaire_formateur:
+    reference: RealisationUa_commentaire_formateur
+    type: Text
+    nullable: true
+    field_order: 11
+  dernier_update:
+    reference: RealisationUa_dernier_update
+    type: Date
+    nullable: true
+    field_order: 12
+  realisation_micro_competence_id:
+    reference: RealisationUa_realisation_micro_competence_id
+    type: ManyToOne
+    nullable: false
+    field_order: 13
+    relation: realisation_micro_competence
+  unite_apprentissage_id:
+    reference: RealisationUa_unite_apprentissage_id
+    type: ManyToOne
+    nullable: false
+    field_order: 14
+    relation: unite_apprentissage
+  etat_realisation_ua_id:
+    reference: RealisationUa_etat_realisation_ua_id
+    type: ManyToOne
+    nullable: true
+    field_order: 15
+    relation: etat_realisation_ua
+  created_at:
+    reference: RealisationUa_created_at
+    type: Date
+    nullable: true
+    field_order: 16
+  updated_at:
+    reference: RealisationUa_updated_at
+    type: Date
+    nullable: true
+    field_order: 17
+  progression_ideal_cache:
+    reference: RealisationUa_progression_ideal_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 18
+  taux_rythme_cache:
+    reference: RealisationUa_taux_rythme_cache
+    type: Float
+    nullable: true
+    field_order: 19
+  pourcentage_non_valide_cache:
+    reference: RealisationUa_pourcentage_non_valide_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 20
+relations:
+  realisation_micro_competence:
+    reference: realisation_uas_realisation_micro_competences_realisation_micro_competence_id_m2o
+    field_reference: RealisationUa_realisation_micro_competence_id
+    field_name: realisation_micro_competence_id
+    type: ManyToOne
+    target: RealisationMicroCompetence
+    column_name: realisation_micro_competence_id
+    referenced_table: realisation_micro_competences
+    referenced_column: id
+    field_order: 13
+  unite_apprentissage:
+    reference: realisation_uas_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: RealisationUa_unite_apprentissage_id
+    field_name: unite_apprentissage_id
+    type: ManyToOne
+    target: UniteApprentissage
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 14
+  etat_realisation_ua:
+    reference: realisation_uas_etat_realisation_uas_etat_realisation_ua_id_m2o
+    field_reference: RealisationUa_etat_realisation_ua_id
+    field_name: etat_realisation_ua_id
+    type: ManyToOne
+    target: EtatRealisationUa
+    column_name: etat_realisation_ua_id
+    referenced_table: etat_realisation_uas
+    referenced_column: id
+    field_order: 15
+  realisation_chapitres:
+    reference: realisation_chapitres_realisation_uas_realisation_ua_id_m2o
+    field_reference: realisation_uas_hasMany_realisation_chapitres_realisation_ua_id
+    field_name: RealisationChapitre
+    type: HasMany
+    target: RealisationChapitre
+    column_name: realisation_ua_id
+    referenced_table: realisation_uas
+    referenced_column: id
+    field_order: 21
+  realisation_ua_projets:
+    reference: realisation_ua_projets_realisation_uas_realisation_ua_id_m2o
+    field_reference: realisation_uas_hasMany_realisation_ua_projets_realisation_ua_id
+    field_name: RealisationUaProjet
+    type: HasMany
+    target: RealisationUaProjet
+    column_name: realisation_ua_id
+    referenced_table: realisation_uas
+    referenced_column: id
+    field_order: 22
+  realisation_ua_prototypes:
+    reference: realisation_ua_prototypes_realisation_uas_realisation_ua_id_m2o
+    field_reference: realisation_uas_hasMany_realisation_ua_prototypes_realisation_ua_id
+    field_name: RealisationUaPrototype
+    type: HasMany
+    target: RealisationUaPrototype
+    column_name: realisation_ua_id
+    referenced_table: realisation_uas
+    referenced_column: id
+    field_order: 23

@@ -1,0 +1,83 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: SeanceFormation
+module: PkgAbsences
+table: seance_formations
+is_pivot: false
+columns:
+  id:
+    reference: SeanceFormation_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: SeanceFormation_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  seance_planning_id:
+    reference: SeanceFormation_seance_planning_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: seance_planning
+  date_seance:
+    reference: SeanceFormation_date_seance
+    type: Date
+    nullable: false
+    field_order: 4
+  remarque:
+    reference: SeanceFormation_remarque
+    type: Text
+    nullable: true
+    field_order: 5
+  est_cloturee:
+    reference: SeanceFormation_est_cloturee
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 6
+  forcer_confirmation_apprenant:
+    reference: SeanceFormation_forcer_confirmation_apprenant
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 7
+  est_creee_automatiquement:
+    reference: SeanceFormation_est_creee_automatiquement
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 8
+  created_at:
+    reference: SeanceFormation_created_at
+    type: Date
+    nullable: true
+    field_order: 9
+  updated_at:
+    reference: SeanceFormation_updated_at
+    type: Date
+    nullable: true
+    field_order: 10
+relations:
+  seance_planning:
+    reference: seance_formations_seance_plannings_seance_planning_id_m2o
+    field_reference: SeanceFormation_seance_planning_id
+    field_name: seance_planning_id
+    type: ManyToOne
+    target: SeancePlanning
+    column_name: seance_planning_id
+    referenced_table: seance_plannings
+    referenced_column: id
+    field_order: 3
+  presences:
+    reference: presences_seance_formations_seance_formation_id_m2o
+    field_reference: seance_formations_hasMany_presences_seance_formation_id
+    field_name: Presence
+    type: HasMany
+    target: Presence
+    column_name: seance_formation_id
+    referenced_table: seance_formations
+    referenced_column: id
+    field_order: 11

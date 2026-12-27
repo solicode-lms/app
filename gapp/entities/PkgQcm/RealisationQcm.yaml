@@ -1,0 +1,133 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 102
+  hidden_in_menu: false
+  custom_actions:
+    row:
+      - icon: fas fa-play-circle
+        route: passerQcm.index
+        title: Passer le QCM
+        target: _blank
+        visibleIf: item.can_passer_qcm
+        actionType: link
+        permission: passer-qcm
+        routeParam: realisation_qcm_id
+        buttonClass: aui-btn-info
+        generateBackend: false
+      - icon: fas fa-redo
+        title: Initialiser le QCM
+        methode: initQcm
+        actionType: confirm
+        successMessage: Le QCM a été réinitialisé avec succès
+  data_scope: false
+  system_context_scope:
+    - key: annee_formation
+      column: annee_formation_id
+      resolver: Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId
+      autoFilter: true
+      hideInForm: false
+      relationPath: affectationQcmProjet.affectationProjet
+      hideInFilters: false
+      immutableOnUpdate: false
+      autoAssignOnCreate: false
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 2
+    required: true
+  affectation_qcm_projet_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    editable_for: false
+  qcm_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    editable_for: false
+  apprenant_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 5
+    required: true
+    editable_for: false
+  etat_realisation_qcm_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 6
+    nature:
+      nature: badge
+  date_debut:
+    readonly_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 7
+    editable_for: false
+  date_fin:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 8
+    editable_for: false
+  date_soumission:
+    col_span: 6
+    sortable: true
+    display_order: 9
+    editable_for: false
+  date_validation:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 10
+    editable_for: false
+  note_obtenu:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 11
+    editable_for: false
+    override_view: note_obtenu
+  statut:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 12
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 13
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 14
+relations:
+  reponse_qcms:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 12
+    display_order: 15
+    display: relation_manager_tab

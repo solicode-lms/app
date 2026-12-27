@@ -1,0 +1,167 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: SessionFormation
+module: PkgSessions
+table: session_formations
+is_pivot: false
+columns:
+  id:
+    reference: SessionFormation_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: SessionFormation_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  code:
+    reference: SessionFormation_code
+    type: String
+    nullable: true
+    field_order: 3
+  titre:
+    reference: SessionFormation_titre
+    type: String
+    nullable: false
+    field_order: 4
+  ordre:
+    reference: SessionFormation_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 5
+  date_debut:
+    reference: SessionFormation_date_debut
+    type: Date
+    nullable: true
+    field_order: 6
+  date_fin:
+    reference: SessionFormation_date_fin
+    type: Date
+    nullable: true
+    field_order: 7
+  jour_feries_vacances:
+    reference: SessionFormation_jour_feries_vacances
+    type: Text
+    nullable: true
+    field_order: 8
+  thematique:
+    reference: SessionFormation_thematique
+    type: String
+    nullable: true
+    field_order: 9
+  objectifs_pedagogique:
+    reference: SessionFormation_objectifs_pedagogique
+    type: Text
+    nullable: false
+    field_order: 10
+  remarques:
+    reference: SessionFormation_remarques
+    type: Text
+    nullable: true
+    field_order: 11
+  titre_prototype:
+    reference: SessionFormation_titre_prototype
+    type: String
+    nullable: false
+    field_order: 12
+  description_prototype:
+    reference: SessionFormation_description_prototype
+    type: Text
+    nullable: false
+    field_order: 13
+  contraintes_prototype:
+    reference: SessionFormation_contraintes_prototype
+    type: Text
+    nullable: true
+    field_order: 14
+  titre_projet:
+    reference: SessionFormation_titre_projet
+    type: String
+    nullable: false
+    field_order: 15
+  description_projet:
+    reference: SessionFormation_description_projet
+    type: Text
+    nullable: false
+    field_order: 16
+  contraintes_projet:
+    reference: SessionFormation_contraintes_projet
+    type: Text
+    nullable: true
+    field_order: 17
+  filiere_id:
+    reference: SessionFormation_filiere_id
+    type: ManyToOne
+    nullable: true
+    field_order: 18
+    relation: filiere
+  annee_formation_id:
+    reference: SessionFormation_annee_formation_id
+    type: ManyToOne
+    nullable: true
+    field_order: 19
+    relation: annee_formation
+  created_at:
+    reference: SessionFormation_created_at
+    type: Date
+    nullable: true
+    field_order: 20
+  updated_at:
+    reference: SessionFormation_updated_at
+    type: Date
+    nullable: true
+    field_order: 21
+relations:
+  filiere:
+    reference: session_formations_filieres_filiere_id_m2o
+    field_reference: SessionFormation_filiere_id
+    field_name: filiere_id
+    type: ManyToOne
+    target: Filiere
+    column_name: filiere_id
+    referenced_table: filieres
+    referenced_column: id
+    field_order: 18
+  annee_formation:
+    reference: session_formations_annee_formations_annee_formation_id_m2o
+    field_reference: SessionFormation_annee_formation_id
+    field_name: annee_formation_id
+    type: ManyToOne
+    target: AnneeFormation
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 19
+  alignement_uas:
+    reference: alignement_uas_session_formations_session_formation_id_m2o
+    field_reference: session_formations_hasMany_alignement_uas_session_formation_id
+    field_name: AlignementUa
+    type: HasMany
+    target: AlignementUa
+    column_name: session_formation_id
+    referenced_table: session_formations
+    referenced_column: id
+    field_order: 22
+  livrable_sessions:
+    reference: livrable_sessions_session_formations_session_formation_id_m2o
+    field_reference: session_formations_hasMany_livrable_sessions_session_formation_id
+    field_name: LivrableSession
+    type: HasMany
+    target: LivrableSession
+    column_name: session_formation_id
+    referenced_table: session_formations
+    referenced_column: id
+    field_order: 23
+  projets:
+    reference: projets_session_formations_session_formation_id_m2o
+    field_reference: session_formations_hasMany_projets_session_formation_id
+    field_name: Projet
+    type: HasMany
+    target: Projet
+    column_name: session_formation_id
+    referenced_table: session_formations
+    referenced_column: id
+    field_order: 24

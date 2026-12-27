@@ -1,0 +1,118 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: EvaluationRealisationProjet
+module: PkgEvaluateurs
+table: evaluation_realisation_projets
+is_pivot: false
+columns:
+  id:
+    reference: EvaluationRealisationProjet_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  date_evaluation:
+    reference: EvaluationRealisationProjet_date_evaluation
+    type: Date
+    nullable: false
+    field_order: 2
+  remarques:
+    reference: EvaluationRealisationProjet_remarques
+    type: Text
+    nullable: true
+    field_order: 3
+  reference:
+    reference: EvaluationRealisationProjet_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 4
+  realisation_projet_id:
+    reference: EvaluationRealisationProjet_realisation_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 5
+    relation: realisation_projet
+  evaluateur_id:
+    reference: EvaluationRealisationProjet_evaluateur_id
+    type: ManyToOne
+    nullable: false
+    field_order: 6
+    relation: evaluateur
+  etat_evaluation_projet_id:
+    reference: EvaluationRealisationProjet_etat_evaluation_projet_id
+    type: ManyToOne
+    nullable: true
+    field_order: 7
+    relation: etat_evaluation_projet
+  created_at:
+    reference: EvaluationRealisationProjet_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: EvaluationRealisationProjet_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+  nomApprenant:
+    reference: EvaluationRealisationProjet-NomApprenant
+    type: String
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT CONCAT(a.nom, ' ', a.prenom)\r\n        FROM realisation_projets rp\r\n        JOIN apprenants a \r\n          ON rp.apprenant_id = a.id\r\n        WHERE rp.id = realisation_projet_id"
+    field_order: 3
+  note:
+    reference: EvaluationRealisationProjet-note
+    type: Float
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT SUM(ert.note)\r\n                        FROM evaluation_realisation_taches ert\r\n                        WHERE ert.evaluation_realisation_projet_id = evaluation_realisation_projets.id"
+    field_order: 5
+  bareme_note:
+    reference: EvaluationRealisationProjet-bareme_note
+    type: Float
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT SUM(t.note)\r\n                FROM evaluation_realisation_taches ert\r\n                JOIN realisation_taches rt on ert.realisation_tache_id = rt.id\r\n                JOIN taches t ON rt.tache_id = t.id\r\n                WHERE ert.evaluation_realisation_projet_id = evaluation_realisation_projets.id\r\n                  AND ert.note IS NOT NULL"
+    field_order: 10
+relations:
+  realisation_projet:
+    reference: evaluation_realisation_projets_realisation_projets_realisation_projet_id_m2o
+    field_reference: EvaluationRealisationProjet_realisation_projet_id
+    field_name: realisation_projet_id
+    type: ManyToOne
+    target: RealisationProjet
+    column_name: realisation_projet_id
+    referenced_table: realisation_projets
+    referenced_column: id
+    field_order: 5
+  evaluateur:
+    reference: evaluation_realisation_projets_evaluateurs_evaluateur_id_m2o
+    field_reference: EvaluationRealisationProjet_evaluateur_id
+    field_name: evaluateur_id
+    type: ManyToOne
+    target: Evaluateur
+    column_name: evaluateur_id
+    referenced_table: evaluateurs
+    referenced_column: id
+    field_order: 6
+  etat_evaluation_projet:
+    reference: evaluation_realisation_projets_etat_evaluation_projets_etat_evaluation_projet_id_m2o
+    field_reference: EvaluationRealisationProjet_etat_evaluation_projet_id
+    field_name: etat_evaluation_projet_id
+    type: ManyToOne
+    target: EtatEvaluationProjet
+    column_name: etat_evaluation_projet_id
+    referenced_table: etat_evaluation_projets
+    referenced_column: id
+    field_order: 7
+  evaluation_realisation_taches:
+    reference: evaluation_realisation_taches_evaluation_realisation_projets_evaluation_realisation_projet_id_m2o
+    field_reference: evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id
+    field_name: EvaluationRealisationTache
+    type: HasMany
+    target: EvaluationRealisationTache
+    column_name: evaluation_realisation_projet_id
+    referenced_table: evaluation_realisation_projets
+    referenced_column: id
+    field_order: 10

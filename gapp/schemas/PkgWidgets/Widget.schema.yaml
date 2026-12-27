@@ -1,0 +1,140 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Widget
+module: PkgWidgets
+table: widgets
+is_pivot: false
+columns:
+  id:
+    reference: Widget_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  name:
+    reference: Widget_name
+    type: String
+    nullable: false
+    field_order: 2
+  color:
+    reference: Widget_color
+    type: String
+    nullable: true
+    field_order: 3
+  icon:
+    reference: Widget_icon
+    type: String
+    nullable: true
+    field_order: 4
+  label:
+    reference: Widget_label
+    type: String
+    nullable: true
+    field_order: 5
+  definition_metier:
+    reference: Widget_definition_metier
+    type: Text
+    nullable: true
+    field_order: 6
+  formule_label:
+    reference: Widget_formule_label
+    type: String
+    nullable: true
+    field_order: 7
+  type:
+    reference: Widget_type
+    type: String
+    nullable: false
+    default: card
+    field_order: 8
+  section:
+    reference: Widget_section
+    type: String
+    nullable: true
+    field_order: 9
+  is_default_visible:
+    reference: Widget_is_default_visible
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 10
+  is_active:
+    reference: Widget_is_active
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 11
+  reference:
+    reference: Widget_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 12
+  ordre:
+    reference: Widget_ordre
+    type: Integer
+    nullable: true
+    field_order: 13
+  sys_color_id:
+    reference: Widget_sys_color_id
+    type: ManyToOne
+    nullable: true
+    field_order: 14
+    relation: sys_color
+  created_at:
+    reference: Widget_created_at
+    type: Date
+    nullable: true
+    field_order: 15
+  updated_at:
+    reference: Widget_updated_at
+    type: Date
+    nullable: true
+    field_order: 16
+  package:
+    reference: Widget-package
+    type: String
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT sm.name\r\n        FROM sys_models s\r\n        JOIN sys_modules sm ON s.sys_module_id = sm.id\r\n        WHERE s.id = widgets.model_id"
+    field_order: 3
+relations:
+  sys_color:
+    reference: widgets_sys_colors_sys_color_id_m2o
+    field_reference: Widget_sys_color_id
+    field_name: sys_color_id
+    type: ManyToOne
+    target: SysColor
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 14
+  groupe_dashboard_widgets:
+    reference: groupe_dashboard_widgets_widgets_widget_id_m2o
+    field_reference: widgets_hasMany_groupe_dashboard_widgets_widget_id
+    field_name: GroupeDashboardWidget
+    type: HasMany
+    target: GroupeDashboardWidget
+    column_name: widget_id
+    referenced_table: widgets
+    referenced_column: id
+    field_order: 17
+  roles:
+    reference: widgets_roles_role_widget_m2m
+    field_reference: widgets_roles_role_widget_m2m_m2m
+    field_name: Role
+    type: ManyToMany
+    target: Role
+    column_name: widget_id
+    through: role_widget
+    with_column: role_id
+    field_order: 18
+  widget_utilisateurs:
+    reference: widget_utilisateurs_widgets_widget_id_m2o
+    field_reference: widgets_hasMany_widget_utilisateurs_widget_id
+    field_name: WidgetUtilisateur
+    type: HasMany
+    target: WidgetUtilisateur
+    column_name: widget_id
+    referenced_table: widgets
+    referenced_column: id
+    field_order: 19

@@ -1,0 +1,96 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: embedded_crud
+  creation_order: 84
+  hidden_in_menu: false
+  form_mode: fullscreen
+  data_scope: false
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 9
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 10
+    required: true
+  note:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 4
+    override_view: note
+  criteres_evaluation:
+    hidden_on:
+      - create
+      - edit
+      - view
+    table_visible: true
+    display_order: 5
+    required: true
+    override_view: criteres_evaluation
+  bareme:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 3
+    required: true
+    editable_for: true
+  remarque_formateur:
+    hidden_on:
+      - view
+    widget: richtext
+    col_span: 12
+    display_order: 6
+  date_debut:
+    col_span: 6
+    sortable: true
+    display_order: 7
+    editable_for: true
+  date_fin:
+    col_span: 6
+    sortable: true
+    display_order: 8
+    editable_for: true
+  realisation_ua_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+    editable_for: true
+  realisation_tache_id:
+    col_span: 0
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 1
+    required: true
+    editable_for: true
+    override_view: realisation_tache_id
+    relation_filter: false
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 12
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 11
+  note_qcm:
+    col_span: 6
+    sortable: true
+    display_order: 12
+  barem_qcm:
+    col_span: 6
+    sortable: true
+    display_order: 13
+relations:
+  reponse_qcms:
+    col_span: 6
+    display_order: 12

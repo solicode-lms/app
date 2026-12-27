@@ -1,0 +1,54 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Nationalite
+module: PkgApprenants
+table: nationalites
+is_pivot: false
+columns:
+  id:
+    reference: Nationalite_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  code:
+    reference: Nationalite_code
+    type: String
+    nullable: false
+    field_order: 2
+  nom:
+    reference: Nationalite_nom
+    type: String
+    nullable: true
+    field_order: 3
+  description:
+    reference: Nationalite_description
+    type: Text
+    nullable: true
+    field_order: 4
+  reference:
+    reference: Nationalite_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 5
+  created_at:
+    reference: Nationalite_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: Nationalite_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+relations:
+  apprenants:
+    reference: apprenants_nationalites_nationalite_id_m2o
+    field_reference: nationalites_hasMany_apprenants_nationalite_id
+    field_name: Apprenant
+    type: HasMany
+    target: Apprenant
+    column_name: nationalite_id
+    referenced_table: nationalites
+    referenced_column: id
+    field_order: 8

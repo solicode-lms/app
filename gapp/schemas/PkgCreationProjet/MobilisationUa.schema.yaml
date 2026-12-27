@@ -1,0 +1,96 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: MobilisationUa
+module: PkgCreationProjet
+table: mobilisation_uas
+is_pivot: false
+columns:
+  id:
+    reference: MobilisationUa_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  criteres_evaluation_prototype:
+    reference: MobilisationUa_criteres_evaluation_prototype
+    type: Text
+    nullable: true
+    field_order: 2
+  criteres_evaluation_projet:
+    reference: MobilisationUa_criteres_evaluation_projet
+    type: Text
+    nullable: true
+    field_order: 3
+  bareme_evaluation_prototype:
+    reference: MobilisationUa_bareme_evaluation_prototype
+    type: Float
+    nullable: true
+    field_order: 4
+  bareme_evaluation_projet:
+    reference: MobilisationUa_bareme_evaluation_projet
+    type: Float
+    nullable: true
+    field_order: 5
+  description:
+    reference: MobilisationUa_description
+    type: Text
+    nullable: true
+    field_order: 6
+  projet_id:
+    reference: MobilisationUa_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 7
+    relation: projet
+  unite_apprentissage_id:
+    reference: MobilisationUa_unite_apprentissage_id
+    type: ManyToOne
+    nullable: false
+    field_order: 8
+    relation: unite_apprentissage
+  reference:
+    reference: MobilisationUa_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 9
+  created_at:
+    reference: MobilisationUa_created_at
+    type: Date
+    nullable: true
+    field_order: 10
+  updated_at:
+    reference: MobilisationUa_updated_at
+    type: Date
+    nullable: true
+    field_order: 11
+relations:
+  projet:
+    reference: mobilisation_uas_projets_projet_id_m2o
+    field_reference: MobilisationUa_projet_id
+    field_name: projet_id
+    type: ManyToOne
+    target: Projet
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 7
+  unite_apprentissage:
+    reference: mobilisation_uas_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: MobilisationUa_unite_apprentissage_id
+    field_name: unite_apprentissage_id
+    type: ManyToOne
+    target: UniteApprentissage
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 8
+  taches:
+    reference: taches_mobilisation_uas_mobilisation_ua_id_m2o
+    field_reference: mobilisation_uas_hasMany_taches_mobilisation_ua_id
+    field_name: Tache
+    type: HasMany
+    target: Tache
+    column_name: mobilisation_ua_id
+    referenced_table: mobilisation_uas
+    referenced_column: id
+    field_order: 12

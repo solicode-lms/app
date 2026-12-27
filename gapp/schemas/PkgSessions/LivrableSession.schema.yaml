@@ -1,0 +1,77 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: LivrableSession
+module: PkgSessions
+table: livrable_sessions
+is_pivot: false
+columns:
+  id:
+    reference: LivrableSession_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: LivrableSession_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  titre:
+    reference: LivrableSession_titre
+    type: String
+    nullable: false
+    field_order: 3
+  description:
+    reference: LivrableSession_description
+    type: Text
+    nullable: true
+    field_order: 4
+  ordre:
+    reference: LivrableSession_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 5
+  session_formation_id:
+    reference: LivrableSession_session_formation_id
+    type: ManyToOne
+    nullable: false
+    field_order: 6
+    relation: session_formation
+  nature_livrable_id:
+    reference: LivrableSession_nature_livrable_id
+    type: ManyToOne
+    nullable: true
+    field_order: 7
+    relation: nature_livrable
+  created_at:
+    reference: LivrableSession_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: LivrableSession_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  session_formation:
+    reference: livrable_sessions_session_formations_session_formation_id_m2o
+    field_reference: LivrableSession_session_formation_id
+    field_name: session_formation_id
+    type: ManyToOne
+    target: SessionFormation
+    column_name: session_formation_id
+    referenced_table: session_formations
+    referenced_column: id
+    field_order: 6
+  nature_livrable:
+    reference: livrable_sessions_nature_livrables_nature_livrable_id_m2o
+    field_reference: LivrableSession_nature_livrable_id
+    field_name: nature_livrable_id
+    type: ManyToOne
+    target: NatureLivrable
+    column_name: nature_livrable_id
+    referenced_table: nature_livrables
+    referenced_column: id
+    field_order: 7

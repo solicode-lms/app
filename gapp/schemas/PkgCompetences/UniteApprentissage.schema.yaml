@@ -1,0 +1,145 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: UniteApprentissage
+module: PkgCompetences
+table: unite_apprentissages
+is_pivot: false
+columns:
+  id:
+    reference: UniteApprentissage_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  code:
+    reference: UniteApprentissage_code
+    type: String
+    nullable: true
+    unique: true
+    field_order: 2
+  type_ua:
+    reference: UniteApprentissage_type_ua
+    type: String
+    nullable: false
+    default: ua-tuto
+    field_order: 3
+  reference:
+    reference: UniteApprentissage_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 4
+  nom:
+    reference: UniteApprentissage_nom
+    type: String
+    nullable: false
+    field_order: 5
+  lien:
+    reference: UniteApprentissage_lien
+    type: String
+    nullable: true
+    field_order: 6
+  description:
+    reference: UniteApprentissage_description
+    type: Text
+    nullable: true
+    field_order: 7
+  ordre:
+    reference: UniteApprentissage_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 8
+  micro_competence_id:
+    reference: UniteApprentissage_micro_competence_id
+    type: ManyToOne
+    nullable: false
+    field_order: 9
+    relation: micro_competence
+  created_at:
+    reference: UniteApprentissage_created_at
+    type: Date
+    nullable: true
+    field_order: 10
+  updated_at:
+    reference: UniteApprentissage_updated_at
+    type: Date
+    nullable: true
+    field_order: 11
+  nom_filiere:
+    reference: UniteApprentissage_nom_filiere
+    type: String
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT f.nom\r\nFROM filieres f\r\nJOIN modules m ON m.filiere_id = f.id\r\nJOIN competences c ON c.module_id = m.id\r\nJOIN micro_competences mc ON mc.competence_id = c.id\r\nWHERE mc.id = unite_apprentissages.micro_competence_id\r\nLIMIT 1"
+    field_order: 10
+relations:
+  micro_competence:
+    reference: unite_apprentissages_micro_competences_micro_competence_id_m2o
+    field_reference: UniteApprentissage_micro_competence_id
+    field_name: micro_competence_id
+    type: ManyToOne
+    target: MicroCompetence
+    column_name: micro_competence_id
+    referenced_table: micro_competences
+    referenced_column: id
+    field_order: 9
+  alignement_uas:
+    reference: alignement_uas_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: unite_apprentissages_hasMany_alignement_uas_unite_apprentissage_id
+    field_name: AlignementUa
+    type: HasMany
+    target: AlignementUa
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 12
+  chapitres:
+    reference: chapitres_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: unite_apprentissages_hasMany_chapitres_unite_apprentissage_id
+    field_name: Chapitre
+    type: HasMany
+    target: Chapitre
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 13
+  critere_evaluations:
+    reference: critere_evaluations_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: unite_apprentissages_hasMany_critere_evaluations_unite_apprentissage_id
+    field_name: CritereEvaluation
+    type: HasMany
+    target: CritereEvaluation
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 14
+  mobilisation_uas:
+    reference: mobilisation_uas_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: unite_apprentissages_hasMany_mobilisation_uas_unite_apprentissage_id
+    field_name: MobilisationUa
+    type: HasMany
+    target: MobilisationUa
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 15
+  questions:
+    reference: questions_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: unite_apprentissages_hasMany_questions_unite_apprentissage_id
+    field_name: Question
+    type: HasMany
+    target: Question
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 16
+  realisation_uas:
+    reference: realisation_uas_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: unite_apprentissages_hasMany_realisation_uas_unite_apprentissage_id
+    field_name: RealisationUa
+    type: HasMany
+    target: RealisationUa
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 17

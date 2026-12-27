@@ -40,7 +40,7 @@ class StudioSchemaController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'message' => __('Entité mise à jour (export Gapp en attente).'),
+                'message' => __('Entité enregistrée dans le fichier YAML.'),
                 'data' => $this->schemaService->saveModelAttributes($id, $validated),
             ]);
         } catch (BlException $e) {
@@ -71,7 +71,7 @@ class StudioSchemaController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'message' => __('Champ mis à jour (export Gapp en attente).'),
+                'message' => __('Champ enregistré dans le schéma YAML.'),
                 'data' => $this->schemaService->saveFieldAttributes($id, $validated),
             ]);
         } catch (BlException $e) {
@@ -98,6 +98,8 @@ class StudioSchemaController extends Controller
             'calculable' => ['nullable', 'boolean'],
             'calculable_sql' => ['nullable', 'string', 'max:2000'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'table_visible' => ['nullable', 'boolean'],
+            'in_form' => ['nullable', 'boolean'],
             'displayInTable' => ['nullable', 'boolean'],
             'displayInForm' => ['nullable', 'boolean'],
             'required' => ['nullable', 'boolean'],
@@ -106,7 +108,7 @@ class StudioSchemaController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'message' => __('Champ créé avec succès (export Gapp en attente).'),
+                'message' => __('Champ créé avec succès dans les fichiers YAML.'),
                 'data' => $this->schemaService->createField($modelId, $validated),
             ]);
         } catch (BlException $e) {
@@ -124,7 +126,7 @@ class StudioSchemaController extends Controller
         }
 
         $validated = $request->validate([
-            'id' => ['required', 'integer', 'exists:e_data_fields,id'],
+            'id' => ['required', 'integer', 'min:1'],
             'ordre' => ['required', 'integer', 'min:1'],
         ]);
 

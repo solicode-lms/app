@@ -1,0 +1,75 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Permission
+module: PkgAutorisation
+table: permissions
+is_pivot: false
+columns:
+  id:
+    reference: Permission_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  name:
+    reference: Permission_name
+    type: String
+    nullable: false
+    field_order: 2
+  guard_name:
+    reference: Permission_guard_name
+    type: String
+    nullable: false
+    field_order: 3
+  controller_id:
+    reference: Permission_controller_id
+    type: ManyToOne
+    nullable: true
+    field_order: 4
+    relation: controller
+  created_at:
+    reference: Permission_created_at
+    type: Date
+    nullable: true
+    field_order: 5
+  updated_at:
+    reference: Permission_updated_at
+    type: Date
+    nullable: true
+    field_order: 6
+  reference:
+    reference: Permission_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 7
+relations:
+  controller:
+    reference: permissions_sys_controllers_controller_id_m2o
+    field_reference: Permission_controller_id
+    field_name: controller_id
+    type: ManyToOne
+    target: SysController
+    column_name: controller_id
+    referenced_table: sys_controllers
+    referenced_column: id
+    field_order: 4
+  features:
+    reference: permissions_features_feature_permission_m2m
+    field_reference: permissions_features_feature_permission_m2m_m2m
+    field_name: Feature
+    type: ManyToMany
+    target: Feature
+    column_name: permission_id
+    through: feature_permission
+    with_column: feature_id
+    field_order: 8
+  roles:
+    reference: permissions_roles_role_has_permissions_m2m
+    field_reference: permissions_roles_role_has_permissions_m2m_m2m
+    field_name: Role
+    type: ManyToMany
+    target: Role
+    column_name: permission_id
+    through: role_has_permissions
+    with_column: role_id
+    field_order: 9

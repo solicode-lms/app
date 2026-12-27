@@ -1,0 +1,48 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: business_only
+  creation_order: 10
+  hidden_in_menu: false
+  record_title_field: name
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  name:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  description:
+    widget: richtext
+    col_span: 12
+    sortable: true
+    display_order: 3
+  feature_domain_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 5
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 6
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 7
+relations:
+  permissions:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 8

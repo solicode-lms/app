@@ -1,0 +1,26 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: AffectationProjetEvaluateur
+module: PkgEvaluateurs
+table: affectation_projet_evaluateur
+is_pivot: true
+columns:
+  affectation_projet_id:
+    reference: AffectationProjetEvaluateur_affectation_projet_id
+    type: Integer
+    nullable: false
+    field_order: 1
+  evaluateur_id:
+    reference: AffectationProjetEvaluateur_evaluateur_id
+    type: Integer
+    nullable: false
+    field_order: 2
+  created_at:
+    reference: AffectationProjetEvaluateur_created_at
+    type: Date
+    nullable: true
+    field_order: 3
+  updated_at:
+    reference: AffectationProjetEvaluateur_updated_at
+    type: Date
+    nullable: true
+    field_order: 4

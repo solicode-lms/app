@@ -3,6 +3,11 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'article';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 4;
+    if (!in_array('categorie_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('article-table')
@@ -36,7 +41,7 @@
                                :class="sort === 'est_publie' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
-                    @if(!$isMany)
+                    @if(!in_array('categorie_id', $lockedFields ?? [], true))
                     <th :class="sortClass('categorie_id')" @click="toggleSort('categorie_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgBlog::categorie.singular')) }}</span>
@@ -52,7 +57,7 @@
                 @section('article-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 4 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -162,7 +167,7 @@
                             </template>
                         </td>
 
-                        @if(!$isMany)
+                        @if(!in_array('categorie_id', $lockedFields ?? [], true))
                         <td
                             :class="{ 'aui-editable-cell': canInlineEdit(item, 'categorie_id') }"
                             data-gapp-inline-field="categorie_id"
@@ -189,8 +194,8 @@
                                 </div>
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'categorie_id')">
-                                <span class="aui-badge aui-badge-neutral" x-show="item.categorie_nom" x-text="item.categorie_nom"></span>
-                                <span x-show="!item.categorie_nom" style="color: var(--aui-text-muted);">—</span>
+                                <span class="aui-badge aui-badge-neutral" x-show="(item.categorie_toString || item.categorie_nom)" x-text="item.categorie_toString || item.categorie_nom"></span>
+                                <span x-show="!(item.categorie_toString || item.categorie_nom)" style="color: var(--aui-text-muted);">—</span>
                             </template>
                         </td>
                         @endif

@@ -1,0 +1,24 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: ModelHasRole
+module: PkgAutorisation
+table: model_has_roles
+is_pivot: true
+columns:
+  role_id:
+    reference: ModelHasRole_role_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  model_type:
+    reference: ModelHasRole_model_type
+    type: String
+    nullable: false
+    primary_key: true
+    field_order: 2
+  model_id:
+    reference: ModelHasRole_model_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 3

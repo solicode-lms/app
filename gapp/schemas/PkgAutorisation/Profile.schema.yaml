@@ -1,0 +1,59 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Profile
+module: PkgAutorisation
+table: profiles
+is_pivot: false
+columns:
+  id:
+    reference: Profile_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  user_id:
+    reference: Profile_user_id
+    type: ManyToOne
+    nullable: false
+    field_order: 2
+    relation: user
+  phone:
+    reference: Profile_phone
+    type: String
+    nullable: true
+    field_order: 3
+  address:
+    reference: Profile_address
+    type: String
+    nullable: true
+    field_order: 4
+  profile_picture:
+    reference: Profile_profile_picture
+    type: String
+    nullable: true
+    field_order: 5
+  bio:
+    reference: Profile_bio
+    type: Text
+    nullable: true
+    field_order: 6
+  created_at:
+    reference: Profile_created_at
+    type: Date
+    nullable: true
+    field_order: 7
+  updated_at:
+    reference: Profile_updated_at
+    type: Date
+    nullable: true
+    field_order: 8
+relations:
+  user:
+    reference: profiles_users_user_id_m2o
+    field_reference: Profile_user_id
+    field_name: user_id
+    type: ManyToOne
+    target: User
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 2

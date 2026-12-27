@@ -1,0 +1,171 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 129
+  icon: fas fa-table
+  hidden_in_menu: false
+  sections:
+    general:
+      label: Général
+      order: 1
+  table_column_groups:
+    menu_principal:
+      label: Menu
+      order: 3
+      sortable: label
+      wrapText: true
+      inlineField: label
+  show_sections:
+    details:
+      label: Détails
+      order: 1
+  record_title_field: label
+attributes:
+  id:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 2
+    required: true
+  role_id:
+    col_span: 4
+    section: general
+    order: 5
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+  parent_id:
+    col_span: 4
+    section: structure
+    order: 20
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 1
+    table_column_group: menu_principal
+    table_column_order: 30
+  sys_module_id:
+    col_span: 4
+    section: structure
+    order: 30
+    sortable: true
+    filterable: true
+    display_order: 10
+  label:
+    col_span: 6
+    section: structure
+    order: 10
+    show_section: details
+    show_order: 10
+    table_visible: true
+    sortable: true
+    display_order: 5
+    table_column_group: menu_principal
+    table_column_order: 20
+    required: true
+  icon:
+    default_value: fas fa-circle
+    placeholder: fas fa-circle
+    col_span: 4
+    section: affichage
+    order: 20
+    table_visible: true
+    sortable: true
+    display_order: 6
+    nature:
+      nature: icone
+    table_column_group: menu_principal
+    table_column_order: 10
+  route_name:
+    placeholder: projets.index
+    col_span: 4
+    section: navigation
+    order: 10
+    table_visible: true
+    sortable: true
+    display_order: 7
+    table_column_group: menu_principal
+    table_column_order: 40
+  route_params:
+    placeholder: '{"action":"edit","id":"{auth_id}"}'
+    col_span: 6
+    section: navigation
+    order: 40
+    display_order: 12
+  url_pattern:
+    placeholder: admin/PkgCreationProjet*
+    col_span: 4
+    section: navigation
+    order: 30
+    sortable: true
+    display_order: 11
+  permission_name:
+    placeholder: index-projet
+    col_span: 4
+    section: navigation
+    order: 20
+    table_visible: true
+    sortable: true
+    display_order: 8
+    table_column_group: menu_principal
+    table_column_order: 50
+  ordre:
+    default_value: '100'
+    col_span: 2
+    section: affichage
+    order: 15
+    table_visible: true
+    sortable: true
+    display_order: 3
+    nature:
+      nature: ordre
+  is_active:
+    default_value: '1'
+    col_span: 6
+    section: affichage
+    order: 40
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 9
+    format: badge
+  is_custom:
+    default_value: '1'
+    col_span: 6
+    section: affichage
+    order: 50
+    sortable: true
+    display_order: 13
+  reference:
+    col_span: 6
+    section: navigation
+    order: 50
+    sortable: true
+    display_order: 14
+  created_at:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 15
+  updated_at:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 16
+relations:
+  menu_items:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 17
+    display: relation_manager_tab

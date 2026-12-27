@@ -1,0 +1,162 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RealisationCompetence
+module: PkgApprentissage
+table: realisation_competences
+is_pivot: false
+columns:
+  id:
+    reference: RealisationCompetence_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: RealisationCompetence_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  date_debut:
+    reference: RealisationCompetence_date_debut
+    type: Date
+    nullable: true
+    field_order: 3
+  date_fin:
+    reference: RealisationCompetence_date_fin
+    type: Date
+    nullable: true
+    field_order: 4
+  progression_cache:
+    reference: RealisationCompetence_progression_cache
+    type: Float
+    nullable: false
+    default: '0'
+    field_order: 5
+  note_cache:
+    reference: RealisationCompetence_note_cache
+    type: Float
+    nullable: true
+    field_order: 6
+  bareme_cache:
+    reference: RealisationCompetence_bareme_cache
+    type: Float
+    nullable: true
+    field_order: 7
+  bareme_non_evalue_cache:
+    reference: RealisationCompetence_bareme_non_evalue_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 8
+  commentaire_formateur:
+    reference: RealisationCompetence_commentaire_formateur
+    type: Text
+    nullable: true
+    field_order: 9
+  dernier_update:
+    reference: RealisationCompetence_dernier_update
+    type: Date
+    nullable: true
+    field_order: 10
+  apprenant_id:
+    reference: RealisationCompetence_apprenant_id
+    type: ManyToOne
+    nullable: false
+    field_order: 11
+    relation: apprenant
+  realisation_module_id:
+    reference: RealisationCompetence_realisation_module_id
+    type: ManyToOne
+    nullable: false
+    field_order: 12
+    relation: realisation_module
+  competence_id:
+    reference: RealisationCompetence_competence_id
+    type: ManyToOne
+    nullable: false
+    field_order: 13
+    relation: competence
+  etat_realisation_competence_id:
+    reference: RealisationCompetence_etat_realisation_competence_id
+    type: ManyToOne
+    nullable: true
+    field_order: 14
+    relation: etat_realisation_competence
+  created_at:
+    reference: RealisationCompetence_created_at
+    type: Date
+    nullable: true
+    field_order: 15
+  updated_at:
+    reference: RealisationCompetence_updated_at
+    type: Date
+    nullable: true
+    field_order: 16
+  progression_ideal_cache:
+    reference: RealisationCompetence_progression_ideal_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 17
+  taux_rythme_cache:
+    reference: RealisationCompetence_taux_rythme_cache
+    type: Float
+    nullable: true
+    field_order: 18
+  pourcentage_non_valide_cache:
+    reference: RealisationCompetence_pourcentage_non_valide_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 19
+relations:
+  apprenant:
+    reference: realisation_competences_apprenants_apprenant_id_m2o
+    field_reference: RealisationCompetence_apprenant_id
+    field_name: apprenant_id
+    type: ManyToOne
+    target: Apprenant
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 11
+  realisation_module:
+    reference: realisation_competences_realisation_modules_realisation_module_id_m2o
+    field_reference: RealisationCompetence_realisation_module_id
+    field_name: realisation_module_id
+    type: ManyToOne
+    target: RealisationModule
+    column_name: realisation_module_id
+    referenced_table: realisation_modules
+    referenced_column: id
+    field_order: 12
+  competence:
+    reference: realisation_competences_competences_competence_id_m2o
+    field_reference: RealisationCompetence_competence_id
+    field_name: competence_id
+    type: ManyToOne
+    target: Competence
+    column_name: competence_id
+    referenced_table: competences
+    referenced_column: id
+    field_order: 13
+  etat_realisation_competence:
+    reference: realisation_competences_etat_realisation_competences_etat_realisation_competence_id_m2o
+    field_reference: RealisationCompetence_etat_realisation_competence_id
+    field_name: etat_realisation_competence_id
+    type: ManyToOne
+    target: EtatRealisationCompetence
+    column_name: etat_realisation_competence_id
+    referenced_table: etat_realisation_competences
+    referenced_column: id
+    field_order: 14
+  realisation_micro_competences:
+    reference: realisation_micro_competences_realisation_competences_realisation_competence_id_m2o
+    field_reference: realisation_competences_hasMany_realisation_micro_competences_realisation_competence_id
+    field_name: RealisationMicroCompetence
+    type: HasMany
+    target: RealisationMicroCompetence
+    column_name: realisation_competence_id
+    referenced_table: realisation_competences
+    referenced_column: id
+    field_order: 20

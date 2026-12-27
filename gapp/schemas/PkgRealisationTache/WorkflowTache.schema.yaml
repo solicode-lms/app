@@ -1,0 +1,83 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: WorkflowTache
+module: PkgRealisationTache
+table: workflow_taches
+is_pivot: false
+columns:
+  id:
+    reference: WorkflowTache_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  code:
+    reference: WorkflowTache_code
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  titre:
+    reference: WorkflowTache_titre
+    type: String
+    nullable: false
+    unique: true
+    field_order: 3
+  description:
+    reference: WorkflowTache_description
+    type: Text
+    nullable: true
+    field_order: 4
+  is_editable_only_by_formateur:
+    reference: WorkflowTache_is_editable_only_by_formateur
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 5
+  reference:
+    reference: WorkflowTache_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6
+  ordre:
+    reference: WorkflowTache_ordre
+    type: Integer
+    nullable: true
+    field_order: 7
+  sys_color_id:
+    reference: WorkflowTache_sys_color_id
+    type: ManyToOne
+    nullable: true
+    field_order: 8
+    relation: sys_color
+  created_at:
+    reference: WorkflowTache_created_at
+    type: Date
+    nullable: true
+    field_order: 9
+  updated_at:
+    reference: WorkflowTache_updated_at
+    type: Date
+    nullable: true
+    field_order: 10
+relations:
+  sys_color:
+    reference: workflow_taches_sys_colors_sys_color_id_m2o
+    field_reference: WorkflowTache_sys_color_id
+    field_name: sys_color_id
+    type: ManyToOne
+    target: SysColor
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 8
+  etat_realisation_taches:
+    reference: etat_realisation_taches_workflow_taches_workflow_tache_id_m2o
+    field_reference: workflow_taches_hasMany_etat_realisation_taches_workflow_tache_id
+    field_name: EtatRealisationTache
+    type: HasMany
+    target: EtatRealisationTache
+    column_name: workflow_tache_id
+    referenced_table: workflow_taches
+    referenced_column: id
+    field_order: 11

@@ -1,0 +1,26 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: ApprenantEquipeProjet
+module: PkgCreationProjet
+table: apprenant_equipe_projet
+is_pivot: true
+columns:
+  created_at:
+    reference: ApprenantEquipeProjet_created_at
+    type: Date
+    nullable: true
+    field_order: 1
+  updated_at:
+    reference: ApprenantEquipeProjet_updated_at
+    type: Date
+    nullable: true
+    field_order: 2
+  equipe_projet_id:
+    reference: ApprenantEquipeProjet_equipe_projet_id
+    type: Integer
+    nullable: false
+    field_order: 3
+  apprenant_id:
+    reference: ApprenantEquipeProjet_apprenant_id
+    type: Integer
+    nullable: false
+    field_order: 4

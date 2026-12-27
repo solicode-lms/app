@@ -1,0 +1,26 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: ApprenantSousGroupe
+module: PkgApprenants
+table: apprenant_sous_groupe
+is_pivot: true
+columns:
+  created_at:
+    reference: ApprenantSousGroupe_created_at
+    type: Date
+    nullable: true
+    field_order: 1
+  updated_at:
+    reference: ApprenantSousGroupe_updated_at
+    type: Date
+    nullable: true
+    field_order: 2
+  apprenant_id:
+    reference: ApprenantSousGroupe_apprenant_id
+    type: Integer
+    nullable: false
+    field_order: 3
+  sous_groupe_id:
+    reference: ApprenantSousGroupe_sous_groupe_id
+    type: Integer
+    nullable: false
+    field_order: 4

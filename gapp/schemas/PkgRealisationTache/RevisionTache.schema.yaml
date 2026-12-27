@@ -1,0 +1,77 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RevisionTache
+module: PkgRealisationTache
+table: revision_taches
+is_pivot: false
+columns:
+  id:
+    reference: RevisionTache_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: RevisionTache_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  realisation_tache_id:
+    reference: RevisionTache_realisation_tache_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: realisation_tache
+  tentative:
+    reference: RevisionTache_tentative
+    type: Integer
+    nullable: false
+    default: '1'
+    field_order: 4
+  date_demande:
+    reference: RevisionTache_date_demande
+    type: Date
+    nullable: false
+    field_order: 5
+  message_formateur:
+    reference: RevisionTache_message_formateur
+    type: Text
+    nullable: true
+    field_order: 6
+  date_soumission:
+    reference: RevisionTache_date_soumission
+    type: Date
+    nullable: true
+    field_order: 7
+  date_validation:
+    reference: RevisionTache_date_validation
+    type: Date
+    nullable: true
+    field_order: 8
+  est_valide:
+    reference: RevisionTache_est_valide
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 9
+  created_at:
+    reference: RevisionTache_created_at
+    type: Date
+    nullable: true
+    field_order: 10
+  updated_at:
+    reference: RevisionTache_updated_at
+    type: Date
+    nullable: true
+    field_order: 11
+relations:
+  realisation_tache:
+    reference: revision_taches_realisation_taches_realisation_tache_id_m2o
+    field_reference: RevisionTache_realisation_tache_id
+    field_name: realisation_tache_id
+    type: ManyToOne
+    target: RealisationTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 3

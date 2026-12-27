@@ -1,0 +1,115 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: SysModule
+module: Core
+table: sys_modules
+is_pivot: false
+columns:
+  id:
+    reference: SysModule_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  name:
+    reference: SysModule_name
+    type: String
+    nullable: false
+    field_order: 2
+  slug:
+    reference: SysModule_slug
+    type: String
+    nullable: false
+    field_order: 3
+  description:
+    reference: SysModule_description
+    type: Text
+    nullable: true
+    field_order: 4
+  is_active:
+    reference: SysModule_is_active
+    type: Integer
+    nullable: false
+    field_order: 5
+  ordre:
+    reference: SysModule_ordre
+    type: Integer
+    nullable: false
+    field_order: 6
+  version:
+    reference: SysModule_version
+    type: String
+    nullable: false
+    field_order: 7
+  sys_color_id:
+    reference: SysModule_sys_color_id
+    type: ManyToOne
+    nullable: false
+    field_order: 8
+    relation: sys_color
+  reference:
+    reference: SysModule_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 9
+  created_at:
+    reference: SysModule_created_at
+    type: Date
+    nullable: true
+    field_order: 10
+  updated_at:
+    reference: SysModule_updated_at
+    type: Date
+    nullable: true
+    field_order: 11
+relations:
+  sys_color:
+    reference: sys_modules_sys_colors_sys_color_id_m2o
+    field_reference: SysModule_sys_color_id
+    field_name: sys_color_id
+    type: ManyToOne
+    target: SysColor
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 8
+  feature_domains:
+    reference: feature_domains_sys_modules_sys_module_id_m2o
+    field_reference: sys_modules_hasMany_feature_domains_sys_module_id
+    field_name: FeatureDomain
+    type: HasMany
+    target: FeatureDomain
+    column_name: sys_module_id
+    referenced_table: sys_modules
+    referenced_column: id
+    field_order: 12
+  menu_items:
+    reference: menu_items_sys_modules_sys_module_id_m2o
+    field_reference: sys_modules_hasMany_menu_items_sys_module_id
+    field_name: MenuItem
+    type: HasMany
+    target: MenuItem
+    column_name: sys_module_id
+    referenced_table: sys_modules
+    referenced_column: id
+    field_order: 13
+  sys_controllers:
+    reference: sys_controllers_sys_modules_sys_module_id_m2o
+    field_reference: sys_modules_hasMany_sys_controllers_sys_module_id
+    field_name: SysController
+    type: HasMany
+    target: SysController
+    column_name: sys_module_id
+    referenced_table: sys_modules
+    referenced_column: id
+    field_order: 14
+  sys_models:
+    reference: sys_models_sys_modules_sys_module_id_m2o
+    field_reference: sys_modules_hasMany_sys_models_sys_module_id
+    field_name: SysModel
+    type: HasMany
+    target: SysModel
+    column_name: sys_module_id
+    referenced_table: sys_modules
+    referenced_column: id
+    field_order: 15

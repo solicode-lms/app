@@ -1,0 +1,165 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: AffectationProjet
+module: PkgRealisationProjets
+table: affectation_projets
+is_pivot: false
+columns:
+  id:
+    reference: AffectationProjet_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  date_debut:
+    reference: AffectationProjet_date_debut
+    type: Date
+    nullable: false
+    field_order: 2
+  date_fin:
+    reference: AffectationProjet_date_fin
+    type: Date
+    nullable: true
+    field_order: 3
+  cache_date_lancement:
+    reference: AffectationProjet_cache_date_lancement
+    type: Date
+    nullable: true
+    field_order: 4
+  date_fin_live_coding_collectif:
+    reference: AffectationProjet_date_fin_live_coding_collectif
+    type: Date
+    nullable: true
+    field_order: 5
+  seuil_blocage_minutes:
+    reference: AffectationProjet_seuil_blocage_minutes
+    type: Integer
+    nullable: false
+    default: '10'
+    field_order: 6
+  seuil_live_coding:
+    reference: AffectationProjet_seuil_live_coding
+    type: Integer
+    nullable: false
+    default: '50'
+    field_order: 7
+  annee_formation_id:
+    reference: AffectationProjet_annee_formation_id
+    type: ManyToOne
+    nullable: false
+    field_order: 8
+    relation: annee_formation
+  groupe_id:
+    reference: AffectationProjet_groupe_id
+    type: ManyToOne
+    nullable: false
+    field_order: 9
+    relation: groupe
+  projet_id:
+    reference: AffectationProjet_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 10
+    relation: projet
+  is_formateur_evaluateur:
+    reference: AffectationProjet_is_formateur_evaluateur
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 11
+  description:
+    reference: AffectationProjet_description
+    type: Text
+    nullable: true
+    field_order: 12
+  echelle_note_cible:
+    reference: AffectationProjet_echelle_note_cible
+    type: Integer
+    nullable: true
+    field_order: 13
+  reference:
+    reference: AffectationProjet_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 14
+  created_at:
+    reference: AffectationProjet_created_at
+    type: Date
+    nullable: true
+    field_order: 15
+  updated_at:
+    reference: AffectationProjet_updated_at
+    type: Date
+    nullable: true
+    field_order: 16
+relations:
+  annee_formation:
+    reference: affectation_projets_annee_formations_annee_formation_id_m2o
+    field_reference: AffectationProjet_annee_formation_id
+    field_name: annee_formation_id
+    type: ManyToOne
+    target: AnneeFormation
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 8
+  groupe:
+    reference: affectation_projets_groupes_groupe_id_m2o
+    field_reference: AffectationProjet_groupe_id
+    field_name: groupe_id
+    type: ManyToOne
+    target: Groupe
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 9
+  projet:
+    reference: affectation_projets_projets_projet_id_m2o
+    field_reference: AffectationProjet_projet_id
+    field_name: projet_id
+    type: ManyToOne
+    target: Projet
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 10
+  evaluateurs:
+    reference: affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m
+    field_reference: affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m
+    field_name: Evaluateur
+    type: ManyToMany
+    target: Evaluateur
+    column_name: affectation_projet_id
+    through: affectation_projet_evaluateur
+    with_column: evaluateur_id
+    field_order: 17
+  affectation_qcm_projets:
+    reference: affectation_qcm_projets_affectation_projets_affectation_projet_id_m2o
+    field_reference: affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id
+    field_name: AffectationQcmProjet
+    type: HasMany
+    target: AffectationQcmProjet
+    column_name: affectation_projet_id
+    referenced_table: affectation_projets
+    referenced_column: id
+    field_order: 18
+  realisation_projets:
+    reference: realisation_projets_affectation_projets_affectation_projet_id_m2o
+    field_reference: affectation_projets_hasMany_realisation_projets_affectation_projet_id
+    field_name: RealisationProjet
+    type: HasMany
+    target: RealisationProjet
+    column_name: affectation_projet_id
+    referenced_table: affectation_projets
+    referenced_column: id
+    field_order: 19
+  tache_affectations:
+    reference: tache_affectations_affectation_projets_affectation_projet_id_m2o
+    field_reference: affectation_projets_hasMany_tache_affectations_affectation_projet_id
+    field_name: TacheAffectation
+    type: HasMany
+    target: TacheAffectation
+    column_name: affectation_projet_id
+    referenced_table: affectation_projets
+    referenced_column: id
+    field_order: 20

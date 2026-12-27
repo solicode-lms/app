@@ -1,0 +1,74 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 17
+  hidden_in_menu: false
+  form_mode: fullscreen
+  data_scope: true
+  record_title_field: code
+  analytics:
+    - field: module_id
+      is_relation: false
+      value: 0
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 7
+    required: true
+  code:
+    col_span: 0
+    table_visible: true
+    sortable: true
+    display_order: 1
+    required: true
+  mini_code:
+    col_span: 0
+    table_visible: true
+    sortable: true
+    display_order: 2
+  nom:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+  description:
+    widget: richtext
+    col_span: 0
+    sortable: true
+    display_order: 6
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 8
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 9
+  module_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 4
+    required: true
+    relation_filter: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 10
+relations:
+  micro_competences:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    display_order: 5
+    display: relation_manager_tab
+  realisation_competences:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 11
+    display: relation_manager_tab

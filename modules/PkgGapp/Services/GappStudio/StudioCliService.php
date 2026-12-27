@@ -6,18 +6,18 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Process;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgGapp\Models\EModel;
 use Modules\PkgGapp\Services\CrudCustomizationAnalyzerService;
 
 /**
- * Exécution CLI Gapp sécurisée (unitaire et batch multi-modèles) pour Gapp Studio.
+ * Exécution CLI Gapp sécurisée (YAML-First : `sync`, `make:crud`, `module:status`, `check:version`) pour Gapp Studio.
  */
 class StudioCliService
 {
-    public const ALLOWED_CLI_ACTIONS = ['meta:status', 'meta:export', 'make:crud'];
+    public const ALLOWED_CLI_ACTIONS = ['sync', 'make:crud', 'module:status', 'check:version'];
 
     public function __construct(
         private readonly StudioAccessService $accessService,
+        private readonly YamlGappRepository $yamlRepo,
     ) {
     }
 
@@ -34,21 +34,27 @@ class StudioCliService
             throw new BlException(__('Commande Gapp non autorisée : :cmd', ['cmd' => $action]));
         }
 
-        $model = null;
+        $modelEntry = null;
         if ($action === 'make:crud') {
-            $model = $eModelId ? EModel::query()->find($eModelId) : null;
-            if (!$model || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', (string) $model->name)) {
+            $modelEntry = $eModelId ? $this->yamlRepo->findModelById($eModelId) : null;
+            if (!$modelEntry || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', (string) $modelEntry['name'])) {
                 throw new BlException(__("Modèle cible invalide pour make:crud."));
             }
         }
 
         $args = match ($action) {
-            'meta:status' => ['meta:status', '.'],
-            'meta:export' => ['meta:export', '.'],
-            'make:crud' => ['make:crud', (string) $model->name, '.'],
+            'sync' => ['sync', '.'],
+            'module:status' => ['module:status', '.'],
+            'check:version' => ['check:version', '.'],
+            'make:crud' => ['make:crud', (string) $modelEntry['name'], '.'],
         };
 
-        return $this->runRawGappCommand($args, $model);
+        $res = $this->runRawGappCommand($args, $modelEntry);
+        if ($action === 'sync') {
+            $this->yamlRepo->clearCache();
+        }
+
+        return $res;
     }
 
     /**
@@ -56,7 +62,7 @@ class StudioCliService
      * @return array<string, mixed>
      * @throws AuthorizationException|BlException
      */
-    public function executeBatchGenerate(array $eModelIds, bool $exportAfter, User $user): array
+    public function executeBatchGenerate(array $eModelIds, bool $syncBefore, User $user): array
     {
         if (!$this->accessService->canExecuteCli($user)) {
             throw new AuthorizationException(__("Seuls les rôles root et gapp peuvent exécuter des commandes Gapp."));
@@ -64,28 +70,45 @@ class StudioCliService
 
         $ids = array_values(array_unique(array_filter(array_map('intval', $eModelIds), static fn (int $id): bool => $id > 0)));
         if ($ids === []) {
-            throw new BlException(__('Sélectionnez au moins un modèle à générer.'));
+            throw new BlException(__('Sélectionnez au moins une entité à générer.'));
         }
 
-        $modelsById = EModel::query()->whereIn('id', $ids)->get()->keyBy('id');
         $orderedModels = [];
         foreach ($ids as $id) {
-            $model = $modelsById->get($id);
-            if (!$model || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', (string) $model->name)) {
-                throw new BlException(__('Modèle invalide dans la sélection (:id).', ['id' => $id]));
+            $modelEntry = $this->yamlRepo->findModelById($id);
+            if (!$modelEntry || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', (string) $modelEntry['name'])) {
+                throw new BlException(__('Entité invalide dans la sélection (:id).', ['id' => $id]));
             }
-            $orderedModels[] = $model;
+            $orderedModels[] = $modelEntry;
         }
 
         $steps = [];
         $allSuccess = true;
         $lastExitCode = 0;
 
-        foreach ($orderedModels as $model) {
-            $stepResult = $this->runRawGappCommand(['make:crud', (string) $model->name, '.'], $model);
+        if ($syncBefore) {
+            $syncResult = $this->runRawGappCommand(['sync', '.'], null);
             $steps[] = [
-                'model_id' => (int) $model->id,
-                'model_name' => (string) $model->name,
+                'model_id' => null,
+                'model_name' => 'sync',
+                'command' => $syncResult['command'],
+                'success' => $syncResult['success'],
+                'exit_code' => $syncResult['exit_code'],
+                'output' => $syncResult['output'],
+                'error_output' => $syncResult['error_output'],
+            ];
+            if (!$syncResult['success']) {
+                $allSuccess = false;
+                $lastExitCode = $syncResult['exit_code'];
+            }
+            $this->yamlRepo->clearCache();
+        }
+
+        foreach ($orderedModels as $modelEntry) {
+            $stepResult = $this->runRawGappCommand(['make:crud', (string) $modelEntry['name'], '.'], $modelEntry);
+            $steps[] = [
+                'model_id' => (int) $modelEntry['id'],
+                'model_name' => (string) $modelEntry['name'],
                 'command' => $stepResult['command'],
                 'success' => $stepResult['success'],
                 'exit_code' => $stepResult['exit_code'],
@@ -95,25 +118,6 @@ class StudioCliService
             if (!$stepResult['success']) {
                 $allSuccess = false;
                 $lastExitCode = $stepResult['exit_code'];
-            }
-        }
-
-        $exported = false;
-        if ($exportAfter) {
-            $exportResult = $this->runRawGappCommand(['meta:export', '.'], null);
-            $steps[] = [
-                'model_id' => null,
-                'model_name' => 'meta:export',
-                'command' => $exportResult['command'],
-                'success' => $exportResult['success'],
-                'exit_code' => $exportResult['exit_code'],
-                'output' => $exportResult['output'],
-                'error_output' => $exportResult['error_output'],
-            ];
-            $exported = $exportResult['success'];
-            if (!$exportResult['success']) {
-                $allSuccess = false;
-                $lastExitCode = $exportResult['exit_code'];
             }
         }
 
@@ -127,20 +131,25 @@ class StudioCliService
             'success' => $allSuccess,
             'simulated' => app()->runningUnitTests(),
             'exit_code' => $allSuccess ? 0 : $lastExitCode,
-            'command' => sprintf('batch make:crud (%d modèle%s)%s', count($orderedModels), count($orderedModels) > 1 ? 's' : '', $exportAfter ? ' + meta:export' : ''),
+            'command' => sprintf('batch make:crud (%d entité%s)%s', count($orderedModels), count($orderedModels) > 1 ? 's' : '', $syncBefore ? ' + sync' : ''),
             'output' => $combinedOutput,
             'error_output' => '',
-            'exported' => $exported,
+            'synced' => $syncBefore && $allSuccess,
             'steps' => $steps,
         ];
     }
 
     /**
      * @param array<int, string> $args
+     * @param array<string, mixed>|null $modelEntry
      * @return array<string, mixed>
      */
-    protected function runRawGappCommand(array $args, ?EModel $model): array
+    protected function runRawGappCommand(array $args, ?array $modelEntry): array
     {
+        $audit = $modelEntry
+            ? app(CrudCustomizationAnalyzerService::class)->inspectModel($this->yamlRepo->toVirtualEModel($modelEntry))
+            : null;
+
         if (app()->runningUnitTests()) {
             return [
                 'success' => true,
@@ -149,7 +158,7 @@ class StudioCliService
                 'command' => 'gapp ' . implode(' ', $args),
                 'output' => '[TEST] Simulation ' . implode(' ', $args),
                 'error_output' => '',
-                'audit' => $model ? app(CrudCustomizationAnalyzerService::class)->inspectModel($model) : null,
+                'audit' => $audit,
             ];
         }
 
@@ -163,7 +172,7 @@ class StudioCliService
             'command' => 'gapp ' . implode(' ', $args),
             'output' => trim($result->output()),
             'error_output' => trim($result->errorOutput()),
-            'audit' => $model ? app(CrudCustomizationAnalyzerService::class)->inspectModel($model) : null,
+            'audit' => $audit,
         ];
     }
 }

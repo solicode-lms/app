@@ -1,0 +1,67 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: LiveCoding
+module: PkgRealisationTache
+table: live_codings
+is_pivot: false
+columns:
+  id:
+    reference: LiveCoding_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: LiveCoding_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  realisation_tache_id:
+    reference: LiveCoding_realisation_tache_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: realisation_tache
+  tentative:
+    reference: LiveCoding_tentative
+    type: Integer
+    nullable: false
+    default: '1'
+    field_order: 4
+  est_valide:
+    reference: LiveCoding_est_valide
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 5
+  date_passage:
+    reference: LiveCoding_date_passage
+    type: Date
+    nullable: false
+    field_order: 6
+  commentaire:
+    reference: LiveCoding_commentaire
+    type: Text
+    nullable: true
+    field_order: 7
+  created_at:
+    reference: LiveCoding_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: LiveCoding_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  realisation_tache:
+    reference: live_codings_realisation_taches_realisation_tache_id_m2o
+    field_reference: LiveCoding_realisation_tache_id
+    field_name: realisation_tache_id
+    type: ManyToOne
+    target: RealisationTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 3

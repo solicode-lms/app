@@ -1,0 +1,91 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: EquipeProjet
+module: PkgCreationProjet
+table: equipe_projets
+is_pivot: false
+columns:
+  id:
+    reference: EquipeProjet_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  projet_id:
+    reference: EquipeProjet_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 2
+    relation: projet
+  nom:
+    reference: EquipeProjet_nom
+    type: String
+    nullable: false
+    field_order: 3
+  sys_color_id:
+    reference: EquipeProjet_sys_color_id
+    type: ManyToOne
+    nullable: true
+    field_order: 4
+    relation: sys_color
+  description:
+    reference: EquipeProjet_description
+    type: Text
+    nullable: true
+    field_order: 5
+  reference:
+    reference: EquipeProjet_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6
+  created_at:
+    reference: EquipeProjet_created_at
+    type: Date
+    nullable: true
+    field_order: 7
+  updated_at:
+    reference: EquipeProjet_updated_at
+    type: Date
+    nullable: true
+    field_order: 8
+relations:
+  projet:
+    reference: equipe_projets_projets_projet_id_m2o
+    field_reference: EquipeProjet_projet_id
+    field_name: projet_id
+    type: ManyToOne
+    target: Projet
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 2
+  sys_color:
+    reference: equipe_projets_sys_colors_sys_color_id_m2o
+    field_reference: EquipeProjet_sys_color_id
+    field_name: sys_color_id
+    type: ManyToOne
+    target: SysColor
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 4
+  apprenants:
+    reference: equipe_projets_apprenants_apprenant_equipe_projet_m2m
+    field_reference: equipe_projets_apprenants_apprenant_equipe_projet_m2m_m2m
+    field_name: Apprenant
+    type: ManyToMany
+    target: Apprenant
+    column_name: equipe_projet_id
+    through: apprenant_equipe_projet
+    with_column: apprenant_id
+    field_order: 9
+  taches:
+    reference: taches_equipe_projets_equipe_projet_id_m2o
+    field_reference: equipe_projets_hasMany_taches_equipe_projet_id
+    field_name: Tache
+    type: HasMany
+    target: Tache
+    column_name: equipe_projet_id
+    referenced_table: equipe_projets
+    referenced_column: id
+    field_order: 10

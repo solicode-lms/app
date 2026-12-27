@@ -1,0 +1,290 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RealisationTache
+module: PkgRealisationTache
+table: realisation_taches
+is_pivot: false
+columns:
+  id:
+    reference: RealisationTache_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  dateDebut:
+    reference: RealisationTache_dateDebut
+    type: Date
+    nullable: true
+    field_order: 2
+  dateFin:
+    reference: RealisationTache_dateFin
+    type: Date
+    nullable: true
+    field_order: 3
+  is_live_coding:
+    reference: RealisationTache_is_live_coding
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 4
+  reference:
+    reference: RealisationTache_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 5
+  tache_id:
+    reference: RealisationTache_tache_id
+    type: ManyToOne
+    nullable: false
+    field_order: 6
+    relation: tache
+  note:
+    reference: RealisationTache_note
+    type: Float
+    nullable: true
+    field_order: 7
+  remarque_evaluateur:
+    reference: RealisationTache_remarque_evaluateur
+    type: Text
+    nullable: true
+    field_order: 8
+  realisation_projet_id:
+    reference: RealisationTache_realisation_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 9
+    relation: realisation_projet
+  etat_realisation_tache_id:
+    reference: RealisationTache_etat_realisation_tache_id
+    type: ManyToOne
+    nullable: false
+    field_order: 10
+    relation: etat_realisation_tache
+  cache_nombre_revisions:
+    reference: RealisationTache_cache_nombre_revisions
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 11
+  cache_date_entree_file:
+    reference: RealisationTache_cache_date_entree_file
+    type: Date
+    nullable: true
+    field_order: 12
+  cache_date_debut_live_coding:
+    reference: RealisationTache_cache_date_debut_live_coding
+    type: Date
+    nullable: true
+    field_order: 13
+  cache_delai_attente_minutes:
+    reference: RealisationTache_cache_delai_attente_minutes
+    type: Integer
+    nullable: true
+    field_order: 14
+  cache_session_live_coding_id:
+    reference: RealisationTache_cache_session_live_coding_id
+    type: String
+    nullable: true
+    field_order: 15
+  remarques_formateur:
+    reference: RealisationTache_remarques_formateur
+    type: Text
+    nullable: true
+    field_order: 16
+  remarques_apprenant:
+    reference: RealisationTache_remarques_apprenant
+    type: Text
+    nullable: true
+    field_order: 17
+  created_at:
+    reference: RealisationTache_created_at
+    type: Date
+    nullable: true
+    field_order: 18
+  updated_at:
+    reference: RealisationTache_updated_at
+    type: Date
+    nullable: true
+    field_order: 19
+  tache_affectation_id:
+    reference: RealisationTache_tache_affectation_id
+    type: ManyToOne
+    nullable: false
+    field_order: 20
+    relation: tache_affectation
+  nombre_livrables:
+    reference: RealisationTache-nombre_livrables
+    type: Integer
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT COUNT(*) \r\nFROM livrables_realisations lr\r\nJOIN livrables l ON l.id = lr.livrable_id\r\nJOIN livrable_tache lt ON lt.livrable_id = l.id\r\nWHERE lt.tache_id = realisation_taches.tache_id\r\nAND lr.realisation_projet_id = realisation_taches.realisation_projet_id"
+    field_order: 3
+  nom_prenom_apprenant:
+    reference: RealisationTache-nom_prenom_apprenant
+    type: String
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT CONCAT(a.nom, ' ', a.prenom)\r\nFROM realisation_projets rp\r\nJOIN apprenants a ON a.id = rp.apprenant_id\r\nWHERE rp.id = realisation_taches.realisation_projet_id"
+    field_order: 5
+  projet_title:
+    reference: RealisationTache-projet_title
+    type: String
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT p.titre\r\nFROM realisation_projets rp\r\nJOIN affectation_projets ap ON ap.id = rp.affectation_projet_id\r\nJOIN projets p ON p.id = ap.projet_id\r\nWHERE rp.id = realisation_taches.realisation_projet_id"
+    field_order: 5
+  deadline:
+    reference: RealisationTache-deadline
+    type: Date
+    nullable: true
+    calculable: true
+    calculable_sql: "SELECT t.dateFin\r\nFROM taches t\r\nWHERE t.id = realisation_taches.tache_id"
+    field_order: 10
+  travail_a_faire:
+    reference: RealisationTache_travail_a_faire
+    type: Text
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT t.description\r\nFROM taches t\r\nWHERE t.id = realisation_taches.tache_id"
+    field_order: 10
+relations:
+  tache:
+    reference: realisation_taches_taches_tache_id_m2o
+    field_reference: RealisationTache_tache_id
+    field_name: tache_id
+    type: ManyToOne
+    target: Tache
+    column_name: tache_id
+    referenced_table: taches
+    referenced_column: id
+    field_order: 6
+  realisation_projet:
+    reference: realisation_taches_realisation_projets_realisation_projet_id_m2o
+    field_reference: RealisationTache_realisation_projet_id
+    field_name: realisation_projet_id
+    type: ManyToOne
+    target: RealisationProjet
+    column_name: realisation_projet_id
+    referenced_table: realisation_projets
+    referenced_column: id
+    field_order: 9
+  etat_realisation_tache:
+    reference: realisation_taches_etat_realisation_taches_etat_realisation_tache_id_m2o
+    field_reference: RealisationTache_etat_realisation_tache_id
+    field_name: etat_realisation_tache_id
+    type: ManyToOne
+    target: EtatRealisationTache
+    column_name: etat_realisation_tache_id
+    referenced_table: etat_realisation_taches
+    referenced_column: id
+    field_order: 10
+  tache_affectation:
+    reference: realisation_taches_tache_affectations_tache_affectation_id_m2o
+    field_reference: RealisationTache_tache_affectation_id
+    field_name: tache_affectation_id
+    type: ManyToOne
+    target: TacheAffectation
+    column_name: tache_affectation_id
+    referenced_table: tache_affectations
+    referenced_column: id
+    field_order: 20
+  commentaire_realisation_taches:
+    reference: commentaire_realisation_taches_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_commentaire_realisation_taches_realisation_tache_id
+    field_name: CommentaireRealisationTache
+    type: HasMany
+    target: CommentaireRealisationTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 21
+  evaluation_realisation_taches:
+    reference: evaluation_realisation_taches_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_evaluation_realisation_taches_realisation_tache_id
+    field_name: EvaluationRealisationTache
+    type: HasMany
+    target: EvaluationRealisationTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 22
+  historique_realisation_taches:
+    reference: historique_realisation_taches_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_historique_realisation_taches_realisation_tache_id
+    field_name: HistoriqueRealisationTache
+    type: HasMany
+    target: HistoriqueRealisationTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 23
+  live_codings:
+    reference: live_codings_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_live_codings_realisation_tache_id
+    field_name: LiveCoding
+    type: HasMany
+    target: LiveCoding
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 24
+  presence_tache_absences:
+    reference: presence_tache_absences_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_presence_tache_absences_realisation_tache_id
+    field_name: PresenceTacheAbsence
+    type: HasMany
+    target: PresenceTacheAbsence
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 25
+  realisation_chapitres:
+    reference: realisation_chapitres_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_realisation_chapitres_realisation_tache_id
+    field_name: RealisationChapitre
+    type: HasMany
+    target: RealisationChapitre
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 26
+  realisation_ua_projets:
+    reference: realisation_ua_projets_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_realisation_ua_projets_realisation_tache_id
+    field_name: RealisationUaProjet
+    type: HasMany
+    target: RealisationUaProjet
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 27
+  realisation_ua_prototypes:
+    reference: realisation_ua_prototypes_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_realisation_ua_prototypes_realisation_tache_id
+    field_name: RealisationUaPrototype
+    type: HasMany
+    target: RealisationUaPrototype
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 28
+  revision_taches:
+    reference: revision_taches_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_revision_taches_realisation_tache_id
+    field_name: RevisionTache
+    type: HasMany
+    target: RevisionTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 29
+  suivi_accompagnements:
+    reference: suivi_accompagnements_realisation_taches_realisation_tache_id_m2o
+    field_reference: realisation_taches_hasMany_suivi_accompagnements_realisation_tache_id
+    field_name: SuiviAccompagnement
+    type: HasMany
+    target: SuiviAccompagnement
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 30

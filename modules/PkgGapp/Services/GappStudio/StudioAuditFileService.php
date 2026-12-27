@@ -3,11 +3,10 @@
 namespace Modules\PkgGapp\Services\GappStudio;
 
 use Modules\Core\App\Exceptions\BlException;
-use Modules\PkgGapp\Models\EModel;
 use Modules\PkgGapp\Services\CrudCustomizationAnalyzerService;
 
 /**
- * Lecture sécurisée (liste blanche stricte) des fichiers custom/déverrouillés audités pour un EModel.
+ * Lecture sécurisée (liste blanche stricte) des fichiers custom/déverrouillés audités pour une entité YAML.
  */
 class StudioAuditFileService
 {
@@ -15,6 +14,7 @@ class StudioAuditFileService
 
     public function __construct(
         private readonly CrudCustomizationAnalyzerService $analyzer,
+        private readonly YamlGappRepository $yamlRepo,
     ) {
     }
 
@@ -24,14 +24,14 @@ class StudioAuditFileService
      */
     public function readModelAuditFile(int $eModelId, string $relativePath): array
     {
-        $model = EModel::query()->with('ePackage')->find($eModelId);
-        if (!$model) {
-            throw new BlException(__('Modèle EModel introuvable (:id).', ['id' => $eModelId]));
+        $modelEntry = $this->yamlRepo->findModelById($eModelId);
+        if (!$modelEntry) {
+            throw new BlException(__('Entité YAML introuvable (:id).', ['id' => $eModelId]));
         }
 
-        $pkgName = (string) ($model->ePackage?->name ?? '');
+        $pkgName = (string) ($modelEntry['package_name'] ?? '');
         if ($pkgName === '') {
-            throw new BlException(__('Package associé introuvable pour le modèle :name.', ['name' => $model->name]));
+            throw new BlException(__('Package associé introuvable pour l\'entité :name.', ['name' => $modelEntry['name']]));
         }
 
         $normalized = ltrim(str_replace('\\', '/', trim($relativePath)), '/');
@@ -39,6 +39,7 @@ class StudioAuditFileService
             throw new BlException(__('Chemin de fichier invalide.'));
         }
 
+        $model = $this->yamlRepo->toVirtualEModel($modelEntry);
         $audit = $this->analyzer->inspectModel($model);
         $unlockedFiles = $audit['unlocked_base_files'] ?? [];
         $affichageFiles = $audit['affichage_files'] ?? [];

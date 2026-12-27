@@ -1,0 +1,72 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: GroupeDashboardConfig
+module: PkgWidgets
+table: groupe_dashboard_configs
+is_pivot: false
+columns:
+  id:
+    reference: GroupeDashboardConfig_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  groupe_id:
+    reference: GroupeDashboardConfig_groupe_id
+    type: ManyToOne
+    nullable: false
+    unique: true
+    field_order: 2
+    relation: groupe
+  projet_actif_id:
+    reference: GroupeDashboardConfig_projet_actif_id
+    type: ManyToOne
+    nullable: true
+    field_order: 3
+    relation: projet_actif
+  updated_by_user_id:
+    reference: GroupeDashboardConfig_updated_by_user_id
+    type: ManyToOne
+    nullable: true
+    field_order: 4
+    relation: updated_by_user
+  created_at:
+    reference: GroupeDashboardConfig_created_at
+    type: Date
+    nullable: true
+    field_order: 5
+  updated_at:
+    reference: GroupeDashboardConfig_updated_at
+    type: Date
+    nullable: true
+    field_order: 6
+relations:
+  groupe:
+    reference: groupe_dashboard_configs_groupes_groupe_id_m2o
+    field_reference: GroupeDashboardConfig_groupe_id
+    field_name: groupe_id
+    type: ManyToOne
+    target: Groupe
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 2
+  projet_actif:
+    reference: groupe_dashboard_configs_projets_projet_actif_id_m2o
+    field_reference: GroupeDashboardConfig_projet_actif_id
+    field_name: projet_actif_id
+    type: ManyToOne
+    target: Projet
+    column_name: projet_actif_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 3
+  updated_by_user:
+    reference: groupe_dashboard_configs_users_updated_by_user_id_m2o
+    field_reference: GroupeDashboardConfig_updated_by_user_id
+    field_name: updated_by_user_id
+    type: ManyToOne
+    target: User
+    column_name: updated_by_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 4

@@ -1,0 +1,70 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 121
+  hidden_in_menu: false
+  form_mode: fullscreen
+  data_scope: false
+  system_context_scope:
+    - key: annee_formation
+      column: annee_formation_id
+      resolver: Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId
+      autoFilter: true
+      hideInForm: false
+      relationPath: seanceFormation.seancePlanning.emploiTemps
+      hideInFilters: false
+      immutableOnUpdate: false
+      autoAssignOnCreate: false
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 2
+    required: true
+  seance_formation_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    required: true
+  apprenant_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+  confirme_apprenant_at:
+    col_span: 6
+    sortable: true
+    display_order: 5
+  est_present:
+    col_span: 6
+    sortable: true
+    display_order: 6
+  remarque:
+    widget: richtext
+    col_span: 12
+    display_order: 7
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 8
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 9
+relations:
+  presence_tache_absences:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 10
+    display: relation_manager_tab

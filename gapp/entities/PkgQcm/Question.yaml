@@ -1,0 +1,92 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 99
+  hidden_in_menu: true
+  form_mode: fullscreen
+  data_scope:
+    - role: formateur
+      dataScope: scope
+      userModelName: Formateur
+      ownerRelationPath: qcm.formateur.user
+  record_title_field: type
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 14
+    required: true
+  enonce:
+    widget: richtext
+    col_span: 12
+    table_visible: true
+    display_order: 3
+    required: true
+  type:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 6
+    required: true
+    override_view: type
+  explication:
+    hidden_on:
+      - create
+      - edit
+    widget: richtext
+    col_span: 12
+    display_order: 5
+  is_actif:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  ordre:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    nature:
+      nature: ordre
+  bareme:
+    col_span: 6
+    sortable: true
+    display_order: 8
+  qcm_id:
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 9
+  unite_apprentissage_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 10
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 11
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 12
+relations:
+  proposition_reponses:
+    col_span: 12
+    display_order: 4
+    display: relation_manager_tab
+  reponse_qcms:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 13
+    display: relation_manager_tab

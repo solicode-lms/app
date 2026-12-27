@@ -1,0 +1,133 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RealisationQcm
+module: PkgQcm
+table: realisation_qcms
+is_pivot: false
+columns:
+  id:
+    reference: RealisationQcm_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: RealisationQcm_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  affectation_qcm_projet_id:
+    reference: RealisationQcm_affectation_qcm_projet_id
+    type: ManyToOne
+    nullable: true
+    field_order: 3
+    relation: affectation_qcm_projet
+  qcm_id:
+    reference: RealisationQcm_qcm_id
+    type: ManyToOne
+    nullable: true
+    field_order: 4
+    relation: qcm
+  apprenant_id:
+    reference: RealisationQcm_apprenant_id
+    type: ManyToOne
+    nullable: false
+    field_order: 5
+    relation: apprenant
+  etat_realisation_qcm_id:
+    reference: RealisationQcm_etat_realisation_qcm_id
+    type: ManyToOne
+    nullable: true
+    field_order: 6
+    relation: etat_realisation_qcm
+  date_debut:
+    reference: RealisationQcm_date_debut
+    type: Date
+    nullable: true
+    field_order: 7
+  date_fin:
+    reference: RealisationQcm_date_fin
+    type: Date
+    nullable: true
+    field_order: 8
+  date_soumission:
+    reference: RealisationQcm_date_soumission
+    type: Date
+    nullable: true
+    field_order: 9
+  date_validation:
+    reference: RealisationQcm_date_validation
+    type: Date
+    nullable: true
+    field_order: 10
+  note_obtenu:
+    reference: RealisationQcm_note_obtenu
+    type: Float
+    nullable: true
+    field_order: 11
+  statut:
+    reference: RealisationQcm_statut
+    type: String
+    nullable: true
+    field_order: 12
+  created_at:
+    reference: RealisationQcm_created_at
+    type: Date
+    nullable: true
+    field_order: 13
+  updated_at:
+    reference: RealisationQcm_updated_at
+    type: Date
+    nullable: true
+    field_order: 14
+relations:
+  affectation_qcm_projet:
+    reference: realisation_qcms_affectation_qcm_projets_affectation_qcm_projet_id_m2o
+    field_reference: RealisationQcm_affectation_qcm_projet_id
+    field_name: affectation_qcm_projet_id
+    type: ManyToOne
+    target: AffectationQcmProjet
+    column_name: affectation_qcm_projet_id
+    referenced_table: affectation_qcm_projets
+    referenced_column: id
+    field_order: 3
+  qcm:
+    reference: realisation_qcms_qcms_qcm_id_m2o
+    field_reference: RealisationQcm_qcm_id
+    field_name: qcm_id
+    type: ManyToOne
+    target: Qcm
+    column_name: qcm_id
+    referenced_table: qcms
+    referenced_column: id
+    field_order: 4
+  apprenant:
+    reference: realisation_qcms_apprenants_apprenant_id_m2o
+    field_reference: RealisationQcm_apprenant_id
+    field_name: apprenant_id
+    type: ManyToOne
+    target: Apprenant
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 5
+  etat_realisation_qcm:
+    reference: realisation_qcms_etat_realisation_qcms_etat_realisation_qcm_id_m2o
+    field_reference: RealisationQcm_etat_realisation_qcm_id
+    field_name: etat_realisation_qcm_id
+    type: ManyToOne
+    target: EtatRealisationQcm
+    column_name: etat_realisation_qcm_id
+    referenced_table: etat_realisation_qcms
+    referenced_column: id
+    field_order: 6
+  reponse_qcms:
+    reference: reponse_qcms_realisation_qcms_realisation_qcm_id_m2o
+    field_reference: realisation_qcms_hasMany_reponse_qcms_realisation_qcm_id
+    field_name: ReponseQcm
+    type: HasMany
+    target: ReponseQcm
+    column_name: realisation_qcm_id
+    referenced_table: realisation_qcms
+    referenced_column: id
+    field_order: 15

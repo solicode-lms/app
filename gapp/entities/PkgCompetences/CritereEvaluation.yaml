@@ -1,0 +1,58 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: embedded_crud
+  creation_order: 77
+  hidden_in_menu: true
+  record_title_field: intitule
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 4
+    required: true
+  intitule:
+    widget: richtext
+    col_span: 12
+    table_visible: true
+    display_order: 5
+    required: true
+  bareme:
+    col_span: 6
+    sortable: true
+    display_order: 6
+    required: true
+  ordre:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    nature:
+      nature: ordre
+    required: true
+  phase_evaluation_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 7
+    required: true
+  unite_apprentissage_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 7
+    required: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 8
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 9

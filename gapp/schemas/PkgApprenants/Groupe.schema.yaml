@@ -1,0 +1,166 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Groupe
+module: PkgApprenants
+table: groupes
+is_pivot: false
+columns:
+  id:
+    reference: Groupe_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  code:
+    reference: Groupe_code
+    type: String
+    nullable: false
+    field_order: 2
+  nom:
+    reference: Groupe_nom
+    type: String
+    nullable: true
+    field_order: 3
+  description:
+    reference: Groupe_description
+    type: Text
+    nullable: true
+    field_order: 4
+  filiere_id:
+    reference: Groupe_filiere_id
+    type: ManyToOne
+    nullable: true
+    field_order: 5
+    relation: filiere
+  annee_formation_id:
+    reference: Groupe_annee_formation_id
+    type: ManyToOne
+    nullable: true
+    field_order: 6
+    relation: annee_formation
+  reference:
+    reference: Groupe_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 7
+  created_at:
+    reference: Groupe_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: Groupe_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  filiere:
+    reference: groupes_filieres_filiere_id_m2o
+    field_reference: Groupe_filiere_id
+    field_name: filiere_id
+    type: ManyToOne
+    target: Filiere
+    column_name: filiere_id
+    referenced_table: filieres
+    referenced_column: id
+    field_order: 5
+  annee_formation:
+    reference: groupes_annee_formations_annee_formation_id_m2o
+    field_reference: Groupe_annee_formation_id
+    field_name: annee_formation_id
+    type: ManyToOne
+    target: AnneeFormation
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 6
+  affectation_projets:
+    reference: affectation_projets_groupes_groupe_id_m2o
+    field_reference: groupes_hasMany_affectation_projets_groupe_id
+    field_name: AffectationProjet
+    type: HasMany
+    target: AffectationProjet
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 10
+  apprenants:
+    reference: groupes_apprenants_apprenant_groupe_m2m
+    field_reference: groupes_apprenants_apprenant_groupe_m2m_m2m
+    field_name: Apprenant
+    type: ManyToMany
+    target: Apprenant
+    column_name: groupe_id
+    through: apprenant_groupe
+    with_column: apprenant_id
+    field_order: 11
+  bordereaux_officiels:
+    reference: bordereaux_officiels_groupes_groupe_id_m2o
+    field_reference: groupes_hasMany_bordereaux_officiels_groupe_id
+    field_name: BordereauxOfficiel
+    type: HasMany
+    target: BordereauxOfficiel
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 12
+  formateurs:
+    reference: groupes_formateurs_formateur_groupe_m2m
+    field_reference: groupes_formateurs_formateur_groupe_m2m_m2m
+    field_name: Formateur
+    type: ManyToMany
+    target: Formateur
+    column_name: groupe_id
+    through: formateur_groupe
+    with_column: formateur_id
+    field_order: 13
+  groupe_dashboard_configs:
+    reference: groupe_dashboard_configs_groupes_groupe_id_m2o
+    field_reference: groupes_hasMany_groupe_dashboard_configs_groupe_id
+    field_name: GroupeDashboardConfig
+    type: HasMany
+    target: GroupeDashboardConfig
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 14
+  groupe_dashboard_widgets:
+    reference: groupe_dashboard_widgets_groupes_groupe_id_m2o
+    field_reference: groupes_hasMany_groupe_dashboard_widgets_groupe_id
+    field_name: GroupeDashboardWidget
+    type: HasMany
+    target: GroupeDashboardWidget
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 15
+  projets:
+    reference: projets_groupes_groupe_id_m2o
+    field_reference: groupes_hasMany_projets_groupe_id
+    field_name: Projet
+    type: HasMany
+    target: Projet
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 16
+  seance_plannings:
+    reference: seance_plannings_groupes_groupe_id_m2o
+    field_reference: groupes_hasMany_seance_plannings_groupe_id
+    field_name: SeancePlanning
+    type: HasMany
+    target: SeancePlanning
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 17
+  sous_groupes:
+    reference: sous_groupes_groupes_groupe_id_m2o
+    field_reference: groupes_hasMany_sous_groupes_groupe_id
+    field_name: SousGroupe
+    type: HasMany
+    target: SousGroupe
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 18

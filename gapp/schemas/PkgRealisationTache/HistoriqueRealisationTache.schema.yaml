@@ -1,0 +1,77 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: HistoriqueRealisationTache
+module: PkgRealisationTache
+table: historique_realisation_taches
+is_pivot: false
+columns:
+  id:
+    reference: HistoriqueRealisationTache_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  dateModification:
+    reference: HistoriqueRealisationTache_dateModification
+    type: Date
+    nullable: false
+    field_order: 2
+  changement:
+    reference: HistoriqueRealisationTache_changement
+    type: Text
+    nullable: false
+    field_order: 3
+  reference:
+    reference: HistoriqueRealisationTache_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 4
+  user_id:
+    reference: HistoriqueRealisationTache_user_id
+    type: ManyToOne
+    nullable: true
+    field_order: 5
+    relation: user
+  isFeedback:
+    reference: HistoriqueRealisationTache_isFeedback
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 6
+  realisation_tache_id:
+    reference: HistoriqueRealisationTache_realisation_tache_id
+    type: ManyToOne
+    nullable: false
+    field_order: 7
+    relation: realisation_tache
+  created_at:
+    reference: HistoriqueRealisationTache_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: HistoriqueRealisationTache_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  user:
+    reference: historique_realisation_taches_users_user_id_m2o
+    field_reference: HistoriqueRealisationTache_user_id
+    field_name: user_id
+    type: ManyToOne
+    target: User
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 5
+  realisation_tache:
+    reference: historique_realisation_taches_realisation_taches_realisation_tache_id_m2o
+    field_reference: HistoriqueRealisationTache_realisation_tache_id
+    field_name: realisation_tache_id
+    type: ManyToOne
+    target: RealisationTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 7

@@ -1,0 +1,124 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: ApprenantKonosy
+module: PkgApprenants
+table: apprenant_konosies
+is_pivot: false
+columns:
+  id:
+    reference: ApprenantKonosy_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  MatriculeEtudiant:
+    reference: ApprenantKonosy_MatriculeEtudiant
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  Nom:
+    reference: ApprenantKonosy_Nom
+    type: String
+    nullable: false
+    field_order: 3
+  Prenom:
+    reference: ApprenantKonosy_Prenom
+    type: String
+    nullable: false
+    field_order: 4
+  Sexe:
+    reference: ApprenantKonosy_Sexe
+    type: String
+    nullable: false
+    field_order: 5
+  EtudiantActif:
+    reference: ApprenantKonosy_EtudiantActif
+    type: String
+    nullable: false
+    field_order: 6
+  Diplome:
+    reference: ApprenantKonosy_Diplome
+    type: String
+    nullable: true
+    field_order: 7
+  Principale:
+    reference: ApprenantKonosy_Principale
+    type: String
+    nullable: true
+    field_order: 8
+  LibelleLong:
+    reference: ApprenantKonosy_LibelleLong
+    type: String
+    nullable: true
+    field_order: 9
+  CodeDiplome:
+    reference: ApprenantKonosy_CodeDiplome
+    type: String
+    nullable: true
+    field_order: 10
+  DateNaissance:
+    reference: ApprenantKonosy_DateNaissance
+    type: String
+    nullable: true
+    field_order: 11
+  DateInscription:
+    reference: ApprenantKonosy_DateInscription
+    type: String
+    nullable: true
+    field_order: 12
+  LieuNaissance:
+    reference: ApprenantKonosy_LieuNaissance
+    type: String
+    nullable: true
+    field_order: 13
+  CIN:
+    reference: ApprenantKonosy_CIN
+    type: String
+    nullable: true
+    field_order: 14
+  NTelephone:
+    reference: ApprenantKonosy_NTelephone
+    type: String
+    nullable: true
+    field_order: 15
+  Adresse:
+    reference: ApprenantKonosy_Adresse
+    type: Text
+    nullable: true
+    field_order: 16
+  Nationalite:
+    reference: ApprenantKonosy_Nationalite
+    type: String
+    nullable: true
+    field_order: 17
+  Nom_Arabe:
+    reference: ApprenantKonosy_Nom_Arabe
+    type: String
+    nullable: true
+    field_order: 18
+  Prenom_Arabe:
+    reference: ApprenantKonosy_Prenom_Arabe
+    type: String
+    nullable: true
+    field_order: 19
+  NiveauScolaire:
+    reference: ApprenantKonosy_NiveauScolaire
+    type: String
+    nullable: true
+    field_order: 20
+  reference:
+    reference: ApprenantKonosy_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 21
+  created_at:
+    reference: ApprenantKonosy_created_at
+    type: Date
+    nullable: true
+    field_order: 22
+  updated_at:
+    reference: ApprenantKonosy_updated_at
+    type: Date
+    nullable: true
+    field_order: 23

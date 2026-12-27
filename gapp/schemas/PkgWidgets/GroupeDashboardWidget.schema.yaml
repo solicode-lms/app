@@ -1,0 +1,83 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: GroupeDashboardWidget
+module: PkgWidgets
+table: groupe_dashboard_widgets
+is_pivot: false
+columns:
+  id:
+    reference: GroupeDashboardWidget_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  groupe_id:
+    reference: GroupeDashboardWidget_groupe_id
+    type: ManyToOne
+    nullable: false
+    field_order: 2
+    relation: groupe
+  widget_id:
+    reference: GroupeDashboardWidget_widget_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: widget
+  is_active:
+    reference: GroupeDashboardWidget_is_active
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 4
+  is_obligatoire:
+    reference: GroupeDashboardWidget_is_obligatoire
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 5
+  updated_by_user_id:
+    reference: GroupeDashboardWidget_updated_by_user_id
+    type: ManyToOne
+    nullable: true
+    field_order: 6
+    relation: updated_by_user
+  created_at:
+    reference: GroupeDashboardWidget_created_at
+    type: Date
+    nullable: true
+    field_order: 7
+  updated_at:
+    reference: GroupeDashboardWidget_updated_at
+    type: Date
+    nullable: true
+    field_order: 8
+relations:
+  groupe:
+    reference: groupe_dashboard_widgets_groupes_groupe_id_m2o
+    field_reference: GroupeDashboardWidget_groupe_id
+    field_name: groupe_id
+    type: ManyToOne
+    target: Groupe
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 2
+  widget:
+    reference: groupe_dashboard_widgets_widgets_widget_id_m2o
+    field_reference: GroupeDashboardWidget_widget_id
+    field_name: widget_id
+    type: ManyToOne
+    target: Widget
+    column_name: widget_id
+    referenced_table: widgets
+    referenced_column: id
+    field_order: 3
+  updated_by_user:
+    reference: groupe_dashboard_widgets_users_updated_by_user_id_m2o
+    field_reference: GroupeDashboardWidget_updated_by_user_id
+    field_name: updated_by_user_id
+    type: ManyToOne
+    target: User
+    column_name: updated_by_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 6

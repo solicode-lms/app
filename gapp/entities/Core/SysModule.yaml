@@ -1,0 +1,99 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: business_only
+  creation_order: 7
+  hidden_in_menu: false
+  record_title_field: name
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  name:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  slug:
+    col_span: 6
+    sortable: true
+    display_order: 3
+    required: true
+  description:
+    widget: richtext
+    col_span: 12
+    sortable: true
+    display_order: 4
+  is_active:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 5
+    required: true
+  ordre:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 1
+    nature:
+      nature: ordre
+    required: true
+  version:
+    col_span: 6
+    sortable: true
+    display_order: 7
+    required: true
+  sys_color_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 8
+    nature: true
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 9
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 10
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 11
+relations:
+  feature_domains:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 12
+    display: relation_manager_tab
+  menu_items:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 13
+    display: relation_manager_tab
+  sys_controllers:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 13
+    display: relation_manager_tab
+  sys_models:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 14
+    display: relation_manager_tab

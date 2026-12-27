@@ -1,0 +1,54 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: UserModelFilter
+module: Core
+table: user_model_filters
+is_pivot: false
+columns:
+  id:
+    reference: UserModelFilter_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  user_id:
+    reference: UserModelFilter_user_id
+    type: ManyToOne
+    nullable: false
+    field_order: 2
+    relation: user
+  model_name:
+    reference: UserModelFilter_model_name
+    type: String
+    nullable: false
+    field_order: 3
+  context_key:
+    reference: UserModelFilter_context_key
+    type: String
+    nullable: true
+    field_order: 4
+  filters:
+    reference: UserModelFilter_filters
+    type: JSON
+    nullable: true
+    field_order: 5
+  created_at:
+    reference: UserModelFilter_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: UserModelFilter_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+relations:
+  user:
+    reference: user_model_filters_users_user_id_m2o
+    field_reference: UserModelFilter_user_id
+    field_name: user_id
+    type: ManyToOne
+    target: User
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 2

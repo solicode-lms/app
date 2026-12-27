@@ -1,0 +1,102 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: EmploiTemp
+module: PkgAbsences
+table: emploi_temps
+is_pivot: false
+columns:
+  id:
+    reference: EmploiTemp_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: EmploiTemp_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  titre:
+    reference: EmploiTemp_titre
+    type: String
+    nullable: false
+    field_order: 3
+  date_debut:
+    reference: EmploiTemp_date_debut
+    type: Date
+    nullable: false
+    field_order: 4
+  date_fin:
+    reference: EmploiTemp_date_fin
+    type: Date
+    nullable: false
+    field_order: 5
+  formateur_id:
+    reference: EmploiTemp_formateur_id
+    type: ManyToOne
+    nullable: false
+    field_order: 6
+    relation: formateur
+  annee_formation_id:
+    reference: EmploiTemp_annee_formation_id
+    type: ManyToOne
+    nullable: true
+    field_order: 7
+    relation: annee_formation
+  remarque:
+    reference: EmploiTemp_remarque
+    type: Text
+    nullable: true
+    field_order: 8
+  est_actif:
+    reference: EmploiTemp_est_actif
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 9
+  gestion_automatique_absence:
+    reference: EmploiTemp_gestion_automatique_absence
+    type: Boolean
+    nullable: true
+    field_order: 10
+  created_at:
+    reference: EmploiTemp_created_at
+    type: Date
+    nullable: true
+    field_order: 11
+  updated_at:
+    reference: EmploiTemp_updated_at
+    type: Date
+    nullable: true
+    field_order: 12
+relations:
+  formateur:
+    reference: emploi_temps_formateurs_formateur_id_m2o
+    field_reference: EmploiTemp_formateur_id
+    field_name: formateur_id
+    type: ManyToOne
+    target: Formateur
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 6
+  annee_formation:
+    reference: emploi_temps_annee_formations_annee_formation_id_m2o
+    field_reference: EmploiTemp_annee_formation_id
+    field_name: annee_formation_id
+    type: ManyToOne
+    target: AnneeFormation
+    column_name: annee_formation_id
+    referenced_table: annee_formations
+    referenced_column: id
+    field_order: 7
+  seance_plannings:
+    reference: seance_plannings_emploi_temps_emploi_temps_id_m2o
+    field_reference: emploi_temps_hasMany_seance_plannings_emploi_temps_id
+    field_name: SeancePlanning
+    type: HasMany
+    target: SeancePlanning
+    column_name: emploi_temps_id
+    referenced_table: emploi_temps
+    referenced_column: id
+    field_order: 13

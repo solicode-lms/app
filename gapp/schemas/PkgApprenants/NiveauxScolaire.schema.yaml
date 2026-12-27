@@ -1,0 +1,54 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: NiveauxScolaire
+module: PkgApprenants
+table: niveaux_scolaires
+is_pivot: false
+columns:
+  id:
+    reference: NiveauxScolaire_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  code:
+    reference: NiveauxScolaire_code
+    type: String
+    nullable: false
+    field_order: 2
+  nom:
+    reference: NiveauxScolaire_nom
+    type: String
+    nullable: true
+    field_order: 3
+  description:
+    reference: NiveauxScolaire_description
+    type: Text
+    nullable: true
+    field_order: 4
+  reference:
+    reference: NiveauxScolaire_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 5
+  created_at:
+    reference: NiveauxScolaire_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: NiveauxScolaire_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+relations:
+  apprenants:
+    reference: apprenants_niveaux_scolaires_niveaux_scolaire_id_m2o
+    field_reference: niveaux_scolaires_hasMany_apprenants_niveaux_scolaire_id
+    field_name: Apprenant
+    type: HasMany
+    target: Apprenant
+    column_name: niveaux_scolaire_id
+    referenced_table: niveaux_scolaires
+    referenced_column: id
+    field_order: 8

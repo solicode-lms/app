@@ -1,0 +1,66 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Feature
+module: Core
+table: features
+is_pivot: false
+columns:
+  id:
+    reference: Feature_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  name:
+    reference: Feature_name
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  description:
+    reference: Feature_description
+    type: Text
+    nullable: true
+    field_order: 3
+  feature_domain_id:
+    reference: Feature_feature_domain_id
+    type: ManyToOne
+    nullable: false
+    field_order: 4
+    relation: feature_domain
+  reference:
+    reference: Feature_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 5
+  created_at:
+    reference: Feature_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: Feature_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+relations:
+  feature_domain:
+    reference: features_feature_domains_feature_domain_id_m2o
+    field_reference: Feature_feature_domain_id
+    field_name: feature_domain_id
+    type: ManyToOne
+    target: FeatureDomain
+    column_name: feature_domain_id
+    referenced_table: feature_domains
+    referenced_column: id
+    field_order: 4
+  permissions:
+    reference: features_permissions_feature_permission_m2m
+    field_reference: features_permissions_feature_permission_m2m_m2m
+    field_name: Permission
+    type: ManyToMany
+    target: Permission
+    column_name: feature_id
+    through: feature_permission
+    with_column: permission_id
+    field_order: 8

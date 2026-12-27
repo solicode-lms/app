@@ -1,0 +1,29 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 64
+  icon: fa-cubes
+  hidden_in_menu: false
+  table_column_groups:
+    grp:
+      label: Test
+      order: 1
+attributes:
+  affectation_projet_id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  evaluateur_id:
+    col_span: 6
+    sortable: true
+    display_order: 2
+    required: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 3
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 4

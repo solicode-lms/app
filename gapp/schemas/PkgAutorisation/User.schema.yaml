@@ -1,0 +1,192 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: User
+module: PkgAutorisation
+table: users
+is_pivot: false
+columns:
+  id:
+    reference: User_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  name:
+    reference: User_name
+    type: String
+    nullable: false
+    field_order: 2
+  email:
+    reference: User_email
+    type: String
+    nullable: false
+    unique: true
+    field_order: 3
+  email_verified_at:
+    reference: User_email_verified_at
+    type: Date
+    nullable: true
+    field_order: 4
+  password:
+    reference: User_password
+    type: String
+    nullable: false
+    field_order: 5
+  must_change_password:
+    reference: User_must_change_password
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 6
+  remember_token:
+    reference: User_remember_token
+    type: String
+    nullable: true
+    field_order: 7
+  reference:
+    reference: User_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 8
+  created_at:
+    reference: User_created_at
+    type: Date
+    nullable: true
+    field_order: 9
+  updated_at:
+    reference: User_updated_at
+    type: Date
+    nullable: true
+    field_order: 10
+relations:
+  apprenants:
+    reference: apprenants_users_user_id_m2o
+    field_reference: users_hasMany_apprenants_user_id
+    field_name: Apprenant
+    type: HasMany
+    target: Apprenant
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 11
+  bordereaux_officiels:
+    reference: bordereaux_officiels_users_genere_par_user_id_m2o
+    field_reference: users_hasMany_bordereaux_officiels_genere_par_user_id
+    field_name: BordereauxOfficiel
+    type: HasMany
+    target: BordereauxOfficiel
+    column_name: genere_par_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 12
+  evaluateurs:
+    reference: evaluateurs_users_user_id_m2o
+    field_reference: users_hasMany_evaluateurs_user_id
+    field_name: Evaluateur
+    type: HasMany
+    target: Evaluateur
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 13
+  formateurs:
+    reference: formateurs_users_user_id_m2o
+    field_reference: users_hasMany_formateurs_user_id
+    field_name: Formateur
+    type: HasMany
+    target: Formateur
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 14
+  groupe_dashboard_configs:
+    reference: groupe_dashboard_configs_users_updated_by_user_id_m2o
+    field_reference: users_hasMany_groupe_dashboard_configs_updated_by_user_id
+    field_name: GroupeDashboardConfig
+    type: HasMany
+    target: GroupeDashboardConfig
+    column_name: updated_by_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 15
+  groupe_dashboard_widgets:
+    reference: groupe_dashboard_widgets_users_updated_by_user_id_m2o
+    field_reference: users_hasMany_groupe_dashboard_widgets_updated_by_user_id
+    field_name: GroupeDashboardWidget
+    type: HasMany
+    target: GroupeDashboardWidget
+    column_name: updated_by_user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 16
+  historique_realisation_taches:
+    reference: historique_realisation_taches_users_user_id_m2o
+    field_reference: users_hasMany_historique_realisation_taches_user_id
+    field_name: HistoriqueRealisationTache
+    type: HasMany
+    target: HistoriqueRealisationTache
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 17
+  notifications:
+    reference: notifications_users_user_id_m2o
+    field_reference: users_hasMany_notifications_user_id
+    field_name: Notification
+    type: HasMany
+    target: Notification
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 18
+  profiles:
+    reference: profiles_users_user_id_m2o
+    field_reference: users_hasMany_profiles_user_id
+    field_name: Profile
+    type: HasMany
+    target: Profile
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 19
+  user_model_filters:
+    reference: user_model_filters_users_user_id_m2o
+    field_reference: users_hasMany_user_model_filters_user_id
+    field_name: UserModelFilter
+    type: HasMany
+    target: UserModelFilter
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 20
+  user_package_parametres:
+    reference: user_package_parametres_users_user_id_m2o
+    field_reference: users_hasMany_user_package_parametres_user_id
+    field_name: UserPackageParametre
+    type: HasMany
+    target: UserPackageParametre
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 21
+  widget_utilisateurs:
+    reference: widget_utilisateurs_users_user_id_m2o
+    field_reference: users_hasMany_widget_utilisateurs_user_id
+    field_name: WidgetUtilisateur
+    type: HasMany
+    target: WidgetUtilisateur
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 22
+  roles:
+    reference: users_PolymorphicManyToMany_roles_model_has_roles
+    field_reference: users_PolymorphicManyToMany_roles_model_has_roles_m2m
+    field_name: Role
+    type: ManyToMany
+    target: Role
+    column_name: model_id
+    through: model_has_roles
+    with_column: role_id
+    morph_name: model
+    field_order: 23

@@ -1,0 +1,76 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: EtatEvaluationProjet
+module: PkgEvaluateurs
+table: etat_evaluation_projets
+is_pivot: false
+columns:
+  id:
+    reference: EtatEvaluationProjet_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  code:
+    reference: EtatEvaluationProjet_code
+    type: String
+    nullable: false
+    field_order: 2
+  titre:
+    reference: EtatEvaluationProjet_titre
+    type: String
+    nullable: false
+    field_order: 3
+  description:
+    reference: EtatEvaluationProjet_description
+    type: Text
+    nullable: true
+    field_order: 4
+  reference:
+    reference: EtatEvaluationProjet_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 5
+  ordre:
+    reference: EtatEvaluationProjet_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 6
+  sys_color_id:
+    reference: EtatEvaluationProjet_sys_color_id
+    type: ManyToOne
+    nullable: true
+    field_order: 7
+    relation: sys_color
+  created_at:
+    reference: EtatEvaluationProjet_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: EtatEvaluationProjet_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  sys_color:
+    reference: etat_evaluation_projets_sys_colors_sys_color_id_m2o
+    field_reference: EtatEvaluationProjet_sys_color_id
+    field_name: sys_color_id
+    type: ManyToOne
+    target: SysColor
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 7
+  evaluation_realisation_projets:
+    reference: evaluation_realisation_projets_etat_evaluation_projets_etat_evaluation_projet_id_m2o
+    field_reference: etat_evaluation_projets_hasMany_evaluation_realisation_projets_etat_evaluation_projet_id
+    field_name: EvaluationRealisationProjet
+    type: HasMany
+    target: EvaluationRealisationProjet
+    column_name: etat_evaluation_projet_id
+    referenced_table: etat_evaluation_projets
+    referenced_column: id
+    field_order: 10

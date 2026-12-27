@@ -1,0 +1,80 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Role
+module: PkgAutorisation
+table: roles
+is_pivot: false
+columns:
+  id:
+    reference: Role_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  name:
+    reference: Role_name
+    type: String
+    nullable: false
+    field_order: 2
+  guard_name:
+    reference: Role_guard_name
+    type: String
+    nullable: false
+    field_order: 3
+  created_at:
+    reference: Role_created_at
+    type: Date
+    nullable: true
+    field_order: 4
+  updated_at:
+    reference: Role_updated_at
+    type: Date
+    nullable: true
+    field_order: 5
+  reference:
+    reference: Role_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6
+relations:
+  menu_items:
+    reference: menu_items_roles_role_id_m2o
+    field_reference: roles_hasMany_menu_items_role_id
+    field_name: MenuItem
+    type: HasMany
+    target: MenuItem
+    column_name: role_id
+    referenced_table: roles
+    referenced_column: id
+    field_order: 7
+  permissions:
+    reference: roles_permissions_role_has_permissions_m2m
+    field_reference: roles_permissions_role_has_permissions_m2m_m2m
+    field_name: Permission
+    type: ManyToMany
+    target: Permission
+    column_name: role_id
+    through: role_has_permissions
+    with_column: permission_id
+    field_order: 8
+  widgets:
+    reference: roles_widgets_role_widget_m2m
+    field_reference: roles_widgets_role_widget_m2m_m2m
+    field_name: Widget
+    type: ManyToMany
+    target: Widget
+    column_name: role_id
+    through: role_widget
+    with_column: widget_id
+    field_order: 9
+  users:
+    reference: roles_ManyToManyPolymorphic_users_model_has_roles
+    field_reference: roles_ManyToManyPolymorphic_users_model_has_roles_m2m
+    field_name: User
+    type: ManyToMany
+    target: User
+    column_name: role_id
+    through: model_has_roles
+    with_column: model_id
+    morph_name: model
+    field_order: 10

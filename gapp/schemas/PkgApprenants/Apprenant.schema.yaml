@@ -1,0 +1,290 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Apprenant
+module: PkgApprenants
+table: apprenants
+is_pivot: false
+columns:
+  id:
+    reference: Apprenant_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  nom:
+    reference: Apprenant_nom
+    type: String
+    nullable: false
+    field_order: 2
+  prenom:
+    reference: Apprenant_prenom
+    type: String
+    nullable: false
+    field_order: 3
+  prenom_arab:
+    reference: Apprenant_prenom_arab
+    type: String
+    nullable: false
+    field_order: 4
+  nom_arab:
+    reference: Apprenant_nom_arab
+    type: String
+    nullable: false
+    field_order: 5
+  tele_num:
+    reference: Apprenant_tele_num
+    type: String
+    nullable: false
+    field_order: 6
+  profile_image:
+    reference: Apprenant_profile_image
+    type: String
+    nullable: true
+    field_order: 7
+  matricule:
+    reference: Apprenant_matricule
+    type: String
+    nullable: false
+    unique: true
+    field_order: 8
+  sexe:
+    reference: Apprenant_sexe
+    type: String
+    nullable: false
+    field_order: 9
+  actif:
+    reference: Apprenant_actif
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 10
+  diplome:
+    reference: Apprenant_diplome
+    type: String
+    nullable: true
+    field_order: 11
+  date_naissance:
+    reference: Apprenant_date_naissance
+    type: Date
+    nullable: true
+    field_order: 12
+  date_inscription:
+    reference: Apprenant_date_inscription
+    type: Date
+    nullable: true
+    field_order: 13
+  lieu_naissance:
+    reference: Apprenant_lieu_naissance
+    type: String
+    nullable: true
+    field_order: 14
+  cin:
+    reference: Apprenant_cin
+    type: String
+    nullable: true
+    field_order: 15
+  adresse:
+    reference: Apprenant_adresse
+    type: Text
+    nullable: true
+    field_order: 16
+  created_at:
+    reference: Apprenant_created_at
+    type: Date
+    nullable: true
+    field_order: 17
+  updated_at:
+    reference: Apprenant_updated_at
+    type: Date
+    nullable: true
+    field_order: 18
+  niveaux_scolaire_id:
+    reference: Apprenant_niveaux_scolaire_id
+    type: ManyToOne
+    nullable: true
+    field_order: 19
+    relation: niveaux_scolaire
+  nationalite_id:
+    reference: Apprenant_nationalite_id
+    type: ManyToOne
+    nullable: true
+    field_order: 20
+    relation: nationalite
+  user_id:
+    reference: Apprenant_user_id
+    type: ManyToOne
+    nullable: true
+    field_order: 21
+    relation: user
+  reference:
+    reference: Apprenant_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 22
+  nom_filiere:
+    reference: Apprenant-nom_filiere
+    type: String
+    nullable: true
+    calculable: true
+    calculable_sql: |-
+      SELECT f.nom AS filiere_nom
+      FROM apprenants a
+      JOIN apprenant_groupe ag ON a.id = ag.apprenant_id
+      JOIN groupes g ON ag.groupe_id = g.id
+      JOIN filieres f ON g.filiere_id = f.id
+      WHERE a.id = apprenants.id
+      ORDER BY g.annee_formation_id DESC, g.id DESC
+      LIMIT 1
+    field_order: 5
+  duree_sans_terminer_tache:
+    reference: Apprenant-duree_sans_terminer_tache
+    type: Integer
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT TIMESTAMPDIFF(HOUR, MAX(rt.updated_at), NOW())\r\nFROM realisation_taches rt\r\nJOIN realisation_projets rp ON rt.realisation_projet_id = rp.id\r\nJOIN etat_realisation_taches ert ON rt.etat_realisation_tache_id = ert.id\r\nJOIN workflow_taches wt ON ert.workflow_tache_id = wt.id\r\nWHERE rp.apprenant_id = apprenants.id \r\n  AND wt.code IN ('APPROVED', 'TO_APPROVE','NOT_VALIDATED')"
+    field_order: 5
+  derniere_activite:
+    reference: Apprenant_derniere_activite
+    type: Date
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT MAX(hrt.created_at)\r\nFROM historique_realisation_taches hrt\r\nJOIN realisation_taches rt ON hrt.realisation_tache_id = rt.id\r\nJOIN realisation_projets rp ON rt.realisation_projet_id = rp.id\r\nJOIN apprenants a ON rp.apprenant_id = a.id\r\nJOIN users u ON hrt.user_id = u.id\r\nWHERE rp.apprenant_id = apprenants.id\r\n  AND u.id = a.user_id"
+    field_order: 10
+  nombre_realisation_taches_en_cours:
+    reference: Apprenant-NombreTacheEnCours
+    type: Integer
+    nullable: true
+    calculable: true
+    calculable_sql: "SELECT count(*) FROM realisation_taches rt \r\nJOIN realisation_projets rp ON rt.realisation_projet_id = rp.id \r\nJOIN etat_realisation_taches ert ON rt.etat_realisation_tache_id = ert.id \r\nWHERE rp.apprenant_id = apprenants.id AND ert.nom = 'En cours'"
+    field_order: 20
+relations:
+  niveaux_scolaire:
+    reference: apprenants_niveaux_scolaires_niveaux_scolaire_id_m2o
+    field_reference: Apprenant_niveaux_scolaire_id
+    field_name: niveaux_scolaire_id
+    type: ManyToOne
+    target: NiveauxScolaire
+    column_name: niveaux_scolaire_id
+    referenced_table: niveaux_scolaires
+    referenced_column: id
+    field_order: 19
+  nationalite:
+    reference: apprenants_nationalites_nationalite_id_m2o
+    field_reference: Apprenant_nationalite_id
+    field_name: nationalite_id
+    type: ManyToOne
+    target: Nationalite
+    column_name: nationalite_id
+    referenced_table: nationalites
+    referenced_column: id
+    field_order: 20
+  user:
+    reference: apprenants_users_user_id_m2o
+    field_reference: Apprenant_user_id
+    field_name: user_id
+    type: ManyToOne
+    target: User
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 21
+  equipe_projets:
+    reference: apprenants_equipe_projets_apprenant_equipe_projet_m2m
+    field_reference: apprenants_equipe_projets_apprenant_equipe_projet_m2m_m2m
+    field_name: EquipeProjet
+    type: ManyToMany
+    target: EquipeProjet
+    column_name: apprenant_id
+    through: apprenant_equipe_projet
+    with_column: equipe_projet_id
+    field_order: 23
+  groupes:
+    reference: apprenants_groupes_apprenant_groupe_m2m
+    field_reference: apprenants_groupes_apprenant_groupe_m2m_m2m
+    field_name: Groupe
+    type: ManyToMany
+    target: Groupe
+    column_name: apprenant_id
+    through: apprenant_groupe
+    with_column: groupe_id
+    field_order: 24
+  sous_groupes:
+    reference: apprenants_sous_groupes_apprenant_sous_groupe_m2m
+    field_reference: apprenants_sous_groupes_apprenant_sous_groupe_m2m_m2m
+    field_name: SousGroupe
+    type: ManyToMany
+    target: SousGroupe
+    column_name: apprenant_id
+    through: apprenant_sous_groupe
+    with_column: sous_groupe_id
+    field_order: 25
+  commentaire_realisation_taches:
+    reference: commentaire_realisation_taches_apprenants_apprenant_id_m2o
+    field_reference: apprenants_hasMany_commentaire_realisation_taches_apprenant_id
+    field_name: CommentaireRealisationTache
+    type: HasMany
+    target: CommentaireRealisationTache
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 26
+  presences:
+    reference: presences_apprenants_apprenant_id_m2o
+    field_reference: apprenants_hasMany_presences_apprenant_id
+    field_name: Presence
+    type: HasMany
+    target: Presence
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 27
+  realisation_competences:
+    reference: realisation_competences_apprenants_apprenant_id_m2o
+    field_reference: apprenants_hasMany_realisation_competences_apprenant_id
+    field_name: RealisationCompetence
+    type: HasMany
+    target: RealisationCompetence
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 28
+  realisation_micro_competences:
+    reference: realisation_micro_competences_apprenants_apprenant_id_m2o
+    field_reference: apprenants_hasMany_realisation_micro_competences_apprenant_id
+    field_name: RealisationMicroCompetence
+    type: HasMany
+    target: RealisationMicroCompetence
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 29
+  realisation_modules:
+    reference: realisation_modules_apprenants_apprenant_id_m2o
+    field_reference: apprenants_hasMany_realisation_modules_apprenant_id
+    field_name: RealisationModule
+    type: HasMany
+    target: RealisationModule
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 30
+  realisation_projets:
+    reference: realisation_projets_apprenants_apprenant_id_m2o
+    field_reference: apprenants_hasMany_realisation_projets_apprenant_id
+    field_name: RealisationProjet
+    type: HasMany
+    target: RealisationProjet
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 31
+  realisation_qcms:
+    reference: realisation_qcms_apprenants_apprenant_id_m2o
+    field_reference: apprenants_hasMany_realisation_qcms_apprenant_id
+    field_name: RealisationQcm
+    type: HasMany
+    target: RealisationQcm
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 32

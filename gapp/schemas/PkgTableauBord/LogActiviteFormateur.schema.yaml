@@ -1,0 +1,66 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: LogActiviteFormateur
+module: PkgTableauBord
+table: log_activite_formateurs
+is_pivot: false
+columns:
+  id:
+    reference: LogActiviteFormateur_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  formateur_id:
+    reference: LogActiviteFormateur_formateur_id
+    type: ManyToOne
+    nullable: false
+    field_order: 2
+    relation: formateur
+  type_activite:
+    reference: LogActiviteFormateur_type_activite
+    type: String
+    nullable: false
+    field_order: 3
+  duree_secondes:
+    reference: LogActiviteFormateur_duree_secondes
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 4
+  date_activite:
+    reference: LogActiviteFormateur_date_activite
+    type: Date
+    nullable: false
+    field_order: 5
+  semaine_annee:
+    reference: LogActiviteFormateur_semaine_annee
+    type: String
+    nullable: false
+    field_order: 6
+  reference:
+    reference: LogActiviteFormateur_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 7
+  created_at:
+    reference: LogActiviteFormateur_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: LogActiviteFormateur_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  formateur:
+    reference: log_activite_formateurs_formateurs_formateur_id_m2o
+    field_reference: LogActiviteFormateur_formateur_id
+    field_name: formateur_id
+    type: ManyToOne
+    target: Formateur
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 2

@@ -1,0 +1,59 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: embedded_crud
+  creation_order: 103
+  hidden_in_menu: true
+  data_scope:
+    - role: formateur
+      dataScope: scope
+      userModelName: User
+      ownerRelationPath: realisationQcm.qcm.formateur.user
+    - role: apprenant
+      dataScope: scope
+      userModelName: Apprenant
+      ownerRelationPath: realisationQcm.apprenant.user
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 2
+    required: true
+  realisation_qcm_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    required: true
+  question_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+  date_reponse:
+    col_span: 6
+    sortable: true
+    display_order: 5
+    required: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 6
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 7
+relations:
+  proposition_reponses:
+    col_span: 6
+    display_order: 8
+  realisation_ua_prototypes:
+    col_span: 6
+    display_order: 9

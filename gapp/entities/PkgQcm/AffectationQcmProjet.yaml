@@ -1,0 +1,71 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: embedded_crud
+  creation_order: 101
+  hidden_in_menu: true
+  custom_actions:
+    row:
+      - icon: fas fa-robot
+        route: affectationQcmProjets.prompt
+        title: Générer un prompt IA
+        visibleIf: permissions.edit && canItem('update', item.id)
+        actionType: link
+        buttonClass: aui-btn-soft
+        generateBackend: false
+  data_scope:
+    - role: formateur
+      dataScope: scope
+      userModelName: Formateur
+      ownerRelationPath: qcm.formateur.user
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  reference:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  qcm_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    required: true
+  affectation_projet_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    options_source:
+      edit_context: true
+    required: true
+  date_affectation:
+    col_span: 6
+    sortable: true
+    display_order: 5
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 6
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  saise_automatique_note_qcm:
+    col_span: 6
+    sortable: true
+    display_order: 8
+relations:
+  realisation_qcms:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 8
+    display: relation_manager_tab

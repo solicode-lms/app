@@ -1,0 +1,26 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: LivrableTache
+module: PkgRealisationTache
+table: livrable_tache
+is_pivot: true
+columns:
+  tache_id:
+    reference: LivrableTache_tache_id
+    type: Integer
+    nullable: false
+    field_order: 1
+  livrable_id:
+    reference: LivrableTache_livrable_id
+    type: Integer
+    nullable: false
+    field_order: 2
+  created_at:
+    reference: LivrableTache_created_at
+    type: Date
+    nullable: true
+    field_order: 3
+  updated_at:
+    reference: LivrableTache_updated_at
+    type: Date
+    nullable: true
+    field_order: 4

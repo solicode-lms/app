@@ -1,0 +1,71 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: PropositionReponse
+module: PkgQcm
+table: proposition_reponses
+is_pivot: false
+columns:
+  id:
+    reference: PropositionReponse_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: PropositionReponse_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  libelle:
+    reference: PropositionReponse_libelle
+    type: Text
+    nullable: false
+    field_order: 3
+  is_correcte:
+    reference: PropositionReponse_is_correcte
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 4
+  ordre:
+    reference: PropositionReponse_ordre
+    type: Integer
+    nullable: true
+    field_order: 5
+  question_id:
+    reference: PropositionReponse_question_id
+    type: ManyToOne
+    nullable: false
+    field_order: 6
+    relation: question
+  created_at:
+    reference: PropositionReponse_created_at
+    type: Date
+    nullable: true
+    field_order: 7
+  updated_at:
+    reference: PropositionReponse_updated_at
+    type: Date
+    nullable: true
+    field_order: 8
+relations:
+  question:
+    reference: proposition_reponses_questions_question_id_m2o
+    field_reference: PropositionReponse_question_id
+    field_name: question_id
+    type: ManyToOne
+    target: Question
+    column_name: question_id
+    referenced_table: questions
+    referenced_column: id
+    field_order: 6
+  reponse_qcms:
+    reference: proposition_reponses_reponse_qcms_proposition_reponse_reponse_qcm_m2m
+    field_reference: proposition_reponses_reponse_qcms_proposition_reponse_reponse_qcm_m2m_m2m
+    field_name: ReponseQcm
+    type: ManyToMany
+    target: ReponseQcm
+    column_name: proposition_reponse_id
+    through: proposition_reponse_reponse_qcm
+    with_column: reponse_qcm_id
+    field_order: 9

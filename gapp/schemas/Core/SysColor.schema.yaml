@@ -1,0 +1,179 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: SysColor
+module: Core
+table: sys_colors
+is_pivot: false
+columns:
+  id:
+    reference: SysColor_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  name:
+    reference: SysColor_name
+    type: String
+    nullable: false
+    field_order: 2
+  hex:
+    reference: SysColor_hex
+    type: String
+    nullable: false
+    field_order: 3
+  reference:
+    reference: SysColor_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 4
+  created_at:
+    reference: SysColor_created_at
+    type: Date
+    nullable: true
+    field_order: 5
+  updated_at:
+    reference: SysColor_updated_at
+    type: Date
+    nullable: true
+    field_order: 6
+relations:
+  equipe_projets:
+    reference: equipe_projets_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_equipe_projets_sys_color_id
+    field_name: EquipeProjet
+    type: HasMany
+    target: EquipeProjet
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 7
+  etat_evaluation_projets:
+    reference: etat_evaluation_projets_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etat_evaluation_projets_sys_color_id
+    field_name: EtatEvaluationProjet
+    type: HasMany
+    target: EtatEvaluationProjet
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 8
+  etat_realisation_chapitres:
+    reference: etat_realisation_chapitres_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etat_realisation_chapitres_sys_color_id
+    field_name: EtatRealisationChapitre
+    type: HasMany
+    target: EtatRealisationChapitre
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 9
+  etat_realisation_competences:
+    reference: etat_realisation_competences_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etat_realisation_competences_sys_color_id
+    field_name: EtatRealisationCompetence
+    type: HasMany
+    target: EtatRealisationCompetence
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 10
+  etat_realisation_micro_competences:
+    reference: etat_realisation_micro_competences_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etat_realisation_micro_competences_sys_color_id
+    field_name: EtatRealisationMicroCompetence
+    type: HasMany
+    target: EtatRealisationMicroCompetence
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 11
+  etat_realisation_modules:
+    reference: etat_realisation_modules_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etat_realisation_modules_sys_color_id
+    field_name: EtatRealisationModule
+    type: HasMany
+    target: EtatRealisationModule
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 12
+  etat_realisation_qcms:
+    reference: etat_realisation_qcms_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etat_realisation_qcms_sys_color_id
+    field_name: EtatRealisationQcm
+    type: HasMany
+    target: EtatRealisationQcm
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 13
+  etat_realisation_taches:
+    reference: etat_realisation_taches_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etat_realisation_taches_sys_color_id
+    field_name: EtatRealisationTache
+    type: HasMany
+    target: EtatRealisationTache
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 14
+  etat_realisation_uas:
+    reference: etat_realisation_uas_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etat_realisation_uas_sys_color_id
+    field_name: EtatRealisationUa
+    type: HasMany
+    target: EtatRealisationUa
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 15
+  etats_realisation_projets:
+    reference: etats_realisation_projets_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_etats_realisation_projets_sys_color_id
+    field_name: EtatsRealisationProjet
+    type: HasMany
+    target: EtatsRealisationProjet
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 16
+  sys_models:
+    reference: sys_models_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_sys_models_sys_color_id
+    field_name: SysModel
+    type: HasMany
+    target: SysModel
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 17
+  sys_modules:
+    reference: sys_modules_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_sys_modules_sys_color_id
+    field_name: SysModule
+    type: HasMany
+    target: SysModule
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 18
+  widgets:
+    reference: widgets_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_widgets_sys_color_id
+    field_name: Widget
+    type: HasMany
+    target: Widget
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 19
+  workflow_taches:
+    reference: workflow_taches_sys_colors_sys_color_id_m2o
+    field_reference: sys_colors_hasMany_workflow_taches_sys_color_id
+    field_name: WorkflowTache
+    type: HasMany
+    target: WorkflowTache
+    column_name: sys_color_id
+    referenced_table: sys_colors
+    referenced_column: id
+    field_order: 20

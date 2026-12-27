@@ -1,0 +1,65 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: SousGroupe
+module: PkgApprenants
+table: sous_groupes
+is_pivot: false
+columns:
+  id:
+    reference: SousGroupe_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: SousGroupe_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  nom:
+    reference: SousGroupe_nom
+    type: String
+    nullable: false
+    field_order: 3
+  description:
+    reference: SousGroupe_description
+    type: Text
+    nullable: true
+    field_order: 4
+  groupe_id:
+    reference: SousGroupe_groupe_id
+    type: ManyToOne
+    nullable: false
+    field_order: 5
+    relation: groupe
+  created_at:
+    reference: SousGroupe_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: SousGroupe_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+relations:
+  groupe:
+    reference: sous_groupes_groupes_groupe_id_m2o
+    field_reference: SousGroupe_groupe_id
+    field_name: groupe_id
+    type: ManyToOne
+    target: Groupe
+    column_name: groupe_id
+    referenced_table: groupes
+    referenced_column: id
+    field_order: 5
+  apprenants:
+    reference: sous_groupes_apprenants_apprenant_sous_groupe_m2m
+    field_reference: sous_groupes_apprenants_apprenant_sous_groupe_m2m_m2m
+    field_name: Apprenant
+    type: ManyToMany
+    target: Apprenant
+    column_name: sous_groupe_id
+    through: apprenant_sous_groupe
+    with_column: apprenant_id
+    field_order: 8

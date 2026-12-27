@@ -1,0 +1,200 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 32
+  hidden_in_menu: false
+  form_mode: fullscreen
+  custom_actions:
+    row: true
+  data_scope: true
+  system_context_scope:
+    - key: annee_formation
+      column: annee_formation_id
+      resolver: Modules\Core\Services\ActiveAnneeFormationService::resolveActiveId
+      autoFilter: true
+      hideInForm: false
+      relationPath: groupe
+      hideInFilters: false
+      immutableOnUpdate: false
+      autoAssignOnCreate: false
+  record_title_field: titre
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 12
+    required: true
+  titre:
+    col_span: 0
+    table_visible: true
+    sortable: true
+    display_order: 4
+    required: true
+  groupe_id:
+    readonly_on:
+      - edit
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 2
+    required: true
+  travail_a_faire:
+    widget: richtext
+    col_span: 12
+    sortable: true
+    display_order: 5
+    required: true
+  critere_de_travail:
+    widget: richtext
+    col_span: 12
+    sortable: true
+    display_order: 6
+    required: true
+  description:
+    hidden_on:
+      - create
+      - edit
+      - view
+    widget: richtext
+    col_span: 12
+    sortable: true
+    display_order: 8
+  formateur_id:
+    hidden_on:
+      - view
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 0
+    editable_for: true
+  filiere_id:
+    hidden_on:
+      - view
+    readonly_on:
+      - edit
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 0
+    options_source:
+      dynamic_dropdown:
+        targetDynamicDropdown: '#session_formation_id, #groupe_id'
+        targetDynamicDropdownApiUrl: route('sessionFormations.getData') . ',' . route('groupes.getData')
+        targetDynamicDropdownFilter: filiere_id, filiere_id
+    required: true
+  session_formation_id:
+    hidden_on:
+      - view
+    readonly_on:
+      - edit
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 3
+    computed:
+      targets:
+        - filiere_id
+        - titre
+        - travail_a_faire
+        - critere_de_travail
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 9
+  ordre:
+    default_value: '1'
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 1
+    nature:
+      nature: ordre
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 10
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 11
+  is_auto_insert_chapitres:
+    col_span: 6
+    persist_on_create: true
+    sortable: true
+    display_order: 13
+  is_auto_calcule_note_realisation:
+    col_span: 6
+    persist_on_create: true
+    sortable: true
+    display_order: 15
+  is_session_formation:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 15
+relations:
+  affectation_projets:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 6
+    sortable: true
+    display_order: 14
+    display: relation_manager_tab
+  equipe_projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 17
+    display: relation_manager_tab
+  groupe_dashboard_configs:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 19
+  livrables:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    table_visible: true
+    sortable: true
+    display_order: 0
+    display: relation_manager_tab
+  mobilisation_uas:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    display_order: 16
+    display: relation_manager_tab
+  resources:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    sortable: true
+    display_order: 0
+    display: relation_manager_tab
+  taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 0
+    show_order: 1
+    sortable: true
+    display_order: 18
+    display: relation_manager_tab
+  taches_by_projet_origine_note:
+    hidden_on:
+      - create
+      - edit
+      - view
+    col_span: 12
+    display_order: 22

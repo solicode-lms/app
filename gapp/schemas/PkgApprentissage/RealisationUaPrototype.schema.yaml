@@ -1,0 +1,114 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RealisationUaPrototype
+module: PkgApprentissage
+table: realisation_ua_prototypes
+is_pivot: false
+columns:
+  id:
+    reference: RealisationUaPrototype_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: RealisationUaPrototype_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  note:
+    reference: RealisationUaPrototype_note
+    type: Float
+    nullable: true
+    field_order: 3
+  bareme:
+    reference: RealisationUaPrototype_bareme
+    type: Float
+    nullable: false
+    default: '0'
+    field_order: 4
+  remarque_formateur:
+    reference: RealisationUaPrototype_remarque_formateur
+    type: Text
+    nullable: true
+    field_order: 5
+  date_debut:
+    reference: RealisationUaPrototype_date_debut
+    type: Date
+    nullable: true
+    field_order: 6
+  date_fin:
+    reference: RealisationUaPrototype_date_fin
+    type: Date
+    nullable: true
+    field_order: 7
+  realisation_ua_id:
+    reference: RealisationUaPrototype_realisation_ua_id
+    type: ManyToOne
+    nullable: false
+    field_order: 8
+    relation: realisation_ua
+  realisation_tache_id:
+    reference: RealisationUaPrototype_realisation_tache_id
+    type: ManyToOne
+    nullable: false
+    field_order: 9
+    relation: realisation_tache
+  created_at:
+    reference: RealisationUaPrototype_created_at
+    type: Date
+    nullable: true
+    field_order: 10
+  updated_at:
+    reference: RealisationUaPrototype_updated_at
+    type: Date
+    nullable: true
+    field_order: 11
+  note_qcm:
+    reference: RealisationUaPrototype_note_qcm
+    type: Float
+    nullable: true
+    field_order: 12
+  barem_qcm:
+    reference: RealisationUaPrototype_barem_qcm
+    type: Float
+    nullable: true
+    field_order: 13
+  criteres_evaluation:
+    reference: RealisationUaPrototype_criteres_evaluation
+    type: Integer
+    nullable: false
+    calculable: true
+    calculable_sql: "SELECT rup.id \r\nFROM realisation_ua_prototypes rup \r\nWHERE rup.id = realisation_ua_prototypes.id"
+    field_order: 3
+relations:
+  realisation_ua:
+    reference: realisation_ua_prototypes_realisation_uas_realisation_ua_id_m2o
+    field_reference: RealisationUaPrototype_realisation_ua_id
+    field_name: realisation_ua_id
+    type: ManyToOne
+    target: RealisationUa
+    column_name: realisation_ua_id
+    referenced_table: realisation_uas
+    referenced_column: id
+    field_order: 8
+  realisation_tache:
+    reference: realisation_ua_prototypes_realisation_taches_realisation_tache_id_m2o
+    field_reference: RealisationUaPrototype_realisation_tache_id
+    field_name: realisation_tache_id
+    type: ManyToOne
+    target: RealisationTache
+    column_name: realisation_tache_id
+    referenced_table: realisation_taches
+    referenced_column: id
+    field_order: 9
+  reponse_qcms:
+    reference: realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m
+    field_reference: realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m
+    field_name: ReponseQcm
+    type: ManyToMany
+    target: ReponseQcm
+    column_name: realisation_ua_prototype_id
+    through: realisation_ua_prototype_reponse_qcm
+    with_column: reponse_qcm_id
+    field_order: 14

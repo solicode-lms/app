@@ -1,0 +1,167 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: RealisationMicroCompetence
+module: PkgApprentissage
+table: realisation_micro_competences
+is_pivot: false
+columns:
+  id:
+    reference: RealisationMicroCompetence_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: RealisationMicroCompetence_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  date_debut:
+    reference: RealisationMicroCompetence_date_debut
+    type: Date
+    nullable: true
+    field_order: 3
+  date_fin:
+    reference: RealisationMicroCompetence_date_fin
+    type: Date
+    nullable: true
+    field_order: 4
+  progression_cache:
+    reference: RealisationMicroCompetence_progression_cache
+    type: Float
+    nullable: false
+    default: '0'
+    field_order: 5
+  note_cache:
+    reference: RealisationMicroCompetence_note_cache
+    type: Float
+    nullable: true
+    field_order: 6
+  bareme_cache:
+    reference: RealisationMicroCompetence_bareme_cache
+    type: Float
+    nullable: true
+    field_order: 7
+  bareme_non_evalue_cache:
+    reference: RealisationMicroCompetence_bareme_non_evalue_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 8
+  commentaire_formateur:
+    reference: RealisationMicroCompetence_commentaire_formateur
+    type: Text
+    nullable: true
+    field_order: 9
+  dernier_update:
+    reference: RealisationMicroCompetence_dernier_update
+    type: Date
+    nullable: true
+    field_order: 10
+  apprenant_id:
+    reference: RealisationMicroCompetence_apprenant_id
+    type: ManyToOne
+    nullable: false
+    field_order: 11
+    relation: apprenant
+  realisation_competence_id:
+    reference: RealisationMicroCompetence_realisation_competence_id
+    type: ManyToOne
+    nullable: false
+    field_order: 12
+    relation: realisation_competence
+  micro_competence_id:
+    reference: RealisationMicroCompetence_micro_competence_id
+    type: ManyToOne
+    nullable: false
+    field_order: 13
+    relation: micro_competence
+  etat_realisation_micro_competence_id:
+    reference: RealisationMicroCompetence_etat_realisation_micro_competence_id
+    type: ManyToOne
+    nullable: true
+    field_order: 14
+    relation: etat_realisation_micro_competence
+  lien_livrable:
+    reference: RealisationMicroCompetence_lien_livrable
+    type: String
+    nullable: true
+    field_order: 15
+  created_at:
+    reference: RealisationMicroCompetence_created_at
+    type: Date
+    nullable: true
+    field_order: 16
+  updated_at:
+    reference: RealisationMicroCompetence_updated_at
+    type: Date
+    nullable: true
+    field_order: 17
+  progression_ideal_cache:
+    reference: RealisationMicroCompetence_progression_ideal_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 18
+  taux_rythme_cache:
+    reference: RealisationMicroCompetence_taux_rythme_cache
+    type: Float
+    nullable: true
+    field_order: 19
+  pourcentage_non_valide_cache:
+    reference: RealisationMicroCompetence_pourcentage_non_valide_cache
+    type: Float
+    nullable: false
+    default: '0.00'
+    field_order: 20
+relations:
+  apprenant:
+    reference: realisation_micro_competences_apprenants_apprenant_id_m2o
+    field_reference: RealisationMicroCompetence_apprenant_id
+    field_name: apprenant_id
+    type: ManyToOne
+    target: Apprenant
+    column_name: apprenant_id
+    referenced_table: apprenants
+    referenced_column: id
+    field_order: 11
+  realisation_competence:
+    reference: realisation_micro_competences_realisation_competences_realisation_competence_id_m2o
+    field_reference: RealisationMicroCompetence_realisation_competence_id
+    field_name: realisation_competence_id
+    type: ManyToOne
+    target: RealisationCompetence
+    column_name: realisation_competence_id
+    referenced_table: realisation_competences
+    referenced_column: id
+    field_order: 12
+  micro_competence:
+    reference: realisation_micro_competences_micro_competences_micro_competence_id_m2o
+    field_reference: RealisationMicroCompetence_micro_competence_id
+    field_name: micro_competence_id
+    type: ManyToOne
+    target: MicroCompetence
+    column_name: micro_competence_id
+    referenced_table: micro_competences
+    referenced_column: id
+    field_order: 13
+  etat_realisation_micro_competence:
+    reference: realisation_micro_competences_etat_realisation_micro_competences_etat_realisation_micro_competence_id_m2o
+    field_reference: RealisationMicroCompetence_etat_realisation_micro_competence_id
+    field_name: etat_realisation_micro_competence_id
+    type: ManyToOne
+    target: EtatRealisationMicroCompetence
+    column_name: etat_realisation_micro_competence_id
+    referenced_table: etat_realisation_micro_competences
+    referenced_column: id
+    field_order: 14
+  realisation_uas:
+    reference: realisation_uas_realisation_micro_competences_realisation_micro_competence_id_m2o
+    field_reference: realisation_micro_competences_hasMany_realisation_uas_realisation_micro_competence_id
+    field_name: RealisationUa
+    type: HasMany
+    target: RealisationUa
+    column_name: realisation_micro_competence_id
+    referenced_table: realisation_micro_competences
+    referenced_column: id
+    field_order: 21

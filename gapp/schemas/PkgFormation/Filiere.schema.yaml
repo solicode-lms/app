@@ -1,0 +1,84 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Filiere
+module: PkgFormation
+table: filieres
+is_pivot: false
+columns:
+  id:
+    reference: Filiere_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  code:
+    reference: Filiere_code
+    type: String
+    nullable: false
+    field_order: 2
+  nom:
+    reference: Filiere_nom
+    type: String
+    nullable: true
+    field_order: 3
+  description:
+    reference: Filiere_description
+    type: Text
+    nullable: true
+    field_order: 4
+  reference:
+    reference: Filiere_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 5
+  created_at:
+    reference: Filiere_created_at
+    type: Date
+    nullable: true
+    field_order: 6
+  updated_at:
+    reference: Filiere_updated_at
+    type: Date
+    nullable: true
+    field_order: 7
+relations:
+  groupes:
+    reference: groupes_filieres_filiere_id_m2o
+    field_reference: filieres_hasMany_groupes_filiere_id
+    field_name: Groupe
+    type: HasMany
+    target: Groupe
+    column_name: filiere_id
+    referenced_table: filieres
+    referenced_column: id
+    field_order: 8
+  modules:
+    reference: modules_filieres_filiere_id_m2o
+    field_reference: filieres_hasMany_modules_filiere_id
+    field_name: Module
+    type: HasMany
+    target: Module
+    column_name: filiere_id
+    referenced_table: filieres
+    referenced_column: id
+    field_order: 9
+  projets:
+    reference: projets_filieres_filiere_id_m2o
+    field_reference: filieres_hasMany_projets_filiere_id
+    field_name: Projet
+    type: HasMany
+    target: Projet
+    column_name: filiere_id
+    referenced_table: filieres
+    referenced_column: id
+    field_order: 10
+  session_formations:
+    reference: session_formations_filieres_filiere_id_m2o
+    field_reference: filieres_hasMany_session_formations_filiere_id
+    field_name: SessionFormation
+    type: HasMany
+    target: SessionFormation
+    column_name: filiere_id
+    referenced_table: filieres
+    referenced_column: id
+    field_order: 11

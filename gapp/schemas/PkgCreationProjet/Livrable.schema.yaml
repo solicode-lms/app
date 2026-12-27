@@ -1,0 +1,97 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Livrable
+module: PkgCreationProjet
+table: livrables
+is_pivot: false
+columns:
+  id:
+    reference: Livrable_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  titre:
+    reference: Livrable_titre
+    type: String
+    nullable: false
+    field_order: 2
+  nature_livrable_id:
+    reference: Livrable_nature_livrable_id
+    type: ManyToOne
+    nullable: false
+    field_order: 3
+    relation: nature_livrable
+  projet_id:
+    reference: Livrable_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 4
+    relation: projet
+  description:
+    reference: Livrable_description
+    type: Text
+    nullable: true
+    field_order: 5
+  reference:
+    reference: Livrable_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6
+  is_affichable_seulement_par_formateur:
+    reference: Livrable_is_affichable_seulement_par_formateur
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 7
+  created_at:
+    reference: Livrable_created_at
+    type: Date
+    nullable: true
+    field_order: 8
+  updated_at:
+    reference: Livrable_updated_at
+    type: Date
+    nullable: true
+    field_order: 9
+relations:
+  nature_livrable:
+    reference: livrables_nature_livrables_nature_livrable_id_m2o
+    field_reference: Livrable_nature_livrable_id
+    field_name: nature_livrable_id
+    type: ManyToOne
+    target: NatureLivrable
+    column_name: nature_livrable_id
+    referenced_table: nature_livrables
+    referenced_column: id
+    field_order: 3
+  projet:
+    reference: livrables_projets_projet_id_m2o
+    field_reference: Livrable_projet_id
+    field_name: projet_id
+    type: ManyToOne
+    target: Projet
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 4
+  taches:
+    reference: livrables_taches_livrable_tache_m2m
+    field_reference: livrables_taches_livrable_tache_m2m_m2m
+    field_name: Tache
+    type: ManyToMany
+    target: Tache
+    column_name: livrable_id
+    through: livrable_tache
+    with_column: tache_id
+    field_order: 10
+  livrables_realisations:
+    reference: livrables_realisations_livrables_livrable_id_m2o
+    field_reference: livrables_hasMany_livrables_realisations_livrable_id
+    field_name: LivrablesRealisation
+    type: HasMany
+    target: LivrablesRealisation
+    column_name: livrable_id
+    referenced_table: livrables
+    referenced_column: id
+    field_order: 11

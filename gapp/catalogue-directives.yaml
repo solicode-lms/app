@@ -1,0 +1,1854 @@
+# Catalogue Unifié des Directives Gapp (4 portées, 17 catégories, is_implemented: true|false)
+version: '1.0'
+scopes:
+  - key: project
+    label: Projet
+    level: 0
+  - key: entity
+    label: Entité
+    level: 1
+  - key: attribute
+    label: Attribut
+    level: 2
+  - key: relation
+    label: Relation
+    level: 3
+categories:
+  - key: project.global
+    scope: project
+    label: Conventions globales
+    order: 1
+  - key: entity.navigation
+    scope: entity
+    label: Identité & Navigation
+    order: 10
+  - key: entity.list
+    scope: entity
+    label: Liste, Tableau & Vues
+    order: 20
+  - key: entity.form
+    scope: entity
+    label: Formulaire & Mise en page
+    order: 30
+  - key: entity.workflow
+    scope: entity
+    label: Actions & Workflow
+    order: 40
+  - key: entity.security
+    scope: entity
+    label: Sécurité & Cloisonnement
+    order: 50
+  - key: entity.operations
+    scope: entity
+    label: Pilotage, Audit & Échange de données
+    order: 60
+  - key: entity.generation
+    scope: entity
+    label: Extensibilité & Génération
+    order: 70
+  - key: attribute.identity
+    scope: attribute
+    label: Identité & Habillage
+    order: 100
+  - key: attribute.form
+    scope: attribute
+    label: Saisie & Widget
+    order: 110
+  - key: attribute.visibility
+    scope: attribute
+    label: Visibilité & Contexte
+    order: 120
+  - key: attribute.table
+    scope: attribute
+    label: Tableau & Formatage
+    order: 130
+  - key: attribute.reactive
+    scope: attribute
+    label: Réactivité & Transformations
+    order: 140
+  - key: attribute.governance
+    scope: attribute
+    label: Validation, Sécurité & Gouvernance
+    order: 150
+  - key: relation.display
+    scope: relation
+    label: Affichage & Sélection
+    order: 200
+  - key: relation.query
+    scope: relation
+    label: Requêtage & Performance
+    order: 210
+  - key: relation.nested
+    scope: relation
+    label: Édition Maître-Détail & Pivot
+    order: 220
+directives:
+  - id: project.locale
+    slug: locale
+    scope: project
+    category: project.global
+    title_fr: Langue par défaut
+    type: String
+    is_implemented: false
+    description: Définit la langue des libellés et messages générés.
+    default_value: fr
+    example_value: fr
+  - id: project.currency
+    slug: currency
+    scope: project
+    category: project.global
+    title_fr: Devise par défaut
+    type: String
+    is_implemented: false
+    description: Devise appliquée aux champs monétaires sans surcharge locale.
+    default_value: MAD
+    example_value: MAD
+  - id: project.date_format
+    slug: date_format
+    scope: project
+    category: project.global
+    title_fr: Format de date global
+    type: String
+    is_implemented: false
+    description: Format d'affichage standard des dates et heures.
+    default_value: d/m/Y
+    example_value: d/m/Y
+  - id: project.theme
+    slug: theme
+    scope: project
+    category: project.global
+    title_fr: Thème et tokens UI
+    type: String
+    is_implemented: false
+    description: Dictionnaire global des classes CSS (boutons, badges, tableaux).
+    default_value: indigo
+    example_value: indigo
+  - id: project.stubs_preset
+    slug: stubs_preset
+    scope: project
+    category: project.global
+    title_fr: Jeu de templates par défaut
+    type: String
+    is_implemented: false
+    description: Sélectionne le jeu de stubs cible (ex. Tailwind + Preline + Alpine).
+    default_value: activeui-tailwind-alpine
+    example_value: activeui-tailwind-alpine
+  - id: project.default_per_page
+    slug: default_per_page
+    scope: project
+    category: project.global
+    title_fr: Pagination par défaut
+    type: Integer
+    is_implemented: false
+    description: Nombre d'éléments affichés par page sur toutes les listes.
+    default_value: 25
+    example_value: 25
+  - id: project.generation_strategy
+    slug: generation_strategy
+    scope: project
+    category: project.global
+    title_fr: Stratégie de génération
+    type: String
+    is_implemented: false
+    description: Politique par défaut (generation_gap, overwrite, skip_existing).
+    default_value: generation_gap
+    example_value: generation_gap
+  - id: entity.label
+    slug: label
+    scope: entity
+    category: entity.navigation
+    title_fr: Libellé singulier
+    type: String
+    is_implemented: false
+    description: Nom affiché dans les boutons et titres d'édition.
+    default_value: null
+    example_value: Projet
+  - id: entity.plural_label
+    slug: plural_label
+    scope: entity
+    category: entity.navigation
+    title_fr: Libellé pluriel
+    type: String
+    is_implemented: false
+    description: Nom affiché dans les menus, listes et fils d'Ariane.
+    default_value: null
+    example_value: Projets
+  - id: entity.description
+    slug: description
+    scope: entity
+    category: entity.navigation
+    title_fr: Description de l'entité
+    type: String
+    is_implemented: false
+    description: Sous-titre ou texte d'aide affiché en en-tête de page.
+    default_value: null
+    example_value: Gestion des projets pédagogiques
+  - id: entity.icon
+    slug: icon
+    scope: entity
+    category: entity.navigation
+    title_fr: Icône de navigation
+    type: String
+    is_implemented: true
+    description: Identifiant d'icône pour le menu et l'en-tête.
+    default_value: fas fa-table
+    example_value: fas fa-rocket
+    legacy_keys:
+      - iconModel
+  - id: entity.navigation_group
+    slug: navigation_group
+    scope: entity
+    category: entity.navigation
+    title_fr: Groupe de menu
+    type: String
+    is_implemented: false
+    description: Regroupe l'entité dans une section de la barre latérale.
+    default_value: null
+    example_value: Pédagogie
+  - id: entity.navigation_order
+    slug: navigation_order
+    scope: entity
+    category: entity.navigation
+    title_fr: Ordre dans le menu
+    type: Integer
+    is_implemented: false
+    description: Position numérique du lien dans son groupe de navigation.
+    default_value: null
+    example_value: 10
+  - id: entity.hidden_in_menu
+    slug: hidden_in_menu
+    scope: entity
+    category: entity.navigation
+    title_fr: Masquer dans le menu
+    type: Boolean
+    is_implemented: true
+    description: Génère le CRUD sans créer d'entrée dans la barre latérale.
+    default_value: false
+    example_value: false
+    legacy_keys:
+      - displayInSideBar
+  - id: entity.nav_badge
+    slug: nav_badge
+    scope: entity
+    category: entity.navigation
+    title_fr: Compteur de menu
+    type: Json
+    is_implemented: false
+    description: Badge dynamique affiché sur le lien (ex. éléments en attente).
+    default_value: null
+    example_value:
+      scope: pending
+      color: warning
+  - id: entity.record_title_field
+    slug: record_title_field
+    scope: entity
+    category: entity.navigation
+    title_fr: Champ titre de l'enregistrement
+    type: String
+    is_implemented: true
+    description: Attribut représentant l'objet dans les titres et sélecteurs distants.
+    default_value: null
+    example_value: titre
+    legacy_keys:
+      - displayField
+  - id: entity.views
+    slug: views
+    scope: entity
+    category: entity.list
+    title_fr: Vues disponibles
+    type: Json
+    is_implemented: true
+    description: Active plusieurs modes d'affichage (table, cards, widgets, kanban, calendar).
+    default_value: null
+    example_value:
+      - type: table
+        label: Vue Tableau
+        icon: fas fa-table
+    legacy_keys:
+      - viewType
+  - id: entity.default_view
+    slug: default_view
+    scope: entity
+    category: entity.list
+    title_fr: Vue par défaut
+    type: String
+    is_implemented: true
+    description: Mode d'affichage ouvert initialement sur la page liste.
+    default_value: table
+    example_value: table
+    legacy_keys:
+      - viewType
+  - id: entity.table_columns
+    slug: table_columns
+    scope: entity
+    category: entity.list
+    title_fr: Colonnes du tableau
+    type: Json
+    is_implemented: false
+    description: Liste et ordre explicite des colonnes visibles.
+    default_value: null
+    example_value:
+      - titre
+      - statut
+      - date_debut
+  - id: entity.default_sort
+    slug: default_sort
+    scope: entity
+    category: entity.list
+    title_fr: Tri par défaut
+    type: Json
+    is_implemented: false
+    description: Colonne et sens de tri (asc / desc) appliqués à l'ouverture.
+    default_value: null
+    example_value:
+      field: created_at
+      direction: desc
+  - id: entity.per_page
+    slug: per_page
+    scope: entity
+    category: entity.list
+    title_fr: Éléments par page
+    type: Integer
+    is_implemented: false
+    description: Nombre de lignes chargées par page pour cette entité.
+    default_value: 25
+    example_value: 25
+  - id: entity.per_page_options
+    slug: per_page_options
+    scope: entity
+    category: entity.list
+    title_fr: Options de pagination
+    type: Json
+    is_implemented: false
+    description: Choix proposés à l'utilisateur (ex. 15, 30, 50, 100).
+    default_value: null
+    example_value:
+      - 15
+      - 30
+      - 50
+      - 100
+  - id: entity.density
+    slug: density
+    scope: entity
+    category: entity.list
+    title_fr: Densité d'affichage
+    type: String
+    is_implemented: false
+    description: Espacement des lignes (compact, normal, relaxed).
+    default_value: normal
+    example_value: compact
+  - id: entity.search
+    slug: search
+    scope: entity
+    category: entity.list
+    title_fr: Recherche globale
+    type: Json
+    is_implemented: false
+    description: Active la barre de recherche et liste les champs interrogés.
+    default_value: null
+    example_value:
+      enabled: true
+      fields:
+        - titre
+        - code
+  - id: entity.quick_tabs
+    slug: quick_tabs
+    scope: entity
+    category: entity.list
+    title_fr: Onglets de filtrage rapide
+    type: Json
+    is_implemented: false
+    description: Onglets prédéfinis au-dessus du tableau avec compteurs optionnels.
+    default_value: null
+    example_value:
+      - key: all
+        label: Tous
+      - key: active
+        label: Actifs
+  - id: entity.filters
+    slug: filters
+    scope: entity
+    category: entity.list
+    title_fr: Filtres de liste
+    type: Json
+    is_implemented: false
+    description: Définit le panneau de filtres multicritères.
+    default_value: null
+    example_value:
+      layout: inline
+  - id: entity.row_click_action
+    slug: row_click_action
+    scope: entity
+    category: entity.list
+    title_fr: Action au clic sur ligne
+    type: String
+    is_implemented: false
+    description: Comportement au clic (view, edit, none).
+    default_value: none
+    example_value: view
+  - id: entity.reorderable
+    slug: reorderable
+    scope: entity
+    category: entity.list
+    title_fr: Réordonnancement glisser-déposer
+    type: Json
+    is_implemented: false
+    description: Active le drag-and-drop des lignes sur une colonne de position.
+    default_value: null
+    example_value:
+      field: ordre
+  - id: entity.soft_deletes_ui
+    slug: soft_deletes_ui
+    scope: entity
+    category: entity.list
+    title_fr: Interface de corbeille
+    type: Boolean
+    is_implemented: false
+    description: Ajoute le filtre Corbeille et les actions de restauration.
+    default_value: false
+    example_value: true
+  - id: entity.table_column_groups
+    slug: table_column_groups
+    scope: entity
+    category: entity.list
+    title_fr: Colonnes groupées du tableau
+    type: Json
+    is_implemented: true
+    description: Regroupe plusieurs attributs dans une seule colonne de tableau avec rendu partiel.
+    default_value: null
+    example_value:
+      menu_principal:
+        label: Menu
+        order: 3
+        sortable: label
+    legacy_keys:
+      - viewTableGroups
+  - id: entity.form_mode
+    slug: form_mode
+    scope: entity
+    category: entity.form
+    title_fr: Mode d'ouverture du formulaire
+    type: String
+    is_implemented: true
+    description: Affichage en page, modal, fullscreen ou tiroir latéral (drawer).
+    default_value: modal
+    example_value: fullscreen
+    legacy_keys:
+      - editOnFullScreen
+  - id: entity.form_layout
+    slug: form_layout
+    scope: entity
+    category: entity.form
+    title_fr: Style de mise en page
+    type: String
+    is_implemented: false
+    description: Organisation en vue simple (single), sections, tabs ou wizard.
+    default_value: single
+    example_value: sections
+    legacy_keys:
+      - viewFormVariant
+  - id: entity.grid_columns
+    slug: grid_columns
+    scope: entity
+    category: entity.form
+    title_fr: Colonnes de la grille
+    type: Integer
+    is_implemented: false
+    description: Nombre de colonnes CSS de la grille du formulaire (ex. 12).
+    default_value: 12
+    example_value: 12
+    legacy_keys:
+      - viewFormGrid
+  - id: entity.sections
+    slug: sections
+    scope: entity
+    category: entity.form
+    title_fr: Sections du formulaire
+    type: Json
+    is_implemented: true
+    description: Déclare les blocs visuels regroupant les champs.
+    default_value: null
+    example_value:
+      infos:
+        label: Infos générales
+        order: 10
+        icon: fas fa-info-circle
+    legacy_keys:
+      - viewFormGroups
+  - id: entity.tabs
+    slug: tabs
+    scope: entity
+    category: entity.form
+    title_fr: Onglets du formulaire
+    type: Json
+    is_implemented: true
+    description: Déclare les onglets et leurs sections rattachées.
+    default_value: null
+    example_value:
+      tab_details:
+        label: Détails
+        order: 10
+    legacy_keys:
+      - viewFormSections
+  - id: entity.custom_blocks
+    slug: custom_blocks
+    scope: entity
+    category: entity.form
+    title_fr: Blocs HTML libres
+    type: Json
+    is_implemented: false
+    description: Insère des vues Blade personnalisées dans la grille du formulaire.
+    default_value: null
+    example_value:
+      - view: custom._preview
+        section: infos
+  - id: entity.autosave_draft
+    slug: autosave_draft
+    scope: entity
+    category: entity.form
+    title_fr: Sauvegarde automatique en brouillon
+    type: Boolean
+    is_implemented: false
+    description: Préserve la saisie en cours contre les pertes accidentelles.
+    default_value: false
+    example_value: true
+  - id: entity.save_and_create_another
+    slug: save_and_create_another
+    scope: entity
+    category: entity.form
+    title_fr: Action après création / Enchaînement
+    type: String
+    is_implemented: true
+    description: Définit le comportement après création (close, edit, create_another).
+    default_value: close
+    example_value: edit
+    legacy_keys:
+      - afterCreateAction
+  - id: entity.confirm_unsaved_changes
+    slug: confirm_unsaved_changes
+    scope: entity
+    category: entity.form
+    title_fr: Confirmation avant départ
+    type: Boolean
+    is_implemented: false
+    description: Alerte si l'utilisateur quitte avec des modifications non enregistrées.
+    default_value: false
+    example_value: true
+  - id: entity.show_sections
+    slug: show_sections
+    scope: entity
+    category: entity.form
+    title_fr: Sections de la fiche détail
+    type: Json
+    is_implemented: true
+    description: Organise la fiche détail (_show.blade.php) en blocs ordonnés.
+    default_value: null
+    example_value:
+      infos:
+        label: Infos générales
+        order: 1
+    legacy_keys:
+      - viewShowGroups
+  - id: entity.show_tabs
+    slug: show_tabs
+    scope: entity
+    category: entity.form
+    title_fr: Onglets de la fiche détail
+    type: Json
+    is_implemented: true
+    description: Déclare les grands onglets ou sections de la fiche détail (_show.blade.php).
+    default_value: null
+    example_value:
+      tab_details:
+        label: Détails
+        order: 10
+    legacy_keys:
+      - viewShowSections
+  - id: entity.standard_actions
+    slug: standard_actions
+    scope: entity
+    category: entity.workflow
+    title_fr: Actions CRUD standard
+    type: Json
+    is_implemented: false
+    description: Active ou désactive create, view, edit, delete, restore.
+    default_value: null
+    example_value:
+      create: true
+      view: true
+      edit: true
+      delete: true
+  - id: entity.custom_actions
+    slug: custom_actions
+    scope: entity
+    category: entity.workflow
+    title_fr: Actions personnalisées
+    type: Json
+    is_implemented: true
+    description: Boutons d'en-tête (header), de ligne (row) ou de masse (bulk).
+    default_value: null
+    example_value:
+      header: []
+      row: []
+    legacy_keys:
+      - entityActions
+      - indexActions
+      - linksAction
+  - id: entity.workflow
+    slug: workflow
+    scope: entity
+    category: entity.workflow
+    title_fr: Machine à états et transitions
+    type: Json
+    is_implemented: false
+    description: Définit les transitions autorisées, permissions et motifs obligatoires.
+    default_value: null
+    example_value:
+      field: statut
+      transitions: []
+  - id: entity.notifications
+    slug: notifications
+    scope: entity
+    category: entity.workflow
+    title_fr: Notifications métier
+    type: Json
+    is_implemented: false
+    description: Déclenche des alertes (email/application) sur événements CRUD.
+    default_value: null
+    example_value:
+      - event: created
+        channels:
+          - database
+  - id: entity.permissions
+    slug: permissions
+    scope: entity
+    category: entity.security
+    title_fr: Permissions et rôles
+    type: Json
+    is_implemented: false
+    description: Préfixe, capacités (abilities) et matrice d'accès par rôle.
+    default_value: null
+    example_value:
+      prefix: projet
+      abilities:
+        - index
+        - create
+        - edit
+        - destroy
+  - id: entity.data_scope
+    slug: data_scope
+    scope: entity
+    category: entity.security
+    title_fr: Cloisonnement des données
+    type: Json
+    is_implemented: true
+    description: Restreint les requêtes au propriétaire (owner) ou au rôle connecté.
+    default_value: null
+    example_value:
+      - role: formateur
+        dataScope: scope
+        userModelName: Formateur
+        ownerRelationPath: formateur.user
+    legacy_keys:
+      - ownedByUser
+      - scopeDataByRole
+  - id: entity.system_context_scope
+    slug: system_context_scope
+    scope: entity
+    category: entity.security
+    title_fr: Portée contextuelle système
+    type: Json
+    is_implemented: true
+    description: Déclare les scopes contextuels globaux (ex. annee_formation_id) filtrés et pré-remplis automatiquement.
+    default_value: null
+    example_value:
+      - key: annee_formation
+        column: annee_formation_id
+        autoFilter: true
+    legacy_keys:
+      - systemContextScope
+  - id: entity.analytics
+    slug: analytics
+    scope: entity
+    category: entity.operations
+    title_fr: Indicateurs et KPI
+    type: Json
+    is_implemented: true
+    description: Cartes statistiques dynamiques affichées au-dessus de la liste.
+    default_value: null
+    example_value:
+      - field: filiere_id
+        modelName: Filiere
+        relation: modules
+        icon: fas fa-chart-pie
+    legacy_keys:
+      - relationStats
+  - id: entity.data_exchange
+    slug: data_exchange
+    scope: entity
+    category: entity.operations
+    title_fr: Import et export de données
+    type: Json
+    is_implemented: false
+    description: Configuration CSV/Excel/PDF, clé de déduplication et modèle d'import.
+    default_value: null
+    example_value:
+      export:
+        - xlsx
+        - csv
+      import: true
+  - id: entity.audit
+    slug: audit
+    scope: entity
+    category: entity.operations
+    title_fr: Journal d'audit
+    type: Json
+    is_implemented: false
+    description: Suivi des modifications avant/après et onglet Historique.
+    default_value: null
+    example_value:
+      enabled: true
+      tab: true
+  - id: entity.slots
+    slug: slots
+    scope: entity
+    category: entity.generation
+    title_fr: Slots d'injection HTML
+    type: Json
+    is_implemented: false
+    description: Chemins de vues injectées aux crochets @includeIf de l'écran.
+    default_value: null
+    example_value:
+      before_table: custom._banner
+  - id: entity.mixins
+    slug: mixins
+    scope: entity
+    category: entity.generation
+    title_fr: Mixins réutilisables
+    type: Json
+    is_implemented: false
+    description: Liste des fragments de métadonnées fusionnés dans l'entité.
+    default_value: null
+    example_value:
+      - auditable
+      - sortable
+  - id: entity.generation
+    slug: generation
+    scope: entity
+    category: entity.generation
+    title_fr: Options de génération
+    type: String
+    is_implemented: true
+    description: Mode de génération de l'entité (full_crud, embedded_crud, business_only, none).
+    default_value: business_only
+    example_value: full_crud
+    legacy_keys:
+      - generationMode
+  - id: entity.creation_order
+    slug: creation_order
+    scope: entity
+    category: entity.generation
+    title_fr: Ordre de création et migration
+    type: Integer
+    is_implemented: true
+    description: Ordre de génération des seeders et exports du modèle dans son package.
+    default_value: 0
+    example_value: 10
+    legacy_keys:
+      - creationOrder
+  - id: attribute.label
+    slug: label
+    scope: attribute
+    category: attribute.identity
+    title_fr: Libellé complet
+    type: String
+    is_implemented: false
+    description: Intitulé principal du champ dans le formulaire et la fiche détail.
+    default_value: null
+    example_value: Titre du projet
+    legacy_keys:
+      - metaLabel
+  - id: attribute.short_label
+    slug: short_label
+    scope: attribute
+    category: attribute.identity
+    title_fr: Libellé court
+    type: String
+    is_implemented: false
+    description: Intitulé compact utilisé dans les en-têtes de colonnes.
+    default_value: null
+    example_value: Titre
+  - id: attribute.placeholder
+    slug: placeholder
+    scope: attribute
+    category: attribute.identity
+    title_fr: Texte indicatif
+    type: String
+    is_implemented: true
+    description: Exemple ou consigne affiché dans le champ vide.
+    default_value: null
+    example_value: Saisir le titre...
+    legacy_keys:
+      - placeholder
+  - id: attribute.help
+    slug: help
+    scope: attribute
+    category: attribute.identity
+    title_fr: Texte d'aide
+    type: String
+    is_implemented: false
+    description: Explication affichée sous le champ de saisie.
+    default_value: null
+    example_value: Utiliser un intitulé court et explicite.
+    legacy_keys:
+      - description
+  - id: attribute.tooltip
+    slug: tooltip
+    scope: attribute
+    category: attribute.identity
+    title_fr: Infobulle
+    type: String
+    is_implemented: true
+    description: Précision contextuelle au survol du libellé.
+    default_value: null
+    example_value: Code unique du module
+    legacy_keys:
+      - tooltip
+  - id: attribute.prefix
+    slug: prefix
+    scope: attribute
+    category: attribute.identity
+    title_fr: Préfixe visuel
+    type: String
+    is_implemented: false
+    description: Texte ou symbole accolé avant la saisie (ex. https://).
+    default_value: null
+    example_value: https://
+  - id: attribute.suffix
+    slug: suffix
+    scope: attribute
+    category: attribute.identity
+    title_fr: Suffixe visuel
+    type: String
+    is_implemented: false
+    description: Unité ou symbole accolé après la saisie (ex. MAD, %).
+    default_value: null
+    example_value: '%'
+  - id: attribute.icon
+    slug: icon
+    scope: attribute
+    category: attribute.identity
+    title_fr: Icône de champ
+    type: String
+    is_implemented: true
+    description: Icône affichée à l'intérieur du contrôle de saisie ou devant la valeur.
+    default_value: null
+    example_value: fas fa-tag
+    legacy_keys:
+      - icon
+  - id: attribute.in_record_title
+    slug: in_record_title
+    scope: attribute
+    category: attribute.identity
+    title_fr: Inclure dans __toString()
+    type: Boolean
+    is_implemented: true
+    description: Inclut l'attribut dans la représentation texte __toString() du modèle.
+    default_value: false
+    example_value: true
+    legacy_keys:
+      - toString
+  - id: attribute.widget
+    slug: widget
+    scope: attribute
+    category: attribute.form
+    title_fr: Composant de saisie
+    type: String
+    is_implemented: true
+    description: Type d'interface choisi dans le Field Registry (text, richtext, select, password, email, url, toggle).
+    default_value: null
+    example_value: richtext
+    legacy_keys:
+      - isRichText
+      - inputType
+      - enum
+      - editor
+  - id: attribute.widget_props
+    slug: widget_props
+    scope: attribute
+    category: attribute.form
+    title_fr: Options du composant
+    type: Json
+    is_implemented: true
+    description: Paramètres spécifiques passés au composant UI (options, disk, accept, step, rows).
+    default_value: null
+    example_value:
+      options:
+        - draft
+        - published
+    legacy_keys:
+      - enum
+      - accept
+      - formatting
+  - id: attribute.default_value
+    slug: default_value
+    scope: attribute
+    category: attribute.form
+    title_fr: Valeur par défaut
+    type: String
+    is_implemented: true
+    description: Valeur initiale ou jeton dynamique ($today, $current_user_id).
+    default_value: null
+    example_value: brouillon
+    legacy_keys:
+      - defaultValue
+  - id: attribute.section
+    slug: section
+    scope: attribute
+    category: attribute.form
+    title_fr: Section d'appartenance
+    type: String
+    is_implemented: true
+    description: Clé de la section de formulaire où placer le champ.
+    default_value: null
+    example_value: infos
+    legacy_keys:
+      - viewFormFieldGroup
+  - id: attribute.tab
+    slug: tab
+    scope: attribute
+    category: attribute.form
+    title_fr: Onglet d'appartenance
+    type: String
+    is_implemented: true
+    description: Clé de l'onglet où placer le champ.
+    default_value: null
+    example_value: tab_details
+    legacy_keys:
+      - viewFormFieldSection
+  - id: attribute.col_span
+    slug: col_span
+    scope: attribute
+    category: attribute.form
+    title_fr: Largeur sur la grille
+    type: Integer
+    is_implemented: true
+    description: Nombre de colonnes occupées par le champ (de 1 à 12).
+    default_value: 6
+    example_value: 6
+    legacy_keys:
+      - inputMdWidth
+      - viewFormFieldSpan
+  - id: attribute.order
+    slug: order
+    scope: attribute
+    category: attribute.form
+    title_fr: Ordre d'affichage
+    type: Integer
+    is_implemented: true
+    description: Position relative du champ dans sa section de formulaire.
+    default_value: null
+    example_value: 10
+    legacy_keys:
+      - viewFormFieldOrder
+  - id: attribute.input_mask
+    slug: input_mask
+    scope: attribute
+    category: attribute.form
+    title_fr: Masque de saisie
+    type: String
+    is_implemented: false
+    description: Formatage guidé pendant la frappe (téléphone, CIN, date).
+    default_value: null
+    example_value: 00/00/0000
+  - id: attribute.autofocus
+    slug: autofocus
+    scope: attribute
+    category: attribute.form
+    title_fr: Focus automatique
+    type: Boolean
+    is_implemented: false
+    description: Place le curseur sur ce champ à l'ouverture du formulaire.
+    default_value: false
+    example_value: true
+  - id: attribute.autocomplete
+    slug: autocomplete
+    scope: attribute
+    category: attribute.form
+    title_fr: Autocomplétion navigateur
+    type: String
+    is_implemented: false
+    description: Contrôle l'attribut HTML autocomplete.
+    default_value: null
+    example_value: 'off'
+  - id: attribute.translatable
+    slug: translatable
+    scope: attribute
+    category: attribute.form
+    title_fr: Champ multilingue
+    type: Boolean
+    is_implemented: false
+    description: Génère une saisie par langue pour un champ JSON traduit.
+    default_value: false
+    example_value: true
+  - id: attribute.persist_on_create
+    slug: persist_on_create
+    scope: attribute
+    category: attribute.form
+    title_fr: Mémoriser valeur à la création
+    type: Boolean
+    is_implemented: true
+    description: Mémorise la dernière saisie dans localStorage lors de la création suivante.
+    default_value: false
+    example_value: true
+    legacy_keys:
+      - persistInLocalStorageOnCreate
+  - id: attribute.show_section
+    slug: show_section
+    scope: attribute
+    category: attribute.form
+    title_fr: Section dans la fiche détail
+    type: String
+    is_implemented: true
+    description: Rattache le champ à une section de la fiche détail (show_sections).
+    default_value: null
+    example_value: infos
+    legacy_keys:
+      - viewShowFieldGroup
+  - id: attribute.show_tab
+    slug: show_tab
+    scope: attribute
+    category: attribute.form
+    title_fr: Onglet dans la fiche détail
+    type: String
+    is_implemented: true
+    description: Rattache le champ à un onglet de la fiche détail (show_tabs).
+    default_value: null
+    example_value: tab_details
+    legacy_keys:
+      - viewShowFieldSection
+  - id: attribute.show_order
+    slug: show_order
+    scope: attribute
+    category: attribute.form
+    title_fr: Ordre dans la fiche détail
+    type: Integer
+    is_implemented: true
+    description: Fixe l'ordre d'affichage du champ dans la fiche détail.
+    default_value: null
+    example_value: 10
+    legacy_keys:
+      - viewShowFieldOrder
+  - id: attribute.hidden_on
+    slug: hidden_on
+    scope: attribute
+    category: attribute.visibility
+    title_fr: Masqué selon le contexte
+    type: Json
+    is_implemented: true
+    description: Liste des écrans où le champ est absent (create, edit, view, table, export).
+    default_value: null
+    example_value:
+      - create
+      - edit
+    legacy_keys:
+      - displayInForm
+      - hidden
+      - viewFormFieldVisible
+      - viewShowFieldVisible
+  - id: attribute.readonly_on
+    slug: readonly_on
+    scope: attribute
+    category: attribute.visibility
+    title_fr: Lecture seule selon le contexte
+    type: Json
+    is_implemented: true
+    description: Affiche la valeur sans permettre la modification (create, edit).
+    default_value: null
+    example_value:
+      - edit
+    legacy_keys:
+      - readOnly
+      - immutableOnEdit
+      - viewFormFieldReadonly
+  - id: attribute.disabled_on
+    slug: disabled_on
+    scope: attribute
+    category: attribute.visibility
+    title_fr: Désactivé selon le contexte
+    type: Json
+    is_implemented: false
+    description: Grise le champ dans les contextes indiqués.
+    default_value: null
+    example_value:
+      - edit
+  - id: attribute.copyable
+    slug: copyable
+    scope: attribute
+    category: attribute.visibility
+    title_fr: Copiable en un clic
+    type: Boolean
+    is_implemented: false
+    description: Ajoute un bouton de copie dans le presse-papiers.
+    default_value: false
+    example_value: true
+  - id: attribute.sensitive
+    slug: sensitive
+    scope: attribute
+    category: attribute.visibility
+    title_fr: Donnée sensible
+    type: Boolean
+    is_implemented: false
+    description: Masque la valeur à l'écran et évite son exposition dans les journaux.
+    default_value: false
+    example_value: true
+  - id: attribute.table_visible
+    slug: table_visible
+    scope: attribute
+    category: attribute.table
+    title_fr: Visible dans le tableau
+    type: Boolean
+    is_implemented: true
+    description: Affiche ou masque la colonne par défaut dans la liste.
+    default_value: false
+    example_value: true
+    legacy_keys:
+      - displayInTable
+  - id: attribute.toggleable
+    slug: toggleable
+    scope: attribute
+    category: attribute.table
+    title_fr: Colonne activable
+    type: Boolean
+    is_implemented: false
+    description: Autorise l'utilisateur à afficher/masquer la colonne dynamiquement.
+    default_value: false
+    example_value: true
+  - id: attribute.sortable
+    slug: sortable
+    scope: attribute
+    category: attribute.table
+    title_fr: Colonne triable
+    type: Boolean
+    is_implemented: true
+    description: Active le tri au clic sur l'en-tête de colonne.
+    default_value: false
+    example_value: true
+    legacy_keys:
+      - sortable
+  - id: attribute.searchable
+    slug: searchable
+    scope: attribute
+    category: attribute.table
+    title_fr: Champ recherchable
+    type: Boolean
+    is_implemented: false
+    description: Inclut l'attribut dans la recherche globale du tableau.
+    default_value: false
+    example_value: true
+  - id: attribute.filterable
+    slug: filterable
+    scope: attribute
+    category: attribute.table
+    title_fr: Champ filtrable
+    type: Boolean
+    is_implemented: true
+    description: Génère automatiquement un filtre dans le panneau de filtres.
+    default_value: false
+    example_value: true
+    legacy_keys:
+      - filterable
+  - id: attribute.filter_type
+    slug: filter_type
+    scope: attribute
+    category: attribute.table
+    title_fr: Type de filtre
+    type: String
+    is_implemented: false
+    description: Force le widget du filtre (select, date_range, number_range, etc.).
+    default_value: null
+    example_value: date_range
+  - id: attribute.format
+    slug: format
+    scope: attribute
+    category: attribute.table
+    title_fr: Format d'affichage
+    type: String
+    is_implemented: true
+    description: Rendu de cellule (badge, currency, date, image, boolean, progress).
+    default_value: null
+    example_value: badge
+    legacy_keys:
+      - badge
+      - format
+      - imageThumbnail
+  - id: attribute.format_options
+    slug: format_options
+    scope: attribute
+    category: attribute.table
+    title_fr: Options de formatage
+    type: Json
+    is_implemented: false
+    description: Paramètres du formateur (décimales, devise, format de date).
+    default_value: null
+    example_value:
+      decimals: 2
+  - id: attribute.badge_colors
+    slug: badge_colors
+    scope: attribute
+    category: attribute.table
+    title_fr: Couleurs de badges
+    type: Json
+    is_implemented: true
+    description: Associe une couleur ou chaque valeur discrète à une couleur de badge.
+    default_value: null
+    example_value: info
+    legacy_keys:
+      - color
+      - badgeStyle
+  - id: attribute.badge_icons
+    slug: badge_icons
+    scope: attribute
+    category: attribute.table
+    title_fr: Icônes de badges
+    type: Json
+    is_implemented: false
+    description: Associe chaque valeur discrète à une icône.
+    default_value: null
+    example_value:
+      valide: fas fa-check
+  - id: attribute.truncate
+    slug: truncate
+    scope: attribute
+    category: attribute.table
+    title_fr: Troncature de texte
+    type: Integer
+    is_implemented: false
+    description: Limite le nombre de caractères affichés avec infobulle complète.
+    default_value: null
+    example_value: 60
+  - id: attribute.wrap
+    slug: wrap
+    scope: attribute
+    category: attribute.table
+    title_fr: Retour à la ligne
+    type: Boolean
+    is_implemented: false
+    description: Autorise le texte long à s'étendre sur plusieurs lignes.
+    default_value: false
+    example_value: true
+  - id: attribute.align
+    slug: align
+    scope: attribute
+    category: attribute.table
+    title_fr: Alignement horizontal
+    type: String
+    is_implemented: false
+    description: Aligne la cellule à gauche, au centre ou à droite.
+    default_value: left
+    example_value: center
+    legacy_keys:
+      - alignment
+  - id: attribute.width
+    slug: width
+    scope: attribute
+    category: attribute.table
+    title_fr: Largeur de colonne
+    type: String
+    is_implemented: false
+    description: Fixe une largeur minimale ou maximale CSS.
+    default_value: null
+    example_value: 140px
+    legacy_keys:
+      - columnWidth
+  - id: attribute.inline_edit
+    slug: inline_edit
+    scope: attribute
+    category: attribute.table
+    title_fr: Édition directe en tableau
+    type: Boolean
+    is_implemented: false
+    description: Autorise la modification rapide depuis la cellule via Fetch API.
+    default_value: false
+    example_value: true
+  - id: attribute.footer_aggregate
+    slug: footer_aggregate
+    scope: attribute
+    category: attribute.table
+    title_fr: Agrégat de pied de tableau
+    type: String
+    is_implemented: false
+    description: Affiche un total ou une moyenne (sum, avg, min, max, count).
+    default_value: null
+    example_value: sum
+  - id: attribute.display_order
+    slug: display_order
+    scope: attribute
+    category: attribute.table
+    title_fr: Ordre global d'affichage
+    type: Integer
+    is_implemented: true
+    description: Position générale de l'attribut dans le tableau et les vues.
+    default_value: null
+    example_value: 1
+    legacy_keys:
+      - displayOrder
+  - id: attribute.nature
+    slug: nature
+    scope: attribute
+    category: attribute.table
+    title_fr: Nature visuelle spécialisée
+    type: Json
+    is_implemented: true
+    description: Rendu spécialisé dans le tableau et le détail (ordre, icone, lien, couleur).
+    default_value: null
+    example_value:
+      nature: icone
+    legacy_keys:
+      - nature
+  - id: attribute.sort_by_path
+    slug: sort_by_path
+    scope: attribute
+    category: attribute.table
+    title_fr: Chemin de tri relationnel
+    type: Json
+    is_implemented: true
+    description: Définit un chemin Eloquent pointé pour trier via une table liée.
+    default_value: null
+    example_value:
+      path: etatRealisationTache.workflowTache.ordre
+    legacy_keys:
+      - sortByPath
+  - id: attribute.table_column_group
+    slug: table_column_group
+    scope: attribute
+    category: attribute.table
+    title_fr: Colonne groupée parente
+    type: String
+    is_implemented: true
+    description: Rattache l'attribut à une colonne groupée déclarée dans table_column_groups.
+    default_value: null
+    example_value: menu_principal
+    legacy_keys:
+      - viewTableFieldGroup
+  - id: attribute.table_column_order
+    slug: table_column_order
+    scope: attribute
+    category: attribute.table
+    title_fr: Ordre dans colonne groupée
+    type: Integer
+    is_implemented: true
+    description: Ordre d'affichage de l'attribut dans sa colonne groupée.
+    default_value: null
+    example_value: 10
+    legacy_keys:
+      - viewTableFieldOrder
+  - id: attribute.options_source
+    slug: options_source
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Source d'options en cascade
+    type: Json
+    is_implemented: true
+    description: Filtre dynamiquement un select selon un autre champ ou le contexte d'édition.
+    default_value: null
+    example_value:
+      targetDynamicDropdown: '#sous_groupe_id'
+      targetDynamicDropdownFilter: groupe_id
+    legacy_keys:
+      - dynamicDropdown
+      - scopeDataInEditContext
+  - id: attribute.on_change
+    slug: on_change
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Actions au changement
+    type: Json
+    is_implemented: false
+    description: Liste d'effets déclenchés (reset, set_value, fetch_fill, call_handler).
+    default_value: null
+    example_value:
+      - action: reset
+        target: sous_groupe_id
+  - id: attribute.visible_when
+    slug: visible_when
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Visibilité conditionnelle
+    type: Json
+    is_implemented: false
+    description: Affiche ou masque le champ selon des conditions sur d'autres champs.
+    default_value: null
+    example_value:
+      field: type
+      equals: Json
+    legacy_keys:
+      - dynamicFieldVisibility
+      - viewFormFieldVisibleIf
+  - id: attribute.disabled_when
+    slug: disabled_when
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Désactivation conditionnelle
+    type: Json
+    is_implemented: false
+    description: Active ou désactive le champ dynamiquement.
+    default_value: null
+    example_value:
+      field: statut
+      equals: verrouille
+  - id: attribute.required_when
+    slug: required_when
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Caractère obligatoire conditionnel
+    type: Json
+    is_implemented: false
+    description: Rend le champ requis côté client et serveur selon condition.
+    default_value: null
+    example_value:
+      field: est_publie
+      equals: true
+  - id: attribute.computed
+    slug: computed
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Valeur calculée
+    type: Json
+    is_implemented: true
+    description: Recalcule automatiquement les champs cibles lorsque ce champ change.
+    default_value: null
+    example_value:
+      targets:
+        - bareme_evaluation_projet
+    legacy_keys:
+      - computedTargets
+      - computableFields
+  - id: attribute.auto_slug_from
+    slug: auto_slug_from
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Génération automatique de slug
+    type: String
+    is_implemented: false
+    description: Dérive un slug URL depuis un champ source (ex. name).
+    default_value: null
+    example_value: titre
+  - id: attribute.transform
+    slug: transform
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Transformations de saisie
+    type: Json
+    is_implemented: false
+    description: Normalise la valeur (trim, uppercase, lowercase) avant validation.
+    default_value: null
+    example_value:
+      - trim
+      - uppercase
+  - id: attribute.debounce_ms
+    slug: debounce_ms
+    scope: attribute
+    category: attribute.reactive
+    title_fr: Délai de déclenchement
+    type: Integer
+    is_implemented: false
+    description: Temps d'attente en millisecondes avant appel AJAX ou recalcul.
+    default_value: 300
+    example_value: 300
+  - id: attribute.required
+    slug: required
+    scope: attribute
+    category: attribute.governance
+    title_fr: Champ obligatoire
+    type: Boolean
+    is_implemented: true
+    description: Rend le champ obligatoire en validation FormRequest et affiche l'astérisque.
+    default_value: false
+    example_value: true
+    legacy_keys:
+      - required
+  - id: attribute.validation
+    slug: validation
+    scope: attribute
+    category: attribute.governance
+    title_fr: Règles de validation
+    type: Json
+    is_implemented: true
+    description: Règles FormRequest communes ou distinctes (create / update).
+    default_value: null
+    example_value:
+      - max:255
+    legacy_keys:
+      - validation
+      - maxLength
+      - minLength
+  - id: attribute.confirmed
+    slug: confirmed
+    scope: attribute
+    category: attribute.governance
+    title_fr: Champ de confirmation
+    type: Boolean
+    is_implemented: false
+    description: Génère automatiquement le second champ <attribut>_confirmation.
+    default_value: false
+    example_value: true
+    legacy_keys:
+      - isConfirmed
+  - id: attribute.visible_for
+    slug: visible_for
+    scope: attribute
+    category: attribute.governance
+    title_fr: Rôles autorisés en lecture
+    type: Json
+    is_implemented: false
+    description: Contrôle d'accès fin sur la visibilité du champ.
+    default_value: null
+    example_value:
+      - admin
+      - formateur
+  - id: attribute.editable_for
+    slug: editable_for
+    scope: attribute
+    category: attribute.governance
+    title_fr: Rôles autorisés en écriture
+    type: Json
+    is_implemented: true
+    description: Contrôle d'accès fin sur la modification du champ.
+    default_value: null
+    example_value:
+      roles: admin,formateur
+    legacy_keys:
+      - editableByRoles
+  - id: attribute.audit_track
+    slug: audit_track
+    scope: attribute
+    category: attribute.governance
+    title_fr: Suivi dans l'audit
+    type: Boolean
+    is_implemented: false
+    description: Active ou exclut explicitement le champ du journal d'historique.
+    default_value: true
+    example_value: true
+  - id: attribute.exportable
+    slug: exportable
+    scope: attribute
+    category: attribute.governance
+    title_fr: Inclus dans l'export
+    type: Boolean
+    is_implemented: false
+    description: Autorise la présence du champ dans les fichiers exportés.
+    default_value: true
+    example_value: true
+  - id: attribute.importable
+    slug: importable
+    scope: attribute
+    category: attribute.governance
+    title_fr: Inclus dans l'import
+    type: Boolean
+    is_implemented: false
+    description: Autorise l'alimentation du champ lors d'un import.
+    default_value: true
+    example_value: true
+  - id: attribute.import_alias
+    slug: import_alias
+    scope: attribute
+    category: attribute.governance
+    title_fr: Libellé de colonne d'import
+    type: String
+    is_implemented: false
+    description: Nom d'en-tête attendu dans les fichiers CSV/Excel importés.
+    default_value: null
+    example_value: Nom complet
+  - id: attribute.pii
+    slug: pii
+    scope: attribute
+    category: attribute.governance
+    title_fr: Donnée personnelle (RGPD)
+    type: Boolean
+    is_implemented: false
+    description: Marque le champ pour anonymisation ou règles de confidentialité.
+    default_value: false
+    example_value: true
+  - id: attribute.override_view
+    slug: override_view
+    scope: attribute
+    category: attribute.governance
+    title_fr: Surcharge de vue
+    type: String
+    is_implemented: true
+    description: Remplace le template du champ dans le tableau par une vue Blade spécifique (custom/columns/<nom>).
+    default_value: null
+    example_value: titre
+    legacy_keys:
+      - viewTableCustomView
+  - id: attribute.css_class
+    slug: css_class
+    scope: attribute
+    category: attribute.governance
+    title_fr: Classes CSS personnalisées
+    type: String
+    is_implemented: false
+    description: Ajoute des classes utilitaires sur le conteneur ou le champ.
+    default_value: null
+    example_value: font-mono text-sm
+  - id: relation.label
+    slug: label
+    scope: relation
+    category: relation.display
+    title_fr: Libellé de la relation
+    type: String
+    is_implemented: false
+    description: Intitulé affiché sur le champ, l'onglet ou le bloc Maître-Détail.
+    default_value: null
+    example_value: Tags associés
+  - id: relation.display
+    slug: display
+    scope: relation
+    category: relation.display
+    title_fr: Mode d'affichage
+    type: String
+    is_implemented: true
+    description: Type d'interface (searchable_select, tags, repeater_table, relation_manager_tab).
+    default_value: null
+    example_value: relation_manager_tab
+    legacy_keys:
+      - editHasMany
+  - id: relation.label_field
+    slug: label_field
+    scope: relation
+    category: relation.display
+    title_fr: Champ libellé distant
+    type: String
+    is_implemented: false
+    description: Attribut affiché dans les options de sélection.
+    default_value: null
+    example_value: nom
+  - id: relation.subtitle_field
+    slug: subtitle_field
+    scope: relation
+    category: relation.display
+    title_fr: Champ sous-titre distant
+    type: String
+    is_implemented: false
+    description: Information secondaire affichée sous le libellé dans le sélecteur.
+    default_value: null
+    example_value: email
+  - id: relation.avatar_field
+    slug: avatar_field
+    scope: relation
+    category: relation.display
+    title_fr: Champ miniature distant
+    type: String
+    is_implemented: false
+    description: Image ou avatar affiché à côté de chaque option.
+    default_value: null
+    example_value: photo_url
+  - id: relation.search_fields
+    slug: search_fields
+    scope: relation
+    category: relation.display
+    title_fr: Champs de recherche distants
+    type: Json
+    is_implemented: false
+    description: Colonnes interrogées lors de la recherche AJAX dans la relation.
+    default_value: null
+    example_value:
+      - nom
+      - prenom
+  - id: relation.allow_quick_create
+    slug: allow_quick_create
+    scope: relation
+    category: relation.display
+    title_fr: Création rapide intégrée
+    type: Boolean
+    is_implemented: false
+    description: Ajoute un bouton + ouvrant une mini-modale de création.
+    default_value: false
+    example_value: true
+  - id: relation.in_table
+    slug: in_table
+    scope: relation
+    category: relation.display
+    title_fr: Affichage dans le tableau parent
+    type: Boolean
+    is_implemented: false
+    description: Affiche le libellé lié ou un compteur d'éléments dans la liste.
+    default_value: false
+    example_value: true
+  - id: relation.link_to_record
+    slug: link_to_record
+    scope: relation
+    category: relation.display
+    title_fr: Lien vers la fiche liée
+    type: Boolean
+    is_implemented: false
+    description: Rend la valeur cliquable vers l'écran de l'entité liée.
+    default_value: false
+    example_value: true
+  - id: relation.show_count_badge
+    slug: show_count_badge
+    scope: relation
+    category: relation.display
+    title_fr: Badge de comptage
+    type: Boolean
+    is_implemented: false
+    description: Affiche le nombre d'enregistrements liés sur l'onglet correspondant.
+    default_value: false
+    example_value: true
+  - id: relation.select_one
+    slug: select_one
+    scope: relation
+    category: relation.display
+    title_fr: Sélecteur relation unique
+    type: Json
+    is_implemented: true
+    description: Génère un sélecteur ManyToOne sur une colonne entière pointant vers une entité.
+    default_value: null
+    example_value:
+      type: Entity
+      iModelName: Filiere
+      functionName: all
+    legacy_keys:
+      - selectOne
+  - id: relation.eager_load
+    slug: eager_load
+    scope: relation
+    category: relation.query
+    title_fr: Chargement anticipé
+    type: Boolean
+    is_implemented: false
+    description: Ajoute la relation au with([...]) pour éviter les requêtes N+1.
+    default_value: false
+    example_value: true
+  - id: relation.scope
+    slug: scope
+    scope: relation
+    category: relation.query
+    title_fr: Filtre Eloquent par défaut
+    type: String
+    is_implemented: false
+    description: Restreint les options ou enfants via un scope nommé (ex. active).
+    default_value: null
+    example_value: active
+  - id: relation.order_by
+    slug: order_by
+    scope: relation
+    category: relation.query
+    title_fr: Tri par défaut des liés
+    type: Json
+    is_implemented: false
+    description: Ordre de présentation des options ou lignes enfants.
+    default_value: null
+    example_value:
+      field: ordre
+      direction: asc
+  - id: relation.relation_filter
+    slug: relation_filter
+    scope: relation
+    category: relation.query
+    title_fr: Filtre via relation parente indirecte
+    type: Json
+    is_implemented: true
+    description: Ajoute un filtre via une chaîne BelongsTo parente dans la barre de filtres.
+    default_value: null
+    example_value:
+      - path: UniteApprentissage.Micro_competence_id
+        iModelName: MicroCompetence
+        relationType: ManyToOne
+    legacy_keys:
+      - relationFilter
+  - id: relation.section
+    slug: section
+    scope: relation
+    category: relation.nested
+    title_fr: Section d'emplacement
+    type: String
+    is_implemented: false
+    description: Place le sélecteur ou le bloc lié dans une section précise.
+    default_value: null
+    example_value: relations
+  - id: relation.tab
+    slug: tab
+    scope: relation
+    category: relation.nested
+    title_fr: Onglet d'emplacement
+    type: String
+    is_implemented: false
+    description: Place le repeater ou la table liée dans un onglet dédié.
+    default_value: null
+    example_value: tab_enfants
+  - id: relation.inline_fields
+    slug: inline_fields
+    scope: relation
+    category: relation.nested
+    title_fr: Champs éditables en ligne
+    type: Json
+    is_implemented: false
+    description: Colonnes de l'entité enfant saisies dans un formulaire Maître-Détail.
+    default_value: null
+    example_value:
+      - titre
+      - ordre
+  - id: relation.pivot_fields
+    slug: pivot_fields
+    scope: relation
+    category: relation.nested
+    title_fr: Champs de table pivot
+    type: Json
+    is_implemented: false
+    description: Colonnes supplémentaires éditables sur une relation belongsToMany.
+    default_value: null
+    example_value:
+      - coefficient
+      - role
+  - id: relation.min_items
+    slug: min_items
+    scope: relation
+    category: relation.nested
+    title_fr: Nombre minimal d'éléments
+    type: Integer
+    is_implemented: false
+    description: Seuil minimal de lignes dans un repeater.
+    default_value: null
+    example_value: 1
+  - id: relation.max_items
+    slug: max_items
+    scope: relation
+    category: relation.nested
+    title_fr: Nombre maximal d'éléments
+    type: Integer
+    is_implemented: false
+    description: Plafond de lignes autorisées dans un repeater.
+    default_value: null
+    example_value: 20
+  - id: relation.add_button_label
+    slug: add_button_label
+    scope: relation
+    category: relation.nested
+    title_fr: Libellé du bouton d'ajout
+    type: String
+    is_implemented: false
+    description: Texte personnalisé du bouton d'ajout d'une ligne enfant.
+    default_value: null
+    example_value: Ajouter une ligne
+  - id: relation.sortable_field
+    slug: sortable_field
+    scope: relation
+    category: relation.nested
+    title_fr: Champ d'ordre des lignes
+    type: String
+    is_implemented: false
+    description: Active le glisser-déposer des lignes à l'intérieur du repeater.
+    default_value: null
+    example_value: ordre
+  - id: relation.cascade_delete_warning
+    slug: cascade_delete_warning
+    scope: relation
+    category: relation.nested
+    title_fr: Avertissement de suppression
+    type: String
+    is_implemented: false
+    description: Message d'alerte affiché avant suppression d'un parent ayant des enfants.
+    default_value: null
+    example_value: Les éléments liés seront également supprimés.

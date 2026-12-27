@@ -1,0 +1,94 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: embedded_crud
+  creation_order: 68
+  hidden_in_menu: false
+  form_mode: fullscreen
+  data_scope: true
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 11
+    required: true
+  date_evaluation:
+    col_span: 6
+    sortable: true
+    display_order: 4
+    required: true
+    editable_for: true
+  remarques:
+    widget: richtext
+    col_span: 12
+    display_order: 9
+  nomApprenant:
+    hidden_on:
+      - create
+      - edit
+      - view
+    table_visible: true
+    sortable: true
+    display_order: 2
+    required: true
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 10
+    required: true
+  realisation_projet_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 1
+    required: true
+    editable_for: true
+    override_view: realisation_projet_id
+  note:
+    hidden_on:
+      - create
+      - edit
+      - view
+    table_visible: true
+    sortable: true
+    display_order: 7
+    required: true
+    override_view: note
+  evaluateur_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+    required: true
+    editable_for: true
+    override_view: evaluateur_id
+  etat_evaluation_projet_id:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 5
+    nature:
+      nature: badge
+    editable_for: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 12
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 13
+  bareme_note:
+    hidden_on:
+      - create
+      - edit
+      - view
+    sortable: true
+    display_order: 8
+    required: true
+relations:
+  evaluation_realisation_taches:
+    col_span: 0
+    display_order: 6

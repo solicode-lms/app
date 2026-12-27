@@ -1,0 +1,137 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Chapitre
+module: PkgCompetences
+table: chapitres
+is_pivot: false
+columns:
+  id:
+    reference: Chapitre_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  code:
+    reference: Chapitre_code
+    type: String
+    nullable: true
+    unique: true
+    field_order: 2
+  reference:
+    reference: Chapitre_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 3
+  nom:
+    reference: Chapitre_nom
+    type: String
+    nullable: false
+    field_order: 4
+  lien:
+    reference: Chapitre_lien
+    type: String
+    nullable: true
+    field_order: 5
+  description:
+    reference: Chapitre_description
+    type: Text
+    nullable: true
+    field_order: 6
+  duree_en_heure:
+    reference: Chapitre_duree_en_heure
+    type: Float
+    nullable: false
+    default: '0'
+    field_order: 7
+  ordre:
+    reference: Chapitre_ordre
+    type: Integer
+    nullable: false
+    default: '0'
+    field_order: 8
+  etape:
+    reference: Chapitre_etape
+    type: Integer
+    nullable: true
+    field_order: 9
+  type_chapitre:
+    reference: Chapitre_type_chapitre
+    type: String
+    nullable: false
+    default: tuto-isole
+    field_order: 10
+  isOfficiel:
+    reference: Chapitre_isOfficiel
+    type: Boolean
+    nullable: false
+    default: '1'
+    field_order: 11
+  unite_apprentissage_id:
+    reference: Chapitre_unite_apprentissage_id
+    type: ManyToOne
+    nullable: false
+    field_order: 12
+    relation: unite_apprentissage
+  formateur_id:
+    reference: Chapitre_formateur_id
+    type: ManyToOne
+    nullable: true
+    field_order: 13
+    relation: formateur
+  created_at:
+    reference: Chapitre_created_at
+    type: Date
+    nullable: true
+    field_order: 14
+  updated_at:
+    reference: Chapitre_updated_at
+    type: Date
+    nullable: true
+    field_order: 15
+  is_imitation_ua:
+    reference: Chapitre_is_imitation_ua
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 16
+relations:
+  unite_apprentissage:
+    reference: chapitres_unite_apprentissages_unite_apprentissage_id_m2o
+    field_reference: Chapitre_unite_apprentissage_id
+    field_name: unite_apprentissage_id
+    type: ManyToOne
+    target: UniteApprentissage
+    column_name: unite_apprentissage_id
+    referenced_table: unite_apprentissages
+    referenced_column: id
+    field_order: 12
+  formateur:
+    reference: chapitres_formateurs_formateur_id_m2o
+    field_reference: Chapitre_formateur_id
+    field_name: formateur_id
+    type: ManyToOne
+    target: Formateur
+    column_name: formateur_id
+    referenced_table: formateurs
+    referenced_column: id
+    field_order: 13
+  realisation_chapitres:
+    reference: realisation_chapitres_chapitres_chapitre_id_m2o
+    field_reference: chapitres_hasMany_realisation_chapitres_chapitre_id
+    field_name: RealisationChapitre
+    type: HasMany
+    target: RealisationChapitre
+    column_name: chapitre_id
+    referenced_table: chapitres
+    referenced_column: id
+    field_order: 17
+  taches:
+    reference: taches_chapitres_chapitre_id_m2o
+    field_reference: chapitres_hasMany_taches_chapitre_id
+    field_name: Tache
+    type: HasMany
+    target: Tache
+    column_name: chapitre_id
+    referenced_table: chapitres
+    referenced_column: id
+    field_order: 18

@@ -1,0 +1,70 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Notification
+module: PkgNotification
+table: notifications
+is_pivot: false
+columns:
+  id:
+    reference: Notification_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  user_id:
+    reference: Notification_user_id
+    type: ManyToOne
+    nullable: false
+    field_order: 2
+    relation: user
+  title:
+    reference: Notification_title
+    type: String
+    nullable: false
+    field_order: 3
+  message:
+    reference: Notification_message
+    type: Text
+    nullable: false
+    field_order: 4
+  is_read:
+    reference: Notification_is_read
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 5
+  type:
+    reference: Notification_type
+    type: String
+    nullable: true
+    field_order: 6
+  data:
+    reference: Notification_data
+    type: JSON
+    nullable: true
+    field_order: 7
+  sent_at:
+    reference: Notification_sent_at
+    type: Date
+    nullable: true
+    field_order: 8
+  created_at:
+    reference: Notification_created_at
+    type: Date
+    nullable: true
+    field_order: 9
+  updated_at:
+    reference: Notification_updated_at
+    type: Date
+    nullable: true
+    field_order: 10
+relations:
+  user:
+    reference: notifications_users_user_id_m2o
+    field_reference: Notification_user_id
+    field_name: user_id
+    type: ManyToOne
+    target: User
+    column_name: user_id
+    referenced_table: users
+    referenced_column: id
+    field_order: 2

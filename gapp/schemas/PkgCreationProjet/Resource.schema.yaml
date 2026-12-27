@@ -1,0 +1,60 @@
+# Fichier généré automatiquement par `gapp sync` depuis MySQL — ne pas éditer à la main
+entity: Resource
+module: PkgCreationProjet
+table: resources
+is_pivot: false
+columns:
+  id:
+    reference: Resource_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  nom:
+    reference: Resource_nom
+    type: String
+    nullable: false
+    field_order: 2
+  lien:
+    reference: Resource_lien
+    type: String
+    nullable: false
+    field_order: 3
+  description:
+    reference: Resource_description
+    type: Text
+    nullable: true
+    field_order: 4
+  projet_id:
+    reference: Resource_projet_id
+    type: ManyToOne
+    nullable: false
+    field_order: 5
+    relation: projet
+  reference:
+    reference: Resource_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 6
+  created_at:
+    reference: Resource_created_at
+    type: Date
+    nullable: true
+    field_order: 7
+  updated_at:
+    reference: Resource_updated_at
+    type: Date
+    nullable: true
+    field_order: 8
+relations:
+  projet:
+    reference: resources_projets_projet_id_m2o
+    field_reference: Resource_projet_id
+    field_name: projet_id
+    type: ManyToOne
+    target: Projet
+    column_name: projet_id
+    referenced_table: projets
+    referenced_column: id
+    field_order: 5

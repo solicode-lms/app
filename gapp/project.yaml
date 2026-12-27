@@ -1,0 +1,185 @@
+# Directives globales du projet (Niveau 0) et déclaration des modules/tables
+directives:
+  locale: fr
+  currency: MAD
+  date_format: d/m/Y
+  theme: indigo
+  stubs_preset: activeui-tailwind-alpine
+  default_per_page: 25
+  generation_strategy: generation_gap
+modules:
+  PkgGapp:
+    name: PkgGapp
+    tables:
+      - e_metadata_definitions
+      - e_packages
+      - e_models
+      - e_data_fields
+      - e_metadata
+      - e_relationships
+  Core:
+    name: Core
+    tables:
+      - features
+      - feature_domains
+      - sys_controllers
+      - sys_modules
+      - sys_models
+      - sys_colors
+      - feature_permission
+      - user_model_filters
+      - user_package_parametres
+      - menu_items
+  PkgAutorisation:
+    name: PkgAutorisation
+    tables:
+      - roles
+      - permissions
+      - users
+      - model_has_roles
+      - role_has_permissions
+      - profiles
+  PkgWidgets:
+    name: PkgWidgets
+    tables:
+      - widgets
+      - widget_utilisateurs
+      - role_widget
+      - groupe_dashboard_configs
+      - groupe_dashboard_widgets
+  PkgFormation:
+    name: PkgFormation
+    tables:
+      - filieres
+      - modules
+      - formateurs
+      - specialites
+      - formateur_specialite
+      - annee_formations
+  PkgApprenants:
+    name: PkgApprenants
+    tables:
+      - groupes
+      - niveaux_scolaires
+      - formateur_groupe
+      - apprenant_groupe
+      - apprenants
+      - nationalites
+      - apprenant_konosies
+      - sous_groupes
+      - apprenant_sous_groupe
+  PkgCompetences:
+    name: PkgCompetences
+    tables:
+      - competences
+      - micro_competences
+      - unite_apprentissages
+      - chapitres
+      - phase_evaluations
+      - critere_evaluations
+  PkgCreationProjet:
+    name: PkgCreationProjet
+    tables:
+      - nature_livrables
+      - projets
+      - resources
+      - livrables
+      - mobilisation_uas
+      - equipe_projets
+      - apprenant_equipe_projet
+  PkgRealisationProjets:
+    name: PkgRealisationProjets
+    tables:
+      - etats_realisation_projets
+      - affectation_projets
+      - realisation_projets
+      - livrables_realisations
+  PkgCreationTache:
+    name: PkgCreationTache
+    tables:
+      - taches
+      - phase_projets
+  PkgRealisationTache:
+    name: PkgRealisationTache
+    tables:
+      - etat_realisation_taches
+      - realisation_taches
+      - historique_realisation_taches
+      - commentaire_realisation_taches
+      - livrable_tache
+      - workflow_taches
+      - tache_affectations
+      - live_codings
+      - revision_taches
+  PkgEvaluateurs:
+    name: PkgEvaluateurs
+    tables:
+      - evaluateurs
+      - evaluation_realisation_taches
+      - affectation_projet_evaluateur
+      - etat_evaluation_projets
+      - evaluation_realisation_projets
+  PkgNotification:
+    name: PkgNotification
+    tables:
+      - notifications
+  PkgApprentissage:
+    name: PkgApprentissage
+    tables:
+      - etat_realisation_micro_competences
+      - etat_realisation_uas
+      - etat_realisation_chapitres
+      - etat_realisation_modules
+      - etat_realisation_competences
+      - realisation_micro_competences
+      - realisation_uas
+      - realisation_chapitres
+      - realisation_modules
+      - realisation_competences
+      - realisation_ua_prototypes
+      - realisation_ua_projets
+  PkgSessions:
+    name: PkgSessions
+    tables:
+      - session_formations
+      - alignement_uas
+      - livrable_sessions
+  PkgStatistiques:
+    name: PkgStatistiques
+    tables: []
+  PkgQcm:
+    name: PkgQcm
+    tables:
+      - etat_realisation_qcms
+      - qcms
+      - questions
+      - proposition_reponses
+      - affectation_qcm_projets
+      - realisation_qcms
+      - reponse_qcms
+      - proposition_reponse_reponse_qcm
+      - realisation_ua_prototype_reponse_qcm
+  PkgPasserQcm:
+    name: PkgPasserQcm
+    tables: []
+  PkgTableauBord:
+    name: PkgTableauBord
+    tables:
+      - log_activite_formateurs
+      - suivi_accompagnements
+      - bordereaux_officiels
+  PkgAbsences:
+    name: PkgAbsences
+    tables:
+      - emploi_temps
+      - seance_plannings
+      - seance_formations
+      - presences
+      - presence_tache_absences
+  PkgBlog:
+    name: PkgBlog
+    tables:
+      - categories
+      - tags
+      - articles
+      - article_tag

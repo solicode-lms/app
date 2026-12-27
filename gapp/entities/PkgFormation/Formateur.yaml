@@ -1,0 +1,182 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 24
+  hidden_in_menu: false
+  custom_actions:
+    row: true
+  record_title_field: nom
+  analytics:
+    - field: specialites
+      is_relation: true
+      value: 0
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 1
+    required: true
+  matricule:
+    col_span: 6
+    sortable: true
+    display_order: 2
+    required: true
+  nom:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 3
+    required: true
+  prenom:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    display_order: 4
+    required: true
+  prenom_arab:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 5
+  nom_arab:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 6
+  email:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  tele_num:
+    col_span: 6
+    sortable: true
+    display_order: 7
+  adresse:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 8
+  diplome:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 9
+  echelle:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 10
+  echelon:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 11
+  profile_image:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 12
+    nature:
+      nature: image
+  user_id:
+    col_span: 6
+    sortable: true
+    display_order: 13
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 14
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 15
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 16
+relations:
+  chapitres:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    display_order: 18
+    display: relation_manager_tab
+  commentaire_realisation_taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 18
+  emploi_temps:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 20
+    display: relation_manager_tab
+  etat_realisation_taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 19
+    nature:
+      nature: badge
+    display: relation_manager_tab
+  groupes:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 0
+  specialites:
+    col_span: 6
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 0
+  log_activite_formateurs:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 23
+    display: relation_manager_tab
+  projets:
+    hidden_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 21
+  qcms:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 24
+    display: relation_manager_tab
+  suivi_accompagnements:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 27
+    display: relation_manager_tab

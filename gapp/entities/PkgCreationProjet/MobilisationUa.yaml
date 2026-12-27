@@ -1,0 +1,85 @@
+# Directives appliquées (humain / Gapp Studio / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  creation_order: 89
+  hidden_in_menu: true
+attributes:
+  id:
+    col_span: 6
+    sortable: true
+    display_order: 11
+    required: true
+  criteres_evaluation_prototype:
+    widget: richtext
+    col_span: 12
+    display_order: 4
+  criteres_evaluation_projet:
+    widget: richtext
+    col_span: 12
+    display_order: 5
+  bareme_evaluation_prototype:
+    readonly_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 2
+  bareme_evaluation_projet:
+    readonly_on:
+      - create
+      - edit
+    col_span: 6
+    sortable: true
+    display_order: 3
+  description:
+    hidden_on:
+      - create
+      - edit
+      - view
+    widget: richtext
+    col_span: 12
+    display_order: 6
+  projet_id:
+    col_span: 6
+    sortable: true
+    filterable: true
+    display_order: 7
+    required: true
+  unite_apprentissage_id:
+    readonly_on:
+      - edit
+    col_span: 0
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 1
+    options_source:
+      edit_context: false
+    computed:
+      targets:
+        - bareme_evaluation_prototype
+        - bareme_evaluation_projet
+        - criteres_evaluation_prototype
+        - criteres_evaluation_projet
+    required: true
+    override_view: unite_apprentissage_id
+  reference:
+    col_span: 6
+    sortable: true
+    display_order: 10
+    required: true
+  created_at:
+    col_span: 6
+    sortable: true
+    display_order: 8
+  updated_at:
+    col_span: 6
+    sortable: true
+    display_order: 9
+relations:
+  taches:
+    hidden_on:
+      - create
+      - edit
+    col_span: 12
+    display_order: 12
