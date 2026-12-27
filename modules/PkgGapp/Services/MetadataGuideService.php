@@ -10,9 +10,11 @@ use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
  */
 class MetadataGuideService
 {
-    public function __construct(
-        private readonly YamlGappRepository $yamlRepo,
-    ) {
+    private YamlGappRepository $yamlRepo;
+
+    public function __construct(?YamlGappRepository $yamlRepo = null)
+    {
+        $this->yamlRepo = $yamlRepo ?? app(YamlGappRepository::class);
     }
 
     /**
