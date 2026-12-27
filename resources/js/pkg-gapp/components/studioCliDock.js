@@ -7,13 +7,17 @@ import { Notifier } from '../../gapp-ui/core/Notifier';
 export function studioCliDock() {
     return {
         pendingCliAction: null,
+        pendingCliModelId: null,
+        pendingCliModelName: '',
         selectedBatchModelIds: [],
         exportAfterGenerate: true,
         _resizingConsole: false,
 
         init() {
             window.addEventListener('gapp-run-cli', (ev) => {
-                if (ev?.detail?.action) this.requestCli(ev.detail.action);
+                if (ev?.detail?.action) {
+                    this.requestCli(ev.detail.action, ev.detail.modelId || null, ev.detail.modelName || '');
+                }
             });
             window.addEventListener('gapp-open-batch-modal', () => this.openBatchModal());
             window.addEventListener('gapp-scroll-console', () => {
@@ -24,10 +28,12 @@ export function studioCliDock() {
             });
         },
 
-        requestCli(action) {
+        requestCli(action, modelId = null, modelName = '') {
             const store = this.$store.gappStudio;
             if (!store.canExecuteCli || store.cliRunning) return;
-            const audit = store.currentAudit;
+            const targetModelId = Number(modelId || store.currentModel?.id || 0) || null;
+            const isActiveModel = !targetModelId || targetModelId === Number(store.currentModel?.id || 0);
+            const audit = isActiveModel ? store.currentAudit : {};
             const customList = [
                 ...(audit.affichage_files || []),
                 ...(audit.traitement_files || []),
@@ -35,10 +41,12 @@ export function studioCliDock() {
             ];
             if (action === 'make:crud' && customList.length > 0 && window.Alpine?.store('activeUi')) {
                 this.pendingCliAction = action;
+                this.pendingCliModelId = targetModelId;
+                this.pendingCliModelName = modelName || (isActiveModel ? (store.currentModel?.name || '') : '');
                 window.Alpine.store('activeUi').openModal('gapp-studio-custom-warn-modal');
                 return;
             }
-            this.runCli(action);
+            this.runCli(action, targetModelId, modelName);
         },
 
         closeWarnModal() {
@@ -49,33 +57,43 @@ export function studioCliDock() {
 
         confirmPendingCli() {
             const action = this.pendingCliAction || 'make:crud';
+            const modelId = this.pendingCliModelId;
+            const modelName = this.pendingCliModelName;
             this.pendingCliAction = null;
+            this.pendingCliModelId = null;
+            this.pendingCliModelName = '';
             this.closeWarnModal();
-            this.runCli(action);
+            this.runCli(action, modelId, modelName);
         },
 
-        async runCli(action) {
+        async runCli(action, modelId = null, modelName = '') {
             const store = this.$store.gappStudio;
             if (!store.canExecuteCli || store.cliRunning) return;
+            const targetModelId = Number(modelId || store.currentModel?.id || 0) || null;
+            const targetLabel = modelName || (targetModelId === Number(store.currentModel?.id) ? (store.currentModel?.name || '') : `#${targetModelId || ''}`);
             store.cliRunning = true;
             store.consoleOpen = true;
-            store.appendLog(`$ gapp ${action}${action === 'make:crud' ? ' ' + (store.currentModel?.name || '') : ''} .`);
+            store.appendLog(`$ gapp ${action}${action === 'make:crud' ? ' ' + targetLabel : ''} .`);
 
             try {
                 const res = await HttpClient.request(store.urls.runCommand, {
                     method: 'POST',
-                    body: JSON.stringify({ action, e_model_id: store.currentModel?.id || null }),
+                    body: JSON.stringify({ action, e_model_id: targetModelId }),
                 });
                 const result = res?.result || {};
                 if (result.output) store.appendLog(result.output);
                 if (result.error_output) store.appendLog(`[ERR] ${result.error_output}`);
+                if (result.pending_changes) {
+                    store.applyPendingSummary(result.pending_changes);
+                } else if (action === 'make:crud' && res?.success && targetModelId) {
+                    store.clearDirtyModels([targetModelId]);
+                }
                 if (action === 'sync' && res?.success) {
                     await store.reloadWorkspace();
                 }
-                if (action === 'make:crud' && res?.success && store.currentModel?.id) {
-                    store.clearDirtyModels([store.currentModel.id]);
+                if (result.audit && store.workspace && targetModelId === Number(store.currentModel?.id)) {
+                    store.workspace.audit = result.audit;
                 }
-                if (result.audit && store.workspace) store.workspace.audit = result.audit;
                 res?.success ? Notifier.success(res?.message || `Commande ${action} terminée.`) : Notifier.warning(res?.message || `Commande ${action} avec avertissement.`);
             } catch (e) {
                 store.appendLog(`[FAIL] ${e.message || 'Erreur exécution CLI.'}`);
@@ -148,7 +166,11 @@ export function studioCliDock() {
                 });
                 const result = res?.result || {};
                 if (result.output) store.appendLog(result.output);
-                if (res?.success) store.clearDirtyModels(this.selectedBatchModelIds);
+                if (result.pending_changes) {
+                    store.applyPendingSummary(result.pending_changes);
+                } else if (res?.success) {
+                    store.clearDirtyModels(this.selectedBatchModelIds);
+                }
                 await store.reloadWorkspace();
                 res?.success ? Notifier.success(res?.message || 'Génération par lot terminée.') : Notifier.warning(res?.message || 'Génération par lot avec erreurs.');
             } catch (e) {

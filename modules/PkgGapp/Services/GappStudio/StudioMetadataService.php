@@ -13,12 +13,15 @@ class StudioMetadataService
     public const ALLOWED_GENERATION_MODES = ['business_only', 'full_crud', 'embedded_crud', 'none'];
 
     private StudioDirectiveOptionsService $directiveOptionsService;
+    private StudioPendingChangesService $pendingChangesService;
 
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,
         ?StudioDirectiveOptionsService $directiveOptionsService = null,
+        ?StudioPendingChangesService $pendingChangesService = null,
     ) {
         $this->directiveOptionsService = $directiveOptionsService ?? app(StudioDirectiveOptionsService::class);
+        $this->pendingChangesService = $pendingChangesService ?? app(StudioPendingChangesService::class);
     }
 
     /**
@@ -85,8 +88,20 @@ class StudioMetadataService
             $this->validateAgainstDirectiveRules($def, $typedValue, null, null);
             $project = $this->yamlRepo->getProject();
             $project['directives'] = is_array($project['directives'] ?? null) ? $project['directives'] : [];
+            $hadOld = array_key_exists($rawRef, $project['directives']);
+            $oldVal = $hadOld ? $project['directives'][$rawRef] : null;
             $project['directives'][$rawRef] = $typedValue;
             $this->yamlRepo->writeProject($project);
+            $this->pendingChangesService->recordChange([
+                'scope' => 'project',
+                'slug' => $rawRef,
+                'title_fr' => (string) ($def['title_fr'] ?? $rawRef),
+                'is_implemented' => (bool) $def['is_implemented'],
+                'had_old_value' => $hadOld,
+                'old_value' => $oldVal,
+                'has_new_value' => true,
+                'new_value' => $typedValue,
+            ]);
 
             return [
                 'id' => $this->yamlRepo->encodeAppliedId('project', 0, (int) $def['id']),
@@ -99,6 +114,7 @@ class StudioMetadataService
                 'is_implemented' => (bool) $def['is_implemented'],
                 'saved_to_yaml' => true,
                 'pending_export' => false,
+                'pending_changes' => $this->pendingChangesService->getPendingSummary(),
             ];
         }
 
@@ -113,8 +129,22 @@ class StudioMetadataService
 
             $doc = $this->yamlRepo->readEntityYaml($model['package_name'], $model['name']);
             $doc['entity'] = is_array($doc['entity'] ?? null) ? $doc['entity'] : [];
+            $hadOld = array_key_exists($rawRef, $doc['entity']);
+            $oldVal = $hadOld ? $doc['entity'][$rawRef] : null;
             $doc['entity'][$rawRef] = $typedValue;
             $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $doc);
+            $this->pendingChangesService->recordChange([
+                'scope' => 'entity',
+                'package_name' => (string) $model['package_name'],
+                'model_name' => (string) $model['name'],
+                'slug' => $rawRef,
+                'title_fr' => (string) ($def['title_fr'] ?? $rawRef),
+                'is_implemented' => (bool) $def['is_implemented'],
+                'had_old_value' => $hadOld,
+                'old_value' => $oldVal,
+                'has_new_value' => true,
+                'new_value' => $typedValue,
+            ]);
 
             return [
                 'id' => $this->yamlRepo->encodeAppliedId('entity', (int) $model['id'], (int) $def['id']),
@@ -127,6 +157,7 @@ class StudioMetadataService
                 'is_implemented' => (bool) $def['is_implemented'],
                 'saved_to_yaml' => true,
                 'pending_export' => false,
+                'pending_changes' => $this->pendingChangesService->getPendingSummary(),
             ];
         }
 
@@ -156,10 +187,25 @@ class StudioMetadataService
         $targetKey = (string) $field['key'];
         $doc[$sectionKey] = is_array($doc[$sectionKey] ?? null) ? $doc[$sectionKey] : [];
         $doc[$sectionKey][$targetKey] = is_array($doc[$sectionKey][$targetKey] ?? null) ? $doc[$sectionKey][$targetKey] : [];
+        $hadOld = array_key_exists($rawRef, $doc[$sectionKey][$targetKey]);
+        $oldVal = $hadOld ? $doc[$sectionKey][$targetKey][$rawRef] : null;
         $doc[$sectionKey][$targetKey][$rawRef] = $typedValue;
         $this->yamlRepo->writeEntityYaml($field['module'], $field['entity'], $doc);
 
         $effectiveScope = !empty($field['is_relation']) ? 'relation' : 'attribute';
+        $this->pendingChangesService->recordChange([
+            'scope' => $effectiveScope,
+            'package_name' => (string) $field['module'],
+            'model_name' => (string) $field['entity'],
+            'target_key' => $targetKey,
+            'slug' => $rawRef,
+            'title_fr' => (string) ($def['title_fr'] ?? $rawRef),
+            'is_implemented' => (bool) $def['is_implemented'],
+            'had_old_value' => $hadOld,
+            'old_value' => $oldVal,
+            'has_new_value' => true,
+            'new_value' => $typedValue,
+        ]);
 
         return [
             'id' => $this->yamlRepo->encodeAppliedId($effectiveScope, (int) $field['id'], (int) $def['id']),
@@ -172,6 +218,7 @@ class StudioMetadataService
             'is_implemented' => (bool) $def['is_implemented'],
             'saved_to_yaml' => true,
             'pending_export' => false,
+            'pending_changes' => $this->pendingChangesService->getPendingSummary(),
         ];
     }
 
@@ -200,9 +247,20 @@ class StudioMetadataService
 
         if ($scope === 'project') {
             $project = $this->yamlRepo->getProject();
-            if (is_array($project['directives'] ?? null)) {
+            if (is_array($project['directives'] ?? null) && array_key_exists($slug, $project['directives'])) {
+                $oldVal = $project['directives'][$slug];
                 unset($project['directives'][$slug]);
                 $this->yamlRepo->writeProject($project);
+                $this->pendingChangesService->recordChange([
+                    'scope' => 'project',
+                    'slug' => $slug,
+                    'title_fr' => (string) ($def['title_fr'] ?? $slug),
+                    'is_implemented' => (bool) ($def['is_implemented'] ?? false),
+                    'had_old_value' => true,
+                    'old_value' => $oldVal,
+                    'has_new_value' => false,
+                    'new_value' => null,
+                ]);
             }
             return [
                 'id' => $appliedId,
@@ -211,6 +269,7 @@ class StudioMetadataService
                 'e_data_field_id' => null,
                 'saved_to_yaml' => true,
                 'pending_export' => false,
+                'pending_changes' => $this->pendingChangesService->getPendingSummary(),
             ];
         }
 
@@ -220,8 +279,23 @@ class StudioMetadataService
                 throw new BlException(__('Entité introuvable (:id).', ['id' => $targetId]));
             }
             $doc = $this->yamlRepo->readEntityYaml($model['package_name'], $model['name']);
-            unset($doc['entity'][$slug]);
-            $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $doc);
+            if (is_array($doc['entity'] ?? null) && array_key_exists($slug, $doc['entity'])) {
+                $oldVal = $doc['entity'][$slug];
+                unset($doc['entity'][$slug]);
+                $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $doc);
+                $this->pendingChangesService->recordChange([
+                    'scope' => 'entity',
+                    'package_name' => (string) $model['package_name'],
+                    'model_name' => (string) $model['name'],
+                    'slug' => $slug,
+                    'title_fr' => (string) ($def['title_fr'] ?? $slug),
+                    'is_implemented' => (bool) ($def['is_implemented'] ?? false),
+                    'had_old_value' => true,
+                    'old_value' => $oldVal,
+                    'has_new_value' => false,
+                    'new_value' => null,
+                ]);
+            }
 
             return [
                 'id' => $appliedId,
@@ -230,6 +304,7 @@ class StudioMetadataService
                 'e_data_field_id' => null,
                 'saved_to_yaml' => true,
                 'pending_export' => false,
+                'pending_changes' => $this->pendingChangesService->getPendingSummary(),
             ];
         }
 
@@ -241,9 +316,23 @@ class StudioMetadataService
         $doc = $this->yamlRepo->readEntityYaml($field['module'], $field['entity']);
         $sectionKey = !empty($field['is_relation']) ? 'relations' : 'attributes';
         $targetKey = (string) $field['key'];
-        if (isset($doc[$sectionKey][$targetKey][$slug])) {
+        if (isset($doc[$sectionKey][$targetKey]) && array_key_exists($slug, $doc[$sectionKey][$targetKey])) {
+            $oldVal = $doc[$sectionKey][$targetKey][$slug];
             unset($doc[$sectionKey][$targetKey][$slug]);
             $this->yamlRepo->writeEntityYaml($field['module'], $field['entity'], $doc);
+            $this->pendingChangesService->recordChange([
+                'scope' => !empty($field['is_relation']) ? 'relation' : 'attribute',
+                'package_name' => (string) $field['module'],
+                'model_name' => (string) $field['entity'],
+                'target_key' => $targetKey,
+                'slug' => $slug,
+                'title_fr' => (string) ($def['title_fr'] ?? $slug),
+                'is_implemented' => (bool) ($def['is_implemented'] ?? false),
+                'had_old_value' => true,
+                'old_value' => $oldVal,
+                'has_new_value' => false,
+                'new_value' => null,
+            ]);
         }
 
         return [
@@ -253,6 +342,7 @@ class StudioMetadataService
             'e_data_field_id' => (int) $field['id'],
             'saved_to_yaml' => true,
             'pending_export' => false,
+            'pending_changes' => $this->pendingChangesService->getPendingSummary(),
         ];
     }
 
@@ -287,6 +377,9 @@ class StudioMetadataService
             $hiddenOn = array_values(array_unique(array_merge($hiddenOn, ['create', 'edit'])));
         }
 
+        $hadOld = array_key_exists('hidden_on', $doc[$sectionKey][$targetKey]);
+        $oldVal = $hadOld ? $doc[$sectionKey][$targetKey]['hidden_on'] : null;
+
         if ($hiddenOn === []) {
             unset($doc[$sectionKey][$targetKey]['hidden_on']);
         } else {
@@ -297,6 +390,19 @@ class StudioMetadataService
 
         $def = $this->yamlRepo->findDirectiveDefinition('attribute', 'hidden_on');
         $effectiveScope = !empty($field['is_relation']) ? 'relation' : 'attribute';
+        $this->pendingChangesService->recordChange([
+            'scope' => $effectiveScope,
+            'package_name' => (string) $field['module'],
+            'model_name' => (string) $field['entity'],
+            'target_key' => $targetKey,
+            'slug' => 'hidden_on',
+            'title_fr' => (string) ($def['title_fr'] ?? 'hidden_on'),
+            'is_implemented' => (bool) ($def['is_implemented'] ?? true),
+            'had_old_value' => $hadOld,
+            'old_value' => $oldVal,
+            'has_new_value' => $hiddenOn !== [],
+            'new_value' => $hiddenOn !== [] ? $hiddenOn : null,
+        ]);
 
         return [
             'id' => $this->yamlRepo->encodeAppliedId($effectiveScope, (int) $field['id'], (int) ($def['id'] ?? 1)),
@@ -308,6 +414,7 @@ class StudioMetadataService
             'value' => $visible,
             'saved_to_yaml' => true,
             'pending_export' => false,
+            'pending_changes' => $this->pendingChangesService->getPendingSummary(),
         ];
     }
 

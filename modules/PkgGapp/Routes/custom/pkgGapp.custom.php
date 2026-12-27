@@ -21,6 +21,12 @@ Route::middleware('auth')->prefix('/admin/PkgGapp')->group(function () {
     Route::delete('studio/metadata/{id}', [StudioMetadataController::class, 'destroy'])
         ->whereNumber('id')
         ->name('gappStudio.deleteMetadata');
+    Route::get('studio/pending-changes', [StudioMetadataController::class, 'pendingChanges'])
+        ->name('gappStudio.pendingChanges');
+    Route::post('studio/pending-changes/revert', [StudioMetadataController::class, 'revertPendingChange'])
+        ->name('gappStudio.revertPendingChange');
+    Route::delete('studio/pending-changes', [StudioMetadataController::class, 'clearPendingChanges'])
+        ->name('gappStudio.clearPendingChanges');
 
     Route::post('studio/models/{id}/entity', [StudioSchemaController::class, 'saveEntity'])
         ->whereNumber('id')

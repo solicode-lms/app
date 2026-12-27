@@ -12,6 +12,7 @@ use Modules\PkgGapp\Services\GappStudio\StudioAccessService;
 use Modules\PkgGapp\Services\GappStudio\StudioAuditFileService;
 use Modules\PkgGapp\Services\GappStudio\StudioCatalogService;
 use Modules\PkgGapp\Services\GappStudio\StudioMetadataService;
+use Modules\PkgGapp\Services\GappStudio\StudioPendingChangesService;
 use Modules\PkgGapp\Services\MetadataGuideService;
 
 /**
@@ -21,12 +22,16 @@ class StudioWorkspaceController extends Controller
 {
     use AuthorizesGappStudio;
 
+    private StudioPendingChangesService $pendingChangesService;
+
     public function __construct(
         private readonly StudioCatalogService $catalogService,
         private readonly StudioAccessService $accessService,
         private readonly StudioAuditFileService $auditFileService,
         private readonly MetadataGuideService $guideService,
+        ?StudioPendingChangesService $pendingChangesService = null,
     ) {
+        $this->pendingChangesService = $pendingChangesService ?? app(StudioPendingChangesService::class);
     }
 
     /**
@@ -46,6 +51,7 @@ class StudioWorkspaceController extends Controller
         return view('PkgGapp::gappStudio.index', [
             'catalog' => $catalog,
             'initialWorkspace' => $initialWorkspace,
+            'initialPendingChanges' => $this->pendingChangesService->getPendingSummary(),
             'projectMetadata' => $this->catalogService->getProjectDirectives(),
             'definitionsCatalog' => $this->catalogService->getDefinitionsCatalog(),
             'uiTabsConfig' => $this->catalogService->getUiTabsConfig(),
@@ -70,6 +76,7 @@ class StudioWorkspaceController extends Controller
             return response()->json([
                 'success' => true,
                 'workspace' => $this->catalogService->getModelWorkspace($id),
+                'pending_changes' => $this->pendingChangesService->getPendingSummary(),
             ]);
         } catch (BlException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 404);

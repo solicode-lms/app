@@ -527,4 +527,122 @@ class GappStudioTest extends TestCase
                 ->assertStatus(422);
         }
     }
+
+    public function test_pending_changes_drawer_tracks_reverts_and_clears_after_make_crud(): void
+    {
+        $gappUser = $this->createUserWithRole(Role::GAPP_ROLE);
+        $repo = app(YamlGappRepository::class);
+        $article = $repo->findModelByName('Article');
+        $titreField = collect($article['fields'])->firstWhere('key', 'titre');
+        $this->assertNotNull($article);
+        $this->assertNotNull($titreField);
+
+        // 0. Au départ, 0 modification en attente et le rendu HTML expose le tiroir
+        $this->actingAs($gappUser)
+            ->get(route('gappStudio.index'))
+            ->assertStatus(200)
+            ->assertSee('Directives non générées', false);
+
+        $this->actingAs($gappUser)
+            ->getJson(route('gappStudio.pendingChanges'))
+            ->assertStatus(200)
+            ->assertJsonPath('pending_changes.total_changes', 0);
+
+        $initialArticleYaml = Yaml::parseFile("{$this->tmpGappDir}/entities/PkgBlog/Article.yaml");
+        $hadAlign = array_key_exists('align', $initialArticleYaml['attributes']['titre'] ?? []);
+        $initialAlign = $initialArticleYaml['attributes']['titre']['align'] ?? null;
+
+        // 1. Modifier 2 directives sur Article (`align` + `help`) + 1 sur Project (`locale`)
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'align',
+                'scope' => 'attribute',
+                'e_data_field_id' => $titreField['id'],
+                'value' => $initialAlign === 'center' ? 'right' : 'center',
+            ])
+            ->assertStatus(200);
+
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'help',
+                'scope' => 'attribute',
+                'e_data_field_id' => $titreField['id'],
+                'value' => 'Nouveau texte aide',
+            ])
+            ->assertStatus(200);
+
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'locale',
+                'scope' => 'project',
+                'value' => 'en',
+            ])
+            ->assertStatus(200);
+
+        $pending = $this->actingAs($gappUser)
+            ->getJson(route('gappStudio.pendingChanges'))
+            ->assertStatus(200)
+            ->assertJsonPath('pending_changes.total_changes', 3)
+            ->assertJsonPath('pending_changes.total_models', 1)
+            ->json('pending_changes');
+
+        $this->assertCount(1, $pending['project_changes']);
+        $this->assertSame('locale', $pending['project_changes'][0]['slug']);
+        $this->assertSame('Article', $pending['groups'][0]['model_name']);
+        $this->assertCount(2, $pending['groups'][0]['changes']);
+
+        $alignChange = collect($pending['groups'][0]['changes'])->firstWhere('slug', 'align');
+        $this->assertNotNull($alignChange);
+        $this->assertSame($hadAlign ? 'updated' : 'added', $alignChange['action']);
+
+        // 2. Retourner `locale` à sa valeur d'origine ('fr') retire automatiquement l'entrée du journal
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'locale',
+                'scope' => 'project',
+                'value' => 'fr',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.pending_changes.total_changes', 2)
+            ->assertJsonCount(0, 'data.pending_changes.project_changes');
+
+        // 3. Annuler (`revert`) `align` sur Article restaure l'état initial et retire l'entrée
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.revertPendingChange'), [
+                'change_key' => $alignChange['change_key'],
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('pending_changes.total_changes', 1);
+
+        $revertedYaml = Yaml::parseFile("{$this->tmpGappDir}/entities/PkgBlog/Article.yaml");
+        if ($hadAlign) {
+            $this->assertSame($initialAlign, $revertedYaml['attributes']['titre']['align'] ?? null);
+        } else {
+            $this->assertArrayNotHasKey('align', $revertedYaml['attributes']['titre'] ?? []);
+        }
+
+        // 4. Exécuter `make:crud` sur Article purge les modifications restantes d'Article
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.runCommand'), [
+                'action' => 'make:crud',
+                'e_model_id' => $article['id'],
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('result.pending_changes.total_changes', 0)
+            ->assertJsonPath('result.pending_changes.total_models', 0);
+
+        // 5. Purge manuelle via DELETE /pending-changes
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'locale',
+                'scope' => 'project',
+                'value' => 'ar',
+            ])
+            ->assertStatus(200);
+
+        $this->actingAs($gappUser)
+            ->deleteJson(route('gappStudio.clearPendingChanges'))
+            ->assertStatus(200)
+            ->assertJsonPath('pending_changes.total_changes', 0);
+    }
 }

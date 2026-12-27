@@ -15,10 +15,14 @@ class StudioCliService
 {
     public const ALLOWED_CLI_ACTIONS = ['sync', 'make:crud', 'module:status', 'check:version'];
 
+    private StudioPendingChangesService $pendingChangesService;
+
     public function __construct(
         private readonly StudioAccessService $accessService,
         private readonly YamlGappRepository $yamlRepo,
+        ?StudioPendingChangesService $pendingChangesService = null,
     ) {
+        $this->pendingChangesService = $pendingChangesService ?? app(StudioPendingChangesService::class);
     }
 
     /**
@@ -53,6 +57,10 @@ class StudioCliService
         if ($action === 'sync') {
             $this->yamlRepo->clearCache();
         }
+        if ($action === 'make:crud' && !empty($res['success']) && $modelEntry) {
+            $this->pendingChangesService->clearForModels([(string) $modelEntry['name']]);
+        }
+        $res['pending_changes'] = $this->pendingChangesService->getPendingSummary();
 
         return $res;
     }
@@ -104,6 +112,7 @@ class StudioCliService
             $this->yamlRepo->clearCache();
         }
 
+        $succeededModels = [];
         foreach ($orderedModels as $modelEntry) {
             $stepResult = $this->runRawGappCommand(['make:crud', (string) $modelEntry['name'], '.'], $modelEntry);
             $steps[] = [
@@ -115,10 +124,16 @@ class StudioCliService
                 'output' => $stepResult['output'],
                 'error_output' => $stepResult['error_output'],
             ];
-            if (!$stepResult['success']) {
+            if ($stepResult['success']) {
+                $succeededModels[] = (string) $modelEntry['name'];
+            } else {
                 $allSuccess = false;
                 $lastExitCode = $stepResult['exit_code'];
             }
+        }
+
+        if ($succeededModels !== []) {
+            $this->pendingChangesService->clearForModels($succeededModels);
         }
 
         $combinedOutput = collect($steps)->map(static function (array $s): string {
@@ -136,6 +151,7 @@ class StudioCliService
             'error_output' => '',
             'synced' => $syncBefore && $allSuccess,
             'steps' => $steps,
+            'pending_changes' => $this->pendingChangesService->getPendingSummary(),
         ];
     }
 

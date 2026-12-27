@@ -7,6 +7,7 @@
     $studioConfig = [
         'catalog' => $catalog,
         'initialWorkspace' => $initialWorkspace,
+        'initialPendingChanges' => $initialPendingChanges ?? null,
         'projectMetadata' => $projectMetadata ?? [],
         'definitionsCatalog' => $definitionsCatalog,
         'uiTabsConfig' => $uiTabsConfig,
@@ -20,6 +21,9 @@
             'auditFile' => route('gappStudio.auditFile', ['id' => ':id']),
             'toggleMetadata' => route('gappStudio.toggleMetadata'),
             'deleteMetadata' => route('gappStudio.deleteMetadata', ['id' => ':id']),
+            'pendingChanges' => route('gappStudio.pendingChanges'),
+            'revertPendingChange' => route('gappStudio.revertPendingChange'),
+            'clearPendingChanges' => route('gappStudio.clearPendingChanges'),
             'saveEntity' => route('gappStudio.saveEntity', ['id' => ':id']),
             'saveField' => route('gappStudio.saveField', ['id' => ':id']),
             'createField' => route('gappStudio.createField', ['modelId' => ':modelId']),
@@ -210,11 +214,13 @@
             </span>
 
             <button type="button"
-                    class="aui-badge aui-badge-warning gapp-hdr-ctrl cursor-pointer px-2.5"
-                    x-show="$store.gappStudio.dirtyCount > 0"
-                    @click="$store.gappStudio.dirtyCount === 1 ? $store.gappStudio.requestCli('make:crud') : $store.gappStudio.openBatchModal()"
-                    :title="$store.gappStudio.canExecuteCli ? '{{ __('Cliquez pour exécuter gapp make:crud') }}' : '{{ __('Exécution CLI réservée aux rôles root ou gapp') }}'"
-                    x-text="'À régénérer (' + $store.gappStudio.dirtyCount + ')'"></button>
+                    class="aui-btn aui-btn-sm gapp-hdr-ctrl"
+                    :class="$store.gappStudio.pendingTotalCount > 0 ? 'aui-btn-warning' : 'aui-btn-secondary'"
+                    @click="$store.gappStudio.openPendingDrawer()"
+                    title="{{ __('Afficher les directives modifiées et non encore générées') }}">
+                <i class="fas" :class="$store.gappStudio.pendingTotalCount > 0 ? 'fa-history' : 'fa-check-circle'"></i>
+                <span x-text="$store.gappStudio.pendingTotalCount > 0 ? ('Non générées (' + $store.gappStudio.pendingTotalCount + ')') : '{{ __('Synchronisé') }}'"></span>
+            </button>
 
             <button type="button"
                     class="aui-btn aui-btn-secondary aui-btn-sm gapp-hdr-ctrl"
@@ -336,6 +342,34 @@
                    style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);"
                    aria-label="{{ __('Guide Directives') }}">
                 @include('PkgGapp::gappStudio._inspector')
+            </aside>
+        </div>
+    </template>
+
+    {{-- Tiroir latéral Directives Modifiées Non Générées (téléporté dans body) --}}
+    <template x-teleport="body">
+        <div x-show="$store.gappStudio.pendingDrawerOpen"
+             x-cloak
+             class="fixed inset-0"
+             :class="$store.gappStudio.pendingDrawerOpen ? 'pointer-events-auto' : 'pointer-events-none'"
+             :style="{ zIndex: 1046 }">
+            <div x-show="$store.gappStudio.pendingDrawerOpen"
+                 x-transition.opacity.duration.150ms
+                 @click="$store.gappStudio.closePendingDrawer()"
+                 class="fixed inset-0"
+                 style="background-color: var(--aui-backdrop);"></div>
+
+            <aside x-show="$store.gappStudio.pendingDrawerOpen"
+                   x-transition:enter="transform transition ease-out duration-200"
+                   x-transition:enter-start="translate-x-full"
+                   x-transition:enter-end="translate-x-0"
+                   x-transition:leave="transform transition ease-in duration-150"
+                   x-transition:leave-start="translate-x-0"
+                   x-transition:leave-end="translate-x-full"
+                   class="fixed inset-y-0 right-0 flex w-full max-w-lg flex-col border-l"
+                   style="background-color: var(--aui-surface); border-color: var(--aui-border); box-shadow: var(--aui-shadow-md);"
+                   aria-label="{{ __('Directives modifiées non générées') }}">
+                @include('PkgGapp::gappStudio._pending_drawer')
             </aside>
         </div>
     </template>

@@ -14,7 +14,8 @@ entity:
       inlineField: titre
   record_title_field: titre
   custom_blocks:
-    - key: editorial_preview
+    -
+      key: editorial_preview
       view: 'PkgBlog::article.custom.blocks.editorial_preview'
       col_span: 12
       order: 99
@@ -33,6 +34,8 @@ attributes:
     required: true
     placeholder: 'Ex. Lancement de la rentrée Solicode'
     help: 'Titre court affiché en en-tête et dans la colonne Article.'
+    widget: richtext
+    filterable: true
   contenu:
     display_order: 3
     help: 'Rédigez le contenu complet de l’article (mise en forme riche).'

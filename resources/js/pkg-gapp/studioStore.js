@@ -23,6 +23,11 @@ export function createStudioStore() {
         selectedFieldId: null,
         explorerOpen: true,
         drawerOpen: false,
+        pendingDrawerOpen: false,
+        pendingFilterMode: 'all', // 'all' | 'current'
+        pendingSummary: { total_changes: 0, total_models: 0, dirty_model_ids: [], project_changes: [], groups: [] },
+        loadingPending: false,
+        revertingChangeKey: '',
         activeGuideRef: 'table_visible',
         consoleOpen: false,
         consoleHeight: 240,
@@ -60,6 +65,9 @@ export function createStudioStore() {
             this.selectedFieldId = this.workspace?.fields?.[0]?.id || null;
 
             this.restorePreferences();
+            if (config.initialPendingChanges) {
+                this.applyPendingSummary(config.initialPendingChanges);
+            }
             this.syncDraftsFromWorkspace();
         },
 
@@ -102,6 +110,128 @@ export function createStudioStore() {
             return this.dirtyModelIds.length;
         },
 
+        get pendingTotalCount() {
+            return Number(this.pendingSummary?.total_changes || 0);
+        },
+
+        get filteredPendingGroups() {
+            const groups = Array.isArray(this.pendingSummary?.groups) ? this.pendingSummary.groups : [];
+            if (this.pendingFilterMode === 'current' && this.selectedModelId) {
+                return groups.filter((g) => Number(g.model_id) === Number(this.selectedModelId));
+            }
+            return groups;
+        },
+
+        applyPendingSummary(summary) {
+            if (!summary || typeof summary !== 'object') return;
+            this.pendingSummary = {
+                total_changes: Number(summary.total_changes || 0),
+                total_models: Number(summary.total_models || 0),
+                dirty_model_ids: Array.isArray(summary.dirty_model_ids) ? summary.dirty_model_ids.map(Number) : [],
+                project_changes: Array.isArray(summary.project_changes) ? summary.project_changes : [],
+                groups: Array.isArray(summary.groups) ? summary.groups : [],
+            };
+            this.dirtyModelIds = [...this.pendingSummary.dirty_model_ids];
+            try { localStorage.setItem('gapp_studio_dirty_models', JSON.stringify(this.dirtyModelIds)); } catch (e) {}
+        },
+
+        openPendingDrawer() {
+            this.drawerOpen = false;
+            this.pendingDrawerOpen = true;
+            this.refreshPendingChanges();
+        },
+
+        closePendingDrawer() {
+            this.pendingDrawerOpen = false;
+        },
+
+        async refreshPendingChanges() {
+            if (!this.urls.pendingChanges) return;
+            this.loadingPending = true;
+            try {
+                const res = await HttpClient.request(this.urls.pendingChanges, { method: 'GET' });
+                if (res?.pending_changes) this.applyPendingSummary(res.pending_changes);
+            } catch (e) {
+                // Silencieux au rafraîchissement
+            } finally {
+                this.loadingPending = false;
+            }
+        },
+
+        async revertPendingChange(changeKey) {
+            if (!changeKey || !this.urls.revertPendingChange) return;
+            this.revertingChangeKey = changeKey;
+            try {
+                const res = await HttpClient.request(this.urls.revertPendingChange, {
+                    method: 'POST',
+                    body: JSON.stringify({ change_key: changeKey }),
+                });
+                if (res?.pending_changes) this.applyPendingSummary(res.pending_changes);
+                await this.reloadWorkspace();
+                Notifier.success(res?.message || 'Modification annulée.');
+            } catch (e) {
+                Notifier.error(e.message || "Impossible d'annuler cette modification.");
+            } finally {
+                this.revertingChangeKey = '';
+            }
+        },
+
+        async clearAllPendingChanges() {
+            if (!this.urls.clearPendingChanges) return;
+            try {
+                const res = await HttpClient.request(this.urls.clearPendingChanges, { method: 'DELETE' });
+                if (res?.pending_changes) this.applyPendingSummary(res.pending_changes);
+                Notifier.success(res?.message || 'Liste vidée.');
+            } catch (e) {
+                Notifier.error(e.message || 'Impossible de vider la liste.');
+            }
+        },
+
+        async openDirectiveFromPending(group, change) {
+            this.closePendingDrawer();
+            if (change.scope === 'project') {
+                this.openProjectMetaModal(change.slug);
+                return;
+            }
+            const targetModelId = Number(group?.model_id || change?.model_id || 0);
+            if (targetModelId > 0 && targetModelId !== Number(this.selectedModelId)) {
+                await this.selectModel(targetModelId);
+            }
+            if (change.action === 'external_yaml' || change.scope === 'entity') {
+                this.openModelMetaModal(null, change.action === 'external_yaml' ? null : change.slug);
+                return;
+            }
+            const field = (this.workspace?.fields || []).find((f) =>
+                (change.field_id && Number(f.id) === Number(change.field_id))
+                || (change.target_key && f.key === change.target_key)
+            );
+            if (field) {
+                this.openFieldMetaModal(field, null, change.slug);
+            } else {
+                this.openModelMetaModal(null, null);
+            }
+        },
+
+        generateEntityFromPending(modelId, modelName = '') {
+            if (!modelId) return;
+            this.closePendingDrawer();
+            window.dispatchEvent(new CustomEvent('gapp-run-cli', {
+                detail: { action: 'make:crud', modelId: Number(modelId), modelName },
+            }));
+        },
+
+        generateAllPending() {
+            const ids = [...(this.pendingSummary?.dirty_model_ids || [])];
+            if (ids.length === 0) return;
+            this.closePendingDrawer();
+            if (ids.length === 1) {
+                const g = (this.pendingSummary?.groups || []).find((x) => Number(x.model_id) === Number(ids[0]));
+                this.generateEntityFromPending(ids[0], g?.model_name || '');
+                return;
+            }
+            this.openBatchModal();
+        },
+
         isModelDirty(modelId) {
             return this.dirtyModelIds.includes(Number(modelId));
         },
@@ -127,11 +257,13 @@ export function createStudioStore() {
 
         openGuide(ref = null) {
             if (ref) this.activeGuideRef = ref;
+            this.pendingDrawerOpen = false;
             this.drawerOpen = true;
         },
 
         closeDrawer() {
             this.drawerOpen = false;
+            this.pendingDrawerOpen = false;
         },
 
         openProjectMetaModal(focusRef = null) {
@@ -185,6 +317,9 @@ export function createStudioStore() {
                     if (Array.isArray(res.workspace.project_metadata)) {
                         this.projectMetadata = res.workspace.project_metadata;
                     }
+                    if (res?.pending_changes) {
+                        this.applyPendingSummary(res.pending_changes);
+                    }
                     this.selectedModelId = numericId;
                     this.selectedFieldId = res.workspace.fields?.[0]?.id || null;
                     this.syncDraftsFromWorkspace();
@@ -209,6 +344,9 @@ export function createStudioStore() {
                 this.workspace = res.workspace;
                 if (Array.isArray(res.workspace.project_metadata)) {
                     this.projectMetadata = res.workspace.project_metadata;
+                }
+                if (res?.pending_changes) {
+                    this.applyPendingSummary(res.pending_changes);
                 }
                 this.syncDraftsFromWorkspace();
             }
@@ -329,7 +467,7 @@ export function createStudioStore() {
             }
             this.savingKey = key;
             try {
-                await HttpClient.request(this.urls.toggleMetadata, {
+                const res = await HttpClient.request(this.urls.toggleMetadata, {
                     method: 'POST',
                     body: JSON.stringify({
                         definition_reference: def.reference,
@@ -340,11 +478,12 @@ export function createStudioStore() {
                     }),
                 });
                 this.clearDraftDirty(scope, def.reference);
-                if (scope !== 'project') {
-                    this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.${def.reference} enregistré dans YAML`);
-                } else {
-                    this.appendLog(`[YAML] project.${def.reference} enregistré dans gapp/project.yaml`);
+                if (res?.data?.pending_changes) {
+                    this.applyPendingSummary(res.data.pending_changes);
                 }
+                this.appendLog(scope !== 'project'
+                    ? `[YAML] ${this.currentModel.name}.${def.reference} enregistré dans YAML`
+                    : `[YAML] project.${def.reference} enregistré dans gapp/project.yaml`);
                 await this.reloadWorkspace();
                 Notifier.success(`Directive ${def.reference} enregistrée dans YAML.`);
             } catch (e) {
@@ -357,8 +496,11 @@ export function createStudioStore() {
         async deleteMetadatum(metadatumId, label = '') {
             if (!metadatumId) return;
             try {
-                await HttpClient.request(String(this.urls.deleteMetadata || '').replace(':id', String(metadatumId)), { method: 'DELETE' });
-                this.markModelDirty(this.currentModel?.id, `Directive ${label || metadatumId} retirée du YAML`);
+                const res = await HttpClient.request(String(this.urls.deleteMetadata || '').replace(':id', String(metadatumId)), { method: 'DELETE' });
+                if (res?.data?.pending_changes) {
+                    this.applyPendingSummary(res.data.pending_changes);
+                }
+                this.appendLog(`[YAML] Directive ${label || metadatumId} retirée du YAML`);
                 await this.reloadWorkspace();
                 Notifier.success('Directive effacée du fichier YAML.');
             } catch (e) {
@@ -375,7 +517,7 @@ export function createStudioStore() {
             this.activeGuideRef = defRef === 'in_form' ? 'hidden_on' : defRef;
             this.savingKey = `${field.id}:${defRef}`;
             try {
-                await HttpClient.request(this.urls.toggleMetadata, {
+                const res = await HttpClient.request(this.urls.toggleMetadata, {
                     method: 'POST',
                     body: JSON.stringify({
                         definition_reference: defRef,
@@ -385,7 +527,10 @@ export function createStudioStore() {
                     }),
                 });
                 this.draftMetaValues[`${field.is_relation ? 'relation' : 'attribute'}:${field.id}:${defRef}`] = next;
-                this.markModelDirty(this.currentModel?.id, `${this.currentModel?.name}.${field.key || field.name}.${defRef} = ${next}`);
+                if (res?.data?.pending_changes) {
+                    this.applyPendingSummary(res.data.pending_changes);
+                }
+                this.appendLog(`[YAML] ${this.currentModel?.name}.${field.key || field.name}.${defRef} = ${next}`);
                 await this.reloadWorkspace();
                 Notifier.success(`${field.translated_label || field.name} · ${defRef} = ${next ? 'Oui' : 'Non'}`);
             } catch (e) {
@@ -403,7 +548,7 @@ export function createStudioStore() {
             this.currentModel.generation_mode = mode;
             this.entityForm.generation_mode = mode;
             try {
-                await HttpClient.request(this.urls.toggleMetadata, {
+                const res = await HttpClient.request(this.urls.toggleMetadata, {
                     method: 'POST',
                     body: JSON.stringify({
                         definition_reference: 'generation',
@@ -413,7 +558,10 @@ export function createStudioStore() {
                     }),
                 });
                 this.syncTreeModelMode(this.currentModel.id, mode);
-                this.markModelDirty(this.currentModel.id, `${this.currentModel.name}.generation = ${mode}`);
+                if (res?.data?.pending_changes) {
+                    this.applyPendingSummary(res.data.pending_changes);
+                }
+                this.appendLog(`[YAML] ${this.currentModel.name}.generation = ${mode}`);
                 await this.reloadWorkspace();
                 Notifier.success(`generation : ${mode}`);
             } catch (e) {
