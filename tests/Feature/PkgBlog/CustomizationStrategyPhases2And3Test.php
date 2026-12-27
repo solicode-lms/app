@@ -19,6 +19,8 @@ use Modules\PkgAutorisation\Models\User;
 use Modules\PkgBlog\Models\Article;
 use Modules\PkgBlog\Models\Categorie;
 use Modules\PkgBlog\Services\ArticleService;
+use Modules\PkgGapp\Services\CrudCustomizationAnalyzerService;
+use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
 use Tests\TestCase;
 
 class CustomizationStrategyPhases2And3Test extends TestCase
@@ -312,5 +314,63 @@ class CustomizationStrategyPhases2And3Test extends TestCase
             'afterDelete:1',
         ], $svc->trace);
         Event::assertDispatched(EntityLifecycleEvent::class, 3);
+    }
+
+    public function test_article_prototype_showcases_phases_1_2_3_end_to_end(): void
+    {
+        Event::fake([EntityLifecycleEvent::class]);
+        $root = $this->createRootUser();
+        $cat = Categorie::create([
+            'nom' => 'Cat Proto ' . Str::random(5),
+            'reference' => 'cat_proto_' . Str::lower(Str::random(6)),
+        ]);
+
+        // 1. Page HTML Article rend le custom_block, le slot show_bottom, les aides et on_change
+        $this->actingAs($root)
+            ->get(route('articles.index'))
+            ->assertOk()
+            ->assertSee('data-gapp-custom-block="editorial_preview"', false)
+            ->assertSee('Aperçu en direct de l’article', false)
+            ->assertSee('Synthèse éditoriale', false)
+            ->assertSee('Ex. Lancement de la rentrée Solicode', false)
+            ->assertSee("triggerFieldHandler('server:suggest_publication_date', 'est_publie', \$event.target.checked)", false);
+
+        // 2. Traitement nommé serveur via /data-calcul (`__handler: suggest_publication_date`)
+        $calcRes = $this->actingAs($root)
+            ->postJson(route('articles.dataCalcul'), [
+                '__handler' => 'suggest_publication_date',
+                'est_publie' => true,
+                'date_publication' => '',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', (string) $calcRes->json('entity.date_publication'));
+
+        // 3. Lifecycle Hook typé `beforeCreate` (trim + reference slug) + EntityLifecycleEvent sur ArticleService
+        $article = app(ArticleService::class)->create([
+            'titre' => '  Article Vitrine Gapp  ',
+            'contenu' => '<p>Contenu</p>',
+            'est_publie' => true,
+            'categorie_id' => $cat->id,
+        ]);
+        $this->assertSame('Article Vitrine Gapp', $article->titre);
+        $this->assertStringStartsWith('article-vitrine-gapp-', (string) $article->reference);
+        Event::assertDispatched(EntityLifecycleEvent::class, fn (EntityLifecycleEvent $e) => $e->action === 'created' && $e->entityName === 'article');
+
+        // 4. Audit Gapp Studio : 0 stub vide, 3 fichiers custom chirurgicaux 100 % `Garde parent`
+        $entry = app(YamlGappRepository::class)->findModelByName('Article');
+        $this->assertNotNull($entry);
+        $audit = (new CrudCustomizationAnalyzerService())->inspectModel($entry);
+
+        $expectedCustom = [
+            'resources/views/article/custom/columns/article.blade.php',
+            'resources/views/article/custom/blocks/editorial_preview.blade.php',
+            'resources/views/article/custom/slots/show_bottom.blade.php',
+        ];
+        foreach ($expectedCustom as $relPath) {
+            $this->assertContains($relPath, $audit['custom_view_files']);
+            $this->assertSame('executed_with_parent', $audit['file_audit_meta'][$relPath]['execution_status'] ?? null);
+        }
+        $this->assertTrue((bool) ($audit['crud_execution_summary']['gapp_parent_executed'] ?? false));
     }
 }

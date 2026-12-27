@@ -1,0 +1,10 @@
+# Mixin réutilisable Gapp — Contenu éditorial (icône, texte riche et largeur de titre)
+entity:
+  icon: 'fas fa-newspaper'
+attributes:
+  titre:
+    col_span: 12
+  contenu:
+    widget: richtext
+    col_span: 12
+    table_visible: false

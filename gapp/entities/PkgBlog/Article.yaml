@@ -2,7 +2,8 @@
 entity:
   generation: full_crud
   creation_order: 125
-  icon: 'fas fa-table'
+  mixins:
+    - editorial_content
   hidden_in_menu: false
   table_column_groups:
     article:
@@ -12,6 +13,11 @@ entity:
       wrapText: true
       inlineField: titre
   record_title_field: titre
+  custom_blocks:
+    - key: editorial_preview
+      view: 'PkgBlog::article.custom.blocks.editorial_preview'
+      col_span: 12
+      order: 99
 attributes:
   id:
     col_span: 6
@@ -19,30 +25,32 @@ attributes:
     display_order: 1
     required: true
   titre:
-    col_span: 12
     table_visible: true
     sortable: true
     display_order: 2
     table_column_group: article
     table_column_order: 10
     required: true
+    placeholder: 'Ex. Lancement de la rentrée Solicode'
+    help: 'Titre court affiché en en-tête et dans la colonne Article.'
   contenu:
-    widget: richtext
-    col_span: 12
     display_order: 3
-    table_visible: false
+    help: 'Rédigez le contenu complet de l’article (mise en forme riche).'
   est_publie:
     col_span: 6
     table_visible: true
     sortable: true
     display_order: 4
     required: true
+    help: 'Active la publication et pré-remplit la date si elle est vide.'
+    on_change: 'server:suggest_publication_date'
   date_publication:
     col_span: 6
     sortable: true
     display_order: 5
     table_column_group: article
     table_column_order: 20
+    help: 'Date et heure de mise en ligne (remplie automatiquement si publié).'
   categorie_id:
     col_span: 6
     table_visible: true

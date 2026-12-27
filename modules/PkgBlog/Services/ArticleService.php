@@ -2,6 +2,8 @@
 
 namespace Modules\PkgBlog\Services;
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Modules\PkgBlog\Models\Categorie;
 use Modules\PkgBlog\Models\Tag;
 use Modules\PkgBlog\Services\Base\BaseArticleService;
@@ -13,6 +15,64 @@ use Modules\PkgBlog\Services\Base\BaseArticleService;
  */
 class ArticleService extends BaseArticleService
 {
+    /**
+     * Active l'émission d'EntityLifecycleEvent (created / updated / deleted) sur le prototype Article.
+     */
+    protected bool $emitLifecycleEvents = true;
+
+    /**
+     * Traitements nommés invocables depuis la directive YAML `on_change: server:<nom>`.
+     *
+     * @var array<string, string>
+     */
+    protected array $namedHandlers = [
+        'suggest_publication_date' => 'handleSuggestPublicationDate',
+    ];
+
+    /**
+     * Normalise le titre et génère une référence lisible si elle est absente à la création.
+     *
+     * @param array<string, mixed> $data
+     */
+    protected function beforeCreate(array &$data): void
+    {
+        if (isset($data['titre']) && is_string($data['titre'])) {
+            $data['titre'] = trim($data['titre']);
+        }
+        if (empty($data['reference']) && !empty($data['titre'])) {
+            $data['reference'] = Str::slug((string) $data['titre']) . '-' . Str::lower(Str::random(4));
+        }
+    }
+
+    /**
+     * Normalise le titre lors d'une mise à jour.
+     *
+     * @param array<string, mixed> $data
+     */
+    protected function beforeUpdate(Model $entity, array &$data): void
+    {
+        if (isset($data['titre']) && is_string($data['titre'])) {
+            $data['titre'] = trim($data['titre']);
+        }
+    }
+
+    /**
+     * Traitement nommé : pré-remplit `date_publication` dès que l'article passe en publié sans date.
+     *
+     * @param array<string, mixed> $computed
+     * @return array<string, mixed>
+     */
+    protected function handleSuggestPublicationDate(array $computed): array
+    {
+        $isPublished = filter_var($computed['est_publie'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $currentDate = trim((string) ($computed['date_publication'] ?? ''));
+
+        if ($isPublished && $currentDate === '') {
+            return ['date_publication' => now()->format('Y-m-d H:i')];
+        }
+
+        return [];
+    }
     /**
      * Initialise les filtres par Catégorie, Tag et Statut de publication (surcharge métier).
      */

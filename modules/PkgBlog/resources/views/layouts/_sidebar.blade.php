@@ -9,7 +9,7 @@
             <li class="nav-item" id="menu-articles">
                 <a href="{{ route('articles.index') }}" 
                    class="nav-link {{ Request::is('admin/PkgBlog/articles') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
+                    <i class="nav-icon fas fa-newspaper"></i>
                     <p>{{__('PkgBlog::article.plural')}}</p>
                 </a>
             </li>
@@ -46,7 +46,7 @@
             @can('index-article') 
             <li class="nav-item" id="menu-articles">
                 <a href="{{ route('articles.index') }}" class="nav-link {{ Request::is('admin/PkgBlog/articles') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
+                    <i class="nav-icon fas fa-newspaper"></i>
                     <p>{{__('PkgBlog::article.plural')}}</p>
                 </a>
             </li>

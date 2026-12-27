@@ -108,7 +108,7 @@
     @if(!$isMany)
         <x-ui.crud-header
             id="{{ $channelSlug }}-crud-header"
-            icon="fas fa-table"
+            icon="fas fa-newspaper"
             title="{{ $article_title ?? __('PkgBlog::article.plural') }}"
             :breadcrumbs="[
                 ['label' => $package, 'url' => '#'],

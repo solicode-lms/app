@@ -95,7 +95,8 @@
                         id="{{ $modalIdPrefix }}_titre"
                         name="titre"
                         :required="true"
-                        :placeholder="__('PkgBlog::article.titre')"
+                        :placeholder="'Ex. Lancement de la rentrée Solicode'"
+                        help="Titre court affiché en en-tête et dans la colonne Article."
                     />
 
                     @endif
@@ -127,6 +128,7 @@
                         name="contenu"
                         :richtext="true"
                         :required="false"
+                        help="Rédigez le contenu complet de l’article (mise en forme riche)."
                     />
 
                     @endif
@@ -157,6 +159,8 @@
                     <x-ui.field.boolean
                         id="{{ $modalIdPrefix }}_est_publie"
                         name="est_publie"
+                        help="Active la publication et pré-remplit la date si elle est vide."
+                        on-change="server:suggest_publication_date"
                     />
 
                     @endif
@@ -188,6 +192,7 @@
                         name="date_publication"
                         :required="false"
                         placeholder="YYYY-MM-DD HH:mm"
+                        help="Date et heure de mise en ligne (remplie automatiquement si publié)."
                     />
 
                     @endif
@@ -275,6 +280,9 @@
                 </div>
 
 
+                <div class="md:col-span-12" data-gapp-custom-block="editorial_preview">
+                    @includeIf('PkgBlog::article.custom.blocks.editorial_preview')
+                </div>
 
             </div>
 
