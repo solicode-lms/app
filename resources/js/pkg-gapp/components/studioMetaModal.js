@@ -14,6 +14,8 @@ export function studioMetaModal() {
         metaModalSearch: '',
         focusedMetaRef: 'table_visible',
         isFullscreen: true,
+        openComboboxKey: null,
+        rawJsonToggle: {},
 
         init() {
             try {
@@ -283,6 +285,307 @@ export function studioMetaModal() {
             return 'arch-text';
         },
 
+        directiveValueUi(def) {
+            if (!def) return null;
+            if (def.type === 'Boolean') return 'boolean';
+            return def.value_ui || null;
+        },
+
+        resolveDirectiveOptions(def) {
+            if (!def) return [];
+            const store = this.$store.gappStudio;
+            const out = [];
+            const seen = new Set();
+
+            const pushOpt = (rawOpt) => {
+                if (rawOpt === null || rawOpt === undefined) return;
+                const obj = typeof rawOpt === 'object'
+                    ? { ...rawOpt, value: String(rawOpt.value ?? ''), label: String(rawOpt.label ?? rawOpt.value ?? '') }
+                    : { value: String(rawOpt), label: String(rawOpt), raw: rawOpt };
+                if (obj.value === '' || seen.has(obj.value)) return;
+                seen.add(obj.value);
+                out.push(obj);
+            };
+
+            if (Array.isArray(def.value_options)) {
+                def.value_options.forEach(pushOpt);
+            }
+
+            const src = def.value_source || '';
+            const dynRoot = store.workspace?.directive_options || {};
+            if (src === 'target_entity_columns') {
+                const relKey = store.currentField?.key || store.currentField?.relation || '';
+                const cols = dynRoot.relation_target_columns?.[relKey] || [];
+                cols.forEach(pushOpt);
+            } else if (src && Array.isArray(dynRoot[src])) {
+                dynRoot[src].forEach(pushOpt);
+            }
+
+            return out;
+        },
+
+        filteredDirectiveOptions(def) {
+            const opts = this.resolveDirectiveOptions(def);
+            const store = this.$store.gappStudio;
+            const key = store.draftKey(def.scope, def.reference);
+            const q = String(store.draftMetaValues[key] ?? '').trim().toLowerCase();
+            if (!q || opts.some((o) => o.value.toLowerCase() === q)) {
+                return opts;
+            }
+            const filtered = opts.filter((o) =>
+                o.value.toLowerCase().includes(q) || o.label.toLowerCase().includes(q)
+            );
+            return filtered.length > 0 ? filtered : opts;
+        },
+
+        selectSingleOption(def, val) {
+            const store = this.$store.gappStudio;
+            const key = store.draftKey(def.scope, def.reference);
+            const nextVal = String(def.type || '').toLowerCase() === 'integer' ? Number(val) : String(val);
+            store.draftMetaValues[key] = nextVal;
+            store.markDraftDirty(def.scope, def.reference);
+            this.openComboboxKey = null;
+        },
+
+        parseMultiDraft(def) {
+            const store = this.$store.gappStudio;
+            const key = store.draftKey(def.scope, def.reference);
+            const raw = store.draftMetaValues[key];
+            if (Array.isArray(raw)) return raw;
+            const text = String(raw ?? '').trim();
+            if (!text) return [];
+            try {
+                const parsed = JSON.parse(text);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        },
+
+        isMultiSelected(def, val) {
+            return this.parseMultiDraft(def).map(String).includes(String(val));
+        },
+
+        toggleMultiOption(def, opt) {
+            const store = this.$store.gappStudio;
+            const key = store.draftKey(def.scope, def.reference);
+            const current = this.parseMultiDraft(def);
+            const strVal = String(opt.value);
+            const isNumericList = def.reference === 'per_page_options';
+            const typedItem = isNumericList && /^\d+$/.test(strVal) ? Number(strVal) : strVal;
+
+            const exists = current.map(String).includes(strVal);
+            const next = exists
+                ? current.filter((x) => String(x) !== strVal)
+                : [...current, typedItem];
+
+            store.draftMetaValues[key] = JSON.stringify(next, null, 2);
+            store.markDraftDirty(def.scope, def.reference);
+        },
+
+        toggleRawJson(def) {
+            const key = this.$store.gappStudio.draftKey(def.scope, def.reference);
+            this.rawJsonToggle = { ...this.rawJsonToggle, [key]: !this.rawJsonToggle[key] };
+        },
+
+        isRawJsonOpen(def) {
+            const key = this.$store.gappStudio.draftKey(def.scope, def.reference);
+            return Boolean(this.rawJsonToggle[key]);
+        },
+
+        applyJsonQuickSuggestion(def, opt) {
+            const store = this.$store.gappStudio;
+            const key = store.draftKey(def.scope, def.reference);
+            const slug = def.reference;
+            const rawText = String(store.draftMetaValues[key] ?? '').trim();
+            let parsed = null;
+            if (rawText) {
+                try { parsed = JSON.parse(rawText); } catch (e) { parsed = null; }
+            }
+
+            let nextValue;
+            if (slug === 'slots') {
+                const obj = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? { ...parsed } : {};
+                obj[opt.value] = opt.view || `${store.currentModel?.package_name || 'Pkg'}::${(store.currentModel?.name || 'model').toLowerCase()}.custom.slots.${opt.value}`;
+                nextValue = JSON.stringify(obj, null, 2);
+            } else if (slug === 'custom_blocks') {
+                const arr = Array.isArray(parsed) ? [...parsed] : [];
+                if (!arr.some((b) => b?.view === opt.value)) {
+                    arr.push({ key: opt.key || 'custom_block', view: opt.value, col_span: 12, order: 99 });
+                }
+                nextValue = JSON.stringify(arr, null, 2);
+            } else if (slug === 'editable_for') {
+                const obj = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? { ...parsed } : {};
+                const roles = String(obj.roles || '').split(',').map((r) => r.trim()).filter(Boolean);
+                const idx = roles.indexOf(opt.value);
+                if (idx === -1) roles.push(opt.value); else roles.splice(idx, 1);
+                obj.roles = roles.join(',');
+                nextValue = JSON.stringify(obj, null, 2);
+            } else if (slug === 'default_sort') {
+                nextValue = JSON.stringify({ field: opt.value, direction: 'desc' }, null, 2);
+            } else if (slug === 'order_by') {
+                nextValue = JSON.stringify({ field: opt.value, direction: 'asc' }, null, 2);
+            } else if (slug === 'reorderable') {
+                nextValue = JSON.stringify({ field: opt.value }, null, 2);
+            } else if (slug === 'computed') {
+                const obj = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? { ...parsed } : {};
+                const targets = Array.isArray(obj.targets) ? [...obj.targets] : [];
+                const idx = targets.indexOf(opt.value);
+                if (idx === -1) targets.push(opt.value); else targets.splice(idx, 1);
+                obj.targets = targets;
+                nextValue = JSON.stringify(obj, null, 2);
+            } else if (slug === 'views') {
+                const arr = Array.isArray(parsed) ? [...parsed] : [];
+                if (!arr.some((v) => v?.type === opt.value)) {
+                    const icons = { table: 'fas fa-table', widgets: 'fas fa-th-large', cards: 'fas fa-id-card', kanban: 'fas fa-columns', calendar: 'fas fa-calendar-alt' };
+                    arr.push({ type: opt.value, label: `Vue ${opt.value}`, icon: icons[opt.value] || 'fas fa-table' });
+                }
+                nextValue = JSON.stringify(arr, null, 2);
+            } else if (slug === 'badge_colors') {
+                nextValue = opt.value;
+            } else if (slug === 'nature') {
+                nextValue = JSON.stringify({ nature: opt.value }, null, 2);
+            } else if (slug === 'permissions') {
+                const obj = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? { ...parsed } : { prefix: (store.currentModel?.name || 'entity').toLowerCase(), roles: [] };
+                const roles = Array.isArray(obj.roles) ? [...obj.roles] : [];
+                const idx = roles.indexOf(opt.value);
+                if (idx === -1) roles.push(opt.value); else roles.splice(idx, 1);
+                obj.roles = roles;
+                nextValue = JSON.stringify(obj, null, 2);
+            } else {
+                nextValue = opt.value;
+            }
+
+            store.draftMetaValues[key] = nextValue;
+            store.markDraftDirty(def.scope, def.reference);
+        },
+
+        validateDirectiveDraft(def) {
+            if (!def) return { valid: true, empty: true, message: '' };
+            if (def.type === 'Boolean') return { valid: true, empty: false, message: '' };
+
+            const store = this.$store.gappStudio;
+            const key = store.draftKey(def.scope, def.reference);
+            const rawVal = store.draftMetaValues[key];
+            const raw = String(rawVal ?? '').trim();
+            const slug = def.reference;
+            const ui = this.directiveValueUi(def);
+            const strict = Boolean(def.strict_values);
+            const pattern = def.value_pattern || '';
+            const options = this.resolveDirectiveOptions(def);
+            const allowedSet = new Set(options.map((o) => o.value));
+
+            if (!raw) {
+                if (strict || pattern || def.type === 'Integer' || def.type === 'Float') {
+                    if (strict && options.length === 0 && def.value_source) {
+                        return { valid: false, empty: true, message: `Aucune option disponible (${def.value_source}).` };
+                    }
+                    return { valid: false, empty: true, message: 'Choisissez une valeur valide.' };
+                }
+                return { valid: true, empty: true, message: '' };
+            }
+
+            if (slug === 'col_span' || slug === 'grid_columns') {
+                const n = Number(raw);
+                if (!Number.isInteger(n) || n < 1 || n > 12) {
+                    return { valid: false, empty: false, message: 'Un entier entre 1 et 12 est requis.' };
+                }
+                return { valid: true, empty: false, message: '' };
+            }
+
+            if (slug === 'slots') {
+                try {
+                    const obj = JSON.parse(raw);
+                    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+                        return { valid: false, empty: false, message: 'Objet JSON { slot: vue } requis.' };
+                    }
+                    const official = new Set(['header_actions', 'before_table', 'after_table', 'modals', 'row_actions', 'form_top', 'form_bottom', 'show_bottom']);
+                    for (const [k, v] of Object.entries(obj)) {
+                        if (!official.has(k)) {
+                            return { valid: false, empty: false, message: `Slot inconnu « ${k} ».` };
+                        }
+                        if (typeof v !== 'string' || !/^[A-Za-z0-9_.:-]+$/.test(v.trim())) {
+                            return { valid: false, empty: false, message: `Vue Blade invalide pour « ${k} ».` };
+                        }
+                    }
+                    return { valid: true, empty: false, message: '' };
+                } catch (e) {
+                    return { valid: false, empty: false, message: e.message || 'JSON invalide' };
+                }
+            }
+
+            if (slug === 'badge_colors') {
+                const colors = new Set(['brand', 'success', 'info', 'warning', 'danger', 'neutral']);
+                if (colors.has(raw)) return { valid: true, empty: false, message: '' };
+                try {
+                    const obj = JSON.parse(raw);
+                    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+                        for (const [k, c] of Object.entries(obj)) {
+                            if (!colors.has(String(c))) {
+                                return { valid: false, empty: false, message: `Couleur invalide « ${c} » pour « ${k} ».` };
+                            }
+                        }
+                        return { valid: true, empty: false, message: '' };
+                    }
+                } catch (e) {}
+                return { valid: false, empty: false, message: 'Couleur autorisée : brand, success, info, warning, danger, neutral.' };
+            }
+
+            if (slug === 'on_change') {
+                if (pattern && !(new RegExp(pattern)).test(raw)) {
+                    return { valid: false, empty: false, message: 'Format de handler invalide.' };
+                }
+                if (raw.startsWith('server:') && !allowedSet.has(raw)) {
+                    return { valid: false, empty: false, message: `Handler serveur « ${raw} » introuvable dans $namedHandlers.` };
+                }
+                return { valid: true, empty: false, message: '' };
+            }
+
+            if (ui === 'chips_multi' || (strict && String(def.type || '').toLowerCase() === 'json')) {
+                try {
+                    const arr = JSON.parse(raw);
+                    if (!Array.isArray(arr)) {
+                        return { valid: false, empty: false, message: 'Tableau JSON attendu.' };
+                    }
+                    if (strict) {
+                        if (options.length === 0) {
+                            return { valid: false, empty: false, message: `Aucune option disponible (${def.value_source || 'catalogue'}).` };
+                        }
+                        for (const item of arr) {
+                            if (!allowedSet.has(String(item))) {
+                                return { valid: false, empty: false, message: `Valeur non autorisée : « ${item} ».` };
+                            }
+                        }
+                    }
+                    return { valid: true, empty: false, message: '' };
+                } catch (e) {
+                    return { valid: false, empty: false, message: e.message || 'JSON invalide' };
+                }
+            }
+
+            if (strict) {
+                if (options.length === 0) {
+                    return { valid: false, empty: false, message: `Aucune option disponible (${def.value_source || 'catalogue'}).` };
+                }
+                if (!allowedSet.has(raw)) {
+                    return { valid: false, empty: false, message: `Valeur « ${raw} » non autorisée.` };
+                }
+                return { valid: true, empty: false, message: '' };
+            }
+
+            if (pattern) {
+                if (!(new RegExp(pattern)).test(raw)) {
+                    return { valid: false, empty: false, message: 'Format invalide pour cette directive.' };
+                }
+            }
+
+            if (String(def.type || '').toLowerCase() === 'json') {
+                return this.jsonValidation(def);
+            }
+
+            return { valid: true, empty: false, message: '' };
+        },
+
         jsonValidation(def) {
             if (!def || String(def.type || '').toLowerCase() !== 'json') {
                 return { valid: true, empty: true, message: '' };
@@ -321,8 +624,9 @@ export function studioMetaModal() {
                 return;
             }
             for (const d of dirtyDefs) {
-                if (d.type === 'Json' && !this.jsonValidation(d).valid) {
-                    Notifier.error(`JSON invalide sur ${d.reference}.`);
+                const check = this.validateDirectiveDraft(d);
+                if (!check.valid) {
+                    Notifier.error(`Valeur invalide sur ${d.reference} : ${check.message}`);
                     return;
                 }
             }

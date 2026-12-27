@@ -12,9 +12,13 @@ class StudioMetadataService
 {
     public const ALLOWED_GENERATION_MODES = ['business_only', 'full_crud', 'embedded_crud', 'none'];
 
+    private StudioDirectiveOptionsService $directiveOptionsService;
+
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,
+        ?StudioDirectiveOptionsService $directiveOptionsService = null,
     ) {
+        $this->directiveOptionsService = $directiveOptionsService ?? app(StudioDirectiveOptionsService::class);
     }
 
     /**
@@ -78,6 +82,7 @@ class StudioMetadataService
 
         // Portée 0 : Projet (`gapp/project.yaml`)
         if ($scope === 'project') {
+            $this->validateAgainstDirectiveRules($def, $typedValue, null, null);
             $project = $this->yamlRepo->getProject();
             $project['directives'] = is_array($project['directives'] ?? null) ? $project['directives'] : [];
             $project['directives'][$rawRef] = $typedValue;
@@ -103,6 +108,8 @@ class StudioMetadataService
             if (!$model) {
                 throw new BlException(__("Une entité valide (e_model_id) est requise pour « :ref ».", ['ref' => $rawRef]));
             }
+
+            $this->validateAgainstDirectiveRules($def, $typedValue, $model, null);
 
             $doc = $this->yamlRepo->readEntityYaml($model['package_name'], $model['name']);
             $doc['entity'] = is_array($doc['entity'] ?? null) ? $doc['entity'] : [];
@@ -140,6 +147,9 @@ class StudioMetadataService
         if (!$field) {
             throw new BlException(__("Un attribut ou une relation valide est requis pour « :ref ».", ['ref' => $rawRef]));
         }
+
+        $ownerModel = $this->yamlRepo->findModelById((int) $field['model_id']);
+        $this->validateAgainstDirectiveRules($def, $typedValue, $ownerModel, $field);
 
         $doc = $this->yamlRepo->readEntityYaml($field['module'], $field['entity']);
         $sectionKey = !empty($field['is_relation']) ? 'relations' : 'attributes';
@@ -342,11 +352,158 @@ class StudioMetadataService
             }
             $decoded = json_decode($jsonStr, true);
             if (json_last_error() !== JSON_ERROR_NONE) {
+                // Directives hybrides tolérant une valeur texte simple (ex. badge_colors: "info")
+                if ($slug === 'badge_colors') {
+                    return $jsonStr;
+                }
                 throw new BlException(__('JSON invalide pour :ref.', ['ref' => $slug]));
             }
             return $decoded;
         }
 
         return (string) ($raw ?? '');
+    }
+
+    /**
+     * Valide strictement la valeur typée contre les options autorisées, sources dynamiques et patterns du catalogue.
+     *
+     * @param array<string, mixed>      $def
+     * @param array<string, mixed>|null $modelEntry
+     * @param array<string, mixed>|null $fieldEntry
+     * @throws BlException
+     */
+    public function validateAgainstDirectiveRules(
+        array $def,
+        mixed $typedValue,
+        ?array $modelEntry,
+        ?array $fieldEntry
+    ): void {
+        $slug = (string) ($def['slug'] ?? '');
+        $strict = (bool) ($def['strict_values'] ?? false);
+        $pattern = (string) ($def['value_pattern'] ?? '');
+        $valueUi = (string) ($def['value_ui'] ?? '');
+
+        // 1. Bornes grille ActiveUI (1..12)
+        if ($slug === 'col_span' || $slug === 'grid_columns') {
+            $intVal = (int) $typedValue;
+            if ($intVal < 1 || $intVal > 12) {
+                throw new BlException(__('Valeur invalide (:val) pour :ref : un entier entre 1 et 12 est requis.', [
+                    'val' => (string) $typedValue,
+                    'ref' => $slug,
+                ]));
+            }
+            return;
+        }
+
+        // 2. Clés strictes de slots (`entity.slots`)
+        if ($slug === 'slots') {
+            if (!is_array($typedValue) || array_is_list($typedValue)) {
+                throw new BlException(__('La directive slots doit être un objet JSON associant un emplacement officiel à une vue Blade.'));
+            }
+            foreach ($typedValue as $slotKey => $viewName) {
+                if (!in_array((string) $slotKey, StudioDirectiveOptionsService::OFFICIAL_SLOTS, true)) {
+                    throw new BlException(__('Emplacement slot invalide « :slot ». Valeurs autorisées : :allowed.', [
+                        'slot' => (string) $slotKey,
+                        'allowed' => implode(', ', StudioDirectiveOptionsService::OFFICIAL_SLOTS),
+                    ]));
+                }
+                if (!is_string($viewName) || !preg_match('/^[A-Za-z0-9_.:-]+$/', trim($viewName))) {
+                    throw new BlException(__('Chemin de vue Blade invalide pour le slot « :slot ».', ['slot' => (string) $slotKey]));
+                }
+            }
+            return;
+        }
+
+        // 3. Couleurs strictes de badges (`attribute.badge_colors`)
+        if ($slug === 'badge_colors') {
+            $colors = StudioDirectiveOptionsService::BADGE_COLORS;
+            if (is_string($typedValue)) {
+                if (!in_array($typedValue, $colors, true)) {
+                    throw new BlException(__('Couleur de badge invalide « :val ». Couleurs autorisées : :allowed.', [
+                        'val' => $typedValue,
+                        'allowed' => implode(', ', $colors),
+                    ]));
+                }
+                return;
+            }
+            if (is_array($typedValue)) {
+                foreach ($typedValue as $k => $color) {
+                    if (!is_string($color) || !in_array($color, $colors, true)) {
+                        throw new BlException(__('Couleur de badge invalide pour « :key ». Couleurs autorisées : :allowed.', [
+                            'key' => (string) $k,
+                            'allowed' => implode(', ', $colors),
+                        ]));
+                    }
+                }
+            }
+            return;
+        }
+
+        // 4. Traitement nommé (`attribute.on_change`) : vérifier format et existence réelle si `server:<nom>`
+        if ($slug === 'on_change') {
+            $str = trim((string) $typedValue);
+            if ($str === '' || ($pattern !== '' && !preg_match("/{$pattern}/", $str))) {
+                throw new BlException(__('Identifiant de traitement invalide « :val » pour on_change.', ['val' => $str]));
+            }
+            if (str_starts_with($str, 'server:')) {
+                $allowedHandlers = $this->directiveOptionsService->resolveAllowedValuesForDirective($def, $modelEntry, $fieldEntry);
+                if (!in_array($str, $allowedHandlers, true)) {
+                    $list = $allowedHandlers !== [] ? implode(', ', $allowedHandlers) : __('aucun $namedHandlers déclaré sur ce Service');
+                    throw new BlException(__('Handler serveur introuvable « :val » pour on_change (disponibles : :list).', [
+                        'val' => $str,
+                        'list' => $list,
+                    ]));
+                }
+            }
+            return;
+        }
+
+        // 5. Directives strictes (`strict_values: true`) — domaine fermé statique ou dynamique
+        if ($strict) {
+            $allowed = $this->directiveOptionsService->resolveAllowedValuesForDirective($def, $modelEntry, $fieldEntry);
+            if ($allowed === []) {
+                $source = (string) ($def['value_source'] ?? '');
+                throw new BlException(__('Aucune option disponible pour « :ref » (source : :source). Déclarez d\'abord la configuration parente.', [
+                    'ref' => $slug,
+                    'source' => $source !== '' ? $source : 'catalogue',
+                ]));
+            }
+
+            if ($valueUi === 'chips_multi' || is_array($typedValue)) {
+                if (!is_array($typedValue)) {
+                    throw new BlException(__('Un tableau de valeurs valides est attendu pour :ref.', ['ref' => $slug]));
+                }
+                foreach ($typedValue as $item) {
+                    if (!is_scalar($item) || !in_array((string) $item, $allowed, true)) {
+                        throw new BlException(__('Valeur invalide « :val » pour :ref. Valeurs autorisées : :allowed.', [
+                            'val' => is_scalar($item) ? (string) $item : json_encode($item),
+                            'ref' => $slug,
+                            'allowed' => implode(', ', $allowed),
+                        ]));
+                    }
+                }
+                return;
+            }
+
+            if (!is_scalar($typedValue) || !in_array((string) $typedValue, $allowed, true)) {
+                throw new BlException(__('Valeur invalide « :val » pour :ref. Valeurs autorisées : :allowed.', [
+                    'val' => is_scalar($typedValue) ? (string) $typedValue : json_encode($typedValue),
+                    'ref' => $slug,
+                    'allowed' => implode(', ', $allowed),
+                ]));
+            }
+            return;
+        }
+
+        // 6. Validation par pattern regex (`icon`, `override_view`, `storage_file`, ...)
+        if ($pattern !== '' && is_string($typedValue)) {
+            $str = trim($typedValue);
+            if ($str === '' || !preg_match("/{$pattern}/", $str)) {
+                throw new BlException(__('Format invalide « :val » pour la directive :ref.', [
+                    'val' => $str,
+                    'ref' => $slug,
+                ]));
+            }
+        }
     }
 }

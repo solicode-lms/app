@@ -16,10 +16,14 @@ class StudioCatalogService
 {
     public const QUICK_FIELD_BOOLEANS = ['table_visible', 'in_form', 'sortable', 'filterable', 'required'];
 
+    private StudioDirectiveOptionsService $directiveOptionsService;
+
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,
         private readonly MetadataGuideService $guideService,
+        ?StudioDirectiveOptionsService $directiveOptionsService = null,
     ) {
+        $this->directiveOptionsService = $directiveOptionsService ?? app(StudioDirectiveOptionsService::class);
     }
 
     public function getCatalogTree(): array
@@ -144,6 +148,11 @@ class StudioCatalogService
                 'description' => (string) $guide['description'],
                 'aide_saisie' => (string) $guide['aide_saisie'],
                 'example_value' => (string) $guide['example_value'],
+                'value_ui' => $entry['value_ui'] ?? null,
+                'value_options' => is_array($entry['value_options'] ?? null) ? $entry['value_options'] : [],
+                'value_source' => $entry['value_source'] ?? null,
+                'strict_values' => (bool) ($entry['strict_values'] ?? false),
+                'value_pattern' => $entry['value_pattern'] ?? null,
                 'is_implemented' => (bool) $entry['is_implemented'],
             ];
         }
@@ -249,6 +258,7 @@ class StudioCatalogService
             'model_metadata' => $entityMetadata,
             'relationships' => $relationships,
             'project_metadata' => $this->getProjectDirectives(),
+            'directive_options' => $this->directiveOptionsService->resolveForModel($modelEntry),
             'audit' => $analyzer->inspectModel($modelEntry),
         ];
     }

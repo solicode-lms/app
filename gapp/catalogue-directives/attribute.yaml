@@ -117,6 +117,27 @@ directives:
     description: Icône affichée à l'intérieur du contrôle de saisie ou devant la valeur.
     default_value: null
     example_value: fas fa-tag
+    value_ui: combobox
+    value_options:
+      - fas fa-table
+      - fas fa-newspaper
+      - fas fa-folder
+      - fas fa-tag
+      - fas fa-users
+      - fas fa-user-graduate
+      - fas fa-chalkboard-teacher
+      - fas fa-book
+      - fas fa-tasks
+      - fas fa-project-diagram
+      - fas fa-calendar-alt
+      - fas fa-chart-bar
+      - fas fa-cog
+      - fas fa-shield-alt
+      - fas fa-bell
+      - fas fa-file-alt
+      - fas fa-layer-group
+      - fas fa-cubes
+    value_pattern: ^(fa[srbl]?\s+)?fa-[a-z0-9-]+$
     legacy_keys:
       - icon
   - id: attribute.in_record_title
@@ -141,6 +162,21 @@ directives:
     description: Type d'interface choisi dans le Field Registry (text, richtext, select, password, email, url, toggle).
     default_value: null
     example_value: richtext
+    value_ui: select
+    value_options:
+      - text
+      - textarea
+      - richtext
+      - select
+      - email
+      - url
+      - tel
+      - password
+      - number
+      - date
+      - datetime
+      - toggle
+    strict_values: true
     legacy_keys:
       - isRichText
       - inputType
@@ -185,6 +221,9 @@ directives:
     description: Clé de la section de formulaire où placer le champ.
     default_value: null
     example_value: infos
+    value_ui: select
+    value_source: entity_sections
+    strict_values: true
     legacy_keys:
       - viewFormFieldGroup
   - id: attribute.tab
@@ -197,6 +236,9 @@ directives:
     description: Clé de l'onglet où placer le champ.
     default_value: null
     example_value: tab_details
+    value_ui: select
+    value_source: entity_tabs
+    strict_values: true
     legacy_keys:
       - viewFormFieldSection
   - id: attribute.col_span
@@ -209,6 +251,14 @@ directives:
     description: Nombre de colonnes occupées par le champ (de 1 à 12).
     default_value: 6
     example_value: 6
+    value_ui: chips_single
+    value_options:
+      - 3
+      - 4
+      - 6
+      - 8
+      - 12
+    strict_values: true
     legacy_keys:
       - inputMdWidth
       - viewFormFieldSpan
@@ -254,6 +304,16 @@ directives:
     description: Contrôle l'attribut HTML autocomplete.
     default_value: null
     example_value: 'off'
+    value_ui: chips_single
+    value_options:
+      - 'off'
+      - 'on'
+      - name
+      - email
+      - tel
+      - url
+      - new-password
+    strict_values: true
   - id: attribute.translatable
     slug: translatable
     scope: attribute
@@ -286,6 +346,9 @@ directives:
     description: Rattache le champ à une section de la fiche détail (show_sections).
     default_value: null
     example_value: infos
+    value_ui: select
+    value_source: entity_show_sections
+    strict_values: true
     legacy_keys:
       - viewShowFieldGroup
   - id: attribute.show_tab
@@ -298,6 +361,9 @@ directives:
     description: Rattache le champ à un onglet de la fiche détail (show_tabs).
     default_value: null
     example_value: tab_details
+    value_ui: select
+    value_source: entity_show_tabs
+    strict_values: true
     legacy_keys:
       - viewShowFieldSection
   - id: attribute.show_order
@@ -324,6 +390,14 @@ directives:
     example_value:
       - create
       - edit
+    value_ui: chips_multi
+    value_options:
+      - create
+      - edit
+      - view
+      - table
+      - export
+    strict_values: true
     legacy_keys:
       - displayInForm
       - hidden
@@ -340,6 +414,11 @@ directives:
     default_value: null
     example_value:
       - edit
+    value_ui: chips_multi
+    value_options:
+      - create
+      - edit
+    strict_values: true
     legacy_keys:
       - readOnly
       - immutableOnEdit
@@ -355,6 +434,11 @@ directives:
     default_value: null
     example_value:
       - edit
+    value_ui: chips_multi
+    value_options:
+      - create
+      - edit
+    strict_values: true
   - id: attribute.copyable
     slug: copyable
     scope: attribute
@@ -441,6 +525,14 @@ directives:
     description: Force le widget du filtre (select, date_range, number_range, etc.).
     default_value: null
     example_value: date_range
+    value_ui: chips_single
+    value_options:
+      - select
+      - date_range
+      - number_range
+      - boolean
+      - text
+    strict_values: true
   - id: attribute.format
     slug: format
     scope: attribute
@@ -451,6 +543,15 @@ directives:
     description: Rendu de cellule (badge, currency, date, image, boolean, progress).
     default_value: null
     example_value: badge
+    value_ui: chips_single
+    value_options:
+      - badge
+      - currency
+      - date
+      - image
+      - boolean
+      - progress
+    strict_values: true
     legacy_keys:
       - badge
       - format
@@ -476,6 +577,15 @@ directives:
     description: Associe une couleur ou chaque valeur discrète à une couleur de badge.
     default_value: null
     example_value: info
+    value_ui: json_assisted
+    value_options:
+      - brand
+      - success
+      - info
+      - warning
+      - danger
+      - neutral
+    strict_values: true
     legacy_keys:
       - color
       - badgeStyle
@@ -520,6 +630,12 @@ directives:
     description: Aligne la cellule à gauche, au centre ou à droite.
     default_value: left
     example_value: center
+    value_ui: chips_single
+    value_options:
+      - left
+      - center
+      - right
+    strict_values: true
     legacy_keys:
       - alignment
   - id: attribute.width
@@ -554,6 +670,14 @@ directives:
     description: Affiche un total ou une moyenne (sum, avg, min, max, count).
     default_value: null
     example_value: sum
+    value_ui: chips_single
+    value_options:
+      - sum
+      - avg
+      - min
+      - max
+      - count
+    strict_values: true
   - id: attribute.display_order
     slug: display_order
     scope: attribute
@@ -577,6 +701,12 @@ directives:
     default_value: null
     example_value:
       nature: icone
+    value_ui: json_assisted
+    value_options:
+      - ordre
+      - icone
+      - lien
+      - couleur
     legacy_keys:
       - nature
   - id: attribute.sort_by_path
@@ -602,6 +732,9 @@ directives:
     description: Rattache l'attribut à une colonne groupée déclarée dans table_column_groups.
     default_value: null
     example_value: menu_principal
+    value_ui: select
+    value_source: entity_table_column_groups
+    strict_values: true
     legacy_keys:
       - viewTableFieldGroup
   - id: attribute.table_column_order
@@ -636,11 +769,14 @@ directives:
     scope: attribute
     category: attribute.reactive
     title_fr: Actions au changement
-    type: Json
+    type: String
     is_implemented: true
     description: Nom de traitement nommé (client FieldHandlerRegistry / window.GappHandlers ou server:<nom> via $namedHandlers).
     default_value: null
-    example_value: autoSlugTitre
+    example_value: server:suggest_publication_date
+    value_ui: combobox
+    value_source: entity_handlers
+    value_pattern: ^(server:)?[a-zA-Z_][a-zA-Z0-9_.:-]*$
   - id: attribute.visible_when
     slug: visible_when
     scope: attribute
@@ -692,6 +828,8 @@ directives:
     example_value:
       targets:
         - bareme_evaluation_projet
+    value_ui: json_assisted
+    value_source: entity_columns
     legacy_keys:
       - computedTargets
       - computableFields
@@ -705,6 +843,9 @@ directives:
     description: Dérive un slug URL depuis un champ source (ex. name).
     default_value: null
     example_value: titre
+    value_ui: select
+    value_source: entity_columns
+    strict_values: true
   - id: attribute.transform
     slug: transform
     scope: attribute
@@ -717,6 +858,12 @@ directives:
     example_value:
       - trim
       - uppercase
+    value_ui: chips_multi
+    value_options:
+      - trim
+      - uppercase
+      - lowercase
+    strict_values: true
   - id: attribute.debounce_ms
     slug: debounce_ms
     scope: attribute
@@ -750,6 +897,21 @@ directives:
     default_value: null
     example_value:
       - max:255
+    value_ui: chips_multi
+    value_options:
+      - string
+      - max:255
+      - min:3
+      - email
+      - url
+      - numeric
+      - integer
+      - min:0
+      - max:100
+      - boolean
+      - date
+      - nullable
+      - unique
     legacy_keys:
       - validation
       - maxLength
@@ -778,6 +940,9 @@ directives:
     example_value:
       - admin
       - formateur
+    value_ui: chips_multi
+    value_source: roles
+    strict_values: true
   - id: attribute.editable_for
     slug: editable_for
     scope: attribute
@@ -789,6 +954,8 @@ directives:
     default_value: null
     example_value:
       roles: admin,formateur
+    value_ui: json_assisted
+    value_source: roles
     legacy_keys:
       - editableByRoles
   - id: attribute.audit_track
@@ -853,6 +1020,9 @@ directives:
       gardant le conteneur généré.
     default_value: null
     example_value: titre
+    value_ui: combobox
+    value_source: entity_custom_overrides
+    value_pattern: ^[A-Za-z0-9_.:-]+$
     legacy_keys:
       - viewTableCustomView
   - id: attribute.css_class

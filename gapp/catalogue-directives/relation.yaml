@@ -37,6 +37,13 @@ directives:
     description: Type d'interface (searchable_select, tags, repeater_table, relation_manager_tab).
     default_value: null
     example_value: relation_manager_tab
+    value_ui: chips_single
+    value_options:
+      - searchable_select
+      - tags
+      - repeater_table
+      - relation_manager_tab
+    strict_values: true
     legacy_keys:
       - editHasMany
   - id: relation.label_field
@@ -49,6 +56,9 @@ directives:
     description: Attribut affiché dans les options de sélection.
     default_value: null
     example_value: nom
+    value_ui: select
+    value_source: target_entity_columns
+    strict_values: true
   - id: relation.subtitle_field
     slug: subtitle_field
     scope: relation
@@ -59,6 +69,9 @@ directives:
     description: Information secondaire affichée sous le libellé dans le sélecteur.
     default_value: null
     example_value: email
+    value_ui: select
+    value_source: target_entity_columns
+    strict_values: true
   - id: relation.avatar_field
     slug: avatar_field
     scope: relation
@@ -69,6 +82,9 @@ directives:
     description: Image ou avatar affiché à côté de chaque option.
     default_value: null
     example_value: photo_url
+    value_ui: select
+    value_source: target_entity_columns
+    strict_values: true
   - id: relation.search_fields
     slug: search_fields
     scope: relation
@@ -81,6 +97,9 @@ directives:
     example_value:
       - nom
       - prenom
+    value_ui: chips_multi
+    value_source: target_entity_columns
+    strict_values: true
   - id: relation.allow_quick_create
     slug: allow_quick_create
     scope: relation
@@ -168,6 +187,8 @@ directives:
     example_value:
       field: ordre
       direction: asc
+    value_ui: json_assisted
+    value_source: target_entity_columns
   - id: relation.relation_filter
     slug: relation_filter
     scope: relation
@@ -193,6 +214,9 @@ directives:
     description: Place le sélecteur ou le bloc lié dans une section précise.
     default_value: null
     example_value: relations
+    value_ui: select
+    value_source: entity_sections
+    strict_values: true
   - id: relation.tab
     slug: tab
     scope: relation
@@ -203,6 +227,9 @@ directives:
     description: Place le repeater ou la table liée dans un onglet dédié.
     default_value: null
     example_value: tab_enfants
+    value_ui: select
+    value_source: entity_tabs
+    strict_values: true
   - id: relation.inline_fields
     slug: inline_fields
     scope: relation
@@ -215,6 +242,9 @@ directives:
     example_value:
       - titre
       - ordre
+    value_ui: chips_multi
+    value_source: target_entity_columns
+    strict_values: true
   - id: relation.pivot_fields
     slug: pivot_fields
     scope: relation
@@ -267,6 +297,9 @@ directives:
     description: Active le glisser-déposer des lignes à l'intérieur du repeater.
     default_value: null
     example_value: ordre
+    value_ui: select
+    value_source: target_entity_columns
+    strict_values: true
   - id: relation.cascade_delete_warning
     slug: cascade_delete_warning
     scope: relation

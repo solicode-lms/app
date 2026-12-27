@@ -19,6 +19,12 @@ directives:
     description: Définit la langue des libellés et messages générés.
     default_value: fr
     example_value: fr
+    value_ui: chips_single
+    value_options:
+      - fr
+      - en
+      - ar
+    strict_values: true
   - id: project.currency
     slug: currency
     scope: project
@@ -29,6 +35,12 @@ directives:
     description: Devise appliquée aux champs monétaires sans surcharge locale.
     default_value: MAD
     example_value: MAD
+    value_ui: chips_single
+    value_options:
+      - MAD
+      - EUR
+      - USD
+    strict_values: true
   - id: project.date_format
     slug: date_format
     scope: project
@@ -39,6 +51,13 @@ directives:
     description: Format d'affichage standard des dates et heures.
     default_value: d/m/Y
     example_value: d/m/Y
+    value_ui: chips_single
+    value_options:
+      - d/m/Y
+      - Y-m-d
+      - d/m/Y H:i
+      - Y-m-d H:i
+    strict_values: true
   - id: project.theme
     slug: theme
     scope: project
@@ -49,6 +68,12 @@ directives:
     description: Dictionnaire global des classes CSS (boutons, badges, tableaux).
     default_value: indigo
     example_value: indigo
+    value_ui: chips_single
+    value_options:
+      - indigo
+      - teal
+      - dark
+    strict_values: true
   - id: project.stubs_preset
     slug: stubs_preset
     scope: project
@@ -59,6 +84,10 @@ directives:
     description: Sélectionne le jeu de stubs cible (ex. Tailwind + Preline + Alpine).
     default_value: activeui-tailwind-alpine
     example_value: activeui-tailwind-alpine
+    value_ui: chips_single
+    value_options:
+      - activeui-tailwind-alpine
+    strict_values: true
   - id: project.default_per_page
     slug: default_per_page
     scope: project
@@ -69,6 +98,14 @@ directives:
     description: Nombre d'éléments affichés par page sur toutes les listes.
     default_value: 25
     example_value: 25
+    value_ui: chips_single
+    value_options:
+      - 10
+      - 15
+      - 25
+      - 50
+      - 100
+    strict_values: true
   - id: project.generation_strategy
     slug: generation_strategy
     scope: project
@@ -79,3 +116,9 @@ directives:
     description: Politique par défaut (generation_gap, overwrite, skip_existing).
     default_value: generation_gap
     example_value: generation_gap
+    value_ui: chips_single
+    value_options:
+      - generation_gap
+      - overwrite
+      - skip_existing
+    strict_values: true

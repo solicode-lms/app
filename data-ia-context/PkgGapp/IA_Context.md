@@ -18,7 +18,8 @@ Moteur interne de **Directives** et de génération de code **Gapp** en architec
   - `CatalogueDirective` (`/admin/PkgGapp/catalogueDirectives`) : lit/écrit dans les `4` fichiers `gapp/catalogue-directives/*.yaml` et régénère `INDEX.md`.
   - `GappEntity` (`/admin/PkgGapp/gappEntities`) : liste les entités `gapp/schemas/` + `gapp/entities/` et met à jour leurs directives (`generation`, `storage_driver`, `icon`).
 - **Services spécialisés :**
-  - `YamlGappRepository` (singleton) : lit/écrit `gapp/` via `symfony/yaml` (zéro Eloquent `E*`).
+  - `YamlGappRepository` (singleton) : lit/écrit `gapp/` via `symfony/yaml` (zéro Eloquent `E*`), expose `value_ui`/`value_options`/`value_source`/`strict_values`/`value_pattern` et `listMixins()`.
+  - `StudioDirectiveOptionsService` : résout les propositions dynamiques par entité (`mixins`, `roles`, `entities`, `entity_columns`, `entity_sections`, `entity_tabs`, `entity_table_column_groups`, `entity_handlers`, `entity_slots`, `entity_custom_blocks`, `entity_custom_overrides`, `relation_target_columns`) et valide strictement les valeurs dans `StudioMetadataService` (`422` si invalide).
   - `MetadataGuideService` : lit les fiches directives depuis `gapp/catalogue-directives/`.
   - `CrudCustomizationAnalyzerService` : inspecte sur disque `modules/<Pkg>/` à partir des tableaux YAML (verrous `Base`, custom `View`/`Code`, marqueur `@gapp-custom-validated`).
   - **Gapp Studio (`/admin/PkgGapp/studio`) :** `4` contrôleurs (`StudioWorkspaceController`, `StudioMetadataController`, `StudioSchemaController`, `StudioCliController`) ; affiche `generation` et `storage: yaml` (zéro badge `V3`/`V1`/`Legacy`).

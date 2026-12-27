@@ -434,4 +434,97 @@ class GappStudioTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('file.path', $targetPath);
     }
+
+    public function test_studio_proposes_contextual_directive_options_and_rejects_invalid_values(): void
+    {
+        $gappUser = $this->createUserWithRole(Role::GAPP_ROLE);
+        $repo = app(YamlGappRepository::class);
+        $article = $repo->findModelByName('Article');
+        $this->assertNotNull($article);
+
+        $titreField = collect($article['fields'])->firstWhere('key', 'titre');
+        $pubField = collect($article['fields'])->firstWhere('key', 'est_publie');
+        $this->assertNotNull($titreField);
+        $this->assertNotNull($pubField);
+
+        // 1. Le catalogue expose value_ui, value_options, value_source, strict_values et value_pattern
+        $defs = collect(app(StudioCatalogService::class)->getDefinitionsCatalog());
+        $widgetDef = $defs->firstWhere('key', 'attribute.widget');
+        $this->assertSame('select', $widgetDef['value_ui'] ?? null);
+        $this->assertTrue((bool) ($widgetDef['strict_values'] ?? false));
+        $this->assertContains('richtext', $widgetDef['value_options'] ?? []);
+
+        // 2. Le workspace Article retourne les options dynamiques contextualisées
+        $ws = $this->actingAs($gappUser)
+            ->getJson(route('gappStudio.workspace', ['id' => $article['id']]))
+            ->assertStatus(200)
+            ->json('workspace');
+
+        $opts = $ws['directive_options'] ?? [];
+        $this->assertContains('editorial_content', array_column($opts['mixins'] ?? [], 'value'));
+        $this->assertContains('titre', array_column($opts['entity_columns'] ?? [], 'value'));
+        $this->assertContains('server:suggest_publication_date', array_column($opts['entity_handlers'] ?? [], 'value'));
+        $this->assertContains('PkgBlog::article.custom.blocks.editorial_preview', array_column($opts['entity_custom_blocks'] ?? [], 'value'));
+        $this->assertContains('article', array_column($opts['entity_table_column_groups'] ?? [], 'value'));
+        $this->assertContains('nom', array_column($opts['relation_target_columns']['tags'] ?? [], 'value'));
+        $this->assertNotEmpty($opts['roles'] ?? []);
+
+        // 3. Sauvegardes valides acceptées (widget, mixins, hidden_on, on_change serveur existant, slots officiel)
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'widget',
+                'scope' => 'attribute',
+                'e_data_field_id' => $titreField['id'],
+                'value' => 'url',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.value', 'url');
+
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'on_change',
+                'scope' => 'attribute',
+                'e_data_field_id' => $pubField['id'],
+                'value' => 'server:suggest_publication_date',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.value', 'server:suggest_publication_date');
+
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'mixins',
+                'scope' => 'entity',
+                'e_model_id' => $article['id'],
+                'value' => json_encode(['editorial_content']),
+            ])
+            ->assertStatus(200);
+
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.toggleMetadata'), [
+                'definition_reference' => 'hidden_on',
+                'scope' => 'attribute',
+                'e_data_field_id' => $titreField['id'],
+                'value' => json_encode(['export']),
+            ])
+            ->assertStatus(200);
+
+        // 4. Rejets stricts 422 pour toutes les valeurs invalides
+        $invalidCases = [
+            ['definition_reference' => 'widget', 'scope' => 'attribute', 'e_data_field_id' => $titreField['id'], 'value' => 'composant_inconnu'],
+            ['definition_reference' => 'col_span', 'scope' => 'attribute', 'e_data_field_id' => $titreField['id'], 'value' => 99],
+            ['definition_reference' => 'hidden_on', 'scope' => 'attribute', 'e_data_field_id' => $titreField['id'], 'value' => json_encode(['ecran_invalide'])],
+            ['definition_reference' => 'mixins', 'scope' => 'entity', 'e_model_id' => $article['id'], 'value' => json_encode(['mixin_inexistant'])],
+            ['definition_reference' => 'record_title_field', 'scope' => 'entity', 'e_model_id' => $article['id'], 'value' => 'colonne_absente'],
+            ['definition_reference' => 'on_change', 'scope' => 'attribute', 'e_data_field_id' => $pubField['id'], 'value' => 'server:handler_inexistant'],
+            ['definition_reference' => 'icon', 'scope' => 'entity', 'e_model_id' => $article['id'], 'value' => 'pas une icone !!'],
+            ['definition_reference' => 'slots', 'scope' => 'entity', 'e_model_id' => $article['id'], 'value' => json_encode(['slot_invalide' => 'PkgBlog::article.x'])],
+            ['definition_reference' => 'badge_colors', 'scope' => 'attribute', 'e_data_field_id' => $titreField['id'], 'value' => 'rose_fluo'],
+        ];
+
+        foreach ($invalidCases as $payload) {
+            $this->actingAs($gappUser)
+                ->postJson(route('gappStudio.toggleMetadata'), $payload)
+                ->assertStatus(422);
+        }
+    }
 }

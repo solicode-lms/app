@@ -116,7 +116,7 @@
 - `table_column_group` [Implémenté] (String) — Rattache l'attribut à une colonne groupée déclarée dans table_column_groups.
 - `table_column_order` [Implémenté] (Integer) — Ordre d'affichage de l'attribut dans sa colonne groupée.
 - `options_source` [Implémenté] (Json) — Filtre dynamiquement un select selon un autre champ ou le contexte d'édition.
-- `on_change` [Implémenté] (Json) — Nom de traitement nommé (client FieldHandlerRegistry / window.GappHandlers ou server:<nom> via $namedHandlers).
+- `on_change` [Implémenté] (String) — Nom de traitement nommé (client FieldHandlerRegistry / window.GappHandlers ou server:<nom> via $namedHandlers).
 - `visible_when` [Non impl.] (Json) — Affiche ou masque le champ selon des conditions sur d'autres champs.
 - `disabled_when` [Non impl.] (Json) — Active ou désactive le champ dynamiquement.
 - `required_when` [Non impl.] (Json) — Rend le champ requis côté client et serveur selon condition.

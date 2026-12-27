@@ -73,6 +73,27 @@ directives:
     description: Identifiant d'icône pour le menu et l'en-tête.
     default_value: fas fa-table
     example_value: fas fa-rocket
+    value_ui: combobox
+    value_options:
+      - fas fa-table
+      - fas fa-newspaper
+      - fas fa-folder
+      - fas fa-tag
+      - fas fa-users
+      - fas fa-user-graduate
+      - fas fa-chalkboard-teacher
+      - fas fa-book
+      - fas fa-tasks
+      - fas fa-project-diagram
+      - fas fa-calendar-alt
+      - fas fa-chart-bar
+      - fas fa-cog
+      - fas fa-shield-alt
+      - fas fa-bell
+      - fas fa-file-alt
+      - fas fa-layer-group
+      - fas fa-cubes
+    value_pattern: ^(fa[srbl]?\s+)?fa-[a-z0-9-]+$
     legacy_keys:
       - iconModel
   - id: entity.navigation_group
@@ -129,6 +150,9 @@ directives:
     description: Attribut représentant l'objet dans les titres et sélecteurs distants.
     default_value: null
     example_value: titre
+    value_ui: select
+    value_source: entity_columns
+    strict_values: true
     legacy_keys:
       - displayField
   - id: entity.views
@@ -144,6 +168,13 @@ directives:
       - type: table
         label: Vue Tableau
         icon: fas fa-table
+    value_ui: json_assisted
+    value_options:
+      - table
+      - widgets
+      - cards
+      - kanban
+      - calendar
     legacy_keys:
       - viewType
   - id: entity.default_view
@@ -156,6 +187,14 @@ directives:
     description: Mode d'affichage ouvert initialement sur la page liste.
     default_value: table
     example_value: table
+    value_ui: chips_single
+    value_options:
+      - table
+      - widgets
+      - cards
+      - kanban
+      - calendar
+    strict_values: true
     legacy_keys:
       - viewType
   - id: entity.table_columns
@@ -171,6 +210,9 @@ directives:
       - titre
       - statut
       - date_debut
+    value_ui: chips_multi
+    value_source: entity_columns
+    strict_values: true
   - id: entity.default_sort
     slug: default_sort
     scope: entity
@@ -183,6 +225,8 @@ directives:
     example_value:
       field: created_at
       direction: desc
+    value_ui: json_assisted
+    value_source: entity_columns
   - id: entity.per_page
     slug: per_page
     scope: entity
@@ -193,6 +237,14 @@ directives:
     description: Nombre de lignes chargées par page pour cette entité.
     default_value: 25
     example_value: 25
+    value_ui: chips_single
+    value_options:
+      - 10
+      - 15
+      - 25
+      - 50
+      - 100
+    strict_values: true
   - id: entity.per_page_options
     slug: per_page_options
     scope: entity
@@ -207,6 +259,15 @@ directives:
       - 30
       - 50
       - 100
+    value_ui: chips_multi
+    value_options:
+      - 10
+      - 15
+      - 25
+      - 30
+      - 50
+      - 100
+    strict_values: true
   - id: entity.density
     slug: density
     scope: entity
@@ -217,6 +278,12 @@ directives:
     description: Espacement des lignes (compact, normal, relaxed).
     default_value: normal
     example_value: compact
+    value_ui: chips_single
+    value_options:
+      - compact
+      - normal
+      - relaxed
+    strict_values: true
   - id: entity.search
     slug: search
     scope: entity
@@ -266,6 +333,12 @@ directives:
     description: Comportement au clic (view, edit, none).
     default_value: none
     example_value: view
+    value_ui: chips_single
+    value_options:
+      - none
+      - view
+      - edit
+    strict_values: true
   - id: entity.reorderable
     slug: reorderable
     scope: entity
@@ -277,6 +350,8 @@ directives:
     default_value: null
     example_value:
       field: ordre
+    value_ui: json_assisted
+    value_source: entity_columns
   - id: entity.soft_deletes_ui
     slug: soft_deletes_ui
     scope: entity
@@ -313,6 +388,13 @@ directives:
     description: Affichage en page, modal, fullscreen ou tiroir latéral (drawer).
     default_value: modal
     example_value: fullscreen
+    value_ui: chips_single
+    value_options:
+      - modal
+      - fullscreen
+      - page
+      - drawer
+    strict_values: true
     legacy_keys:
       - editOnFullScreen
   - id: entity.form_layout
@@ -325,6 +407,13 @@ directives:
     description: Organisation en vue simple (single), sections, tabs ou wizard.
     default_value: single
     example_value: sections
+    value_ui: chips_single
+    value_options:
+      - single
+      - sections
+      - tabs
+      - wizard
+    strict_values: true
     legacy_keys:
       - viewFormVariant
   - id: entity.grid_columns
@@ -337,6 +426,11 @@ directives:
     description: Nombre de colonnes CSS de la grille du formulaire (ex. 12).
     default_value: 12
     example_value: 12
+    value_ui: chips_single
+    value_options:
+      - 6
+      - 12
+    strict_values: true
     legacy_keys:
       - viewFormGrid
   - id: entity.sections
@@ -382,6 +476,8 @@ directives:
     example_value:
       - view: custom._preview
         section: infos
+    value_ui: json_assisted
+    value_source: entity_custom_blocks
   - id: entity.autosave_draft
     slug: autosave_draft
     scope: entity
@@ -402,6 +498,12 @@ directives:
     description: Définit le comportement après création (close, edit, create_another).
     default_value: close
     example_value: edit
+    value_ui: chips_single
+    value_options:
+      - close
+      - edit
+      - create_another
+    strict_values: true
     legacy_keys:
       - afterCreateAction
   - id: entity.confirm_unsaved_changes
@@ -515,6 +617,8 @@ directives:
         - create
         - edit
         - destroy
+    value_ui: json_assisted
+    value_source: roles
   - id: entity.data_scope
     slug: data_scope
     scope: entity
@@ -602,6 +706,9 @@ directives:
     default_value: null
     example_value:
       before_table: custom._banner
+    value_ui: json_assisted
+    value_source: entity_slots
+    strict_values: true
   - id: entity.mixins
     slug: mixins
     scope: entity
@@ -614,6 +721,9 @@ directives:
     example_value:
       - annee_formation
       - auditable
+    value_ui: chips_multi
+    value_source: mixins
+    strict_values: true
   - id: entity.generation
     slug: generation
     scope: entity
@@ -624,6 +734,13 @@ directives:
     description: Mode de génération de l'entité (full_crud, embedded_crud, business_only, none).
     default_value: business_only
     example_value: full_crud
+    value_ui: chips_single
+    value_options:
+      - full_crud
+      - embedded_crud
+      - business_only
+      - none
+    strict_values: true
     legacy_keys:
       - generationMode
   - id: entity.creation_order
@@ -648,6 +765,11 @@ directives:
     description: 'Stockage de l''entité : sql (Eloquent MySQL par défaut) ou yaml (YamlBase3Service sans table SQL).'
     default_value: sql
     example_value: yaml
+    value_ui: chips_single
+    value_options:
+      - sql
+      - yaml
+    strict_values: true
   - id: entity.storage_file
     slug: storage_file
     scope: entity
@@ -658,3 +780,5 @@ directives:
     description: Chemin relatif du fichier ou dossier YAML utilisé lorsque storage_driver vaut yaml.
     default_value: null
     example_value: modules/PkgBlog/Database/data/tags.yaml
+    value_ui: combobox
+    value_pattern: ^(?!.*\.\.)[A-Za-z0-9_./-]+\.ya?ml$

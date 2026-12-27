@@ -406,6 +406,7 @@
                                                 </div>
 
                                                 <div class="border-t pt-2" style="border-color: var(--aui-border);">
+                                                    {{-- 1. Booléen (sauvegarde instantanée) --}}
                                                     <template x-if="def.type === 'Boolean'">
                                                         <div class="flex items-center justify-between gap-2">
                                                             <span class="text-[11px]" style="color: var(--aui-text-muted);">{{ __('État (sauvegarde auto)') }}</span>
@@ -426,28 +427,205 @@
                                                         </div>
                                                     </template>
 
-                                                    <template x-if="def.type === 'Json' || def.type === 'Text' || def.type === 'Object'">
+                                                    {{-- 2. Choix unique strict par pilules (`chips_single`) --}}
+                                                    <template x-if="directiveValueUi(def) === 'chips_single'">
+                                                        <div class="space-y-2">
+                                                            <div class="flex flex-wrap gap-1.5">
+                                                                <template x-for="opt in resolveDirectiveOptions(def)" :key="'cs-' + def.id + '-' + opt.value">
+                                                                    <button type="button"
+                                                                            class="aui-btn aui-btn-xs"
+                                                                            :class="String($store.gappStudio.draftMetaValues[$store.gappStudio.draftKey(def.scope, def.reference)] ?? '') === opt.value ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                                                            @click.stop="focusMetaDef(def); selectSingleOption(def, opt.value)">
+                                                                        <span x-text="opt.label"></span>
+                                                                    </button>
+                                                                </template>
+                                                            </div>
+                                                            <div class="flex items-center justify-between gap-2">
+                                                                <span class="text-[11px] font-medium"
+                                                                      style="color: var(--aui-status-danger-text);"
+                                                                      x-show="!validateDirectiveDraft(def).valid && !validateDirectiveDraft(def).empty"
+                                                                      x-text="validateDirectiveDraft(def).message"></span>
+                                                                <button type="button"
+                                                                        class="aui-btn aui-btn-primary aui-btn-xs ml-auto"
+                                                                        @click.stop="$store.gappStudio.saveDefinitionValue(def)"
+                                                                        :disabled="$store.gappStudio.savingKey === $store.gappStudio.draftKey(def.scope, def.reference) || !validateDirectiveDraft(def).valid">
+                                                                    <i class="fas fa-save"></i>
+                                                                    <span>{{ __('Sauver') }}</span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+
+                                                    {{-- 3. Liste fermée stricte (`select`) --}}
+                                                    <template x-if="directiveValueUi(def) === 'select'">
                                                         <div class="space-y-1.5">
+                                                            <template x-if="resolveDirectiveOptions(def).length === 0">
+                                                                <div class="rounded-lg border px-2.5 py-1.5 text-[11px]"
+                                                                     style="border-color: var(--aui-status-warning-border); background-color: var(--aui-status-warning-soft); color: var(--aui-status-warning-text);">
+                                                                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                                                                    <span x-text="'Aucune option disponible (' + (def.value_source || 'catalogue') + '). Configurez d’abord la directive parente sur l’entité.'"></span>
+                                                                </div>
+                                                            </template>
+                                                            <template x-if="resolveDirectiveOptions(def).length > 0">
+                                                                <div class="flex items-center gap-1.5">
+                                                                    <select class="aui-select aui-select-sm flex-1"
+                                                                            :class="{ 'aui-input-error': !validateDirectiveDraft(def).valid && !validateDirectiveDraft(def).empty }"
+                                                                            x-model="$store.gappStudio.draftMetaValues[$store.gappStudio.draftKey(def.scope, def.reference)]"
+                                                                            @change="focusMetaDef(def); $store.gappStudio.markDraftDirty(def.scope, def.reference)"
+                                                                            @focus="focusMetaDef(def)">
+                                                                        <option value="">{{ __('— Choisir une valeur valide —') }}</option>
+                                                                        <template x-for="opt in resolveDirectiveOptions(def)" :key="'sel-' + def.id + '-' + opt.value">
+                                                                            <option :value="opt.value" x-text="opt.label"></option>
+                                                                        </template>
+                                                                    </select>
+                                                                    <button type="button"
+                                                                            class="aui-btn aui-btn-primary aui-btn-sm shrink-0"
+                                                                            @click.stop="$store.gappStudio.saveDefinitionValue(def)"
+                                                                            :disabled="$store.gappStudio.savingKey === $store.gappStudio.draftKey(def.scope, def.reference) || !validateDirectiveDraft(def).valid">
+                                                                        <i class="fas fa-save"></i>
+                                                                        <span>{{ __('Sauver') }}</span>
+                                                                    </button>
+                                                                </div>
+                                                            </template>
+                                                            <p class="text-[11px] font-medium"
+                                                               style="color: var(--aui-status-danger-text);"
+                                                               x-show="!validateDirectiveDraft(def).valid && !validateDirectiveDraft(def).empty"
+                                                               x-text="validateDirectiveDraft(def).message"></p>
+                                                        </div>
+                                                    </template>
+
+                                                    {{-- 4. Saisie guidée avec propositions filtrables + validation format (`combobox`) --}}
+                                                    <template x-if="directiveValueUi(def) === 'combobox'">
+                                                        <div class="relative space-y-1.5" @click.outside="if (openComboboxKey === $store.gappStudio.draftKey(def.scope, def.reference)) openComboboxKey = null">
+                                                            <div class="flex items-center gap-1.5">
+                                                                <span x-show="def.reference === 'icon'"
+                                                                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs"
+                                                                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle); color: var(--aui-brand);">
+                                                                    <i :class="$store.gappStudio.draftMetaValues[$store.gappStudio.draftKey(def.scope, def.reference)] || 'fas fa-icons'"></i>
+                                                                </span>
+                                                                <input type="text"
+                                                                       class="aui-input aui-input-sm flex-1"
+                                                                       :class="{ 'aui-input-error': !validateDirectiveDraft(def).valid && !validateDirectiveDraft(def).empty }"
+                                                                       x-model="$store.gappStudio.draftMetaValues[$store.gappStudio.draftKey(def.scope, def.reference)]"
+                                                                       @focus="focusMetaDef(def); openComboboxKey = $store.gappStudio.draftKey(def.scope, def.reference)"
+                                                                       @input="$store.gappStudio.markDraftDirty(def.scope, def.reference); openComboboxKey = $store.gappStudio.draftKey(def.scope, def.reference)"
+                                                                       :placeholder="def.example_value || def.default_value || ''">
+                                                                <button type="button"
+                                                                        class="aui-btn aui-btn-primary aui-btn-sm shrink-0"
+                                                                        @click.stop="$store.gappStudio.saveDefinitionValue(def)"
+                                                                        :disabled="$store.gappStudio.savingKey === $store.gappStudio.draftKey(def.scope, def.reference) || !validateDirectiveDraft(def).valid">
+                                                                    <i class="fas fa-save"></i>
+                                                                    <span>{{ __('Sauver') }}</span>
+                                                                </button>
+                                                            </div>
+                                                            <div x-show="openComboboxKey === $store.gappStudio.draftKey(def.scope, def.reference) && filteredDirectiveOptions(def).length > 0"
+                                                                 x-cloak
+                                                                 class="max-h-40 overflow-y-auto rounded-lg border p-1 shadow-md"
+                                                                 style="border-color: var(--aui-border-strong); background-color: var(--aui-surface);">
+                                                                <template x-for="opt in filteredDirectiveOptions(def)" :key="'cb-' + def.id + '-' + opt.value">
+                                                                    <button type="button"
+                                                                            class="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs transition-colors hover:bg-[var(--aui-surface-hover)]"
+                                                                            style="color: var(--aui-text);"
+                                                                            @click.stop="selectSingleOption(def, opt.value)">
+                                                                        <i x-show="def.reference === 'icon'" :class="opt.value" class="w-4 text-center" style="color: var(--aui-brand);"></i>
+                                                                        <span class="truncate font-mono text-[11px]" x-text="opt.label"></span>
+                                                                    </button>
+                                                                </template>
+                                                            </div>
+                                                            <p class="text-[11px] font-medium"
+                                                               style="color: var(--aui-status-danger-text);"
+                                                               x-show="!validateDirectiveDraft(def).valid && !validateDirectiveDraft(def).empty"
+                                                               x-text="validateDirectiveDraft(def).message"></p>
+                                                        </div>
+                                                    </template>
+
+                                                    {{-- 5. Multi-sélection stricte par pilules (`chips_multi`) --}}
+                                                    <template x-if="directiveValueUi(def) === 'chips_multi'">
+                                                        <div class="space-y-2">
+                                                            <template x-if="resolveDirectiveOptions(def).length === 0">
+                                                                <div class="rounded-lg border px-2.5 py-1.5 text-[11px]"
+                                                                     style="border-color: var(--aui-status-warning-border); background-color: var(--aui-status-warning-soft); color: var(--aui-status-warning-text);">
+                                                                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                                                                    <span x-text="'Aucune option disponible (' + (def.value_source || 'catalogue') + ').'"></span>
+                                                                </div>
+                                                            </template>
+                                                            <div class="flex flex-wrap gap-1.5" x-show="resolveDirectiveOptions(def).length > 0">
+                                                                <template x-for="opt in resolveDirectiveOptions(def)" :key="'cm-' + def.id + '-' + opt.value">
+                                                                    <button type="button"
+                                                                            class="aui-btn aui-btn-xs gap-1"
+                                                                            :class="isMultiSelected(def, opt.value) ? 'aui-btn-primary' : 'aui-btn-secondary'"
+                                                                            @click.stop="focusMetaDef(def); toggleMultiOption(def, opt)">
+                                                                        <i class="fas text-[10px]" :class="isMultiSelected(def, opt.value) ? 'fa-check' : 'fa-plus'"></i>
+                                                                        <span x-text="opt.label"></span>
+                                                                    </button>
+                                                                </template>
+                                                            </div>
+                                                            <div x-show="isRawJsonOpen(def)">
+                                                                <textarea class="aui-textarea resize-y font-mono text-xs"
+                                                                          rows="3"
+                                                                          :class="{ 'aui-input-error': !validateDirectiveDraft(def).valid && !validateDirectiveDraft(def).empty }"
+                                                                          x-model="$store.gappStudio.draftMetaValues[$store.gappStudio.draftKey(def.scope, def.reference)]"
+                                                                          @input="$store.gappStudio.markDraftDirty(def.scope, def.reference)"
+                                                                          @focus="focusMetaDef(def)"></textarea>
+                                                            </div>
+                                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                                <span class="text-[11px] font-medium"
+                                                                      style="color: var(--aui-status-danger-text);"
+                                                                      x-show="!validateDirectiveDraft(def).valid && !validateDirectiveDraft(def).empty"
+                                                                      x-text="validateDirectiveDraft(def).message"></span>
+                                                                <div class="ml-auto flex items-center gap-1.5">
+                                                                    <button type="button"
+                                                                            class="aui-btn aui-btn-secondary aui-btn-xs"
+                                                                            @click.stop="toggleRawJson(def)">
+                                                                        <i class="fas fa-code"></i>
+                                                                        <span x-text="isRawJsonOpen(def) ? '{{ __('Masquer JSON') }}' : '{{ __('JSON brut') }}'"></span>
+                                                                    </button>
+                                                                    <button type="button"
+                                                                            class="aui-btn aui-btn-primary aui-btn-xs"
+                                                                            @click.stop="$store.gappStudio.saveDefinitionValue(def)"
+                                                                            :disabled="$store.gappStudio.savingKey === $store.gappStudio.draftKey(def.scope, def.reference) || !validateDirectiveDraft(def).valid">
+                                                                        <i class="fas fa-save"></i>
+                                                                        <span>{{ __('Sauver') }}</span>
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </template>
+
+                                                    {{-- 6. JSON assisté / Text / Object --}}
+                                                    <template x-if="!['boolean', 'chips_single', 'select', 'combobox', 'chips_multi'].includes(directiveValueUi(def)) && (def.type === 'Json' || def.type === 'Text' || def.type === 'Object')">
+                                                        <div class="space-y-1.5">
+                                                            <div class="flex flex-wrap items-center gap-1.5" x-show="resolveDirectiveOptions(def).length > 0">
+                                                                <span class="text-[11px] font-medium" style="color: var(--aui-text-muted);">{{ __('Propositions :') }}</span>
+                                                                <template x-for="opt in resolveDirectiveOptions(def)" :key="'js-' + def.id + '-' + opt.value">
+                                                                    <button type="button"
+                                                                            class="aui-btn aui-btn-soft aui-btn-xs"
+                                                                            @click.stop="focusMetaDef(def); applyJsonQuickSuggestion(def, opt)">
+                                                                        <i class="fas fa-plus text-[9px]"></i>
+                                                                        <span x-text="opt.label"></span>
+                                                                    </button>
+                                                                </template>
+                                                            </div>
                                                             <textarea class="aui-textarea resize-y font-mono text-xs"
-                                                                      :rows="def.type === 'Json' ? 6 : 3"
-                                                                      :class="{ 'aui-input-error': def.type === 'Json' && !jsonValidation(def).valid }"
+                                                                      :rows="def.type === 'Json' ? 5 : 3"
+                                                                      :class="{ 'aui-input-error': !validateDirectiveDraft(def).valid && !validateDirectiveDraft(def).empty }"
                                                                       x-model="$store.gappStudio.draftMetaValues[$store.gappStudio.draftKey(def.scope, def.reference)]"
                                                                       @input="$store.gappStudio.markDraftDirty(def.scope, def.reference)"
                                                                       @focus="focusMetaDef(def)"
                                                                       :placeholder="def.example_value || def.default_value || ''"></textarea>
                                                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                                                <div class="text-[11px]" x-show="def.type === 'Json' && !jsonValidation(def).empty">
+                                                                <div class="text-[11px]" x-show="!validateDirectiveDraft(def).empty">
                                                                     <span class="inline-flex items-center gap-1 font-medium"
                                                                           style="color: var(--aui-status-success-text);"
-                                                                          x-show="jsonValidation(def).valid">
+                                                                          x-show="validateDirectiveDraft(def).valid">
                                                                         <i class="fas fa-check-circle"></i>
-                                                                        <span>{{ __('JSON valide') }}</span>
+                                                                        <span>{{ __('Valeur valide') }}</span>
                                                                     </span>
                                                                     <span class="inline-flex items-center gap-1 font-medium"
                                                                           style="color: var(--aui-status-danger-text);"
-                                                                          x-show="!jsonValidation(def).valid">
+                                                                          x-show="!validateDirectiveDraft(def).valid">
                                                                         <i class="fas fa-exclamation-triangle"></i>
-                                                                        <span x-text="jsonValidation(def).message"></span>
+                                                                        <span x-text="validateDirectiveDraft(def).message"></span>
                                                                     </span>
                                                                 </div>
                                                                 <div class="ml-auto flex items-center gap-1.5">
@@ -461,7 +639,7 @@
                                                                     <button type="button"
                                                                             class="aui-btn aui-btn-primary aui-btn-xs"
                                                                             @click.stop="$store.gappStudio.saveDefinitionValue(def)"
-                                                                            :disabled="$store.gappStudio.savingKey === $store.gappStudio.draftKey(def.scope, def.reference) || (def.type === 'Json' && !jsonValidation(def).valid)">
+                                                                            :disabled="$store.gappStudio.savingKey === $store.gappStudio.draftKey(def.scope, def.reference) || !validateDirectiveDraft(def).valid">
                                                                         <i class="fas fa-save"></i>
                                                                         <span>{{ __('Sauver') }}</span>
                                                                     </button>
@@ -470,7 +648,8 @@
                                                         </div>
                                                     </template>
 
-                                                    <template x-if="def.type !== 'Boolean' && def.type !== 'Json' && def.type !== 'Text' && def.type !== 'Object'">
+                                                    {{-- 7. Saisie texte/nombre libre (libellés, placeholders, aides...) --}}
+                                                    <template x-if="!['boolean', 'chips_single', 'select', 'combobox', 'chips_multi'].includes(directiveValueUi(def)) && def.type !== 'Json' && def.type !== 'Text' && def.type !== 'Object'">
                                                         <div class="flex items-center gap-1.5">
                                                             <input :type="(def.type === 'Integer' || def.type === 'Float') ? 'number' : 'text'"
                                                                    class="aui-input aui-input-sm flex-1"
@@ -528,6 +707,20 @@
                                             <div class="rounded-lg border p-2.5 text-xs" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
                                                 <strong class="mb-1 block" style="color: var(--aui-text);">{{ __('Aide saisie :') }}</strong>
                                                 <span style="color: var(--aui-text-muted);" x-text="focusedMetaDef.aide_saisie || '—'"></span>
+                                            </div>
+
+                                            <div x-show="resolveDirectiveOptions(focusedMetaDef).length > 0" class="space-y-1.5 rounded-lg border p-2.5 text-xs" style="border-color: var(--aui-border); background-color: var(--aui-surface);">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <strong style="color: var(--aui-text);">{{ __('Valeurs proposées :') }}</strong>
+                                                    <span class="aui-badge text-[10px]"
+                                                          :class="focusedMetaDef.strict_values ? 'aui-badge-brand' : 'aui-badge-neutral'"
+                                                          x-text="focusedMetaDef.strict_values ? '{{ __('Liste stricte') }}' : '{{ __('Suggestions') }}'"></span>
+                                                </div>
+                                                <div class="flex flex-wrap gap-1">
+                                                    <template x-for="opt in resolveDirectiveOptions(focusedMetaDef)" :key="'gopt-' + opt.value">
+                                                        <span class="aui-badge aui-badge-neutral font-mono text-[10px]" x-text="opt.value"></span>
+                                                    </template>
+                                                </div>
                                             </div>
 
                                             <div x-show="focusedMetaDef.example_value" class="space-y-2">

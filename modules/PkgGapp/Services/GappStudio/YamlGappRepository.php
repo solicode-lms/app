@@ -194,6 +194,11 @@ class YamlGappRepository
                 'description' => (string) ($entry['description'] ?? ''),
                 'default_value' => $entry['default_value'] ?? null,
                 'example_value' => $entry['example_value'] ?? null,
+                'value_ui' => isset($entry['value_ui']) ? (string) $entry['value_ui'] : null,
+                'value_options' => is_array($entry['value_options'] ?? null) ? array_values($entry['value_options']) : [],
+                'value_source' => isset($entry['value_source']) ? (string) $entry['value_source'] : null,
+                'strict_values' => (bool) ($entry['strict_values'] ?? false),
+                'value_pattern' => isset($entry['value_pattern']) ? (string) $entry['value_pattern'] : null,
                 'legacy_keys' => is_array($entry['legacy_keys'] ?? null) ? $entry['legacy_keys'] : [],
             ];
             $directives[] = $item;
@@ -266,8 +271,10 @@ class YamlGappRepository
         $replaced = false;
         foreach ($directives as $idx => $existing) {
             if (is_array($existing) && ($existing['slug'] ?? null) === $slug) {
-                if (!empty($existing['legacy_keys']) && is_array($existing['legacy_keys'])) {
-                    $cleanEntry['legacy_keys'] = $existing['legacy_keys'];
+                foreach (['value_ui', 'value_options', 'value_source', 'strict_values', 'value_pattern', 'legacy_keys'] as $preserveKey) {
+                    if (!array_key_exists($preserveKey, $cleanEntry) && array_key_exists($preserveKey, $existing)) {
+                        $cleanEntry[$preserveKey] = $existing[$preserveKey];
+                    }
                 }
                 $directives[$idx] = $cleanEntry;
                 $replaced = true;
@@ -437,6 +444,37 @@ class YamlGappRepository
         }
         $parsed = Yaml::parseFile($path);
         return is_array($parsed) ? $parsed : ['directives' => [], 'modules' => []];
+    }
+
+    /**
+     * Liste les mixins réutilisables présents dans `gapp/mixins/*.yaml`.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function listMixins(): array
+    {
+        $dir = $this->gappDir . DIRECTORY_SEPARATOR . 'mixins';
+        if (!is_dir($dir)) {
+            return [];
+        }
+
+        $items = [];
+        foreach (scandir($dir) ?: [] as $entry) {
+            if (!str_ends_with($entry, '.yaml') && !str_ends_with($entry, '.yml')) {
+                continue;
+            }
+            $slug = preg_replace('/\.ya?ml$/i', '', $entry);
+            if ($slug === null || $slug === '') {
+                continue;
+            }
+            $items[] = [
+                'value' => $slug,
+                'label' => $slug,
+            ];
+        }
+        usort($items, static fn (array $a, array $b): int => strcmp($a['value'], $b['value']));
+
+        return $items;
     }
 
     /**
