@@ -1,0 +1,1 @@
+@extends('PkgGapp::gappEntity.index')

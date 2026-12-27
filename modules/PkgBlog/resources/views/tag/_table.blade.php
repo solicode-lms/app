@@ -4,7 +4,7 @@
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'tag';
     $lockedFields = $lockedFields ?? [];
-    $visibleColCount = 3;
+    $visibleColCount = 4;
 @endphp
 
 @section('tag-table')
@@ -30,6 +30,9 @@
                             <i class="fas text-[10px] opacity-60"
                                :class="sort === 'nom' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
+                    </th>
+                    <th>
+                        {{ ucfirst(__('PkgBlog::tag.description')) }}
                     </th>
                     <th class="text-right crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
@@ -98,6 +101,41 @@
                             </template>
                             <template x-if="!isInlineEditing(item.id, 'nom')">
                                 <span class="font-medium" style="color: var(--aui-text);" x-text="item.nom || '—'"></span>
+                            </template>
+                        </td>
+
+                        <td class="max-w-xs whitespace-normal"
+                            :class="{ 'aui-editable-cell': canInlineEdit(item, 'description') }"
+                            data-gapp-inline-field="description"
+                            :data-id="item.id"
+                            @dblclick="startInlineEdit(item, 'description')">
+                            <template x-if="isInlineEditing(item.id, 'description')">
+                                <div class="flex items-center gap-1">
+                                    <input type="text"
+                                           class="aui-input aui-input-sm flex-1"
+                                           :data-gapp-inline-input="item.id + '-description'"
+                                           x-model="inlineEdit.value"
+                                           :disabled="inlineEdit.saving"
+                                           @keydown.enter.prevent="commitInlineEdit()"
+                                           @keydown.escape.prevent="cancelInlineEdit()">
+                                    <button type="button"
+                                            class="aui-btn aui-btn-primary aui-btn-icon-sm"
+                                            @click="commitInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.save') }}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                            @click="cancelInlineEdit()"
+                                            :disabled="inlineEdit.saving"
+                                            title="{{ __('Core::msg.cancel') }}">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </template>
+                            <template x-if="!isInlineEditing(item.id, 'description')">
+                                <span class="font-medium" style="color: var(--aui-text);" x-text="item.description || '—'"></span>
                             </template>
                         </td>
 

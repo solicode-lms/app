@@ -36,6 +36,18 @@
       "mode": "v3",
       "updated_at": "2026-12-26T11:50:55.396Z",
       "generation_mode": "full_crud"
+    },
+    "CatalogueDirective": {
+      "version": "0.5.0",
+      "mode": "yaml",
+      "updated_at": "2026-12-27T20:06:10.928Z",
+      "generation_mode": "full_crud"
+    },
+    "GappEntity": {
+      "version": "0.5.0",
+      "mode": "yaml",
+      "updated_at": "2026-12-27T20:06:11.912Z",
+      "generation_mode": "full_crud"
     }
   }
 }

@@ -34,10 +34,12 @@ class BaseTagService extends YamlBase3Service
 
     protected array $inlineEditableFields = [
         'nom',
+        'description',
     ];
 
     protected array $inlineFieldTypes = [
         'nom' => 'string',
+        'description' => 'text',
     ];
 
     /**

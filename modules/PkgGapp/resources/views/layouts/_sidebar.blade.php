@@ -1,61 +1,25 @@
 {{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-eDataField', 'index-eMetadatum', 'index-eMetadataDefinition', 'index-eModel', 'index-ePackage', 'index-eRelationship'])
+@accessiblePermissions(['index-catalogueDirective', 'index-gappEntity'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
-            @can('index-eDataField')
-            <li class="nav-item" id="menu-eDataFields">
-                <a href="{{ route('eDataFields.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgGapp/eDataFields') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-th"></i>
-                    <p>{{__('PkgGapp::eDataField.plural')}}</p>
+            @can('index-catalogueDirective')
+            <li class="nav-item" id="menu-catalogueDirectives">
+                <a href="{{ route('catalogueDirectives.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgGapp/catalogueDirectives') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-book-open"></i>
+                    <p>{{__('PkgGapp::catalogueDirective.plural')}}</p>
                 </a>
             </li>
             @endcan
-            @can('index-eMetadatum')
-            <li class="nav-item" id="menu-eMetadata">
-                <a href="{{ route('eMetadata.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgGapp/eMetadata') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-th-list"></i>
-                    <p>{{__('PkgGapp::eMetadatum.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-eMetadataDefinition')
-            <li class="nav-item" id="menu-eMetadataDefinitions">
-                <a href="{{ route('eMetadataDefinitions.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgGapp/eMetadataDefinitions') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-database"></i>
-                    <p>{{__('PkgGapp::eMetadataDefinition.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-eModel')
-            <li class="nav-item" id="menu-eModels">
-                <a href="{{ route('eModels.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgGapp/eModels') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgGapp::eModel.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-ePackage')
-            <li class="nav-item" id="menu-ePackages">
-                <a href="{{ route('ePackages.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgGapp/ePackages') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-box"></i>
-                    <p>{{__('PkgGapp::ePackage.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-eRelationship')
-            <li class="nav-item" id="menu-eRelationships">
-                <a href="{{ route('eRelationships.index') }}" 
-                   class="nav-link {{ Request::is('admin/PkgGapp/eRelationships') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-directions"></i>
-                    <p>{{__('PkgGapp::eRelationship.plural')}}</p>
+            @can('index-gappEntity')
+            <li class="nav-item" id="menu-gappEntities">
+                <a href="{{ route('gappEntities.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgGapp/gappEntities') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-cubes"></i>
+                    <p>{{__('PkgGapp::gappEntity.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -70,51 +34,19 @@
             </p>
         </a>
         <ul class="nav nav-treeview">
-            @can('index-eDataField') 
-            <li class="nav-item" id="menu-eDataFields">
-                <a href="{{ route('eDataFields.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/eDataFields') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-th"></i>
-                    <p>{{__('PkgGapp::eDataField.plural')}}</p>
+            @can('index-catalogueDirective') 
+            <li class="nav-item" id="menu-catalogueDirectives">
+                <a href="{{ route('catalogueDirectives.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/catalogueDirectives') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-book-open"></i>
+                    <p>{{__('PkgGapp::catalogueDirective.plural')}}</p>
                 </a>
             </li>
             @endcan
-            @can('index-eMetadatum') 
-            <li class="nav-item" id="menu-eMetadata">
-                <a href="{{ route('eMetadata.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/eMetadata') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-th-list"></i>
-                    <p>{{__('PkgGapp::eMetadatum.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-eMetadataDefinition') 
-            <li class="nav-item" id="menu-eMetadataDefinitions">
-                <a href="{{ route('eMetadataDefinitions.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/eMetadataDefinitions') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-database"></i>
-                    <p>{{__('PkgGapp::eMetadataDefinition.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-eModel') 
-            <li class="nav-item" id="menu-eModels">
-                <a href="{{ route('eModels.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/eModels') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-table"></i>
-                    <p>{{__('PkgGapp::eModel.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-ePackage') 
-            <li class="nav-item" id="menu-ePackages">
-                <a href="{{ route('ePackages.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/ePackages') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-box"></i>
-                    <p>{{__('PkgGapp::ePackage.plural')}}</p>
-                </a>
-            </li>
-            @endcan
-            @can('index-eRelationship') 
-            <li class="nav-item" id="menu-eRelationships">
-                <a href="{{ route('eRelationships.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/eRelationships') ? 'active' : '' }}">
-                    <i class="nav-icon fas fa-directions"></i>
-                    <p>{{__('PkgGapp::eRelationship.plural')}}</p>
+            @can('index-gappEntity') 
+            <li class="nav-item" id="menu-gappEntities">
+                <a href="{{ route('gappEntities.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/gappEntities') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-cubes"></i>
+                    <p>{{__('PkgGapp::gappEntity.plural')}}</p>
                 </a>
             </li>
             @endcan

@@ -53,6 +53,17 @@ class YamlRecord implements ArrayAccess, JsonSerializable
         return $this->toArray();
     }
 
+    public function getAttribute(string $name): mixed
+    {
+        return $this->attributes[$name] ?? null;
+    }
+
+    public function setAttribute(string $name, mixed $value): static
+    {
+        $this->attributes[$name] = $value;
+        return $this;
+    }
+
     public function __get(string $name): mixed
     {
         return $this->attributes[$name] ?? null;

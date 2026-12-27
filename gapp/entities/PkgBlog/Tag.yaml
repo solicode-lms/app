@@ -4,7 +4,7 @@ entity:
   storage_driver: yaml
   storage_file: modules/PkgBlog/Database/data/tags.yaml
   creation_order: 124
-  icon: fas fa-tags
+  icon: 'fas fa-tags'
   hidden_in_menu: false
   record_title_field: nom
 attributes:
@@ -19,10 +19,12 @@ attributes:
     sortable: true
     display_order: 2
     required: true
+    filterable: false
   description:
     widget: richtext
     col_span: 12
     display_order: 3
+    table_visible: true
   reference:
     col_span: 6
     sortable: true

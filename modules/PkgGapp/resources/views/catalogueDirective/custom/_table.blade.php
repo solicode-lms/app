@@ -1,0 +1,1 @@
+@extends('PkgGapp::catalogueDirective._table')

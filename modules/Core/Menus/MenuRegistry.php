@@ -217,13 +217,9 @@ class MenuRegistry
             self::item('menu:gapp:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
             self::item('menu:gapp:studio', 'Gapp Studio', 'fas fa-cubes', 'gappStudio.index', null, 'admin/PkgGapp/studio*', 15, 'PkgGapp'),
 
-            self::group('menu:gapp:pkg-gapp', 'Gapp Web CRUD', 'fas fa-database', 'admin/PkgGapp/*', 20, 'PkgGapp'),
-            self::item('menu:gapp:e-packages', 'Packages', 'fas fa-box', 'ePackages.index', 'index-ePackage', 'admin/PkgGapp/ePackages*', 21, 'PkgGapp', 'menu:gapp:pkg-gapp'),
-            self::item('menu:gapp:e-models', 'Modèles', 'fas fa-table', 'eModels.index', 'index-eModel', 'admin/PkgGapp/eModels*', 22, 'PkgGapp', 'menu:gapp:pkg-gapp'),
-            self::item('menu:gapp:e-data-fields', 'Champs', 'fas fa-th', 'eDataFields.index', 'index-eDataField', 'admin/PkgGapp/eDataFields*', 23, 'PkgGapp', 'menu:gapp:pkg-gapp'),
-            self::item('menu:gapp:e-relationships', 'Relations', 'fas fa-directions', 'eRelationships.index', 'index-eRelationship', 'admin/PkgGapp/eRelationships*', 24, 'PkgGapp', 'menu:gapp:pkg-gapp'),
-            self::item('menu:gapp:e-metadata-definitions', 'Définitions Métadonnées', 'fas fa-database', 'eMetadataDefinitions.index', 'index-eMetadataDefinition', 'admin/PkgGapp/eMetadataDefinitions*', 25, 'PkgGapp', 'menu:gapp:pkg-gapp'),
-            self::item('menu:gapp:e-metadata', 'Métadonnées', 'fas fa-th-list', 'eMetadata.index', 'index-eMetadatum', 'admin/PkgGapp/eMetadata*', 26, 'PkgGapp', 'menu:gapp:pkg-gapp'),
+            self::group('menu:gapp:pkg-gapp', 'Gapp YAML CRUD', 'fas fa-file-code', 'admin/PkgGapp/*', 20, 'PkgGapp'),
+            self::item('menu:gapp:catalogue-directives', 'Catalogue de Directives', 'fas fa-book-open', 'catalogueDirectives.index', 'index-catalogueDirective', 'admin/PkgGapp/catalogueDirectives*', 21, 'PkgGapp', 'menu:gapp:pkg-gapp'),
+            self::item('menu:gapp:gapp-entities', 'Entités Gapp', 'fas fa-cubes', 'gappEntities.index', 'index-gappEntity', 'admin/PkgGapp/gappEntities*', 22, 'PkgGapp', 'menu:gapp:pkg-gapp'),
 
             self::item('menu:gapp:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 40, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
