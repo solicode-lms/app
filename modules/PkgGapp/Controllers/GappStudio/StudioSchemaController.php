@@ -137,6 +137,7 @@ class StudioSchemaController extends Controller
                 'success' => true,
                 'message' => __('Ordre du champ mis à jour.'),
                 'e_model_id' => $result['e_model_id'],
+                'pending_changes' => $result['pending_changes'] ?? null,
             ]);
         } catch (BlException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);

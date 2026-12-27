@@ -575,12 +575,15 @@ export function createStudioStore() {
             if (!this.currentModel) return;
             this.savingKey = 'entity:props';
             try {
-                await HttpClient.request(String(this.urls.saveEntity || '').replace(':id', String(this.currentModel.id)), {
+                const res = await HttpClient.request(String(this.urls.saveEntity || '').replace(':id', String(this.currentModel.id)), {
                     method: 'POST',
                     body: JSON.stringify(this.entityForm),
                 });
                 this.syncTreeModelMode(this.currentModel.id, this.entityForm.generation_mode);
-                this.markModelDirty(this.currentModel.id, `Entité ${this.currentModel.name} enregistrée dans YAML`);
+                if (res?.data?.pending_changes) {
+                    this.applyPendingSummary(res.data.pending_changes);
+                }
+                this.appendLog(`[YAML] Entité ${this.currentModel.name} enregistrée dans YAML`);
                 await this.reloadWorkspace();
                 Notifier.success('Propriétés de l’entité enregistrées.');
             } catch (e) {

@@ -148,15 +148,14 @@
                         <button type="button" class="min-w-0 flex-1 text-left" @click="$store.gappStudio.openDirectiveFromPending(group, ch)">
                             <div class="flex flex-wrap items-center gap-1">
                                 <span class="aui-badge text-[10px]"
-                                      :class="ch.action === 'added' ? 'aui-badge-success' : (ch.action === 'deleted' ? 'aui-badge-danger' : (ch.action === 'external_yaml' ? 'aui-badge-info' : 'aui-badge-warning'))"
-                                      x-text="ch.action === 'added' ? '{{ __('Ajoutée') }}' : (ch.action === 'deleted' ? '{{ __('Supprimée') }}' : (ch.action === 'external_yaml' ? '{{ __('YAML externe') }}' : '{{ __('Modifiée') }}'))"></span>
+                                      :class="ch.action === 'added' ? 'aui-badge-success' : (ch.action === 'deleted' ? 'aui-badge-danger' : 'aui-badge-warning')"
+                                      x-text="ch.action === 'added' ? '{{ __('Ajoutée') }}' : (ch.action === 'deleted' ? '{{ __('Supprimée') }}' : '{{ __('Modifiée') }}')"></span>
                                 <span class="aui-badge aui-badge-info text-[9px]"
-                                      x-show="ch.external && ch.action !== 'external_yaml'">{{ __('Hors Studio') }}</span>
+                                      x-show="ch.external">{{ __('Hors Studio') }}</span>
                                 <span class="aui-badge aui-badge-neutral text-[10px]"
                                       x-text="ch.target_key ? (ch.scope + ' · ' + ch.target_key) : ch.scope"></span>
                                 <code class="text-[11px] font-semibold" style="color: var(--aui-text);" x-text="ch.slug"></code>
                                 <span class="aui-badge text-[9px]"
-                                      x-show="ch.action !== 'external_yaml'"
                                       :class="ch.is_implemented ? 'aui-badge-success' : 'aui-badge-warning'"
                                       x-text="ch.is_implemented ? '{{ addslashes(__('Implémenté')) }}' : '{{ addslashes(__("N'est pas implémenté")) }}'"></span>
                             </div>

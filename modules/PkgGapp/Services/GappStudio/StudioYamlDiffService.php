@@ -2,13 +2,12 @@
 
 namespace Modules\PkgGapp\Services\GappStudio;
 
-use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use Symfony\Component\Yaml\Yaml;
 
 /**
  * Calcule le diff directive par directive d'un fichier `gapp/entities/<Pkg>/<Entity>.yaml`
- * modifié hors Studio (VS Code / CLI) face à son dernier snapshot généré ou `git show HEAD:`.
+ * modifié hors Studio (VS Code / CLI) face à son dernier snapshot généré (100 % PHP, zéro dépendance Git/Apache).
  */
 class StudioYamlDiffService
 {
@@ -49,40 +48,23 @@ class StudioYamlDiffService
     }
 
     /**
-     * Charge le YAML de référence : snapshot généré en priorité, sinon `git show HEAD:...`.
+     * Charge le YAML de référence depuis le snapshot enregistré lors de la dernière génération.
      *
      * @return array<string, mixed>|null
      */
     public function loadBaselineDoc(string $pkg, string $entity): ?array
     {
         $snapPath = $this->getSnapshotPath($pkg, $entity);
-        if (is_file($snapPath)) {
-            try {
-                $parsed = Yaml::parseFile($snapPath);
-                return is_array($parsed) ? $parsed : [];
-            } catch (\Throwable) {
-                return null;
-            }
-        }
-
-        $repoBase = rtrim(str_replace('\\', '/', $this->yamlRepo->getBasePath()), '/');
-        $defaultBase = rtrim(str_replace('\\', '/', base_path('gapp')), '/');
-        if ($repoBase !== $defaultBase) {
+        if (!is_file($snapPath)) {
             return null;
         }
 
         try {
-            $relGitPath = "gapp/entities/{$pkg}/{$entity}.yaml";
-            $res = Process::path(base_path())->timeout(5)->run(['git', 'show', "HEAD:{$relGitPath}"]);
-            if ($res->successful() && trim($res->output()) !== '') {
-                $parsed = Yaml::parse($res->output());
-                return is_array($parsed) ? $parsed : [];
-            }
+            $parsed = Yaml::parseFile($snapPath);
+            return is_array($parsed) ? $parsed : [];
         } catch (\Throwable) {
-            // Git indisponible ou fichier non suivi
+            return null;
         }
-
-        return null;
     }
 
     /**

@@ -221,7 +221,10 @@ export function studioWorkspace() {
             try {
                 const res = await HttpClient.request(url, { method: 'POST', body: JSON.stringify(this.newFieldForm) });
                 this.closeNewFieldModal();
-                store.markModelDirty(store.currentModel.id, `Nouveau champ ${this.newFieldForm.name} créé`);
+                if (res?.data?.pending_changes) {
+                    store.applyPendingSummary(res.data.pending_changes);
+                }
+                store.appendLog(`[YAML] Nouveau champ ${this.newFieldForm.name} créé`);
                 await store.reloadWorkspace();
                 if (res?.data?.e_data_field_id) {
                     const created = (store.workspace?.fields || []).find((f) => Number(f.id) === Number(res.data.e_data_field_id));
@@ -272,11 +275,14 @@ export function studioWorkspace() {
             store.workspace.fields = fields.map((f, i) => ({ ...f, display_order: i + 1 }));
 
             try {
-                await HttpClient.request(store.urls.reorderField, {
+                const res = await HttpClient.request(store.urls.reorderField, {
                     method: 'POST',
                     body: JSON.stringify({ id: draggedId, ordre: toIdx + 1 }),
                 });
-                store.markModelDirty(store.currentModel?.id, `${store.currentModel?.name}.${moved.name}.displayOrder = ${toIdx + 1}`);
+                if (res?.pending_changes) {
+                    store.applyPendingSummary(res.pending_changes);
+                }
+                store.appendLog(`[YAML] ${store.currentModel?.name}.${moved.name}.display_order = ${toIdx + 1}`);
                 await store.reloadWorkspace();
                 Notifier.success(`Ordre mis à jour (${moved.translated_label || moved.name} #${toIdx + 1}).`);
             } catch (e) {

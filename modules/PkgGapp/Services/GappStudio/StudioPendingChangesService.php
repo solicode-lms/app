@@ -190,38 +190,27 @@ class StudioPendingChangesService
                 $lastGenTs = $this->getModelLastGeneratedAt($pkg, $modelName);
                 $yamlMtime = @filemtime($entityPath) ?: 0;
 
-                if ($lastGenTs !== null && $yamlMtime > ($lastGenTs + 3)) {
-                    $groupKey = "{$pkg}::{$modelName}";
-                    $baselineDoc = $this->yamlDiffService->loadBaselineDoc($pkg, $modelName);
-                    $currentDoc = is_array($modelEntry['entity_doc'] ?? null) ? $modelEntry['entity_doc'] : [];
+                if ($lastGenTs !== null && $yamlMtime <= ($lastGenTs + 3)) {
+                    // Entité déjà générée et à jour : amorcer silencieusement le snapshot si absent
+                    if (!is_file($this->yamlDiffService->getSnapshotPath($pkg, $modelName))) {
+                        $this->yamlDiffService->saveSnapshot($pkg, $modelName);
+                    }
+                    continue;
+                }
 
-                    $externalChanges = [];
-                    if ($baselineDoc !== null) {
-                        $externalChanges = $this->yamlDiffService->diffEntityDocs($baselineDoc, $currentDoc, $modelEntry, $yamlMtime);
-                        if ($externalChanges === []) {
-                            continue;
-                        }
-                    } else {
-                        $externalChanges = [[
-                            'change_key' => "external:{$pkg}:{$modelName}",
-                            'scope' => 'entity',
-                            'package_name' => $pkg,
-                            'model_name' => $modelName,
-                            'model_id' => (int) $modelEntry['id'],
-                            'field_id' => null,
-                            'target_key' => null,
-                            'slug' => "{$modelName}.yaml",
-                            'title_fr' => __('Fichier YAML modifié hors Studio'),
-                            'is_implemented' => true,
-                            'action' => 'external_yaml',
-                            'external' => true,
-                            'can_revert' => false,
-                            'old_preview' => 'Généré : ' . date('Y-m-d H:i', $lastGenTs),
-                            'new_preview' => 'Modifié : ' . date('Y-m-d H:i', $yamlMtime),
-                            'updated_at' => date('c', $yamlMtime),
-                        ]];
+                if ($lastGenTs !== null && $yamlMtime > ($lastGenTs + 3)) {
+                    $baselineDoc = $this->yamlDiffService->loadBaselineDoc($pkg, $modelName);
+                    if ($baselineDoc === null) {
+                        continue;
                     }
 
+                    $currentDoc = is_array($modelEntry['entity_doc'] ?? null) ? $modelEntry['entity_doc'] : [];
+                    $externalChanges = $this->yamlDiffService->diffEntityDocs($baselineDoc, $currentDoc, $modelEntry, $yamlMtime);
+                    if ($externalChanges === []) {
+                        continue;
+                    }
+
+                    $groupKey = "{$pkg}::{$modelName}";
                     if (!isset($groupsByKey[$groupKey])) {
                         $groupsByKey[$groupKey] = [
                             'group_key' => $groupKey,

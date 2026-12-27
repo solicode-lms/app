@@ -28,7 +28,7 @@ attributes:
   titre:
     table_visible: true
     sortable: true
-    display_order: 2
+    display_order: 3
     table_column_group: article
     table_column_order: 10
     required: true
@@ -37,7 +37,7 @@ attributes:
     widget: richtext
     filterable: true
   contenu:
-    display_order: 3
+    display_order: 2
     help: 'Rédigez le contenu complet de l’article (mise en forme riche).'
   est_publie:
     col_span: 6

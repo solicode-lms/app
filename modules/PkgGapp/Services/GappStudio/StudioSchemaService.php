@@ -11,10 +11,14 @@ use Modules\PkgGapp\App\Enums\FieldTypeEnum;
  */
 class StudioSchemaService
 {
+    private StudioPendingChangesService $pendingChangesService;
+
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,
         private readonly StudioMetadataService $metadataService,
+        ?StudioPendingChangesService $pendingChangesService = null,
     ) {
+        $this->pendingChangesService = $pendingChangesService ?? app(StudioPendingChangesService::class);
     }
 
     /**
@@ -31,6 +35,7 @@ class StudioSchemaService
 
         $entityDoc = $this->yamlRepo->readEntityYaml($model['package_name'], $model['name']);
         $entityDoc['entity'] = is_array($entityDoc['entity'] ?? null) ? $entityDoc['entity'] : [];
+        $beforeEntity = $entityDoc['entity'];
 
         if (!empty($data['generation_mode'])) {
             $mode = (string) $data['generation_mode'];
@@ -60,7 +65,35 @@ class StudioSchemaService
 
         $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $entityDoc);
 
-        return ['e_model_id' => $eModelId, 'saved_to_yaml' => true, 'pending_export' => false];
+        foreach (['generation', 'description', 'icon'] as $slug) {
+            $hadOld = array_key_exists($slug, $beforeEntity);
+            $oldVal = $hadOld ? $beforeEntity[$slug] : null;
+            $hasNew = array_key_exists($slug, $entityDoc['entity']);
+            $newVal = $hasNew ? $entityDoc['entity'][$slug] : null;
+            if ($hadOld === $hasNew && $oldVal === $newVal) {
+                continue;
+            }
+            $def = $this->yamlRepo->findDirectiveDefinition('entity', $slug);
+            $this->pendingChangesService->recordChange([
+                'scope' => 'entity',
+                'package_name' => (string) $model['package_name'],
+                'model_name' => (string) $model['name'],
+                'slug' => $slug,
+                'title_fr' => (string) ($def['title_fr'] ?? $slug),
+                'is_implemented' => (bool) ($def['is_implemented'] ?? false),
+                'had_old_value' => $hadOld,
+                'old_value' => $oldVal,
+                'has_new_value' => $hasNew,
+                'new_value' => $newVal,
+            ]);
+        }
+
+        return [
+            'e_model_id' => $eModelId,
+            'saved_to_yaml' => true,
+            'pending_export' => false,
+            'pending_changes' => $this->pendingChangesService->getPendingSummary(),
+        ];
     }
 
     /**
@@ -186,6 +219,23 @@ class StudioSchemaService
         $entityDoc['attributes'][$columnName] = $attrs;
         $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $entityDoc);
 
+        foreach ($attrs as $slug => $val) {
+            $def = $this->yamlRepo->findDirectiveDefinition('attribute', (string) $slug);
+            $this->pendingChangesService->recordChange([
+                'scope' => 'attribute',
+                'package_name' => (string) $model['package_name'],
+                'model_name' => (string) $model['name'],
+                'target_key' => $columnName,
+                'slug' => (string) $slug,
+                'title_fr' => (string) ($def['title_fr'] ?? $slug),
+                'is_implemented' => (bool) ($def['is_implemented'] ?? true),
+                'had_old_value' => false,
+                'old_value' => null,
+                'has_new_value' => true,
+                'new_value' => $val,
+            ]);
+        }
+
         $reloadedModel = $this->yamlRepo->findModelById($eModelId);
         $createdFieldId = 0;
         foreach (($reloadedModel['fields'] ?? []) as $f) {
@@ -195,7 +245,13 @@ class StudioSchemaService
             }
         }
 
-        return ['e_data_field_id' => $createdFieldId, 'e_model_id' => $eModelId, 'saved_to_yaml' => true, 'pending_export' => false];
+        return [
+            'e_data_field_id' => $createdFieldId,
+            'e_model_id' => $eModelId,
+            'saved_to_yaml' => true,
+            'pending_export' => false,
+            'pending_changes' => $this->pendingChangesService->getPendingSummary(),
+        ];
     }
 
     /**
@@ -238,15 +294,47 @@ class StudioSchemaService
         array_splice($fields, $targetIdx, 0, [$moved]);
 
         $entityDoc = $this->yamlRepo->readEntityYaml($model['package_name'], $model['name']);
+        $displayOrderDef = $this->yamlRepo->findDirectiveDefinition('attribute', 'display_order');
+        $changedOrders = [];
+
         foreach ($fields as $pos => $f) {
             $sec = !empty($f['is_relation']) ? 'relations' : 'attributes';
+            $scope = !empty($f['is_relation']) ? 'relation' : 'attribute';
             $key = (string) $f['key'];
             $entityDoc[$sec][$key] = is_array($entityDoc[$sec][$key] ?? null) ? $entityDoc[$sec][$key] : [];
-            $entityDoc[$sec][$key]['display_order'] = $pos + 1;
+            $hadOld = array_key_exists('display_order', $entityDoc[$sec][$key]);
+            $oldOrder = $hadOld ? $entityDoc[$sec][$key]['display_order'] : null;
+            $newOrder = $pos + 1;
+
+            if (!$hadOld || (int) $oldOrder !== $newOrder) {
+                $changedOrders[] = [
+                    'scope' => $scope,
+                    'package_name' => (string) $model['package_name'],
+                    'model_name' => (string) $model['name'],
+                    'target_key' => $key,
+                    'slug' => 'display_order',
+                    'title_fr' => (string) ($displayOrderDef['title_fr'] ?? 'Ordre global d\'affichage'),
+                    'is_implemented' => (bool) ($displayOrderDef['is_implemented'] ?? true),
+                    'had_old_value' => $hadOld,
+                    'old_value' => $oldOrder,
+                    'has_new_value' => true,
+                    'new_value' => $newOrder,
+                ];
+            }
+            $entityDoc[$sec][$key]['display_order'] = $newOrder;
         }
 
         $this->yamlRepo->writeEntityYaml($model['package_name'], $model['name'], $entityDoc);
 
-        return ['e_model_id' => (int) $model['id'], 'ordre' => $targetIdx + 1, 'saved_to_yaml' => true];
+        foreach ($changedOrders as $chg) {
+            $this->pendingChangesService->recordChange($chg);
+        }
+
+        return [
+            'e_model_id' => (int) $model['id'],
+            'ordre' => $targetIdx + 1,
+            'saved_to_yaml' => true,
+            'pending_changes' => $this->pendingChangesService->getPendingSummary(),
+        ];
     }
 }

@@ -670,5 +670,24 @@ class GappStudioTest extends TestCase
         $pendingService->revertChange($suffixChange['change_key']);
         $afterExtRevert = $repo->readEntityYaml('PkgBlog', 'Article');
         $this->assertArrayNotHasKey('suffix', $afterExtRevert['attributes']['titre'] ?? []);
+
+        // 7. Réordonnancement glisser-déposer (`reorderField`) enregistre bien les changements `display_order`
+        $this->actingAs($gappUser)
+            ->postJson(route('gappStudio.reorderField'), [
+                'id' => $titreField['id'],
+                'ordre' => 4,
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+
+        $afterReorder = $this->actingAs($gappUser)
+            ->getJson(route('gappStudio.pendingChanges'))
+            ->assertStatus(200)
+            ->json('pending_changes');
+
+        $this->assertGreaterThan(0, (int) ($afterReorder['total_changes'] ?? 0));
+        $artReorderGroup = collect($afterReorder['groups'])->firstWhere('model_name', 'Article');
+        $this->assertNotNull($artReorderGroup);
+        $this->assertNotNull(collect($artReorderGroup['changes'])->firstWhere('slug', 'display_order'));
     }
 }
