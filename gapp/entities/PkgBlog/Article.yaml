@@ -19,7 +19,7 @@ attributes:
     display_order: 1
     required: true
   titre:
-    col_span: 6
+    col_span: 12
     table_visible: true
     sortable: true
     display_order: 2

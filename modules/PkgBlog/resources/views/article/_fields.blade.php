@@ -69,7 +69,7 @@
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-                <div class="md:col-span-6" x-show="canEditField('titre')">
+                <div class="md:col-span-12" x-show="canEditField('titre')">
                     <div class="mb-1 flex items-center gap-2">
                         <input
                             x-show="mode === 'bulk'"
