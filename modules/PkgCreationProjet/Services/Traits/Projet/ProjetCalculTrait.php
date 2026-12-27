@@ -30,7 +30,7 @@ trait ProjetCalculTrait
                 $calculated['travail_a_faire'] = $session->description_projet;
                 $calculated['critere_de_travail'] = $session->contraintes_projet;
 
-                if (!empty($session->filiere_id)) {
+                if (empty($data['filiere_id']) && !empty($session->filiere_id)) {
                     $calculated['filiere_id'] = (int) $session->filiere_id;
                 }
             }

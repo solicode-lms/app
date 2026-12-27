@@ -58,7 +58,7 @@ class BaseProjetController extends CrudController
     protected array $booleanFields = ['is_auto_insert_chapitres', 'is_auto_calcule_note_realisation', 'is_session_formation'];
     protected array $defaultFormValues = [
         'filiere_id' => '',
-        'ordre' => '',
+        'ordre' => 1,
         'groupe_id' => '',
         'session_formation_id' => '',
         'titre' => '',
@@ -83,12 +83,12 @@ class BaseProjetController extends CrudController
     protected ApprenantService $apprenantService;
     protected TacheService $tacheService;
     protected UniteApprentissageService $uniteApprentissageService;
+    protected SysColorService $sysColorService;
     protected PhaseProjetService $phaseProjetService;
     protected PhaseEvaluationService $phaseEvaluationService;
     protected ChapitreService $chapitreService;
-    protected LivrableService $livrableService;
-    protected SysColorService $sysColorService;
     protected MobilisationUaService $mobilisationUaService;
+    protected LivrableService $livrableService;
     protected RealisationProjetService $realisationProjetService;
     protected TacheAffectationService $tacheAffectationService;
     protected AffectationProjetService $affectationProjetService;
@@ -109,12 +109,12 @@ class BaseProjetController extends CrudController
         ApprenantService $apprenantService,
         TacheService $tacheService,
         UniteApprentissageService $uniteApprentissageService,
+        SysColorService $sysColorService,
         PhaseProjetService $phaseProjetService,
         PhaseEvaluationService $phaseEvaluationService,
         ChapitreService $chapitreService,
-        LivrableService $livrableService,
-        SysColorService $sysColorService,
         MobilisationUaService $mobilisationUaService,
+        LivrableService $livrableService,
         RealisationProjetService $realisationProjetService,
         TacheAffectationService $tacheAffectationService,
         AffectationProjetService $affectationProjetService,
@@ -133,12 +133,12 @@ class BaseProjetController extends CrudController
         $this->apprenantService = $apprenantService;
         $this->tacheService = $tacheService;
         $this->uniteApprentissageService = $uniteApprentissageService;
+        $this->sysColorService = $sysColorService;
         $this->phaseProjetService = $phaseProjetService;
         $this->phaseEvaluationService = $phaseEvaluationService;
         $this->chapitreService = $chapitreService;
-        $this->livrableService = $livrableService;
-        $this->sysColorService = $sysColorService;
         $this->mobilisationUaService = $mobilisationUaService;
+        $this->livrableService = $livrableService;
         $this->realisationProjetService = $realisationProjetService;
         $this->tacheAffectationService = $tacheAffectationService;
         $this->affectationProjetService = $affectationProjetService;
@@ -185,17 +185,17 @@ class BaseProjetController extends CrudController
             'tacheAffectationPermissions' => $this->buildEntityPermissions('tacheAffectation'),
             'uniteApprentissages' => $this->uniteApprentissageService->allForSelect(),
             'mobilisationUaPermissions' => $this->buildEntityPermissions('mobilisationUa'),
+            'sysColors' => $this->sysColorService->allForSelect(),
+            'equipeProjetPermissions' => $this->buildEntityPermissions('equipeProjet'),
             'projets' => $this->projetService->allForSelect(),
-            'equipeProjets' => EquipeProjet::with('sysColor')->get(),
             'phaseProjets' => $this->phaseProjetService->allForSelect(),
             'phaseEvaluations' => $this->phaseEvaluationService->allForSelect(),
             'chapitres' => $this->chapitreService->allForSelect(),
+            'mobilisationUas' => $this->mobilisationUaService->allForSelect(),
             'projetOrigineNotes' => $this->projetService->allForSelect(),
             'livrables' => $this->livrableService->allForSelect(),
             'tachePermissions' => $this->buildEntityPermissions('tache'),
-            'sysColors' => $this->sysColorService->allForSelect(),
-            'equipeProjetPermissions' => $this->buildEntityPermissions('equipeProjet'),
-            'mobilisationUas' => $this->mobilisationUaService->allForSelect(),
+            'equipeProjets' => EquipeProjet::with('sysColor')->get(),
             'etatRealisationTaches' => EtatRealisationTache::with('sysColor')->orderBy('ordre')->get(),
             'realisationProjets' => $this->realisationProjetService->allForSelect(),
             'tacheAffectations' => $this->tacheAffectationService->allForSelect(),

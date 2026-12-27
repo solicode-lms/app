@@ -936,6 +936,65 @@ class MenuItemService extends BaseMenuItemService
         return false;
     }
 
+    /**
+     * Résout le fil d'Ariane de l'écran courant depuis les `MenuItem` actifs de l'utilisateur.
+     *
+     * @return array<int, array{label: string, url?: string}>|null
+     */
+    public function resolveCurrentBreadcrumb(?User $user = null): ?array
+    {
+        if (!$user || !$this->hasMenuItemsTable()) {
+            return null;
+        }
+
+        $activeRoleService = app(ActiveRoleService::class);
+        $activeRole = $activeRoleService->getActiveRole($user);
+
+        $roles = $activeRole !== null
+            ? $user->roles()->where('roles.name', $activeRole)->get()
+            : $activeRoleService->getAvailableRoles($user);
+
+        if ($roles->isEmpty()) {
+            return null;
+        }
+
+        $items = MenuItem::query()
+            ->with('parent')
+            ->whereIn('role_id', $roles->pluck('id')->all())
+            ->where('is_active', true)
+            ->orderByRaw('CASE WHEN parent_id IS NOT NULL THEN 0 ELSE 1 END')
+            ->orderBy('ordre')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (MenuItem $item) => $this->isItemAccessible($item, $user, $activeRoleService) && $this->matchesCurrentUrl($item))
+            ->values();
+
+        if ($items->isEmpty()) {
+            return null;
+        }
+
+        /** @var MenuItem $matched */
+        $matched = $items->firstWhere('parent_id', '!=', null) ?? $items->first();
+
+        if ($matched->parent) {
+            return [
+                [
+                    'label' => (string) $matched->parent->label,
+                    'url' => $this->resolveItemUrl($matched->parent, $user),
+                ],
+                [
+                    'label' => (string) $matched->label,
+                ],
+            ];
+        }
+
+        return [
+            [
+                'label' => (string) $matched->label,
+            ],
+        ];
+    }
+
     protected function hasMenuItemsTable(): bool
     {
         try {

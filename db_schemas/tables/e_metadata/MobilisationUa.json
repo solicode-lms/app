@@ -584,12 +584,6 @@
         "e_metadata_definition_reference": "dataCalcul"
     },
     {
-        "reference": "mobilisation_uas_hasMany_taches_mobilisation_ua_id_editHasMany",
-        "value_boolean": 1,
-        "e_data_field_reference": "mobilisation_uas_hasMany_taches_mobilisation_ua_id",
-        "e_metadata_definition_reference": "editHasMany"
-    },
-    {
         "reference": "mobilisation_uas_hasMany_taches_mobilisation_ua_id_displayOrder",
         "value_integer": 12,
         "e_data_field_reference": "mobilisation_uas_hasMany_taches_mobilisation_ua_id",

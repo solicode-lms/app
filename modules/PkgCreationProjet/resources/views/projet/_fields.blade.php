@@ -52,7 +52,7 @@
         'immutableFields' => ['filiere_id', 'groupe_id', 'session_formation_id'],
         'readOnlyFields' => [],
         'computedFields' => [
-            'session_formation_id' => ['targets' => ['titre', 'travail_a_faire', 'critere_de_travail']],
+            'session_formation_id' => ['targets' => ['filiere_id', 'titre', 'travail_a_faire', 'critere_de_travail']],
         ],
         'editableFields' => $editableFields ?? [],
         'editOnFullScreen' => true,
@@ -60,7 +60,7 @@
         'localStorageFields' => ['is_auto_insert_chapitres', 'is_auto_calcule_note_realisation'],
         'defaultFields' => [
             'filiere_id' => '',
-            'ordre' => '',
+            'ordre' => 1,
             'groupe_id' => '',
             'session_formation_id' => '',
             'titre' => '',

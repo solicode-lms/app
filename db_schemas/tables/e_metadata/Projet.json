@@ -1204,6 +1204,7 @@
         "reference": "Projet_session_formation_id_computedTargets",
         "value_json": {
             "targets": [
+                "filiere_id",
                 "titre",
                 "travail_a_faire",
                 "critere_de_travail"
@@ -1259,5 +1260,11 @@
         ],
         "e_model_reference": "projets",
         "e_metadata_definition_reference": "systemContextScope"
+    },
+    {
+        "reference": "Projet_ordre_defaultValue",
+        "value_string": "1",
+        "e_data_field_reference": "Projet_ordre",
+        "e_metadata_definition_reference": "defaultValue"
     }
 ]

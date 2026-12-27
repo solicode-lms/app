@@ -3,6 +3,11 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'mobilisationUa';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 2;
+    if (!in_array('unite_apprentissage_id', $lockedFields, true)) {
+        $visibleColCount++;
+    }
 @endphp
 
 @section('mobilisationUa-table')
@@ -22,6 +27,7 @@
                             >
                         </template>
                     </th>
+                    @if(!in_array('unite_apprentissage_id', $lockedFields ?? [], true))
                     <th :class="sortClass('unite_apprentissage_id')" @click="toggleSort('unite_apprentissage_id')">
                         <span class="inline-flex items-center gap-1.5">
                             <span>{{ ucfirst(__('PkgCompetences::uniteApprentissage.singular')) }}</span>
@@ -29,6 +35,7 @@
                                :class="sort === 'unite_apprentissage_id' ? (dir === 'asc' ? 'fa-sort-up opacity-100' : 'fa-sort-down opacity-100') : 'fa-sort'"></i>
                         </span>
                     </th>
+                    @endif
                     <th class="text-right crud-actions-header">{{ __('Core::msg.action') }}</th>
                 </tr>
             </thead>
@@ -36,7 +43,7 @@
                 @section('mobilisationUa-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 3 : 3 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -64,6 +71,7 @@
                             </template>
                         </td>
 
+                        @if(!in_array('unite_apprentissage_id', $lockedFields ?? [], true))
                         <td>
                                 @if(view()->exists('PkgCreationProjet::mobilisationUa.custom.columns.unite_apprentissage_id'))
                                     @include('PkgCreationProjet::mobilisationUa.custom.columns.unite_apprentissage_id')
@@ -71,6 +79,7 @@
                                     <span x-text="item.unite_apprentissage_id || '—'"></span>
                                 @endif
                         </td>
+                        @endif
 
                         <td class="text-right crud-actions-cell">
                             <div class="flex items-center justify-end gap-1.5">

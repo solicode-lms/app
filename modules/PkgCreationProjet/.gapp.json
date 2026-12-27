@@ -4,13 +4,13 @@
     "MobilisationUa": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T12:22:03.085Z",
+      "updated_at": "2026-12-27T17:46:48.213Z",
       "generation_mode": "full_crud"
     },
     "Projet": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-26T20:44:51.956Z",
+      "updated_at": "2026-12-27T17:46:56.802Z",
       "generation_mode": "full_crud"
     },
     "Livrable": {

@@ -14,7 +14,7 @@
     $resolvedInlineFields = $inlineFields ?? ['ordre', 'titre'];
     $defaultViewType = $isMany ? 'table' : ($viewType ?? 'table');
 
-    $resolvedFilters = (!$isMany && !empty($filters)) ? $filters : [
+    $resolvedFilters = (!$isMany && isset($filters)) ? $filters : [
         ...(!$isMany ? [[
             'field' => 'filiere_id',
             'placeholder' => __('PkgFormation::filiere.plural'),
@@ -305,7 +305,7 @@
             </div>
 
             <div x-show="viewType === 'table'">
-                @include('PkgCreationProjet::projet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug])
+                @include('PkgCreationProjet::projet._table', ['isMany' => $isMany, 'channelSlug' => $channelSlug, 'lockedFields' => $lockedFields])
             </div>
 
             <div x-show="viewType === 'widgets'" x-cloak>
@@ -421,23 +421,6 @@
     @include('PkgCreationProjet::mobilisationUa._show', [
         'channel' => 'projet.mobilisationUas',
         'modalIdPrefix' => 'projet-mobilisationUas',
-    ])
-    @include('PkgCreationTache::tache._fields', [
-        'channel' => 'mobilisationUa.taches',
-        'modalIdPrefix' => 'mobilisationUa-taches',
-        'lockedFields' => ['mobilisation_ua_id'],
-        'editableFields' => [],
-        'projets' => $projets ?? collect(),
-        'equipeProjets' => $equipeProjets ?? collect(),
-        'phaseProjets' => $phaseProjets ?? collect(),
-        'phaseEvaluations' => $phaseEvaluations ?? collect(),
-        'chapitres' => $chapitres ?? collect(),
-        'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
-        'livrables' => $livrables ?? collect(),
-    ])
-    @include('PkgCreationTache::tache._show', [
-        'channel' => 'mobilisationUa.taches',
-        'modalIdPrefix' => 'mobilisationUa-taches',
     ])
     @include('PkgCreationProjet::equipeProjet._fields', [
         'channel' => 'projet.equipeProjets',

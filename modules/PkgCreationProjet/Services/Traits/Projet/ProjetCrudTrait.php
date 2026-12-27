@@ -16,6 +16,7 @@ trait ProjetCrudTrait
     public function createInstance(array $data = [])
     {
         $projet = parent::createInstance($data);
+        $projet->ordre ??= 1;
 
         // Pré-remplir le groupe et la filière uniquement si le formateur n'a qu'un seul groupe
         $user = \Illuminate\Support\Facades\Auth::user();
@@ -64,7 +65,9 @@ trait ProjetCrudTrait
         // Insertion en tête : le nouveau projet prend l'ordre 1 (si la colonne existe)
         // Le framework (CrudCreateTrait + OrdreTraite) décalera automatiquement les autres projets
         if ($this->hasOrdreColumn()) {
-            $data['ordre'] = 1;
+            $data['ordre'] = (isset($data['ordre']) && $data['ordre'] !== '' && $data['ordre'] !== null)
+                ? (int) $data['ordre']
+                : 1;
         }
 
         // Si formateur_id n'est pas spécifié, résolution stateless depuis l'utilisateur connecté
@@ -135,7 +138,7 @@ trait ProjetCrudTrait
     /**
      * Réordonne toutes les tâches d'un projet en fonction de l'ordre de leur phase.
      */
-    protected function reorderTasksByPhase($projetId)
+    public function reorderTasksByPhase(int $projetId): void
     {
         $taches = \Modules\PkgCreationTache\Models\Tache::where('projet_id', $projetId)
             ->join('phase_projets', 'taches.phase_projet_id', '=', 'phase_projets.id')

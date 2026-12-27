@@ -5,6 +5,7 @@ namespace Modules\PkgCreationProjet\Services\Traits\MobilisationUa;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgCompetences\Models\UniteApprentissage;
 use Modules\PkgCreationProjet\Models\MobilisationUa;
+use Modules\PkgCreationProjet\Services\ProjetService;
 use Modules\PkgCreationTache\Models\Tache;
 use Modules\PkgCreationTache\Services\TacheService;
 
@@ -127,6 +128,9 @@ trait MobilisationUaCrudTrait
             }
 
             $this->syncN2N3TasksWithMobilisedUa($item->projet_id);
+            if ($item->projet_id) {
+                app(ProjetService::class)->reorderTasksByPhase((int) $item->projet_id);
+            }
         }
     }
 
@@ -138,6 +142,9 @@ trait MobilisationUaCrudTrait
         if ($item instanceof MobilisationUa && isset($item->projet)) {
             $item->projet->touch();
             $this->syncN2N3TasksWithMobilisedUa($item->projet_id);
+            if ($item->projet_id) {
+                app(ProjetService::class)->reorderTasksByPhase((int) $item->projet_id);
+            }
         }
     }
 
@@ -147,6 +154,7 @@ trait MobilisationUaCrudTrait
     public function destroy($id)
     {
         $mobilisation = $this->find($id);
+        $projetId = $mobilisation?->projet_id;
 
         if ($mobilisation) {
             $this->deleteAssociatedTasks($mobilisation);
@@ -159,7 +167,10 @@ trait MobilisationUaCrudTrait
                 $mobilisation->projet->touch();
             }
 
-            $this->syncN2N3TasksWithMobilisedUa($mobilisation->projet_id);
+            $this->syncN2N3TasksWithMobilisedUa($projetId);
+            if ($projetId) {
+                app(ProjetService::class)->reorderTasksByPhase((int) $projetId);
+            }
         }
 
         return $result;

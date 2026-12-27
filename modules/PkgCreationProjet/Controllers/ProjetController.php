@@ -52,6 +52,7 @@ class ProjetController extends BaseProjetController
         $instance = $this->projetService->createInstance();
 
         return array_merge(parent::defaultFormFields(), [
+            'ordre' => $instance->ordre ?? 1,
             'filiere_id' => $instance->filiere_id ?? '',
             'groupe_id' => $instance->groupe_id ?? '',
             'is_auto_insert_chapitres' => (bool) ($instance->is_auto_insert_chapitres ?? false),

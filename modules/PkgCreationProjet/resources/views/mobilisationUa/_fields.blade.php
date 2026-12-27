@@ -9,16 +9,7 @@
     $formModalConfig = [
         'entity' => 'mobilisationUa',
         'channel' => $channel,
-        'afterCreateAction' => 'edit',
-        'editHasMany' => true,
-        'hasMany' => [
-            [
-                'channel' => 'mobilisationUa.taches',
-                'foreignKey' => 'mobilisation_ua_id',
-                'tab' => 'taches',
-            ],
-        ],
-        'width' => 1050,
+        'afterCreateAction' => 'close',
         'createTitle' => __('Core::msg.add') . ' : ' . __('PkgCreationProjet::mobilisationUa.singular'),
         'editTitlePrefix' => __('Core::msg.edit') . ' : ' . __('PkgCreationProjet::mobilisationUa.singular'),
         'bulkTitlePrefix' => __('PkgCreationProjet::mobilisationUa.singular') . ' : ' . __('Core::msg.edition_en_masse'),
@@ -54,37 +45,11 @@
     id="{{ $modalIdPrefix }}-form-modal"
     name="{{ $modalIdPrefix }}-form"
     :title="__('Core::msg.add') . ' : ' . __('PkgCreationProjet::mobilisationUa.singular')"
-    size="xl"
+    size="lg"
     :flush="true"
 >
     <div x-data='entityFormModal(@json($formModalConfig))' x-cloak class="flex min-h-0 flex-1 flex-col">
-        {{-- Onglets fixes disponibles dès que l'entité existe (mode Édition) --}}
-        <div x-show="mode === 'edit'"
-             x-cloak
-             class="flex shrink-0 items-center gap-1 border-b px-5 pt-2"
-             style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);">
-            <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'main'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
-                    @click="activeTab = 'main'">
-                <i class="fas  fa-seedling"></i>
-                <span>{{ __('PkgCreationProjet::mobilisationUa.singular') }}</span>
-            </button>
-            <button type="button"
-                    class="-mb-px inline-flex items-center gap-2 border-b-2 px-3.5 py-2 text-xs font-medium transition-colors"
-                    :style="activeTab === 'taches'
-                        ? { borderColor: 'var(--aui-brand)', color: 'var(--aui-brand)' }
-                        : { borderColor: 'transparent', color: 'var(--aui-text-secondary)' }"
-                    @click="activeTab = 'taches'">
-                <i class="fas fa-tasks"></i>
-                <span>{{ __('PkgCreationTache::tache.plural') }}</span>
-            </button>
-        </div>
-
         <div data-aui-modal-body class="flex-1 overflow-y-auto p-5">
-        <div x-show="activeTab === 'main'">
         <form id="{{ $modalIdPrefix }}-form"
               class="crud-form custom-form space-y-4"
               @submit.prevent="submit()"
@@ -129,6 +94,9 @@
                         class="aui-select select2"
                         :class="{ 'aui-input-error': errors.unite_apprentissage_id }"
                         :required="mode !== 'bulk'"
+                        data-scope-edit-source-field="projet_id"
+                        data-scope-edit-api-url="{{ \Illuminate\Support\Facades\Route::has('uniteApprentissages.getData') ? route('uniteApprentissages.getData') : '' }}"
+                        data-scope-edit-filter="projet_id"
                         :disabled="isLocked('unite_apprentissage_id') || isReadOnly('unite_apprentissage_id')"
                     >
                         <option value="">{{ __('Sélectionnez une option') }}</option>
@@ -317,28 +285,7 @@
         </form>
         </div>
 
-        {{-- Onglet secondaire : Sous-CRUD imbriqué (hors <form> pour HTML valide) --}}
-        <div x-show="mode === 'edit' && activeTab === 'taches'" x-cloak>
-            @include('PkgCreationTache::tache._index', [
-                'isMany' => true,
-                'channel' => 'mobilisationUa.taches',
-                'modalIdPrefix' => 'mobilisationUa-taches',
-                'includeModals' => false,
-                'lockedFields' => ['mobilisation_ua_id'],
-                'projets' => $projets ?? collect(),
-                'equipeProjets' => $equipeProjets ?? collect(),
-                'phaseProjets' => $phaseProjets ?? collect(),
-                'phaseEvaluations' => $phaseEvaluations ?? collect(),
-                'chapitres' => $chapitres ?? collect(),
-                'mobilisationUas' => $mobilisationUas ?? collect(),
-                'projetOrigineNotes' => $projetOrigineNotes ?? collect(),
-                'livrables' => $livrables ?? collect(),
-                'tachePermissions' => $tachePermissions ?? ($permissions ?? []),
-            ])
-        </div>
-        </div>
-
-        <div class="aui-modal-footer justify-between" x-show="activeTab === 'main'">
+        <div class="aui-modal-footer justify-between">
             <span class="hidden text-xs sm:inline-flex sm:items-center sm:gap-1" style="color: var(--aui-text-muted);">
                 <kbd class="aui-kbd">Ctrl</kbd>+<kbd class="aui-kbd">S</kbd>
                 <span>{{ __('pour enregistrer') }}</span>
@@ -354,13 +301,6 @@
                     <span x-text="mode === 'create' ? '{{ __('Core::msg.add') }}' : '{{ __('Core::msg.edit') }}'"></span>
                 </button>
             </div>
-        </div>
-
-        <div class="aui-modal-footer" x-show="mode === 'edit' && activeTab !== 'main'" x-cloak>
-            <button type="button" class="aui-btn aui-btn-secondary" @click="close()">
-                <i class="fas fa-times"></i>
-                <span>{{ __('Fermer') }}</span>
-            </button>
         </div>
     </div>
 </x-ui.modal>

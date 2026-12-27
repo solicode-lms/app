@@ -34,7 +34,6 @@ class BaseProjetSeeder extends Seeder
             'Import' => ['import'],
             'Export' => ['export'],
             'clonerProjet' => ['clonerProjet'],
-            
         ];
 
     public function run(): void

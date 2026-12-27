@@ -1,4 +1,5 @@
 import { AutoRefreshController } from '../core/AutoRefreshController';
+import { shouldRefreshFromChildEvent } from '../core/GridEventPropagation';
 import { HttpClient } from '../core/HttpClient';
 import { InlineCellEditor } from '../core/InlineCellEditor';
 import { Notifier } from '../core/Notifier';
@@ -301,28 +302,42 @@ export function dataGrid(config = {}) {
 
             window.addEventListener('gapp:saved', async (event) => {
                 const detail = event.detail || {};
-                const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
-                if (!matches) return;
+                const relation = shouldRefreshFromChildEvent(detail, {
+                    entity: this.entity,
+                    channel: this.channel,
+                    isMany: this.isMany,
+                    scope: this.scope,
+                });
+                if (!relation) return;
 
-                if (detail.mode === 'bulk') {
+                if (relation === 'self' && detail.mode === 'bulk') {
                     this.selectedIds = [];
                 }
 
-                if (detail.traitement_token) {
-                    await this.trackJobIfNeeded(detail);
+                if (relation === 'self' && detail.traitement_token) {
+                    await this.trackJobIfNeeded(detail, 'gapp:saved');
                 } else {
                     this.lastVersion = null;
                     await this.fetchItems(false, { silent: true }).catch(() => {});
-                    await this.refreshNotifications();
+                    if (relation === 'self') {
+                        await this.refreshNotifications();
+                    }
                 }
             });
 
             window.addEventListener('gapp:deleted', async (event) => {
                 const detail = event.detail || {};
-                const matches = detail.channel ? detail.channel === this.channel : detail.entity === this.entity;
-                if (matches) {
-                    this.lastVersion = null;
-                    await this.fetchItems(false, { silent: true }).catch(() => {});
+                const relation = shouldRefreshFromChildEvent(detail, {
+                    entity: this.entity,
+                    channel: this.channel,
+                    isMany: this.isMany,
+                    scope: this.scope,
+                });
+                if (!relation) return;
+
+                this.lastVersion = null;
+                await this.fetchItems(false, { silent: true }).catch(() => {});
+                if (relation === 'self') {
                     await this.refreshNotifications();
                 }
             });
@@ -730,9 +745,12 @@ export function dataGrid(config = {}) {
                     }
                 }
                 Notifier.success('Modification enregistrée.');
+                window.dispatchEvent(new CustomEvent('gapp:saved', {
+                    detail: { entity: this.entity, channel: this.channel, mode: 'inline' },
+                }));
 
                 if (res?.traitement_token) {
-                    this.trackJobIfNeeded(res).catch(() => {});
+                    this.trackJobIfNeeded(res, 'gapp:saved').catch(() => {});
                 } else {
                     this.fetchItems(false, { silent: true }).catch(() => {});
                 }
@@ -865,7 +883,7 @@ export function dataGrid(config = {}) {
         },
 
         async updateItemAttributes(item, attributes = {}) {
-            if (!item?.id || !this.urls.updateAttributes) return;
+            if (!item?.id || !this.urls.updateAttributes) return false;
             try {
                 const res = await HttpClient.post(this.urls.updateAttributes, {
                     id: item.id,
@@ -873,12 +891,14 @@ export function dataGrid(config = {}) {
                 });
                 Notifier.success(res.message || 'Mise à jour réussie.');
                 if (res?.traitement_token) {
-                    await this.trackJobIfNeeded(res);
+                    await this.trackJobIfNeeded(res, 'gapp:saved');
                 } else {
                     await this.fetchItems(false, { silent: true }).catch(() => {});
                 }
+                return true;
             } catch (error) {
                 Notifier.error(error.message || 'Impossible de mettre à jour les attributs.');
+                return false;
             }
         },
 
@@ -972,6 +992,9 @@ export function dataGrid(config = {}) {
                     });
                     Notifier.success(res.message || 'Ordre mis à jour.');
                     await this.fetchItems(false, { silent: true }).catch(() => {});
+                    window.dispatchEvent(new CustomEvent('gapp:saved', {
+                        detail: { entity: this.entity, channel: this.channel, mode: 'inline' },
+                    }));
                 } catch (error) {
                     this.items = previousItems;
                     Notifier.error(error.message || 'Impossible de réordonner les éléments.');
@@ -995,7 +1018,14 @@ export function dataGrid(config = {}) {
 
             this.dragOrdre.saving = true;
             try {
-                await this.updateItemAttributes(draggedItem, { ordre: targetOrdre });
+                const updated = await this.updateItemAttributes(draggedItem, { ordre: targetOrdre });
+                if (updated) {
+                    window.dispatchEvent(new CustomEvent('gapp:saved', {
+                        detail: { entity: this.entity, channel: this.channel, mode: 'inline' },
+                    }));
+                } else {
+                    this.items = previousItems;
+                }
             } catch (_) {
                 this.items = previousItems;
             } finally {
@@ -1016,7 +1046,7 @@ export function dataGrid(config = {}) {
             return '';
         },
 
-        async trackJobIfNeeded(response) {
+        async trackJobIfNeeded(response, eventName = 'gapp:saved') {
             const token = response?.traitement_token;
             if (!token) return;
 
@@ -1032,6 +1062,9 @@ export function dataGrid(config = {}) {
                         this.jobProgress = { active: false, label: '', progress: 100 };
                         await this.fetchItems(false, { silent: true }).catch(() => {});
                         await this.refreshNotifications();
+                        window.dispatchEvent(new CustomEvent(eventName, {
+                            detail: { entity: this.entity, channel: this.channel, mode: 'inline' },
+                        }));
                     },
                     onError: (msg) => {
                         this.jobProgress = { active: false, label: '', progress: 0 };
@@ -1336,10 +1369,11 @@ export function dataGrid(config = {}) {
                 const res = await HttpClient.delete(url);
                 Notifier.success(res.message || 'Suppression effectuée avec succès.');
                 if (res?.traitement_token) {
-                    await this.trackJobIfNeeded(res);
+                    await this.trackJobIfNeeded(res, 'gapp:deleted');
                 } else {
-                    await this.fetchItems(false, { silent: true }).catch(() => {});
-                    await this.refreshNotifications();
+                    window.dispatchEvent(new CustomEvent('gapp:deleted', {
+                        detail: { entity: this.entity, channel: this.channel },
+                    }));
                 }
             } catch (error) {
                 Notifier.error(error.message || 'Erreur lors de la suppression.');
@@ -1363,10 +1397,11 @@ export function dataGrid(config = {}) {
                 Notifier.success(res.message || 'Éléments supprimés avec succès.');
                 this.selectedIds = [];
                 if (res?.traitement_token) {
-                    await this.trackJobIfNeeded(res);
+                    await this.trackJobIfNeeded(res, 'gapp:deleted');
                 } else {
-                    await this.fetchItems(false, { silent: true }).catch(() => {});
-                    await this.refreshNotifications();
+                    window.dispatchEvent(new CustomEvent('gapp:deleted', {
+                        detail: { entity: this.entity, channel: this.channel },
+                    }));
                 }
             } catch (error) {
                 Notifier.error(error.message || 'Erreur lors de la suppression groupée.');

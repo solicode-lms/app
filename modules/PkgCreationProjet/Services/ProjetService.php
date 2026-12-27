@@ -5,10 +5,13 @@ namespace Modules\PkgCreationProjet\Services;
 use App\Helpers\TextHelper;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Services\ActiveAnneeFormationService;
+use Modules\Core\Services\ActiveRoleService;
 use Modules\PkgApprenants\Models\Groupe;
 use Modules\PkgApprenants\Services\GroupeService;
+use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCreationProjet\Models\Projet;
 use Modules\PkgCreationProjet\Services\Base\BaseProjetService;
 use Modules\PkgCreationProjet\Services\Traits\Projet\ProjetActionsTrait;
@@ -50,6 +53,32 @@ class ProjetService extends BaseProjetService
     ];
 
     /**
+     * Retourne les identifiants de filières distinctes des groupes du formateur
+     * sur l'année de formation active.
+     */
+    protected function resolveFormateurFiliereIds(User $user): Collection
+    {
+        $activeAnneeId = ActiveAnneeFormationService::resolveActiveId();
+        $formateur = Formateur::with(['groupes' => function ($q) use ($activeAnneeId): void {
+                if ($activeAnneeId !== null) {
+                    $q->where('annee_formation_id', $activeAnneeId);
+                }
+            }])
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (!$formateur) {
+            return collect();
+        }
+
+        return $formateur->groupes
+            ->pluck('filiere_id')
+            ->filter()
+            ->unique()
+            ->values();
+    }
+
+    /**
      * Initialise les filtres métier stateless (Filière chaînée, Groupe via affectations, Formateur).
      * Sans filtre Session de formation selon arbitrage Concepteur.
      */
@@ -57,12 +86,30 @@ class ProjetService extends BaseProjetService
     {
         $this->fieldsFilterable = [];
         $user = Auth::user();
+        $activeRoleService = app(ActiveRoleService::class);
 
-        $filiereService = new FiliereService();
-        $filiereIds = $this->getAvailableFilterValues('filiere_id');
-        $filieres = $filiereService->getByIds($filiereIds);
+        $isAdminOrRoot = $user instanceof User
+            && $activeRoleService->hasActiveUiRole($user, [User::ADMIN, 'root']);
 
-        if ($filieres->count() > 1 || ($user && $user->hasRole('admin'))) {
+        $formateurFiliereIds = (!$isAdminOrRoot && $user instanceof User)
+            ? $this->resolveFormateurFiliereIds($user)
+            : collect();
+
+        if ($isAdminOrRoot || $formateurFiliereIds->count() > 1) {
+            $filiereService = new FiliereService();
+            $filiereIds = $this->getAvailableFilterValues('filiere_id');
+
+            if (!$isAdminOrRoot) {
+                $allowedFiliereIds = $formateurFiliereIds->map(static fn ($id) => (int) $id)->all();
+                $filteredIds = array_values(array_intersect(
+                    array_map('intval', $filiereIds),
+                    $allowedFiliereIds
+                ));
+                $filiereIds = !empty($filteredIds) ? $filteredIds : $allowedFiliereIds;
+            }
+
+            $filieres = $filiereService->getByIds($filiereIds);
+
             $this->fieldsFilterable[] = $this->generateManyToOneFilter(
                 __('PkgFormation::filiere.plural'),
                 'filiere_id',
@@ -79,7 +126,7 @@ class ProjetService extends BaseProjetService
         $groupeIds = $this->getAvailableFilterValues('affectationProjets.groupe_id');
         $groupes = $groupeService->getByIds($groupeIds);
 
-        $showGroupeFilter = $user && $user->hasRole('admin');
+        $showGroupeFilter = $isAdminOrRoot;
         if (!$showGroupeFilter && $user) {
             $formateur = Formateur::where('user_id', $user->id)->first();
             if ($formateur && $formateur->groupes()->count() > 1) {
@@ -97,7 +144,7 @@ class ProjetService extends BaseProjetService
             );
         }
 
-        if (!$this->shouldScopeByOwnership()) {
+        if ($isAdminOrRoot) {
             $formateurService = new FormateurService();
             $formateurIds = $this->getAvailableFilterValues('formateur_id');
             $formateurs = $formateurService->getByIds($formateurIds);
@@ -215,6 +262,7 @@ class ProjetService extends BaseProjetService
     public function getOwnedDefaultValues(): array
     {
         $config = parent::getOwnedDefaultValues();
+        $config['defaults']['ordre'] = 1;
 
         $user = Auth::user();
         if (!$user || !$user->hasRole('formateur') || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole(['admin', 'root']))) {

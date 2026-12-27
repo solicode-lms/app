@@ -3,6 +3,8 @@
 @php
     $isMany = $isMany ?? false;
     $channelSlug = $channelSlug ?? 'projet';
+    $lockedFields = $lockedFields ?? [];
+    $visibleColCount = 5;
 @endphp
 
 @section('projet-table')
@@ -46,7 +48,7 @@
                 @section('projet-table-tbody')
                 <template x-if="!loading && items.length === 0">
                     <tr>
-                        <td colspan="{{ $isMany ? 5 : 5 }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
+                        <td colspan="{{ $visibleColCount }}" class="py-10 text-center" style="color: var(--aui-text-muted);">
                             <i class="fas fa-inbox mb-2 block text-xl opacity-60"></i>
                             <span class="text-sm">{{ __('Aucun enregistrement trouvé.') }}</span>
                             <template x-if="hasActiveFilters">
@@ -161,13 +163,16 @@
                             <div class="flex items-center justify-end gap-1.5">
                                 <div class="flex items-center gap-1">
                                     @section('projet-actions-secondary')
-                                    <template x-if="permissions.edit">
-                                        <a :href="'{{ route('projets.clonerProjet', ['id' => ':id']) }}'.replace(':id', item.id)"
-                                           title="Cloner le projet"
-                                           class="aui-btn aui-btn-ghost aui-btn-icon-sm">
+                                    @if(auth()->user()?->can('clonerProjet-projet'))
+                                    <template x-if="permissions.edit && canItem('update', item.id)">
+                                        <button type="button"
+                                                title="Cloner le projet"
+                                                class="aui-btn aui-btn-ghost aui-btn-icon-sm"
+                                                @click="if (window.confirm('Confirmer l\'action : Cloner le projet ?')) { fetch('{{ route('projets.clonerProjet', ['id' => ':id']) }}'.replace(':id', item.id), { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } }).then(async (r) => { const res = await r.json().catch(() => ({})); $store.activeUi?.notify({ type: r.ok ? 'success' : 'danger', message: r.ok ? (res.message || 'Le projet a été cloné avec succès.') : (res.message || 'Erreur lors de l\'exécution de l\'action.') }); if (r.ok) { fetchItems(false); } }).catch(() => $store.activeUi?.notify({ type: 'danger', message: 'Erreur lors de l\'exécution de l\'action.' })); }">
                                             <i class="fas fa-clone"></i>
-                                        </a>
+                                        </button>
                                     </template>
+                                    @endif
                                     @show
                                     @php
                                         if (isset($__env) && $__env instanceof \Illuminate\View\Factory) {

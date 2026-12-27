@@ -5,6 +5,18 @@
     'breadcrumbs' => [],
 ])
 
+@php
+    if (
+        is_array($breadcrumbs)
+        && count($breadcrumbs) === 2
+        && ($breadcrumbs[0]['url'] ?? null) === '#'
+        && auth()->user() instanceof \Modules\PkgAutorisation\Models\User
+    ) {
+        $breadcrumbs = app(\Modules\Core\Services\MenuItemService::class)
+            ->resolveCurrentBreadcrumb(auth()->user()) ?? $breadcrumbs;
+    }
+@endphp
+
 <section id="{{ $id }}" class="mb-4">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex min-w-0 items-center gap-3">
