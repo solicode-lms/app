@@ -10,7 +10,7 @@ directives:
 modules:
   PkgGapp:
     name: PkgGapp
-    tables: {  }
+    tables: []
   Core:
     name: Core
     tables:
@@ -140,7 +140,7 @@ modules:
       - livrable_sessions
   PkgStatistiques:
     name: PkgStatistiques
-    tables: {  }
+    tables: []
   PkgQcm:
     name: PkgQcm
     tables:
@@ -155,7 +155,7 @@ modules:
       - realisation_ua_prototype_reponse_qcm
   PkgPasserQcm:
     name: PkgPasserQcm
-    tables: {  }
+    tables: []
   PkgTableauBord:
     name: PkgTableauBord
     tables:

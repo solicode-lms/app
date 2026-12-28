@@ -3,9 +3,11 @@
 namespace Modules\PkgRealisationTache\Services;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Modules\Core\Utils\DateUtil;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgNotification\Enums\NotificationType;
 use Modules\PkgNotification\Services\NotificationService;
@@ -21,13 +23,108 @@ use Modules\PkgRealisationTache\Services\Base\BaseHistoriqueRealisationTacheServ
 class HistoriqueRealisationTacheService extends BaseHistoriqueRealisationTacheService
 {
     /**
-     * Initialise uniquement le filtre léger `user_id` sans charger toute la table `realisation_taches`.
+     * Restreint l'accès aux entrées d'historique selon les droits sur la RealisationTache parente.
+     */
+    protected function applyOwnershipScope(Builder $query): Builder
+    {
+        if (!$this->shouldScopeByOwnership()) {
+            return $query;
+        }
+
+        $user = Auth::user();
+        if (!$user || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole([User::ADMIN, 'root']))) {
+            return $query;
+        }
+
+        $isFormateur = $user->hasAnyRole([Role::FORMATEUR_ROLE, Role::ADMIN_FORMATEUR_ROLE]);
+        $isEvaluateur = $user->hasRole(Role::EVALUATEUR_ROLE);
+        $isApprenant = $user->hasRole(Role::APPRENANT_ROLE);
+
+        if (!$isFormateur && !$isEvaluateur && !$isApprenant) {
+            return parent::applyOwnershipScope($query);
+        }
+
+        return $query->whereHas('realisationTache', function (Builder $rtQuery) use ($user, $isFormateur, $isEvaluateur, $isApprenant) {
+            $rtQuery->where(function (Builder $scoped) use ($user, $isFormateur, $isEvaluateur, $isApprenant) {
+                $first = true;
+                $addScope = static function (string $relation, \Closure $callback) use ($scoped, &$first): void {
+                    $method = $first ? 'whereHas' : 'orWhereHas';
+                    $first = false;
+                    $scoped->{$method}($relation, $callback);
+                };
+
+                if ($isFormateur) {
+                    $addScope('realisationProjet.affectationProjet.projet.formateur', static function (Builder $q) use ($user) {
+                        $q->where('user_id', $user->id);
+                    });
+                }
+
+                if ($isEvaluateur || $isFormateur) {
+                    $addScope('realisationProjet.affectationProjet.evaluateurs', static function (Builder $q) use ($user) {
+                        $q->where('user_id', $user->id);
+                    });
+                }
+
+                if ($isApprenant) {
+                    $addScope('realisationProjet.apprenant', static function (Builder $q) use ($user) {
+                        $q->where('user_id', $user->id);
+                    });
+                }
+            });
+        });
+    }
+
+    /**
+     * Impose un `realisation_tache_id` explicite dans l'index : aucune entrée globale n'est exposée hors contexte.
+     *
+     * @param array<string, mixed> $params
+     */
+    protected function scopeIndexQuery(Builder $query, array $params): void
+    {
+        $realisationTacheId = (int) ($params['filters']['realisation_tache_id'] ?? 0);
+        if ($realisationTacheId <= 0) {
+            $query->whereRaw('1 = 0');
+            return;
+        }
+
+        $query->where($this->model->getTable() . '.realisation_tache_id', $realisationTacheId);
+    }
+
+    /**
+     * Vérifie si l'utilisateur authentifié a le droit de consulter cette entrée d'historique.
+     */
+    public function canAccessItem(HistoriqueRealisationTache $item): bool
+    {
+        if (!$this->shouldScopeByOwnership()) {
+            return true;
+        }
+
+        return $this->model::withScope(
+            fn () => $this->applyOwnershipScope(
+                $this->model->newQuery()->whereKey($item->getKey())
+            )->exists()
+        );
+    }
+
+    /**
+     * Initialise uniquement le filtre léger `user_id` scopé sur la réalisation de tâche courante.
      */
     public function initFieldsFilterable(): void
     {
         $this->fieldsFilterable = [];
 
-        $userIds = $this->getAvailableFilterValues('user_id');
+        $realisationTacheId = (int) (request()->query('realisation_tache_id') ?? request()->input('filters.realisation_tache_id') ?? 0);
+        $userIds = $realisationTacheId > 0
+            ? $this->model::withScope(
+                fn () => $this->applyOwnershipScope($this->model->newQuery())
+                    ->where('realisation_tache_id', $realisationTacheId)
+                    ->whereNotNull('user_id')
+                    ->distinct()
+                    ->pluck('user_id')
+                    ->all()
+            )
+            : [];
+
         $users = !empty($userIds)
             ? User::query()->whereIn('id', $userIds)->orderBy('name')->get(['id', 'name', 'email'])
             : collect();
@@ -82,9 +179,11 @@ class HistoriqueRealisationTacheService extends BaseHistoriqueRealisationTacheSe
     public function enregistrerChangement(RealisationTache $realisationTache, array $nouveauxChamps): void
     {
         $champsModifies = [];
+        $fillable = array_flip($realisationTache->getFillable());
+        $excluded = ['note' => true, 'reference' => true];
 
         foreach ($nouveauxChamps as $champ => $nouvelleValeur) {
-            if ($champ === 'note') {
+            if (!isset($fillable[$champ]) || isset($excluded[$champ]) || (!is_scalar($nouvelleValeur) && $nouvelleValeur !== null)) {
                 continue;
             }
 

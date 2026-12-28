@@ -111,6 +111,7 @@ class HistoriqueRealisationTacheCrudAndServiceTest extends TestCase
         return [
             'formateurUser' => $formateurCtx['user'],
             'apprenantUser' => $appCtx['user'],
+            'groupe' => $groupe,
             'rt' => $rt,
         ];
     }
@@ -304,5 +305,75 @@ class HistoriqueRealisationTacheCrudAndServiceTest extends TestCase
             ->assertOk();
         $htmlRes->assertViewHas('realisationTaches', static fn ($items) => $items->isEmpty());
         $htmlRes->assertViewHas('users', static fn ($items) => $items->isEmpty());
+    }
+
+    public function test_historique_strict_realisation_tache_isolation_ownership_and_fillable_logging(): void
+    {
+        $ctx = $this->createContext();
+        $rt = $ctx['rt'];
+        $otherRt = Model::withoutEvents(static fn () => RealisationTache::create([
+            'tache_id' => $rt->tache_id,
+            'etat_realisation_tache_id' => $rt->etat_realisation_tache_id,
+            'realisation_projet_id' => $rt->realisation_projet_id,
+            'tache_affectation_id' => $rt->tache_affectation_id,
+            'dateDebut' => now(),
+            'reference' => 'rt-other-' . Str::lower(Str::random(5)),
+        ]));
+
+        $histMine = HistoriqueRealisationTache::create([
+            'realisation_tache_id' => $rt->id,
+            'dateModification' => now(),
+            'changement' => 'État : En cours',
+            'user_id' => $ctx['formateurUser']->id,
+            'isFeedback' => false,
+            'reference' => 'hist-iso-1-' . Str::random(5),
+        ]);
+        $histOther = HistoriqueRealisationTache::create([
+            'realisation_tache_id' => $otherRt->id,
+            'dateModification' => now(),
+            'changement' => 'État : À valider',
+            'user_id' => $ctx['formateurUser']->id,
+            'isFeedback' => false,
+            'reference' => 'hist-iso-2-' . Str::random(5),
+        ]);
+
+        // 1) Sans realisation_tache_id : 0 ligne retournée
+        $this->actingAs($ctx['formateurUser'])
+            ->getJson('/admin/PkgRealisationTache/historiqueRealisationTaches')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0)
+            ->assertJsonCount(0, 'data');
+
+        // 2) Avec realisation_tache_id : uniquement les lignes de cette tâche
+        $scoped = $this->actingAs($ctx['formateurUser'])
+            ->getJson('/admin/PkgRealisationTache/historiqueRealisationTaches?realisation_tache_id=' . $rt->id)
+            ->assertOk();
+        $ids = array_column($scoped->json('data'), 'id');
+        $this->assertContains($histMine->id, $ids);
+        $this->assertNotContains($histOther->id, $ids);
+
+        // 3) Un autre apprenant ne peut voir ni la liste ni le show d'une tâche d'autrui
+        $otherApprenant = $this->createApprenantWithUser($ctx['groupe'], [
+            'index-historiqueRealisationTache',
+            'show-historiqueRealisationTache',
+        ]);
+        $this->actingAs($otherApprenant['user'])
+            ->getJson('/admin/PkgRealisationTache/historiqueRealisationTaches?realisation_tache_id=' . $rt->id)
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+        $this->actingAs($otherApprenant['user'])
+            ->getJson('/admin/PkgRealisationTache/historiqueRealisationTaches/' . $histMine->id)
+            ->assertStatus(403);
+
+        // 4) enregistrerChangement ignore les clés non-fillable (ex. labelProjets => [])
+        $this->actingAs($ctx['formateurUser']);
+        app(HistoriqueRealisationTacheService::class)->enregistrerChangement($rt, [
+            'labelProjets' => [],
+            'remarques_apprenant' => 'Question ciblée',
+        ]);
+        $logged = HistoriqueRealisationTache::where('realisation_tache_id', $rt->id)->latest('id')->first();
+        $this->assertNotNull($logged);
+        $this->assertStringNotContainsString('labelProjets', $logged->changement);
+        $this->assertStringContainsString('Question ciblée', $logged->changement);
     }
 }

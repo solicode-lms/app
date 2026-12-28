@@ -687,16 +687,16 @@
 
     {{-- Modales empilées des sous-CRUD (edit_has_many), déclarées comme modales ActiveUI sœurs de niveau racine --}}
     @include('PkgRealisationTache::historiqueRealisationTache._fields', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'channel' => $channel . '.historiqueRealisationTaches',
+        'modalIdPrefix' => $modalIdPrefix . '-historiqueRealisationTaches',
         'lockedFields' => ['realisation_tache_id'],
         'editableFields' => [],
         'realisationTaches' => $realisationTaches ?? collect(),
         'users' => $users ?? collect(),
     ])
     @include('PkgRealisationTache::historiqueRealisationTache._show', [
-        'channel' => 'realisationTache.historiqueRealisationTaches',
-        'modalIdPrefix' => 'realisationTache-historiqueRealisationTaches',
+        'channel' => $channel . '.historiqueRealisationTaches',
+        'modalIdPrefix' => $modalIdPrefix . '-historiqueRealisationTaches',
     ])
 @endif
 

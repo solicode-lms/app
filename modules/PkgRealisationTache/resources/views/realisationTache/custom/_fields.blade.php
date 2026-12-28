@@ -122,6 +122,7 @@
                 <i class="fas fa-laptop-code mr-1.5"></i>
                 <span>{{ __('PkgRealisationTache::realisationTache.singular') }}</span>
             </button>
+            @can('index-historiqueRealisationTache')
             <button type="button"
                     class="aui-tab"
                     :class="{ 'is-active': activeTab === 'historiqueRealisationTaches' }"
@@ -129,6 +130,7 @@
                 <i class="fas fa-history mr-1.5"></i>
                 <span>{{ __('PkgRealisationTache::historiqueRealisationTache.plural') }}</span>
             </button>
+            @endcan
         </div>
 
         {{-- Onglet principal : Formulaire + Chat WhatsApp --}}
@@ -655,7 +657,7 @@
                     'lockedFields' => ['realisation_tache_id'],
                     'realisationTaches' => $realisationTaches ?? collect(),
                     'users' => $users ?? collect(),
-                    'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? ($permissions ?? []),
+                    'historiqueRealisationTachePermissions' => $historiqueRealisationTachePermissions ?? [],
                 ])
             </div>
 

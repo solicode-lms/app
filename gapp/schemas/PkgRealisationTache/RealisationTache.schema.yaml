@@ -26,91 +26,97 @@ columns:
     nullable: false
     default: '0'
     field_order: 4
+  is_parallel_allowed:
+    reference: RealisationTache_is_parallel_allowed
+    type: Boolean
+    nullable: false
+    default: '0'
+    field_order: 5
   reference:
     reference: RealisationTache_reference
     type: String
     nullable: false
     unique: true
-    field_order: 5
+    field_order: 6
   tache_id:
     reference: RealisationTache_tache_id
     type: ManyToOne
     nullable: false
-    field_order: 6
+    field_order: 7
     relation: tache
   note:
     reference: RealisationTache_note
     type: Float
     nullable: true
-    field_order: 7
+    field_order: 8
   remarque_evaluateur:
     reference: RealisationTache_remarque_evaluateur
     type: Text
     nullable: true
-    field_order: 8
+    field_order: 9
   realisation_projet_id:
     reference: RealisationTache_realisation_projet_id
     type: ManyToOne
     nullable: false
-    field_order: 9
+    field_order: 10
     relation: realisation_projet
   etat_realisation_tache_id:
     reference: RealisationTache_etat_realisation_tache_id
     type: ManyToOne
     nullable: false
-    field_order: 10
+    field_order: 11
     relation: etat_realisation_tache
   cache_nombre_revisions:
     reference: RealisationTache_cache_nombre_revisions
     type: Integer
     nullable: false
     default: '0'
-    field_order: 11
+    field_order: 12
   cache_date_entree_file:
     reference: RealisationTache_cache_date_entree_file
     type: Date
     nullable: true
-    field_order: 12
+    field_order: 13
   cache_date_debut_live_coding:
     reference: RealisationTache_cache_date_debut_live_coding
     type: Date
     nullable: true
-    field_order: 13
+    field_order: 14
   cache_delai_attente_minutes:
     reference: RealisationTache_cache_delai_attente_minutes
     type: Integer
     nullable: true
-    field_order: 14
+    field_order: 15
   cache_session_live_coding_id:
     reference: RealisationTache_cache_session_live_coding_id
     type: String
     nullable: true
-    field_order: 15
+    field_order: 16
   remarques_formateur:
     reference: RealisationTache_remarques_formateur
     type: Text
     nullable: true
-    field_order: 16
+    field_order: 17
   remarques_apprenant:
     reference: RealisationTache_remarques_apprenant
     type: Text
     nullable: true
-    field_order: 17
+    field_order: 18
   created_at:
     reference: RealisationTache_created_at
     type: Date
     nullable: true
-    field_order: 18
+    field_order: 19
   updated_at:
     reference: RealisationTache_updated_at
     type: Date
     nullable: true
-    field_order: 19
+    field_order: 20
   tache_affectation_id:
     reference: RealisationTache_tache_affectation_id
     type: ManyToOne
     nullable: false
-    field_order: 20
+    field_order: 21
     relation: tache_affectation
   nombre_livrables:
     reference: RealisationTache-nombre_livrables
@@ -157,7 +163,7 @@ relations:
     column_name: tache_id
     referenced_table: taches
     referenced_column: id
-    field_order: 6
+    field_order: 7
   realisation_projet:
     reference: realisation_taches_realisation_projets_realisation_projet_id_m2o
     field_reference: RealisationTache_realisation_projet_id
@@ -167,7 +173,7 @@ relations:
     column_name: realisation_projet_id
     referenced_table: realisation_projets
     referenced_column: id
-    field_order: 9
+    field_order: 10
   etat_realisation_tache:
     reference: realisation_taches_etat_realisation_taches_etat_realisation_tache_id_m2o
     field_reference: RealisationTache_etat_realisation_tache_id
@@ -177,7 +183,7 @@ relations:
     column_name: etat_realisation_tache_id
     referenced_table: etat_realisation_taches
     referenced_column: id
-    field_order: 10
+    field_order: 11
   tache_affectation:
     reference: realisation_taches_tache_affectations_tache_affectation_id_m2o
     field_reference: RealisationTache_tache_affectation_id
@@ -187,7 +193,7 @@ relations:
     column_name: tache_affectation_id
     referenced_table: tache_affectations
     referenced_column: id
-    field_order: 20
+    field_order: 21
   commentaire_realisation_taches:
     reference: commentaire_realisation_taches_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_commentaire_realisation_taches_realisation_tache_id
@@ -197,7 +203,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 21
+    field_order: 22
   evaluation_realisation_taches:
     reference: evaluation_realisation_taches_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_evaluation_realisation_taches_realisation_tache_id
@@ -207,7 +213,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 22
+    field_order: 23
   historique_realisation_taches:
     reference: historique_realisation_taches_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_historique_realisation_taches_realisation_tache_id
@@ -217,7 +223,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 23
+    field_order: 24
   live_codings:
     reference: live_codings_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_live_codings_realisation_tache_id
@@ -227,7 +233,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 24
+    field_order: 25
   presence_tache_absences:
     reference: presence_tache_absences_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_presence_tache_absences_realisation_tache_id
@@ -237,7 +243,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 25
+    field_order: 26
   realisation_chapitres:
     reference: realisation_chapitres_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_realisation_chapitres_realisation_tache_id
@@ -247,7 +253,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 26
+    field_order: 27
   realisation_ua_projets:
     reference: realisation_ua_projets_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_realisation_ua_projets_realisation_tache_id
@@ -257,7 +263,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 27
+    field_order: 28
   realisation_ua_prototypes:
     reference: realisation_ua_prototypes_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_realisation_ua_prototypes_realisation_tache_id
@@ -267,7 +273,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 28
+    field_order: 29
   revision_taches:
     reference: revision_taches_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_revision_taches_realisation_tache_id
@@ -277,7 +283,7 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 29
+    field_order: 30
   suivi_accompagnements:
     reference: suivi_accompagnements_realisation_taches_realisation_tache_id_m2o
     field_reference: realisation_taches_hasMany_suivi_accompagnements_realisation_tache_id
@@ -287,4 +293,4 @@ relations:
     column_name: realisation_tache_id
     referenced_table: realisation_taches
     referenced_column: id
-    field_order: 30
+    field_order: 31

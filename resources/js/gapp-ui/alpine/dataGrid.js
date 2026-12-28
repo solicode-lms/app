@@ -278,7 +278,9 @@ export function dataGrid(config = {}) {
             window.addEventListener('gapp:scope-changed', (event) => {
                 if (event.detail?.channel !== this.channel) return;
 
-                this.scope = event.detail.scope || {};
+                const nextScope = event.detail.scope || {};
+                const scopeChanged = JSON.stringify(this.scope || {}) !== JSON.stringify(nextScope);
+                this.scope = nextScope;
                 this.scopeLabels = event.detail.scopeLabels || {};
                 this.search = '';
                 this.filters = { ...this.initialFilters, ...this.scope };
@@ -292,7 +294,11 @@ export function dataGrid(config = {}) {
                 );
 
                 if (hasValidScope) {
-                    this.fetchItems(false);
+                    if (scopeChanged) {
+                        this.items = [];
+                        this.meta = { ...this.meta, total: 0, from: 0, to: 0, current_page: 1, last_page: 1 };
+                        this.fetchItems(false);
+                    }
                 } else {
                     this.items = [];
                     this.meta = { ...this.meta, total: 0, from: 0, to: 0, current_page: 1, last_page: 1 };

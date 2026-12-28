@@ -832,10 +832,18 @@ class YamlGappRepository
     public function writeProject(array $projectData): void
     {
         $path = $this->gappDir . DIRECTORY_SEPARATOR . 'project.yaml';
+        if (isset($projectData['directives']) && $projectData['directives'] === []) {
+            $projectData['directives'] = (object) [];
+        }
+        if (isset($projectData['modules']) && $projectData['modules'] === []) {
+            $projectData['modules'] = (object) [];
+        }
+
         $this->writeYamlFile(
             $path,
             $projectData,
-            '# Directives globales du projet (Niveau 0) et déclaration des modules/tables'
+            '# Directives globales du projet (Niveau 0) et déclaration des modules/tables',
+            Yaml::DUMP_OBJECT_AS_MAP | Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE
         );
         $this->clearCache();
     }
@@ -1165,14 +1173,18 @@ class YamlGappRepository
      * @param array<string, mixed> $data
      * @throws BlException
      */
-    protected function writeYamlFile(string $filePath, array $data, string $headerComment = ''): void
-    {
+    protected function writeYamlFile(
+        string $filePath,
+        array $data,
+        string $headerComment = '',
+        int $flags = Yaml::DUMP_OBJECT_AS_MAP
+    ): void {
         $dir = dirname($filePath);
         if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
             throw new BlException(__('Impossible de créer le dossier :dir.', ['dir' => $dir]));
         }
 
-        $body = Yaml::dump($data, 6, 2, Yaml::DUMP_OBJECT_AS_MAP);
+        $body = Yaml::dump($data, 6, 2, $flags);
         $content = $headerComment !== '' ? trim($headerComment) . "\n" . $body : $body;
         if (file_put_contents($filePath, $content) === false) {
             throw new BlException(__('Impossible d\'écrire le fichier YAML :path.', ['path' => $filePath]));
