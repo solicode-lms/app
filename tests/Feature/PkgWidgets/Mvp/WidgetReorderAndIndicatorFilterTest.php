@@ -312,14 +312,16 @@ class WidgetReorderAndIndicatorFilterTest extends TestCase
 
         $w06 = app(RemediationBlocageWidget::class);
         $resW06Form = $w06->getData($ctx['userFormateur']);
-        $this->assertSame(['active', 'treated'], array_column($resW06Form->payload['indicators'], 'tab_key'));
+        $this->assertTrue($resW06Form->payload['w06_formateur_mode']);
+        $this->assertArrayNotHasKey('treated_rows', $resW06Form->payload);
+        $this->assertSame(['À accompagner'], array_column($resW06Form->payload['indicators'], 'label'));
         $w06Model = Widget::firstOrCreate(
             ['reference' => 'RemediationBlocageWidget'],
             ['name' => $w06->defaultName(), 'label' => $w06->defaultLabel(), 'type' => 'table', 'section' => 'suivi_taches', 'is_active' => true]
         );
         $w06Html = $w06->render($w06Model, null, $ctx['userFormateur'])['html'];
-        $this->assertStringContainsString('data-widget-indicator-tab="active"', $w06Html);
-        $this->assertStringContainsString('data-widget-indicator-tab="treated"', $w06Html);
+        $this->assertStringNotContainsString('data-widget-indicator-tab="treated"', $w06Html);
+        $this->assertStringContainsString('À accompagner', $w06Html);
 
         $resW06App = $w06->getData($ctx['apprenants'][1]['user']);
         $this->assertSame(['all', 'besoin_aide', 'suivi_ouvert'], array_column($resW06App->payload['indicators'], 'filter_key'));
@@ -352,5 +354,30 @@ class WidgetReorderAndIndicatorFilterTest extends TestCase
         };
         $fakeHtml = $fake->render(new Widget(['reference' => 'FakeCap', 'name' => 'Fake Cap', 'type' => 'table']), null, $ctx['userFormateur'])['html'];
         $this->assertSame(50, substr_count($fakeHtml, 'data-indicator-keys="'));
+    }
+
+    public function test_dashboard_ui_scale_saves_renders_and_css_scales_widget_typography(): void
+    {
+        app(WidgetService::class)->syncFromRegistry();
+        $ctx = $this->seedContext();
+        $this->actingAs($ctx['userFormateur']);
+
+        $this->postJson(route('widgetUtilisateurs.saveDashboardSettings'), ['ui_scale' => 1.2])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('ui_scale', 1.2);
+
+        $html = $this->get('/admin/PkgWidgets/widgetUtilisateurs')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('--aui-widget-scale', $html);
+        $this->assertStringContainsString('uiScale: 1.2', $html);
+
+        $componentsCss = file_get_contents(base_path('resources/css/design-system/components.css'));
+        $this->assertNotFalse($componentsCss);
+        $this->assertStringContainsString('.aui-widget-scaled .text-xs', $componentsCss);
+        $this->assertStringContainsString('.aui-widget-scaled .aui-badge', $componentsCss);
+        $this->assertStringContainsString('.aui-widget-scaled .aui-btn-xs', $componentsCss);
     }
 }

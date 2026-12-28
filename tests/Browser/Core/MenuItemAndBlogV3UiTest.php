@@ -48,8 +48,7 @@ class MenuItemAndBlogV3UiTest extends DuskTestCase
                 // 1. Core::MenuItem (T-028, T-029, T-030)
                 $browser->visit('/admin/Core/menuItems')
                     ->waitFor('#menuitem-crud', 15)
-                    ->waitFor('#btn-update-role-menus', 15)
-                    ->waitFor('#btn-reset-menu-for-role', 15)
+                    ->waitFor('#btn-init-role-menus', 15)
                     ->assertPresent('#menuitem-crud table thead th');
                 $browser->screenshot('t028-t030-menuitem-v3');
 

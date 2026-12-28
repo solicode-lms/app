@@ -42,6 +42,7 @@ class ViewServiceProvider extends ServiceProvider
                 $activeAnneeService = app(ActiveAnneeFormationService::class);
                 $view->with('topbarAnneesFormation', $activeAnneeService->getAvailableAnnees());
                 $view->with('topbarActiveAnneeFormation', $activeAnneeService->getActiveAnneeFormation());
+                $view->with('topbarCanSwitchAnneeFormation', $activeAnneeService->canSwitchAnneeFormation());
             }
         });
     }

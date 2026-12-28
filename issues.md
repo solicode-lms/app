@@ -1,4 +1,10 @@
 
+
+- Réalisation Tache 
+  - Historique doit affiche seulement l'hitorique des la réalisation de Tâche
+
+
+---
 + Tableau de Bord 
   - Affichage 
     - augment la taille de texte ne marche pas
@@ -12,35 +18,6 @@
   - l'apprnent ne peut pas changer l'année de formation
   - par contre les autre Acteur oui
 
-
-
-
----
-- Tableau de bord 
-  - Widgers - tous les widget 
-    - pour affiche le temps : 
-      - ex : 70h 34min (> 48h)
-        - il faut le converit en jour , ne pas affiche 70h
-    - Tâche #6 : Tuto Séquence : Délimiter le système avec le diagramme de contexte (Itération 1) · S1-N3— Création de la Page d'Accueil sous Laravel (DMB101)
-      - La tâche et Projet n'est pas bien afifche 
-        - il faux être Plus UI
-
-  - Widget - remediation-blocage
-    - Il ne doit pas afficher les apprnent déja traiter
-    - Il faut afficher seuelent les apprnent à acompler
-    - en footer 
-      - il faut affiche le lien :Suivi des accompagnements
-        - dans un Modal
-
-  - Widget activite-groupe-seance
-    - Il doit affiche par défaut si la classe à des Problème ou nom
-      - le rôle de formatuer est que son groupe n'ont pas des prblème
-    - le formatuer peut clicjer sur un elemnt de statisique - Header 
-      - N1 · Imiter (Tuto) : 20
-        - Doit être affiche : Réduite 
-          - l'accordion sont être affiche femrer, puis le formatuer peutdéelopper le tto qu'il vuet voire
-    - pour les autre catégorie, tu peut affiche le détalle
-  - si il n'ya ausun Problème, il faut affiche : Aucune Problème
 
 ---
 

@@ -289,6 +289,7 @@ class MenuItemByRoleTest extends TestCase
             'index-widgetUtilisateur',
             'index-realisationProjet',
             'index-realisationTache',
+            'index-realisationQcm',
         ]);
         $this->grantPermissions($formateurRole, [
             'index-widgetUtilisateur',
@@ -298,7 +299,7 @@ class MenuItemByRoleTest extends TestCase
             'index-apprenant',
         ]);
 
-        // 1. Apprenant : exactement 4 entrées épurées (inclut Mes notes et Modules via permission synchronisée)
+        // 1. Apprenant : 5 entrées épurées (inclut Mes notes et Modules + Mes QCMs, sans doublon Gestion des QCM)
         $apprenantUser = $this->createUserWithRoles('APP-' . $uid, [Role::APPRENANT_ROLE]);
         Auth::login($apprenantUser);
         $apprenantTree = $this->menuItemService->getSidebarTreeForUser($apprenantUser);
@@ -310,7 +311,9 @@ class MenuItemByRoleTest extends TestCase
             'Mes Projets',
             'Mes Tâches',
             'Mes notes et Modules',
+            'Mes QCMs',
         ], $labels);
+        $this->assertNotContains('Gestion des QCM', $labels);
         $this->assertNotContains('Mes Compétences', $labels);
         $this->assertNotContains('Mon Profil', $labels);
         $this->assertNotContains('Séances & Présences', $labels);
@@ -343,6 +346,7 @@ class MenuItemByRoleTest extends TestCase
             'Mes Projets',
             'Mes Tâches',
             'Mes notes et Modules',
+            'Mes QCMs',
         ], collect($multiTreeIsolated[0]['items'])->pluck('label')->all());
     }
 
@@ -459,13 +463,14 @@ class MenuItemByRoleTest extends TestCase
         $this->actingAs($adminUser)
             ->get(route('menuItems.index'))
             ->assertOk()
-            ->assertSee('id="btn-update-role-menus"', false)
-            ->assertSee('Mettre à jour les écrans')
-            ->assertSee('id="btn-reset-menu-for-role"', false)
-            ->assertSee("Rétablir le menu d'origine")
-            ->assertDontSee('Initialiser')
+            ->assertSee('id="btn-init-role-menus"', false)
+            ->assertSee('Initialiser')
+            ->assertSee('id="menu-item-init-modal"', false)
+            ->assertSee('id="menu-item-init-reset-custom"', false)
+            ->assertDontSee('id="btn-update-role-menus"', false)
+            ->assertDontSee('id="btn-reset-menu-for-role"', false)
+            ->assertDontSee('Mettre à jour les écrans')
             ->assertDontSee('Découvrir')
-            ->assertDontSee('Réinitialiser le menu')
             ->assertDontSee('data-guide-button="inline"', false)
             ->assertDontSee("toggleSort('icon')", false)
             ->assertDontSee("toggleSort('route_name')", false)
@@ -502,7 +507,13 @@ class MenuItemByRoleTest extends TestCase
             ->postJson(route('menuItems.syncFromCode'))
             ->assertOk()
             ->assertJsonPath('success', true);
-        $this->assertStringContainsString('Écrans mis à jour pour tous les rôles', (string) $syncRes->json('message'));
+        $this->assertStringContainsString('Menus initialisés pour tous les rôles', (string) $syncRes->json('message'));
+
+        $resetAllRes = $this->actingAs($adminUser)
+            ->postJson(route('menuItems.syncFromCode'), ['reset_custom' => true])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertStringContainsString("Menus d'origine rétablis pour tous les rôles", (string) $resetAllRes->json('message'));
 
         $genRes = $this->actingAs($adminUser)
             ->postJson(route('menuItems.generateForRole'), ['role_id' => $roleTarget->id])
@@ -655,6 +666,7 @@ class MenuItemByRoleTest extends TestCase
             'index-realisationProjet',
             'index-realisationTache',
             'index-realisationModule',
+            'index-realisationQcm',
             'index-presence',
         ]);
         $this->grantPermissions($formateurRole, [
@@ -684,7 +696,7 @@ class MenuItemByRoleTest extends TestCase
         $extraGroup = MenuItem::findOrFail($extraPresence->parent_id);
         $this->assertFalse((bool) $extraGroup->is_active);
 
-        // Sidebar apprenant inchangée (4 entrées)
+        // Sidebar apprenant inchangée (5 entrées)
         $apprenantUser = $this->createUserWithRoles('GEN-APP-' . $uid, [Role::APPRENANT_ROLE]);
         Auth::login($apprenantUser);
         $tree = $this->menuItemService->getSidebarTreeForUser($apprenantUser);
@@ -694,6 +706,7 @@ class MenuItemByRoleTest extends TestCase
             'Mes Projets',
             'Mes Tâches',
             'Mes notes et Modules',
+            'Mes QCMs',
         ], collect($tree[0]['items'])->pluck('label')->all());
 
         // Formateur : route hors MenuRegistry créée inactive sans doublon
@@ -954,6 +967,65 @@ class MenuItemByRoleTest extends TestCase
             'Catalogue de Directives',
             'Entités Gapp',
         ], $childLabels);
+    }
+
+    public function test_apprenant_qcm_duplicate_is_deduplicated_in_sidebar_and_deactivated_on_initialize(): void
+    {
+        $this->requireMenuItemsTable();
+        $this->menuItemService->initializeMenus();
+
+        $apprenantRole = Role::where('name', Role::APPRENANT_ROLE)->firstOrFail();
+        $this->grantPermissions($apprenantRole, [
+            'index-widgetUtilisateur',
+            'index-realisationProjet',
+            'index-realisationTache',
+            'index-realisationModule',
+            'index-realisationQcm',
+        ]);
+
+        // Simuler l'ancien groupe auto-découvert passé is_custom = true sur le rôle apprenant
+        $dupGroup = MenuItem::updateOrCreate(
+            ['reference' => 'menu:apprenant:group:pkgqcm'],
+            [
+                'role_id' => $apprenantRole->id,
+                'parent_id' => null,
+                'label' => 'Gestion des QCM',
+                'icon' => 'fas fa-folder',
+                'ordre' => 520,
+                'is_active' => true,
+                'is_custom' => true,
+            ]
+        );
+        $dupChild = MenuItem::updateOrCreate(
+            ['reference' => 'menu:apprenant:realisationqcmsindex'],
+            [
+                'role_id' => $apprenantRole->id,
+                'parent_id' => $dupGroup->id,
+                'label' => 'Réalisations QCM',
+                'icon' => 'fas fa-circle',
+                'route_name' => 'realisationQcms.index',
+                'permission_name' => 'index-realisationQcm',
+                'ordre' => 521,
+                'is_active' => true,
+                'is_custom' => true,
+            ]
+        );
+
+        // 1. Déduplication immédiate côté sidebar même avant ré-initialisation
+        $uid = Str::upper(Str::random(6));
+        $appUser = $this->createUserWithRoles('DUP-' . $uid, [Role::APPRENANT_ROLE]);
+        Auth::login($appUser);
+        $treeBefore = $this->menuItemService->getSidebarTreeForUser($appUser);
+        $labelsBefore = collect($treeBefore[0]['items'] ?? [])->pluck('label')->all();
+        $this->assertContains('Mes QCMs', $labelsBefore);
+        $this->assertNotContains('Gestion des QCM', $labelsBefore);
+
+        // 2. initializeMenus désactive proprement le doublon et son groupe parent devenu vide
+        $summary = $this->menuItemService->initializeMenus($apprenantRole, false);
+        $this->assertGreaterThanOrEqual(2, $summary['deactivated']);
+        $this->assertFalse((bool) $dupChild->fresh()->is_active);
+        $this->assertFalse((bool) $dupGroup->fresh()->is_active);
+        $this->assertTrue((bool) MenuItem::where('reference', 'menu:apprenant:mes-qcms')->value('is_active'));
     }
 }
 

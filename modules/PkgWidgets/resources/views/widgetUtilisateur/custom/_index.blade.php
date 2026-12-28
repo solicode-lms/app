@@ -184,6 +184,9 @@
                          x-data="{
                              menuOpen: false,
                              uiScale: Number({{ (float) ($initialUiScale ?? 1.0) }}),
+                             init() {
+                                 this.applyScale(this.uiScale);
+                             },
                              applyScale(val) {
                                  const container = document.getElementById('{{ $channelSlug }}-widgets-container');
                                  if (container) {

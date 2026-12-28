@@ -216,7 +216,19 @@ class EncadrementTacheEnCoursWidget extends AbstractWidget
                     'badges' => $badges,
                 ];
                 if ($isMultiProjets) {
-                    $stackCell['subtitle'] = $lcItem['tache_titre'] . ' (' . $lcItem['projet_titre'] . ' · ' . $lcItem['groupe_nom'] . ')';
+                    $stackCell['meta_items'] = [
+                        [
+                            'kind' => 'task',
+                            'icon' => 'fas fa-tasks',
+                            'label' => $lcItem['tache_titre'],
+                        ],
+                        [
+                            'kind' => 'project',
+                            'icon' => 'fas fa-folder-open',
+                            'label' => $lcItem['projet_titre'],
+                            'badge' => $lcItem['groupe_nom'] ?? null,
+                        ],
+                    ];
                 }
 
                 $rows[] = [

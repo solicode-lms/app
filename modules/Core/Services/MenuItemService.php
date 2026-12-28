@@ -240,12 +240,11 @@ class MenuItemService extends BaseMenuItemService
     }
 
     /**
-     * Synchronise les menus par défaut depuis `MenuRegistry` (pour tous les rôles ou un rôle ciblé)
-     * sans écraser les lignes personnalisées (`is_custom = true`).
+     * Initialise ou synchronise les menus depuis `MenuRegistry` (pour tous les rôles ou un rôle ciblé).
      *
      * @return array{created: int, updated: int, deactivated: int, existing: int, total: int}
      */
-    public function syncFromCode(?Role $onlyRole = null): array
+    public function initializeMenus(?Role $onlyRole = null, bool $resetCustom = false): array
     {
         $this->ensureAdminMenuPermissions();
         $this->ensureApprenantModulePermission();
@@ -254,7 +253,19 @@ class MenuItemService extends BaseMenuItemService
         $sysModulesBySlug = $this->loadSysModuleIdsBySlug();
 
         if ($onlyRole !== null) {
-            return $this->syncRoleFromCode($onlyRole, false, $sysModulesBySlug);
+            if (MenuRegistry::hasExplicitDefinition($onlyRole->name)) {
+                return $this->syncRoleFromCode($onlyRole, $resetCustom, $sysModulesBySlug);
+            }
+
+            $created = $this->generateForRole($onlyRole);
+
+            return [
+                'created' => $created,
+                'updated' => 0,
+                'deactivated' => 0,
+                'existing' => 0,
+                'total' => $created,
+            ];
         }
 
         $rolesByName = Role::query()->get()->keyBy('name');
@@ -267,13 +278,24 @@ class MenuItemService extends BaseMenuItemService
                 continue;
             }
 
-            $roleSummary = $this->syncRoleFromCode($role, false, $sysModulesBySlug);
+            $roleSummary = $this->syncRoleFromCode($role, $resetCustom, $sysModulesBySlug);
             foreach (['created', 'updated', 'deactivated', 'existing', 'total'] as $key) {
                 $summary[$key] += $roleSummary[$key];
             }
         }
 
         return $summary;
+    }
+
+    /**
+     * Synchronise les menus par défaut depuis `MenuRegistry` (pour tous les rôles ou un rôle ciblé)
+     * sans écraser les lignes personnalisées (`is_custom = true`).
+     *
+     * @return array{created: int, updated: int, deactivated: int, existing: int, total: int}
+     */
+    public function syncFromCode(?Role $onlyRole = null, bool $resetCustom = false): array
+    {
+        return $this->initializeMenus($onlyRole, $resetCustom);
     }
 
     /**
@@ -403,8 +425,20 @@ class MenuItemService extends BaseMenuItemService
         }
 
         if ($resetCustom || in_array($role->name, $explicitCleanupRoles, true)) {
+            $activeRegistryRoutes = $existingItemsByRef
+                ->filter(static fn (MenuItem $item): bool => in_array((string) $item->reference, $registryRefs, true)
+                    && (bool) $item->is_active
+                    && !empty($item->route_name))
+                ->map(static fn (MenuItem $item): string => strtolower((string) $item->route_name))
+                ->unique()
+                ->values()
+                ->all();
+
+            $autoChildPrefix = "menu:{$role->name}:";
+            $autoGroupPrefix = "menu:{$role->name}:group:";
+
             $staleItems = $existingItemsByRef->filter(
-                static function (MenuItem $item) use ($resetCustom, $registryRefs): bool {
+                static function (MenuItem $item) use ($resetCustom, $registryRefs, $activeRegistryRoutes, $autoChildPrefix, $autoGroupPrefix): bool {
                     if (!(bool) $item->is_active) {
                         return false;
                     }
@@ -412,13 +446,50 @@ class MenuItemService extends BaseMenuItemService
                     if ($routeMissing) {
                         return true;
                     }
-                    return ($resetCustom || !(bool) $item->is_custom)
-                        && !in_array((string) $item->reference, $registryRefs, true);
+                    $ref = (string) $item->reference;
+                    if (in_array($ref, $registryRefs, true)) {
+                        return false;
+                    }
+                    // Nettoie tout doublon auto-découvert (même is_custom = true) partageant la même route qu'une entrée officielle active.
+                    $isAutoDiscoveredChild = $item->parent_id !== null
+                        && str_starts_with($ref, $autoChildPrefix)
+                        && !str_starts_with($ref, $autoGroupPrefix)
+                        && !empty($item->route_name)
+                        && in_array(strtolower((string) $item->route_name), $activeRegistryRoutes, true);
+                    if ($isAutoDiscoveredChild) {
+                        return true;
+                    }
+
+                    return $resetCustom || !(bool) $item->is_custom;
                 }
             );
 
             foreach ($staleItems as $staleItem) {
                 $staleItem->update(['is_active' => false]);
+                $staleItem->is_active = false;
+                $deactivated++;
+            }
+
+            // Désactive aussi tout groupe parent auto-découvert devenu sans enfant actif (même si is_custom = true).
+            $emptyAutoGroups = $existingItemsByRef->filter(
+                static function (MenuItem $item) use ($registryRefs, $autoGroupPrefix, $existingItemsByRef): bool {
+                    if (!(bool) $item->is_active || $item->parent_id !== null || !empty($item->route_name)) {
+                        return false;
+                    }
+                    $ref = (string) $item->reference;
+                    if (in_array($ref, $registryRefs, true) || !str_starts_with($ref, $autoGroupPrefix)) {
+                        return false;
+                    }
+
+                    return !$existingItemsByRef->contains(
+                        static fn (MenuItem $child): bool => (int) ($child->parent_id ?? 0) === (int) $item->id && (bool) $child->is_active
+                    );
+                }
+            );
+
+            foreach ($emptyAutoGroups as $emptyGroup) {
+                $emptyGroup->update(['is_active' => false]);
+                $emptyGroup->is_active = false;
                 $deactivated++;
             }
         }
@@ -659,6 +730,14 @@ class MenuItemService extends BaseMenuItemService
 
             $rootItems = $roleItems->whereNull('parent_id')->values();
             $childrenByParent = $roleItems->whereNotNull('parent_id')->groupBy('parent_id');
+            $rootRouteKeys = [];
+            foreach ($rootItems as $rootCandidate) {
+                if (!empty($rootCandidate->route_name) && $this->isItemAccessible($rootCandidate, $user, $activeRoleService)) {
+                    $rootRouteKeys[$this->buildRouteDeduplicationKey($rootCandidate, $user)] = true;
+                }
+            }
+            $autoChildPrefix = "menu:{$role->name}:";
+            $autoGroupPrefix = "menu:{$role->name}:group:";
             $builtItems = [];
 
             foreach ($rootItems as $rootItem) {
@@ -669,6 +748,16 @@ class MenuItemService extends BaseMenuItemService
                     $formattedChildren = [];
                     foreach ($rawChildren as $child) {
                         if (!$this->isItemAccessible($child, $user, $activeRoleService)) {
+                            continue;
+                        }
+                        $childRef = (string) $child->reference;
+                        $isAutoDiscoveredChild = str_starts_with($childRef, $autoChildPrefix)
+                            && !str_starts_with($childRef, $autoGroupPrefix);
+                        if (
+                            $isAutoDiscoveredChild
+                            && !empty($child->route_name)
+                            && isset($rootRouteKeys[$this->buildRouteDeduplicationKey($child, $user)])
+                        ) {
                             continue;
                         }
                         $formattedChildren[] = $this->formatItem($child, $user);
@@ -770,6 +859,14 @@ class MenuItemService extends BaseMenuItemService
 
             $rootItems = $roleItems->whereNull('parent_id')->values();
             $childrenByParent = $roleItems->whereNotNull('parent_id')->groupBy('parent_id');
+            $rootRouteKeys = [];
+            foreach ($rootItems as $rootCandidate) {
+                if (!empty($rootCandidate->route_name) && $this->isItemAccessible($rootCandidate, $user, $activeRoleService)) {
+                    $rootRouteKeys[$this->buildRouteDeduplicationKey($rootCandidate, $user)] = true;
+                }
+            }
+            $autoChildPrefix = "menu:{$role->name}:";
+            $autoGroupPrefix = "menu:{$role->name}:group:";
 
             foreach ($rootItems as $rootItem) {
                 if (!empty($rootItem->route_name) && $this->isItemAccessible($rootItem, $user, $activeRoleService)) {
@@ -780,6 +877,12 @@ class MenuItemService extends BaseMenuItemService
                 $rawChildren = $childrenByParent->get($rootItem->id, collect());
                 foreach ($rawChildren as $child) {
                     if (!empty($child->route_name) && $this->isItemAccessible($child, $user, $activeRoleService)) {
+                        $childRef = (string) $child->reference;
+                        $isAutoDiscoveredChild = str_starts_with($childRef, $autoChildPrefix)
+                            && !str_starts_with($childRef, $autoGroupPrefix);
+                        if ($isAutoDiscoveredChild && isset($rootRouteKeys[$this->buildRouteDeduplicationKey($child, $user)])) {
+                            continue;
+                        }
                         $flatItems[] = $this->formatFlatItem($child, $user);
                     }
                 }
@@ -787,6 +890,14 @@ class MenuItemService extends BaseMenuItemService
         }
 
         return $flatItems;
+    }
+
+    protected function buildRouteDeduplicationKey(MenuItem $item, User $user): string
+    {
+        $params = $this->resolveRouteParams($item->route_params ?? [], $user);
+        ksort($params);
+
+        return strtolower((string) $item->route_name) . '|' . (json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '');
     }
 
     /**

@@ -120,11 +120,12 @@ class RemediationBlocageWidget extends AbstractWidget
             return WidgetDataResult::sourceEnErreur($e->getMessage());
         }
 
-        $treatedItems = $stats['treated_items'] ?? [];
-        $treatedCount = (int) ($stats['treated_count'] ?? count($treatedItems));
+        $canOpenCrud = $user->can('index-suiviAccompagnement') || $isAdmin;
+        $crudLink = $canOpenCrud ? $this->safeRoute('suiviAccompagnements.index') : null;
+        $crudEmbeddedLink = $canOpenCrud ? $this->safeRoute('suiviAccompagnements.index', ['embedded' => 1]) : null;
 
-        if ($stats['total'] === 0 && $treatedCount === 0) {
-            return WidgetDataResult::aucunEnregistrement(__('Aucun apprenant à accompagner ou en blocage actuellement.'));
+        if ($stats['total'] === 0 && !$crudLink) {
+            return WidgetDataResult::aucunEnregistrement(__('Aucun apprenant à accompagner actuellement.'));
         }
 
         $buildEditUrl = static fn (array $item): string => route('realisationTaches.index', array_filter([
@@ -180,8 +181,14 @@ class RemediationBlocageWidget extends AbstractWidget
                 'type' => 'stack',
                 'title' => $item['tache_titre'],
                 'badges' => $tacheBadges,
-                'subtitle' => (!empty($item['projet_titre']) && $item['projet_titre'] !== '-') ? $item['projet_titre'] : null,
             ];
+            if (!empty($item['projet_titre']) && $item['projet_titre'] !== '-') {
+                $tacheCell['meta_items'] = [[
+                    'kind' => 'project',
+                    'icon' => 'fas fa-folder-open',
+                    'label' => $item['projet_titre'],
+                ]];
+            }
 
             $editUrl = $buildEditUrl($item);
             $actionItems = [
@@ -223,72 +230,6 @@ class RemediationBlocageWidget extends AbstractWidget
             ];
         }, $stats['items']);
 
-        $treatedRows = array_map(static function (array $item) use ($buildEditUrl, $etatBadgeColor): array {
-            $etatCode = $item['etat_code'] ?? null;
-            [$etatBg, $etatText] = $etatBadgeColor($etatCode);
-
-            $apprenantCell = [
-                'type' => 'stack',
-                'title' => $item['apprenant_nom'],
-                'badges' => [
-                    [
-                        'type' => 'badge',
-                        'value' => __('Traité'),
-                        'bg' => '#28a745',
-                        'color' => '#ffffff',
-                    ],
-                    [
-                        'type' => 'badge',
-                        'value' => $item['source'],
-                        'bg' => '#6c757d',
-                        'color' => '#ffffff',
-                    ],
-                ],
-            ];
-
-            $tacheBadges = [];
-            if (!empty($item['etat_nom'])) {
-                $tacheBadges[] = [
-                    'type' => 'badge',
-                    'value' => $item['etat_nom'],
-                    'bg' => $etatBg,
-                    'color' => $etatText,
-                ];
-            }
-
-            $tacheCell = [
-                'type' => 'stack',
-                'title' => $item['tache_titre'],
-                'badges' => $tacheBadges,
-                'subtitle' => __('Traité le :d', ['d' => $item['traite_le_label'] ?? '—']),
-            ];
-
-            return [
-                $apprenantCell,
-                $tacheCell,
-                [
-                    'type' => 'actions',
-                    'items' => [
-                        [
-                            'type' => 'action',
-                            'label' => __('Rouvrir'),
-                            'icon' => 'fas fa-undo',
-                            'class' => 'aui-btn aui-btn-xs aui-btn-warning-soft',
-                            'url' => route('realisationTaches.reouvrirAccompagne', ['id' => $item['realisation_tache_id']]),
-                        ],
-                        [
-                            'type' => 'link',
-                            'label' => __('Voir'),
-                            'icon' => 'fas fa-external-link-alt',
-                            'class' => 'aui-btn aui-btn-xs aui-btn-secondary',
-                            'external' => true,
-                            'url' => $buildEditUrl($item),
-                        ],
-                    ],
-                ],
-            ];
-        }, $treatedItems);
-
         $buildApprenantFilterOptions = static function (array $list): array {
             $byId = [];
             foreach ($list as $entry) {
@@ -316,35 +257,29 @@ class RemediationBlocageWidget extends AbstractWidget
             static fn (array $item): string => (string) ($item['apprenant_id'] ?? ''),
             $stats['items']
         );
-        $treatedRowApprenantIds = array_map(
-            static fn (array $item): string => (string) ($item['apprenant_id'] ?? ''),
-            $treatedItems
-        );
 
         $payload = [
+            'w06_formateur_mode' => true,
             'count' => $stats['total'],
-            'treated_count' => $treatedCount,
-            'default_tab' => $stats['total'] > 0 ? 'active' : 'treated',
             'indicators' => [
-                ['label' => __('À accompagner'), 'value' => $stats['total'], 'bg' => $stats['total'] > 0 ? '#dc3545' : '#6c757d', 'color' => '#ffffff', 'tab_key' => 'active'],
-                ['label' => __('Traités'), 'value' => $treatedCount, 'bg' => '#28a745', 'color' => '#ffffff', 'tab_key' => 'treated'],
+                [
+                    'label' => __('À accompagner'),
+                    'value' => $stats['total'],
+                    'bg' => $stats['total'] > 0 ? '#dc3545' : '#28a745',
+                    'color' => '#ffffff',
+                ],
             ],
             'columns' => [__('Apprenant'), __('Tâche'), __('Action')],
             'rows' => $rows,
-            'treated_rows' => $treatedRows,
             'row_apprenant_ids' => $rowApprenantIds,
-            'treated_row_apprenant_ids' => $treatedRowApprenantIds,
-            'apprenant_filter_options' => [
-                'active' => $buildApprenantFilterOptions($stats['items']),
-                'treated' => $buildApprenantFilterOptions($treatedItems),
-            ],
+            'apprenant_filter_options' => $buildApprenantFilterOptions($stats['items']),
         ];
 
-        $canOpenCrud = $user->can('index-suiviAccompagnement') || $isAdmin;
-        $crudLink = $canOpenCrud ? $this->safeRoute('suiviAccompagnements.index') : null;
         if ($crudLink) {
             $payload['link'] = $crudLink;
             $payload['link_label'] = __('Suivi des accompagnements');
+            $payload['link_modal'] = true;
+            $payload['link_modal_url'] = $crudEmbeddedLink;
         }
 
         return WidgetDataResult::disponible($payload);
@@ -422,22 +357,21 @@ class RemediationBlocageWidget extends AbstractWidget
                 ];
             }
 
-            $subtitleParts = [];
-            if (!empty($item['projet_titre']) && $item['projet_titre'] !== '-') {
-                $subtitleParts[] = $item['projet_titre'];
-            }
-            if (!empty($item['diagnostic'])) {
-                $subtitleParts[] = mb_strimwidth($item['diagnostic'], 0, 90, '…');
-            }
-
             $titlePrefix = $item['tache_ordre'] !== null ? ('#' . $item['tache_ordre'] . ' · ') : '';
             $stackCell = [
                 'type' => 'stack',
                 'title' => $titlePrefix . $item['tache_titre'],
                 'badges' => $badges,
             ];
-            if (!empty($subtitleParts)) {
-                $stackCell['subtitle'] = implode(' — ', $subtitleParts);
+            if (!empty($item['projet_titre']) && $item['projet_titre'] !== '-') {
+                $stackCell['meta_items'] = [[
+                    'kind' => 'project',
+                    'icon' => 'fas fa-folder-open',
+                    'label' => $item['projet_titre'],
+                ]];
+            }
+            if (!empty($item['diagnostic'])) {
+                $stackCell['subtitle'] = mb_strimwidth($item['diagnostic'], 0, 90, '…');
             }
 
             $actionUrl = route('realisationTaches.changerEtatDepuisWidget', ['id' => $item['realisation_tache_id']]);

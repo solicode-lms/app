@@ -328,6 +328,13 @@ trait DashboardIndicateur01Trait
             return "{$minutes} min";
         }
 
+        if ($minutes >= 1440) {
+            $jours = intdiv($minutes, 1440);
+            $resteHeures = intdiv($minutes % 1440, 60);
+
+            return $resteHeures > 0 ? "{$jours}j {$resteHeures}h" : "{$jours}j";
+        }
+
         $heures = intdiv($minutes, 60);
         $reste = $minutes % 60;
 

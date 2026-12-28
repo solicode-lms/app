@@ -46,8 +46,7 @@ class MenuItemController extends BaseMenuItemController
     ];
 
     /**
-     * Synchronise les entrées manquantes depuis `MenuRegistry` (pour tous les rôles ou un rôle ciblé)
-     * sans écraser les choix Admin (`is_custom = true`).
+     * Initialise ou synchronise les menus depuis `MenuRegistry` (ou génère ceux d'un rôle personnalisé).
      *
      * @DynamicPermissionIgnore
      */
@@ -57,25 +56,44 @@ class MenuItemController extends BaseMenuItemController
 
         $validated = $request->validate([
             'role_id' => 'nullable|integer|exists:roles,id',
+            'reset_custom' => 'nullable|boolean',
         ]);
+
+        $resetCustom = (bool) ($validated['reset_custom'] ?? false);
+        if ($resetCustom) {
+            $this->authorizeAction('update');
+        }
 
         /** @var Role|null $onlyRole */
         $onlyRole = !empty($validated['role_id'])
             ? Role::findOrFail((int) $validated['role_id'])
             : null;
 
-        $summary = $this->menuItemService->syncFromCode($onlyRole);
+        $summary = $this->menuItemService->initializeMenus($onlyRole, $resetCustom);
 
-        $message = $onlyRole !== null
-            ? __('Écrans mis à jour pour :role (:created ajouté(s), :updated actualisé(s)).', [
-                'role' => $onlyRole->name,
-                'created' => $summary['created'],
-                'updated' => $summary['updated'],
-            ])
-            : __('Écrans mis à jour pour tous les rôles (:created ajouté(s), :updated actualisé(s)).', [
-                'created' => $summary['created'],
-                'updated' => $summary['updated'],
-            ]);
+        if ($resetCustom) {
+            $message = $onlyRole !== null
+                ? __("Menu d'origine rétabli pour :role (:created ajouté(s), :updated actualisé(s)).", [
+                    'role' => $onlyRole->name,
+                    'created' => $summary['created'],
+                    'updated' => $summary['updated'],
+                ])
+                : __("Menus d'origine rétablis pour tous les rôles (:created ajouté(s), :updated actualisé(s)).", [
+                    'created' => $summary['created'],
+                    'updated' => $summary['updated'],
+                ]);
+        } else {
+            $message = $onlyRole !== null
+                ? __('Menus initialisés pour :role (:created ajouté(s), :updated actualisé(s)).', [
+                    'role' => $onlyRole->name,
+                    'created' => $summary['created'],
+                    'updated' => $summary['updated'],
+                ])
+                : __('Menus initialisés pour tous les rôles (:created ajouté(s), :updated actualisé(s)).', [
+                    'created' => $summary['created'],
+                    'updated' => $summary['updated'],
+                ]);
+        }
 
         return response()->json([
             'success' => true,

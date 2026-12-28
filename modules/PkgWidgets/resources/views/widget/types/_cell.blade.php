@@ -285,6 +285,40 @@
                     </div>
                 @endforeach
             @endif
+            @if(!empty($cell['meta_items']) && is_array($cell['meta_items']))
+                <div class="mt-0.5 flex flex-col gap-1">
+                    @foreach($cell['meta_items'] as $metaItem)
+                        @if(($metaItem['kind'] ?? '') === 'task')
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                @if(!empty($metaItem['prefix']))
+                                    <span class="aui-badge aui-badge-neutral aui-tabular px-1.5 py-0 text-[10px]">{{ $metaItem['prefix'] }}</span>
+                                @endif
+                                <span class="inline-flex items-center gap-1 font-medium whitespace-normal" style="color: var(--aui-text-secondary);">
+                                    @if(!empty($metaItem['icon']))
+                                        <i class="{{ $metaItem['icon'] }} text-[10px] opacity-75"></i>
+                                    @endif
+                                    <span>{{ $metaItem['label'] ?? '' }}</span>
+                                </span>
+                            </div>
+                        @else
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                <span class="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 whitespace-normal"
+                                      style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text-muted);">
+                                    @if(!empty($metaItem['icon']))
+                                        <i class="{{ $metaItem['icon'] }} text-[10px] opacity-80"></i>
+                                    @endif
+                                    <span>{{ $metaItem['label'] ?? '' }}</span>
+                                </span>
+                                @if(!empty($metaItem['badge']))
+                                    <span class="aui-badge aui-badge-neutral px-1.5 py-0 text-[10px]">
+                                        <i class="fas fa-users mr-1 text-[9px]"></i>{{ $metaItem['badge'] }}
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
             @if(!empty($cell['meta']))
                 <div class="whitespace-normal text-[11px]" style="color: var(--aui-text-muted);">
                     {{ $cell['meta'] }}

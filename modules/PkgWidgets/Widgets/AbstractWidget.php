@@ -434,4 +434,36 @@ abstract class AbstractWidget
     {
         return app('router')->has($routeName) ? route($routeName, $params) : null;
     }
+
+    /**
+     * Formate une durée en minutes avec conversion automatique en jours dès 24h.
+     */
+    public static function formatDureeMinutes(int $minutes): string
+    {
+        $minutes = max(0, $minutes);
+
+        if ($minutes < 60) {
+            return $minutes . ' min';
+        }
+
+        if ($minutes < 1440) {
+            $hours = intdiv($minutes, 60);
+            $remMinutes = $minutes % 60;
+
+            return $remMinutes > 0 ? ($hours . 'h ' . $remMinutes . 'min') : ($hours . 'h');
+        }
+
+        $days = intdiv($minutes, 1440);
+        $remHours = intdiv($minutes % 1440, 60);
+
+        return $remHours > 0 ? ($days . 'j ' . $remHours . 'h') : ($days . 'j');
+    }
+
+    /**
+     * Formate une durée exprimée en heures avec conversion automatique en jours dès 24h.
+     */
+    public static function formatDureeHeures(int|float $hours): string
+    {
+        return self::formatDureeMinutes((int) round(max(0, (float) $hours) * 60));
+    }
 }

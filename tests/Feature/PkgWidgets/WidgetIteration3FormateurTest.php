@@ -653,7 +653,9 @@ class WidgetIteration3FormateurTest extends TestCase
         $w04 = app(TachesAEvaluerWidget::class);
         $res = $w04->getData($ctx['userFormateur1'], null, $contextProjet);
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
-        $this->assertSame('Tâche #1 : ' . $tache->titre, $res->payload['rows'][0][0]['subtitle']); // Ordre #1, sans Projet/Groupe quand filtré
+        $this->assertSame('#1', $res->payload['rows'][0][0]['meta_items'][0]['prefix']);
+        $this->assertSame($tache->titre, $res->payload['rows'][0][0]['meta_items'][0]['label']);
+        $this->assertCount(1, $res->payload['rows'][0][0]['meta_items']); // Sans Projet/Groupe quand filtré sur Projet
         $this->assertSame('action_dropdown', $res->payload['rows'][0][1]['items'][0]['type']);
         $this->assertSame('Val. intermédiaire + Pairs (1)', $res->payload['rows'][0][1]['items'][0]['primary']['label']);
         $this->assertCount(4, $res->payload['rows'][0][1]['items'][0]['items']); // 4 choix dropdown

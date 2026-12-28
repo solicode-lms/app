@@ -33,6 +33,17 @@ class ActiveAnneeFormationController extends Controller
             abort(403);
         }
 
+        if (!$this->activeAnneeFormationService->canSwitchAnneeFormation($user)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __("L'apprenant ne peut pas changer l'année de formation."),
+                ], 403);
+            }
+
+            abort(403, __("L'apprenant ne peut pas changer l'année de formation."));
+        }
+
         $annee = $this->activeAnneeFormationService->setActiveAnneeFormation(
             $user,
             (int) $validated['annee_formation_id']

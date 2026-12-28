@@ -616,12 +616,8 @@
         box-shadow: var(--aui-shadow-md);
     }
 
-    /* ------------------------------------------------------------------------
-       Primitives Widgets Tableau de bord (.aui-widget-*)
-       ------------------------------------------------------------------------ */
-    .aui-widget-scaled {
-        font-size: calc(0.875rem * var(--aui-widget-scale, 1));
-    }
+    /* Primitives Widgets Tableau de bord (.aui-widget-*)
+       (le scaling typographique .aui-widget-scaled est défini hors @layer en fin de fichier) */
 
     .aui-widget-scroll {
         max-height: 290px;
@@ -1417,4 +1413,92 @@
     to {
         transform: rotate(360deg);
     }
+}
+
+/* ============================================================================
+   Scaling typographique du Tableau de bord (.aui-widget-scaled)
+   Hors @layer pour primer sur @layer components et @layer utilities (Tailwind).
+   ============================================================================ */
+.aui-widget-scaled {
+    font-size: calc(0.875rem * var(--aui-widget-scale, 1));
+}
+
+.aui-widget-scaled .text-\[9px\] {
+    font-size: calc(9px * var(--aui-widget-scale, 1));
+}
+
+.aui-widget-scaled .text-\[10px\] {
+    font-size: calc(10px * var(--aui-widget-scale, 1));
+}
+
+.aui-widget-scaled .text-\[11px\] {
+    font-size: calc(11px * var(--aui-widget-scale, 1));
+}
+
+.aui-widget-scaled .text-xs {
+    font-size: calc(0.75rem * var(--aui-widget-scale, 1));
+    line-height: 1.35;
+}
+
+.aui-widget-scaled .text-sm {
+    font-size: calc(0.875rem * var(--aui-widget-scale, 1));
+    line-height: 1.4;
+}
+
+.aui-widget-scaled .text-base {
+    font-size: calc(1rem * var(--aui-widget-scale, 1));
+    line-height: 1.45;
+}
+
+.aui-widget-scaled .text-lg {
+    font-size: calc(1.125rem * var(--aui-widget-scale, 1));
+    line-height: 1.4;
+}
+
+.aui-widget-scaled .text-xl {
+    font-size: calc(1.25rem * var(--aui-widget-scale, 1));
+    line-height: 1.35;
+}
+
+.aui-widget-scaled .text-2xl {
+    font-size: calc(1.5rem * var(--aui-widget-scale, 1));
+    line-height: 1.25;
+}
+
+.aui-widget-scaled .aui-table {
+    font-size: calc(0.8125rem * var(--aui-widget-scale, 1));
+}
+
+.aui-widget-scaled .aui-table thead th {
+    font-size: calc(0.72rem * var(--aui-widget-scale, 1));
+}
+
+.aui-widget-scaled .aui-badge {
+    font-size: calc(0.72rem * var(--aui-widget-scale, 1));
+}
+
+.aui-widget-scaled .aui-btn {
+    font-size: calc(0.8125rem * var(--aui-widget-scale, 1));
+}
+
+.aui-widget-scaled .aui-btn-sm {
+    font-size: calc(0.75rem * var(--aui-widget-scale, 1));
+    height: auto;
+    min-height: calc(1.875rem * var(--aui-widget-scale, 1));
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+}
+
+.aui-widget-scaled .aui-btn-xs {
+    font-size: calc(0.7rem * var(--aui-widget-scale, 1));
+    height: auto;
+    min-height: calc(1.5rem * var(--aui-widget-scale, 1));
+    padding-top: 0.2rem;
+    padding-bottom: 0.2rem;
+}
+
+.aui-widget-scaled .aui-input-sm {
+    font-size: calc(0.75rem * var(--aui-widget-scale, 1));
+    height: auto;
+    min-height: calc(1.875rem * var(--aui-widget-scale, 1));
 }

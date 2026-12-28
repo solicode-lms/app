@@ -1,19 +1,15 @@
-@if(!isset($payload['treated_rows']))
+@if(empty($payload['w06_formateur_mode']))
     @include('PkgWidgets::widget.types.table')
 @else
 @php
     $currentResult = $result ?? null;
     $canRenderData = $currentResult ? $currentResult->canRenderData() : true;
     $rowsList = $payload['rows'] ?? [];
-    $treatedRowsList = $payload['treated_rows'] ?? [];
     $rowApprenantIds = $payload['row_apprenant_ids'] ?? [];
-    $treatedRowApprenantIds = $payload['treated_row_apprenant_ids'] ?? [];
-    $apprenantFilterOptions = $payload['apprenant_filter_options'] ?? ['active' => [], 'treated' => []];
+    $apprenantFilterOptions = $payload['apprenant_filter_options'] ?? [];
     $rowsCount = (int) ($payload['count'] ?? count($rowsList));
-    $treatedCount = (int) ($payload['treated_count'] ?? count($treatedRowsList));
-    $defaultTab = $payload['default_tab'] ?? ($rowsCount > 0 ? 'active' : 'treated');
-    $canExpand = $canRenderData && ($rowsCount > 0 || $treatedCount > 0);
-    $hasFilterInput = $canRenderData && ($rowsCount > 6 || $treatedCount > 6);
+    $canExpand = $canRenderData && $rowsCount > 0;
+    $hasFilterInput = $canRenderData && $rowsCount > 6;
     $widgetId = $widget->id ?? null;
     $widgetRef = $widget->reference ?? 'widget';
     $expandStorageKey = 'gapp_widget_expanded_' . (auth()->id() ?? 'guest') . '_' . $widgetRef;
@@ -48,7 +44,6 @@
      data-expand-save-url="{{ $expandSaveUrl }}"
      x-data="{
          showHelp: false,
-         activeTab: @js($defaultTab),
          expanded: {{ $initialExpanded ? 'true' : 'false' }},
          colSpan: {{ $initialColSpan === 2 ? 2 : 1 }},
          isCollapsed: {{ $initialDisplayMode === 'title' ? 'true' : 'false' }},
@@ -65,7 +60,7 @@
          apprenantMenuOpen: false,
          apprenantOptions: @js($apprenantFilterOptions),
          get currentApprenantOptions() {
-             return this.apprenantOptions?.[this.activeTab] || [];
+             return Array.isArray(this.apprenantOptions) ? this.apprenantOptions : [];
          },
          get filteredApprenantOptions() {
              const q = (this.widgetQuery || '').trim().toLowerCase();
@@ -117,18 +112,6 @@
                  }
              }
              return true;
-         },
-         setActiveTab(tab) {
-             this.activeTab = tab;
-             this.apprenantMenuOpen = false;
-             if (this.selectedApprenantId && !this.currentApprenantOptions.some(o => String(o.id) === String(this.selectedApprenantId))) {
-                 this.setApprenantFilter('', '');
-             }
-             const wid = Number(this.$root?.dataset?.expandWidgetId || 0);
-             if (wid > 0) {
-                 window.__gappW06ActiveTab = window.__gappW06ActiveTab || {};
-                 window.__gappW06ActiveTab[wid] = { tab, ts: Date.now() };
-             }
          },
          saveWidgetParams(params) {
              const d = this.$root.dataset;
@@ -220,17 +203,9 @@
              isCollapsed = (savedMode.mode === 'title');
              if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; }
          }
-         const savedTab = wid > 0 ? window.__gappW06ActiveTab?.[wid] : null;
-         if (savedTab && (Date.now() - savedTab.ts) < 15000) {
-             if (savedTab.tab === 'treated' && {{ $treatedCount }} > 0) {
-                 activeTab = 'treated';
-             } else if (savedTab.tab === 'active' && {{ $rowsCount }} > 0) {
-                 activeTab = 'active';
-             }
-         }
          const savedApp = wid > 0 ? window.__gappW06ApprenantFilter?.[wid] : null;
          if (savedApp && (Date.now() - savedApp.ts) < 60000) {
-             const opts = apprenantOptions?.[activeTab] || [];
+             const opts = currentApprenantOptions || [];
              if (savedApp.id) {
                  const matched = opts.find(o => String(o.id) === String(savedApp.id));
                  if (matched) {
@@ -290,28 +265,11 @@
 
         <div data-widget-zone-actions="1" x-show="showActions" x-cloak>
             <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2"
+                 x-show="currentApprenantOptions.length > 1 || selectedApprenantId || widgetQuery || {{ $hasFilterInput ? 'true' : 'false' }}"
                  style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
-                <div class="inline-flex items-center gap-1" role="group">
-                    <button type="button"
-                            class="aui-btn aui-btn-xs"
-                            data-w06-tab="active"
-                            :class="activeTab === 'active' ? 'aui-btn-danger-soft font-semibold' : 'aui-btn-secondary'"
-                            @click="setActiveTab('active')">
-                        <i class="fas fa-hands-helping"></i>{{ __('À accompagner') }} (<span class="aui-tabular">{{ $rowsCount }}</span>)
-                    </button>
-                    <button type="button"
-                            class="aui-btn aui-btn-xs"
-                            data-w06-tab="treated"
-                            :class="activeTab === 'treated' ? 'aui-btn-success-soft font-semibold' : 'aui-btn-secondary'"
-                            @click="setActiveTab('treated')">
-                        <i class="fas fa-check-circle"></i>{{ __('Traités') }} (<span class="aui-tabular">{{ $treatedCount }}</span>)
-                    </button>
-                </div>
-
                 {{-- Filtre combiné apprenant ActiveUI --}}
                 <div class="relative w-full max-w-xs sm:w-64"
-                     @click.outside="apprenantMenuOpen = false"
-                     x-show="currentApprenantOptions.length > 1 || selectedApprenantId || widgetQuery || {{ $hasFilterInput ? 'true' : 'false' }}">
+                     @click.outside="apprenantMenuOpen = false">
                     <div class="relative flex items-center">
                         <span class="pointer-events-none absolute left-2.5 text-[11px]" style="color: var(--aui-text-muted);">
                             <i class="fas fa-search" x-show="!selectedApprenantId"></i>
@@ -360,7 +318,7 @@
                             <i class="fas fa-users"></i><span>{{ __('Tous apprenants') }}</span>
                         </button>
                         <div class="my-1 border-t" style="border-color: var(--aui-border);"></div>
-                        <template x-for="opt in filteredApprenantOptions" :key="'w06-app-' + activeTab + '-' + opt.id">
+                        <template x-for="opt in filteredApprenantOptions" :key="'w06-app-' + opt.id">
                             <button type="button"
                                     class="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-[var(--aui-surface-subtle)]"
                                     :style="String(selectedApprenantId) === String(opt.id) ? 'background-color: var(--aui-brand-soft); color: var(--aui-brand-soft-text);' : ''"
@@ -377,7 +335,7 @@
             </div>
 
             <div class="overflow-x-auto aui-widget-scroll gapp-widget-scroll-body {{ $initialExpanded ? 'is-expanded' : '' }}" :class="{ 'is-expanded': expanded }">
-                <table class="aui-table" x-show="activeTab === 'active'">
+                <table class="aui-table">
                     @if(!empty($payload['columns']))
                         <thead>
                             <tr>
@@ -403,36 +361,7 @@
                         @empty
                             <tr>
                                 <td colspan="{{ max(1, count($payload['columns'] ?? [1])) }}" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">
-                                    {{ __('Aucun apprenant à accompagner ou en blocage actuellement.') }}
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-
-                <table class="aui-table" x-show="activeTab === 'treated'" x-cloak>
-                    @if(!empty($payload['columns']))
-                        <thead>
-                            <tr>
-                                @foreach($payload['columns'] as $column)
-                                    <th>{{ $column }}</th>
-                                @endforeach
-                            </tr>
-                        </thead>
-                    @endif
-                    <tbody>
-                        @forelse($treatedRowsList as $rowIndex => $row)
-                            @php $treatedAppId = $treatedRowApprenantIds[$rowIndex] ?? ''; @endphp
-                            <tr data-apprenant-id="{{ $treatedAppId }}"
-                                x-show="matchesFilters($el)">
-                                @foreach($row as $cell)
-                                    <td>@include('PkgWidgets::widget.types._cell', ['cell' => $cell])</td>
-                                @endforeach
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="{{ max(1, count($payload['columns'] ?? [1])) }}" class="py-6 text-center text-xs" style="color: var(--aui-text-muted);">
-                                    {{ __('Aucun accompagnement marqué comme traité sur ce périmètre.') }}
+                                    {{ __('Aucun apprenant à accompagner actuellement.') }}
                                 </td>
                             </tr>
                         @endforelse
@@ -448,10 +377,21 @@
                         @endif
                     </span>
                     @if(!empty($payload['link']) && !empty($payload['link_label']))
-                        <a href="{{ $payload['link'] }}" class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline" style="color: var(--aui-brand);">
-                            <span>{{ $payload['link_label'] }}</span>
-                            <i class="fas fa-arrow-right text-[11px]"></i>
-                        </a>
+                        @if(!empty($payload['link_modal']) && !empty($payload['link_modal_url']))
+                            <button type="button"
+                                    data-w06-suivi-modal-btn="1"
+                                    @click="window.dispatchEvent(new CustomEvent('gapp-open-w06-suivi-modal', { detail: { url: @js($payload['link_modal_url']), externalUrl: @js($payload['link']), title: @js($payload['link_label']) } }))"
+                                    class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
+                                    style="color: var(--aui-brand);">
+                                <span>{{ $payload['link_label'] }}</span>
+                                <i class="fas fa-window-restore text-[11px]"></i>
+                            </button>
+                        @else
+                            <a href="{{ $payload['link'] }}" class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline" style="color: var(--aui-brand);">
+                                <span>{{ $payload['link_label'] }}</span>
+                                <i class="fas fa-arrow-right text-[11px]"></i>
+                            </a>
+                        @endif
                     @endif
                 </div>
             @endif

@@ -132,8 +132,20 @@ class LiveCodingTutorielWidget extends AbstractWidget
                         'color' => '#ffffff',
                     ]);
 
+            $tacheCell = [
+                'type' => 'stack',
+                'title' => $item['tache_titre'],
+            ];
+            if (!empty($item['projet_titre'])) {
+                $tacheCell['meta_items'] = [[
+                    'kind' => 'project',
+                    'icon' => 'fas fa-folder-open',
+                    'label' => $item['projet_titre'],
+                ]];
+            }
+
             $rows[] = [
-                $item['tache_titre'] . ' (' . $item['projet_titre'] . ')',
+                $tacheCell,
                 ['type' => 'progress', 'value' => (int) round($item['progression'])],
                 $item['selected_apprenant_nom'] ?? __('En attente de sélection'),
                 $statutCell,

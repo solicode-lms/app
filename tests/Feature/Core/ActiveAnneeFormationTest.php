@@ -85,14 +85,58 @@ class ActiveAnneeFormationTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_apprenant_can_switch_active_annee_and_persist_in_db_and_session(): void
+    public function test_apprenant_cannot_switch_active_annee_always_uses_current_year_and_sees_readonly_badge(): void
     {
         $uid = Str::upper(Str::random(6));
         $user = $this->createUserWithRole($uid, Role::APPRENANT_ROLE);
+        $anneeService = app(ActiveAnneeFormationService::class);
+        $anneeOld = $this->createAnnee('2020-' . $uid, '2020-09-01', '2021-07-01');
+
+        $this->assertFalse($anneeService->canSwitchAnneeFormation($user));
+
+        // Même si une ancienne préférence existe en BDD/Session, l'apprenant reste sur l'année en cours
+        UserPackageParametre::create([
+            'user_id' => $user->id,
+            'package' => ActiveAnneeFormationService::PARAM_PACKAGE,
+            'parametres' => [ActiveAnneeFormationService::PARAM_KEY => $anneeOld->id],
+            'reference' => 'UPP-APP-' . $uid,
+        ]);
+
+        $this->actingAs($user)
+            ->withSession([ActiveAnneeFormationService::SESSION_KEY_ID => $anneeOld->id])
+            ->from('/admin')
+            ->post(route('core.active-annee-formation.switch'), [
+                'annee_formation_id' => $anneeOld->id,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->postJson(route('core.active-annee-formation.switch'), [
+                'annee_formation_id' => $anneeOld->id,
+            ])
+            ->assertForbidden();
+
+        $resolved = $anneeService->getActiveAnneeFormation($user);
+        $this->assertNotNull($resolved);
+        $this->assertNotSame($anneeOld->id, (int) $resolved->id);
+
+        $html = view('layouts.tw._topbar')->render();
+        $this->assertStringContainsString('data-aui-annee-readonly', $html);
+        $this->assertStringNotContainsString('data-aui-annee-selector', $html);
+        $this->assertStringNotContainsString(route('core.active-annee-formation.switch'), $html);
+    }
+
+    public function test_formateur_and_multi_role_can_switch_active_annee_unless_isolated_on_apprenant(): void
+    {
+        $uid = Str::upper(Str::random(6));
+        $formateur = $this->createUserWithRole('FRM-' . $uid, Role::FORMATEUR_ROLE);
+        $anneeService = app(ActiveAnneeFormationService::class);
         $annee1 = $this->createAnnee('2081-' . $uid, '2081-09-01', '2082-07-01');
         $annee2 = $this->createAnnee('2082-' . $uid, '2082-09-01', '2083-07-01');
 
-        $response = $this->actingAs($user)
+        $this->assertTrue($anneeService->canSwitchAnneeFormation($formateur));
+
+        $response = $this->actingAs($formateur)
             ->from('/admin')
             ->post(route('core.active-annee-formation.switch'), [
                 'annee_formation_id' => $annee1->id,
@@ -101,14 +145,14 @@ class ActiveAnneeFormationTest extends TestCase
         $response->assertRedirect('/admin');
         $response->assertSessionHas(ActiveAnneeFormationService::SESSION_KEY_ID, $annee1->id);
 
-        $param = UserPackageParametre::where('user_id', $user->id)
+        $param = UserPackageParametre::where('user_id', $formateur->id)
             ->where('package', 'Core')
             ->first();
         $this->assertNotNull($param);
         $this->assertSame($annee1->id, (int) ($param->parametres['active_annee_formation_id'] ?? 0));
 
         // Bascule JSON vers annee2
-        $jsonResp = $this->actingAs($user)
+        $jsonResp = $this->actingAs($formateur)
             ->postJson(route('core.active-annee-formation.switch'), [
                 'annee_formation_id' => $annee2->id,
             ]);
@@ -116,7 +160,21 @@ class ActiveAnneeFormationTest extends TestCase
         $jsonResp->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('active_annee_formation.id', $annee2->id);
-        $this->assertSame($annee2->id, ActiveAnneeFormationService::resolveActiveId($user));
+        $this->assertSame($annee2->id, ActiveAnneeFormationService::resolveActiveId($formateur));
+
+        // Multi-rôles Formateur + Apprenant : autorisé par défaut, bloqué si isolé sur apprenant
+        $multi = $this->createUserWithRole('MUL-' . $uid, Role::FORMATEUR_ROLE);
+        $appRole = Role::firstOrCreate(['name' => Role::APPRENANT_ROLE, 'guard_name' => 'web'], ['reference' => Role::APPRENANT_ROLE]);
+        $multi->assignRole($appRole);
+        $multi = $multi->fresh('roles');
+
+        $this->actingAs($multi);
+        $this->assertTrue($anneeService->canSwitchAnneeFormation($multi));
+
+        app(\Modules\Core\Services\ActiveRoleService::class)->setActiveRole($multi, Role::APPRENANT_ROLE);
+        $this->assertFalse($anneeService->canSwitchAnneeFormation($multi));
+        $this->postJson(route('core.active-annee-formation.switch'), ['annee_formation_id' => $annee1->id])
+            ->assertForbidden();
     }
 
     public function test_get_active_annee_does_not_create_phantom_row_and_without_scope_is_reentrant(): void

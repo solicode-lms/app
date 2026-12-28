@@ -136,13 +136,7 @@ class TachesAEvaluerWidget extends AbstractWidget
                 : ['type' => 'badge', 'value' => $item['statut_nom'] ?? 'À évaluer', 'bg' => '#17a2b8', 'color' => '#ffffff'];
 
             $waitMinutes = (int) ($item['wait_minutes'] ?? (($item['wait_hours'] ?? 0) * 60));
-            if ($waitMinutes < 60) {
-                $waitLabel = $waitMinutes . ' min';
-            } else {
-                $h = intdiv($waitMinutes, 60);
-                $m = $waitMinutes % 60;
-                $waitLabel = $m > 0 ? ($h . 'h ' . $m . 'min') : ($h . 'h');
-            }
+            $waitLabel = self::formatDureeMinutes($waitMinutes);
 
             $attenteBadge = $item['is_over_48h']
                 ? ['type' => 'badge', 'value' => $waitLabel . ' (> 48h)', 'bg' => '#dc3545', 'color' => '#ffffff']
@@ -292,19 +286,29 @@ class TachesAEvaluerWidget extends AbstractWidget
             ];
 
             $tacheOrdre = $item['tache_ordre'] ?? null;
-            $tacheLibelle = $tacheOrdre !== null
-                ? ('Tâche #' . $tacheOrdre . ' : ' . $item['tache_titre'])
-                : $item['tache_titre'];
-            $subtitle = $hasProjectFilter
-                ? $tacheLibelle
-                : ($tacheLibelle . ' · ' . $item['projet_titre'] . ' (' . ($item['groupe_code'] ?? '-') . ')');
+            $metaItems = [
+                [
+                    'kind' => 'task',
+                    'icon' => 'fas fa-tasks',
+                    'prefix' => $tacheOrdre !== null ? ('#' . $tacheOrdre) : null,
+                    'label' => $item['tache_titre'],
+                ],
+            ];
+            if (!$hasProjectFilter && !empty($item['projet_titre'])) {
+                $metaItems[] = [
+                    'kind' => 'project',
+                    'icon' => 'fas fa-folder-open',
+                    'label' => $item['projet_titre'],
+                    'badge' => !empty($item['groupe_code']) && $item['groupe_code'] !== '-' ? $item['groupe_code'] : null,
+                ];
+            }
 
             $rows[] = [
                 [
                     'type' => 'stack',
                     'title' => $item['apprenant_nom'],
                     'badges' => $badges,
-                    'subtitle' => $subtitle,
+                    'meta_items' => $metaItems,
                 ],
                 [
                     'type' => 'actions',

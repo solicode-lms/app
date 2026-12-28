@@ -84,18 +84,12 @@
         'absents' => false,
     ];
     $initialOpenTasks = [];
-    $firstTaskOpened = false;
     foreach ($enCoursParNiveau as $lvlIdx => $niveau) {
         $lvlCode = $niveau['code'] ?? 'AUTRE';
-        $initialOpenSections['niveau_' . $lvlCode] = true;
+        $initialOpenSections['niveau_' . $lvlCode] = false;
         foreach (($niveau['taches'] ?? []) as $tIdx => $tacheGroup) {
             $tKey = $buildTaskKey($lvlCode, $tacheGroup, $tIdx);
-            if (!$hasTopAlerts && !$firstTaskOpened) {
-                $initialOpenTasks[$tKey] = true;
-                $firstTaskOpened = true;
-            } else {
-                $initialOpenTasks[$tKey] = false;
-            }
+            $initialOpenTasks[$tKey] = false;
         }
     }
 
@@ -257,13 +251,16 @@
                  return;
              }
              this.activeFilter = filterKey;
+             if (!this.showActions) {
+                 this.setDisplayMode('full');
+             }
              if (sectionKey) {
                  this.openSections[sectionKey] = true;
              }
              if (taskPrefix) {
                  Object.keys(this.openTasks).forEach((k) => {
                      if (k.startsWith(taskPrefix)) {
-                         this.openTasks[k] = true;
+                         this.openTasks[k] = false;
                      }
                  });
              }
@@ -584,6 +581,20 @@
                             <i class="fas fa-list"></i>{{ __('Tout afficher') }}
                         </button>
                     </div>
+
+                    {{-- État par défaut : Aucun problème --}}
+                    @if(!$hasTopAlerts)
+                        <div x-show="activeFilter === 'all' && widgetQuery.trim().length === 0"
+                             data-w03-no-problem="1"
+                             class="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2.5 text-xs"
+                             style="background-color: var(--aui-status-success-soft); border-color: var(--aui-border); color: var(--aui-status-success-text);">
+                            <span class="flex items-center gap-2 font-semibold">
+                                <i class="fas fa-check-circle"></i>
+                                <span>{{ __('Aucun problème') }}</span>
+                            </span>
+                            <span class="text-[11px] opacity-85">{{ __('Aucun doublon ni absence de tâche >= 30 min détecté.') }}</span>
+                        </div>
+                    @endif
 
                     {{-- 1. Grands problèmes --}}
                     @if($grandsProblemesCount > 0)

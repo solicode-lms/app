@@ -80,18 +80,26 @@ class TachesEnCoursWidget extends AbstractRealisationTacheWidget
                 $bgHex = $rt->etatRealisationTache?->sysColor?->hex ?? '#6c757d';
                 $projetTitre = $rt->tache?->projet?->titre ?? $rt->realisationProjet?->affectationProjet?->projet?->titre;
 
+                $stackCell = [
+                    'type' => 'stack',
+                    'title' => $rt->tache?->titre ?? '—',
+                    'badges' => [[
+                        'type' => 'badge',
+                        'value' => $rt->etatRealisationTache?->nom ?? '—',
+                        'bg' => $bgHex,
+                        'color' => $colorService->getTextColorForBackground($bgHex),
+                    ]],
+                ];
+                if (!empty($projetTitre)) {
+                    $stackCell['meta_items'] = [[
+                        'kind' => 'project',
+                        'icon' => 'fas fa-folder-open',
+                        'label' => $projetTitre,
+                    ]];
+                }
+
                 return [
-                    [
-                        'type' => 'stack',
-                        'title' => $rt->tache?->titre ?? '—',
-                        'badges' => [[
-                            'type' => 'badge',
-                            'value' => $rt->etatRealisationTache?->nom ?? '—',
-                            'bg' => $bgHex,
-                            'color' => $colorService->getTextColorForBackground($bgHex),
-                        ]],
-                        'subtitle' => $projetTitre ?: null,
-                    ],
+                    $stackCell,
                     [
                         'type' => 'actions',
                         'items' => [

@@ -130,7 +130,7 @@ class SeancesNonFermeesWidget extends AbstractWidget
             $rowFilters[$index] = $tags;
 
             $statutBadge = $item['is_over_24h']
-                ? ['type' => 'badge', 'value' => __('Retard > 24h (:h h)', ['h' => $item['hours_elapsed']]), 'bg' => '#dc3545', 'color' => '#ffffff']
+                ? ['type' => 'badge', 'value' => __('Retard > 24h (:duree)', ['duree' => self::formatDureeHeures((float) ($item['hours_elapsed'] ?? 0))]), 'bg' => '#dc3545', 'color' => '#ffffff']
                 : ($item['is_passee']
                     ? ['type' => 'badge', 'value' => __('Terminée — à clôturer'), 'bg' => '#ffc107', 'color' => '#212529']
                     : ['type' => 'badge', 'value' => __('En cours'), 'bg' => '#17a2b8', 'color' => '#ffffff']);

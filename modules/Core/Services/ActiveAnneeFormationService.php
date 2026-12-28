@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 use InvalidArgumentException;
+use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgFormation\Models\AnneeFormation;
 
@@ -59,10 +60,40 @@ class ActiveAnneeFormationService
     }
 
     /**
+     * Indique si l'utilisateur est autorisé à changer l'année de formation active.
+     * Un apprenant (ou un utilisateur multi-rôles isolé sur le rôle apprenant) utilise
+     * toujours l'année en cours du système.
+     */
+    public function canSwitchAnneeFormation(?User $user = null): bool
+    {
+        $user ??= $this->resolveAuthenticatedUser();
+        if ($user === null) {
+            return false;
+        }
+
+        $activeRoleService = app(ActiveRoleService::class);
+        $activeRole = $activeRoleService->getActiveRole($user);
+        if ($activeRole !== null) {
+            return $activeRole !== Role::APPRENANT_ROLE;
+        }
+
+        $roleNames = $activeRoleService->getAvailableRoles($user)
+            ->pluck('name')
+            ->filter(static fn (string $name): bool => $name !== '')
+            ->values();
+
+        if ($roleNames->isEmpty()) {
+            return false;
+        }
+
+        return $roleNames->contains(static fn (string $name): bool => $name !== Role::APPRENANT_ROLE);
+    }
+
+    /**
      * Retourne l'année de formation active pour l'utilisateur donné (ou connecté).
      *
      * Ordre de résolution :
-     * 1. Choix déjà enregistré en Session (si utilisateur courant) ou en `user_package_parametres` et existant en BDD.
+     * 1. Si l'utilisateur est autorisé à changer d'année : choix enregistré en Session ou `user_package_parametres`.
      * 2. Année correspondant à la date courante (`YYYY-(YYYY+1)`, seuil 1er septembre) sans écriture en BDD.
      * 3. Dernière année existante (`date_debut DESC, id DESC`), ou `null` si la table est vide.
      */
@@ -73,9 +104,10 @@ class ActiveAnneeFormationService
         }
 
         $user ??= $this->resolveAuthenticatedUser();
-        $isCurrentUserSession = $this->shouldUseSessionFor($user);
+        $canSwitch = $user === null ? true : $this->canSwitchAnneeFormation($user);
+        $isCurrentUserSession = $canSwitch && $this->shouldUseSessionFor($user);
 
-        if ($isCurrentUserSession) {
+        if ($canSwitch && $isCurrentUserSession) {
             $sessionId = Session::get(self::SESSION_KEY_ID);
             if (is_numeric($sessionId) && (int) $sessionId > 0) {
                 $annee = AnneeFormation::query()->find((int) $sessionId);
@@ -85,7 +117,7 @@ class ActiveAnneeFormationService
             }
         }
 
-        if ($user !== null && $this->hasTable('user_package_parametres')) {
+        if ($canSwitch && $user !== null && $this->hasTable('user_package_parametres')) {
             $storedId = $this->userPackageParametreService->getParametre(
                 (int) $user->id,
                 self::PARAM_PACKAGE,

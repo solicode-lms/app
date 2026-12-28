@@ -348,7 +348,8 @@ class ActiviteGroupeSeanceAndTachesAEvaluerTest extends TestCase
         $this->assertSame(WidgetEtatEnum::DISPONIBLE, $res->etat);
         $this->assertSame('Live Coding · Tuto', $res->payload['rows'][0][0]['badges'][0]['value']);
         $this->assertSame('Tâche normale', $res->payload['rows'][1][0]['badges'][0]['value']);
-        $this->assertStringContainsString('Tâche #2 :', $res->payload['rows'][0][0]['subtitle']);
+        $this->assertSame('#2', $res->payload['rows'][0][0]['meta_items'][0]['prefix']);
+        $this->assertSame($tacheB->titre, $res->payload['rows'][0][0]['meta_items'][0]['label']);
 
         // Ligne 0 (0 pair) : aucun badge "Pairs :"
         $row0Badges = collect($res->payload['rows'][0][0]['badges']);
