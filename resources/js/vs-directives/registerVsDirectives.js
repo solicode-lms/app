@@ -19,6 +19,7 @@ export function registerVsDirectives(Alpine) {
         leftVisible: true,
         rightVisible: true,
         bottomVisible: true,
+        isFullscreen: typeof document !== 'undefined' && Boolean(document.fullscreenElement),
         leftWidth: Number(localStorage.getItem('vsd-left-w') || 280),
         rightWidth: Number(localStorage.getItem('vsd-right-w') || 375),
         bottomHeight: Number(localStorage.getItem('vsd-bottom-h') || 195),
@@ -103,6 +104,9 @@ export function registerVsDirectives(Alpine) {
                 this.activeTabKey = 'project';
             }
             this.appendLog('VS Directives prêt · Couche Services CRUD Native (8 services · accès gapp/root).');
+            document.addEventListener('fullscreenchange', () => {
+                this.isFullscreen = Boolean(document.fullscreenElement);
+            });
         },
 
         // --- Getters ---
@@ -230,7 +234,11 @@ export function registerVsDirectives(Alpine) {
             this.dirTargetFilter = targetKey || '';
         },
         onCenterTargetChange() {
-            if (!this.dirTargetFilter) return;
+            if (!this.dirTargetFilter) {
+                this.dirScopeFilter = 'all';
+                this.paletteScope = 'all';
+                return;
+            }
             const isAttr = (this.currentSnapshot?.attributes || []).some((a) => a.name === this.dirTargetFilter);
             if (isAttr) {
                 this.dirScopeFilter = 'attribute';
@@ -242,6 +250,42 @@ export function registerVsDirectives(Alpine) {
                 this.dirScopeFilter = 'relation';
                 this.paletteScope = 'relation';
             }
+        },
+        get hasActiveEditContext() {
+            return Boolean(
+                this.dirTargetFilter
+                || this.dirScopeFilter !== 'all'
+                || this.dirCatFilter !== 'all'
+                || this.paletteScope !== 'all'
+                || this.paletteCategory !== 'all'
+                || this.dirOnlyActive
+                || this.dirSearch.trim()
+                || this.paletteSearch.trim()
+            );
+        },
+        clearTargetContext() {
+            this.dirTargetFilter = '';
+            this.dirScopeFilter = 'all';
+            this.paletteScope = 'all';
+        },
+        clearAllContext() {
+            this.dirTargetFilter = '';
+            this.dirScopeFilter = 'all';
+            this.paletteScope = 'all';
+            this.dirCatFilter = 'all';
+            this.paletteCategory = 'all';
+            this.dirOnlyActive = false;
+            this.dirSearch = '';
+            this.paletteSearch = '';
+            if (this.activeTab?.kind === 'project') {
+                const entTab = this.openTabs.find((t) => t.kind === 'entity');
+                if (entTab) {
+                    this.activeTabKey = entTab.key;
+                }
+            }
+        },
+        toggleFullscreen() {
+            window.Alpine?.store('activeUi')?.toggleFullscreen();
         },
         isPaletteDirectiveApplied(def, forcedTarget = null) {
             if (!def) return false;

@@ -137,10 +137,18 @@
         <div class="space-y-1.5 border-b p-2" style="border-color: var(--aui-border);">
             <input type="text" class="aui-input aui-input-sm" x-model="paletteSearch" placeholder="{{ __('Chercher une directive...') }}">
 
-            {{-- Repère contextuel RAD --}}
+            {{-- Repère contextuel RAD + bouton effacer contexte --}}
             <div class="flex items-center justify-between gap-1 rounded border px-2 py-1 text-[10.5px]"
                  style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border); color: var(--aui-text-secondary);">
                 <span class="truncate"><i class="fas fa-crosshairs mr-1 text-[9px]" style="color: var(--aui-brand);"></i><strong x-text="activeRadTargetLabel"></strong></span>
+                <button type="button"
+                        x-show="hasActiveEditContext"
+                        x-cloak
+                        class="aui-btn aui-btn-ghost aui-btn-xs shrink-0 px-1"
+                        @click="clearAllContext()"
+                        title="{{ __('Effacer le contexte (entité / attribut / catégorie) pour choisir un autre élément') }}">
+                    <i class="fas fa-times text-[10px]"></i>
+                </button>
             </div>
 
             {{-- 1. Choix Portée & État (avant Catégories) --}}

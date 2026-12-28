@@ -89,6 +89,14 @@
                 <button type="button" class="aui-btn aui-btn-icon-sm" :class="leftVisible ? 'aui-btn-soft' : 'aui-btn-ghost'" @click="leftVisible = !leftVisible" title="Volet gauche (Ctrl+B)"><i class="fas fa-columns"></i></button>
                 <button type="button" class="aui-btn aui-btn-icon-sm" :class="bottomVisible ? 'aui-btn-soft' : 'aui-btn-ghost'" @click="bottomVisible = !bottomVisible" title="Console basse (Ctrl+J)"><i class="fas fa-terminal"></i></button>
                 <button type="button" class="aui-btn aui-btn-icon-sm" :class="rightVisible ? 'aui-btn-soft' : 'aui-btn-ghost'" @click="rightVisible = !rightVisible" title="Panneau IA droit (Ctrl+Alt+B)"><i class="fas fa-robot"></i></button>
+                <button type="button"
+                        class="aui-btn aui-btn-icon-sm"
+                        :class="isFullscreen ? 'aui-btn-soft' : 'aui-btn-ghost'"
+                        @click="toggleFullscreen()"
+                        :title="isFullscreen ? '{{ __('Quitter le plein écran') }}' : '{{ __('Plein écran') }}'"
+                        :aria-label="isFullscreen ? '{{ __('Quitter le plein écran') }}' : '{{ __('Plein écran') }}'">
+                    <i class="fas" :class="isFullscreen ? 'fa-compress-arrows-alt' : 'fa-expand-arrows-alt'"></i>
+                </button>
 
                 <select class="aui-select aui-select-sm w-28"
                         :value="$store.activeUi.theme"

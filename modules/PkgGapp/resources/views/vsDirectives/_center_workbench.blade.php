@@ -41,7 +41,7 @@
                     <code class="text-[11px]" style="color: var(--aui-text-muted);" x-text="'(' + (currentEntity.table_name || '') + ')'"></code>
                     <span x-show="dirTargetFilter" class="aui-badge aui-badge-brand">
                         <span x-text="'Cible : ' + dirTargetFilter"></span>
-                        <button type="button" class="ml-1" @click="dirTargetFilter = ''">×</button>
+                        <button type="button" class="ml-1" @click="clearTargetContext()" title="{{ __('Retirer la cible pour choisir un autre élément') }}">×</button>
                     </span>
                 </div>
             </template>
@@ -105,6 +105,15 @@
                     <button type="button" class="aui-btn aui-btn-xs" :class="dirScopeFilter === sc.k ? 'aui-btn-primary' : 'aui-btn-secondary'" @click="syncScope(sc.k)" x-text="sc.l"></button>
                 </template>
                 <button type="button" class="aui-btn aui-btn-xs" :class="dirOnlyActive ? 'aui-btn-success-soft' : 'aui-btn-secondary'" @click="dirOnlyActive = !dirOnlyActive">★ Actives</button>
+                <button type="button"
+                        x-show="hasActiveEditContext"
+                        x-cloak
+                        class="aui-btn aui-btn-warning-soft aui-btn-xs"
+                        @click="clearAllContext()"
+                        title="{{ __('Effacer le contexte (entité / attribut / catégorie) pour choisir un autre élément') }}">
+                    <i class="fas fa-times text-[10px]"></i>
+                    <span>Effacer contexte</span>
+                </button>
             </div>
         </div>
 
