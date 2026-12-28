@@ -22,6 +22,20 @@
     [x-cloak] {
         display: none !important;
     }
+
+    /* Liens HTTP externes dans les contenus & tableaux (hors boutons, badges et navigation) */
+    a[href^="http"]:not(.aui-btn):not(.aui-badge):not(.aui-nav-link):not(.aui-syscolor-badge) {
+        color: var(--aui-link);
+        text-decoration: underline;
+        text-decoration-color: var(--aui-link-underline);
+        text-underline-offset: 2px;
+        transition: color 140ms ease, text-decoration-color 140ms ease;
+    }
+
+    a[href^="http"]:not(.aui-btn):not(.aui-badge):not(.aui-nav-link):not(.aui-syscolor-badge):hover {
+        color: var(--aui-link-hover);
+        text-decoration-color: currentColor;
+    }
 }
 
 @layer components {
@@ -59,7 +73,7 @@
 
     .aui-btn-primary {
         background-color: var(--aui-brand);
-        color: var(--aui-text-inverse);
+        color: var(--aui-brand-fg);
         box-shadow: var(--aui-shadow-xs);
     }
     .aui-btn-primary:hover {
@@ -237,6 +251,81 @@
         background-color: var(--aui-status-danger-soft);
         border-color: var(--aui-status-danger-border);
         color: var(--aui-status-danger-text);
+    }
+
+    /* ------------------------------------------------------------------------
+       Liens HTTP & Internes (.aui-link)
+       ------------------------------------------------------------------------ */
+    .aui-link {
+        color: var(--aui-link);
+        text-decoration: underline;
+        text-decoration-color: var(--aui-link-underline);
+        text-underline-offset: 2px;
+        transition: color 140ms ease, text-decoration-color 140ms ease;
+    }
+
+    .aui-link:hover {
+        color: var(--aui-link-hover);
+        text-decoration-color: currentColor;
+    }
+
+    /* ------------------------------------------------------------------------
+       Pilules Stats Header CRUD (.aui-stat-pill)
+       ------------------------------------------------------------------------ */
+    .aui-stat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 9999px;
+        border: 1px solid var(--aui-stat-border);
+        background-color: var(--aui-stat-bg);
+        color: var(--aui-stat-text);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.25;
+        white-space: nowrap;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    button.aui-stat-pill.cursor-pointer:hover {
+        background-color: var(--aui-stat-hover-bg);
+    }
+
+    .aui-stat-pill.is-active {
+        background-color: var(--aui-stat-active-bg);
+        border-color: var(--aui-stat-active-border);
+        color: var(--aui-stat-active-text);
+        font-weight: 600;
+    }
+
+    /* ------------------------------------------------------------------------
+       Actions de Ligne Tableau (.crud-actions-cell : Éditer & Supprimer)
+       ------------------------------------------------------------------------ */
+    .crud-actions-cell .aui-btn-soft {
+        background-color: var(--aui-action-edit-bg);
+        border-color: var(--aui-action-edit-border);
+        color: var(--aui-action-edit-text);
+    }
+
+    .crud-actions-cell .aui-btn-soft:hover {
+        background-color: var(--aui-action-edit-hover-bg);
+        border-color: var(--aui-action-edit-hover-border);
+        color: var(--aui-action-edit-hover-text);
+        filter: none;
+    }
+
+    .crud-actions-cell .aui-btn-danger-soft {
+        background-color: var(--aui-action-delete-bg);
+        border-color: var(--aui-action-delete-border);
+        color: var(--aui-action-delete-text);
+    }
+
+    .crud-actions-cell .aui-btn-danger-soft:hover {
+        background-color: var(--aui-action-delete-hover-bg);
+        border-color: var(--aui-action-delete-hover-border);
+        color: var(--aui-action-delete-hover-text);
+        filter: none;
     }
 
     /* ------------------------------------------------------------------------
@@ -471,7 +560,7 @@
     .aui-page-btn.is-active {
         background-color: var(--aui-brand);
         border-color: var(--aui-brand);
-        color: var(--aui-text-inverse);
+        color: var(--aui-brand-fg);
         font-weight: 600;
     }
 
@@ -693,7 +782,7 @@
         padding: 0.15rem 0.6rem;
         border-radius: 9999px;
         background-color: var(--aui-brand);
-        color: var(--aui-text-inverse);
+        color: var(--aui-brand-fg);
         font-size: 0.68rem;
         font-weight: 600;
         line-height: 1.25;
@@ -1178,8 +1267,9 @@
     }
 
     .aui-richtext-editor a {
-        color: var(--aui-brand);
+        color: var(--aui-link);
         text-decoration: underline;
+        text-decoration-color: var(--aui-link-underline);
     }
 
     .aui-richtext-source {
@@ -1281,7 +1371,7 @@
 
     .aui-segmented-btn.is-active {
         background-color: var(--aui-brand);
-        color: var(--aui-text-inverse);
+        color: var(--aui-brand-fg);
         box-shadow: var(--aui-shadow-xs);
     }
 
@@ -1385,7 +1475,7 @@
     .flatpickr-day.selected:hover {
         background: var(--aui-brand) !important;
         border-color: var(--aui-brand) !important;
-        color: var(--aui-text-inverse) !important;
+        color: var(--aui-brand-fg) !important;
     }
 
     .flatpickr-day.prevMonthDay,

@@ -1,0 +1,346 @@
+/* ============================================================================
+   ActiveUI Design System — Traduction Universelle des 21 Slugs SysColor
+   Adapte dynamiquement chaque slug de la table `sys_colors` aux 4 thèmes :
+   - Clair (`indigo`, `teal`) : pastels doux WCAG AA (>= 4.5:1)
+   - Sombre (`dark`) : surfaces translucides + texte pastel lumineux
+   - VS Code (`vscode-dark`) : pilule monochrome sombre + pastille douce (Option S1)
+   ============================================================================ */
+
+/* Valeurs par défaut (slug inconnu / neutre) */
+:root,
+[data-theme="indigo"],
+[data-theme="teal"] {
+    --sc-bg: #f1f5f9;
+    --sc-border: #cbd5e1;
+    --sc-text: #334155;
+    --sc-accent: #64748b;
+}
+
+/* ----------------------------------------------------------------------------
+   Mode Clair (`indigo`, `teal`) — 21 slugs `sys_colors` (contraste WCAG AA)
+   ---------------------------------------------------------------------------- */
+:root [data-syscolor="primary"],
+:root [data-syscolor="blue"] {
+    --sc-bg: #eff6ff;
+    --sc-border: #bfdbfe;
+    --sc-text: #1d4ed8;
+    --sc-accent: #2563eb;
+}
+
+:root [data-syscolor="secondary"],
+:root [data-syscolor="gray"] {
+    --sc-bg: #f1f5f9;
+    --sc-border: #cbd5e1;
+    --sc-text: #334155;
+    --sc-accent: #64748b;
+}
+
+:root [data-syscolor="success"],
+:root [data-syscolor="green"] {
+    --sc-bg: #ecfdf5;
+    --sc-border: #a7f3d0;
+    --sc-text: #065f46;
+    --sc-accent: #059669;
+}
+
+:root [data-syscolor="info"],
+:root [data-syscolor="cyan"] {
+    --sc-bg: #ecfeff;
+    --sc-border: #a5f3fc;
+    --sc-text: #155e75;
+    --sc-accent: #0891b2;
+}
+
+:root [data-syscolor="warning"],
+:root [data-syscolor="yellow"] {
+    --sc-bg: #fefce8;
+    --sc-border: #fde047;
+    --sc-text: #854d0e;
+    --sc-accent: #ca8a04;
+}
+
+:root [data-syscolor="danger"],
+:root [data-syscolor="red"] {
+    --sc-bg: #fef2f2;
+    --sc-border: #fecaca;
+    --sc-text: #991b1b;
+    --sc-accent: #dc2626;
+}
+
+:root [data-syscolor="light"],
+:root [data-syscolor="white"] {
+    --sc-bg: #f8fafc;
+    --sc-border: #cbd5e1;
+    --sc-text: #334155;
+    --sc-accent: #94a3b8;
+}
+
+:root [data-syscolor="dark"],
+:root [data-syscolor="gray-dark"] {
+    --sc-bg: #e2e8f0;
+    --sc-border: #94a3b8;
+    --sc-text: #0f172a;
+    --sc-accent: #334155;
+}
+
+:root [data-syscolor="indigo"] {
+    --sc-bg: #eef2ff;
+    --sc-border: #c7d2fe;
+    --sc-text: #3730a3;
+    --sc-accent: #4f46e5;
+}
+
+:root [data-syscolor="purple"] {
+    --sc-bg: #f5f3ff;
+    --sc-border: #ddd6fe;
+    --sc-text: #5b21b6;
+    --sc-accent: #7c3aed;
+}
+
+:root [data-syscolor="pink"] {
+    --sc-bg: #fdf2f8;
+    --sc-border: #fbcfe8;
+    --sc-text: #9d174d;
+    --sc-accent: #db2777;
+}
+
+:root [data-syscolor="orange"] {
+    --sc-bg: #fff7ed;
+    --sc-border: #fed7aa;
+    --sc-text: #9a3412;
+    --sc-accent: #ea580c;
+}
+
+:root [data-syscolor="teal"] {
+    --sc-bg: #f0fdfa;
+    --sc-border: #99f6e4;
+    --sc-text: #115e59;
+    --sc-accent: #0d9488;
+}
+
+/* ----------------------------------------------------------------------------
+   Mode Sombre Slate (`dark`) — 21 slugs `sys_colors`
+   ---------------------------------------------------------------------------- */
+[data-theme="dark"] {
+    --sc-bg: rgba(148, 163, 184, 0.14);
+    --sc-border: rgba(148, 163, 184, 0.30);
+    --sc-text: #cbd5e1;
+    --sc-accent: #94a3b8;
+}
+
+[data-theme="dark"] [data-syscolor="primary"],
+[data-theme="dark"] [data-syscolor="blue"] {
+    --sc-bg: rgba(59, 130, 246, 0.16);
+    --sc-border: rgba(96, 165, 250, 0.34);
+    --sc-text: #bfdbfe;
+    --sc-accent: #60a5fa;
+}
+
+[data-theme="dark"] [data-syscolor="secondary"],
+[data-theme="dark"] [data-syscolor="gray"] {
+    --sc-bg: rgba(148, 163, 184, 0.14);
+    --sc-border: rgba(148, 163, 184, 0.30);
+    --sc-text: #cbd5e1;
+    --sc-accent: #94a3b8;
+}
+
+[data-theme="dark"] [data-syscolor="success"],
+[data-theme="dark"] [data-syscolor="green"] {
+    --sc-bg: rgba(16, 185, 129, 0.16);
+    --sc-border: rgba(52, 211, 153, 0.32);
+    --sc-text: #a7f3d0;
+    --sc-accent: #34d399;
+}
+
+[data-theme="dark"] [data-syscolor="info"],
+[data-theme="dark"] [data-syscolor="cyan"] {
+    --sc-bg: rgba(6, 182, 212, 0.16);
+    --sc-border: rgba(34, 211, 238, 0.32);
+    --sc-text: #a5f3fc;
+    --sc-accent: #22d3ee;
+}
+
+[data-theme="dark"] [data-syscolor="warning"],
+[data-theme="dark"] [data-syscolor="yellow"] {
+    --sc-bg: rgba(234, 179, 8, 0.16);
+    --sc-border: rgba(250, 204, 21, 0.34);
+    --sc-text: #fef08a;
+    --sc-accent: #facc15;
+}
+
+[data-theme="dark"] [data-syscolor="danger"],
+[data-theme="dark"] [data-syscolor="red"] {
+    --sc-bg: rgba(239, 68, 68, 0.16);
+    --sc-border: rgba(248, 113, 113, 0.36);
+    --sc-text: #fecaca;
+    --sc-accent: #f87171;
+}
+
+[data-theme="dark"] [data-syscolor="light"],
+[data-theme="dark"] [data-syscolor="white"] {
+    --sc-bg: rgba(248, 250, 252, 0.10);
+    --sc-border: rgba(226, 232, 240, 0.26);
+    --sc-text: #f1f5f9;
+    --sc-accent: #cbd5e1;
+}
+
+[data-theme="dark"] [data-syscolor="dark"],
+[data-theme="dark"] [data-syscolor="gray-dark"] {
+    --sc-bg: rgba(51, 65, 85, 0.45);
+    --sc-border: rgba(100, 116, 139, 0.45);
+    --sc-text: #e2e8f0;
+    --sc-accent: #94a3b8;
+}
+
+[data-theme="dark"] [data-syscolor="indigo"] {
+    --sc-bg: rgba(99, 102, 241, 0.18);
+    --sc-border: rgba(129, 140, 248, 0.36);
+    --sc-text: #c7d2fe;
+    --sc-accent: #818cf8;
+}
+
+[data-theme="dark"] [data-syscolor="purple"] {
+    --sc-bg: rgba(139, 92, 246, 0.18);
+    --sc-border: rgba(167, 139, 250, 0.36);
+    --sc-text: #ddd6fe;
+    --sc-accent: #a78bfa;
+}
+
+[data-theme="dark"] [data-syscolor="pink"] {
+    --sc-bg: rgba(236, 72, 153, 0.16);
+    --sc-border: rgba(244, 114, 182, 0.34);
+    --sc-text: #fbcfe8;
+    --sc-accent: #f472b6;
+}
+
+[data-theme="dark"] [data-syscolor="orange"] {
+    --sc-bg: rgba(249, 115, 22, 0.16);
+    --sc-border: rgba(251, 146, 60, 0.34);
+    --sc-text: #fed7aa;
+    --sc-accent: #fb923c;
+}
+
+[data-theme="dark"] [data-syscolor="teal"] {
+    --sc-bg: rgba(20, 184, 166, 0.16);
+    --sc-border: rgba(45, 212, 191, 0.34);
+    --sc-text: #99f6e4;
+    --sc-accent: #2dd4bf;
+}
+
+/* ----------------------------------------------------------------------------
+   Mode Sombre VS Code (`vscode-dark`) — Option S1 :
+   Pilule sombre neutre + texte blanc cassé + pastille / bordure douce
+   ---------------------------------------------------------------------------- */
+[data-theme="vscode-dark"],
+[data-theme="vscode-dark"] [data-syscolor] {
+    --sc-bg: rgba(255, 255, 255, 0.055);
+    --sc-border: #3e3e42;
+    --sc-text: #e5e5e5;
+    --sc-accent: #9ca3af;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="primary"],
+[data-theme="vscode-dark"] [data-syscolor="blue"] {
+    --sc-accent: #7aa2d4;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="secondary"],
+[data-theme="vscode-dark"] [data-syscolor="gray"] {
+    --sc-accent: #9ca3af;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="success"],
+[data-theme="vscode-dark"] [data-syscolor="green"] {
+    --sc-accent: #6ec4a8;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="info"],
+[data-theme="vscode-dark"] [data-syscolor="cyan"] {
+    --sc-accent: #6cb8c9;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="warning"],
+[data-theme="vscode-dark"] [data-syscolor="yellow"] {
+    --sc-accent: #d6b85a;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="danger"],
+[data-theme="vscode-dark"] [data-syscolor="red"] {
+    --sc-border: rgba(244, 135, 113, 0.35);
+    --sc-accent: #f48771;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="light"],
+[data-theme="vscode-dark"] [data-syscolor="white"] {
+    --sc-accent: #e4e4e7;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="dark"],
+[data-theme="vscode-dark"] [data-syscolor="gray-dark"] {
+    --sc-accent: #71717a;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="indigo"] {
+    --sc-accent: #9499d8;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="purple"] {
+    --sc-accent: #b094d6;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="pink"] {
+    --sc-accent: #d68cb0;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="orange"] {
+    --sc-accent: #d99b78;
+}
+
+[data-theme="vscode-dark"] [data-syscolor="teal"] {
+    --sc-accent: #69bfb5;
+}
+
+/* ----------------------------------------------------------------------------
+   Primitives CSS SysColor (.aui-syscolor-badge, .aui-syscolor-border, .aui-syscolor-dot)
+   ---------------------------------------------------------------------------- */
+@layer components {
+    .aui-syscolor-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.175rem 0.575rem;
+        border-radius: 9999px;
+        border: 1px solid var(--sc-border);
+        background-color: var(--sc-bg);
+        color: var(--sc-text);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.25;
+        white-space: nowrap;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .aui-syscolor-badge::before {
+        content: "";
+        width: 0.42rem;
+        height: 0.42rem;
+        border-radius: 9999px;
+        background-color: var(--sc-accent);
+        flex-shrink: 0;
+    }
+
+    .aui-syscolor-border {
+        border-left-width: 3px !important;
+        border-left-style: solid !important;
+        border-left-color: var(--sc-accent) !important;
+    }
+
+    .aui-syscolor-dot {
+        display: inline-block;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 9999px;
+        background-color: var(--sc-accent);
+        flex-shrink: 0;
+    }
+}

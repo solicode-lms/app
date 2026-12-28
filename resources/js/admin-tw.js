@@ -14,6 +14,31 @@ const DEFAULT_TOAST_DURATION_MS = 4200;
 const DEFAULT_DANGER_TOAST_DURATION_MS = 8000;
 const RESUME_TOAST_MIN_MS = 2500;
 const VALID_THEMES = ['indigo', 'teal', 'dark', 'vscode-dark'];
+const VALID_SYSCOLOR_SLUGS = [
+    'primary', 'secondary', 'success', 'info', 'warning', 'danger',
+    'light', 'dark', 'indigo', 'purple', 'pink', 'red', 'orange',
+    'yellow', 'green', 'teal', 'cyan', 'white', 'gray', 'gray-dark', 'blue',
+];
+const SYSCOLOR_HEX_TO_SLUG = {
+    '#007bff': 'primary',
+    '#6c757d': 'secondary',
+    '#28a745': 'success',
+    '#17a2b8': 'info',
+    '#ffc107': 'warning',
+    '#dc3545': 'danger',
+    '#f8f9fa': 'light',
+    '#343a40': 'dark',
+    '#6610f2': 'indigo',
+    '#6f42c1': 'purple',
+    '#e83e8c': 'pink',
+    '#ff0000': 'red',
+    '#fd7e14': 'orange',
+    '#20c997': 'teal',
+    '#ffffff': 'white',
+    '#fff': 'white',
+    '#000000': 'dark',
+    '#000': 'dark',
+};
 
 function resolveInitialTheme() {
     try {
@@ -75,7 +100,7 @@ Alpine.store('activeUi', {
         { id: 'indigo', label: 'Indigo', swatch: '#4f46e5', icon: 'fas fa-circle' },
         { id: 'teal', label: 'Teal', swatch: '#0d9488', icon: 'fas fa-circle' },
         { id: 'dark', label: 'Sombre', swatch: '#0f172a', icon: 'fas fa-moon' },
-        { id: 'vscode-dark', label: 'VS Code', swatch: '#007acc', icon: 'fas fa-code' },
+        { id: 'vscode-dark', label: 'VS Code', swatch: '#1f1f1f', icon: 'fas fa-code' },
     ],
     theme: resolveInitialTheme(),
     sidebarCollapsed: resolveInitialSidebarCollapsed(),
@@ -107,6 +132,27 @@ Alpine.store('activeUi', {
 
     setTheme(name) {
         this.applyTheme(name);
+    },
+
+    sysColorSlug(slugOrHex, fallback = 'secondary') {
+        if (slugOrHex === null || slugOrHex === undefined) {
+            return fallback;
+        }
+        const raw = String(slugOrHex).trim().toLowerCase();
+        if (!raw) {
+            return fallback;
+        }
+        if (VALID_SYSCOLOR_SLUGS.includes(raw)) {
+            return raw;
+        }
+        if (SYSCOLOR_HEX_TO_SLUG[raw]) {
+            return SYSCOLOR_HEX_TO_SLUG[raw];
+        }
+        const normalized = raw.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+        if (VALID_SYSCOLOR_SLUGS.includes(normalized)) {
+            return normalized;
+        }
+        return fallback;
     },
 
     toggleSidebar() {

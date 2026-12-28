@@ -6,6 +6,7 @@
             'code' => (string) $wf->code,
             'titre' => (string) ($wf->titre ?? $wf->code),
             'color' => $wf->sysColor?->hex ?? null,
+            'color_slug' => \Modules\Core\Services\SysColorThemeResolver::resolveSlug($wf->sysColor),
             'is_editable_only_by_formateur' => (bool) ($wf->is_editable_only_by_formateur ?? false),
         ];
     })->values()->all();
@@ -73,7 +74,7 @@
      x-data="realisationTacheKanban(@js($kanbanConfig))">
     <template x-if="!canUseKanban">
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-sm"
-             style="background-color: var(--aui-status-info-bg); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
+             style="background-color: var(--aui-status-info-soft); border-color: var(--aui-status-info-border); color: var(--aui-status-info-text);">
             <span class="flex items-center gap-2">
                 <i class="fas fa-info-circle"></i>
                 <span>{{ __('Sélectionnez un apprenant ou un projet dans les filtres pour activer le Kanban.') }}</span>
@@ -169,13 +170,10 @@
                             <div class="gapp-kanban-card rounded-lg border p-2.5 transition-all"
                                  :data-kanban-card-id="item.id"
                                  :draggable="canTransitionCard(item) && Number(updatingCardId) !== Number(item.id)"
-                                 :style="{
-                                     backgroundColor: 'var(--aui-surface)',
-                                     borderColor: 'var(--aui-border)',
-                                     borderLeftWidth: item.equipe_color ? '3px' : '1px',
-                                     borderLeftColor: item.equipe_color || 'var(--aui-border)'
-                                 }"
+                                 :data-syscolor="(item.equipe_color_slug || item.equipe_color) ? (item.equipe_color_slug || $store.activeUi.sysColorSlug(item.equipe_color)) : null"
+                                 style="background-color: var(--aui-surface); border-color: var(--aui-border);"
                                  :class="{
+                                     'aui-syscolor-border': Boolean(item.equipe_color_slug || item.equipe_color),
                                      'opacity-50': Number(draggedItemId) === Number(item.id) || Number(updatingCardId) === Number(item.id),
                                      'cursor-grab active:cursor-grabbing hover:shadow-sm': canTransitionCard(item)
                                  }"
@@ -185,17 +183,17 @@
                                 {{-- Alerte inactivité si active --}}
                                 <template x-if="item.inactivite_info">
                                     <div class="mb-2 truncate rounded-md border px-2 py-1 text-[11px]"
-                                         style="background-color: var(--aui-status-danger-bg); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
+                                         style="background-color: var(--aui-status-danger-soft); border-color: var(--aui-status-danger-border); color: var(--aui-status-danger-text);"
                                          :title="item.inactivite_info.dernier_changement || ''">
                                         <i class="fas fa-user-clock mr-1"></i>
                                         <span x-text="'Inactif : ' + (item.inactivite_info.duree_formatee || '')"></span>
                                     </div>
                                 </template>
 
-                                {{-- Badge coloré exact de l'état --}}
+                                {{-- Badge traduit SysColor selon le thème actif --}}
                                 <div class="mb-2">
-                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
-                                          :style="{ backgroundColor: item.etat_color || 'var(--aui-text-muted)' }"
+                                    <span class="aui-syscolor-badge text-[11px]"
+                                          :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)"
                                           x-text="item.etat_nom || '—'"></span>
                                 </div>
 
@@ -210,8 +208,7 @@
                                         <a :href="item.chapitre_url"
                                            target="_blank"
                                            rel="noopener"
-                                           class="shrink-0 text-[11px] transition-opacity hover:opacity-80"
-                                           style="color: var(--aui-brand);"
+                                           class="aui-link shrink-0 text-[11px]"
                                            title="{{ __('Consulter le chapitre') }}">
                                             <i class="fas fa-external-link-alt"></i>
                                         </a>
@@ -272,8 +269,8 @@
                                     </template>
 
                                     <template x-for="eq in (item.equipes_apprenant || [])" :key="eq.id">
-                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium text-white"
-                                              :style="{ backgroundColor: eq.color || 'var(--aui-text-muted)' }"
+                                        <span class="aui-syscolor-badge text-[10px]"
+                                              :data-syscolor="eq.color_slug || $store.activeUi.sysColorSlug(eq.color)"
                                               x-text="eq.nom"></span>
                                     </template>
                                 </div>

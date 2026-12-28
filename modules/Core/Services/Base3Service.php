@@ -765,12 +765,18 @@ abstract class Base3Service implements ServiceInterface
             if ($related instanceof Model) {
                 if ($related->getAttribute('hex') !== null) {
                     $data["{$relation}_hex"] = $related->getAttribute('hex');
+                    $data["{$relation}_color_slug"] = SysColorThemeResolver::resolveSlug($related);
                 }
                 if (method_exists($related, 'sysColor')) {
                     $related->loadMissing('sysColor');
                     $data["{$relation}_color"] = $related->sysColor?->hex;
+                    $data["{$relation}_color_slug"] = SysColorThemeResolver::resolveSlug($related->sysColor);
                 }
             }
+        }
+
+        if ($item->getAttribute('hex') !== null && !array_key_exists('color_slug', $data)) {
+            $data['color_slug'] = SysColorThemeResolver::resolveSlug($item);
         }
 
         foreach ($this->manyToManyMeta as $relation => $displayField) {

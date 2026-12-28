@@ -233,6 +233,22 @@
                         <span class="aui-badge aui-badge-danger aui-badge-dot">Absent / Retard</span>
                     </div>
 
+                    <div class="flex flex-wrap items-center gap-2 border-t pt-3" style="border-color: var(--aui-border);">
+                        <span class="text-xs font-medium" style="color: var(--aui-text-secondary);">Liens HTTP (<code class="aui-kbd">.aui-link</code>) &amp; Stats CRUD (<code class="aui-kbd">.aui-stat-pill</code>) :</span>
+                        <a href="https://laravel.com/docs" target="_blank" rel="noopener" class="aui-link text-xs">Documentation Laravel</a>
+                        <span class="aui-stat-pill aui-tabular"><i class="fas fa-database text-[10px]"></i> Total : <strong>42</strong></span>
+                        <span class="aui-stat-pill is-active aui-tabular"><i class="fas fa-filter text-[10px]"></i> Actif : <strong>12</strong></span>
+                    </div>
+
+                    <div class="space-y-1.5 border-t pt-3" style="border-color: var(--aui-border);">
+                        <span class="text-xs font-medium" style="color: var(--aui-text-secondary);">Traduction <code class="aui-kbd">SysColor</code> (<code class="aui-kbd">21</code> slugs adaptés aux <code class="aui-kbd">4</code> thèmes) :</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            @foreach (\Modules\Core\Services\SysColorThemeResolver::VALID_SLUGS as $scSlug)
+                                <span class="aui-syscolor-badge" data-syscolor="{{ $scSlug }}">{{ $scSlug }}</span>
+                            @endforeach
+                        </div>
+                    </div>
+
                     <div class="space-y-2 border-t pt-3" style="border-color: var(--aui-border);">
                         <x-ui.alert tone="info" title="Synchronisation active" dismissible>
                             Les filtres Cohorte et Session sont conservés dans l'URL.
@@ -406,17 +422,17 @@
                                             <span class="aui-tabular w-9 text-right text-xs font-medium" style="color: var(--aui-text-secondary);">{{ $row['pct'] }} %</span>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td class="crud-actions-cell">
                                         <div class="flex items-center justify-end gap-1">
                                             <button type="button"
                                                     @click="$store.activeUi.openModal('demo-drawer-detail')"
-                                                    class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                                    class="aui-btn aui-btn-ghost aui-btn-icon-sm"
                                                     title="Détail rapide">
                                                 <i class="far fa-eye"></i>
                                             </button>
                                             <button type="button"
                                                     @click="$store.activeUi.openModal('demo-modal-create')"
-                                                    class="aui-btn aui-btn-secondary aui-btn-icon-sm"
+                                                    class="aui-btn aui-btn-soft aui-btn-icon-sm"
                                                     title="Modifier">
                                                 <i class="fas fa-pen"></i>
                                             </button>
@@ -548,8 +564,8 @@
                         <span><strong>Composants Blade <code class="aui-kbd">&lt;x-ui.*&gt;</code></strong> pour les conteneurs à slots et interactions Alpine (<code class="aui-kbd">card</code>, <code class="aui-kbd">stat-card</code>, <code class="aui-kbd">modal</code>, <code class="aui-kbd">select</code> filtrable, <code class="aui-kbd">field</code>, <code class="aui-kbd">tabs</code>, <code class="aui-kbd">dropdown</code>, <code class="aui-kbd">alert</code>, <code class="aui-kbd">empty-state</code>).</span>
                     </li>
                     <li class="flex items-start gap-2">
-                        <span class="aui-badge aui-badge-success">3 Thèmes</span>
-                        <span>Changement instantané sans rechargement entre <strong>Bleu Indigo</strong>, <strong>Cyan / Teal</strong> et <strong>Sombre</strong> avec mémoire <code class="aui-kbd">localStorage</code>.</span>
+                        <span class="aui-badge aui-badge-success">4 Thèmes</span>
+                        <span>Changement instantané sans rechargement entre <strong>Bleu Indigo</strong>, <strong>Cyan / Teal</strong>, <strong>Sombre</strong> et <strong>VS Code Dark</strong> (monochrome) avec mémoire <code class="aui-kbd">localStorage</code>.</span>
                     </li>
                     <li class="flex items-start gap-2">
                         <span class="aui-badge aui-badge-amber">Gouvernance</span>

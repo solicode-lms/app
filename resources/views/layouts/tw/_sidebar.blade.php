@@ -27,7 +27,7 @@
         <a href="{{ Auth::check() && app('router')->has('dashbaord') ? route('dashbaord') : url('/dev/design-system') }}"
            class="flex min-w-0 items-center gap-2.5">
             <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold shadow-xs"
-                  style="background-color: var(--aui-brand); color: var(--aui-text-inverse);">
+                  style="background-color: var(--aui-brand); color: var(--aui-brand-fg);">
                 A
             </span>
             <div class="min-w-0 truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">

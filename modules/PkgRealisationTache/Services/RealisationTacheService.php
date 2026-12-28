@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Core\Services\ActiveRoleService;
+use Modules\Core\Services\SysColorThemeResolver;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgCompetences\App\Enums\TypeChapitreEnum;
@@ -927,7 +928,9 @@ class RealisationTacheService extends BaseRealisationTacheService
             ? $item->getEquipesApprenant()
             : collect();
         $equipeApprenantFirst = $equipesApprenant->first();
-        $equipeColor = $tache?->equipeProjet?->sysColor?->hex ?? $equipeApprenantFirst?->sysColor?->hex;
+        $equipeSysColor = $tache?->equipeProjet?->sysColor ?? $equipeApprenantFirst?->sysColor;
+        $equipeColor = $equipeSysColor?->hex;
+        $equipeColorSlug = $equipeSysColor ? SysColorThemeResolver::resolveSlug($equipeSysColor) : null;
 
         $lastHist = $item->historiqueRealisationTaches?->last();
         $lastModifiedHuman = $lastHist?->dateModification
@@ -979,6 +982,7 @@ class RealisationTacheService extends BaseRealisationTacheService
         $data['workflow_code'] = $workflow?->code;
         $data['etat_nom'] = $etat?->nom ?? '—';
         $data['etat_color'] = $etat?->sysColor?->hex ?? '#6c757d';
+        $data['etat_color_slug'] = SysColorThemeResolver::resolveSlug($etat?->sysColor);
         $data['last_modified_human'] = $lastModifiedHuman;
 
         $data['note'] = $item->note !== null ? (float) $item->note : null;
@@ -1015,8 +1019,10 @@ class RealisationTacheService extends BaseRealisationTacheService
             'id' => (int) $eq->id,
             'nom' => (string) $eq->nom,
             'color' => $eq->sysColor?->hex ?? '#6c757d',
+            'color_slug' => SysColorThemeResolver::resolveSlug($eq->sysColor),
         ])->values()->all();
         $data['equipe_color'] = $equipeColor;
+        $data['equipe_color_slug'] = $equipeColorSlug;
         $data['inactivite_info'] = $inactiviteInfo;
         $data['etat_options_by_workflow'] = $etatOptionsByWorkflow;
 

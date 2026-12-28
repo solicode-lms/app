@@ -24,7 +24,8 @@
     <style>
         html, body { height: 100vh; width: 100vw; overflow: hidden; margin: 0; }
         .vsd-activity-bar { background-color: var(--aui-surface-subtle); border-color: var(--aui-border); }
-        .vsd-statusbar { background-color: var(--aui-brand); color: var(--aui-text-inverse); }
+        .vsd-statusbar { background-color: var(--aui-brand); color: var(--aui-brand-fg); }
+        [data-theme="vscode-dark"] .vsd-statusbar { background-color: #181818; color: #b8b8b8; border-top: 1px solid var(--aui-border); }
         .vsd-splitter-v { width: 4px; flex: 0 0 4px; cursor: col-resize; transition: background-color 0.12s; }
         .vsd-splitter-v:hover { background-color: var(--aui-brand); }
         .vsd-splitter-h { height: 4px; flex: 0 0 4px; cursor: row-resize; background-color: var(--aui-border); transition: background-color 0.12s; }
@@ -54,7 +55,7 @@
                     <i class="fas fa-arrow-left"></i>
                 </a>
                 <span class="inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold"
-                      style="background-color: var(--aui-brand); color: var(--aui-text-inverse);">VD</span>
+                      style="background-color: var(--aui-brand); color: var(--aui-brand-fg);">VD</span>
                 <strong class="text-xs font-semibold">VS Directives</strong>
                 <span class="aui-badge aui-badge-brand text-[10px]">gapp · root</span>
                 <button type="button" class="aui-btn aui-btn-secondary aui-btn-xs" @click="openSpecialTab('project', null, 'Projet Global')">

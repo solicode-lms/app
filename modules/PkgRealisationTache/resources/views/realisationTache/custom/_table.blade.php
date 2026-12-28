@@ -71,14 +71,15 @@
                         <td class="min-w-[260px] max-w-[440px] whitespace-normal align-top">
                             <article class="space-y-2 rounded-lg border p-3"
                                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
-                                     :style="item.equipe_color ? { borderLeft: '3px solid ' + item.equipe_color } : {}">
+                                     :class="(item.equipe_color_slug || item.equipe_color) ? 'aui-syscolor-border' : ''"
+                                     :data-syscolor="(item.equipe_color_slug || item.equipe_color) ? (item.equipe_color_slug || $store.activeUi.sysColorSlug(item.equipe_color)) : null">
 
                                 {{-- Alerte inactivité --}}
                                 <template x-if="item.inactivite_info">
                                     <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
                                          :style="(item.inactivite_info.gravite === 'danger')
-                                             ? { backgroundColor: 'var(--aui-status-danger-bg)', borderColor: 'var(--aui-status-danger-border)', color: 'var(--aui-status-danger-text)' }
-                                             : { backgroundColor: 'var(--aui-status-warning-bg)', borderColor: 'var(--aui-status-warning-border)', color: 'var(--aui-status-warning-text)' }">
+                                             ? { backgroundColor: 'var(--aui-status-danger-soft)', borderColor: 'var(--aui-status-danger-border)', color: 'var(--aui-status-danger-text)' }
+                                             : { backgroundColor: 'var(--aui-status-warning-soft)', borderColor: 'var(--aui-status-warning-border)', color: 'var(--aui-status-warning-text)' }">
                                         <span>
                                             <i class="fas fa-user-clock mr-1"></i>
                                             <strong>{{ __('Inactif :') }}</strong>
@@ -107,8 +108,7 @@
                                             <a :href="item.chapitre_url"
                                                target="_blank"
                                                rel="noopener"
-                                               class="mt-0.5 shrink-0 text-xs transition-opacity hover:opacity-80"
-                                               style="color: var(--aui-brand);"
+                                               class="aui-link mt-0.5 shrink-0 text-xs"
                                                title="{{ __('Consulter le chapitre') }}">
                                                 <i class="fas fa-external-link-alt"></i>
                                             </a>
@@ -146,7 +146,7 @@
                                             <template x-if="item.progression_collective !== null">
                                                 <span class="ml-1 rounded-full px-1.5 py-0.2 text-[10px] font-semibold"
                                                       :style="item.progression_collective >= item.seuil_live_coding
-                                                          ? { backgroundColor: 'var(--aui-status-success-bg)', color: 'var(--aui-status-success-text)' }
+                                                          ? { backgroundColor: 'var(--aui-status-success-soft)', color: 'var(--aui-status-success-text)' }
                                                           : { backgroundColor: 'var(--aui-surface)', color: 'var(--aui-text-muted)' }"
                                                       x-text="Math.round(item.progression_collective) + '%'"></span>
                                             </template>
@@ -228,16 +228,15 @@
                                             <i class="fas fa-user mr-1"></i>
                                             <strong>{{ __('Apprenant :') }}</strong>
                                             <a href="#"
-                                               class="font-medium hover:underline"
-                                               style="color: var(--aui-brand);"
+                                               class="aui-link font-medium"
                                                @click.prevent="if (item.affectation_projet_id && item.apprenant_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['RealisationProjet.Apprenant_id'] = String(item.apprenant_id); applyFilters(); }"
                                                x-text="item.apprenant_nom || '—'"></a>
                                         </span>
 
                                         <template x-for="eq in (item.equipes_apprenant || [])" :key="eq.id">
                                             <a href="#"
-                                               class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-white transition-opacity hover:opacity-85"
-                                               :style="{ backgroundColor: eq.color || 'var(--aui-text-muted)' }"
+                                               class="aui-syscolor-badge text-[11px] transition-opacity hover:opacity-85"
+                                               :data-syscolor="eq.color_slug || $store.activeUi.sysColorSlug(eq.color)"
                                                @click.prevent="if (item.affectation_projet_id) { filters['RealisationProjet.Affectation_projet_id'] = String(item.affectation_projet_id); filters['tache.equipe_projet_id'] = String(eq.id); applyFilters(); }">
                                                 <i class="fas fa-users text-[10px]"></i>
                                                 <span x-text="eq.nom"></span>
@@ -278,12 +277,12 @@
                             </template>
 
                             <template x-if="!isInlineEditing(item.id, 'etat_realisation_tache_id')">
-                                <div class="space-y-1.5 rounded-lg border p-2.5"
+                                <div class="aui-syscolor-border space-y-1.5 rounded-lg border p-2.5"
                                      style="border-color: var(--aui-border); background-color: var(--aui-surface-subtle);"
-                                     :style="{ borderLeft: '3px solid ' + (item.etat_color || 'var(--aui-text-muted)') }">
+                                     :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)">
                                     <div>
-                                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium text-white"
-                                              :style="{ backgroundColor: item.etat_color || 'var(--aui-text-muted)' }"
+                                        <span class="aui-syscolor-badge"
+                                              :data-syscolor="item.etat_color_slug || $store.activeUi.sysColorSlug(item.etat_color)"
                                               x-text="item.etat_nom || '—'"></span>
                                     </div>
 
@@ -344,7 +343,7 @@
                                 <template x-for="liv in (item.livrables_visibles || [])" :key="liv.id">
                                     <li class="flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs"
                                         :style="liv.manquant
-                                            ? { backgroundColor: 'var(--aui-status-warning-bg)', borderColor: 'var(--aui-status-warning-border)' }
+                                            ? { backgroundColor: 'var(--aui-status-warning-soft)', borderColor: 'var(--aui-status-warning-border)' }
                                             : { backgroundColor: 'var(--aui-surface-subtle)', borderColor: 'var(--aui-border)' }">
                                         <i :class="liv.icon || 'fas fa-file'"
                                            class="mt-0.5 shrink-0"
@@ -355,8 +354,7 @@
                                                     <a :href="liv.lien"
                                                        target="_blank"
                                                        rel="noopener"
-                                                       class="font-medium hover:underline"
-                                                       style="color: var(--aui-brand);"
+                                                       class="aui-link font-medium"
                                                        x-text="liv.titre || '—'"></a>
                                                 </template>
                                                 <template x-if="liv.manquant || !liv.lien">

@@ -4,13 +4,13 @@
 
 <div class="flex flex-wrap items-center gap-2">
     <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
-          style="background-color: var(--aui-surface-subtle); color: var(--aui-brand); border: 1px solid var(--aui-border);">
+          style="background-color: var(--aui-surface-subtle); color: var(--aui-stat-icon); border: 1px solid var(--aui-border);">
         <i class="{{ $icon }}"></i>
     </span>
 
     <div class="flex flex-wrap items-center gap-1.5">
         <template x-if="visibleStats.length === 0">
-            <span class="aui-badge aui-badge-info aui-tabular">
+            <span class="aui-stat-pill aui-tabular">
                 <i class="fas fa-database text-[10px]"></i>
                 <span>{{ __('Total') }} :</span>
                 <strong x-text="meta.total ?? 0"></strong>
@@ -19,12 +19,12 @@
 
         <template x-for="stat in visibleStats" :key="stat.code || stat.label">
             <button type="button"
-                    class="aui-badge aui-tabular transition-all"
+                    class="aui-stat-pill aui-tabular"
                     :class="[
                         stat.filterField && String(filters[stat.filterField] ?? '') === String(stat.filterValue)
-                            ? 'aui-badge-brand ring-1 ring-inset'
-                            : 'aui-badge-info',
-                        stat.filterField ? 'cursor-pointer hover:brightness-95' : 'cursor-default'
+                            ? 'is-active'
+                            : '',
+                        stat.filterField ? 'cursor-pointer' : 'cursor-default'
                     ]"
                     @click="stat.filterField ? applyFilterStat(stat.filterField, String(filters[stat.filterField] ?? '') === String(stat.filterValue) ? '' : stat.filterValue) : null">
                 <i :class="(stat.icon || 'fas fa-chart-pie') + ' text-[10px]'"></i>
@@ -54,10 +54,10 @@
                                 style="color: var(--aui-text);"
                                 @click="open = false; extraStat.filterField ? applyFilterStat(extraStat.filterField, String(filters[extraStat.filterField] ?? '') === String(extraStat.filterValue) ? '' : extraStat.filterValue) : null">
                             <span class="inline-flex min-w-0 items-center gap-1.5 truncate">
-                                <i :class="(extraStat.icon || 'fas fa-folder') + ' text-[11px]'" style="color: var(--aui-brand);"></i>
+                                <i :class="(extraStat.icon || 'fas fa-folder') + ' text-[11px]'" style="color: var(--aui-stat-icon);"></i>
                                 <span class="truncate" x-text="extraStat.label"></span>
                             </span>
-                            <span class="aui-badge aui-badge-info aui-tabular shrink-0" x-text="extraStat.value ?? 0"></span>
+                            <span class="aui-stat-pill aui-tabular shrink-0" x-text="extraStat.value ?? 0"></span>
                         </button>
                     </template>
                 </div>

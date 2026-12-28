@@ -1,15 +1,19 @@
-{{-- Affichage ManyToOne avec cas spéciaux --}}
+{{-- Affichage ManyToOne avec cas spéciaux (traduction SysColor ActiveUI par thème) --}}
 @if($nature === 'badge' && !empty($entity->{$relationName}))
-    <x-badge 
-        :text="$entity->{$relationName}" 
-        :background="$entity->{$relationName}->sysColor->hex ?? '#6c757d'" 
-    />
+    @php
+        $badgeSlug = \Modules\Core\Services\SysColorThemeResolver::resolveSlug($entity->{$relationName}->sysColor ?? null);
+    @endphp
+    <span class="aui-syscolor-badge" data-syscolor="{{ $badgeSlug }}">
+        {{ \Illuminate\Support\Str::limit((string) $entity->{$relationName}, 50) }}
+    </span>
 
 @elseif($nature === 'couleur')
-    <x-badge 
-        :text="$entity->{$relationName}->name ?? ''" 
-        :background="$entity->{$relationName}->hex ?? '#6c757d'" 
-    />
+    @php
+        $colorSlug = \Modules\Core\Services\SysColorThemeResolver::resolveSlug($entity->{$relationName} ?? null);
+    @endphp
+    <span class="aui-syscolor-badge" data-syscolor="{{ $colorSlug }}">
+        {{ $entity->{$relationName}->name ?? '' }}
+    </span>
 
 @else
     {{ $entity->{$relationName} }}
