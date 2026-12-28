@@ -4,7 +4,7 @@
     "Article": {
       "version": "0.5.0",
       "mode": "v3",
-      "updated_at": "2026-12-28T22:07:59.376Z",
+      "updated_at": "2026-12-28T22:08:52.510Z",
       "generation_mode": "full_crud"
     },
     "Categorie": {
