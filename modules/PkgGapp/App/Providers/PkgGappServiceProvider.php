@@ -19,6 +19,7 @@ class PkgGappServiceProvider extends BasePkgGappServiceProvider
         'gappRelation',
         'gappAppliedDirective',
         'gappMixin',
+        'ficheIaDirective',
     ];
 
     public function register()
@@ -32,15 +33,23 @@ class PkgGappServiceProvider extends BasePkgGappServiceProvider
     {
         parent::boot();
 
-        // Autoriser nativement les rôles `gapp` et `admin` sur les 7 CRUDs YAML `PkgGapp`
-        // (zéro table SQL / zéro dépendance au seeding manuel des permissions).
+        // Autoriser nativement les rôles `root` et `gapp` (et `admin` sur les 7 CRUDs existants hors FicheIaDirective).
         Gate::before(function ($user, string $ability, array $arguments = []) {
-            if (!$user instanceof User || !$user->hasAnyRole([Role::GAPP_ROLE, Role::ADMIN_ROLE])) {
+            if (!$user instanceof User) {
+                return null;
+            }
+
+            $isGappOrRoot = $user->hasAnyRole(['root', Role::GAPP_ROLE]);
+            $isAdmin = $user->hasRole(Role::ADMIN_ROLE);
+            if (!$isGappOrRoot && !$isAdmin) {
                 return null;
             }
 
             foreach (self::GAPP_YAML_ENTITIES as $entity) {
                 if (str_ends_with($ability, "-{$entity}")) {
+                    if ($entity === 'ficheIaDirective' && !$isGappOrRoot) {
+                        return null;
+                    }
                     return true;
                 }
             }
@@ -51,6 +60,9 @@ class PkgGappServiceProvider extends BasePkgGappServiceProvider
                 && in_array($target->getTable(), self::GAPP_YAML_ENTITIES, true)
                 && in_array($ability, ['view', 'update', 'delete'], true)
             ) {
+                if ($target->getTable() === 'ficheIaDirective' && !$isGappOrRoot) {
+                    return null;
+                }
                 return true;
             }
 
