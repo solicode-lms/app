@@ -35,18 +35,14 @@
         ? route('widgetUtilisateurs.savePreference')
         : '';
 
-    $resolvedTone = $tone ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($bgColor ?? null);
-    $tonePrefix = $resolvedTone === 'brand' ? '--aui-brand' : "--aui-status-{$resolvedTone}";
-    $accentColor = "var({$tonePrefix})";
-    $softBg = "var({$tonePrefix}-soft)";
-    $softText = $resolvedTone === 'brand' ? 'var(--aui-brand-soft-text)' : "var({$tonePrefix}-text)";
+    $resolvedColorSlug = $colorSlug ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveSysColorSlug($widget->sysColor?->reference ?? ($bgColor ?? null), 'info');
     $resolvedIcon = str_contains((string) $icon, 'fa-') && !str_contains((string) $icon, 'fas ') && !str_contains((string) $icon, 'far ')
         ? 'fas ' . $icon
         : $icon;
 @endphp
 
-<div class="aui-card overflow-hidden"
-     style="border-top: 3px solid {{ $accentColor }};"
+<div class="aui-widget-card"
+     data-syscolor="{{ $resolvedColorSlug }}"
      @if($isPreview) data-is-preview="1" @endif
      data-display-mode="{{ $initialDisplayMode }}"
      data-expand-key="{{ $expandStorageKey }}"
@@ -193,13 +189,11 @@
      }"
      x-init="const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} } const fKey = $root.dataset.indicatorFilterKey; if (fKey && Array.isArray(allowedIndicatorFilters) && allowedIndicatorFilters.length > 0) { try { const sf = sessionStorage.getItem(fKey); if (sf && (sf === 'all' || allowedIndicatorFilters.includes(sf))) { activeIndicatorFilter = sf; } } catch (e) {} }">
 
-    <div class="aui-card-header aui-widget-drag-handle pr-11"
-         data-widget-zone-title="1"
-         style="background-color: {{ $softBg }};">
+    <div class="aui-widget-header aui-widget-drag-handle pr-11"
+         data-widget-zone-title="1">
         <div class="flex min-w-0 flex-1 items-center gap-2">
             <i class="fas fa-grip-vertical shrink-0 text-[11px] opacity-40" aria-hidden="true"></i>
-            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
-                  style="background-color: var(--aui-surface); color: {{ $softText }};">
+            <span class="aui-widget-icon h-7 w-7 text-xs">
                 <i class="{{ $resolvedIcon }}"></i>
             </span>
             <h3 class="truncate text-sm font-semibold" style="color: var(--aui-text);" title="{{ $title }}">
@@ -311,7 +305,7 @@
                     @if(!empty($payload['link']))
                         <a href="{{ $payload['link'] }}"
                            class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
-                           style="color: var(--aui-brand);"
+                           style="color: var(--aui-link);"
                            @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
                             <span>{{ __('Voir tout') }}</span>
                             <i class="fas fa-arrow-right text-[11px]"></i>

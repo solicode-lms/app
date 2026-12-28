@@ -1,8 +1,7 @@
-<div class="aui-card overflow-hidden" style="border-top: 3px solid var(--aui-status-warning);" x-data="{ showHelp: false }">
-    <div class="aui-card-header pr-11" style="background-color: var(--aui-status-warning-soft);">
+<div class="aui-widget-card" data-syscolor="orange" x-data="{ showHelp: false }">
+    <div class="aui-widget-header pr-11">
         <div class="flex min-w-0 flex-1 items-center gap-2">
-            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
-                  style="background-color: var(--aui-surface); color: var(--aui-status-warning-text);">
+            <span class="aui-widget-icon h-7 w-7 text-xs">
                 <i class="fas fa-exclamation-triangle"></i>
             </span>
             <h3 class="truncate text-sm font-semibold" style="color: var(--aui-status-warning-text);">

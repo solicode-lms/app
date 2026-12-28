@@ -3,8 +3,7 @@
     $isMultiSummaries = count($summaries) > 1;
 @endphp
 @if(!empty($summaries))
-    <div class="space-y-2.5 border-b px-3.5 py-2.5"
-         style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);">
+    <div class="aui-widget-subbar space-y-2.5 border-b px-3.5 py-2.5">
         @if($isMultiSummaries)
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]" style="color: var(--aui-text-muted);">
                 <span class="font-semibold uppercase tracking-wide">
@@ -25,15 +24,15 @@
                 $isEncadrementActif = ($lc['mode'] ?? 'live_coding_n1') === 'encadrement_actif';
                 $parcoursCode = $lc['parcours_code'] ?? 'N1';
                 $parcoursBadge = match ($parcoursCode) {
-                    'N1' => 'aui-badge-info',
-                    'N2' => 'aui-badge-brand',
-                    'N3' => 'aui-badge-success',
-                    default => 'aui-badge-neutral',
+                    'N1' => 'aui-parcours-badge-n1',
+                    'N2' => 'aui-parcours-badge-n2',
+                    'N3' => 'aui-parcours-badge-n3',
+                    default => 'aui-badge aui-badge-neutral',
                 };
                 $parcoursBarColor = match ($parcoursCode) {
-                    'N1' => 'var(--aui-status-info)',
-                    'N2' => 'var(--aui-brand)',
-                    'N3' => 'var(--aui-status-success)',
+                    'N1' => 'var(--aui-parcours-n1)',
+                    'N2' => 'var(--aui-parcours-n2)',
+                    'N3' => 'var(--aui-parcours-n3)',
                     default => 'var(--aui-status-neutral)',
                 };
                 $projetFilterKey = !empty($lc['projet_id']) ? ('projet_' . $lc['projet_id']) : null;
@@ -48,10 +47,10 @@
                 <div class="flex flex-wrap items-start justify-between gap-2 text-xs">
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                         <div class="flex flex-wrap items-center gap-1.5 font-semibold" style="color: var(--aui-text);">
-                            <span class="aui-badge {{ $parcoursBadge }}">{{ $parcoursCode }}</span>
+                            <span class="{{ $parcoursBadge }}">{{ $parcoursCode }}</span>
                             <span>{{ $lc['tache_titre'] }}</span>
                             @if(!empty($lc['tuto_url']))
-                                <a href="{{ $lc['tuto_url'] }}" target="_blank" rel="noopener" class="aui-badge aui-badge-info">
+                                <a href="{{ $lc['tuto_url'] }}" target="_blank" rel="noopener" class="aui-syscolor-badge" data-syscolor="info">
                                     <i class="fas fa-book-open"></i>{{ __('Tuto') }}
                                 </a>
                             @endif
@@ -101,15 +100,15 @@
                 @if($isEncadrementActif)
                     <div class="flex flex-wrap items-center gap-1.5 text-xs">
                         @if((int) ($lc['in_live_coding_count'] ?? 0) > 0)
-                            <span class="aui-badge aui-badge-brand">
+                            <span class="aui-syscolor-badge" data-syscolor="indigo">
                                 <i class="fas fa-bolt"></i>{{ $lc['in_live_coding_count'] }} {{ __('en Live Coding') }}
                             </span>
                         @endif
                         @if((int) ($lc['in_progress_count'] ?? 0) > 0)
-                            <span class="aui-badge aui-badge-info">{{ $lc['in_progress_count'] }} {{ __('en cours') }}</span>
+                            <span class="aui-syscolor-badge" data-syscolor="info">{{ $lc['in_progress_count'] }} {{ __('en cours') }}</span>
                         @endif
                         @if((int) ($lc['paused_count'] ?? 0) > 0)
-                            <span class="aui-badge aui-badge-amber" title="{{ __('Exclus du calcul du seuil attendu') }}">
+                            <span class="aui-syscolor-badge" data-syscolor="warning" title="{{ __('Exclus du calcul du seuil attendu') }}">
                                 {{ $lc['paused_count'] }} {{ __('en pause (exclus)') }}
                             </span>
                         @endif
@@ -117,7 +116,7 @@
                 @else
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="text-xs font-medium"
-                             style="color: {{ ($lc['is_running'] || $isWaitingForLearner) ? 'var(--aui-brand)' : 'var(--aui-text-muted)' }};">
+                             style="color: {{ ($lc['is_running'] || $isWaitingForLearner) ? 'var(--aui-text)' : 'var(--aui-text-muted)' }};">
                             @if(!empty($lc['is_running']) && $selectedCode === 'IN_LIVE_CODING')
                                 <i class="fas fa-video mr-1"></i>{{ __('Live Coding en cours avec :nom — suivez les apprenants ci-dessous.', ['nom' => $lc['selected_apprenant_nom'] ?? 'l’apprenant']) }}
                             @elseif(!empty($lc['is_running']) && $selectedCode === 'READY_FOR_LIVE_CODING')

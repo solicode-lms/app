@@ -39,11 +39,7 @@
         ? route('widgetUtilisateurs.savePreference')
         : '';
 
-    $resolvedTone = $tone ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($bgColor ?? null);
-    $tonePrefix = $resolvedTone === 'brand' ? '--aui-brand' : "--aui-status-{$resolvedTone}";
-    $accentColor = "var({$tonePrefix})";
-    $softBg = "var({$tonePrefix}-soft)";
-    $softText = $resolvedTone === 'brand' ? 'var(--aui-brand-soft-text)' : "var({$tonePrefix}-text)";
+    $resolvedColorSlug = $colorSlug ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveSysColorSlug($widget->sysColor?->reference ?? ($bgColor ?? null), 'warning');
     $resolvedIcon = str_contains((string) $icon, 'fa-') && !str_contains((string) $icon, 'fas ') && !str_contains((string) $icon, 'far ')
         ? 'fas ' . $icon
         : $icon;
@@ -94,17 +90,17 @@
     }
 
     $parcoursBadgeClass = static fn (string $code): string => match ($code) {
-        'N1' => 'aui-badge-info',
-        'N2' => 'aui-badge-brand',
-        'N3' => 'aui-badge-success',
-        default => 'aui-badge-neutral',
+        'N1' => 'aui-parcours-badge-n1',
+        'N2' => 'aui-parcours-badge-n2',
+        'N3' => 'aui-parcours-badge-n3',
+        default => 'aui-badge aui-badge-neutral',
     };
 
-    $parcoursSectionStyle = static fn (string $code): string => match ($code) {
-        'N1' => 'background-color: var(--aui-status-info-soft); color: var(--aui-status-info-text); border-left: 3px solid var(--aui-status-info);',
-        'N2' => 'background-color: var(--aui-brand-soft); color: var(--aui-brand-soft-text); border-left: 3px solid var(--aui-brand);',
-        'N3' => 'background-color: var(--aui-status-success-soft); color: var(--aui-status-success-text); border-left: 3px solid var(--aui-status-success);',
-        default => 'background-color: var(--aui-status-neutral-soft); color: var(--aui-status-neutral-text); border-left: 3px solid var(--aui-status-neutral);',
+    $parcoursSectionClass = static fn (string $code): string => match ($code) {
+        'N1' => 'aui-widget-section-bar aui-widget-section-bar--n1',
+        'N2' => 'aui-widget-section-bar aui-widget-section-bar--n2',
+        'N3' => 'aui-widget-section-bar aui-widget-section-bar--n3',
+        default => 'aui-widget-section-bar aui-widget-section-bar--neutral',
     };
 
     $buildApprenantSearch = static function (array $item): string {
@@ -143,8 +139,8 @@
     }
 @endphp
 
-<div class="aui-card overflow-hidden"
-     style="border-top: 3px solid {{ $accentColor }};"
+<div class="aui-widget-card"
+     data-syscolor="{{ $resolvedColorSlug }}"
      @if($isPreview) data-is-preview="1" @endif
      data-display-mode="{{ $initialDisplayMode }}"
      data-expand-key="{{ $expandStorageKey }}"
@@ -355,13 +351,11 @@
      x-init="restoreUiState(); $watch('widgetQuery', () => saveUiState()); const wid = Number($root.dataset.expandWidgetId || 0); const savedMode = wid > 0 ? window.__gappWidgetDisplayModes?.[wid] : null; if (savedMode && (savedMode.pending || (Date.now() - savedMode.ts) < 5000)) { displayMode = savedMode.mode; isCollapsed = (savedMode.mode === 'title'); if (savedMode.mode !== 'title') { lastOpenMode = savedMode.mode; } } if (!$root.dataset.expandSaveUrl && $root.dataset.isPreview !== '1') { try { expanded = localStorage.getItem($root.dataset.expandKey) === '1'; } catch (e) {} }">
 
     {{-- Zone 1 : Titre --}}
-    <div class="aui-card-header aui-widget-drag-handle pr-11"
-         data-widget-zone-title="1"
-         style="background-color: {{ $softBg }};">
+    <div class="aui-widget-header aui-widget-drag-handle pr-11"
+         data-widget-zone-title="1">
         <div class="flex min-w-0 flex-1 items-center gap-2">
             <i class="fas fa-grip-vertical shrink-0 text-[11px] opacity-40" aria-hidden="true"></i>
-            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs"
-                  style="background-color: var(--aui-surface); color: {{ $softText }};">
+            <span class="aui-widget-icon h-7 w-7 text-xs">
                 <i class="{{ $resolvedIcon }}"></i>
             </span>
             <h3 class="truncate text-sm font-semibold" style="color: var(--aui-text);">{{ $title }}</h3>
@@ -392,9 +386,8 @@
     @include('PkgWidgets::widget.types._etat_notice')
 
     @if($canRenderData)
-        {{-- Zone 2 : Zone Indicateur (palette douce ActiveUI) --}}
-        <div class="flex flex-wrap items-center gap-1.5 border-b px-3.5 py-2"
-             style="background-color: var(--aui-surface-subtle); border-color: var(--aui-border);"
+        {{-- Zone 2 : Zone Indicateur (harmonisée Indigo + Sombre) --}}
+        <div class="aui-widget-subbar flex flex-wrap items-center gap-1.5 border-b px-3.5 py-2"
              data-widget-zone-indicators="1"
              data-widget-pilotage-bar="1"
              x-show="showIndicators"
@@ -404,13 +397,14 @@
                   title="{{ $conformitePct === null ? __('Conformité non calculable (0 présent)') : __('Part des apprenants présents avec exactement 1 tâche en cours') }}">
                 {{ $conformiteLabel }}
             </span>
-            <span class="aui-badge aui-badge-neutral aui-tabular" title="{{ __('Total apprenants sur ce périmètre') }}">
+            <span class="aui-syscolor-badge aui-tabular" data-syscolor="secondary" title="{{ __('Total apprenants sur ce périmètre') }}">
                 {{ __('Total') }} : <strong>{{ $totalCount }}</strong>
             </span>
 
             @if(!$isAdminSummaryMode)
                 <button type="button"
-                        class="aui-badge cursor-pointer transition {{ $grandsProblemesCount > 0 ? 'aui-badge-danger' : 'aui-badge-neutral' }}"
+                        class="aui-syscolor-badge cursor-pointer transition"
+                        data-syscolor="{{ $grandsProblemesCount > 0 ? 'danger' : 'secondary' }}"
                         :style="pillStyle('grands_problemes')"
                         :aria-pressed="activeFilter === 'grands_problemes'"
                         @click="toggleMeasureFilter('grands_problemes', 'grands_problemes', null)">
@@ -418,7 +412,8 @@
                     {{ __('Grands problèmes') }} : <strong class="aui-tabular">{{ $grandsProblemesCount }}</strong>
                 </button>
                 <button type="button"
-                        class="aui-badge cursor-pointer transition {{ $sansTache30Count > 0 ? 'aui-badge-warning' : 'aui-badge-neutral' }}"
+                        class="aui-syscolor-badge cursor-pointer transition"
+                        data-syscolor="{{ $sansTache30Count > 0 ? 'orange' : 'secondary' }}"
                         :style="pillStyle('sans_tache_30min')"
                         :aria-pressed="activeFilter === 'sans_tache_30min'"
                         @click="toggleMeasureFilter('sans_tache_30min', 'sans_tache_30min', null)">
@@ -426,7 +421,7 @@
                     {{ __('Sans tâche >= 30 min') }} : <strong class="aui-tabular">{{ $sansTache30Count }}</strong>
                 </button>
                 <button type="button"
-                        class="aui-badge aui-badge-info cursor-pointer transition"
+                        class="aui-parcours-badge-n1 cursor-pointer transition"
                         :style="pillStyle('N1')"
                         :aria-pressed="activeFilter === 'N1'"
                         @click="toggleMeasureFilter('N1', 'niveau_N1', 'task_N1_')">
@@ -434,7 +429,7 @@
                     {{ __('N1 · Imiter (Tuto)') }} : <strong class="aui-tabular">{{ (int) ($parcoursCounts['N1'] ?? 0) }}</strong>
                 </button>
                 <button type="button"
-                        class="aui-badge aui-badge-brand cursor-pointer transition"
+                        class="aui-parcours-badge-n2 cursor-pointer transition"
                         :style="pillStyle('N2')"
                         :aria-pressed="activeFilter === 'N2'"
                         @click="toggleMeasureFilter('N2', 'niveau_N2', 'task_N2_')">
@@ -442,7 +437,7 @@
                     {{ __('N2 · Prototype / LC') }} : <strong class="aui-tabular">{{ (int) ($parcoursCounts['N2'] ?? 0) }}</strong>
                 </button>
                 <button type="button"
-                        class="aui-badge aui-badge-success cursor-pointer transition"
+                        class="aui-parcours-badge-n3 cursor-pointer transition"
                         :style="pillStyle('N3')"
                         :aria-pressed="activeFilter === 'N3'"
                         @click="toggleMeasureFilter('N3', 'niveau_N3', 'task_N3_')">
@@ -451,7 +446,8 @@
                 </button>
                 @if((int) ($parcoursCounts['AUTRE'] ?? 0) > 0)
                     <button type="button"
-                            class="aui-badge aui-badge-neutral cursor-pointer transition"
+                            class="aui-syscolor-badge cursor-pointer transition"
+                            data-syscolor="secondary"
                             :style="pillStyle('AUTRE')"
                             :aria-pressed="activeFilter === 'AUTRE'"
                             @click="toggleMeasureFilter('AUTRE', 'niveau_AUTRE', 'task_AUTRE_')">
@@ -460,7 +456,8 @@
                     </button>
                 @endif
                 <button type="button"
-                        class="aui-badge aui-badge-neutral cursor-pointer transition"
+                        class="aui-syscolor-badge cursor-pointer transition"
+                        data-syscolor="secondary"
                         :style="pillStyle('transition')"
                         :aria-pressed="activeFilter === 'transition'"
                         @click="toggleMeasureFilter('transition', 'transition', null)">
@@ -468,7 +465,8 @@
                     {{ __('Transition < 30 min') }} : <strong class="aui-tabular">{{ $transitionCount }}</strong>
                 </button>
                 <button type="button"
-                        class="aui-badge aui-badge-neutral cursor-pointer transition"
+                        class="aui-syscolor-badge cursor-pointer transition"
+                        data-syscolor="secondary"
                         :style="pillStyle('absents')"
                         :aria-pressed="activeFilter === 'absents'"
                         @click="toggleMeasureFilter('absents', 'absents', null)">
@@ -483,12 +481,12 @@
                     <i class="fas fa-times"></i>{{ __('Tout afficher') }}
                 </button>
             @else
-                <span class="aui-badge {{ $grandsProblemesCount > 0 ? 'aui-badge-danger' : 'aui-badge-neutral' }} aui-tabular">{{ __('Grands problèmes') }} : {{ $grandsProblemesCount }}</span>
-                <span class="aui-badge {{ $sansTache30Count > 0 ? 'aui-badge-warning' : 'aui-badge-neutral' }} aui-tabular">{{ __('Sans tâche >= 30 min') }} : {{ $sansTache30Count }}</span>
-                <span class="aui-badge aui-badge-info aui-tabular">N1 : {{ (int) ($parcoursCounts['N1'] ?? 0) }}</span>
-                <span class="aui-badge aui-badge-brand aui-tabular">N2 : {{ (int) ($parcoursCounts['N2'] ?? 0) }}</span>
-                <span class="aui-badge aui-badge-success aui-tabular">N3 : {{ (int) ($parcoursCounts['N3'] ?? 0) }}</span>
-                <span class="aui-badge aui-badge-neutral aui-tabular">{{ __('Absents') }} : {{ $absentsCount }}</span>
+                <span class="aui-syscolor-badge aui-tabular" data-syscolor="{{ $grandsProblemesCount > 0 ? 'danger' : 'secondary' }}">{{ __('Grands problèmes') }} : {{ $grandsProblemesCount }}</span>
+                <span class="aui-syscolor-badge aui-tabular" data-syscolor="{{ $sansTache30Count > 0 ? 'orange' : 'secondary' }}">{{ __('Sans tâche >= 30 min') }} : {{ $sansTache30Count }}</span>
+                <span class="aui-parcours-badge-n1 aui-tabular">N1 : {{ (int) ($parcoursCounts['N1'] ?? 0) }}</span>
+                <span class="aui-parcours-badge-n2 aui-tabular">N2 : {{ (int) ($parcoursCounts['N2'] ?? 0) }}</span>
+                <span class="aui-parcours-badge-n3 aui-tabular">N3 : {{ (int) ($parcoursCounts['N3'] ?? 0) }}</span>
+                <span class="aui-syscolor-badge aui-tabular" data-syscolor="secondary">{{ __('Absents') }} : {{ $absentsCount }}</span>
             @endif
         </div>
 
@@ -546,9 +544,9 @@
                                             @if((int) ($groupe['sans_tache_30min_count'] ?? 0) > 0)
                                                 <span class="aui-badge aui-badge-warning aui-tabular">{{ __('>= 30 min') }} : {{ $groupe['sans_tache_30min_count'] }}</span>
                                             @endif
-                                            <span class="aui-badge aui-badge-info aui-tabular">N1 : {{ (int) ($groupe['parcours_counts']['N1'] ?? 0) }}</span>
-                                            <span class="aui-badge aui-badge-brand aui-tabular">N2 : {{ (int) ($groupe['parcours_counts']['N2'] ?? 0) }}</span>
-                                            <span class="aui-badge aui-badge-success aui-tabular">N3 : {{ (int) ($groupe['parcours_counts']['N3'] ?? 0) }}</span>
+                                            <span class="aui-parcours-badge-n1 aui-tabular">N1 : {{ (int) ($groupe['parcours_counts']['N1'] ?? 0) }}</span>
+                                            <span class="aui-parcours-badge-n2 aui-tabular">N2 : {{ (int) ($groupe['parcours_counts']['N2'] ?? 0) }}</span>
+                                            <span class="aui-parcours-badge-n3 aui-tabular">N3 : {{ (int) ($groupe['parcours_counts']['N3'] ?? 0) }}</span>
                                             @if((int) ($groupe['transition_count'] ?? 0) > 0)
                                                 <span class="aui-badge aui-badge-neutral aui-tabular">{{ __('Transition') }} : {{ $groupe['transition_count'] }}</span>
                                             @endif
@@ -615,8 +613,7 @@
                              style="border-color: var(--aui-border);"
                              data-section-group="grands_problemes"
                              x-show="(activeFilter === 'all' || activeFilter === 'grands_problemes') && matches(@js($grandsProblemesSearch))">
-                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
-                                 style="background-color: var(--aui-status-danger-soft); color: var(--aui-status-danger-text); border-left: 3px solid var(--aui-status-danger);"
+                            <div class="aui-widget-section-bar aui-widget-section-bar--danger"
                                  @click="toggleSection('grands_problemes')">
                                 <span class="flex items-center gap-1.5">
                                     <i class="fas" :class="isSectionOpen('grands_problemes', @js($grandsProblemesSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
@@ -658,7 +655,7 @@
                                                                 @php $tCode = $task['parcours_code'] ?? 'AUTRE'; @endphp
                                                                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                                                                     <div class="flex flex-wrap items-center gap-1">
-                                                                        <span class="aui-badge {{ $parcoursBadgeClass($tCode) }}">{{ $tCode }}</span>
+                                                                        <span class="{{ $parcoursBadgeClass($tCode) }}">{{ $tCode }}</span>
                                                                         <span style="color: var(--aui-text);">{{ $task['titre'] }}</span>
                                                                         @if(!$hasProjectFilter && !empty($task['projet_titre']) && $task['projet_titre'] !== '-')
                                                                             <span class="aui-badge aui-badge-neutral">{{ $task['projet_titre'] }}</span>
@@ -709,8 +706,7 @@
                              style="border-color: var(--aui-border);"
                              data-section-group="sans_tache_30min"
                              x-show="(activeFilter === 'all' || activeFilter === 'sans_tache_30min') && matches(@js($sansTache30Search))">
-                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
-                                 style="background-color: var(--aui-status-warning-soft); color: var(--aui-status-warning-text); border-left: 3px solid var(--aui-status-warning);"
+                            <div class="aui-widget-section-bar aui-widget-section-bar--warning"
                                  @click="toggleSection('sans_tache_30min')">
                                 <span class="flex items-center gap-1.5">
                                     <i class="fas" :class="isSectionOpen('sans_tache_30min', @js($sansTache30Search)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
@@ -782,14 +778,13 @@
                              style="border-color: var(--aui-border);"
                              data-section-group="niveau_{{ $lvlCode }}"
                              x-show="(activeFilter === 'all' || activeFilter === @js($lvlCode)) && matches(@js($lvlSearch))">
-                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
-                                 style="{{ $parcoursSectionStyle($lvlCode) }}"
+                            <div class="{{ $parcoursSectionClass($lvlCode) }}"
                                  @click="toggleSection(@js($lvlSectionKey))">
                                 <span class="flex items-center gap-1.5">
                                     <i class="fas" :class="isSectionOpen(@js($lvlSectionKey), @js($lvlSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
                                     {{ $niveau['label'] }}
                                 </span>
-                                <span class="aui-badge {{ $parcoursBadgeClass($lvlCode) }} aui-tabular">{{ (int) ($niveau['apprenants_count'] ?? 0) }}</span>
+                                <span class="{{ $parcoursBadgeClass($lvlCode) }} aui-tabular">{{ (int) ($niveau['apprenants_count'] ?? 0) }}</span>
                             </div>
                             <div x-show="isSectionOpen(@js($lvlSectionKey), @js($lvlSearch))" x-cloak>
                                 @foreach(($niveau['taches'] ?? []) as $tIdx => $tacheGroup)
@@ -812,7 +807,7 @@
                                              @click="toggleTask(@js($tKey))">
                                             <div class="flex flex-wrap items-center gap-1.5">
                                                 <i class="fas" style="color: var(--aui-text-muted);" :class="isTaskOpen(@js($tKey), @js($tSearch)) ? 'fa-caret-down' : 'fa-caret-right'"></i>
-                                                <span class="aui-badge {{ $parcoursBadgeClass($lvlCode) }}">{{ $lvlCode }}</span>
+                                                <span class="{{ $parcoursBadgeClass($lvlCode) }}">{{ $lvlCode }}</span>
                                                 @if(!empty($tacheGroup['is_live_coding_prototype']))
                                                     <span class="aui-badge aui-badge-brand">
                                                         <i class="fas fa-bolt"></i>{{ __('Live Coding Prototype') }}
@@ -895,8 +890,7 @@
                              style="border-color: var(--aui-border);"
                              data-section-group="transition"
                              x-show="(activeFilter === 'all' || activeFilter === 'transition') && matches(@js($transitionSearch))">
-                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
-                                 style="background-color: var(--aui-status-neutral-soft); color: var(--aui-status-neutral-text); border-left: 3px solid var(--aui-status-neutral);"
+                            <div class="aui-widget-section-bar aui-widget-section-bar--neutral"
                                  @click="toggleSection('transition')">
                                 <span class="flex items-center gap-1.5">
                                     <i class="fas" :class="isSectionOpen('transition', @js($transitionSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
@@ -955,8 +949,7 @@
                              style="border-color: var(--aui-border);"
                              data-section-group="absents"
                              x-show="(activeFilter === 'all' || activeFilter === 'absents') && matches(@js($absentsSearch))">
-                            <div class="flex cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-semibold"
-                                 style="background-color: var(--aui-status-neutral-soft); color: var(--aui-text); border-left: 3px solid var(--aui-text-muted);"
+                            <div class="aui-widget-section-bar aui-widget-section-bar--neutral"
                                  @click="toggleSection('absents')">
                                 <span class="flex items-center gap-1.5">
                                     <i class="fas" :class="isSectionOpen('absents', @js($absentsSearch)) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
@@ -1017,7 +1010,7 @@
                 <div class="aui-card-footer text-xs">
                     <a href="{{ $payload['link'] }}"
                        class="ml-auto inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
-                       style="color: var(--aui-brand);"
+                       style="color: var(--aui-link);"
                        @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
                         <span>{{ __('Voir tout') }}</span>
                         <i class="fas fa-arrow-right text-[11px]"></i>

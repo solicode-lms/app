@@ -1,17 +1,18 @@
 @if(is_array($cell))
     @if(($cell['type'] ?? '') === 'badge')
         @php
-            $badgeTone = \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($cell['bg'] ?? null);
+            $badgeSlug = \Modules\PkgWidgets\Widgets\AbstractWidget::resolveSysColorSlug($cell['bg'] ?? null, 'secondary');
         @endphp
         @if(!empty($cell['url']))
             <a href="{{ $cell['url'] }}"
-               class="aui-badge aui-badge-{{ $badgeTone }} transition hover:brightness-95"
+               class="aui-syscolor-badge transition hover:brightness-95"
+               data-syscolor="{{ $badgeSlug }}"
                @if(!empty($cell['external'])) target="_blank" rel="noopener" @endif
                @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
                 {{ $cell['value'] ?? '—' }}
             </a>
         @else
-            <span class="aui-badge aui-badge-{{ $badgeTone }}">
+            <span class="aui-syscolor-badge" data-syscolor="{{ $badgeSlug }}">
                 {{ $cell['value'] ?? '—' }}
             </span>
         @endif
@@ -240,7 +241,7 @@
         @endphp
         <a href="{{ $cell['url'] ?? '#' }}"
            class="{{ $isAuiButton ? $linkClass : 'inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline' }}"
-           @unless($isAuiButton) style="color: var(--aui-brand);" @endunless
+           @unless($isAuiButton) style="color: var(--aui-link);" @endunless
            @if(!empty($cell['external'])) target="_blank" rel="noopener" @endif
            @if(!empty($cell['title'])) title="{{ $cell['title'] }}" @endif>
             @if(!empty($cell['icon']))

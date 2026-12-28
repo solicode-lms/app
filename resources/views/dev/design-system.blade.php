@@ -560,6 +560,91 @@
                 </ul>
             </x-ui.card>
         </section>
+
+        {{-- Section Widgets Tableau de Bord & Parcours N1 / N2 / N3 --}}
+        <section id="section-widgets-themes" class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold" style="color: var(--aui-text);">
+                    Widgets Tableau de Bord &amp; Parcours N1 / N2 / N3 (Indigo + Sombre)
+                </h3>
+                <span class="text-xs" style="color: var(--aui-text-muted);">Primitives <code class="aui-kbd">.aui-widget-card</code> · <code class="aui-kbd">.aui-widget-header</code> · <code class="aui-kbd">.aui-parcours-badge-*</code></span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div class="aui-widget-card" data-syscolor="warning">
+                    <div class="aui-widget-header">
+                        <div class="flex min-w-0 items-center gap-2">
+                            <span class="aui-widget-icon h-7 w-7 text-xs"><i class="fas fa-chalkboard-teacher"></i></span>
+                            <h4 class="truncate text-sm font-semibold" style="color: var(--aui-text);">Activité du groupe en séance</h4>
+                        </div>
+                        <span class="aui-syscolor-badge aui-tabular" data-syscolor="success">92 % conformes</span>
+                    </div>
+                    <div class="aui-widget-subbar flex flex-wrap items-center gap-1.5 border-b px-3.5 py-2">
+                        <span class="aui-syscolor-badge aui-tabular" data-syscolor="danger">Grands problèmes : <strong>1</strong></span>
+                        <span class="aui-syscolor-badge aui-tabular" data-syscolor="orange">Sans tâche &gt;= 30 min : <strong>2</strong></span>
+                        <span class="aui-parcours-badge-n1 aui-tabular">N1 · Imiter : <strong>6</strong></span>
+                        <span class="aui-parcours-badge-n2 aui-tabular">N2 · Prototype / LC : <strong>4</strong></span>
+                        <span class="aui-parcours-badge-n3 aui-tabular">N3 · Réalisation : <strong>8</strong></span>
+                    </div>
+                    <div class="divide-y" style="border-color: var(--aui-border);">
+                        <div class="aui-widget-section-bar aui-widget-section-bar--danger">
+                            <span><i class="fas fa-exclamation-triangle mr-1.5"></i>Grands problèmes</span>
+                            <span class="aui-syscolor-badge aui-tabular" data-syscolor="danger">1</span>
+                        </div>
+                        <div class="aui-widget-section-bar aui-widget-section-bar--n1">
+                            <span>N1 · Imiter (Tuto)</span>
+                            <span class="aui-parcours-badge-n1 aui-tabular">6</span>
+                        </div>
+                        <div class="aui-widget-section-bar aui-widget-section-bar--n2">
+                            <span>N2 · Prototype / Live Coding</span>
+                            <span class="aui-parcours-badge-n2 aui-tabular">4</span>
+                        </div>
+                        <div class="aui-widget-section-bar aui-widget-section-bar--n3">
+                            <span>N3 · Réalisation</span>
+                            <span class="aui-parcours-badge-n3 aui-tabular">8</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="aui-widget-card" data-syscolor="danger">
+                    <div class="aui-widget-header">
+                        <div class="flex min-w-0 items-center gap-2">
+                            <span class="aui-widget-icon h-7 w-7 text-xs"><i class="fas fa-user-times"></i></span>
+                            <h4 class="truncate text-sm font-semibold" style="color: var(--aui-text);">Absents du jour &amp; Lignes d'alerte</h4>
+                        </div>
+                        <a href="#" @click.prevent class="text-xs font-semibold hover:underline" style="color: var(--aui-link);">Voir tout →</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="aui-table">
+                            <thead>
+                                <tr>
+                                    <th>Apprenant</th>
+                                    <th>Statut</th>
+                                    <th class="text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="aui-table-row-danger">
+                                    <td><strong>Salma El Amrani</strong></td>
+                                    <td><span class="aui-syscolor-badge" data-syscolor="danger">Absent non justifié</span></td>
+                                    <td class="text-right"><button type="button" class="aui-btn aui-btn-soft aui-btn-xs">Contacter</button></td>
+                                </tr>
+                                <tr class="aui-table-row-warning">
+                                    <td><strong>Youssef Benali</strong></td>
+                                    <td><span class="aui-syscolor-badge" data-syscolor="orange">Non validé</span></td>
+                                    <td class="text-right"><button type="button" class="aui-btn aui-btn-secondary aui-btn-xs">Vérifier</button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Hiba Idrissi</strong></td>
+                                    <td><span class="aui-syscolor-badge" data-syscolor="success">Présent</span></td>
+                                    <td class="text-right"><button type="button" class="aui-btn aui-btn-ghost aui-btn-xs">Détail</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 
     {{-- Scénario interactif complet : Modales edit_has_many récursives sur 3 niveaux (Projet -> Tâche -> Critère) + Drawer Niveau 4 --}}

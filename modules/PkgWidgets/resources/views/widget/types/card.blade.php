@@ -2,20 +2,15 @@
     $currentResult = $result ?? null;
     $canRenderData = $currentResult ? $currentResult->canRenderData() : true;
     $currentEtat = $etat ?? \Modules\PkgWidgets\Enums\WidgetEtatEnum::DISPONIBLE;
-    $resolvedTone = $tone ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveActiveUiTone($bgColor ?? null);
-    $tonePrefix = $resolvedTone === 'brand' ? '--aui-brand' : "--aui-status-{$resolvedTone}";
-    $accentColor = "var({$tonePrefix})";
-    $softBg = "var({$tonePrefix}-soft)";
-    $softBorder = $resolvedTone === 'brand' ? 'var(--aui-brand-soft-border)' : "var({$tonePrefix}-border)";
-    $softText = $resolvedTone === 'brand' ? 'var(--aui-brand-soft-text)' : "var({$tonePrefix}-text)";
+    $resolvedColorSlug = $colorSlug ?? \Modules\PkgWidgets\Widgets\AbstractWidget::resolveSysColorSlug($widget->sysColor?->reference ?? ($bgColor ?? null), 'info');
     $resolvedIcon = str_contains((string) $icon, 'fa-') && !str_contains((string) $icon, 'fas ') && !str_contains((string) $icon, 'far ')
         ? 'fas ' . $icon
         : $icon;
 @endphp
 
-<div class="aui-card flex h-full flex-col justify-between overflow-hidden"
-     x-data="{ showHelp: false }"
-     style="border-top: 3px solid {{ $accentColor }};">
+<div class="aui-widget-card flex h-full flex-col justify-between"
+     data-syscolor="{{ $resolvedColorSlug }}"
+     x-data="{ showHelp: false }">
 
     <div class="p-3.5">
         {{-- Ligne haute : Titre KPI + Horodatage / Info (espace réservé à droite pour le bouton × / cadenas) --}}
@@ -48,8 +43,7 @@
                         @endif
 
                         @if(!empty($payload['highlight']))
-                            <span class="aui-badge text-[11px]"
-                                  style="background-color: {{ $softBg }}; border-color: {{ $softBorder }}; color: {{ $softText }};">
+                            <span class="aui-syscolor-badge text-[11px]" data-syscolor="{{ $resolvedColorSlug }}">
                                 {{ $payload['highlight'] }}
                             </span>
                         @endif
@@ -67,8 +61,7 @@
                 </div>
 
                 @if(!empty($resolvedIcon))
-                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm"
-                          style="background-color: {{ $softBg }}; border-color: {{ $softBorder }}; color: {{ $softText }};">
+                    <span class="aui-widget-icon h-9 w-9 text-sm">
                         <i class="{{ $resolvedIcon }}"></i>
                     </span>
                 @endif
@@ -92,7 +85,7 @@
     @if(!empty($payload['link']) && $canRenderData)
         <a href="{{ $payload['link'] }}"
            class="flex items-center justify-between border-t px-3.5 py-2 text-xs font-medium transition hover:bg-[var(--aui-surface-subtle)]"
-           style="border-color: var(--aui-border); color: {{ $softText }};"
+           style="border-color: var(--aui-border); color: var(--aui-link);"
            @if(!empty($payload['link_external']) || str_contains((string) $payload['link'], 'realisationTaches')) target="_blank" rel="noopener" @endif>
             <span>{{ __('Voir les détails') }}</span>
             <i class="fas fa-arrow-right text-[11px]"></i>
