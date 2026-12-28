@@ -151,40 +151,59 @@
                 </button>
             </div>
 
-            {{-- 1. Choix Portée & État (avant Catégories) --}}
-            <div class="grid grid-cols-2 gap-1">
-                <select class="aui-select aui-select-sm"
-                        :value="paletteScope"
-                        @change="syncScope($event.target.value)">
-                    <option value="all" :selected="paletteScope === 'all'">Toutes portées</option>
-                    <option value="entity" :selected="paletteScope === 'entity'">Entité</option>
-                    <option value="attribute" :selected="paletteScope === 'attribute'">Attribut</option>
-                    <option value="relation" :selected="paletteScope === 'relation'">Relation</option>
-                    <option value="project" :selected="paletteScope === 'project'">Projet</option>
-                </select>
-                <select class="aui-select aui-select-sm" x-model="paletteImplFilter">
-                    <option value="all">Tous états</option>
-                    <option value="impl">Implémentées</option>
-                    <option value="todo">Non impl.</option>
-                </select>
-            </div>
+            {{-- Barre de réduction / résumé des filtres Palette --}}
+            <button type="button"
+                    class="flex w-full items-center justify-between gap-1.5 rounded border px-2 py-1 text-[10.5px] transition-colors hover:border-[var(--aui-brand)]"
+                    style="background-color: var(--aui-bg); border-color: var(--aui-border); color: var(--aui-text-secondary);"
+                    @click="paletteFiltersCollapsed = !paletteFiltersCollapsed"
+                    :title="paletteFiltersCollapsed ? '{{ __('Afficher Portée, État et Catégories') }}' : '{{ __('Réduire les filtres pour agrandir la liste des directives') }}'">
+                <span class="flex min-w-0 items-center gap-1.5 truncate">
+                    <i class="fas fa-filter text-[9px]" style="color: var(--aui-brand);"></i>
+                    <span class="truncate font-medium" x-text="activePaletteSummaryLabel"></span>
+                    <span class="aui-badge aui-badge-neutral px-1.5 py-0 text-[9px] aui-tabular" x-text="filteredPalette.length"></span>
+                </span>
+                <span class="flex shrink-0 items-center gap-1 text-[10px]" style="color: var(--aui-text-muted);">
+                    <span x-text="paletteFiltersCollapsed ? 'Filtres' : 'Réduire'"></span>
+                    <i class="fas text-[9px]" :class="paletteFiltersCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+                </span>
+            </button>
 
-            {{-- 2. Sélecteur Catégorie SVG (synchronisé dans les deux sens avec l'éditeur central) --}}
-            <div class="grid grid-cols-2 gap-1">
-                <template x-for="cat in categoriesMeta" :key="'pcat-' + cat.key">
-                    <button type="button"
-                            class="flex items-center justify-between gap-1 rounded border px-1.5 py-1 text-[11px] transition-colors"
-                            :style="paletteCategory === cat.key
-                                ? { backgroundColor: 'var(--aui-brand-soft)', borderColor: 'var(--aui-brand)', color: 'var(--aui-brand-soft-text)', fontWeight: 600 }
-                                : { backgroundColor: 'var(--aui-bg)', borderColor: 'var(--aui-border)', color: 'var(--aui-text-secondary)' }"
-                            @click="syncCategory(cat.key)">
-                        <span class="flex min-w-0 items-center gap-1 truncate">
-                            <svg width="15" height="15" viewBox="0 0 48 48" class="shrink-0"><use :href="'#gapp-svg-' + cat.svg"></use></svg>
-                            <span class="truncate" x-text="cat.label"></span>
-                        </span>
-                        <span class="text-[10px] opacity-75 aui-tabular" x-text="categoryPaletteCount(cat.key)"></span>
-                    </button>
-                </template>
+            <div x-show="!paletteFiltersCollapsed" x-cloak class="space-y-1.5">
+                {{-- 1. Choix Portée & État (avant Catégories) --}}
+                <div class="grid grid-cols-2 gap-1">
+                    <select class="aui-select aui-select-sm"
+                            :value="paletteScope"
+                            @change="syncScope($event.target.value)">
+                        <option value="all" :selected="paletteScope === 'all'">Toutes portées</option>
+                        <option value="entity" :selected="paletteScope === 'entity'">Entité</option>
+                        <option value="attribute" :selected="paletteScope === 'attribute'">Attribut</option>
+                        <option value="relation" :selected="paletteScope === 'relation'">Relation</option>
+                        <option value="project" :selected="paletteScope === 'project'">Projet</option>
+                    </select>
+                    <select class="aui-select aui-select-sm" x-model="paletteImplFilter">
+                        <option value="all">Tous états</option>
+                        <option value="impl">Implémentées</option>
+                        <option value="todo">Non impl.</option>
+                    </select>
+                </div>
+
+                {{-- 2. Sélecteur Catégorie SVG (synchronisé dans les deux sens + auto-réduction au choix) --}}
+                <div class="grid grid-cols-2 gap-1">
+                    <template x-for="cat in categoriesMeta" :key="'pcat-' + cat.key">
+                        <button type="button"
+                                class="flex items-center justify-between gap-1 rounded border px-1.5 py-1 text-[11px] transition-colors"
+                                :style="paletteCategory === cat.key
+                                    ? { backgroundColor: 'var(--aui-brand-soft)', borderColor: 'var(--aui-brand)', color: 'var(--aui-brand-soft-text)', fontWeight: 600 }
+                                    : { backgroundColor: 'var(--aui-bg)', borderColor: 'var(--aui-border)', color: 'var(--aui-text-secondary)' }"
+                                @click="selectPaletteCategory(cat.key)">
+                            <span class="flex min-w-0 items-center gap-1 truncate">
+                                <svg width="15" height="15" viewBox="0 0 48 48" class="shrink-0"><use :href="'#gapp-svg-' + cat.svg"></use></svg>
+                                <span class="truncate" x-text="cat.label"></span>
+                            </span>
+                            <span class="text-[10px] opacity-75 aui-tabular" x-text="categoryPaletteCount(cat.key)"></span>
+                        </button>
+                    </template>
+                </div>
             </div>
         </div>
 

@@ -65,6 +65,7 @@ export function registerVsDirectives(Alpine) {
         paletteCategory: 'all',
         paletteScope: 'all',
         paletteImplFilter: 'all',
+        paletteFiltersCollapsed: false,
         guideTooltip: { visible: false, def: null, top: 0, left: 0 },
 
         // Filtres Éditeur Directives Actives (Vue Table / Vue Widget + Formulaire Ajout)
@@ -171,6 +172,7 @@ export function registerVsDirectives(Alpine) {
                 this.collapsedPkgs = { ...ui.collapsedPkgs };
             }
             if (['all', 'impl', 'todo'].includes(ui.paletteImplFilter)) this.paletteImplFilter = ui.paletteImplFilter;
+            if (typeof ui.paletteFiltersCollapsed === 'boolean') this.paletteFiltersCollapsed = ui.paletteFiltersCollapsed;
             if (['table', 'widgets'].includes(ui.dirViewMode)) this.dirViewMode = ui.dirViewMode;
             if (typeof ui.auditWrap === 'boolean') this.auditWrap = ui.auditWrap;
             if (['all', 'en_attente_ia', 'repondue', 'appliquee'].includes(ui.aiFilterStatus)) this.aiFilterStatus = ui.aiFilterStatus;
@@ -262,7 +264,7 @@ export function registerVsDirectives(Alpine) {
                 'leftWidth', 'rightWidth', 'bottomHeight',
                 'leftView', 'rightTab', 'bottomTab',
                 'explorerFilter', 'explorerPinnedPkg', 'collapsedPkgs',
-                'paletteImplFilter', 'dirViewMode', 'auditWrap', 'aiFilterStatus', 'aiOnlyCurrentEntity',
+                'paletteImplFilter', 'paletteFiltersCollapsed', 'dirViewMode', 'auditWrap', 'aiFilterStatus', 'aiOnlyCurrentEntity',
                 'openTabs', 'activeTabKey', 'activeSubtab',
                 'dirScopeFilter', 'paletteScope', 'dirTargetFilter',
                 'dirCatFilter', 'paletteCategory', 'focusedDirectiveSlug',
@@ -290,6 +292,7 @@ export function registerVsDirectives(Alpine) {
                     explorerPinnedPkg: this.explorerPinnedPkg,
                     collapsedPkgs: { ...(this.collapsedPkgs || {}) },
                     paletteImplFilter: this.paletteImplFilter,
+                    paletteFiltersCollapsed: Boolean(this.paletteFiltersCollapsed),
                     dirViewMode: this.dirViewMode,
                     auditWrap: Boolean(this.auditWrap),
                     aiFilterStatus: this.aiFilterStatus,
@@ -398,6 +401,20 @@ export function registerVsDirectives(Alpine) {
                 return `${name} (Entité)`;
             }
             return this.dirTargetFilter ? `${name} · ${this.dirTargetFilter}` : `${name} (Toutes portées)`;
+        },
+        get activePaletteSummaryLabel() {
+            const scopeLabels = { all: 'Toutes portées', entity: 'Entité', attribute: 'Attribut', relation: 'Relation', project: 'Projet' };
+            const cat = this.categoriesMeta.find((c) => c.key === this.paletteCategory);
+            const parts = [scopeLabels[this.paletteScope] || this.paletteScope, cat?.label || 'Toutes'];
+            if (this.paletteImplFilter === 'impl') parts.push('Impl.');
+            else if (this.paletteImplFilter === 'todo') parts.push('Non impl.');
+            return parts.join(' · ');
+        },
+        selectPaletteCategory(catKey) {
+            this.syncCategory(catKey);
+            if (catKey !== 'all') {
+                this.paletteFiltersCollapsed = true;
+            }
         },
         syncCategory(catKey) {
             this.dirCatFilter = catKey;
