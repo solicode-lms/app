@@ -95,7 +95,7 @@
                         id="{{ $modalIdPrefix }}_titre"
                         name="titre"
                         :required="true"
-                        :placeholder="'Ex. Lancement de la rentrée Solicode'"
+                        :placeholder="'Saisir le titre...'"
                         help="Titre court affiché en en-tête et dans la colonne Article. test"
                     />
 

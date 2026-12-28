@@ -2,6 +2,28 @@
  * Composant Alpine principal de `VS Directives` (Gapp Studio V2).
  * Strictement isolé de `resources/js/pkg-gapp/` (Studio V1) ; consomme les routes `vsDirectives.*`.
  */
+const VSD_UI_STORAGE_KEY = 'vsd-workspace-ui-v1';
+const VSD_CTX_STORAGE_KEY = 'vsd-workspace-context-v1';
+
+function readStoredJson(key, fallback = {}) {
+    try {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : fallback;
+    } catch (_) {
+        return fallback;
+    }
+}
+
+function writeStoredJson(key, payload) {
+    try {
+        window.localStorage.setItem(key, JSON.stringify(payload));
+    } catch (_) {
+        // Ignorer les erreurs de stockage privé
+    }
+}
+
 export function registerVsDirectives(Alpine) {
     Alpine.data('vsDirectivesWorkbench', (bootConfig) => ({
         packages: bootConfig.packages || [],
@@ -81,6 +103,8 @@ export function registerVsDirectives(Alpine) {
         cliLogs: [],
         quickOpenVisible: false,
         quickOpenQuery: '',
+        _persistReady: false,
+        _persistTimer: null,
 
         categoriesMeta: [
             { key: 'all', label: 'Toutes', svg: 'group-identity', accent: 'var(--aui-brand)' },
@@ -92,21 +116,207 @@ export function registerVsDirectives(Alpine) {
             { key: 'relations', label: 'Relations', svg: 'group-relations', accent: '#f472b6' },
         ],
 
-        init() {
+        async init() {
             const initId = Number(bootConfig.initialEntityId || 0);
             if (initId > 0 && bootConfig.initialSnapshot) {
                 this.snapshots[initId] = bootConfig.initialSnapshot;
+                this.syncDraftsFromSnapshot(bootConfig.initialSnapshot);
+            }
+
+            // 1. Restaurer la personnalisation de l'interface Workspace
+            this.restoreWorkspaceUi();
+
+            // 2. Restaurer le contexte de travail (onglets, entité active, portée, cible, catégorie)
+            const urlEntityId = Number(new URLSearchParams(window.location.search).get('entity_id') || 0);
+            const restoredTarget = this.restoreWorkingContext(initId, urlEntityId);
+
+            // Charger le snapshot si l'entité restaurée diffère du boot serveur
+            const activeEntId = this.activeEntityId;
+            if (activeEntId && !this.snapshots[activeEntId]) {
+                await this.refreshEntitySnapshot(activeEntId);
+            }
+            if (restoredTarget && this.currentSnapshot) {
+                const validTarget = (this.currentSnapshot.attributes || []).some((a) => a.name === restoredTarget)
+                    || (this.currentSnapshot.relations || []).some((r) => r.key === restoredTarget);
+                this.dirTargetFilter = validTarget ? restoredTarget : '';
+            }
+
+            // 3. Activer la persistance automatique sur toutes les évolutions UI & contexte
+            this._persistReady = true;
+            this.bindWorkspacePersistence();
+
+            this.appendLog('VS Directives prêt · Contexte et workspace mémorisés automatiquement.');
+            document.addEventListener('fullscreenchange', () => {
+                this.isFullscreen = Boolean(document.fullscreenElement);
+            });
+            window.addEventListener('beforeunload', () => this.persistWorkspaceState(true));
+        },
+
+        restoreWorkspaceUi() {
+            const ui = readStoredJson(VSD_UI_STORAGE_KEY, {});
+            if (typeof ui.leftVisible === 'boolean') this.leftVisible = ui.leftVisible;
+            if (typeof ui.rightVisible === 'boolean') this.rightVisible = ui.rightVisible;
+            if (typeof ui.bottomVisible === 'boolean') this.bottomVisible = ui.bottomVisible;
+            if (Number(ui.leftWidth) >= 210 && Number(ui.leftWidth) <= 480) this.leftWidth = Number(ui.leftWidth);
+            if (Number(ui.rightWidth) >= 280 && Number(ui.rightWidth) <= 540) this.rightWidth = Number(ui.rightWidth);
+            if (Number(ui.bottomHeight) >= 110 && Number(ui.bottomHeight) <= 460) this.bottomHeight = Number(ui.bottomHeight);
+            if (['explorer', 'palette', 'changes'].includes(ui.leftView)) this.leftView = ui.leftView;
+            if (['ai', 'guide'].includes(ui.rightTab)) this.rightTab = ui.rightTab;
+            if (['console', 'problems', 'yaml'].includes(ui.bottomTab)) this.bottomTab = ui.bottomTab;
+            if (['all', 'dirty', 'crud', 'yaml', 'custom'].includes(ui.explorerFilter)) this.explorerFilter = ui.explorerFilter;
+            if (typeof ui.explorerPinnedPkg === 'string') {
+                const validPkg = !ui.explorerPinnedPkg || this.entities.some((e) => (e.package_name || 'Autre') === ui.explorerPinnedPkg);
+                this.explorerPinnedPkg = validPkg ? ui.explorerPinnedPkg : '';
+            }
+            if (ui.collapsedPkgs && typeof ui.collapsedPkgs === 'object' && !Array.isArray(ui.collapsedPkgs)) {
+                this.collapsedPkgs = { ...ui.collapsedPkgs };
+            }
+            if (['all', 'impl', 'todo'].includes(ui.paletteImplFilter)) this.paletteImplFilter = ui.paletteImplFilter;
+            if (typeof ui.auditWrap === 'boolean') this.auditWrap = ui.auditWrap;
+            if (['all', 'en_attente_ia', 'repondue', 'appliquee'].includes(ui.aiFilterStatus)) this.aiFilterStatus = ui.aiFilterStatus;
+            if (typeof ui.aiOnlyCurrentEntity === 'boolean') this.aiOnlyCurrentEntity = ui.aiOnlyCurrentEntity;
+        },
+
+        restoreWorkingContext(initId, urlEntityId) {
+            const ctx = readStoredJson(VSD_CTX_STORAGE_KEY, {});
+            const entityById = new Map(this.entities.map((e) => [Number(e.id), e]));
+            const mixinById = new Map(this.mixins.map((m) => [Number(m.id), m]));
+
+            const restoredTabs = [];
+            const seenKeys = new Set();
+            if (Array.isArray(ctx.openTabs)) {
+                ctx.openTabs.forEach((t) => {
+                    if (!t || typeof t !== 'object') return;
+                    if (t.kind === 'project' && !seenKeys.has('project')) {
+                        seenKeys.add('project');
+                        restoredTabs.push({ key: 'project', kind: 'project', id: null, label: 'Projet Global' });
+                    } else if (t.kind === 'entity') {
+                        const id = Number(t.id);
+                        const ent = entityById.get(id);
+                        const key = `entity:${id}`;
+                        if (ent && !seenKeys.has(key)) {
+                            seenKeys.add(key);
+                            restoredTabs.push({ key, kind: 'entity', id, label: ent.name });
+                        }
+                    } else if (t.kind === 'mixin') {
+                        const id = Number(t.id);
+                        const mx = mixinById.get(id);
+                        const key = `mixin:${id}`;
+                        if (mx && !seenKeys.has(key)) {
+                            seenKeys.add(key);
+                            restoredTabs.push({ key, kind: 'mixin', id, label: 'Mixin · ' + mx.slug });
+                        }
+                    }
+                });
+            }
+
+            if (urlEntityId > 0 && entityById.has(urlEntityId)) {
+                const urlKey = `entity:${urlEntityId}`;
+                if (!seenKeys.has(urlKey)) {
+                    restoredTabs.push({ key: urlKey, kind: 'entity', id: urlEntityId, label: entityById.get(urlEntityId).name });
+                    seenKeys.add(urlKey);
+                }
+                this.openTabs = restoredTabs;
+                this.activeTabKey = urlKey;
+            } else if (restoredTabs.length > 0) {
+                this.openTabs = restoredTabs;
+                this.activeTabKey = seenKeys.has(ctx.activeTabKey) ? ctx.activeTabKey : restoredTabs[0].key;
+            } else if (initId > 0 && bootConfig.initialSnapshot) {
                 this.openTabs = [{ key: `entity:${initId}`, kind: 'entity', id: initId, label: bootConfig.initialSnapshot.entity?.name || `#${initId}` }];
                 this.activeTabKey = `entity:${initId}`;
-                this.syncDraftsFromSnapshot(bootConfig.initialSnapshot);
             } else {
                 this.openTabs = [{ key: 'project', kind: 'project', id: null, label: 'Projet Global' }];
                 this.activeTabKey = 'project';
             }
-            this.appendLog('VS Directives prêt · Couche Services CRUD Native (8 services · accès gapp/root).');
-            document.addEventListener('fullscreenchange', () => {
-                this.isFullscreen = Boolean(document.fullscreenElement);
+
+            if (['directives', 'attributes', 'relations', 'audit'].includes(ctx.activeSubtab)) {
+                this.activeSubtab = ctx.activeSubtab;
+            }
+            if (['all', 'entity', 'attribute', 'relation'].includes(ctx.dirScopeFilter)) {
+                this.dirScopeFilter = ctx.dirScopeFilter;
+            }
+            if (['all', 'entity', 'attribute', 'relation', 'project'].includes(ctx.paletteScope)) {
+                this.paletteScope = ctx.paletteScope;
+            }
+            if (this.activeTab?.kind === 'project') {
+                this.paletteScope = 'project';
+            }
+            const validCats = this.categoriesMeta.map((c) => c.key);
+            if (validCats.includes(ctx.dirCatFilter)) {
+                this.dirCatFilter = ctx.dirCatFilter;
+                this.paletteCategory = ctx.dirCatFilter;
+            } else if (validCats.includes(ctx.paletteCategory)) {
+                this.paletteCategory = ctx.paletteCategory;
+                this.dirCatFilter = ctx.paletteCategory;
+            }
+            if (typeof ctx.dirOnlyActive === 'boolean') {
+                this.dirOnlyActive = ctx.dirOnlyActive;
+            }
+            if (typeof ctx.focusedDirectiveSlug === 'string' && ctx.focusedDirectiveSlug) {
+                this.focusedDirectiveSlug = ctx.focusedDirectiveSlug;
+            }
+
+            return typeof ctx.dirTargetFilter === 'string' ? ctx.dirTargetFilter : '';
+        },
+
+        bindWorkspacePersistence() {
+            const watchedProps = [
+                'leftVisible', 'rightVisible', 'bottomVisible',
+                'leftWidth', 'rightWidth', 'bottomHeight',
+                'leftView', 'rightTab', 'bottomTab',
+                'explorerFilter', 'explorerPinnedPkg', 'collapsedPkgs',
+                'paletteImplFilter', 'auditWrap', 'aiFilterStatus', 'aiOnlyCurrentEntity',
+                'openTabs', 'activeTabKey', 'activeSubtab',
+                'dirScopeFilter', 'paletteScope', 'dirTargetFilter',
+                'dirCatFilter', 'paletteCategory', 'dirOnlyActive', 'focusedDirectiveSlug',
+            ];
+            watchedProps.forEach((prop) => {
+                this.$watch(prop, () => this.persistWorkspaceState(false));
             });
+        },
+
+        persistWorkspaceState(immediate = false) {
+            if (!this._persistReady) return;
+            const flush = () => {
+                this._persistTimer = null;
+                writeStoredJson(VSD_UI_STORAGE_KEY, {
+                    leftVisible: Boolean(this.leftVisible),
+                    rightVisible: Boolean(this.rightVisible),
+                    bottomVisible: Boolean(this.bottomVisible),
+                    leftWidth: Number(this.leftWidth),
+                    rightWidth: Number(this.rightWidth),
+                    bottomHeight: Number(this.bottomHeight),
+                    leftView: this.leftView,
+                    rightTab: this.rightTab,
+                    bottomTab: this.bottomTab,
+                    explorerFilter: this.explorerFilter,
+                    explorerPinnedPkg: this.explorerPinnedPkg,
+                    collapsedPkgs: { ...(this.collapsedPkgs || {}) },
+                    paletteImplFilter: this.paletteImplFilter,
+                    auditWrap: Boolean(this.auditWrap),
+                    aiFilterStatus: this.aiFilterStatus,
+                    aiOnlyCurrentEntity: Boolean(this.aiOnlyCurrentEntity),
+                });
+                writeStoredJson(VSD_CTX_STORAGE_KEY, {
+                    openTabs: (this.openTabs || []).map((t) => ({ key: t.key, kind: t.kind, id: t.id, label: t.label })),
+                    activeTabKey: this.activeTabKey,
+                    activeSubtab: this.activeSubtab,
+                    dirScopeFilter: this.dirScopeFilter,
+                    paletteScope: this.paletteScope,
+                    dirTargetFilter: this.dirTargetFilter,
+                    dirCatFilter: this.dirCatFilter,
+                    paletteCategory: this.paletteCategory,
+                    dirOnlyActive: Boolean(this.dirOnlyActive),
+                    focusedDirectiveSlug: this.focusedDirectiveSlug,
+                });
+            };
+            if (immediate) {
+                if (this._persistTimer) clearTimeout(this._persistTimer);
+                flush();
+                return;
+            }
+            if (this._persistTimer) clearTimeout(this._persistTimer);
+            this._persistTimer = setTimeout(flush, 80);
         },
 
         // --- Getters ---
@@ -154,12 +364,19 @@ export function registerVsDirectives(Alpine) {
             this.explorerPinnedPkg = next;
             if (next) {
                 this.explorerSearch = '';
-                this.collapsedPkgs[next] = false;
+                this.collapsedPkgs = { ...this.collapsedPkgs, [next]: false };
             }
             try {
                 if (next) localStorage.setItem('vsd-pinned-pkg', next);
                 else localStorage.removeItem('vsd-pinned-pkg');
             } catch (_) {}
+            this.persistWorkspaceState(true);
+        },
+        togglePackageCollapse(pkgName) {
+            this.collapsedPkgs = {
+                ...this.collapsedPkgs,
+                [pkgName]: !this.collapsedPkgs[pkgName],
+            };
         },
         unpinExplorerPackage() {
             this.pinExplorerPackage('');
@@ -806,6 +1023,7 @@ export function registerVsDirectives(Alpine) {
             const onUp = () => {
                 window.removeEventListener('mousemove', onMove);
                 window.removeEventListener('mouseup', onUp);
+                this.persistWorkspaceState(true);
             };
             window.addEventListener('mousemove', onMove);
             window.addEventListener('mouseup', onUp);

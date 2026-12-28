@@ -86,7 +86,7 @@
                 <div>
                     <div class="flex w-full items-center justify-between gap-1 px-2 py-1 hover:bg-[var(--aui-surface-hover)]">
                         <button type="button" class="flex min-w-0 flex-1 items-center gap-1.5 text-left font-semibold"
-                                @click="collapsedPkgs[pkg.name] = !collapsedPkgs[pkg.name]">
+                                @click="togglePackageCollapse(pkg.name)">
                             <i class="fas text-[10px]" :class="collapsedPkgs[pkg.name] ? 'fa-chevron-right' : 'fa-chevron-down'"></i>
                             <span class="truncate" x-text="pkg.name"></span>
                         </button>
