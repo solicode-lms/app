@@ -1,0 +1,427 @@
+[
+    {
+        "reference": "profiles_displayInSideBar",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_model_reference": "profiles",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "profiles_iconModel",
+        "value_string": "fas fa-table",
+        "e_model_reference": "profiles",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "Profile_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Profile_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "Profile_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Profile_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Profile_user_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Profile_user_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Profile_user_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "Profile_user_id_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Profile_user_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Profile_phone_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "Profile_phone",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Profile_phone_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_phone",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Profile_address_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "Profile_address",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Profile_address_displayInForm",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "Profile_address",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Profile_profile_picture_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "Profile_profile_picture",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Profile_profile_picture_displayInForm",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "Profile_profile_picture",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Profile_bio_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "Profile_bio",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Profile_bio_displayInForm",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "Profile_bio",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Profile_created_at_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "Profile_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Profile_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Profile_updated_at_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "Profile_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Profile_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "profiles_creationOrder",
+        "value_integer": 46,
+        "e_model_reference": "profiles",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "profiles_ownedByUser",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "scope",
+                "userModelName": "User",
+                "ownerRelationPath": "user"
+            },
+            {
+                "role": "apprenant",
+                "dataScope": "scope",
+                "userModelName": "User",
+                "ownerRelationPath": "user"
+            }
+        ],
+        "e_model_reference": "profiles",
+        "e_metadata_definition_reference": "ownedByUser"
+    },
+    {
+        "reference": "profiles_inputFields",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "name": "old_password",
+                "type": "String",
+                "label": "Ancien mot de passe",
+                "inputType": "Password",
+                "dispalyOrder": 4,
+                "inputMdWidth": "12"
+            },
+            {
+                "name": "password",
+                "type": "String",
+                "label": "Mot de passe",
+                "inputType": "Password",
+                "isConfirmed": "true",
+                "dispalyOrder": 1,
+                "inputMdWidth": "12"
+            }
+        ],
+        "e_model_reference": "profiles",
+        "e_metadata_definition_reference": "inputFields"
+    },
+    {
+        "reference": "Profile_phone_required",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "Profile_phone",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Profile_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Profile_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Profile_user_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Profile_phone_inputMdWidth",
+        "value_boolean": 0,
+        "value_integer": 12,
+        "value_float": 0,
+        "e_data_field_reference": "Profile_phone",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Profile_address_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Profile_address",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Profile_profile_picture_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Profile_profile_picture",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Profile_bio_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "Profile_bio",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Profile_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Profile_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Profile_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Profile_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Profile_user_id_scopeDataByRole",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "key": "scope.user.formateur.id",
+                "role": "formateur",
+                "value": "formateur_id"
+            },
+            {
+                "key": "scope.user.apprenant.id",
+                "role": "apprenant",
+                "value": "apprenant_id"
+            }
+        ],
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "scopeDataByRole"
+    },
+    {
+        "reference": "Profile_user_id_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "root"
+        },
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "Profile_bio_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_bio",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "Profile_user_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Profile_bio_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_bio",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Profile_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Profile_phone_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_phone",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Profile_address_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_address",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Profile_profile_picture_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_profile_picture",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Profile_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Profile_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Profile_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Profile_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Profile_user_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Profile_user_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_user_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Profile_phone_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_phone",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Profile_phone_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_phone",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Profile_address_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_address",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Profile_address_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_address",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Profile_profile_picture_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_profile_picture",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Profile_profile_picture_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_profile_picture",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Profile_bio_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_bio",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Profile_bio_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_bio",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Profile_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Profile_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Profile_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Profile_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Profile_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

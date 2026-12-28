@@ -1,0 +1,531 @@
+[
+    {
+        "reference": "livrables_creationOrder",
+        "value_integer": 34,
+        "e_model_reference": "livrables",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "Livrable_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Livrable_titre_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Livrable_titre_displayField",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "displayField"
+    },
+    {
+        "reference": "Livrable_titre_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Livrable_projet_id_displayInTable",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Livrable_projet_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "Livrable_projet_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "Livrable_reference_required",
+        "value_boolean": 0,
+        "e_data_field_reference": "Livrable_reference",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "livrables_hasMany_livrables_realisations_livrable_id_editHasMany",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "livrables_hasMany_livrables_realisations_livrable_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "Livrable_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "Livrable_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Livrable_titre_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_displayOrder",
+        "value_boolean": 0,
+        "value_integer": 1,
+        "value_float": 0,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Livrable_projet_id_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Livrable_description_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "Livrable_description",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Livrable_reference_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_reference",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Livrable_created_at_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "Livrable_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Livrable_updated_at_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "Livrable_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "livrables_hasMany_livrables_realisations_livrable_id_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "livrables_hasMany_livrables_realisations_livrable_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "livrables_iconModel",
+        "value_string": "fas fa-file-alt",
+        "value_float": 0,
+        "e_model_reference": "livrables",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "Livrable_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Livrable_titre_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Livrable_projet_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Livrable_description_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_description",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Livrable_reference_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_reference",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Livrable_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Livrable_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "livrables_displayInSideBar",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_model_reference": "livrables",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "livrables_ownedByUser",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "filter",
+                "userModelName": "Formateur",
+                "ownerRelationPath": "projet.formateur.user"
+            }
+        ],
+        "e_model_reference": "livrables",
+        "e_metadata_definition_reference": "ownedByUser"
+    },
+    {
+        "reference": "Livrable_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_titre_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_projet_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_description_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "Livrable_description",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_reference_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_reference",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "livrables_hasMany_livrables_realisations_livrable_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "livrables_hasMany_livrables_realisations_livrable_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "livrables_taches_livrable_tache_m2m_m2m_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "livrables_taches_livrable_tache_m2m_m2m",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "livrables_taches_livrable_tache_m2m_m2m_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "livrables_taches_livrable_tache_m2m_m2m",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "livrables_taches_livrable_tache_m2m_m2m_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "livrables_taches_livrable_tache_m2m_m2m",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_description_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_description",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "livrables_taches_livrable_tache_m2m_m2m_scopeDataInEditContext",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "key": "scope.tache.projet_id",
+                "value": "projet_id",
+                "modelName": "Livrable"
+            }
+        ],
+        "e_data_field_reference": "livrables_taches_livrable_tache_m2m_m2m",
+        "e_metadata_definition_reference": "scopeDataInEditContext"
+    },
+    {
+        "reference": "Livrable_is_affichable_seulement_par_formateur_required",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "Livrable_is_affichable_seulement_par_formateur",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Livrable_is_affichable_seulement_par_formateur_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "Livrable_is_affichable_seulement_par_formateur",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Livrable_is_affichable_seulement_par_formateur_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_is_affichable_seulement_par_formateur",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Livrable_is_affichable_seulement_par_formateur_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Livrable_is_affichable_seulement_par_formateur",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Livrable_is_affichable_seulement_par_formateur_persistInLocalStorageOnCreate",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "Livrable_is_affichable_seulement_par_formateur",
+        "e_metadata_definition_reference": "persistInLocalStorageOnCreate"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_projet_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_description_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_description",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "livrables_taches_livrable_tache_m2m_m2m_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "livrables_taches_livrable_tache_m2m_m2m",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "livrables_hasMany_livrables_realisations_livrable_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "livrables_hasMany_livrables_realisations_livrable_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_titre_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_reference_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_reference",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_is_affichable_seulement_par_formateur_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_is_affichable_seulement_par_formateur",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Livrable_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Livrable_titre_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_titre_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_titre",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_nature_livrable_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_nature_livrable_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Livrable_projet_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_projet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_projet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Livrable_description_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_description",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_description_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_description",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Livrable_reference_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_reference",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_reference_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_reference",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Livrable_is_affichable_seulement_par_formateur_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_is_affichable_seulement_par_formateur",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_is_affichable_seulement_par_formateur_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_is_affichable_seulement_par_formateur",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Livrable_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Livrable_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Livrable_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Livrable_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "livrables_taches_livrable_tache_m2m_m2m_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "livrables_taches_livrable_tache_m2m_m2m",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "livrables_taches_livrable_tache_m2m_m2m_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "livrables_taches_livrable_tache_m2m_m2m",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "livrables_hasMany_livrables_realisations_livrable_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "livrables_hasMany_livrables_realisations_livrable_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

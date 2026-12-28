@@ -1,0 +1,437 @@
+[
+    {
+        "reference": "filieres_creationOrder",
+        "value_integer": 15,
+        "e_model_reference": "filieres",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "Filiere_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Filiere_reference_required",
+        "value_boolean": 0,
+        "e_data_field_reference": "Filiere_reference",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "Filiere_nom_displayInTable",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "Filiere_nom",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "filieres_hasMany_groupes_filiere_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_groupes_filiere_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "filieres_hasMany_modules_filiere_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_modules_filiere_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "Filiere_code_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "Filiere_code_displayField",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "displayField"
+    },
+    {
+        "reference": "Filiere_code_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "filieres_iconModel",
+        "value_string": "fas fa-book",
+        "value_float": 0,
+        "e_model_reference": "filieres",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "Filiere_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "Filiere_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Filiere_code_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Filiere_nom_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "Filiere_nom",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Filiere_description_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "Filiere_description",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Filiere_reference_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "Filiere_reference",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Filiere_created_at_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "Filiere_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Filiere_updated_at_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "Filiere_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "filieres_hasMany_groupes_filiere_id_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "filieres_hasMany_groupes_filiere_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "filieres_hasMany_modules_filiere_id_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "filieres_hasMany_modules_filiere_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "Filiere_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Filiere_code_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Filiere_nom_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_nom",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Filiere_description_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_description",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Filiere_reference_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_reference",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Filiere_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "Filiere_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "filieres_displayInSideBar",
+        "value_boolean": 1,
+        "e_model_reference": "filieres",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "Filiere_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Filiere_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Filiere_code_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Filiere_nom_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Filiere_nom",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Filiere_description_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "Filiere_description",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Filiere_reference_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Filiere_reference",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Filiere_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Filiere_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Filiere_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "Filiere_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "filieres_hasMany_groupes_filiere_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "filieres_hasMany_groupes_filiere_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "filieres_hasMany_modules_filiere_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "filieres_hasMany_modules_filiere_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "filieres_hasMany_projets_filiere_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_projets_filiere_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "filieres_hasMany_projets_filiere_id_displayOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "filieres_hasMany_projets_filiere_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "filieres_hasMany_projets_filiere_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "filieres_hasMany_projets_filiere_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "Filiere_description_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_description",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "Filiere_description_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_description",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "filieres_hasMany_groupes_filiere_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_groupes_filiere_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "filieres_hasMany_modules_filiere_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_modules_filiere_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "filieres_hasMany_projets_filiere_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_projets_filiere_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Filiere_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Filiere_code_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Filiere_nom_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_nom",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Filiere_reference_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_reference",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Filiere_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Filiere_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "Filiere_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Filiere_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Filiere_code_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Filiere_code_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_code",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Filiere_nom_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_nom",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Filiere_nom_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_nom",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Filiere_description_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_description",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Filiere_description_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_description",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Filiere_reference_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_reference",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Filiere_reference_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_reference",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Filiere_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Filiere_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "Filiere_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "Filiere_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "Filiere_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "filieres_hasMany_groupes_filiere_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_groupes_filiere_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "filieres_hasMany_modules_filiere_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_modules_filiere_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "filieres_hasMany_projets_filiere_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_projets_filiere_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "filieres_hasMany_session_formations_filiere_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_session_formations_filiere_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "filieres_hasMany_session_formations_filiere_id_displayOrder",
+        "value_integer": 11,
+        "e_data_field_reference": "filieres_hasMany_session_formations_filiere_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "filieres_hasMany_session_formations_filiere_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "filieres_hasMany_session_formations_filiere_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "filieres_hasMany_session_formations_filiere_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "filieres_hasMany_session_formations_filiere_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "filieres_editOnFullScreen",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_model_reference": "filieres",
+        "e_metadata_definition_reference": "editOnFullScreen"
+    }
+]

@@ -1,0 +1,584 @@
+[
+    {
+        "reference": "evaluation_realisation_projets_creationOrder",
+        "value_integer": 68,
+        "e_model_reference": "evaluation_realisation_projets",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "evaluation_realisation_projets_displayInSideBar",
+        "value_boolean": 1,
+        "e_model_reference": "evaluation_realisation_projets",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "evaluation_realisation_projets_iconModel",
+        "value_boolean": 0,
+        "value_string": "fas fa-check-square",
+        "value_float": 0,
+        "e_model_reference": "evaluation_realisation_projets",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_id_displayOrder",
+        "value_integer": 11,
+        "e_data_field_reference": "EvaluationRealisationProjet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EvaluationRealisationProjet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_date_evaluation_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_date_evaluation",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_date_evaluation_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "EvaluationRealisationProjet_date_evaluation",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_date_evaluation_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_date_evaluation",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_date_evaluation_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EvaluationRealisationProjet_date_evaluation",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_date_evaluation_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_date_evaluation",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_date_evaluation_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_date_evaluation",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_date_evaluation_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_date_evaluation",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_remarques_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "EvaluationRealisationProjet_remarques",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_remarques_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_remarques",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_remarques_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "EvaluationRealisationProjet_remarques",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_remarques_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_remarques",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_remarques_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_remarques",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_remarques_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_remarques",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_reference_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_reference",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_reference_displayOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "EvaluationRealisationProjet_reference",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_reference_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_reference",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_reference_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EvaluationRealisationProjet_reference",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_reference_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_reference",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_reference_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_reference",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_reference_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_reference",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_nature",
+        "value_json": {
+            "nature": "badge"
+        },
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "nature"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_created_at_displayOrder",
+        "value_integer": 12,
+        "e_data_field_reference": "EvaluationRealisationProjet_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EvaluationRealisationProjet_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_updated_at_displayOrder",
+        "value_integer": 13,
+        "e_data_field_reference": "EvaluationRealisationProjet_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EvaluationRealisationProjet_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id_editHasMany",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id_inputMdWidth",
+        "value_boolean": 0,
+        "value_integer": 12,
+        "value_float": 0,
+        "e_data_field_reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "evaluation_realisation_projets_ownedByUser",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "role": "evaluateur",
+                "dataScope": "scope",
+                "userModelName": "Evaluateur",
+                "ownerRelationPath": "evaluateur.user"
+            }
+        ],
+        "e_model_reference": "evaluation_realisation_projets",
+        "e_metadata_definition_reference": "ownedByUser"
+    },
+    {
+        "reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id_displayInForm",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "evaluation_realisation_projets_hasMany_evaluation_realisation_taches_evaluation_realisation_projet_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_date_evaluation_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "EvaluationRealisationProjet_date_evaluation",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_evaluateur_id_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "EvaluationRealisationProjet_evaluateur_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_etat_evaluation_projet_id_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "EvaluationRealisationProjet_etat_evaluation_projet_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "EvaluationRealisationProjet_realisation_projet_id_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "EvaluationRealisationProjet_realisation_projet_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "evaluation_realisation_projets_editOnFullScreen",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_model_reference": "evaluation_realisation_projets",
+        "e_metadata_definition_reference": "editOnFullScreen"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-NomApprenant_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet-NomApprenant",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-NomApprenant_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "EvaluationRealisationProjet-NomApprenant",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-NomApprenant_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet-NomApprenant",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-NomApprenant_displayInTable",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "EvaluationRealisationProjet-NomApprenant",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-note_displayInTable",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "EvaluationRealisationProjet-note",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-note_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet-note",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-note_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "EvaluationRealisationProjet-note",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-note_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet-note",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-bareme_note_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet-bareme_note",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-bareme_note_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "EvaluationRealisationProjet-bareme_note",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EvaluationRealisationProjet-bareme_note_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EvaluationRealisationProjet-bareme_note",
+        "e_metadata_definition_reference": "sortable"
+    }
+]

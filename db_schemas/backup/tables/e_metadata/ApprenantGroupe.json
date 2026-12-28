@@ -1,0 +1,176 @@
+[
+    {
+        "reference": "apprenant_groupe_creationOrder",
+        "value_integer": 27,
+        "e_model_reference": "apprenant_groupe",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "ApprenantGroupe_groupe_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_groupe_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "ApprenantGroupe_apprenant_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_apprenant_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "ApprenantGroupe_created_at_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "ApprenantGroupe_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "ApprenantGroupe_updated_at_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "ApprenantGroupe_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "ApprenantGroupe_groupe_id_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "ApprenantGroupe_groupe_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "ApprenantGroupe_apprenant_id_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "ApprenantGroupe_apprenant_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "ApprenantGroupe_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "ApprenantGroupe_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "ApprenantGroupe_groupe_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_groupe_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "ApprenantGroupe_apprenant_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_apprenant_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "apprenant_groupe_displayInSideBar",
+        "value_boolean": 1,
+        "e_model_reference": "apprenant_groupe",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "apprenant_groupe_iconModel",
+        "value_string": "fas fa-table",
+        "e_model_reference": "apprenant_groupe",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "ApprenantGroupe_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "ApprenantGroupe_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "ApprenantGroupe_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "ApprenantGroupe_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "ApprenantGroupe_groupe_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "ApprenantGroupe_groupe_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "ApprenantGroupe_apprenant_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "ApprenantGroupe_apprenant_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "ApprenantGroupe_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "ApprenantGroupe_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "ApprenantGroupe_groupe_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_groupe_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "ApprenantGroupe_apprenant_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_apprenant_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "ApprenantGroupe_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "ApprenantGroupe_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "ApprenantGroupe_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "ApprenantGroupe_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "ApprenantGroupe_groupe_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_groupe_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "ApprenantGroupe_groupe_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_groupe_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "ApprenantGroupe_apprenant_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_apprenant_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "ApprenantGroupe_apprenant_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "ApprenantGroupe_apprenant_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

@@ -1,0 +1,723 @@
+[
+    {
+        "reference": "e_metadata_creationOrder",
+        "value_integer": 40,
+        "e_model_reference": "e_metadata",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "EMetadatum_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EMetadatum_reference_required",
+        "value_boolean": 0,
+        "e_data_field_reference": "EMetadatum_reference",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "EMetadatum_e_model_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_model_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "EMetadatum_e_model_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_model_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "EMetadatum_e_data_field_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_data_field_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "EMetadatum_e_data_field_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_data_field_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_dynamicFieldVisibility",
+        "value_float": 0,
+        "value_json": {
+            "typeField": "type",
+            "fieldMappings": [
+                {
+                    "type": "String",
+                    "fieldId": "value_string"
+                },
+                {
+                    "type": "Boolean",
+                    "fieldId": "value_boolean"
+                },
+                {
+                    "type": "Integer",
+                    "fieldId": "value_integer"
+                },
+                {
+                    "type": "Object",
+                    "fieldId": "value_object"
+                },
+                {
+                    "type": "Float",
+                    "fieldId": "value_float"
+                },
+                {
+                    "type": "Date",
+                    "fieldId": "value_date"
+                },
+                {
+                    "type": "Datetime",
+                    "fieldId": "value_datetime"
+                },
+                {
+                    "type": "Enum",
+                    "fieldId": "value_enum"
+                },
+                {
+                    "type": "Json",
+                    "fieldId": "value_json"
+                },
+                {
+                    "type": "Text",
+                    "fieldId": "value_text"
+                }
+            ]
+        },
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "dynamicFieldVisibility"
+    },
+    {
+        "reference": "EMetadatum_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "EMetadatum_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_reference_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "EMetadatum_reference",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_boolean_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "EMetadatum_value_boolean",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_string_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "EMetadatum_value_string",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_integer_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "EMetadatum_value_integer",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_float_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_float",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_date_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "EMetadatum_value_date",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_datetime_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "EMetadatum_value_datetime",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_enum_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "EMetadatum_value_enum",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_json_displayOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "EMetadatum_value_json",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_value_text_displayOrder",
+        "value_integer": 11,
+        "e_data_field_reference": "EMetadatum_value_text",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_e_model_id_displayOrder",
+        "value_integer": 12,
+        "e_data_field_reference": "EMetadatum_e_model_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_e_data_field_id_displayOrder",
+        "value_integer": 13,
+        "e_data_field_reference": "EMetadatum_e_data_field_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_displayOrder",
+        "value_integer": 14,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_created_at_displayOrder",
+        "value_integer": 15,
+        "e_data_field_reference": "EMetadatum_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "EMetadatum_updated_at_displayOrder",
+        "value_integer": 16,
+        "e_data_field_reference": "EMetadatum_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "e_metadata_computableFields",
+        "value_boolean": 0,
+        "value_float": 0,
+        "value_json": [],
+        "e_model_reference": "e_metadata",
+        "e_metadata_definition_reference": "computableFields"
+    },
+    {
+        "reference": "EMetadatum_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_reference_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_reference",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_boolean_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_boolean",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_string_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_string",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_integer_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_integer",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_float_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_float",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_date_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_date",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_datetime_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_datetime",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_enum_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_enum",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_json_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_json",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_value_text_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_text",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_e_model_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_model_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_e_data_field_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_data_field_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "EMetadatum_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "e_metadata_displayInSideBar",
+        "value_boolean": 1,
+        "e_model_reference": "e_metadata",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_dataCalcul",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "dataCalcul"
+    },
+    {
+        "reference": "e_metadata_iconModel",
+        "value_string": "fas fa-th-list",
+        "value_float": 0,
+        "e_model_reference": "e_metadata",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "EMetadatum_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_reference_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_reference",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_boolean_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_boolean",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_string_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_string",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_integer_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_integer",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_float_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_float",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_date_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_date",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_datetime_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_datetime",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_enum_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_enum",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_json_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_value_json",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_text_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "EMetadatum_value_text",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_e_model_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_e_model_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_e_data_field_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_e_data_field_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "EMetadatum_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "EMetadatum_value_text_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_text",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "EMetadatum_value_json_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_json",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_value_text_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_text",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_e_model_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_model_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_e_data_field_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_data_field_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_reference_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_reference",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_value_boolean_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_boolean",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_value_string_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_string",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_value_integer_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_integer",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_value_float_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_float",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_value_date_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_date",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_value_datetime_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_datetime",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_value_enum_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_enum",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "EMetadatum_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_reference_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_reference",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_reference_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_reference",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_boolean_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_boolean",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_boolean_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_boolean",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_string_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_string",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_string_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_string",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_integer_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_integer",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_integer_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_integer",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_float_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_float",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_float_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_float",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_date_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_date",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_date_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_date",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_datetime_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_datetime",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_datetime_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_datetime",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_enum_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_enum",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_enum_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_enum",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_json_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_json",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_json_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_json",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_text_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_text",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_value_text_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_value_text",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_e_model_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_model_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_e_model_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_model_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_e_data_field_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_data_field_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_e_data_field_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_data_field_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_e_metadata_definition_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_e_metadata_definition_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "EMetadatum_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "EMetadatum_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

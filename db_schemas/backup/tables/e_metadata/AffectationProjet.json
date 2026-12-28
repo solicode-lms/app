@@ -1,0 +1,1029 @@
+[
+    {
+        "reference": "affectation_projets_creationOrder",
+        "value_integer": 42,
+        "e_model_reference": "affectation_projets",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "AffectationProjet_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_date_debut_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_debut",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjet_date_debut_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_debut",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_fin",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_displayInTable",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_filterable",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "AffectationProjet_reference_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_reference",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_filterable",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_filterable",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "AffectationProjet_id_displayOrder",
+        "value_integer": 11,
+        "e_data_field_reference": "AffectationProjet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_date_debut_displayOrder",
+        "value_integer": 5,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_date_debut",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_displayOrder",
+        "value_integer": 6,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_date_fin",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_displayOrder",
+        "value_integer": 4,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_displayOrder",
+        "value_integer": 2,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_displayOrder",
+        "value_boolean": 0,
+        "value_integer": 1,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_description_displayOrder",
+        "value_integer": 15,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_description",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_reference_displayOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "AffectationProjet_reference",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_created_at_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "AffectationProjet_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_updated_at_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "AffectationProjet_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id_displayOrder",
+        "value_integer": 14,
+        "e_data_field_reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_date_debut_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_debut",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_fin",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_description_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_description",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_reference_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_reference",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "affectation_projets_displayInSideBar",
+        "value_boolean": 0,
+        "value_float": 0,
+        "value_text": "<p><br></p>",
+        "e_model_reference": "affectation_projets",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "affectation_projets_iconModel",
+        "value_boolean": 0,
+        "value_string": "fas fa-calendar-check",
+        "value_float": 0,
+        "e_model_reference": "affectation_projets",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_scopeDataByRole",
+        "value_boolean": 0,
+        "value_float": 0,
+        "value_json": [
+            {
+                "key": "scope.projet.formateur_id",
+                "role": "formateur",
+                "value": "formateur_id"
+            }
+        ],
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "scopeDataByRole"
+    },
+    {
+        "reference": "affectation_projets_ownedByUser",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "scope",
+                "userModelName": "Formateur",
+                "ownerRelationPath": "projet.formateur.user"
+            }
+        ],
+        "e_model_reference": "affectation_projets",
+        "e_metadata_definition_reference": "ownedByUser"
+    },
+    {
+        "reference": "AffectationProjet_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_date_debut_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_date_debut",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_date_fin",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_inputMdWidth",
+        "value_boolean": 0,
+        "value_integer": 3,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_inputMdWidth",
+        "value_boolean": 0,
+        "value_integer": 6,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_description_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "AffectationProjet_description",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_reference_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_reference",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id_inputMdWidth",
+        "value_boolean": 0,
+        "value_integer": 12,
+        "value_float": 0,
+        "e_data_field_reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "affectation_projets_editOnFullScreen",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_model_reference": "affectation_projets",
+        "e_metadata_definition_reference": "editOnFullScreen"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_scopeDataInEditContext",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "key": "scope.groupe.formateurs.formateur_id",
+                "value": "formateur_id",
+                "modelName": "Projet"
+            }
+        ],
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "scopeDataInEditContext"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_scopeDataByRole",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "key": "scope.groupe.formateurs.formateur_id",
+                "role": "formateur",
+                "value": "formateur_id"
+            }
+        ],
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "scopeDataByRole"
+    },
+    {
+        "reference": "AffectationProjet_description_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_description",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_description_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_description",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_date_debut_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_debut",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_fin",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_reference_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_reference",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin,formateur"
+        },
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "formateur,admin"
+        },
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_readOnly",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "readOnly"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_readOnly",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "readOnly"
+    },
+    {
+        "reference": "AffectationProjet_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_date_debut_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_debut",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_date_debut_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_debut",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_fin",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_fin",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_annee_formation_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_annee_formation_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_projet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_projet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_description_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_description",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_description_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_description",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_reference_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_reference",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_reference_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_reference",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_hasMany_realisation_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_is_formateur_evaluateur_required",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_is_formateur_evaluateur",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_is_formateur_evaluateur_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "AffectationProjet_is_formateur_evaluateur",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_is_formateur_evaluateur_displayInForm",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_is_formateur_evaluateur",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_is_formateur_evaluateur_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_is_formateur_evaluateur",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_is_formateur_evaluateur_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_is_formateur_evaluateur",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_is_formateur_evaluateur_viewFormFieldVisible",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_is_formateur_evaluateur",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_is_formateur_evaluateur_viewShowFieldVisible",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_is_formateur_evaluateur",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m_displayOrder",
+        "value_integer": 13,
+        "e_data_field_reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m_displayInForm",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m_displayInTable",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "affectation_projets_evaluateurs_affectation_projet_evaluateur_m2m_m2m",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjet_sous_groupe_id_displayInTable",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_sous_groupe_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "AffectationProjet_sous_groupe_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_sous_groupe_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "AffectationProjet_sous_groupe_id_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "AffectationProjet_sous_groupe_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_sous_groupe_id_displayInForm",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_sous_groupe_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_sous_groupe_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_sous_groupe_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_sous_groupe_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_sous_groupe_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_sous_groupe_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_sous_groupe_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_sous_groupe_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_sous_groupe_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "affectation_projets_entityActions",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": [
+            {
+                "icon": "fas fa-file-excel",
+                "title": "Exporter PV en Excel",
+                "methode": "exportPV",
+                "actionType": "downloadMode",
+                "successMessage": "Le fichier Excel a été généré avec succès"
+            }
+        ],
+        "e_model_reference": "affectation_projets",
+        "e_metadata_definition_reference": "entityActions"
+    },
+    {
+        "reference": "AffectationProjet_echelle_note_cible_displayOrder",
+        "value_integer": 12,
+        "e_data_field_reference": "AffectationProjet_echelle_note_cible",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_echelle_note_cible_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_echelle_note_cible",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_echelle_note_cible_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_echelle_note_cible",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_echelle_note_cible_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_echelle_note_cible",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_echelle_note_cible_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_echelle_note_cible",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_echelle_note_cible_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_echelle_note_cible",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_groupe_id_dynamicDropdown",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "targetDynamicDropdown": "#sous_groupe_id",
+            "targetDynamicDropdownApiUrl": "route('sousGroupes.getData')",
+            "targetDynamicDropdownFilter": "groupe_id"
+        },
+        "e_data_field_reference": "AffectationProjet_groupe_id",
+        "e_metadata_definition_reference": "dynamicDropdown"
+    },
+    {
+        "reference": "affectation_projets_hasMany_tache_affectations_affectation_projet_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_hasMany_tache_affectations_affectation_projet_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "affectation_projets_hasMany_tache_affectations_affectation_projet_id_displayOrder",
+        "value_integer": 16,
+        "e_data_field_reference": "affectation_projets_hasMany_tache_affectations_affectation_projet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "affectation_projets_hasMany_tache_affectations_affectation_projet_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "affectation_projets_hasMany_tache_affectations_affectation_projet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "affectation_projets_hasMany_tache_affectations_affectation_projet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_hasMany_tache_affectations_affectation_projet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "affectation_projets_afterCreateAction",
+        "value_string": "close",
+        "e_model_reference": "affectation_projets",
+        "e_metadata_definition_reference": "afterCreateAction"
+    },
+    {
+        "reference": "affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id_editHasMany",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "editHasMany"
+    },
+    {
+        "reference": "affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id_displayOrder",
+        "value_integer": 15,
+        "e_data_field_reference": "affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "affectation_projets_hasMany_affectation_qcm_projets_affectation_projet_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_cache_date_lancement_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "AffectationProjet_cache_date_lancement",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_cache_date_lancement_displayInForm",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_cache_date_lancement",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_cache_date_lancement_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_cache_date_lancement",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_cache_date_lancement_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_cache_date_lancement",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_cache_date_lancement_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_cache_date_lancement",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_cache_date_lancement_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_cache_date_lancement",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_live_coding_collectif_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "AffectationProjet_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_live_coding_collectif_displayInForm",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "AffectationProjet_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_live_coding_collectif_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_live_coding_collectif_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_live_coding_collectif_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_date_fin_live_coding_collectif_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_date_fin_live_coding_collectif",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_seuil_blocage_minutes_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_blocage_minutes",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_seuil_blocage_minutes_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_seuil_blocage_minutes",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_seuil_blocage_minutes_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_blocage_minutes",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_seuil_blocage_minutes_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_seuil_blocage_minutes",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_seuil_blocage_minutes_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_blocage_minutes",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_seuil_blocage_minutes_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_blocage_minutes",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_seuil_blocage_minutes_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_blocage_minutes",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_seuil_live_coding_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_live_coding",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "AffectationProjet_seuil_live_coding_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "AffectationProjet_seuil_live_coding",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "AffectationProjet_seuil_live_coding_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_live_coding",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "AffectationProjet_seuil_live_coding_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "AffectationProjet_seuil_live_coding",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "AffectationProjet_seuil_live_coding_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_live_coding",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "AffectationProjet_seuil_live_coding_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_live_coding",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "AffectationProjet_seuil_live_coding_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "AffectationProjet_seuil_live_coding",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]

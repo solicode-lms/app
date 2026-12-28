@@ -1,0 +1,170 @@
+[
+    {
+        "id": 1,
+        "reference": "PkgGapp",
+        "name": "PkgGapp",
+        "description": "Automatically generated package for PkgGapp",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 2,
+        "reference": "Core",
+        "name": "Core",
+        "description": "Automatically generated package for Core",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 3,
+        "reference": "PkgAutorisation",
+        "name": "PkgAutorisation",
+        "description": "Automatically generated package for PkgAutorisation",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 4,
+        "reference": "PkgWidgets",
+        "name": "PkgWidgets",
+        "description": "Automatically generated package for PkgWidgets",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 5,
+        "reference": "PkgFormation",
+        "name": "PkgFormation",
+        "description": "Automatically generated package for PkgFormation",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 6,
+        "reference": "PkgApprenants",
+        "name": "PkgApprenants",
+        "description": "Automatically generated package for PkgApprenants",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 7,
+        "reference": "PkgCompetences",
+        "name": "PkgCompetences",
+        "description": "Automatically generated package for PkgCompetences",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 8,
+        "reference": "PkgCreationProjet",
+        "name": "PkgCreationProjet",
+        "description": "Automatically generated package for PkgCreationProjet",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 9,
+        "reference": "PkgRealisationProjets",
+        "name": "PkgRealisationProjets",
+        "description": "Automatically generated package for PkgRealisationProjets",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 10,
+        "reference": "PkgCreationTache",
+        "name": "PkgCreationTache",
+        "description": "Automatically generated package for PkgCreationTache",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 11,
+        "reference": "PkgRealisationTache",
+        "name": "PkgRealisationTache",
+        "description": "Automatically generated package for PkgRealisationTache",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 12,
+        "reference": "PkgEvaluateurs",
+        "name": "PkgEvaluateurs",
+        "description": "Automatically generated package for PkgEvaluateurs",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 13,
+        "reference": "PkgNotification",
+        "name": "PkgNotification",
+        "description": "Automatically generated package for PkgNotification",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 14,
+        "reference": "PkgApprentissage",
+        "name": "PkgApprentissage",
+        "description": "Automatically generated package for PkgApprentissage",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 15,
+        "reference": "PkgSessions",
+        "name": "PkgSessions",
+        "description": "Automatically generated package for PkgSessions",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 16,
+        "reference": "PkgStatistiques",
+        "name": "PkgStatistiques",
+        "description": "Automatically generated package for PkgStatistiques",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 17,
+        "reference": "PkgQcm",
+        "name": "PkgQcm",
+        "description": "Automatically generated package for PkgQcm",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 18,
+        "reference": "PkgPasserQcm",
+        "name": "PkgPasserQcm",
+        "description": "Automatically generated package for PkgPasserQcm",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 19,
+        "reference": "PkgTableauBord",
+        "name": "PkgTableauBord",
+        "description": "Automatically generated package for PkgTableauBord",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 20,
+        "reference": "PkgAbsences",
+        "name": "PkgAbsences",
+        "description": "Automatically generated package for PkgAbsences",
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 21,
+        "reference": "PkgBlog",
+        "name": "PkgBlog",
+        "description": "Automatically generated package for PkgBlog",
+        "created_at": null,
+        "updated_at": null
+    }
+]

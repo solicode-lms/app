@@ -1,0 +1,746 @@
+[
+    {
+        "reference": "realisation_ua_prototypes_creationOrder",
+        "value_integer": 84,
+        "e_model_reference": "realisation_ua_prototypes",
+        "e_metadata_definition_reference": "creationOrder"
+    },
+    {
+        "reference": "realisation_ua_prototypes_displayInSideBar",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_model_reference": "realisation_ua_prototypes",
+        "e_metadata_definition_reference": "displayInSideBar"
+    },
+    {
+        "reference": "realisation_ua_prototypes_iconModel",
+        "value_boolean": 0,
+        "value_string": "fas fa-cog",
+        "value_float": 0,
+        "e_model_reference": "realisation_ua_prototypes",
+        "e_metadata_definition_reference": "iconModel"
+    },
+    {
+        "reference": "RealisationUaPrototype_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "RealisationUaPrototype_id_displayOrder",
+        "value_integer": 9,
+        "e_data_field_reference": "RealisationUaPrototype_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_reference_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_reference",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "RealisationUaPrototype_reference_displayOrder",
+        "value_integer": 10,
+        "e_data_field_reference": "RealisationUaPrototype_reference",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_reference_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_reference",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_reference_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_reference",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_reference_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_reference",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_reference_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_reference",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_reference_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_reference",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_displayInTable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_required",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_displayOrder",
+        "value_integer": 4,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_bareme_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_bareme",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "RealisationUaPrototype_bareme_displayOrder",
+        "value_integer": 3,
+        "e_data_field_reference": "RealisationUaPrototype_bareme",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_bareme_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_bareme",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_bareme_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_bareme",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_bareme_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_bareme",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_bareme_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_bareme",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_bareme_viewShowFieldVisible",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_bareme",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_remarque_formateur_displayOrder",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_remarque_formateur",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_remarque_formateur_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_remarque_formateur",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_remarque_formateur_inputMdWidth",
+        "value_integer": 12,
+        "e_data_field_reference": "RealisationUaPrototype_remarque_formateur",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_remarque_formateur_isRichText",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_remarque_formateur",
+        "e_metadata_definition_reference": "isRichText"
+    },
+    {
+        "reference": "RealisationUaPrototype_remarque_formateur_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_remarque_formateur",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_remarque_formateur_viewShowFieldVisible",
+        "value_boolean": 0,
+        "value_float": 0,
+        "value_text": "<p><br></p>",
+        "e_data_field_reference": "RealisationUaPrototype_remarque_formateur",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_debut_displayInTable",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_date_debut",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_debut_displayOrder",
+        "value_integer": 7,
+        "e_data_field_reference": "RealisationUaPrototype_date_debut",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_debut_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_date_debut",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_debut_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_date_debut",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_debut_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_date_debut",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_debut_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_date_debut",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_debut_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_date_debut",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_fin_displayInTable",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_date_fin",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_fin_displayOrder",
+        "value_integer": 8,
+        "e_data_field_reference": "RealisationUaPrototype_date_fin",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_fin_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_date_fin",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_fin_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_date_fin",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_fin_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_date_fin",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_fin_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_date_fin",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_fin_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_date_fin",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_displayInTable",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_displayOrder",
+        "value_integer": 2,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_viewShowFieldVisible",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_displayInTable",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_filterable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "filterable"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_displayOrder",
+        "value_integer": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_inputMdWidth",
+        "value_boolean": 0,
+        "value_integer": 12,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_created_at_displayOrder",
+        "value_integer": 12,
+        "e_data_field_reference": "RealisationUaPrototype_created_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_created_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_created_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_created_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_created_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_created_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_created_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_created_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_created_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_created_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_created_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_updated_at_displayOrder",
+        "value_integer": 11,
+        "e_data_field_reference": "RealisationUaPrototype_updated_at",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_updated_at_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_updated_at",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_updated_at_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_updated_at",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_updated_at_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_updated_at",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_updated_at_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_updated_at",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_updated_at_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_updated_at",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_columnWidth",
+        "value_boolean": 1,
+        "value_integer": 40,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "columnWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_criteres_evaluation_required",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_criteres_evaluation",
+        "e_metadata_definition_reference": "required"
+    },
+    {
+        "reference": "RealisationUaPrototype_criteres_evaluation_displayOrder",
+        "value_integer": 5,
+        "e_data_field_reference": "RealisationUaPrototype_criteres_evaluation",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_criteres_evaluation_sortable",
+        "value_boolean": 0,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_criteres_evaluation",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_criteres_evaluation_displayInTable",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_criteres_evaluation",
+        "e_metadata_definition_reference": "displayInTable"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_columnWidth",
+        "value_boolean": 1,
+        "value_integer": 10,
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_note",
+        "e_metadata_definition_reference": "columnWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_ua_id_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "RealisationUaPrototype_realisation_ua_id",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "RealisationUaPrototype_bareme_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "RealisationUaPrototype_bareme",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_debut_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "RealisationUaPrototype_date_debut",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "RealisationUaPrototype_date_fin_editableByRoles",
+        "value_boolean": 1,
+        "value_float": 0,
+        "value_json": {
+            "roles": "admin"
+        },
+        "e_data_field_reference": "RealisationUaPrototype_date_fin",
+        "e_metadata_definition_reference": "editableByRoles"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_metaLabel",
+        "value_boolean": 1,
+        "value_string": "realisation_tache_id",
+        "value_float": 0,
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "metaLabel"
+    },
+    {
+        "reference": "realisation_ua_prototypes_editOnFullScreen",
+        "value_boolean": 1,
+        "value_float": 0,
+        "e_model_reference": "realisation_ua_prototypes",
+        "e_metadata_definition_reference": "editOnFullScreen"
+    },
+    {
+        "reference": "RealisationUaPrototype_realisation_tache_id_relationFilter",
+        "value_boolean": 0,
+        "value_float": 0,
+        "value_json": [
+            {
+                "path": "RealisationTache.RealisationProjet.Affectation_projet_id",
+                "iModelName": "AffectationProjet",
+                "relationType": "ManyToOne"
+            }
+        ],
+        "e_data_field_reference": "RealisationUaPrototype_realisation_tache_id",
+        "e_metadata_definition_reference": "relationFilter"
+    },
+    {
+        "reference": "realisation_ua_prototypes_ownedByUser",
+        "value_boolean": 0,
+        "value_float": 0,
+        "value_json": [
+            {
+                "role": "formateur",
+                "dataScope": "filter",
+                "userModelName": "User",
+                "ownerRelationPath": "realisationtache.realisationprojet.affectationprojet.projet.formateur.user"
+            }
+        ],
+        "e_model_reference": "realisation_ua_prototypes",
+        "e_metadata_definition_reference": "ownedByUser"
+    },
+    {
+        "reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m_displayOrder",
+        "value_integer": 12,
+        "e_data_field_reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "realisation_ua_prototypes_reponse_qcms_realisation_ua_prototype_reponse_qcm_m2m_m2m",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_qcm_displayOrder",
+        "value_integer": 12,
+        "e_data_field_reference": "RealisationUaPrototype_note_qcm",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_qcm_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note_qcm",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_qcm_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_note_qcm",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_qcm_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note_qcm",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_qcm_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note_qcm",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_note_qcm_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_note_qcm",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_barem_qcm_displayOrder",
+        "value_integer": 13,
+        "e_data_field_reference": "RealisationUaPrototype_barem_qcm",
+        "e_metadata_definition_reference": "displayOrder"
+    },
+    {
+        "reference": "RealisationUaPrototype_barem_qcm_displayInForm",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_barem_qcm",
+        "e_metadata_definition_reference": "displayInForm"
+    },
+    {
+        "reference": "RealisationUaPrototype_barem_qcm_inputMdWidth",
+        "value_integer": 6,
+        "e_data_field_reference": "RealisationUaPrototype_barem_qcm",
+        "e_metadata_definition_reference": "inputMdWidth"
+    },
+    {
+        "reference": "RealisationUaPrototype_barem_qcm_sortable",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_barem_qcm",
+        "e_metadata_definition_reference": "sortable"
+    },
+    {
+        "reference": "RealisationUaPrototype_barem_qcm_viewFormFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_barem_qcm",
+        "e_metadata_definition_reference": "viewFormFieldVisible"
+    },
+    {
+        "reference": "RealisationUaPrototype_barem_qcm_viewShowFieldVisible",
+        "value_boolean": 1,
+        "e_data_field_reference": "RealisationUaPrototype_barem_qcm",
+        "e_metadata_definition_reference": "viewShowFieldVisible"
+    }
+]
