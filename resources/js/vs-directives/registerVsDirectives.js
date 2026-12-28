@@ -65,17 +65,16 @@ export function registerVsDirectives(Alpine) {
         paletteCategory: 'all',
         paletteScope: 'all',
         paletteImplFilter: 'all',
-        dragPaletteSlug: null,
-        centerDropActive: false,
         guideTooltip: { visible: false, def: null, top: 0, left: 0 },
 
-        // Filtres Éditeur Directives (Settings UI)
+        // Filtres Éditeur Directives Actives (Vue Table / Vue Widget + Formulaire Ajout)
+        dirViewMode: 'table',
         dirSearch: '',
         dirScopeFilter: 'all',
         dirTargetFilter: '',
         dirCatFilter: 'all',
-        dirOnlyActive: false,
         focusedDirectiveSlug: 'generation',
+        addingDirective: null,
         draftValues: {},
         savingKey: null,
 
@@ -172,6 +171,7 @@ export function registerVsDirectives(Alpine) {
                 this.collapsedPkgs = { ...ui.collapsedPkgs };
             }
             if (['all', 'impl', 'todo'].includes(ui.paletteImplFilter)) this.paletteImplFilter = ui.paletteImplFilter;
+            if (['table', 'widgets'].includes(ui.dirViewMode)) this.dirViewMode = ui.dirViewMode;
             if (typeof ui.auditWrap === 'boolean') this.auditWrap = ui.auditWrap;
             if (['all', 'en_attente_ia', 'repondue', 'appliquee'].includes(ui.aiFilterStatus)) this.aiFilterStatus = ui.aiFilterStatus;
             if (typeof ui.aiOnlyCurrentEntity === 'boolean') this.aiOnlyCurrentEntity = ui.aiOnlyCurrentEntity;
@@ -249,9 +249,6 @@ export function registerVsDirectives(Alpine) {
                 this.paletteCategory = ctx.paletteCategory;
                 this.dirCatFilter = ctx.paletteCategory;
             }
-            if (typeof ctx.dirOnlyActive === 'boolean') {
-                this.dirOnlyActive = ctx.dirOnlyActive;
-            }
             if (typeof ctx.focusedDirectiveSlug === 'string' && ctx.focusedDirectiveSlug) {
                 this.focusedDirectiveSlug = ctx.focusedDirectiveSlug;
             }
@@ -265,10 +262,10 @@ export function registerVsDirectives(Alpine) {
                 'leftWidth', 'rightWidth', 'bottomHeight',
                 'leftView', 'rightTab', 'bottomTab',
                 'explorerFilter', 'explorerPinnedPkg', 'collapsedPkgs',
-                'paletteImplFilter', 'auditWrap', 'aiFilterStatus', 'aiOnlyCurrentEntity',
+                'paletteImplFilter', 'dirViewMode', 'auditWrap', 'aiFilterStatus', 'aiOnlyCurrentEntity',
                 'openTabs', 'activeTabKey', 'activeSubtab',
                 'dirScopeFilter', 'paletteScope', 'dirTargetFilter',
-                'dirCatFilter', 'paletteCategory', 'dirOnlyActive', 'focusedDirectiveSlug',
+                'dirCatFilter', 'paletteCategory', 'focusedDirectiveSlug',
             ];
             watchedProps.forEach((prop) => {
                 this.$watch(prop, () => this.persistWorkspaceState(false));
@@ -293,6 +290,7 @@ export function registerVsDirectives(Alpine) {
                     explorerPinnedPkg: this.explorerPinnedPkg,
                     collapsedPkgs: { ...(this.collapsedPkgs || {}) },
                     paletteImplFilter: this.paletteImplFilter,
+                    dirViewMode: this.dirViewMode,
                     auditWrap: Boolean(this.auditWrap),
                     aiFilterStatus: this.aiFilterStatus,
                     aiOnlyCurrentEntity: Boolean(this.aiOnlyCurrentEntity),
@@ -306,7 +304,6 @@ export function registerVsDirectives(Alpine) {
                     dirTargetFilter: this.dirTargetFilter,
                     dirCatFilter: this.dirCatFilter,
                     paletteCategory: this.paletteCategory,
-                    dirOnlyActive: Boolean(this.dirOnlyActive),
                     focusedDirectiveSlug: this.focusedDirectiveSlug,
                 });
             };
@@ -437,6 +434,7 @@ export function registerVsDirectives(Alpine) {
             }
         },
         switchSubtab(subtab) {
+            this.addingDirective = null;
             this.activeSubtab = subtab;
             if (subtab === 'attributes') {
                 this.syncScope('attribute');
@@ -445,6 +443,7 @@ export function registerVsDirectives(Alpine) {
             }
         },
         selectTargetForDirectives(scope, targetKey) {
+            this.addingDirective = null;
             this.activeSubtab = 'directives';
             this.dirScopeFilter = scope;
             this.paletteScope = scope;
@@ -475,7 +474,6 @@ export function registerVsDirectives(Alpine) {
                 || this.dirCatFilter !== 'all'
                 || this.paletteScope !== 'all'
                 || this.paletteCategory !== 'all'
-                || this.dirOnlyActive
                 || this.dirSearch.trim()
                 || this.paletteSearch.trim()
             );
@@ -486,12 +484,12 @@ export function registerVsDirectives(Alpine) {
             this.paletteScope = 'all';
         },
         clearAllContext() {
+            this.addingDirective = null;
             this.dirTargetFilter = '';
             this.dirScopeFilter = 'all';
             this.paletteScope = 'all';
             this.dirCatFilter = 'all';
             this.paletteCategory = 'all';
-            this.dirOnlyActive = false;
             this.dirSearch = '';
             this.paletteSearch = '';
             if (this.activeTab?.kind === 'project') {
@@ -511,6 +509,7 @@ export function registerVsDirectives(Alpine) {
         },
         focusAppliedDirective(def) {
             if (!def) return;
+            this.addingDirective = null;
             this.activeSubtab = 'directives';
             this.focusedDirectiveSlug = def.slug;
             if (def.scope === 'project') {
@@ -548,21 +547,42 @@ export function registerVsDirectives(Alpine) {
         get filteredPalette() {
             return this.catalogue.filter((d) => this.paletteMatchesBase(d) && (this.paletteCategory === 'all' || d.category_group === this.paletteCategory));
         },
-        get visibleSettingsDirectives() {
+        get allActiveDirectiveEntries() {
+            const isProject = this.activeTab?.kind === 'project';
+            const rawList = isProject ? this.projectDirectives : (this.currentSnapshot?.directives || []);
+            const byId = new Map(this.catalogue.map((c) => [Number(c.id), c]));
+            return rawList
+                .map((applied) => {
+                    const def = byId.get(Number(applied.catalogue_directive_id));
+                    if (!def) return null;
+                    return {
+                        id: applied.id,
+                        applied,
+                        def,
+                        scope: applied.scope || def.scope,
+                        target: String(applied.target_key || ''),
+                    };
+                })
+                .filter(Boolean);
+        },
+        activeMatchesBase(entry) {
             const isProject = this.activeTab?.kind === 'project';
             const q = this.dirSearch.trim().toLowerCase();
-            const list = this.catalogue.filter((d) => {
-                if (isProject) return d.scope === 'project';
-                if (d.scope === 'project') return false;
-                if (this.dirScopeFilter !== 'all' && d.scope !== this.dirScopeFilter) return false;
-                if (this.dirCatFilter !== 'all' && d.category_group !== this.dirCatFilter) return false;
-                if (q && !String(d.slug).toLowerCase().includes(q) && !String(d.title_fr).toLowerCase().includes(q) && !String(d.description || '').toLowerCase().includes(q)) return false;
-                if (this.dirOnlyActive) {
-                    return Boolean(this.findAppliedDirective(d));
-                }
-                return true;
-            });
-            return list;
+            if (!isProject) {
+                if (this.dirScopeFilter !== 'all' && entry.scope !== this.dirScopeFilter) return false;
+                if (this.dirTargetFilter && entry.target !== this.dirTargetFilter) return false;
+            }
+            if (q) {
+                const hay = `${entry.def.slug} ${entry.def.title_fr || ''} ${entry.def.description || ''} ${entry.target}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        },
+        activeCategoryCount(catKey) {
+            return this.allActiveDirectiveEntries.filter((e) => this.activeMatchesBase(e) && (catKey === 'all' || e.def.category_group === catKey)).length;
+        },
+        get visibleActiveDirectives() {
+            return this.allActiveDirectiveEntries.filter((e) => this.activeMatchesBase(e) && (this.dirCatFilter === 'all' || e.def.category_group === this.dirCatFilter));
         },
         get focusedDirectiveDef() {
             return this.catalogue.find((d) => d.slug === this.focusedDirectiveSlug) || this.catalogue[0] || null;
@@ -646,6 +666,7 @@ export function registerVsDirectives(Alpine) {
                 const ent = this.entities.find((e) => Number(e.id) === Number(id));
                 this.openTabs.push({ key, kind: 'entity', id: Number(id), label: label || ent?.name || `#${id}` });
             }
+            this.addingDirective = null;
             this.activeTabKey = key;
             this.dirTargetFilter = '';
             this.selectedAuditPath = '';
@@ -660,12 +681,14 @@ export function registerVsDirectives(Alpine) {
             if (!this.openTabs.some((t) => t.key === key)) {
                 this.openTabs.push({ key, kind, id, label });
             }
+            this.addingDirective = null;
             this.activeTabKey = key;
             if (kind === 'project') {
                 this.paletteScope = 'project';
             }
         },
         closeTab(key) {
+            this.addingDirective = null;
             this.openTabs = this.openTabs.filter((t) => t.key !== key);
             if (!this.openTabs.length) {
                 this.openTabs.push({ key: 'project', kind: 'project', id: null, label: 'Projet Global' });
@@ -717,38 +740,38 @@ export function registerVsDirectives(Alpine) {
                 this.draftValues[key] = typeof d.value === 'object' && d.value !== null ? JSON.stringify(d.value) : String(d.value ?? '');
             });
         },
-        getDraftValue(def) {
-            const k = this.draftKey(def);
+        getDraftValue(def, forcedTarget = null) {
+            const k = this.draftKey(def, forcedTarget);
             if (Object.prototype.hasOwnProperty.call(this.draftValues, k)) return this.draftValues[k];
-            const applied = this.findAppliedDirective(def);
+            const applied = this.findAppliedDirective(def, forcedTarget);
             return applied ? (typeof applied.value === 'object' ? JSON.stringify(applied.value) : String(applied.value ?? '')) : '';
         },
-        setDraftValue(def, val) {
-            this.draftValues[this.draftKey(def)] = val;
+        setDraftValue(def, val, forcedTarget = null) {
+            this.draftValues[this.draftKey(def, forcedTarget)] = val;
         },
-        isMultiChipSelected(def, opt) {
+        isMultiChipSelected(def, opt, forcedTarget = null) {
             try {
-                const arr = JSON.parse(this.getDraftValue(def) || '[]');
+                const arr = JSON.parse(this.getDraftValue(def, forcedTarget) || '[]');
                 return Array.isArray(arr) && arr.map(String).includes(String(opt));
             } catch {
                 return false;
             }
         },
-        async toggleMultiChip(def, opt) {
+        async toggleMultiChip(def, opt, forcedTarget = null) {
             let arr = [];
             try {
-                const parsed = JSON.parse(this.getDraftValue(def) || '[]');
+                const parsed = JSON.parse(this.getDraftValue(def, forcedTarget) || '[]');
                 if (Array.isArray(parsed)) arr = parsed.map(String);
             } catch { arr = []; }
             const sOpt = String(opt);
             arr = arr.includes(sOpt) ? arr.filter((x) => x !== sOpt) : [...arr, sOpt];
             const val = JSON.stringify(arr);
-            this.setDraftValue(def, val);
-            await this.saveDirective(def, val);
+            this.setDraftValue(def, val, forcedTarget);
+            await this.saveDirective(def, val, forcedTarget);
         },
         async saveDirective(def, explicitVal = undefined, forcedTarget = null) {
             const target = forcedTarget !== null ? forcedTarget : this.resolveTargetForDef(def);
-            const value = explicitVal !== undefined ? explicitVal : this.getDraftValue(def);
+            const value = explicitVal !== undefined ? explicitVal : this.getDraftValue(def, target);
             const key = this.draftKey(def, target);
             this.savingKey = key;
             try {
@@ -761,90 +784,121 @@ export function registerVsDirectives(Alpine) {
                 });
                 if (res.pending_changes) this.pendingChanges = res.pending_changes;
                 this.draftValues[key] = typeof value === 'boolean' ? String(value) : String(value ?? '');
-                if (this.activeEntityId) await this.refreshEntitySnapshot(this.activeEntityId);
+                if (def.scope === 'project' && res.directive) {
+                    const idx = this.projectDirectives.findIndex((d) => Number(d.id) === Number(res.directive.id));
+                    if (idx >= 0) this.projectDirectives.splice(idx, 1, res.directive);
+                    else this.projectDirectives.push(res.directive);
+                } else if (this.activeEntityId) {
+                    await this.refreshEntitySnapshot(this.activeEntityId);
+                }
                 this.appendLog(`GappAppliedDirectiveService::save(${def.scope}${target ? '.' + target : ''}.${def.slug})`);
                 this.toast('success', `Directive ${def.slug} enregistrée`);
             } finally {
                 this.savingKey = null;
             }
         },
-        async deleteDirective(def) {
-            const applied = this.findAppliedDirective(def);
+        async deleteDirective(def, forcedTarget = null) {
+            const applied = this.findAppliedDirective(def, forcedTarget);
             if (!applied) return;
             const url = this.urls.deleteDirective.replace(':id', String(applied.id));
             const res = await this.apiJson(url, 'DELETE');
             if (res.pending_changes) this.pendingChanges = res.pending_changes;
-            delete this.draftValues[this.draftKey(def)];
-            if (this.activeEntityId) await this.refreshEntitySnapshot(this.activeEntityId);
+            delete this.draftValues[this.draftKey(def, forcedTarget)];
+            if (def.scope === 'project') {
+                this.projectDirectives = this.projectDirectives.filter((d) => Number(d.id) !== Number(applied.id));
+            } else if (this.activeEntityId) {
+                await this.refreshEntitySnapshot(this.activeEntityId);
+            }
             this.appendLog(`GappAppliedDirectiveService::destroy(${def.slug})`);
             this.toast('info', `Directive ${def.slug} retirée`);
         },
-        async applyFromPalette(def, forcedTarget = null) {
+
+        // --- Formulaire d'ajout depuis la Palette (remplace Drag & Drop) ---
+        openAddDirectiveForm(def, explicitValue = null) {
+            if (!def) return;
             if (def.scope !== 'project' && !this.activeEntityId) {
                 this.toast('warning', 'Ouvrez d\'abord une entité au centre.');
                 return;
             }
-            const resolvedTarget = forcedTarget !== null ? forcedTarget : this.resolveTargetForDef(def);
-            if (this.findAppliedDirective(def, resolvedTarget)) {
+            if (def.scope === 'project') {
+                this.openSpecialTab('project', null, 'Projet Global');
+            }
+            const defaultTarget = this.resolveTargetForDef(def);
+            if (this.findAppliedDirective(def, defaultTarget)) {
                 this.focusAppliedDirective(def);
                 this.toast('info', `Directive ${def.slug} déjà ajoutée sur cette cible.`);
                 return;
             }
-            const val = def.example_value || def.default_value || (def.type === 'Boolean' ? 'true' : '');
+            let initialVal = '';
+            if (explicitValue !== null && explicitValue !== undefined) {
+                initialVal = String(explicitValue);
+            } else if (def.value_ui === 'boolean') {
+                initialVal = String(def.default_value) === 'false' ? 'false' : 'true';
+            } else if (def.value_ui === 'chips_multi') {
+                initialVal = def.example_value || def.default_value || '[]';
+            } else {
+                initialVal = String(def.example_value || def.default_value || '');
+            }
             this.activeSubtab = 'directives';
             this.focusedDirectiveSlug = def.slug;
-            if (forcedTarget) this.dirTargetFilter = forcedTarget;
-            await this.saveDirective(def, val, resolvedTarget);
+            this.addingDirective = {
+                def,
+                target: defaultTarget,
+                value: initialVal,
+            };
         },
-
-        // Drag & Drop Palette
-        onPaletteDragStart(ev, def) {
-            if (this.isPaletteDirectiveApplied(def)) {
-                ev.preventDefault();
+        cancelAddDirective() {
+            this.addingDirective = null;
+        },
+        isAddingDirectiveDuplicate() {
+            if (!this.addingDirective) return false;
+            return Boolean(this.findAppliedDirective(this.addingDirective.def, this.addingDirective.target));
+        },
+        isAddingMultiChipSelected(opt) {
+            if (!this.addingDirective) return false;
+            try {
+                const arr = JSON.parse(this.addingDirective.value || '[]');
+                return Array.isArray(arr) && arr.map(String).includes(String(opt));
+            } catch {
+                return false;
+            }
+        },
+        toggleAddingMultiChip(opt) {
+            if (!this.addingDirective) return;
+            let arr = [];
+            try {
+                const parsed = JSON.parse(this.addingDirective.value || '[]');
+                if (Array.isArray(parsed)) arr = parsed.map(String);
+            } catch { arr = []; }
+            const sOpt = String(opt);
+            arr = arr.includes(sOpt) ? arr.filter((x) => x !== sOpt) : [...arr, sOpt];
+            this.addingDirective.value = JSON.stringify(arr);
+        },
+        async submitAddDirective() {
+            if (!this.addingDirective) return;
+            const { def, target, value } = this.addingDirective;
+            if ((def.scope === 'attribute' || def.scope === 'relation') && !target) {
+                this.toast('warning', 'Sélectionnez une cible avant d\'enregistrer.');
                 return;
             }
-            this.hideGuideTooltip();
-            this.dragPaletteSlug = def.slug;
-            this.dragAttrId = null;
-            ev.dataTransfer.effectAllowed = 'copy';
-            ev.dataTransfer.setData('text/gapp-directive', def.slug);
-        },
-        onPaletteDragEnd() {
-            this.dragPaletteSlug = null;
-            this.centerDropActive = false;
-        },
-        onCenterDragOver(ev) {
-            if (!this.dragPaletteSlug) return;
-            if (ev.target.closest('tr[data-drop-target]')) {
-                this.centerDropActive = false;
+            if (this.findAppliedDirective(def, target)) {
+                this.toast('info', `Directive ${def.slug} déjà ajoutée sur cette cible.`);
                 return;
             }
-            ev.preventDefault();
-            this.centerDropActive = true;
+            const payloadVal = def.value_ui === 'boolean'
+                ? (value === true || value === 'true' || value === '1')
+                : value;
+            await this.saveDirective(def, payloadVal, target);
+            this.addingDirective = null;
+            this.activeSubtab = 'directives';
+            this.focusedDirectiveSlug = def.slug;
         },
-        onCenterDrop(ev) {
-            if (!this.dragPaletteSlug) return;
-            if (ev.target.closest('tr[data-drop-target]')) return;
+        async onAttributeRowDrop(ev, attrIdForReorder) {
             ev.preventDefault();
-            const def = this.catalogue.find((d) => d.slug === this.dragPaletteSlug);
-            this.dragPaletteSlug = null;
-            this.centerDropActive = false;
-            if (def) this.applyFromPalette(def);
-        },
-        async onTargetRowDrop(ev, targetKey, expectedScope, attrIdForReorder = null) {
-            ev.preventDefault();
-            if (this.dragPaletteSlug) {
-                const def = this.catalogue.find((d) => d.slug === this.dragPaletteSlug);
-                this.dragPaletteSlug = null;
-                this.centerDropActive = false;
-                if (def) {
-                    await this.applyFromPalette(def, def.scope === expectedScope ? targetKey : null);
-                }
-                return;
-            }
             if (attrIdForReorder !== null && this.dragAttrId && this.dragAttrId !== attrIdForReorder) {
                 await this.reorderAttribute(this.dragAttrId, attrIdForReorder);
             }
+            this.dragAttrId = null;
         },
 
         // --- Attributs & Relations ---
@@ -1033,7 +1087,7 @@ export function registerVsDirectives(Alpine) {
             else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'b') { ev.preventDefault(); this.leftVisible = !this.leftVisible; }
             else if ((ev.ctrlKey || ev.metaKey) && ev.altKey && ev.key.toLowerCase() === 'b') { ev.preventDefault(); this.rightVisible = !this.rightVisible; }
             else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'j') { ev.preventDefault(); this.bottomVisible = !this.bottomVisible; }
-            else if (ev.key === 'Escape') { this.quickOpenVisible = false; }
+            else if (ev.key === 'Escape') { this.quickOpenVisible = false; this.addingDirective = null; }
         },
         appendLog(line) {
             const ts = new Date().toTimeString().slice(0, 8);

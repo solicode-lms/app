@@ -11,7 +11,7 @@
             class="relative flex h-11 w-full items-center justify-center border-l-2 transition-colors"
             :style="leftView === 'palette' && leftVisible ? { borderLeftColor: 'var(--aui-brand)', color: 'var(--aui-text)' } : { borderLeftColor: 'transparent', color: 'var(--aui-text-muted)' }"
             @click="leftView = 'palette'; leftVisible = true"
-            title="{{ __('Palette des 152 Directives (SVG + Catégories + Glisser-déposer)') }}">
+            title="{{ __('Palette des 152 Directives (SVG + Catégories + Ajout RAD)') }}">
         <i class="fas fa-th-large text-base"></i>
     </button>
     <button type="button"
@@ -190,16 +190,14 @@
 
         <div class="min-h-0 flex-1 space-y-1 overflow-y-auto p-1.5" @scroll="hideGuideTooltip()">
             <template x-for="def in filteredPalette" :key="'pal-' + def.id">
-                <div class="rounded border border-l-2 px-2 py-1.5 transition-colors"
-                     :class="isPaletteDirectiveApplied(def) ? 'cursor-default opacity-75' : 'cursor-grab hover:border-[var(--aui-brand)]'"
+                <div class="cursor-pointer rounded border border-l-2 px-2 py-1.5 transition-colors"
+                     :class="isPaletteDirectiveApplied(def) ? 'opacity-75 hover:opacity-100' : 'hover:border-[var(--aui-brand)]'"
                      :style="{
-                         backgroundColor: 'var(--aui-bg)',
-                         borderColor: 'var(--aui-border)',
-                         borderLeftColor: isPaletteDirectiveApplied(def) ? 'var(--aui-status-success)' : 'var(--aui-border)'
+                         backgroundColor: addingDirective?.def?.id === def.id ? 'var(--aui-brand-soft)' : 'var(--aui-bg)',
+                         borderColor: addingDirective?.def?.id === def.id ? 'var(--aui-brand)' : 'var(--aui-border)',
+                         borderLeftColor: isPaletteDirectiveApplied(def) ? 'var(--aui-status-success)' : (addingDirective?.def?.id === def.id ? 'var(--aui-brand)' : 'var(--aui-border)')
                      }"
-                     :draggable="!isPaletteDirectiveApplied(def)"
-                     @dragstart="onPaletteDragStart($event, def)"
-                     @dragend="onPaletteDragEnd()">
+                     @click="isPaletteDirectiveApplied(def) ? focusAppliedDirective(def) : openAddDirectiveForm(def)">
                     <div class="flex items-center gap-2">
                         <svg width="24" height="24" viewBox="0 0 40 40" class="shrink-0" style="color: var(--aui-brand);">
                             <use :href="'#gapp-svg-' + (def.svg_key || 'arch-text')"></use>
@@ -219,8 +217,8 @@
                                     <template x-if="!isPaletteDirectiveApplied(def)">
                                         <button type="button"
                                                 class="aui-btn aui-btn-soft aui-btn-xs px-1.5 font-bold"
-                                                @click.stop="applyFromPalette(def)"
-                                                title="{{ __('Ajouter en 1 clic') }}">+</button>
+                                                @click.stop="openAddDirectiveForm(def)"
+                                                title="{{ __('Ouvrir le formulaire d\'ajout dans l\'espace de travail') }}">+</button>
                                     </template>
                                     <template x-if="isPaletteDirectiveApplied(def)">
                                         <button type="button"

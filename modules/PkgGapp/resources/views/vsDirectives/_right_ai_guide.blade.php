@@ -170,7 +170,7 @@
                 <div x-show="focusedDirectiveDef.example_value" class="space-y-1.5">
                     <strong class="text-[11px]">Exemple recommandé :</strong>
                     <pre class="vsd-terminal overflow-x-auto rounded p-2 text-[11px]" x-text="focusedDirectiveDef.example_value"></pre>
-                    <button type="button" class="aui-btn aui-btn-primary aui-btn-xs w-full justify-center" @click="applyFromPalette(focusedDirectiveDef)">Appliquer cet exemple</button>
+                    <button type="button" class="aui-btn aui-btn-primary aui-btn-xs w-full justify-center" @click="openAddDirectiveForm(focusedDirectiveDef, focusedDirectiveDef.example_value)">Ajouter avec cet exemple</button>
                 </div>
             </div>
         </template>
