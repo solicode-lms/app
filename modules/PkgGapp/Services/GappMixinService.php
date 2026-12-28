@@ -5,7 +5,7 @@ namespace Modules\PkgGapp\Services;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Models\YamlRecord;
 use Modules\PkgGapp\Services\Base\BaseGappMixinService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 
 /**
  * Service métier GappMixin — CRUD complet sur `gapp/mixins/*.yaml` avec validation `symfony/yaml`.

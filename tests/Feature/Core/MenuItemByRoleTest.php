@@ -888,18 +888,26 @@ class MenuItemByRoleTest extends TestCase
     {
         $this->requireMenuItemsTable();
 
-        // 1. MenuRegistry ne contient aucun doublon StudioWorkspace ni ancienne route SQL e_*
+        // 1. MenuRegistry ne contient aucun doublon StudioWorkspace, aucune route Studio V1 ni ancienne route SQL e_*
         $registry = MenuRegistry::all();
         foreach (['root', Role::ADMIN_ROLE, Role::GAPP_ROLE] as $roleKey) {
             $entries = collect($registry[$roleKey] ?? []);
             $this->assertFalse($entries->contains('label', 'StudioWorkspace'), "Doublon StudioWorkspace trouvé pour {$roleKey}");
             $this->assertFalse($entries->contains('route_name', 'eModels.index'), "Route legacy eModels.index trouvée pour {$roleKey}");
-            $this->assertSame(1, $entries->where('route_name', 'gappStudio.index')->count(), "Nombre de Gapp Studio attendu = 1 pour {$roleKey}");
-            $this->assertTrue($entries->contains('route_name', 'catalogueDirectives.index'));
+            $this->assertSame(0, $entries->where('route_name', 'gappStudio.index')->count(), "Gapp Studio V1 ne doit plus exister pour {$roleKey}");
+            $expectedVsDirectives = in_array($roleKey, ['root', Role::GAPP_ROLE], true) ? 1 : 0;
+            $this->assertSame($expectedVsDirectives, $entries->where('route_name', 'vsDirectives.index')->count(), "Nombre de VS Directives inattendu pour {$roleKey}");
+            $this->assertTrue($entries->contains('route_name', 'gappPackages.index'));
             $this->assertTrue($entries->contains('route_name', 'gappEntities.index'));
+            $this->assertTrue($entries->contains('route_name', 'gappAppliedDirectives.index'));
+            $this->assertTrue($entries->contains('route_name', 'gappMixins.index'));
+            $this->assertTrue($entries->contains('route_name', 'catalogueDirectives.index'));
+            if (in_array($roleKey, ['root', Role::GAPP_ROLE], true)) {
+                $this->assertTrue($entries->contains('route_name', 'ficheIaDirectives.index'));
+            }
         }
 
-        // 2. Simuler des lignes obsolètes actives pour root et gapp
+        // 2. Simuler des lignes obsolètes actives pour root et gapp (ex. ancien Gapp Studio V1)
         $rootRole = Role::firstOrCreate(['name' => 'root', 'guard_name' => 'web'], ['reference' => 'root']);
         $gappRole = Role::firstOrCreate(['name' => Role::GAPP_ROLE, 'guard_name' => 'web'], ['reference' => Role::GAPP_ROLE]);
 
@@ -937,8 +945,12 @@ class MenuItemByRoleTest extends TestCase
         $this->assertFalse((bool) MenuItem::where('reference', 'menu:root:emodelsindex')->value('is_active'));
         $this->assertTrue($gappRole->fresh('permissions')->hasPermissionTo('index-catalogueDirective'));
         $this->assertTrue($gappRole->fresh('permissions')->hasPermissionTo('index-gappEntity'));
+        $this->assertTrue($gappRole->fresh('permissions')->hasPermissionTo('index-gappPackage'));
+        $this->assertTrue($gappRole->fresh('permissions')->hasPermissionTo('index-gappAppliedDirective'));
+        $this->assertTrue($gappRole->fresh('permissions')->hasPermissionTo('index-gappMixin'));
+        $this->assertTrue($gappRole->fresh('permissions')->hasPermissionTo('index-ficheIaDirective'));
 
-        // 4. Rôle gapp : menu direct (Tableau de bord, Gapp Studio, Catalogue de Directives, Entités Gapp, Mon Profil)
+        // 4. Rôle gapp : menu direct complet (VS Directives + 6 CRUDs YAML Gapp)
         $this->grantPermissions($gappRole, ['index-widgetUtilisateur', 'index-profile']);
         $uid = Str::upper(Str::random(6));
         $gappUser = $this->createUserWithRoles('GAPP-' . $uid, [Role::GAPP_ROLE]);
@@ -949,24 +961,39 @@ class MenuItemByRoleTest extends TestCase
         $gappLabels = collect($gappTree[0]['items'])->pluck('label')->all();
         $this->assertSame([
             'Tableau de bord',
-            'Gapp Studio',
-            'Catalogue de Directives',
+            'VS Directives',
+            'Packages Gapp',
             'Entités Gapp',
+            'Attributs',
+            'Relations',
+            'Directives appliquées',
+            'Mixins Gapp',
+            'Catalogue de Directives',
+            'Fiches IA Directives',
             'Mon Profil',
         ], $gappLabels);
 
-        // 5. Rôle root : groupe Gapp contient uniquement Gapp Studio, Catalogue de Directives, Entités Gapp
+        // 5. Rôle root : groupe Gapp contient VS Directives + les 8 CRUDs YAML Gapp (sans Studio V1)
         $rootUser = $this->createUserWithRoles('ROOT-' . $uid, ['root']);
         Auth::login($rootUser);
         $rootTree = $this->menuItemService->getSidebarTreeForUser($rootUser);
         $gappGroup = collect($rootTree[0]['items'] ?? [])->firstWhere('label', 'Gapp');
         $this->assertNotNull($gappGroup);
         $childLabels = collect($gappGroup['children'] ?? [])->pluck('label')->all();
-        $this->assertSame([
-            'Gapp Studio',
-            'Catalogue de Directives',
+        $this->assertSame('VS Directives', $childLabels[0] ?? null);
+        $this->assertNotContains('Gapp Studio', $childLabels);
+        foreach ([
+            'Packages Gapp',
             'Entités Gapp',
-        ], $childLabels);
+            'Attributs',
+            'Relations',
+            'Directives appliquées',
+            'Mixins Gapp',
+            'Catalogue de Directives',
+            'Fiches IA Directives',
+        ] as $expectedLabel) {
+            $this->assertContains($expectedLabel, $childLabels);
+        }
     }
 
     public function test_apprenant_qcm_duplicate_is_deduplicated_in_sidebar_and_deactivated_on_initialize(): void

@@ -20,7 +20,7 @@ use Modules\PkgBlog\Models\Article;
 use Modules\PkgBlog\Models\Categorie;
 use Modules\PkgBlog\Services\ArticleService;
 use Modules\PkgGapp\Services\CrudCustomizationAnalyzerService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 use Tests\TestCase;
 
 class CustomizationStrategyPhases2And3Test extends TestCase

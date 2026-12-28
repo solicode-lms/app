@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Audit;
 
 /**
  * Analyse statique en lecture seule des fichiers PHP personnalisés (Services, Controllers, Requests, Traits, Routes).

@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Yaml;
 
 use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgGapp\App\Enums\FieldTypeEnum;
@@ -8,20 +8,20 @@ use Modules\PkgGapp\App\Enums\FieldTypeEnum;
 /**
  * Persistance directe YAML-First des directives (`gapp/entities/*.yaml` et `gapp/project.yaml`) depuis Gapp Studio.
  */
-class StudioMetadataService
+class YamlMetadataService
 {
     public const ALLOWED_GENERATION_MODES = ['business_only', 'full_crud', 'embedded_crud', 'none'];
 
-    private StudioDirectiveOptionsService $directiveOptionsService;
-    private StudioPendingChangesService $pendingChangesService;
+    private YamlDirectiveOptionsService $directiveOptionsService;
+    private YamlPendingChangesService $pendingChangesService;
 
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,
-        ?StudioDirectiveOptionsService $directiveOptionsService = null,
-        ?StudioPendingChangesService $pendingChangesService = null,
+        ?YamlDirectiveOptionsService $directiveOptionsService = null,
+        ?YamlPendingChangesService $pendingChangesService = null,
     ) {
-        $this->directiveOptionsService = $directiveOptionsService ?? app(StudioDirectiveOptionsService::class);
-        $this->pendingChangesService = $pendingChangesService ?? app(StudioPendingChangesService::class);
+        $this->directiveOptionsService = $directiveOptionsService ?? app(YamlDirectiveOptionsService::class);
+        $this->pendingChangesService = $pendingChangesService ?? app(YamlPendingChangesService::class);
     }
 
     /**
@@ -508,10 +508,10 @@ class StudioMetadataService
                 throw new BlException(__('La directive slots doit être un objet JSON associant un emplacement officiel à une vue Blade.'));
             }
             foreach ($typedValue as $slotKey => $viewName) {
-                if (!in_array((string) $slotKey, StudioDirectiveOptionsService::OFFICIAL_SLOTS, true)) {
+                if (!in_array((string) $slotKey, YamlDirectiveOptionsService::OFFICIAL_SLOTS, true)) {
                     throw new BlException(__('Emplacement slot invalide « :slot ». Valeurs autorisées : :allowed.', [
                         'slot' => (string) $slotKey,
-                        'allowed' => implode(', ', StudioDirectiveOptionsService::OFFICIAL_SLOTS),
+                        'allowed' => implode(', ', YamlDirectiveOptionsService::OFFICIAL_SLOTS),
                     ]));
                 }
                 if (!is_string($viewName) || !preg_match('/^[A-Za-z0-9_.:-]+$/', trim($viewName))) {
@@ -523,7 +523,7 @@ class StudioMetadataService
 
         // 3. Couleurs strictes de badges (`attribute.badge_colors`)
         if ($slug === 'badge_colors') {
-            $colors = StudioDirectiveOptionsService::BADGE_COLORS;
+            $colors = YamlDirectiveOptionsService::BADGE_COLORS;
             if (is_string($typedValue)) {
                 if (!in_array($typedValue, $colors, true)) {
                     throw new BlException(__('Couleur de badge invalide « :val ». Couleurs autorisées : :allowed.', [

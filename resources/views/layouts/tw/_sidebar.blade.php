@@ -210,13 +210,13 @@
                         </a>
                     </li>
                 @endif
-                @if ($twUser && app('router')->has('gappStudio.index') && $twUser->hasAnyRole(['root', \Modules\PkgAutorisation\Models\Role::GAPP_ROLE, \Modules\PkgAutorisation\Models\Role::ADMIN_ROLE]))
+                @if ($twUser && app('router')->has('vsDirectives.index') && $twUser->hasAnyRole(['root', \Modules\PkgAutorisation\Models\Role::GAPP_ROLE]))
                     <li>
-                        <a href="{{ route('gappStudio.index') }}"
-                           class="aui-nav-link {{ request()->is('admin/PkgGapp/studio*') ? 'aui-nav-link-active' : '' }}"
-                           title="Gapp Studio">
-                            <i class="fas fa-cubes w-4 shrink-0 text-center text-xs"></i>
-                            <span class="truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">Gapp Studio</span>
+                        <a href="{{ route('vsDirectives.index') }}"
+                           class="aui-nav-link {{ request()->is('admin/PkgGapp/vs-directives*') ? 'aui-nav-link-active' : '' }}"
+                           title="VS Directives">
+                            <i class="fas fa-code w-4 shrink-0 text-center text-xs"></i>
+                            <span class="truncate" x-show="!$store.activeUi.sidebarCollapsed || $store.activeUi.mobileSidebarOpen">VS Directives</span>
                         </a>
                     </li>
                 @endif

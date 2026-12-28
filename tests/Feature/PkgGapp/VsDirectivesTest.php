@@ -12,7 +12,7 @@ use Modules\PkgAutorisation\Models\User;
 use Modules\PkgGapp\Services\CatalogueDirectiveService;
 use Modules\PkgGapp\Services\FicheIaDirectiveService;
 use Modules\PkgGapp\Services\GappEntityService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 use Modules\PkgGapp\Services\VsDirectives\PendingGenerationService;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;

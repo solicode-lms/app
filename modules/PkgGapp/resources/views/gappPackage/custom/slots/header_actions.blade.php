@@ -1,4 +1,4 @@
-{{-- Slot natif Gapp (`header_actions`) sur GappPackage : navigation rapide Studio natif + Gapp Studio --}}
+{{-- Slot natif Gapp (`header_actions`) sur GappPackage : navigation rapide PkgGapp + VS Directives --}}
 @if(!$isMany)
     <a href="{{ route('gappEntities.index') }}" class="aui-btn aui-btn-soft aui-btn-sm">
         <i class="fas fa-cubes"></i>
@@ -8,8 +8,10 @@
         <i class="fas fa-sliders-h"></i>
         <span class="hidden md:inline">{{ __('Directives') }}</span>
     </a>
-    <a href="{{ route('gappStudio.index') }}" class="aui-btn aui-btn-secondary aui-btn-sm">
-        <i class="fas fa-magic"></i>
-        <span class="hidden lg:inline">{{ __('Gapp Studio') }}</span>
-    </a>
+    @if(auth()->user()?->hasAnyRole(['root', 'gapp']) && \Illuminate\Support\Facades\Route::has('vsDirectives.index'))
+        <a href="{{ route('vsDirectives.index') }}" class="aui-btn aui-btn-primary aui-btn-sm">
+            <i class="fas fa-code"></i>
+            <span class="hidden lg:inline">{{ __('VS Directives') }}</span>
+        </a>
+    @endif
 @endif

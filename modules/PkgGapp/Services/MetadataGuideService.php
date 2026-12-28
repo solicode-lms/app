@@ -2,7 +2,7 @@
 
 namespace Modules\PkgGapp\Services;
 
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 
 /**
  * Fournit le catalogue documenté des directives Gapp depuis `gapp/catalogue-directives/` (SSOT YAML).

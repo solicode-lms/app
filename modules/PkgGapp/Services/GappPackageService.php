@@ -5,7 +5,7 @@ namespace Modules\PkgGapp\Services;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Models\YamlRecord;
 use Modules\PkgGapp\Services\Base\BaseGappPackageService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 
 /**
  * Service métier GappPackage — expose les modules/packages YAML (`gapp/project.yaml` + `gapp/schemas/` + `.gapp.json`).

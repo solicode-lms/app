@@ -967,7 +967,16 @@ class MenuItemService extends BaseMenuItemService
         }
 
         $actions = ['index', 'show', 'create', 'store', 'edit', 'update', 'destroy', 'dataCalcul', 'getData', 'patchInline', 'fieldMeta', 'bulkDelete', 'bulkUpdate'];
-        foreach (['catalogueDirective', 'gappEntity'] as $entity) {
+        foreach ([
+            'catalogueDirective',
+            'gappPackage',
+            'gappEntity',
+            'gappAttribute',
+            'gappRelation',
+            'gappAppliedDirective',
+            'gappMixin',
+            'ficheIaDirective',
+        ] as $entity) {
             foreach ($actions as $action) {
                 $permissionName = "{$action}-{$entity}";
                 $permission = Permission::firstOrCreate(

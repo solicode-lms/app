@@ -10,10 +10,9 @@ use Modules\Core\App\Exceptions\BlException;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgGapp\Controllers\Base\BaseGappEntityController;
 use Modules\PkgGapp\Services\CrudCustomizationAnalyzerService;
-use Modules\PkgGapp\Services\GappStudio\StudioAccessService;
-use Modules\PkgGapp\Services\GappStudio\StudioCliService;
-use Modules\PkgGapp\Services\GappStudio\StudioPendingChangesService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\VsDirectives\GappCliRunnerService;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlPendingChangesService;
 
 /**
  * Contrôleur applicatif GappEntity — expose les actions CLI, Audit Custom et Pending Changes
@@ -33,11 +32,11 @@ class GappEntityController extends BaseGappEntityController
     {
         $user = Auth::user();
         $canExecuteCli = $user instanceof User
-            && app(StudioAccessService::class)->canExecuteCli($user);
+            && app(GappCliRunnerService::class)->canAccess($user);
 
         return array_merge(parent::indexViewData(), [
             'canExecuteCli' => $canExecuteCli,
-            'initialPendingChanges' => app(StudioPendingChangesService::class)->getPendingSummary(),
+            'initialPendingChanges' => app(YamlPendingChangesService::class)->getPendingSummary(),
         ]);
     }
 
@@ -81,7 +80,7 @@ class GappEntityController extends BaseGappEntityController
         }
 
         try {
-            $res = app(StudioCliService::class)->executeCliAction('make:crud', $id, $user);
+            $res = app(GappCliRunnerService::class)->execute('make:crud', ['entity_id' => $id], $user);
 
             return response()->json($res, !empty($res['success']) ? 200 : 422);
         } catch (AuthorizationException $e) {
@@ -104,19 +103,18 @@ class GappEntityController extends BaseGappEntityController
         }
 
         $action = trim((string) $request->input('action', ''));
-        $cliService = app(StudioCliService::class);
+        $cliService = app(GappCliRunnerService::class);
 
         try {
             if ($action === 'batch') {
                 $ids = is_array($request->input('model_ids')) ? $request->input('model_ids') : [];
-                $syncBefore = filter_var($request->input('sync_before', false), FILTER_VALIDATE_BOOLEAN);
-                $res = $cliService->executeBatchGenerate($ids, $syncBefore, $user);
+                $res = $cliService->execute('batch', ['entity_ids' => $ids], $user);
 
                 return response()->json($res, !empty($res['success']) ? 200 : 422);
             }
 
             $modelId = $request->filled('model_id') ? (int) $request->input('model_id') : null;
-            $res = $cliService->executeCliAction($action, $modelId, $user);
+            $res = $cliService->execute($action, ['entity_id' => $modelId], $user);
 
             return response()->json($res, !empty($res['success']) ? 200 : 422);
         } catch (AuthorizationException $e) {
@@ -137,7 +135,7 @@ class GappEntityController extends BaseGappEntityController
 
         return response()->json([
             'success' => true,
-            'pending_changes' => app(StudioPendingChangesService::class)->getPendingSummary(),
+            'pending_changes' => app(YamlPendingChangesService::class)->getPendingSummary(),
         ]);
     }
 
@@ -155,7 +153,7 @@ class GappEntityController extends BaseGappEntityController
         }
 
         try {
-            $summary = app(StudioPendingChangesService::class)->revertChange($changeKey);
+            $summary = app(YamlPendingChangesService::class)->revertChange($changeKey);
 
             return response()->json([
                 'success' => true,

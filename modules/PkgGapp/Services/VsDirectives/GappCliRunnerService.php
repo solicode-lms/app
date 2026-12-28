@@ -14,7 +14,7 @@ use Modules\PkgGapp\Services\GappEntityService;
  */
 class GappCliRunnerService
 {
-    public const ALLOWED_ACTIONS = ['sync', 'make:crud', 'check:version', 'batch'];
+    public const ALLOWED_ACTIONS = ['sync', 'make:crud', 'check:version', 'module:status', 'batch'];
 
     public function __construct(
         private readonly GappEntityService $entityService,
@@ -119,6 +119,7 @@ class GappCliRunnerService
         return match ($action) {
             'sync' => "{$bin} sync .",
             'check:version' => "{$bin} check:version .",
+            'module:status' => "{$bin} module:status .",
             'make:crud' => "{$bin} make:crud " . escapeshellarg((string) $entityName) . ' .',
             default => throw new BlException(__('Action CLI inconnue.')),
         };
@@ -143,6 +144,7 @@ class GappCliRunnerService
         if (app()->runningUnitTests()) {
             return [
                 'success' => true,
+                'simulated' => true,
                 'exit_code' => 0,
                 'output' => "[TEST] Commande simulée : {$command}",
                 'error_output' => '',

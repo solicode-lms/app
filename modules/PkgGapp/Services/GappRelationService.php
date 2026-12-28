@@ -5,25 +5,22 @@ namespace Modules\PkgGapp\Services;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Models\YamlRecord;
 use Modules\PkgGapp\Services\Base\BaseGappRelationService;
-use Modules\PkgGapp\Services\GappStudio\StudioMetadataService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlMetadataService;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 
 /**
  * Service métier GappRelation — expose les relations YAML (`gapp/schemas/<Pkg>/<Entity>.schema.yaml`) et édite la directive `display`.
  *
- * @gapp-custom-validated: 2026-12-28 | Lecture relations YAML via YamlGappRepository + mise à jour `display` via StudioMetadataService
+ * @gapp-custom-validated: 2026-12-28 | Lecture relations YAML via YamlGappRepository + mise à jour `display` via YamlMetadataService
  * @gapp-version V3
  */
 class GappRelationService extends BaseGappRelationService
 {
-    public const DISPLAY_MODES = ['searchable_select', 'tags', 'repeater_table', 'relation_manager_tab'];
+    public const DISPLAY_MODES = ['relation_manager_tab'];
 
     protected array $inlineFieldOptions = [
         'display' => [
             ['value' => '', 'label' => '— (Défaut)'],
-            ['value' => 'searchable_select', 'label' => 'searchable_select'],
-            ['value' => 'tags', 'label' => 'tags'],
-            ['value' => 'repeater_table', 'label' => 'repeater_table'],
             ['value' => 'relation_manager_tab', 'label' => 'relation_manager_tab'],
         ],
     ];
@@ -158,7 +155,7 @@ class GappRelationService extends BaseGappRelationService
             throw new BlException(__('Mode display invalide (:val).', ['val' => $display]));
         }
 
-        app(StudioMetadataService::class)->toggleQuickMetadata([
+        app(YamlMetadataService::class)->toggleQuickMetadata([
             'scope' => 'relation',
             'e_model_id' => (int) $model['id'],
             'relation_key' => $relKey,

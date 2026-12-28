@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Yaml;
 
 use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
@@ -10,17 +10,17 @@ use Symfony\Component\Yaml\Yaml;
  * Journal persistant sans BDD (`storage/app/gapp/pending-changes.yaml`) des directives modifiées
  * et non encore régénérées dans Gapp Studio, avec détection `mtime` hors Studio et purge automatique via `.gapp.json`.
  */
-class StudioPendingChangesService
+class YamlPendingChangesService
 {
     /** @var array<string, array<string, mixed>> */
     private array $gappJsonCache = [];
-    private StudioYamlDiffService $yamlDiffService;
+    private YamlDiffService $yamlDiffService;
 
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,
-        ?StudioYamlDiffService $yamlDiffService = null,
+        ?YamlDiffService $yamlDiffService = null,
     ) {
-        $this->yamlDiffService = $yamlDiffService ?? app(StudioYamlDiffService::class);
+        $this->yamlDiffService = $yamlDiffService ?? app(YamlDiffService::class);
     }
 
     /**

@@ -6,15 +6,15 @@ use Illuminate\Validation\ValidationException;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Models\YamlRecord;
 use Modules\PkgGapp\Services\Base\BaseGappAppliedDirectiveService;
-use Modules\PkgGapp\Services\GappStudio\StudioDirectiveOptionsService;
-use Modules\PkgGapp\Services\GappStudio\StudioMetadataService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlDirectiveOptionsService;
+use Modules\PkgGapp\Services\Yaml\YamlMetadataService;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 
 /**
  * Service métier GappAppliedDirective — pilote toutes les directives appliquées aux 4 portées
  * (`project`, `entity`, `attribute`, `relation`) avec validation stricte (422) et guide interactif.
  *
- * @gapp-custom-validated: 2026-12-28 | Persistance YAML-First via StudioMetadataService + handler dataCalcul contextuel
+ * @gapp-custom-validated: 2026-12-28 | Persistance YAML-First via YamlMetadataService + handler dataCalcul contextuel
  * @gapp-version V3
  */
 class GappAppliedDirectiveService extends BaseGappAppliedDirectiveService
@@ -37,7 +37,7 @@ class GappAppliedDirectiveService extends BaseGappAppliedDirectiveService
     }
 
     /**
-     * Applique une directive dans `gapp/project.yaml` ou `gapp/entities/<Pkg>/<Entity>.yaml` via `StudioMetadataService`.
+     * Applique une directive dans `gapp/project.yaml` ou `gapp/entities/<Pkg>/<Entity>.yaml` via `YamlMetadataService`.
      */
     public function create(array|object $data): YamlRecord
     {
@@ -74,7 +74,7 @@ class GappAppliedDirectiveService extends BaseGappAppliedDirectiveService
 
         if ((int) $saved['id'] !== $id) {
             try {
-                app(StudioMetadataService::class)->deleteMetadata($id);
+                app(YamlMetadataService::class)->deleteMetadata($id);
             } catch (\Throwable) {
                 // Déjà absente
             }
@@ -84,7 +84,7 @@ class GappAppliedDirectiveService extends BaseGappAppliedDirectiveService
     }
 
     /**
-     * Supprime une directive appliquée et enregistre l'annulation dans `StudioPendingChangesService`.
+     * Supprime une directive appliquée et enregistre l'annulation dans `YamlPendingChangesService`.
      */
     public function destroy(int|string $id): bool
     {
@@ -92,7 +92,7 @@ class GappAppliedDirectiveService extends BaseGappAppliedDirectiveService
         if (!$existing) {
             return false;
         }
-        app(StudioMetadataService::class)->deleteMetadata((int) $id);
+        app(YamlMetadataService::class)->deleteMetadata((int) $id);
 
         return true;
     }
@@ -139,7 +139,7 @@ class GappAppliedDirectiveService extends BaseGappAppliedDirectiveService
         $valueOptions = [];
         $guide = null;
         if ($def) {
-            $optSvc = app(StudioDirectiveOptionsService::class);
+            $optSvc = app(YamlDirectiveOptionsService::class);
             $rawOpts = $optSvc->resolveAllowedValuesForDirective($def, $modelEntry, $fieldEntry);
             $valueOptions = array_map(
                 static fn (string $v): array => ['value' => $v, 'label' => $v],
@@ -225,7 +225,7 @@ class GappAppliedDirectiveService extends BaseGappAppliedDirectiveService
         }
 
         try {
-            return app(StudioMetadataService::class)->toggleQuickMetadata($togglePayload);
+            return app(YamlMetadataService::class)->toggleQuickMetadata($togglePayload);
         } catch (BlException $e) {
             throw ValidationException::withMessages([
                 'value' => [$e->getMessage()],

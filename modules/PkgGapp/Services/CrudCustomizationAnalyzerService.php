@@ -2,8 +2,8 @@
 
 namespace Modules\PkgGapp\Services;
 
-use Modules\PkgGapp\Services\GappStudio\CrudCodeExecutionAnalyzer;
-use Modules\PkgGapp\Services\GappStudio\CrudFileExecutionAnalyzer;
+use Modules\PkgGapp\Services\Audit\CrudCodeExecutionAnalyzer;
+use Modules\PkgGapp\Services\Audit\CrudFileExecutionAnalyzer;
 
 /**
  * Analyse en lecture seule les fichiers réels d'un module Gapp (version, verrous, customisations) depuis les entrées YAML.

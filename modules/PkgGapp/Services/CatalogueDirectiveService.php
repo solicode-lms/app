@@ -5,7 +5,7 @@ namespace Modules\PkgGapp\Services;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Models\YamlRecord;
 use Modules\PkgGapp\Services\Base\BaseCatalogueDirectiveService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 
 /**
  * Service métier CatalogueDirective — persiste dans les 4 fichiers `gapp/catalogue-directives/{project,entity,attribute,relation}.yaml`

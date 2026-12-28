@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Audit;
 
 /**
  * Analyse en lecture seule des fichiers Blade personnalisés d'une entité Gapp

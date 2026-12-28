@@ -32,16 +32,9 @@
     @if(auth()->user()?->hasAnyRole(['root', 'gapp']) && \Illuminate\Support\Facades\Route::has('vsDirectives.index'))
         <a href="{{ route('vsDirectives.index') }}"
            class="aui-btn aui-btn-primary aui-btn-sm"
-           title="{{ __('Ouvrir VS Directives (Studio V2)') }}">
+           title="{{ __('Ouvrir VS Directives') }}">
             <i class="fas fa-code"></i>
             <span class="hidden lg:inline">{{ __('VS Directives') }}</span>
         </a>
     @endif
-
-    <a href="{{ route('gappStudio.index') }}"
-       class="aui-btn aui-btn-secondary aui-btn-sm"
-       title="{{ __('Ouvrir Gapp Studio classique') }}">
-        <i class="fas fa-magic"></i>
-        <span class="hidden lg:inline">{{ __('Gapp Studio') }}</span>
-    </a>
 @endif

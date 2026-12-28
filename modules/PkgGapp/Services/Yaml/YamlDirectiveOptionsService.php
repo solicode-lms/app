@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Yaml;
 
 use Illuminate\Support\Facades\Schema;
 use Modules\PkgAutorisation\Models\Role;
@@ -9,7 +9,7 @@ use Modules\PkgAutorisation\Models\Role;
  * Résout les propositions dynamiques et les ensembles de valeurs autorisées pour Gapp Studio
  * selon l'entité active, ses colonnes, ses sections, son Service PHP, ses vues custom/ et ses relations.
  */
-class StudioDirectiveOptionsService
+class YamlDirectiveOptionsService
 {
     /** @var array<int, string> */
     public const OFFICIAL_SLOTS = [

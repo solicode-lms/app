@@ -5,9 +5,9 @@ namespace Modules\PkgGapp\Services;
 use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Models\YamlRecord;
 use Modules\PkgGapp\Services\Base\BaseGappEntityService;
-use Modules\PkgGapp\Services\GappStudio\StudioMetadataService;
-use Modules\PkgGapp\Services\GappStudio\StudioPendingChangesService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlMetadataService;
+use Modules\PkgGapp\Services\Yaml\YamlPendingChangesService;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 
 /**
  * Service métier GappEntity — hub central des entités YAML (`gapp/schemas/` + `gapp/entities/`).
@@ -124,7 +124,7 @@ class GappEntityService extends BaseGappEntityService
         if (!preg_match('/^[A-Z][A-Za-z0-9]*$/', $pkg)) {
             throw new BlException(__('Le nom du package doit être en PascalCase (ex. PkgBlog).'));
         }
-        if (!in_array($generation, StudioMetadataService::ALLOWED_GENERATION_MODES, true)) {
+        if (!in_array($generation, YamlMetadataService::ALLOWED_GENERATION_MODES, true)) {
             throw new BlException(__('Mode de génération invalide (:mode).', ['mode' => $generation]));
         }
         if (!in_array($driver, ['sql', 'yaml'], true)) {
@@ -203,7 +203,7 @@ class GappEntityService extends BaseGappEntityService
 
         if (isset($data['generation'])) {
             $mode = trim((string) $data['generation']);
-            if (!in_array($mode, StudioMetadataService::ALLOWED_GENERATION_MODES, true)) {
+            if (!in_array($mode, YamlMetadataService::ALLOWED_GENERATION_MODES, true)) {
                 throw new BlException(__('Mode de génération invalide (:mode).', ['mode' => $mode]));
             }
             $doc['entity']['generation'] = $mode;
@@ -228,7 +228,7 @@ class GappEntityService extends BaseGappEntityService
 
         $this->repo()->writeEntityYaml($model['package_name'], $model['name'], $doc);
 
-        $pending = app(StudioPendingChangesService::class);
+        $pending = app(YamlPendingChangesService::class);
         foreach (['generation', 'storage_driver', 'icon'] as $slug) {
             $hadOld = array_key_exists($slug, $before);
             $oldVal = $hadOld ? $before[$slug] : null;

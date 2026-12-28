@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Yaml;
 
 use Illuminate\Support\Str;
 use Modules\Core\App\Exceptions\BlException;
@@ -9,16 +9,16 @@ use Modules\PkgGapp\App\Enums\FieldTypeEnum;
 /**
  * Édition YAML-First des propriétés d'entité, champs calculables et réordonnancement `display_order` depuis Gapp Studio.
  */
-class StudioSchemaService
+class YamlSchemaService
 {
-    private StudioPendingChangesService $pendingChangesService;
+    private YamlPendingChangesService $pendingChangesService;
 
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,
-        private readonly StudioMetadataService $metadataService,
-        ?StudioPendingChangesService $pendingChangesService = null,
+        private readonly YamlMetadataService $metadataService,
+        ?YamlPendingChangesService $pendingChangesService = null,
     ) {
-        $this->pendingChangesService = $pendingChangesService ?? app(StudioPendingChangesService::class);
+        $this->pendingChangesService = $pendingChangesService ?? app(YamlPendingChangesService::class);
     }
 
     /**
@@ -39,7 +39,7 @@ class StudioSchemaService
 
         if (!empty($data['generation_mode'])) {
             $mode = (string) $data['generation_mode'];
-            if (!in_array($mode, StudioMetadataService::ALLOWED_GENERATION_MODES, true)) {
+            if (!in_array($mode, YamlMetadataService::ALLOWED_GENERATION_MODES, true)) {
                 throw new BlException(__('Valeur generation invalide (:val).', ['val' => $mode]));
             }
             $entityDoc['entity']['generation'] = $mode;

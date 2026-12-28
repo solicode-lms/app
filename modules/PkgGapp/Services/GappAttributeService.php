@@ -6,14 +6,14 @@ use Modules\Core\App\Exceptions\BlException;
 use Modules\Core\Models\YamlRecord;
 use Modules\PkgGapp\App\Enums\FieldTypeEnum;
 use Modules\PkgGapp\Services\Base\BaseGappAttributeService;
-use Modules\PkgGapp\Services\GappStudio\StudioMetadataService;
-use Modules\PkgGapp\Services\GappStudio\StudioSchemaService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlMetadataService;
+use Modules\PkgGapp\Services\Yaml\YamlSchemaService;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 
 /**
  * Service métier GappAttribute — gère les colonnes YAML (`gapp/schemas/<Pkg>/<Entity>.schema.yaml`) et les 5 flags rapides.
  *
- * @gapp-custom-validated: 2026-12-28 | Délégation YAML-First vers YamlGappRepository, StudioSchemaService & StudioMetadataService
+ * @gapp-custom-validated: 2026-12-28 | Délégation YAML-First vers YamlGappRepository, YamlSchemaService & YamlMetadataService
  * @gapp-version V3
  */
 class GappAttributeService extends BaseGappAttributeService
@@ -69,7 +69,7 @@ class GappAttributeService extends BaseGappAttributeService
     }
 
     /**
-     * Crée un champ (calculable ou colonne YAML autonome) via `StudioSchemaService`.
+     * Crée un champ (calculable ou colonne YAML autonome) via `YamlSchemaService`.
      */
     public function create(array|object $data): YamlRecord
     {
@@ -79,8 +79,8 @@ class GappAttributeService extends BaseGappAttributeService
             throw new BlException(__('Sélectionnez une entité cible.'));
         }
 
-        $schemaSvc = app(StudioSchemaService::class);
-        $metaSvc = app(StudioMetadataService::class);
+        $schemaSvc = app(YamlSchemaService::class);
+        $metaSvc = app(YamlMetadataService::class);
         $res = $schemaSvc->createField($entityId, [
             'name' => (string) ($payload['name'] ?? ''),
             'data_type' => (string) ($payload['data_type'] ?? FieldTypeEnum::STRING->value),
@@ -120,8 +120,8 @@ class GappAttributeService extends BaseGappAttributeService
             throw new BlException(__('Attribut Gapp introuvable (:id).', ['id' => $id]));
         }
 
-        $schemaSvc = app(StudioSchemaService::class);
-        $metaSvc = app(StudioMetadataService::class);
+        $schemaSvc = app(YamlSchemaService::class);
+        $metaSvc = app(YamlMetadataService::class);
 
         $schemaPatch = array_intersect_key($data, array_flip([
             'data_type',

@@ -8,7 +8,7 @@ use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgGapp\App\Providers\Base\BasePkgGappServiceProvider;
 use Modules\PkgGapp\Services\FicheIaDirectiveService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 use Modules\PkgGapp\Services\VsDirectives\PendingGenerationService;
 
 class PkgGappServiceProvider extends BasePkgGappServiceProvider

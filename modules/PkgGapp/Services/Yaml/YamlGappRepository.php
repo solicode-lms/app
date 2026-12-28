@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Yaml;
 
 use Modules\Core\App\Exceptions\BlException;
 use Symfony\Component\Yaml\Yaml;

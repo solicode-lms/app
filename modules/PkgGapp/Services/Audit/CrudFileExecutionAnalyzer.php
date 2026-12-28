@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Audit;
 
 /**
  * Orchestre l'audit d'exécution CRUD (Custom View vs Custom Code, Verrous Base* vs Override développeur).

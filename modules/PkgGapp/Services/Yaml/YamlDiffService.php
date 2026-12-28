@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\PkgGapp\Services\GappStudio;
+namespace Modules\PkgGapp\Services\Yaml;
 
 use Illuminate\Support\Str;
 use Symfony\Component\Yaml\Yaml;
@@ -9,7 +9,7 @@ use Symfony\Component\Yaml\Yaml;
  * Calcule le diff directive par directive d'un fichier `gapp/entities/<Pkg>/<Entity>.yaml`
  * modifié hors Studio (VS Code / CLI) face à son dernier snapshot généré (100 % PHP, zéro dépendance Git/Apache).
  */
-class StudioYamlDiffService
+class YamlDiffService
 {
     public function __construct(
         private readonly YamlGappRepository $yamlRepo,

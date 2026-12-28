@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
 use Modules\PkgGapp\Services\CrudCustomizationAnalyzerService;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 use Tests\TestCase;
 
 class CustomizationStrategyPhase1Test extends TestCase

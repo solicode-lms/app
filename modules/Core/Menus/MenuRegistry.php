@@ -207,7 +207,7 @@ class MenuRegistry
     }
 
     /**
-     * Menu direct du rôle Gapp (Gapp Studio + CRUDs YAML Gapp).
+     * Menu direct du rôle Gapp (VS Directives + tous les CRUDs YAML Gapp).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -215,10 +215,16 @@ class MenuRegistry
     {
         return [
             self::item('menu:gapp:dashboard', 'Tableau de bord', 'fas fa-home', 'widgetUtilisateurs.index', 'index-widgetUtilisateur', 'admin/PkgWidgets/widgetUtilisateurs*', 10, 'PkgWidgets'),
-            self::item('menu:gapp:studio', 'Gapp Studio', 'fas fa-cubes', 'gappStudio.index', null, 'admin/PkgGapp/studio*', 15, 'PkgGapp'),
-            self::item('menu:gapp:catalogue-directives', 'Catalogue de Directives', 'fas fa-book-open', 'catalogueDirectives.index', 'index-catalogueDirective', 'admin/PkgGapp/catalogueDirectives*', 20, 'PkgGapp'),
-            self::item('menu:gapp:gapp-entities', 'Entités Gapp', 'fas fa-layer-group', 'gappEntities.index', 'index-gappEntity', 'admin/PkgGapp/gappEntities*', 25, 'PkgGapp'),
-            self::item('menu:gapp:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 40, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
+            self::item('menu:gapp:vs-directives', 'VS Directives', 'fas fa-code', 'vsDirectives.index', null, 'admin/PkgGapp/vs-directives*', 15, 'PkgGapp'),
+            self::item('menu:gapp:gapp-packages', 'Packages Gapp', 'fas fa-box-open', 'gappPackages.index', 'index-gappPackage', 'admin/PkgGapp/gappPackages*', 20, 'PkgGapp'),
+            self::item('menu:gapp:gapp-entities', 'Entités Gapp', 'fas fa-cubes', 'gappEntities.index', 'index-gappEntity', 'admin/PkgGapp/gappEntities*', 25, 'PkgGapp'),
+            self::item('menu:gapp:gapp-attributes', 'Attributs', 'fas fa-columns', 'gappAttributes.index', 'index-gappAttribute', 'admin/PkgGapp/gappAttributes*', 28, 'PkgGapp'),
+            self::item('menu:gapp:gapp-relations', 'Relations', 'fas fa-project-diagram', 'gappRelations.index', 'index-gappRelation', 'admin/PkgGapp/gappRelations*', 29, 'PkgGapp'),
+            self::item('menu:gapp:gapp-applied-directives', 'Directives appliquées', 'fas fa-sliders-h', 'gappAppliedDirectives.index', 'index-gappAppliedDirective', 'admin/PkgGapp/gappAppliedDirectives*', 30, 'PkgGapp'),
+            self::item('menu:gapp:gapp-mixins', 'Mixins Gapp', 'fas fa-layer-group', 'gappMixins.index', 'index-gappMixin', 'admin/PkgGapp/gappMixins*', 35, 'PkgGapp'),
+            self::item('menu:gapp:catalogue-directives', 'Catalogue de Directives', 'fas fa-book-open', 'catalogueDirectives.index', 'index-catalogueDirective', 'admin/PkgGapp/catalogueDirectives*', 40, 'PkgGapp'),
+            self::item('menu:gapp:fiche-ia-directives', 'Fiches IA Directives', 'fas fa-robot', 'ficheIaDirectives.index', 'index-ficheIaDirective', 'admin/PkgGapp/ficheIaDirectives*', 45, 'PkgGapp'),
+            self::item('menu:gapp:mon-profil', 'Mon Profil', 'fas fa-user-circle', 'profiles.index', 'index-profile', 'admin/PkgAutorisation/profiles*', 60, 'PkgAutorisation', null, ['modal' => 'edit', 'id' => '{auth_profile_id}']),
         ];
     }
 
@@ -263,14 +269,14 @@ class MenuRegistry
             );
 
             $childOrdre = $ordre + 1;
-            if ($moduleSlug === 'PkgGapp') {
+            if ($moduleSlug === 'PkgGapp' && $roleName === 'root') {
                 $entries[] = self::item(
-                    "menu:{$roleName}:gapp-studio",
-                    'Gapp Studio',
-                    'fas fa-cubes',
-                    'gappStudio.index',
+                    "menu:{$roleName}:vs-directives",
+                    'VS Directives',
+                    'fas fa-code',
+                    'vsDirectives.index',
                     null,
-                    'admin/PkgGapp/studio*',
+                    'admin/PkgGapp/vs-directives*',
                     $childOrdre++,
                     $moduleSlug,
                     $groupRef
@@ -323,7 +329,7 @@ class MenuRegistry
 
         foreach (app('router')->getRoutes() as $route) {
             $name = $route->getName();
-            if (!is_string($name) || !str_ends_with($name, '.index') || $name === 'gappStudio.index') {
+            if (!is_string($name) || !str_ends_with($name, '.index') || $name === 'vsDirectives.index') {
                 continue;
             }
 
@@ -489,8 +495,14 @@ class MenuRegistry
             'presence' => 'fas fa-user-check',
             'seanceFormation' => 'fas fa-chalkboard-teacher',
             'emploiTemp' => 'fas fa-calendar-alt',
+            'gappPackage' => 'fas fa-box-open',
+            'gappEntity' => 'fas fa-cubes',
+            'gappAttribute' => 'fas fa-columns',
+            'gappRelation' => 'fas fa-project-diagram',
+            'gappAppliedDirective' => 'fas fa-sliders-h',
+            'gappMixin' => 'fas fa-layer-group',
             'catalogueDirective' => 'fas fa-book-open',
-            'gappEntity' => 'fas fa-layer-group',
+            'ficheIaDirective' => 'fas fa-robot',
             default => 'fas fa-circle',
         };
     }

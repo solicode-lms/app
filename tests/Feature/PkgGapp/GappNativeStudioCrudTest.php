@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\PkgAutorisation\Models\Role;
 use Modules\PkgAutorisation\Models\User;
-use Modules\PkgGapp\Services\GappStudio\YamlGappRepository;
+use Modules\PkgGapp\Services\Yaml\YamlGappRepository;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
@@ -212,13 +212,13 @@ class GappNativeStudioCrudTest extends TestCase
 
         $this->actingAs($root)
             ->patchJson(route('gappRelations.patchInline', ['id' => $tagsRel['id']]), [
-                'changes' => ['display' => 'tags'],
+                'changes' => ['display' => 'relation_manager_tab'],
             ])
             ->assertStatus(200)
             ->assertJsonPath('ok', true);
 
         $articleYamlAfter = Yaml::parseFile("{$this->tmpGappDir}/entities/PkgBlog/Article.yaml");
-        $this->assertSame('tags', $articleYamlAfter['relations']['tags']['display'] ?? null);
+        $this->assertSame('relation_manager_tab', $articleYamlAfter['relations']['tags']['display'] ?? null);
     }
 
     public function test_gapp_applied_directive_crud_data_calcul_pending_changes_and_mixin_crud(): void
