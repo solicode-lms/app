@@ -12,7 +12,7 @@ const MAX_ERROR_HISTORY_ITEMS = 25;
 const DEFAULT_TOAST_DURATION_MS = 4200;
 const DEFAULT_DANGER_TOAST_DURATION_MS = 8000;
 const RESUME_TOAST_MIN_MS = 2500;
-const VALID_THEMES = ['indigo', 'teal', 'dark'];
+const VALID_THEMES = ['indigo', 'teal', 'dark', 'vscode-dark'];
 
 function resolveInitialTheme() {
     try {
@@ -74,6 +74,7 @@ Alpine.store('activeUi', {
         { id: 'indigo', label: 'Indigo', swatch: '#4f46e5', icon: 'fas fa-circle' },
         { id: 'teal', label: 'Teal', swatch: '#0d9488', icon: 'fas fa-circle' },
         { id: 'dark', label: 'Sombre', swatch: '#0f172a', icon: 'fas fa-moon' },
+        { id: 'vscode-dark', label: 'VS Code', swatch: '#007acc', icon: 'fas fa-code' },
     ],
     theme: resolveInitialTheme(),
     sidebarCollapsed: resolveInitialSidebarCollapsed(),

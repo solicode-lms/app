@@ -78,6 +78,12 @@
       "mode": "yaml",
       "updated_at": "2026-12-28T09:14:11.922Z",
       "generation_mode": "full_crud"
+    },
+    "FicheIaDirective": {
+      "version": "0.5.0",
+      "mode": "yaml",
+      "updated_at": "2026-12-28T20:03:30.073Z",
+      "generation_mode": "full_crud"
     }
   }
 }

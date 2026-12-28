@@ -1,0 +1,113 @@
+# Directives appliquées (humain / VS Directives / IA) — jamais écrasé par `gapp sync`
+entity:
+  generation: full_crud
+  storage_driver: yaml
+  storage_file: gapp/fiches-ia
+  mixins:
+    - yaml_crud
+  creation_order: 8
+  icon: fas fa-robot
+  hidden_in_menu: false
+  record_title_field: reference
+attributes:
+  id:
+    hidden_on:
+      - create
+      - edit
+    col_span: 4
+    sortable: true
+    display_order: 1
+    required: true
+  reference:
+    hidden_on:
+      - create
+      - edit
+    col_span: 4
+    table_visible: true
+    sortable: true
+    display_order: 2
+  gapp_entity_id:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 3
+  scope:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 4
+    required: true
+    default_value: entity
+  target_key:
+    col_span: 4
+    table_visible: true
+    display_order: 5
+    placeholder: 'Attribut ou relation cible (optionnel)'
+  type_demande:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 6
+    required: true
+    default_value: mixte
+  statut:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    filterable: true
+    display_order: 7
+    default_value: en_attente_ia
+    badge_colors:
+      en_attente_ia: amber
+      repondue: info
+      appliquee: success
+  demande_concepteur:
+    col_span: 12
+    table_visible: true
+    display_order: 8
+    required: true
+    placeholder: 'Décrivez les directives ou personnalisations CRUD attendues...'
+  contexte_snapshot:
+    col_span: 12
+    hidden_on:
+      - create
+      - table
+    display_order: 9
+  reponse_ia:
+    col_span: 12
+    hidden_on:
+      - create
+      - table
+    display_order: 10
+  custom_work_approvals:
+    col_span: 12
+    hidden_on:
+      - create
+      - edit
+      - table
+    display_order: 11
+  sent_at:
+    col_span: 4
+    table_visible: true
+    sortable: true
+    hidden_on:
+      - create
+      - edit
+    display_order: 12
+  answered_at:
+    col_span: 4
+    hidden_on:
+      - create
+      - edit
+      - table
+    display_order: 13
+  applied_at:
+    col_span: 4
+    hidden_on:
+      - create
+      - edit
+      - table
+    display_order: 14

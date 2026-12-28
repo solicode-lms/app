@@ -53,6 +53,13 @@
                         <i class="fas fa-moon text-xs"></i>
                         Mode Sombre
                     </button>
+                    <button type="button"
+                            @click="$store.activeUi.setTheme('vscode-dark')"
+                            class="aui-btn aui-btn-sm"
+                            :class="$store.activeUi.theme === 'vscode-dark' ? 'aui-btn-primary' : 'aui-btn-secondary'">
+                        <i class="fas fa-code text-xs"></i>
+                        VS Code Dark
+                    </button>
                 </div>
             </div>
         </x-ui.card>

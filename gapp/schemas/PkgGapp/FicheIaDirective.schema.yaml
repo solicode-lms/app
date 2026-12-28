@@ -1,0 +1,95 @@
+# Schéma YAML autonome (`storage_driver: yaml` — ignoré par `gapp sync`)
+entity: FicheIaDirective
+module: PkgGapp
+table: fiche_ia_directives
+storage_driver: yaml
+storage_file: gapp/fiches-ia
+is_pivot: false
+columns:
+  id:
+    reference: FicheIaDirective_id
+    type: Integer
+    nullable: false
+    primary_key: true
+    field_order: 1
+  reference:
+    reference: FicheIaDirective_reference
+    type: String
+    nullable: false
+    unique: true
+    field_order: 2
+  gapp_entity_id:
+    reference: FicheIaDirective_gapp_entity_id
+    type: ManyToOne
+    nullable: true
+    field_order: 3
+    relation: gapp_entity
+  scope:
+    reference: FicheIaDirective_scope
+    type: String
+    nullable: false
+    default: entity
+    field_order: 4
+  target_key:
+    reference: FicheIaDirective_target_key
+    type: String
+    nullable: true
+    field_order: 5
+  type_demande:
+    reference: FicheIaDirective_type_demande
+    type: String
+    nullable: false
+    default: mixte
+    field_order: 6
+  statut:
+    reference: FicheIaDirective_statut
+    type: String
+    nullable: false
+    default: en_attente_ia
+    field_order: 7
+  demande_concepteur:
+    reference: FicheIaDirective_demande_concepteur
+    type: Text
+    nullable: false
+    field_order: 8
+  contexte_snapshot:
+    reference: FicheIaDirective_contexte_snapshot
+    type: Text
+    nullable: true
+    field_order: 9
+  reponse_ia:
+    reference: FicheIaDirective_reponse_ia
+    type: Text
+    nullable: true
+    field_order: 10
+  custom_work_approvals:
+    reference: FicheIaDirective_custom_work_approvals
+    type: Text
+    nullable: true
+    field_order: 11
+  sent_at:
+    reference: FicheIaDirective_sent_at
+    type: String
+    nullable: true
+    field_order: 12
+  answered_at:
+    reference: FicheIaDirective_answered_at
+    type: String
+    nullable: true
+    field_order: 13
+  applied_at:
+    reference: FicheIaDirective_applied_at
+    type: String
+    nullable: true
+    field_order: 14
+relations:
+  gapp_entity:
+    reference: fiche_ia_directives_gapp_entities_gapp_entity_id_m2o
+    field_reference: FicheIaDirective_gapp_entity_id
+    field_name: gapp_entity_id
+    type: ManyToOne
+    target: GappEntity
+    column_name: gapp_entity_id
+    referenced_table: gapp_entities
+    referenced_column: id
+    field_order: 3

@@ -12,7 +12,7 @@
         (function () {
             try {
                 var saved = localStorage.getItem('activeui-theme');
-                if (saved === 'indigo' || saved === 'teal' || saved === 'dark') {
+                if (saved === 'indigo' || saved === 'teal' || saved === 'dark' || saved === 'vscode-dark') {
                     document.documentElement.setAttribute('data-theme', saved);
                 }
             } catch (e) {}

@@ -1,6 +1,5 @@
 <?php
-
 return [
-    'name' => 'Gapp',
-    'icon' => 'fas fa-cubes',
+    'name' => 'PkgGapp',
+    'icon' => 'fa-table'
 ];

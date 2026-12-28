@@ -1,7 +1,7 @@
 {{-- Gapp v3 --}}
 
 
-@accessiblePermissions(['index-catalogueDirective', 'index-gappAppliedDirective', 'index-gappEntity', 'index-gappMixin', 'index-gappPackage'])
+@accessiblePermissions(['index-catalogueDirective', 'index-ficheIaDirective', 'index-gappAppliedDirective', 'index-gappEntity', 'index-gappMixin', 'index-gappPackage'])
 @if($accessiblePermissions->isNotEmpty())
     @if($accessiblePermissions->count() === 1)
         {{-- Cas d’un seul élément accessible --}}
@@ -11,6 +11,15 @@
                    class="nav-link {{ Request::is('admin/PkgGapp/catalogueDirectives') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-book-open"></i>
                     <p>{{__('PkgGapp::catalogueDirective.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+            @can('index-ficheIaDirective')
+            <li class="nav-item" id="menu-ficheIaDirectives">
+                <a href="{{ route('ficheIaDirectives.index') }}" 
+                   class="nav-link {{ Request::is('admin/PkgGapp/ficheIaDirectives') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-robot"></i>
+                    <p>{{__('PkgGapp::ficheIaDirective.plural')}}</p>
                 </a>
             </li>
             @endcan
@@ -66,6 +75,14 @@
                 <a href="{{ route('catalogueDirectives.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/catalogueDirectives') ? 'active' : '' }}">
                     <i class="nav-icon fas fa-book-open"></i>
                     <p>{{__('PkgGapp::catalogueDirective.plural')}}</p>
+                </a>
+            </li>
+            @endcan
+            @can('index-ficheIaDirective') 
+            <li class="nav-item" id="menu-ficheIaDirectives">
+                <a href="{{ route('ficheIaDirectives.index') }}" class="nav-link {{ Request::is('admin/PkgGapp/ficheIaDirectives') ? 'active' : '' }}">
+                    <i class="nav-icon fas fa-robot"></i>
+                    <p>{{__('PkgGapp::ficheIaDirective.plural')}}</p>
                 </a>
             </li>
             @endcan

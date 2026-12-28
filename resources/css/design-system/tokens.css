@@ -191,3 +191,72 @@
     --aui-shadow-md: 0 14px 30px -6px rgba(0, 0, 0, 0.6);
     --aui-backdrop: rgba(2, 6, 23, 0.72);
 }
+
+/* Thème 4 : Sombre VS Code (Dark Modern — Carbone neutre + Bleu #007acc) */
+[data-theme="vscode-dark"] {
+    color-scheme: dark;
+
+    --aui-bg: #1e1e1e;
+    --aui-surface: #252526;
+    --aui-surface-subtle: #2d2d30;
+    --aui-surface-hover: #2a2d2e;
+    --aui-border: #3c3c3c;
+    --aui-border-strong: #474747;
+
+    --aui-text: #cccccc;
+    --aui-text-secondary: #b4b4b4;
+    --aui-text-muted: #858585;
+    --aui-text-inverse: #ffffff;
+
+    --aui-brand: #007acc;
+    --aui-brand-hover: #1f8ad2;
+    --aui-brand-active: #0062a3;
+    --aui-brand-soft: rgba(0, 122, 204, 0.20);
+    --aui-brand-soft-border: rgba(0, 122, 204, 0.48);
+    --aui-brand-soft-text: #75beff;
+    --aui-brand-ring: rgba(0, 122, 204, 0.38);
+
+    --aui-sidebar-bg: #252526;
+    --aui-sidebar-border: #3c3c3c;
+    --aui-sidebar-text: #cccccc;
+    --aui-sidebar-muted: #858585;
+    --aui-sidebar-hover-bg: #2a2d2e;
+    --aui-sidebar-active-bg: rgba(0, 122, 204, 0.22);
+    --aui-sidebar-active-text: #75beff;
+    --aui-topbar-bg: rgba(37, 37, 38, 0.95);
+
+    --aui-status-neutral: #858585;
+    --aui-status-neutral-soft: rgba(133, 133, 133, 0.16);
+    --aui-status-neutral-border: rgba(133, 133, 133, 0.35);
+    --aui-status-neutral-text: #cccccc;
+
+    --aui-status-info: #3794ff;
+    --aui-status-info-soft: rgba(55, 148, 255, 0.15);
+    --aui-status-info-border: rgba(55, 148, 255, 0.36);
+    --aui-status-info-text: #75beff;
+
+    --aui-status-success: #4ec9b0;
+    --aui-status-success-soft: rgba(78, 201, 176, 0.14);
+    --aui-status-success-border: rgba(78, 201, 176, 0.35);
+    --aui-status-success-text: #4ec9b0;
+
+    --aui-status-amber: #cca700;
+    --aui-status-amber-soft: rgba(204, 167, 0, 0.16);
+    --aui-status-amber-border: rgba(204, 167, 0, 0.40);
+    --aui-status-amber-text: #e2c044;
+
+    --aui-status-warning: #ce9178;
+    --aui-status-warning-soft: rgba(206, 145, 120, 0.16);
+    --aui-status-warning-border: rgba(206, 145, 120, 0.40);
+    --aui-status-warning-text: #e3a78e;
+
+    --aui-status-danger: #f14c4c;
+    --aui-status-danger-soft: rgba(241, 76, 76, 0.16);
+    --aui-status-danger-border: rgba(241, 76, 76, 0.40);
+    --aui-status-danger-text: #f48771;
+
+    --aui-shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.42);
+    --aui-shadow-sm: 0 2px 6px 0 rgba(0, 0, 0, 0.50);
+    --aui-shadow-md: 0 14px 30px -6px rgba(0, 0, 0, 0.65);
+    --aui-backdrop: rgba(0, 0, 0, 0.65);
+}
