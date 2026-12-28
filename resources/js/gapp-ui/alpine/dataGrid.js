@@ -3,6 +3,7 @@ import { shouldRefreshFromChildEvent } from '../core/GridEventPropagation';
 import { HttpClient } from '../core/HttpClient';
 import { InlineCellEditor } from '../core/InlineCellEditor';
 import { Notifier } from '../core/Notifier';
+import { AuiSelectBridge } from '../core/AuiSelectBridge';
 import { Select2Adapter } from '../core/Select2Adapter';
 import { TraitementPoller } from '../core/TraitementPoller';
 import { UrlQuerySync } from '../core/UrlQuerySync';
@@ -118,6 +119,7 @@ export function dataGrid(config = {}) {
         _fetchGeneration: 0,
         _initialized: false,
         _rootEl: null,
+        _inlineSelectEl: null,
 
         gridRootEl() {
             return this._rootEl || this.$el;
@@ -734,7 +736,34 @@ export function dataGrid(config = {}) {
 
                 this.$nextTick(() => {
                     const input = this.gridRootEl()?.querySelector(`[data-gapp-inline-input="${item.id}-${field}"]`);
-                    if (input && typeof input.focus === 'function') {
+                    if (!input) return;
+
+                    if (
+                        type === 'select'
+                        && input.tagName === 'SELECT'
+                        && this.inlineEdit.options.some((o) => o?.color || o?.color_slug)
+                        && AuiSelectBridge.isActive()
+                    ) {
+                        const optMap = new Map(this.inlineEdit.options.map((o) => [String(o.value), o]));
+                        Array.from(input.options).forEach((optEl) => {
+                            const metaOpt = optMap.get(String(optEl.value));
+                            if (!metaOpt) return;
+                            if (metaOpt.color) optEl.dataset.color = String(metaOpt.color);
+                            if (metaOpt.color_slug) optEl.dataset.syscolor = String(metaOpt.color_slug);
+                        });
+                        input.value = String(this.inlineEdit.value ?? '');
+                        input.classList.add('select2Color');
+                        input.dataset.gappInlineBridge = '1';
+                        if (!input.getAttribute('name')) {
+                            input.setAttribute('name', field);
+                        }
+                        AuiSelectBridge.initIn(input.parentElement, null, 'select[data-gapp-inline-bridge="1"]');
+                        this._inlineSelectEl = input;
+                        input._auiBridge?.open();
+                        return;
+                    }
+
+                    if (typeof input.focus === 'function') {
                         input.focus();
                     }
                 });
@@ -781,6 +810,10 @@ export function dataGrid(config = {}) {
         },
 
         cancelInlineEdit() {
+            if (this._inlineSelectEl) {
+                AuiSelectBridge.destroy(this._inlineSelectEl);
+                this._inlineSelectEl = null;
+            }
             this.inlineEdit = {
                 itemId: null,
                 field: null,

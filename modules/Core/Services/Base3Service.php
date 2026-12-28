@@ -260,6 +260,9 @@ abstract class Base3Service implements ServiceInterface
             $query = $this->defaultSort(
                 $this->applySystemContextScope($this->applyOwnershipScope($this->model->newQuery()))
             );
+            if (method_exists($this->model, 'sysColor')) {
+                $query->with('sysColor');
+            }
             $this->filter($query, $this->model, [$filter => $value]);
 
             return $query->get();
@@ -1188,6 +1191,13 @@ abstract class Base3Service implements ServiceInterface
                     ?? (method_exists($item, 'sysColor') ? $item->sysColor?->hex : null);
                 if ($color !== null && $color !== '') {
                     $option['color'] = (string) $color;
+                }
+
+                $colorSource = $item->getAttribute('hex') !== null
+                    ? $item
+                    : (method_exists($item, 'sysColor') ? $item->sysColor : null);
+                if ($colorSource !== null) {
+                    $option['color_slug'] = SysColorThemeResolver::resolveSlug($colorSource);
                 }
 
                 return $option;

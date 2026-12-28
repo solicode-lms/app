@@ -370,6 +370,7 @@ export class Select2Adapter {
                 id: opt.value,
                 toString: opt.textContent.trim(),
                 ...(opt.dataset?.color ? { color: opt.dataset.color } : {}),
+                ...(opt.dataset?.syscolor ? { color_slug: opt.dataset.syscolor } : {}),
             }));
     }
 
@@ -425,6 +426,10 @@ export class Select2Adapter {
             const color = item.color ?? item.hex ?? item.sysColor_hex ?? item.sys_color_hex ?? item.sys_color?.hex ?? null;
             if (color) {
                 option.dataset.color = String(color);
+            }
+            const colorSlug = item.color_slug ?? item.sysColor_color_slug ?? item.sys_color_color_slug ?? item.sys_color?.reference ?? item.sys_color?.name ?? null;
+            if (colorSlug) {
+                option.dataset.syscolor = String(colorSlug);
             }
             if (isMultiple && desiredList.includes(val)) {
                 option.selected = true;

@@ -175,6 +175,14 @@ export class AuiSelectBridge {
     static refresh(selectEl) {
         selectEl?._auiBridge?.refresh();
     }
+
+    static destroy(selectEl) {
+        const inst = selectEl?._auiBridge;
+        if (!inst) return;
+        inst.destroy();
+        AuiSelectBridge._instances.delete(inst);
+        delete selectEl._auiBridge;
+    }
 }
 
 class AuiSelectBridgeInstance {
@@ -184,7 +192,8 @@ class AuiSelectBridgeInstance {
         this.onChange = onChange;
         this.isMultiple = selectEl.hasAttribute('multiple');
         this.isFilter = selectEl.hasAttribute('data-gapp-filter');
-        this.allowClear = this.isFilter || (!this.isMultiple && !selectEl.hasAttribute('required'));
+        this.isInline = selectEl.dataset.gappInlineBridge === '1';
+        this.allowClear = this.isFilter || (!this.isMultiple && !this.isInline && !selectEl.hasAttribute('required'));
         this.isOpen = false;
         this.searchQuery = '';
         this.highlightedIndex = 0;
@@ -205,7 +214,7 @@ class AuiSelectBridgeInstance {
 
         this.trigger = document.createElement('button');
         this.trigger.type = 'button';
-        this.trigger.className = this.isFilter
+        this.trigger.className = (this.isFilter || this.isInline)
             ? 'aui-select-trigger aui-select-trigger-sm'
             : 'aui-select-trigger';
         this.trigger.setAttribute('aria-haspopup', 'listbox');
@@ -319,9 +328,76 @@ class AuiSelectBridgeInstance {
                 value: String(opt.value),
                 label: (opt.textContent || '').trim() || String(opt.value),
                 color: opt.dataset?.color || opt.getAttribute('data-color') || null,
+                syscolor: opt.dataset?.syscolor || opt.getAttribute('data-syscolor') || null,
                 selected: opt.selected,
                 disabled: opt.disabled,
             }));
+    }
+
+    resolveColorVisual(opt) {
+        const hasExplicitColor = Boolean(opt?.color || opt?.syscolor);
+        const isColorSelect = this.selectEl.classList.contains('select2Color')
+            || this.fieldName === 'sys_color_id';
+
+        if (!hasExplicitColor && !isColorSelect) {
+            return { hasColor: false, slug: null, rawColor: null };
+        }
+
+        const store = window.Alpine?.store?.('activeUi');
+        const candidate = opt?.syscolor || opt?.color || (isColorSelect ? opt?.label : '');
+        const slug = typeof store?.sysColorSlug === 'function'
+            ? store.sysColorSlug(candidate, '')
+            : '';
+
+        if (slug) {
+            return { hasColor: true, slug, rawColor: opt?.color || null };
+        }
+        if (opt?.color) {
+            return { hasColor: true, slug: null, rawColor: opt.color };
+        }
+        return { hasColor: false, slug: null, rawColor: null };
+    }
+
+    buildColorBadgeOrLabel(opt) {
+        const visual = this.resolveColorVisual(opt);
+        if (visual.slug) {
+            const badge = document.createElement('span');
+            badge.className = 'aui-syscolor-badge aui-select-color-badge';
+            badge.setAttribute('data-syscolor', visual.slug);
+            const txt = document.createElement('span');
+            txt.className = 'truncate';
+            txt.textContent = opt.label;
+            badge.appendChild(txt);
+            return badge;
+        }
+        if (visual.rawColor) {
+            const wrap = document.createElement('span');
+            wrap.className = 'aui-select-color-custom';
+            wrap.style.borderLeftColor = visual.rawColor;
+            const dot = document.createElement('span');
+            dot.className = 'aui-select-dot';
+            dot.style.backgroundColor = visual.rawColor;
+            const txt = document.createElement('span');
+            txt.className = 'truncate';
+            txt.textContent = opt.label;
+            wrap.appendChild(dot);
+            wrap.appendChild(txt);
+            return wrap;
+        }
+        const text = document.createElement('span');
+        text.className = 'truncate';
+        text.textContent = opt.label;
+        return text;
+    }
+
+    destroy() {
+        this.close();
+        this.wrapper?.remove();
+        this.panel?.remove();
+        if (this.selectEl) {
+            this.selectEl.style.display = '';
+            delete this.selectEl.dataset.auiSelectBridge;
+        }
     }
 
     getFilteredOptions() {
@@ -473,13 +549,20 @@ class AuiSelectBridgeInstance {
             const tagsWrap = document.createElement('span');
             tagsWrap.className = 'aui-select-tags';
             selectedValues.forEach((val) => {
-                const opt = selectedMap.get(val) || { value: val, label: val, color: null };
+                const opt = selectedMap.get(val) || { value: val, label: val, color: null, syscolor: null };
+                const visual = this.resolveColorVisual(opt);
                 const badge = document.createElement('span');
-                badge.className = 'aui-badge aui-badge-brand aui-select-tag';
-                const dotHtml = opt.color
-                    ? `<span class="aui-select-dot" style="background-color:${escapeHtml(opt.color)}"></span>`
-                    : '';
-                badge.innerHTML = `${dotHtml}<span>${escapeHtml(opt.label)}</span>`;
+                if (visual.slug) {
+                    badge.className = 'aui-syscolor-badge aui-select-tag';
+                    badge.setAttribute('data-syscolor', visual.slug);
+                    badge.innerHTML = `<span>${escapeHtml(opt.label)}</span>`;
+                } else {
+                    badge.className = 'aui-badge aui-badge-brand aui-select-tag';
+                    const dotHtml = visual.rawColor
+                        ? `<span class="aui-select-dot" style="background-color:${escapeHtml(visual.rawColor)}"></span>`
+                        : '';
+                    badge.innerHTML = `${dotHtml}<span>${escapeHtml(opt.label)}</span>`;
+                }
 
                 if (!this.selectEl.disabled) {
                     const rm = document.createElement('span');
@@ -501,19 +584,10 @@ class AuiSelectBridgeInstance {
             });
             this.valueContainer.appendChild(tagsWrap);
         } else {
-            const opt = selectedMap.get(selectedValues[0]) || { label: selectedValues[0], color: null };
+            const opt = selectedMap.get(selectedValues[0]) || { label: selectedValues[0], color: null, syscolor: null };
             const singleWrap = document.createElement('span');
             singleWrap.className = 'aui-select-single';
-            if (opt.color) {
-                const dot = document.createElement('span');
-                dot.className = 'aui-select-dot';
-                dot.style.backgroundColor = opt.color;
-                singleWrap.appendChild(dot);
-            }
-            const labelEl = document.createElement('span');
-            labelEl.className = 'truncate';
-            labelEl.textContent = opt.label;
-            singleWrap.appendChild(labelEl);
+            singleWrap.appendChild(this.buildColorBadgeOrLabel(opt));
             this.valueContainer.appendChild(singleWrap);
         }
 
@@ -549,16 +623,7 @@ class AuiSelectBridgeInstance {
 
             const left = document.createElement('span');
             left.className = 'aui-select-option-label';
-            if (opt.color) {
-                const dot = document.createElement('span');
-                dot.className = 'aui-select-dot';
-                dot.style.backgroundColor = opt.color;
-                left.appendChild(dot);
-            }
-            const text = document.createElement('span');
-            text.className = 'truncate';
-            text.textContent = opt.label;
-            left.appendChild(text);
+            left.appendChild(this.buildColorBadgeOrLabel(opt));
 
             btn.appendChild(left);
 

@@ -1031,10 +1031,27 @@
     }
 
     .aui-select-dot {
-        width: 0.5rem;
-        height: 0.5rem;
+        width: 0.55rem;
+        height: 0.55rem;
         border-radius: 9999px;
+        border: 1px solid rgba(128, 128, 128, 0.35);
         flex-shrink: 0;
+    }
+
+    .aui-select-color-badge {
+        max-width: 100%;
+        padding: 0.1rem 0.5rem;
+        font-size: 0.75rem;
+    }
+
+    .aui-select-color-custom {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-width: 0;
+        max-width: 100%;
+        padding-left: 0.45rem;
+        border-left: 3px solid var(--aui-border-strong);
     }
 
     .aui-select-panel {
